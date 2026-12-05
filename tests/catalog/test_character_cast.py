@@ -188,3 +188,20 @@ def test_staff_authentication_is_required(client, edition):
         client.post(reverse("catalog:generate-character-cast", args=[edition.id])).status_code
         == 302
     )
+
+
+def test_retired_draft_can_be_restored_when_the_exact_text_returns(edition):
+    draft = generate(edition)
+    draft.payload["cast"][0]["updates"][0]["name"] = "The visitor"
+    draft.is_current = False
+    draft.save(update_fields=["payload", "is_current"])
+    run = cast.queue_cast(edition.id, dispatch=False)
+    assert run.id == draft.pipeline_run_id
+    assert run.status == "queued"
+    reused = {**result(), "cached": True, "cost_usd": 0}
+    with patch.object(cast.outside_calls, "ask", return_value=reused):
+        cast.run_cast(run.id)
+    draft.refresh_from_db()
+    assert draft.is_current
+    assert draft.payload["cast"][0]["updates"][0]["name"] == "The visitor"
+    assert cast.get_artifact(edition, cast.RELEASE) is None

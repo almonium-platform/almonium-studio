@@ -184,8 +184,14 @@ def queue_cast(edition_id, *, dispatch=True):
             "summary": {"request_key": request_key, "text_key": text_key},
         },
     )
-    if not created and run.status in (PipelineRun.Status.RUNNING, PipelineRun.Status.SUCCEEDED):
-        return run
+    if not created:
+        if run.status == PipelineRun.Status.RUNNING:
+            return run
+        if (
+            run.status == PipelineRun.Status.SUCCEEDED
+            and edition.artifacts.filter(kind=DRAFT, is_current=True, pipeline_run=run).exists()
+        ):
+            return run
     if not created and run.status != PipelineRun.Status.QUEUED:
         run.status = PipelineRun.Status.QUEUED
         run.error = ""
@@ -233,12 +239,15 @@ def _finish_draft(run, result):
     edition.artifacts.filter(kind=DRAFT, is_current=True).exclude(input_hash=run.input_hash).update(
         is_current=False
     )
-    edition.artifacts.get_or_create(
+    draft, created = edition.artifacts.get_or_create(
         kind=DRAFT,
         input_hash=run.input_hash,
         processor_version=VERSION,
         defaults={"payload": payload, "pipeline_run": run},
     )
+    if not created and not draft.is_current:
+        draft.is_current = True
+        draft.save(update_fields=["is_current", "updated_at"])
     run.status = PipelineRun.Status.SUCCEEDED
     run.progress = 100
     run.finished_at = timezone.now()
@@ -322,6 +331,9 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
         raise ValueError("The book changed. Generate a new draft before reviewing it.")
     rows = list(draft.payload["cast"])
     if publish:
+        current_release = get_artifact(edition, RELEASE)
+        if current_release and current_release.payload.get("draft_token") == token:
+            return
         if not rows:
             raise ValueError("Add at least one character to publish the cast.")
         if quote_issues(rows, chapters, blocks):
