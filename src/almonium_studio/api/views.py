@@ -582,16 +582,19 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="chapter-sequences")
     def chapter_sequences(self, request):
-        """Every published edition's chapter sequences in one query, for the sitemap.
+        """Published chapter sequences in one query, optionally for one edition.
 
         The per-edition chapters endpoint runs the reader analysis; a sitemap
         only needs the numbers the reader's URLs carry, which need not run 1..n.
         """
         from almonium_studio.catalog.models import Chapter
 
+        editions = self.get_queryset()
+        if slug := request.query_params.get("edition"):
+            editions = editions.filter(slug=slug)
         sequences: dict[str, list[int]] = {}
         rows = (
-            Chapter.objects.filter(edition__in=self.get_queryset())
+            Chapter.objects.filter(edition__in=editions)
             .order_by("edition__slug", "sequence")
             .values_list("edition__slug", "sequence")
         )

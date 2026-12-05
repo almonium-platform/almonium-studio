@@ -166,3 +166,15 @@ def test_chapter_sequences_list_every_published_public_edition_in_one_query(
 
     assert response.status_code == 200
     assert response.json() == {"late-start-en": [11, 12, 13], "short-en": [1]}
+
+    with django_assert_max_num_queries(1):
+        response = client.get(
+            "/api/v1/public/editions/chapter-sequences/", {"edition": "late-start-en"}
+        )
+    assert response.status_code == 200
+    assert response.json() == {"late-start-en": [11, 12, 13]}
+
+    for slug in ("in-review-en", "owned-en", "missing-en"):
+        response = client.get("/api/v1/public/editions/chapter-sequences/", {"edition": slug})
+        assert response.status_code == 200
+        assert response.json() == {}
