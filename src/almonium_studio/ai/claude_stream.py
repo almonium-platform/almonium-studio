@@ -5,48 +5,58 @@ import re
 import subprocess
 import tempfile
 from threading import Timer
+from time import monotonic
 
 # Consume strings as a unit, including a trailing string that has not closed yet.
 _TOKEN = re.compile(r'"(?:[^"\\]|\\[\s\S])*(?:"|\\?\Z)|[{}\[\]]')
+_PARTIAL_ESCAPE = re.compile(r"(?:[^\\]|\\[\s\S])*?(?P<escape>\\(?:u[0-9a-fA-F]{0,3})?)\Z")
+_PREVIEW_INTERVAL = 0.12
+
+
+def _string_prefix(token):
+    try:
+        decoded = json.loads(token)
+    except ValueError:
+        body = token[1:]
+        if ending := _PARTIAL_ESCAPE.fullmatch(body):
+            body = body[: ending.start("escape")]
+        try:
+            decoded = json.loads('"' + body + '"')
+        except ValueError:
+            return ""
+    # A Unicode escape for a supplementary character can arrive in two halves.
+    return decoded.encode("utf-8", errors="ignore").decode("utf-8")
 
 
 def draft_senses(source):
-    """The first 32 complete senses, with only the copy that the reader can see."""
+    """Read definition and example prefixes from the first 32 senses."""
     opened = []
     previous = None
     senses = []
     for token in _TOKEN.finditer(source):
         value = token.group()
+        in_senses, draft = opened[-1] if opened else (False, None)
+        key = None
+        if previous and source[previous.end() : token.start()].strip() == ":":
+            key = previous.group()
         if value == "[":
-            is_senses = (
-                previous is not None
-                and previous.group() == '"senses"'
-                and source[previous.end() : token.start()].strip() == ":"
-            )
-            opened.append((value, token.start(), is_senses))
+            opened.append((key == '"senses"', None))
         elif value == "{":
-            is_sense = bool(opened and opened[-1][0] == "[" and opened[-1][2])
-            opened.append((value, token.start(), is_sense))
+            sense = None
+            if in_senses:
+                if len(senses) == 32:
+                    break
+                sense = {"definition": "", "example": ""}
+                senses.append(sense)
+            opened.append((False, sense))
         elif value in ("}", "]") and opened:
-            kind, start, preview = opened.pop()
-            if value == "}" and kind == "{" and preview:
-                try:
-                    sense = json.loads(source[start : token.end()])
-                except ValueError:
-                    continue
-                line = {key: sense.get(key) for key in ("definition", "example")}
-                if "cefr" in sense and all(
-                    isinstance(text, str)
-                    and len(text.strip()) >= 10
-                    and len(text) <= 2000
-                    and "\0" not in text
-                    for text in line.values()
-                ):
-                    senses.append(line)
-                    if len(senses) == 32:
-                        break
+            opened.pop()
+        elif draft is not None and key in ('"definition"', '"example"') and value.startswith('"'):
+            text = _string_prefix(value).replace("\0", "")
+            if text.strip():
+                draft[key[1:-1]] = text[:2000]
         previous = token
-    return senses
+    return [sense for sense in senses if sense["definition"] or sense["example"]]
 
 
 def run_stream(command, *, input, timeout, cwd, env, preview):
@@ -57,6 +67,7 @@ def run_stream(command, *, input, timeout, cwd, env, preview):
     preview([])
     blocks = {}
     last_preview = []
+    next_preview_at = 0.0
     result = ""
     with (
         tempfile.TemporaryFile(mode="w+", encoding="utf-8") as prompt,
@@ -107,8 +118,9 @@ def run_stream(command, *, input, timeout, cwd, env, preview):
                     blocks[index] += fragment
                     if len(blocks[index]) > 256_000:
                         del blocks[index]
-                    elif "}" in fragment and len(last_preview) < 32:
+                    elif monotonic() >= next_preview_at:
                         senses = draft_senses(blocks[index])
+                        next_preview_at = monotonic() + _PREVIEW_INTERVAL
                         if senses != last_preview:
                             preview(senses)
                             last_preview = senses

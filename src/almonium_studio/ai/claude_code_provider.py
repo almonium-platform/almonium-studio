@@ -288,13 +288,21 @@ class ClaudeCodeProvider:
         raise KeyRefused(f"the key {account.name} was refused: {said[:200]}")
 
     @staticmethod
-    def _cli_schema(schema: dict[str, Any]) -> str:
+    def _cli_schema(schema: dict[str, Any], *, preview: bool = False) -> str:
         """The CLI validates draft-07 shapes: no ``$schema`` and ``definitions`` for ``$defs``."""
 
         converted = _one_type_each(dict(schema))
         converted.pop("$schema", None)
         if "$defs" in converted:
             converted["definitions"] = converted.pop("$defs")
+        if preview:
+            lexeme = converted.get("definitions", {}).get("lexeme", {})
+            if properties := lexeme.get("properties"):
+                # Put learner-facing text first while keeping the same validation schema.
+                first = {
+                    key: properties[key] for key in ("lemma", "pos", "senses") if key in properties
+                }
+                lexeme["properties"] = {**first, **properties}
         return json.dumps(converted, ensure_ascii=False).replace("#/$defs/", "#/definitions/")
 
     def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:
@@ -350,7 +358,7 @@ class ClaudeCodeProvider:
             "--system-prompt",
             body["instructions"],
             "--json-schema",
-            self._cli_schema(schema),
+            self._cli_schema(schema, preview=preview is not None),
             "--output-format",
             "json",
             "--no-session-persistence",
