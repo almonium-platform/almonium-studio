@@ -15,6 +15,32 @@ Where this page names a file under `measure/` or an old list, look there. "The b
 history below often means that old folder; `docs/…` paths other than the `LEXICON*` pages are
 the backend's.
 
+## English multiword headwords
+
+The English writer reads phrasal verbs, idioms and other multiword expressions from
+`lexicon/headwords/all-en.json` alongside single words. For the first pass we kept
+expressions with a lemma flag (`L`) and a common part of speech in the English Wiktionary
+index. The index supplies spellings. Two corpora supply the counts in the list.
+
+- `bnc-gardner-davies` uses the 100 verb-particle lemmas in Appendix A, including
+  inflected verbs. `count` covers the whole construction across senses. The denominator
+  is approximately 100 million British National Corpus words.
+  [Gardner and Davies, 2007](https://www.mark-davies.org/articles/davies_31.pdf)
+- `streusle` counts strong MWE annotations (`smwes`) by `lexlemma` across the train,
+  dev and test JSON files. Token links identify expressions even across an intervening
+  object. We kept expressions from at least two distinct reviews (`documents`, the
+  sentence ID without its last component). The denominator is 49,471 tokens excluding
+  punctuation and symbols. These are web-review frequencies and favor terms like
+  *customer service*. We used the learner spelling *used to* for the auxiliary and
+  omitted the token lemma *be suppose to*. STREUSLE annotations are CC BY-SA 4.0.
+  [STREUSLE corpus revision](https://github.com/nert-nlp/streusle/tree/8ba61fe4f216e7967500a862554a4fff79d25f5d)
+
+For these rows `zipf` is log10(occurrences per billion corpus words), rounded to two
+decimal places. Where both sources cover a headword, the larger BNC supplies its count.
+For another pass, match dictionary lemmas against a corpus that marks expressions or
+their grammatical relations. Keep the source and raw count with the score so a larger
+or more representative corpus can replace it.
+
 ## What it is
 
 A learner's dictionary the product owns: one entry per headword, written by a model once and served
