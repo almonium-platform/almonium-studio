@@ -109,16 +109,39 @@ def take():
     gap.save()
 
 
+def lock_maps(key):
+    # Enqueue holds a chapter map before its gaps. Keep that order on reconciliation.
+    list(
+        EditionArtifact.objects.select_for_update()
+        .filter(lexicongap=key, is_current=True)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+
+def link_published(gap, sense):
+    word = gap.headword.lower()
+    rows = sense_candidates.lookup(gap.language, [word]).get(word, [])
+    if not any(str(sense) == row[0] for row in rows):
+        raise ValueError("The requested sense has not been published for this word.")
+    gap.sense_id = sense
+    for artifact in (
+        EditionArtifact.objects.select_for_update(of=("self",))
+        .filter(lexicongap=gap, is_current=True)
+        .select_related("edition__work", "chapter")
+    ):
+        changed = False
+        for _, unit in evidence(gap, artifact):
+            match(unit, sense)
+            changed = True
+        if changed:
+            artifact.save(update_fields=["payload"])
+
+
 @transaction.atomic
 def finish(data):
     if data["state"] == "matched":
-        # Enqueue holds a chapter map before its gaps. Keep that order on reconciliation.
-        list(
-            EditionArtifact.objects.select_for_update()
-            .filter(lexicongap=data["key"], is_current=True)
-            .order_by("pk")
-            .values_list("pk", flat=True)
-        )
+        lock_maps(data["key"])
     gap = LexiconGap.objects.select_for_update().filter(pk=data["key"], claim=data["claim"]).first()
     if not gap:
         return False
@@ -126,22 +149,7 @@ def finish(data):
     gap.available_at = None
     if state == "matched":
         sense = uuid.UUID(data["sense"])
-        word = gap.headword.lower()
-        rows = sense_candidates.lookup(gap.language, [word]).get(word, [])
-        if not any(str(sense) == row[0] for row in rows):
-            raise ValueError("The requested sense has not been published for this word.")
-        gap.sense_id = sense
-        for artifact in (
-            EditionArtifact.objects.select_for_update(of=("self",))
-            .filter(lexicongap=gap, is_current=True)
-            .select_related("edition__work", "chapter")
-        ):
-            changed = False
-            for _, unit in evidence(gap, artifact):
-                match(unit, sense)
-                changed = True
-            if changed:
-                artifact.save(update_fields=["payload"])
+        link_published(gap, sense)
     elif state in ("waiting", "retry"):
         gap.available_at = timezone.now() + timezone.timedelta(minutes=10)
         gap.entry_requested = gap.entry_requested or data.get("entry_requested") is True

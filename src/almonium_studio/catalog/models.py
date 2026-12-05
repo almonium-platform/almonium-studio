@@ -1811,6 +1811,8 @@ class LexiconGap(TimestampedModel):
     claim = models.UUIDField(null=True)
     sense_id = models.UUIDField(null=True)
     awaiting_sense = models.UUIDField(null=True)
+    recheck_at = models.DateTimeField(null=True, db_index=True)
+    recheck_state = models.JSONField(null=True)
     entry_requested = models.BooleanField(default=False)
     publish_run = models.ForeignKey(LexiconPublishRun, null=True, on_delete=models.SET_NULL)
     note = models.TextField(blank=True)

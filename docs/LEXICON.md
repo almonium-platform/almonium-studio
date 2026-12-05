@@ -2888,7 +2888,14 @@ it saves the chapter sense map. Equal requests share a queue row. The evidence s
 chapter, including the individual spans of a separated expression. Running
 `resolve_book_senses <edition-slug> --chapter <sequence>` on an existing map queues its gaps
 without repeating the chapter's model calls. All resolver languages can record gaps. The host
-claims work for the six languages currently served by the entry writers.
+claims generation work for English, German, French, Spanish, Italian and Portuguese.
+
+The factory checks unresolved gaps in all 35 book languages. Every 15 minutes it schedules a
+bounded batch of due checks. An empty lookup or an unsuccessful sense match becomes eligible
+again after 24 hours. The editor only sees published candidates and is asked again when the
+candidates or passage change. A confirmed sense ID is revalidated and linked in current chapter
+maps. The six writer languages follow their existing enrichment queue while work is active;
+a declined request can still acquire a published match later.
 
 The wanted-word daemon polls Studio's authenticated internal book-enrichment endpoint. Astra
 checks the passage against current published candidates through the metered background gateway

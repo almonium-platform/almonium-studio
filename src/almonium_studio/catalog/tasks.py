@@ -853,6 +853,13 @@ def _queue_book_senses(edition):
     transaction.on_commit(lambda: queue_edition(edition), robust=True)
 
 
+@shared_task(acks_late=True)
+def recheck_book_gaps():
+    from almonium_studio.catalog.book_gap_rechecks import run
+
+    run()
+
+
 @shared_task(bind=True, acks_late=True, max_retries=None)
 def resolve_book_chapter(self, run_id):
     from django.db import OperationalError
