@@ -56,21 +56,14 @@ def result(*, invalid_quote=False):
         "name": "The stranger",
         "aliases": [],
         "reminder": "The man who just entered.",
-        "evidence": [
-            {
-                "chapter": 7 if invalid_quote else 4,
-                "quote": "The stranger said his name was Victor."
-                if invalid_quote
-                else "The stranger entered.",
-            }
-        ],
+        "passage_ids": ["p7.0"] if invalid_quote else ["p4.0", "p4.0"],
     }
     second = {
         "chapter": 7,
         "name": "Victor",
         "aliases": ["The stranger"],
         "reminder": "The stranger has introduced himself.",
-        "evidence": [{"chapter": 7, "quote": "The stranger said his name was Victor."}],
+        "passage_ids": ["p7.0"],
     }
     return {
         "status": "completed",
@@ -81,7 +74,7 @@ def result(*, invalid_quote=False):
     }
 
 
-def generate(edition, *, invalid_quote=False):
+def generate(edition, *, invalid_quote=False, source="The stranger entered."):
     run = cast.queue_cast(edition.id, dispatch=False)
     assert cast.queue_cast(edition.id, dispatch=False).id == run.id
     with patch.object(
@@ -92,13 +85,16 @@ def generate(edition, *, invalid_quote=False):
     ask.assert_called_once()
     request = ask.call_args.args[0]
     assert "Names: The stranger; Victor" in request["input"]
-    assert "Block 0: The stranger entered." in request["input"]
+    assert f"[p4.0] {source}" in request["input"]
     assert ask.call_args.kwargs["pipeline_run"].id == run.id
     return cast.get_artifact(edition, cast.DRAFT)
 
 
 def test_draft_is_private_and_only_approval_releases_a_chapter_snapshot(client, staff, edition):
     draft = generate(edition)
+    assert draft.payload["cast"][0]["updates"][0]["evidence"] == [
+        {"chapter": 4, "quote": "The stranger entered."}
+    ]
     review = reverse("catalog:character-cast", args=[edition.id])
     approve = reverse("catalog:save-character-cast", args=[edition.id])
     public = reverse("published-edition-characters", args=[edition.slug])
@@ -133,7 +129,7 @@ def test_editor_can_replace_a_future_quote_and_approve(client, staff, edition):
     with pytest.raises(ValueError, match="highlighted source quotes"):
         cast.review_cast(edition.id, token, publish=True, actor=staff)
     review = reverse("catalog:character-cast", args=[edition.id])
-    assert "outside this update" in client.get(review).content.decode()
+    assert "Add an exact quote for this update." in client.get(review).content.decode()
     save = reverse("catalog:save-character-cast", args=[edition.id])
     response = client.post(
         save,
@@ -205,3 +201,28 @@ def test_retired_draft_can_be_restored_when_the_exact_text_returns(edition):
     assert draft.is_current
     assert draft.payload["cast"][0]["updates"][0]["name"] == "The visitor"
     assert cast.get_artifact(edition, cast.RELEASE) is None
+
+
+@pytest.mark.parametrize("passage_ids", [[], [""], ["not-a-passage"], ["p4.0", "not-a-passage"]])
+def test_unsupported_passage_selections_leave_an_update_without_evidence(edition, passage_ids):
+    example = result()
+    received = json.loads(example["text"])
+    received["cast"][0]["updates"][0]["passage_ids"] = passage_ids
+    example["text"] = json.dumps(received)
+    chapters = cast.reading_chapters(edition)
+    blocks = cast.edition_blocks(edition)
+    _, passages = cast.build_request(edition, chapters, blocks)
+    draft = cast._draft_payload(example, chapters, passages)
+    assert cast.quote_issues(draft["cast"], chapters, blocks) == {
+        (0, 0): ["Add an exact quote for this update."]
+    }
+    assert draft["cast"][0]["updates"][1]["evidence"] == [
+        {"chapter": 7, "quote": "The stranger said his name was Victor."}
+    ]
+
+
+def test_passage_resolution_preserves_the_edition_punctuation(edition):
+    source = "“Look there! The stranger entered,” she said."
+    edition.blocks.filter(chapter__sequence=4).update(text=source)
+    draft = generate(edition, source=source)
+    assert draft.payload["cast"][0]["updates"][0]["evidence"] == [{"chapter": 4, "quote": source}]

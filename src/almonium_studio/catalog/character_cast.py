@@ -12,7 +12,7 @@ from almonium_studio.catalog import outside_calls, reader_copy
 from almonium_studio.catalog.adaptation import digest
 from almonium_studio.catalog.models import Chapter, Edition, EditionArtifact, PipelineRun, Work
 
-VERSION = "character-cast-v1"
+VERSION = "character-cast-v2"
 STAGE = PipelineRun.Stage.CHARACTER_CAST
 DRAFT = EditionArtifact.Kind.CHARACTER_CAST_DRAFT
 RELEASE = EditionArtifact.Kind.CHARACTER_CAST
@@ -110,6 +110,7 @@ def build_request(edition, chapters, blocks):
     excerpts = _excerpts(
         _name_candidates(projections, edition.language), blocks, {c.sequence for c in chapters}
     )
+    passages = {}
     formatted = []
     for chapter in chapters:
         sections = projections[chapter.id]
@@ -117,19 +118,22 @@ def build_request(edition, chapters, blocks):
             name for section in sections for name in section.get("characters", [])
         )
         recaps = " ".join(section.get("recap", "") for section in sections)
-        quotes = "\n".join(
-            f"Block {block}: {text[start:end]}"
-            for block, (start, end, text) in sorted(excerpts[chapter.sequence].items())
-        )
+        quotes = []
+        for block, (start, end, text) in sorted(excerpts[chapter.sequence].items()):
+            passage_id = f"p{chapter.sequence}.{block}"
+            quote = text[start : min(end, start + character_cast.MAX_QUOTE_LENGTH)]
+            if quote.strip():
+                passages[passage_id] = {"chapter": chapter.sequence, "quote": quote}
+                quotes.append(f"[{passage_id}] {quote}")
         item = f"#{chapter.sequence} {chapter.title}\nNames: {'; '.join(names)}\nRecap: {recaps}"
         if quotes:
-            item += f"\nSource excerpts:\n{quotes}"
+            item += "\nSource excerpts:\n" + "\n".join(quotes)
         formatted.append(item)
     instructions = character_cast.SYSTEM_PROMPT
     if edition.language != "en":
         instructions += (
             "\nWrite reminders and descriptive names in the edition's language, "
-            f"{edition.language}. Copy quotes and attested names from the edition as written.\n"
+            f"{edition.language}. Copy attested names from the edition as written.\n"
         )
     return {
         "seat": character_cast.MODEL,
@@ -138,7 +142,7 @@ def build_request(edition, chapters, blocks):
         "instructions": instructions,
         "input": edition.slug + "\n\n" + "\n\n".join(formatted),
         "schema": character_cast.output_schema(),
-    }
+    }, passages
 
 
 def get_artifact(edition, kind):
@@ -166,7 +170,7 @@ def queue_cast(edition_id, *, dispatch=True):
     ).first()
     if active and active.status == PipelineRun.Status.RUNNING:
         return active
-    request = build_request(edition, chapters, blocks)
+    request, _ = build_request(edition, chapters, blocks)
     seat = gateway.route(request["seat"])
     if reason := gateway.unavailable(seat):
         raise ValueError(reason)
@@ -206,13 +210,26 @@ def queue_cast(edition_id, *, dispatch=True):
     return run
 
 
-def _draft_payload(result, chapters):
-    cast = character_cast.Cast.model_validate_json(result["text"])
-    _validatereading_chapters(cast, chapters)
+def _draft_payload(result, chapters, passages):
+    proposal = character_cast.ProposedCast.model_validate_json(result["text"])
+    rows = []
+    for card in proposal.cast:
+        updates = []
+        for update in card.updates:
+            evidence = [
+                passages.get(passage_id) for passage_id in dict.fromkeys(update.passage_ids)
+            ]
+            # Keep an unsupported update editable, with approval gated until it has evidence.
+            if any(passage is None or passage["chapter"] > update.chapter for passage in evidence):
+                evidence = []
+            updates.append({**update.model_dump(exclude={"passage_ids"}), "evidence": evidence})
+        rows.append({"updates": updates})
+    cast = character_cast.Cast.model_validate({"cast": rows})
+    _validate_reading_chapters(cast, chapters)
     return cast.model_dump()
 
 
-def _validatereading_chapters(cast, chapters):
+def _validate_reading_chapters(cast, chapters):
     sequences = {chapter.sequence for chapter in chapters}
     for card in cast.cast:
         previous = -1
@@ -227,13 +244,13 @@ def _validatereading_chapters(cast, chapters):
 
 
 @transaction.atomic
-def _finish_draft(run, result):
+def _finish_draft(run, result, passages):
     blocks = edition_blocks(run.edition, lock=True)
     edition = _studio_edition(run.edition_id, lock=True)
     chapters = reading_chapters(edition)
     if _text_key(chapters, blocks) != run.summary["text_key"]:
         raise ValueError("The book changed during generation. Generate a new draft.")
-    payload = _draft_payload(result, chapters)
+    payload = _draft_payload(result, chapters, passages)
     payload["text_key"] = run.summary["text_key"]
     payload["model"] = result["model"]
     edition.artifacts.filter(kind=DRAFT, is_current=True).exclude(input_hash=run.input_hash).update(
@@ -266,7 +283,7 @@ def run_cast(run_id):
     try:
         edition = _studio_edition(run.edition_id)
         blocks, chapters = edition_blocks(edition), reading_chapters(edition)
-        request = build_request(edition, chapters, blocks)
+        request, passages = build_request(edition, chapters, blocks)
         if (
             _text_key(chapters, blocks) != run.summary["text_key"]
             or outside_calls.identity(request) != run.summary["request_key"]
@@ -275,7 +292,7 @@ def run_cast(run_id):
         result = outside_calls.ask(request, pipeline_run=run)
         if result["status"] != "completed":
             raise ValueError(result.get("reason") or result.get("error") or "Generation failed.")
-        _finish_draft(run, result)
+        _finish_draft(run, result, passages)
     except Exception as error:
         runs.update(
             status=PipelineRun.Status.FAILED,
@@ -376,7 +393,7 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
     else:
         raise ValueError("Select a character from the current draft.")
     cast = character_cast.Cast.model_validate({"cast": rows})
-    _validatereading_chapters(cast, chapters)
+    _validate_reading_chapters(cast, chapters)
     draft.payload["cast"] = cast.model_dump()["cast"]
     draft.save(update_fields=["payload", "updated_at"])
 

@@ -245,8 +245,11 @@ reuses a paid answer when the prompt, model and input match. Parallel
 translations that inherit chapter summaries have no edition analysis of their
 own for this step.
 
-The model creates a draft. Each card has chapter-ordered updates with a name,
-aliases, a reminder and source quotes. Studio staff can edit or remove updates,
+The model selects passage IDs from the excerpts supplied with the request.
+Studio resolves them to exact source quotes and their chapter numbers. A missing,
+unknown or future passage selection leaves the update without evidence and
+blocks approval until it is corrected. Each draft card has chapter-ordered
+updates with a name, aliases, a reminder and source quotes. Studio staff can edit or remove updates,
 add characters and preview the draft at any finished chapter. Check the
 meaning of each quote during review. The approval action checks that the quotes
 are exact and come from reading chapters available by the time of the update.

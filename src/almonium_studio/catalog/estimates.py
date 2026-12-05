@@ -634,7 +634,7 @@ def character_cast(edition: Edition, chapters, blocks) -> Estimate:
     from almonium_studio.catalog.character_cast import build_request
 
     try:
-        request = build_request(edition, chapters, blocks)
+        request, _ = build_request(edition, chapters, blocks)
         seat = gateway.route(request["seat"])
     except ValueError as error:
         return unavailable(str(error))
