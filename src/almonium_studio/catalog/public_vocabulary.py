@@ -79,6 +79,9 @@ def public_vocabulary(edition, chapter):
     ):
         result["status"] = "stale"
         return result
+    from almonium_studio.catalog.book_senses import reader_spans
+
+    spans = reader_spans(edition, chapter)
     blocks = {b.block_id: b for b in chapter.blocks.all()}
     for word in artifact.payload.get("words", []):
         lemma = word.get("lemma")
@@ -99,6 +102,14 @@ def public_vocabulary(edition, chapter):
                 or block.text[start:end] != surface
             ):
                 continue
+            match = next(
+                (
+                    span
+                    for span in spans.get(block.block_id, [])
+                    if span["start"] <= start and end <= span["end"]
+                ),
+                None,
+            )
             result["words"].append(
                 {
                     "lemma": lemma,
@@ -107,6 +118,7 @@ def public_vocabulary(edition, chapter):
                     "blockId": block.block_id,
                     "start": start,
                     "end": end,
+                    **({"senseId": match["senseId"]} if match else {}),
                     "frequencyBand": word.get("frequency_band"),
                 }
             )

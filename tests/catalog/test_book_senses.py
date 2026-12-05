@@ -137,8 +137,22 @@ def test_publication_queues_current_chapter_map_and_adopts_gateway_request(
     artifact.refresh_from_db()
     assert artifact.payload["blocks"]["p"][0]["senseId"] == chosen
     assert artifact.payload["blocks"]["p"][1]["status"] == "missing_entry"
+    assert jobs.reader_spans(edition) == {
+        "p": [
+            {"start": 0, "end": 5, "senseId": chosen},
+            {"start": 11, "end": 14, "senseId": chosen},
+        ]
+    }
+    from almonium_studio.catalog.reader_copy import supplements
+
+    expected = jobs.reader_spans(edition)
+    edition.reader_supplements = supplements(edition)
+    assert jobs.reader_spans(edition, chapter) == expected
+    assert "headword" not in str(edition.reader_supplements["book_senses"])
+    edition.reader_supplements = None
     block.text = "anders"
     block.save()
+    assert jobs.reader_spans(edition) == {}
     jobs.queue_edition(edition)
     changed = edition.pipeline_runs.exclude(pk=run.pk).get()
     block.text = "wieder anders"

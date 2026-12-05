@@ -43,6 +43,79 @@ def fingerprint(chapter, content):
     return hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
 
 
+def reader_maps(edition, chapter=None):
+    """Carry only confirmed word ranges and their source fingerprints in a reader copy."""
+    if edition.reader_supplements is not None:
+        maps = edition.reader_supplements.get("book_senses", {})
+        if chapter is not None:
+            key = str(chapter.id)
+            return {key: maps[key]} if key in maps else {}
+        return maps
+    artifacts = edition.artifacts.filter(kind=KIND, is_current=True, chapter__isnull=False)
+    if chapter is not None:
+        artifacts = artifacts.filter(chapter=chapter)
+    return {
+        str(chapter_id): {
+            "fingerprint": digest,
+            "blocks": {
+                block: [
+                    {"parts": unit["parts"], "senseId": unit["senseId"]}
+                    for unit in units
+                    if unit.get("status") == "matched"
+                ]
+                for block, units in payload.get("blocks", {}).items()
+            },
+        }
+        for chapter_id, digest, payload in artifacts.values_list(
+            "chapter_id", "input_hash", "payload"
+        )
+    }
+
+
+def reader_spans(edition, chapter=None):
+    """Only confirmed occurrences in the exact text the resolver read, in code-point order."""
+    from collections import defaultdict
+    from uuid import UUID
+
+    maps = reader_maps(edition, chapter)
+    if not maps:
+        return {}
+    content = defaultdict(list)
+    for chapter_id, block_id, text in (
+        edition.blocks.filter(chapter_id__in=maps.keys())
+        .order_by("sequence")
+        .values_list("chapter_id", "block_id", "text")
+    ):
+        content[chapter_id].append((block_id, text))
+    result = {}
+    chapters = [chapter] if chapter else edition.chapters.filter(id__in=maps.keys())
+    for mapped_chapter in chapters:
+        mapping = maps[str(mapped_chapter.id)]
+        rows = content[mapped_chapter.id]
+        if mapping["fingerprint"] != fingerprint(mapped_chapter, rows):
+            continue
+        for block_id, text in rows:
+            spans = []
+            for unit in mapping["blocks"].get(block_id, []):
+                try:
+                    key = str(UUID(unit["senseId"]))
+                except (KeyError, ValueError, TypeError, AttributeError):
+                    continue
+                parts = []
+                for start, end in unit["parts"]:
+                    if not 0 <= start < end <= len(text):
+                        parts.clear()
+                        break
+                    if parts and text[parts[-1][1] : start].strip() == "" and start >= parts[-1][1]:
+                        parts[-1][1] = end
+                    else:
+                        parts.append([start, end])
+                spans.extend({"start": start, "end": end, "senseId": key} for start, end in parts)
+            if spans:
+                result[block_id] = sorted(spans, key=lambda span: span["start"])
+    return result
+
+
 def queue_edition(edition, sequence=None):
     from almonium_studio.catalog.book_enrichment import enqueue
     from almonium_studio.catalog.tasks import resolve_book_chapter

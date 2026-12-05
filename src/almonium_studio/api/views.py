@@ -617,14 +617,19 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def blocks(self, request, slug=None):
+        from almonium_studio.catalog.book_senses import reader_spans
         from almonium_studio.catalog.glosses import public_notes
 
         edition = self.get_object()
         blocks = edition.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
+
+        spans = reader_spans(edition)
         notes = public_notes(edition)
         payload = ContentBlockSerializer(blocks, many=True).data
         for row in payload:
             row["notes"] = notes.get(row["block_id"], [])
+            if row["block_id"] in spans:
+                row["sense_spans"] = spans[row["block_id"]]
         return Response(payload)
 
     @action(
@@ -639,7 +644,15 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         except Edition.DoesNotExist as error:
             raise NotFound("Published edition variant not found.") from error
 
+        from almonium_studio.catalog.book_senses import reader_spans
         from almonium_studio.catalog.parallel_content import inherited_payload
+
+        primary_spans, secondary_spans = reader_spans(edition), reader_spans(other)
+
+        def add_sense_spans(row):
+            for side, spans in (("primary", primary_spans), ("secondary", secondary_spans)):
+                if matches := spans.get(row[f"{side}_block_id"]):
+                    row[f"{side}_sense_spans"] = matches
 
         inherited = inherited_payload(edition, other, compact=True)
         if inherited is not None:
@@ -647,6 +660,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
             primary_notes, secondary_notes = public_notes(edition), public_notes(other)
             for row in inherited["blocks"]:
+                add_sense_spans(row)
                 row["primary_notes"] = primary_notes.get(row["primary_block_id"], [])
                 row["secondary_notes"] = secondary_notes.get(row["secondary_block_id"], [])
             return Response(inherited)
@@ -693,6 +707,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                     "secondary_notes": secondary_notes.get(secondary.block_id, []),
                 }
             )
+            add_sense_spans(blocks[-1])
         return Response(
             {
                 "primary_language": edition.language,
