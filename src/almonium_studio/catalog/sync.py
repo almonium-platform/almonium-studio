@@ -45,7 +45,9 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.promotion import (
+    PIECE_BUNDLE_SCHEMA_VERSION,
     WORK_FIELDS,
+    PieceConflict,
     PromotionError,
     _edition_section,
     _fingerprint,
@@ -58,6 +60,7 @@ from almonium_studio.catalog.promotion import (
     promotion_chain,
     promotion_target,
     queue_publications,
+    serialize_bundle,
     source_compatibility_problem,
     work_fingerprint,
 )
@@ -755,14 +758,36 @@ def _push(
             if entry.get("status") == Edition.Status.PUBLISHED
         }
         reference_sources = published_sources & reusable
+    inventory = None
+    if (
+        remote.get("piece_bundle_schema_version") == PIECE_BUNDLE_SCHEMA_VERSION
+        and remote.get("editions", {}).get(slug, {}).get("id") == edition_id
+    ):
+        try:
+            inventory = client.piece_inventory(slug)
+        except PromotionError as error:
+            logger.info(
+                "Sending a full bundle for %s after inventory lookup failed: %s", slug, error
+            )
     bundle, manifest = export_bundle_with_manifest(
-        edition, preserve_sources=preserve_sources, reference_sources=reference_sources
+        edition,
+        preserve_sources=preserve_sources,
+        reference_sources=reference_sources,
+        inventory=inventory,
     )
     expected = edition_content_fingerprint(manifest["editions"][-1])
     work = next(row for row in manifest["works"] if row["id"] == edition.work_id)
     expected_work = work_fingerprint(work) if include_work else None
+    try:
+        result = client.push(bundle, file_name=f"{slug}.zip", publish=True)
+    except PieceConflict:
+        if not inventory:
+            raise
+        del bundle
+        result = client.push(
+            serialize_bundle(edition, manifest), file_name=f"{slug}.zip", publish=True
+        )
     del manifest
-    result = client.push(bundle, file_name=f"{slug}.zip", publish=True)
     acknowledged_work = None
     if (fingerprints := result.get("fingerprints")) is not None:
         if fingerprints.get(edition_id) != expected:

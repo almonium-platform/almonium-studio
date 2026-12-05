@@ -1445,3 +1445,126 @@ def test_a_source_reference_reuses_matching_text_without_sending_the_source(sour
         assert result["imported"] == [derived.slug]
         assert promotion.build_manifest(source)["editions"] == source_before
         assert Edition.objects.get(slug=derived.slug).source_edition_id == source.id
+
+
+def test_piece_bundle_reuses_installed_chapters_evidence_and_source_file():
+    edition = build_edition(slug="chapter-transfer-en", status=Edition.Status.PUBLISHED)
+    first = edition.chapters.get()
+    second = Chapter.objects.create(edition=edition, sequence=2, title="Two")
+    unchanged = ContentBlock.objects.create(
+        edition=edition, chapter=second, block_id="two", sequence=1, text="Chapter two."
+    )
+    original = export_bundle(edition)
+    inventory = promotion.piece_inventory(edition.slug)
+    changed = edition.blocks.filter(chapter=first).order_by("sequence").first()
+    removed = edition.blocks.filter(chapter=first).order_by("sequence").last()
+    changed_id, removed_id = changed.id, removed.id
+    edition.blocks.filter(id=changed_id).update(text="Revised paragraph.")
+    removed.delete()
+
+    bundle, snapshot = promotion.export_bundle_with_manifest(edition, inventory=inventory)
+    wire = manifest_of(bundle)
+    assert wire["bundle_schema_version"] == promotion.PIECE_BUNDLE_SCHEMA_VERSION
+    assert f"chapter/{second.id}" in wire["reused_pieces"]
+    assert wire["source_file_reused"]
+    assert {row["chapter_id"] for row in wire["editions"][0]["blocks"]} == {str(first.id)}
+    assert not wire["editions"][0]["pipeline_runs"]
+    assert not wire["editions"][0]["artifacts"]
+    with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+        assert archive.namelist() == [MANIFEST_NAME]
+
+    import_bundle(original)
+    original_file = edition.source_file.name
+    result = import_bundle(bundle)
+    expected = promotion.edition_content_fingerprint(snapshot["editions"][-1])
+    assert result["fingerprints"] == {str(edition.id): expected}
+    assert edition.blocks.get(id=changed_id).text == "Revised paragraph."
+    assert not edition.blocks.filter(id=removed_id).exists()
+    assert edition.blocks.get(id=unchanged.id).text == unchanged.text
+    edition.refresh_from_db()
+    assert edition.source_file.name == original_file
+    assert import_bundle(bundle)["skipped"] == [edition.slug]
+
+
+def test_reused_piece_race_leaves_destination_unchanged():
+    edition = build_edition(slug="late-edit-en", status=Edition.Status.PUBLISHED, with_file=False)
+    inventory = promotion.piece_inventory(edition.slug)
+    edition.title = "Title to import"
+    edition.save(update_fields=["title"])
+    delta, _ = promotion.export_bundle_with_manifest(edition, inventory=inventory)
+    Edition.objects.filter(pk=edition.pk).update(title="Title before import")
+    edition.blocks.update(text="Destination changed since inventory.")
+    response = APIClient().post(
+        reverse("promotion-import"),
+        {"bundle": ContentFile(delta, name="edition.zip")},
+        format="multipart",
+        **AUTH,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["code"] == promotion.PieceConflict.code
+    edition.refresh_from_db()
+    assert edition.title == "Title before import"
+    assert set(edition.blocks.values_list("text", flat=True)) == {
+        "Destination changed since inventory."
+    }
+
+
+def test_sentence_alignment_changes_reuse_other_pairs_in_the_same_chapter():
+    edition = build_edition(
+        slug="alignment-pieces-en", status=Edition.Status.PUBLISHED, with_file=False
+    )
+    chapter = edition.chapters.get()
+    artifacts = []
+    for language in ("de", "es"):
+        peer = Edition.objects.create(
+            work=edition.work, slug=f"alignment-pieces-{language}", language=language
+        )
+        run = PipelineRun.objects.create(
+            edition=edition,
+            stage=PipelineRun.Stage.SENTENCES,
+            status=PipelineRun.Status.SUCCEEDED,
+            idempotency_key=f"align-{language}",
+            summary={"secondary_id": str(peer.id)},
+        )
+        artifacts.append(
+            EditionArtifact.objects.create(
+                edition=edition,
+                chapter=chapter,
+                pipeline_run=run,
+                kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
+                input_hash=language,
+                processor_version="offline-sentence-v10",
+                payload={"groups": [[1, 1]]},
+            )
+        )
+    inventory = promotion.piece_inventory(edition.slug)
+    changed, unchanged = artifacts
+    EditionArtifact.objects.filter(id=changed.id).update(payload={"groups": [[1, 2]]})
+    bundle, _ = promotion.export_bundle_with_manifest(edition, inventory=inventory)
+    wire = manifest_of(bundle)
+
+    assert [row["id"] for row in wire["editions"][0]["artifacts"]] == [str(changed.id)]
+    secondary_id = unchanged.pipeline_run.summary["secondary_id"]
+    assert f"sentence_alignment/{secondary_id}/{chapter.id}" in wire["reused_pieces"]
+
+
+def test_piece_inventory_is_public_and_token_protected():
+    edition = build_edition(slug="inventory-en", status=Edition.Status.PUBLISHED)
+    url = reverse("promotion-capabilities")
+    client = APIClient()
+    assert client.get(url, {"piece_slug": edition.slug}).status_code == 403
+    response = client.get(url, {"piece_slug": edition.slug}, **AUTH)
+    assert response.status_code == 200
+    assert response.json()["id"] == str(edition.id)
+    edition.work.visibility = Work.Visibility.PRIVATE
+    edition.work.save(update_fields=["visibility"])
+    assert client.get(url, {"piece_slug": edition.slug}, **AUTH).json() == {}
+
+
+def test_base_bundle_version_cannot_silently_accept_piece_references():
+    edition = build_edition(slug="incompatible-pieces", with_file=False)
+    manifest = manifest_of(export_bundle(edition))
+    manifest["reused_pieces"] = {"chapter/1": "version"}
+    with pytest.raises(PromotionError, match="require a piece bundle"):
+        import_bundle(rebundle(manifest))

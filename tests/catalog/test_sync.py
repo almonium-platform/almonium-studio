@@ -1021,3 +1021,42 @@ def test_push_reuses_a_source_already_in_sync(peer, settings, monkeypatch, suppo
     monkeypatch.setattr(peer, "push", inspect)
     run = sync.sync_all(budget_seconds=60)[0]
     assert run.summary["pushed"] == [translation.slug]
+
+
+def test_sync_retries_once_with_the_full_snapshot_if_inventory_goes_stale(
+    peer, settings, monkeypatch
+):
+    from almonium_studio.catalog import promotion
+
+    settings.SYNC_PUSH = True
+    edition = build_edition(slug="stale-piece-en", status=Edition.Status.PUBLISHED)
+    peer.hold(edition)
+    inventory = promotion.piece_inventory(edition.slug)
+    edition.blocks.update(text="Changed while the server was behind.")
+    expected = sync.compute_fingerprint(edition)
+    capabilities = peer.capabilities
+    monkeypatch.setattr(
+        peer,
+        "capabilities",
+        lambda slugs: {
+            **capabilities(slugs),
+            "piece_bundle_schema_version": promotion.PIECE_BUNDLE_SCHEMA_VERSION,
+            "editions": {edition.slug: {"id": str(edition.id)}},
+        },
+    )
+    monkeypatch.setattr(peer, "piece_inventory", lambda slug: inventory, raising=False)
+    versions = []
+
+    def push(bundle, *, file_name, publish):
+        version = manifest_of(bundle)["bundle_schema_version"]
+        versions.append(version)
+        if version == promotion.PIECE_BUNDLE_SCHEMA_VERSION:
+            raise promotion.PieceConflict("The destination's pieces changed.")
+        return _acknowledge(bundle)
+
+    monkeypatch.setattr(peer, "push", push)
+    run = sync.sync_all(budget_seconds=60)[0]
+
+    assert versions == [promotion.PIECE_BUNDLE_SCHEMA_VERSION, promotion.BUNDLE_SCHEMA_VERSION]
+    assert run.summary["pushed"] == [edition.slug]
+    assert SyncPeerEdition.objects.get(peer="prod", edition_id=edition.id).base == expected

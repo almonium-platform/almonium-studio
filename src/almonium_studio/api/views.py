@@ -35,12 +35,14 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.promotion import (
+    PieceConflict,
     PromotionError,
     accepted_promotion_token,
     capabilities,
     export_bundle,
     export_listing,
     import_bundle,
+    piece_inventory,
     queue_publications,
 )
 from almonium_studio.catalog.promotion_client import TOKEN_HEADER as PROMOTION_TOKEN_HEADER
@@ -406,6 +408,8 @@ class PromotionCapabilitiesView(APIView):
     permission_classes = [PromotionPermission]
 
     def get(self, request):
+        if slug := request.query_params.get("piece_slug"):
+            return Response(piece_inventory(slug))
         return Response(capabilities(request.query_params.getlist("slug")))
 
 
@@ -429,6 +433,10 @@ class PromotionImportView(APIView):
         publish = str(request.data.get("publish", "")).lower() in {"1", "true", "yes", "on"}
         try:
             result = import_bundle(upload.read())
+        except PieceConflict as error:
+            return Response(
+                {"code": error.code, "message": str(error)}, status=status.HTTP_409_CONFLICT
+            )
         except PromotionError as error:
             return Response({"message": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         if publish:

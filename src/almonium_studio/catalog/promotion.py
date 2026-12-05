@@ -50,6 +50,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio import __version__
+from almonium_studio.catalog import edition_pieces
 from almonium_studio.catalog.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
@@ -74,6 +75,7 @@ logger = logging.getLogger(__name__)
 # Bump when the manifest's shape changes. A target running an older build
 # refuses a newer bundle instead of silently dropping what it does not know.
 BUNDLE_SCHEMA_VERSION = 6
+PIECE_BUNDLE_SCHEMA_VERSION = 7
 MANIFEST_NAME = "manifest.json"
 
 # Runs that describe what an environment did with its own product API, or
@@ -83,6 +85,12 @@ LOCAL_RUN_STAGES = (PipelineRun.Stage.PUBLISH, PipelineRun.Stage.PROMOTE)
 
 class PromotionError(RuntimeError):
     pass
+
+
+class PieceConflict(PromotionError):
+    """The receiver no longer has data it offered for reuse."""
+
+    code = "edition_pieces_changed"
 
 
 @dataclass(frozen=True)
@@ -360,6 +368,8 @@ EDITION_TABLES = [
     ("chapter_alignments", ChapterAlignment, CHAPTER_ALIGNMENT_FIELDS, None, "target_edition_id"),
     ("block_alignments", BlockAlignment, BLOCK_ALIGNMENT_FIELDS, None, "target_edition_id"),
 ]
+PIECE_TABLES = tuple(key for key, *_ in EDITION_TABLES)
+
 DATETIME_COLUMNS = {
     "created_at",
     "updated_at",
@@ -407,6 +417,7 @@ def capabilities(slugs: list[str] | None = None) -> dict[str, Any]:
         "origin": origin_label(),
         "preserve_sources": True,
         "source_references": True,
+        "piece_bundle_schema_version": PIECE_BUNDLE_SCHEMA_VERSION,
         "editions": {
             edition.slug: {
                 "id": str(edition.id),
@@ -673,6 +684,78 @@ def edition_content_fingerprint(section: dict[str, Any]) -> str:
     return _fingerprint(_without_usernames(content))
 
 
+def piece_inventory(slug: str) -> dict[str, Any]:
+    """The pieces of one installed public edition that the sender may reuse."""
+
+    edition = Edition.objects.filter(
+        slug=slug,
+        work__visibility=Work.Visibility.PUBLIC,
+        status=Edition.Status.PUBLISHED,
+        keep_unpublished=False,
+    ).first()
+    if edition is None:
+        return {}
+    pieces = edition_pieces.split(_edition_section(edition), PIECE_TABLES)
+    return {
+        "id": str(edition.id),
+        "pieces": {key: _fingerprint(piece) for key, piece in pieces.items()},
+        "source_sha256": (
+            edition.source_sha256
+            if edition.source_file and edition.source_file.storage.exists(edition.source_file.name)
+            else ""
+        ),
+    }
+
+
+def _transfer_manifest(manifest: dict, inventory: dict) -> dict:
+    target = manifest["editions"][-1]
+    row = target["edition"]
+    if inventory.get("id") != str(row["id"]):
+        return manifest
+    installed = inventory.get("pieces", {})
+    reused = {}
+    pieces = edition_pieces.split(target, PIECE_TABLES)
+    for key, digest in installed.items():
+        if key in pieces and _fingerprint(pieces[key]) == digest:
+            reused[key] = digest
+            del pieces[key]
+    source_reused = bool(
+        row["source_file"]
+        and row["source_sha256"]
+        and row["source_sha256"] == inventory.get("source_sha256")
+    )
+    if not reused and not source_reused:
+        return manifest
+    return {
+        **manifest,
+        "bundle_schema_version": PIECE_BUNDLE_SCHEMA_VERSION,
+        "editions": [
+            *manifest["editions"][:-1],
+            edition_pieces.join(target, PIECE_TABLES, pieces.values()),
+        ],
+        "reused_pieces": reused,
+        "source_file_reused": source_reused,
+    }
+
+
+def _restore_pieces(section: dict, previous: dict | None, reused: dict) -> dict:
+    if not previous:
+        raise PieceConflict("The destination edition is no longer available for reuse.")
+    installed = edition_pieces.split(previous, PIECE_TABLES)
+    carried = {table: section[table] for table in PIECE_TABLES}
+    shared = []
+    for key, digest in reused.items():
+        piece = installed.get(key)
+        if piece is None or _fingerprint(piece) != digest:
+            raise PieceConflict(f"The installed pieces of {section['edition']['slug']} changed.")
+        shared.append(piece)
+    restored = edition_pieces.join(section, PIECE_TABLES, [carried, *shared])
+    content = {key: value for key, value in restored.items() if key != "fingerprint"}
+    if _fingerprint(content) != section["fingerprint"]:
+        raise PromotionError("Reassembled edition pieces do not match the sent fingerprint.")
+    return restored
+
+
 def work_fingerprint(row: dict[str, Any]) -> str:
     return _fingerprint({key: value for key, value in row.items() if key != "updated_at"})
 
@@ -724,6 +807,7 @@ def export_bundle_with_manifest(
     *,
     preserve_sources: set[str] | None = None,
     reference_sources: set[str] | None = None,
+    inventory: dict | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
     """Give the sender the exact snapshot it sent without unpacking its own ZIP."""
     blocked = promotion_blocker(edition)
@@ -732,17 +816,26 @@ def export_bundle_with_manifest(
     manifest = build_manifest(edition, reference_sources=reference_sources)
     if preserve_sources:
         manifest["preserve_sources"] = sorted(preserve_sources)
+    return serialize_bundle(edition, manifest, inventory=inventory), manifest
+
+
+def serialize_bundle(edition: Edition, manifest: dict, *, inventory: dict | None = None) -> bytes:
+    """Write a complete snapshot or a versioned transfer that reuses installed pieces."""
+
+    transfer = _transfer_manifest(manifest, inventory) if inventory else manifest
     by_id = {str(item.id): item for item in promotion_chain(edition)}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(MANIFEST_NAME, _canonical(manifest))
-        for section in manifest["editions"]:
+        archive.writestr(MANIFEST_NAME, _canonical(transfer))
+        for section in transfer["editions"]:
             row = section["edition"]
             if not row["source_file"]:
                 continue
+            if section is transfer["editions"][-1] and transfer.get("source_file_reused"):
+                continue
             with by_id[str(row["id"])].source_file.open("rb") as handle:
                 archive.writestr(f"sources/{row['id']}/{row['source_file']}", handle.read())
-    return buffer.getvalue(), manifest
+    return buffer.getvalue()
 
 
 def bundle_hash(data: bytes) -> str:
@@ -772,10 +865,17 @@ def _read_manifest(data: bytes) -> tuple[dict[str, Any], zipfile.ZipFile]:
     except (zipfile.BadZipFile, KeyError, json.JSONDecodeError) as error:
         raise PromotionError("This is not an edition bundle.") from error
     schema = manifest.get("bundle_schema_version")
-    if schema != BUNDLE_SCHEMA_VERSION:
+    if schema == PIECE_BUNDLE_SCHEMA_VERSION:
+        if not isinstance(manifest.get("reused_pieces"), dict) or not (
+            manifest["reused_pieces"] or manifest.get("source_file_reused") is True
+        ):
+            raise PromotionError("A piece bundle must describe what it reuses.")
+    elif schema != BUNDLE_SCHEMA_VERSION:
         raise PromotionError(
             f"Bundle schema {schema} is not the {BUNDLE_SCHEMA_VERSION} this build reads."
         )
+    elif "reused_pieces" in manifest or "source_file_reused" in manifest:
+        raise PromotionError("Edition piece references require a piece bundle.")
     return manifest, archive
 
 
@@ -1047,11 +1147,34 @@ def import_bundle(
                 continue
             current = Edition.objects.select_for_update().filter(id=edition_id).first()
             previous_section = _edition_section(current) if current else None
+            if section is target and manifest.get("source_file_reused"):
+                source = section["edition"]
+                if not (
+                    current
+                    and current.source_file
+                    and source["source_file"]
+                    and source["source_sha256"]
+                    and current.source_sha256 == source["source_sha256"]
+                    and current.source_file.storage.exists(current.source_file.name)
+                ):
+                    raise PieceConflict(f"The installed source file of {slug} changed.")
+            if (
+                section is target
+                and manifest["bundle_schema_version"] == PIECE_BUNDLE_SCHEMA_VERSION
+            ):
+                section = _restore_pieces(section, previous_section, manifest["reused_pieces"])
             expected = edition_content_fingerprint(section)
             if (
                 current
                 and current.promotion_fingerprint == section["fingerprint"]
                 and edition_content_fingerprint(previous_section) == expected
+                and (
+                    not section["edition"]["source_file"]
+                    or (
+                        current.source_file
+                        and current.source_file.storage.exists(current.source_file.name)
+                    )
+                )
             ):
                 skipped.append(slug)
             else:

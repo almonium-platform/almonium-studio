@@ -103,6 +103,16 @@ sides already hold at the agreed revision. It sends the source edition IDs and h
 chapter and paragraph data required by the dependent edition. The receiver verifies each
 reference before committing the import.
 
+For an existing published edition, a receiver that supports piece bundles offers hashes for
+the data it already holds. The sender can reuse an installed EPUB and matching pieces of the
+edition. Chapters carry their paragraphs, sentence spans and glosses. Chapter and paragraph
+alignment rows are grouped by source edition and destination chapter. Sentence alignment
+evidence is grouped by language pair and chapter when the pipeline run identifies the pair.
+The importer verifies each reused piece and the assembled edition under the same transaction
+as the update. If an installed piece changes between the offer and import, sync retries once
+with the complete snapshot. Manual promotion and receivers on the previous protocol use
+complete bundles.
+
 An edition named as an unfinished output of an active production is held back
 (`in_production`) until its track moves on. Its published source and completed siblings
 can sync while the production continues.

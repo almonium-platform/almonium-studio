@@ -88,7 +88,8 @@ server would have to reach the laptop, and production writes its own rows into t
 | The same prune on production, after its next deploy | to do |
 | Reader alignments by edition pair and chapter | compact reader records, generated from local evidence |
 | Pack staff and pipeline evidence by chapter | lossless packs with per-paragraph lookup rows |
-| Routine sync on named reader pieces and explicit working-copy transfer | to do |
+| Reuse unchanged source editions, chapters and pair alignments in periodic sync | versioned piece bundles for pushes |
+| Reader-only default and explicit working-copy transfer | to do |
 
 ## Reader alignment records
 

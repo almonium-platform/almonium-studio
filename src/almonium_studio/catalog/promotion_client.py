@@ -15,7 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request
 
-from almonium_studio.catalog.promotion import PromotionError, PromotionTarget
+from almonium_studio.catalog.promotion import PieceConflict, PromotionError, PromotionTarget
 from almonium_studio.catalog.publication import _describe, _response_reason, urlopen
 
 TOKEN_HEADER = "X-Almonium-Studio-Promotion-Token"
@@ -46,12 +46,12 @@ def _multipart(fields: dict[str, str], file_name: str, file_data: bytes) -> tupl
     return bytes(body), f"multipart/form-data; boundary={boundary}"
 
 
-def _json_message(error: HTTPError) -> str:
+def _error_body(error: HTTPError) -> dict:
     try:
         parsed = json.loads(error.read())
     except (OSError, ValueError):
-        return ""
-    return str(parsed.get("message") or "") if isinstance(parsed, dict) else ""
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
 
 
 class PromotionClient:
@@ -69,13 +69,18 @@ class PromotionClient:
             if error.code == 404:
                 # The endpoint answers 404 in JSON for a slug it does not have;
                 # a build without the endpoint answers with Django's page.
-                message = _json_message(error)
+                message = _error_body(error).get("message")
                 if message:
                     raise PromotionError(f"{failure}: {message}") from error
                 raise PromotionError(
                     f"{failure}: {self.target.name} does not run a build with promotion "
                     "support yet (HTTP 404)."
                 ) from error
+            if error.code == 409:
+                body = _error_body(error)
+                if body.get("code") == PieceConflict.code:
+                    raise PieceConflict(str(body.get("message") or failure)) from error
+                raise PromotionError(f"{failure}: {body.get('message') or 'HTTP 409'}.") from error
             if error.code in {401, 403}:
                 raise PromotionError(
                     f"{failure}: {self.target.name} rejected the token (HTTP {error.code})."
@@ -104,6 +109,15 @@ class PromotionClient:
             request,
             timeout=CAPABILITIES_TIMEOUT_SECONDS,
             failure=f"Could not ask {self.target.name} what it runs",
+        )
+
+    def piece_inventory(self, slug: str) -> dict[str, Any]:
+        query = urlencode({"piece_slug": slug})
+        request = Request(f"{self.base_url}{CAPABILITIES_PATH}?{query}", method="GET")
+        return self._request(
+            request,
+            timeout=EXPORT_TIMEOUT_SECONDS,
+            failure=f"Could not ask {self.target.name} which pieces of {slug} it holds",
         )
 
     def push(self, bundle: bytes, *, file_name: str, publish: bool) -> dict[str, Any]:
