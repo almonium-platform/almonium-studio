@@ -97,8 +97,8 @@ An edition named as an unfinished output of an active production is held back
 (`in_production`) until its track moves on. Its published source and completed siblings
 can sync while the production continues.
 A pass moves at most `SYNC_MAX_TRANSFERS` editions per peer (10), so a first meeting is spread
-over several passes. A peer on a different bundle schema or catalog migration blocks the pass
-with the reason, as promotion does.
+over several passes. A peer on a different bundle schema blocks the pass with the
+reason, as promotion does. The two peers can run different catalog migrations.
 
 ## Who starts what
 

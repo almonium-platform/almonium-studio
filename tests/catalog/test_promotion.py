@@ -524,19 +524,29 @@ def test_a_bundle_from_another_schema_is_refused_before_anything_is_written():
 
     with pytest.raises(PromotionError, match="Bundle schema 99"):
         import_bundle(rebundle({**manifest, "bundle_schema_version": 99}))
-    with pytest.raises(PromotionError, match="catalog migration 0001_initial"):
-        import_bundle(rebundle({**manifest, "catalog_migration": "0001_initial"}))
     with pytest.raises(PromotionError, match="not an edition bundle"):
         import_bundle(b"not a zip")
     assert not Edition.objects.exists()
 
 
-def test_compatibility_needs_the_same_bundle_schema_and_catalog_migration():
+def test_a_bundle_from_another_catalog_migration_is_imported():
+    original = build_edition(slug="book-en", with_file=False)
+    original_id = original.id
+    manifest = manifest_of(export_bundle(original))
+    wipe(original)
+
+    result = import_bundle(rebundle({**manifest, "catalog_migration": "0099_unrelated"}))
+
+    assert result["imported"] == ["book-en"]
+    assert Edition.objects.get(id=original_id).blocks.exists()
+
+
+def test_compatibility_requires_the_same_bundle_schema():
     ours = capabilities()
 
     assert compatibility_problem(ours) == ""
     assert "bundle schema 0" in compatibility_problem({**ours, "bundle_schema_version": 0})
-    assert "0001_initial" in compatibility_problem({**ours, "catalog_migration": "0001_initial"})
+    assert compatibility_problem({**ours, "catalog_migration": "0099_unrelated"}) == ""
 
 
 def test_capabilities_describe_what_this_environment_holds():
@@ -764,6 +774,7 @@ def fake_client(monkeypatch):
 
 
 def test_the_task_checks_the_target_then_pushes_and_records_the_answer(fake_client, staging_target):
+    fake_client.remote = {"catalog_migration": "0099_unrelated"}
     edition = build_edition(slug="book-en")
     run = promotion_run(edition, staging_target)
 
@@ -784,10 +795,10 @@ def test_the_task_checks_the_target_then_pushes_and_records_the_answer(fake_clie
     )
 
 
-def test_the_task_refuses_a_target_on_another_build_without_sending_anything(
+def test_the_task_refuses_a_target_on_another_bundle_schema_without_sending_anything(
     fake_client, staging_target
 ):
-    fake_client.remote = {"catalog_migration": "0001_initial"}
+    fake_client.remote = {"bundle_schema_version": 99}
     edition = build_edition(slug="book-en")
     run = promotion_run(edition, staging_target)
 
@@ -796,7 +807,7 @@ def test_the_task_refuses_a_target_on_another_build_without_sending_anything(
 
     run.refresh_from_db()
     assert run.status == PipelineRun.Status.FAILED
-    assert "0001_initial" in run.error
+    assert "bundle schema 99" in run.error
     assert fake_client.pushed == []
 
 
@@ -1273,16 +1284,11 @@ def test_pulling_refuses_before_fetching_when_the_ask_cannot_be_met(fake_puller,
     fake_puller.listing_overrides = {"bundle_schema_version": BUNDLE_SCHEMA_VERSION + 1}
     with pytest.raises(CommandError, match="staging.example.test writes bundle schema"):
         call_command("pull_edition_bundle", "staging", "book-en")
-    fake_puller.listing_overrides = {"catalog_migration": "0001_initial"}
-    with pytest.raises(
-        CommandError, match="is at catalog migration 0001_initial, this environment"
-    ):
-        call_command("pull_edition_bundle", "staging", "book-en")
     assert fake_puller.pulled == []
 
     # An edition made here, never promoted, has no fingerprint: the pull
     # overwrites it, and naming it twice pulls it once.
-    fake_puller.listing_overrides = {}
+    fake_puller.listing_overrides = {"catalog_migration": "0099_unrelated"}
     out = io.StringIO()
     call_command("pull_edition_bundle", "staging", "book-en", "book-en", stdout=out)
     assert fake_puller.pulled == ["book-en"]

@@ -127,8 +127,8 @@ def accepted_promotion_token() -> str:
 
 # --------------------------------------------------------------------------
 # Row shapes. Every list is the exact set of columns that travels; a column
-# added to a model does not travel until it is named here, which is what the
-# bundle schema version protects.
+# added to a model does not travel until it is named here. Bump the bundle
+# schema if a change alters the serialized data or what the importer requires.
 
 WORK_FIELDS = [
     "id",
@@ -386,7 +386,7 @@ def origin_label() -> str:
 
 
 def catalog_migration() -> str:
-    """The newest catalog migration applied here, which fixes the row shapes."""
+    """The newest catalog migration applied here, for diagnostics."""
 
     applied = MigrationRecorder(connection).applied_migrations()
     names = [name for app, name in applied if app == "catalog"]
@@ -423,14 +423,7 @@ def compatibility_problem(target: dict[str, Any]) -> str:
     if schema != BUNDLE_SCHEMA_VERSION:
         return (
             f"The target understands bundle schema {schema}, this build writes "
-            f"{BUNDLE_SCHEMA_VERSION}; deploy the same build to both sides first."
-        )
-    migration = target.get("catalog_migration")
-    ours = catalog_migration()
-    if migration != ours:
-        return (
-            f"The target's catalog schema is at {migration or 'an unknown migration'}, "
-            f"this one is at {ours}; deploy the same build to both sides first."
+            f"{BUNDLE_SCHEMA_VERSION}. Use builds that support the same bundle schema."
         )
     return ""
 
@@ -442,15 +435,7 @@ def source_compatibility_problem(source: dict[str, Any]) -> str:
     if schema != BUNDLE_SCHEMA_VERSION:
         return (
             f"{source.get('origin') or 'The source'} writes bundle schema {schema}, this "
-            f"build reads {BUNDLE_SCHEMA_VERSION}; deploy the same build to both sides first."
-        )
-    migration = source.get("catalog_migration")
-    ours = catalog_migration()
-    if migration != ours:
-        return (
-            f"{source.get('origin') or 'The source'} is at catalog migration "
-            f"{migration or 'unknown'}, this environment is at {ours}; deploy the same "
-            "build to both sides first."
+            f"build reads {BUNDLE_SCHEMA_VERSION}. Use builds that support the same bundle schema."
         )
     return ""
 
@@ -729,11 +714,6 @@ def _read_manifest(data: bytes) -> tuple[dict[str, Any], zipfile.ZipFile]:
     if schema != BUNDLE_SCHEMA_VERSION:
         raise PromotionError(
             f"Bundle schema {schema} is not the {BUNDLE_SCHEMA_VERSION} this build reads."
-        )
-    if manifest.get("catalog_migration") != catalog_migration():
-        raise PromotionError(
-            f"The bundle was written at catalog migration {manifest.get('catalog_migration')}, "
-            f"this environment is at {catalog_migration()}."
         )
     return manifest, archive
 

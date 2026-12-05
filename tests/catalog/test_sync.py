@@ -366,6 +366,26 @@ def test_only_a_laptop_pushes_and_a_dry_run_moves_nothing(peer, settings):
     assert peer.pushed == ["made-here-en"]
 
 
+def test_a_peer_on_a_different_catalog_migration_can_sync(peer, settings, monkeypatch):
+    settings.SYNC_PUSH = True
+    exports = peer.exports
+    capabilities = peer.capabilities
+    monkeypatch.setattr(
+        peer, "exports", lambda: {**exports(), "catalog_migration": "0099_unrelated"}
+    )
+    monkeypatch.setattr(
+        peer,
+        "capabilities",
+        lambda slugs: {**capabilities(slugs), "catalog_migration": "0099_unrelated"},
+    )
+    edition = build_edition(slug="other-migration-en", status=Edition.Status.PUBLISHED)
+
+    run = sync.sync_all(budget_seconds=60)[0]
+
+    assert run.status == SyncRun.Status.DONE, run.note
+    assert peer.pushed == [edition.slug]
+
+
 def test_an_environment_without_peers_still_fingerprints_its_library(settings):
     """The deployed environments have no peers since 1 December 2026; the laptop reads their
     fingerprints from the listing, so their loop must keep computing them."""

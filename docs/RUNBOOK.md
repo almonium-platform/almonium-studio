@@ -233,7 +233,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   target publishes the
   judged level over the stand-in. One such book a tick, counted toward
   `FACTORY_MAX_PRODUCTIONS`, never tried twice by the factory itself; the
-  two environments must be at the same catalog migration or the tick logs
+  two environments must support the same bundle schema or the tick logs
   why and goes on to the wanted queue.
   A book opened in the factory's own environment is taken first and made
   where it is (2 December 2026): production runs a `plans` worker and a
@@ -425,8 +425,8 @@ The promote run's summary line says what happened and its error why not
   written. Fix the work's facts or link it to the right catalogue work in the
   backend's /ops → Rights, or leave the book unpublished; republishing as is
   meets the same refusal.
-- *Capabilities refused*: the bundle schema or newest catalog migration
-  differs. Deploy the same build to both sides, then promote again.
+- *Capabilities refused*: the bundle schema differs. Deploy builds that use
+  the same bundle schema, then promote again.
 - *Timeout*: the target did not answer within the client's own timeout; check
   the target's web container and retry. Landing is idempotent, so a bundle
   that half-arrived is safe to send again.

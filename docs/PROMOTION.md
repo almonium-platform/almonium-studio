@@ -52,9 +52,10 @@ Private imports never travel.
    worker task.
 2. The worker builds the bundle, asks the target's
    `GET /api/v1/internal/promotions/capabilities/` what it runs, and refuses
-   when the bundle schema version or the newest applied catalog migration
-   differ. A target on an older build therefore rejects a newer bundle before
-   anything is sent.
+   when the bundle schema versions differ. Builds with the same bundle schema
+   can exchange editions across different catalog migrations. The latest
+   migration is reported for diagnostics. Bump the bundle schema when a change
+   alters the bundle's data or the data required to import it.
 3. The worker posts the bundle to `POST /api/v1/internal/promotions/`. The
    target lands the whole bundle in one transaction and answers which editions
    it wrote and which were already current.
@@ -128,7 +129,7 @@ docker compose exec web python manage.py pull_edition_bundle prod <slug> [<slug>
 The command asks `GET /api/v1/internal/promotions/exports/` what the target
 offers (every reviewed edition of a public work, each naming the edition it
 was generated from) and refuses before fetching anything when the bundle
-schema or catalog migration differ. `--all` fetches only the editions nothing
+schema versions differ. `--all` fetches only the editions nothing
 else was generated from, because their bundles carry the sources. Each bundle
 comes from `GET /api/v1/internal/promotions/exports/<slug>/` and lands
 through the same import as a push, so the same rules apply: primary keys are
@@ -152,5 +153,5 @@ manage.py export_edition_bundle <edition-slug> bundle.zip
 manage.py import_edition_bundle bundle.zip [--origin laptop] [--publish]
 ```
 
-The import refuses a bundle written at a different bundle schema version or
-catalog migration, exactly as the endpoint does.
+The import refuses a bundle written at a different bundle schema version,
+exactly as the endpoint does.
