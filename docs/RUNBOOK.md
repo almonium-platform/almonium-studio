@@ -84,7 +84,7 @@ here. The laptop and production each show their own.
 ## The plan worker (owner's machine only)
 
 Level adaptation can run on one of the owner's plans instead of the API: set
-`ADAPTATION_GENERATOR` in `.env` to a seat such as `codex:gpt-6-astra`, then
+`ADAPTATION_GENERATOR` in `.env` to a seat such as `codex:gpt-6.2-astra`, then
 `docker compose up -d web worker` and install the host worker once with
 `./plan-service install main`.
 
@@ -281,8 +281,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   (`PRODUCTION_TRANSLATION_TIER` picks the tier a production uses).
 - `DIFFICULTY_JUDGES` and `FIDELITY_AUDITORS` name the pilot's blind judges
   and fidelity auditors the same way, e.g.
-  `claude-code:claude-opus-5-5,codex:gpt-6.1-sol` and
-  `claude-code:claude-opus-5-5,codex:gpt-6.1-sol:medium`. Each judge reads
+  `claude-code:claude-opus-5-5,codex:gpt-6.2-sol` and
+  `claude-code:claude-opus-5-5,codex:gpt-6.2-sol:medium`. Each judge reads
   `DIFFICULTY_READINGS` times (three) and its middle reading counts; the
   strictest judge decides. Two auditors each read the whole pilot, and a
   material finding only one raised holds the gate only if the other confirms

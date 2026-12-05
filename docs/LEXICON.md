@@ -1556,7 +1556,7 @@ The owner's design of 19 November 2026, after the studio's: writing, a review by
 model, the writer's answer to the review, and a third model where the two do not agree.
 `review_v4.py` is that, for one entry at a time.
 
-1. **Read.** A reader of another model family (the Codex plan's, by default `codex:gpt-6-astra`)
+1. **Read.** A reader of another model family (the Codex plan's, by default `codex:gpt-6.2-astra`)
    is shown ten entries a call exactly as `measure.py` shows a sample, with the same instructions
    and the same seven faults. An answer GPT gave in a chat counts as a reading: `--sample v410
    --answers v410` takes the findings filed under `measure/v410/answers/`.

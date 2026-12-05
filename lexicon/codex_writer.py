@@ -12,7 +12,7 @@ Output: out/codex-<model>/<lang>/<headword>.json and .meta.json, the bake-off la
 
 An inflected form ("festlichen") is not written either: lemma_gate.py asks the Wiktionary index first.
 
-Usage: codex_writer.py <headwords name> [--model gpt-6.1-sol] [--effort medium] [--langs en,de,uk] [--offset N] [--limit N] [--workers 4] [--no-gate]
+Usage: codex_writer.py <headwords name> [--model gpt-6.2-sol] [--effort medium] [--langs en,de,uk] [--offset N] [--limit N] [--workers 4] [--no-gate]
        (run from the studio repository root; headwords/<name>-<lang>.json must exist; build the index once with lemma_index.py)
 """
 import argparse, hashlib, re, json, os, subprocess, sys, threading, time
@@ -130,7 +130,7 @@ def write_one(model, effort, lang, system, row, shared=False, attempt=1):
 
 ap = argparse.ArgumentParser()
 ap.add_argument("name")
-ap.add_argument("--model", default="gpt-6.1-sol")
+ap.add_argument("--model", default="gpt-6.2-sol")
 ap.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
 ap.add_argument("--effort", default="medium")
 ap.add_argument("--offset", type=int, default=0, help="skip this many headwords, so each test cell gets its own words")

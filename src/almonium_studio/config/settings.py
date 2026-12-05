@@ -265,26 +265,27 @@ OPENAI_TRANSLATION_DRAFT_MODEL = os.getenv("OPENAI_TRANSLATION_DRAFT_MODEL", "gp
 # settings name the model of each tier and of each step with no seat; despite their names
 # they run on a plan where AI_PLANS has one that serves them.
 #
-# A translation's two editors, from different vendors on purpose, and never the model that
-# translated: since gpt-6.1-sol translates, the GPT editor is gpt-6-astra. An editor reads at
-# medium effort: on three chapters sol found as much as at high effort, ten of high's eleven
-# material findings among them, on a quarter of the tokens and in a sixth of the time.
-TRANSLATION_REVIEWERS = os.getenv(
-    "TRANSLATION_REVIEWERS", "claude-code:claude-opus-5-5,codex:gpt-6-astra:medium"
+# Use a different Codex model from the translator and keep the second editor on Claude.
+CODEX_TRANSLATION_MODEL = os.getenv("CODEX_TRANSLATION_MODEL", "gpt-6.2-astra")
+codex_translation_reviewer = (
+    "gpt-6.2-astra" if CODEX_TRANSLATION_MODEL == "gpt-6.2-sol" else "gpt-6.2-sol"
+)
+TRANSLATION_REVIEWERS = (
+    os.getenv("TRANSLATION_REVIEWERS")
+    or f"claude-code:claude-opus-5-5,codex:{codex_translation_reviewer}:medium"
 )
 # Windows of a translation its two editors read at a time, when a production has it reviewed.
 TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
-# How a production translates: a tier of catalog/ai_translation.py. "codex" is gpt-6-astra on
-# the owner's Codex plan, the translator chosen on a blind comparison; "subscription" is the
+# How a production translates: a tier of catalog/ai_translation.py. "codex" uses
+# CODEX_TRANSLATION_MODEL on the owner's Codex plan; "subscription" is the
 # Claude Code plan; "quality" is the paid API, for an environment with no plan.
 PRODUCTION_TRANSLATION_TIER = os.getenv("PRODUCTION_TRANSLATION_TIER", "codex")
 # Who writes a level adaptation, as a seat (see ai/seats.py): chapter pilots, floor probes and
-# whole books. Empty means the API's quality model, which is what a deployed worker uses; the
-# owner's machine names a plan seat, e.g. codex:gpt-6-astra.
+# whole books. Empty uses the quality tier's model. The owner's machine and production
+# name a plan seat, e.g. codex:gpt-6.2-astra.
 ADAPTATION_GENERATOR = os.getenv("ADAPTATION_GENERATOR", "")
 # Who writes the marginal notes (contextual glosses), as a seat. Empty means the API's quality
-# model; the owner's machine names codex:gpt-6-astra, whose notes two other models ranked
-# first on a blind comparison.
+# model. The owner's machine and production name codex:gpt-6.2-astra.
 GLOSS_WRITER = os.getenv("GLOSS_WRITER", "")
 
 # The blind difficulty judges of a chapter pilot, and so of a floor probe, as seats separated
@@ -437,7 +438,6 @@ CLAUDE_CODE_WORKERS = int(os.getenv("CLAUDE_CODE_WORKERS", "4"))
 COVER_JUDGE = os.getenv("COVER_JUDGE", "claude-code:claude-sonnet-5-5:low")
 
 CODEX_BINARY = os.getenv("CODEX_BINARY", "codex")
-CODEX_TRANSLATION_MODEL = os.getenv("CODEX_TRANSLATION_MODEL", "gpt-6-astra")
 CODEX_TIMEOUT_SECONDS = float(os.getenv("CODEX_TIMEOUT_SECONDS", "1800"))
 CODEX_WORKERS = int(os.getenv("CODEX_WORKERS", "4"))
 # The Antigravity CLI on the owner's Google AI plan (AI_PLANS names it "antigravity"), which

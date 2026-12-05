@@ -82,7 +82,7 @@ def codex_meter(
                 binary or settings.CODEX_BINARY,
                 "exec",
                 "-m",
-                "gpt-6-sol",
+                "gpt-6.2-sol",
                 "--skip-git-repo-check",
                 "--json",
                 "--sandbox",

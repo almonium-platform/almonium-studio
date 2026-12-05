@@ -24,7 +24,7 @@ a failure of the entry.
   review_v4.py --report --folder review-loop-v410            what the loop did, by fault
   --dry prices the next step without asking; --steps read,reply stops after those; --faults names what is looped.
 
-The seats: --reader codex:gpt-6-astra:medium:search, --writer claude:claude-opus-5-5:high, --judge agy:gemini-4-carbon:medium.
+The seats: --reader codex:gpt-6.2-astra:medium:search, --writer claude:claude-opus-5-5:high, --judge agy:gemini-4-carbon:medium.
 A plan's seat is asked through the studio's AI gateway (its `plan-manage ask`), which holds it to the owner's
 monthly caps and paused accounts and records the call; LEXICON_DIRECT=1 calls the command lines from here instead.
 A seat is the command line of a plan (claude, codex or agy), a model, an effort and, with ":search" after them, leave to
@@ -72,7 +72,7 @@ CODEX = os.environ.get("CODEX_BIN") or next((str(p) for p in sorted(Path.home().
 # Three families: Anthropic writes, OpenAI reads, Google rules (the owner, 20 November 2026). The third seat was paid by
 # the call through OpenRouter until the owner took Google's plan; since 21 November it rules on that plan.
 AGY = os.environ.get("AGY_BIN") or str(Path.home() / ".local" / "bin" / "agy")
-SEATS = {"reader": "codex:gpt-6-astra:medium:search", "writer": "claude:claude-opus-5-5:high", "judge": "agy:gemini-4-carbon:medium"}
+SEATS = {"reader": "codex:gpt-6.2-astra:medium:search", "writer": "claude:claude-opus-5-5:high", "judge": "agy:gemini-4-carbon:medium"}
 # The studio's way into every model (its ai/gateway.py), as a command: one JSON request on standard input, one
 # JSON answer on the last line of standard output, exit 75 when a cap, a paused account or a plan's limit refused.
 GATEWAY = os.environ.get("ALMONIUM_GATEWAY") or str(Path(__file__).resolve().parents[1] / "plan-manage")
