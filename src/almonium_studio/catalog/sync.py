@@ -268,9 +268,9 @@ def _decide(
         return PUSH_REMOVAL if can_push else WAIT
     if ours is None:
         return PULL if theirs is not None else SYNCED
+    if unpublished_there:
+        return UNPUBLISHED_THERE
     if theirs is None:
-        if unpublished_there:
-            return UNPUBLISHED_THERE
         return PUSH if can_push else WAIT
     if ours.fingerprint is None or theirs.fingerprint is None:
         return NOT_READY
@@ -438,6 +438,8 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
     published_there = {
         edition_id for edition_id, entry in entries.items() if entry["status"] == "published"
     }
+    # A peer deployed before the hold list was added still needs the old safeguard.
+    held_there = set(listing.get("held_editions", entries.keys() - published_there))
     removed_there = {row["edition_id"]: row for row in listing["removed"]}
 
     ours_editions = {str(edition.id): edition for edition in library()}
@@ -479,7 +481,7 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
             base=bases[edition_id].base if edition_id in bases else "",
             removed_here=removed_here.get(edition_id),
             removed_there=removed_there.get(edition_id),
-            unpublished_there=edition_id in entries and edition_id not in published_there,
+            unpublished_there=edition_id in held_there,
             can_push=can_push,
             now=now,
             hold=hold,
@@ -607,18 +609,19 @@ def _act(
 
 
 def _in_production(edition_id) -> bool:
-    """Whether a production is under way for this edition or for the source it came from."""
+    """Whether an active production is finishing this particular derived edition."""
 
-    from almonium_studio.catalog.production import ACTIVE, VERSION
+    from almonium_studio.catalog.production import ACTIVE, VERSION, unfinished_outputs
 
     source_id = (
         Edition.objects.filter(id=edition_id).values_list("source_edition_id", flat=True).first()
     )
-    return PipelineRun.objects.filter(
-        processor_version=VERSION,
-        status__in=ACTIVE,
-        edition_id__in=[edition_id, *([source_id] if source_id else [])],
-    ).exists()
+    if source_id is None:
+        return False
+    active = PipelineRun.objects.filter(
+        edition_id=source_id, processor_version=VERSION, status__in=ACTIVE
+    ).values_list("summary", flat=True)
+    return any(str(edition_id) in unfinished_outputs(summary) for summary in active)
 
 
 def _agree(peer: str, edition_id: str, slug: str, fingerprint: str) -> None:

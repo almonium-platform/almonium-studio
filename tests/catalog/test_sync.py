@@ -269,6 +269,7 @@ class Peer:
             "slug": edition.slug,
             "id": str(edition.id),
             "status": status,
+            "keep_unpublished": edition.keep_unpublished,
             "language": edition.language,
             "source_edition": edition.source_edition.slug if edition.source_edition else None,
             "fingerprint": fingerprint or sync.compute_fingerprint(edition),
@@ -282,6 +283,9 @@ class Peer:
             **{key: listing[key] for key in ("bundle_schema_version", "catalog_migration")},
             "processor_version": listing["processor_version"],
             "origin": "prod.example.test",
+            "held_editions": [
+                entry["id"] for entry in self.editions.values() if entry["keep_unpublished"]
+            ],
             "editions": [
                 {key: value for key, value in entry.items() if key not in ("fingerprint",)}
                 | {"changed_at": None, "awaiting_levels": False}
@@ -378,31 +382,67 @@ def test_an_environment_without_peers_still_fingerprints_its_library(settings):
     assert sync.listing_extras([edition])["fingerprints"][str(edition.id)] is not None
 
 
-def test_a_book_still_in_production_here_is_pushed_once_its_production_ends(peer, settings):
-    """A production changes its book every few minutes: pushed mid-way, the same books went
-    again on every pass and took every transfer (1 December 2026)."""
-
+def test_production_holds_only_its_unfinished_outputs(peer, settings):
     from almonium_studio.catalog.models import PipelineRun
     from almonium_studio.catalog.production import VERSION
 
     settings.SYNC_PUSH = True
-    book = build_edition(slug="being-made-en", status=Edition.Status.PUBLISHED)
+    source = build_edition(slug="source-en", status=Edition.Status.PUBLISHED)
+    finished = build_edition(
+        slug="source-fr",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+    )
+    under_revision = build_edition(
+        slug="source-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+    )
     run = PipelineRun.objects.create(
-        edition=book,
+        edition=source,
         stage=PipelineRun.Stage.ADAPT,
         processor_version=VERSION,
-        status=PipelineRun.Status.RUNNING,
+        status=PipelineRun.Status.QUEUED,
         input_hash="",
         idempotency_key="being-made:production",
+        summary={
+            "editions": {"fr": str(finished.id), "uk": str(under_revision.id)},
+            "tracks": {"languages": {"targets": ["fr", "uk", "es"], "index": 1}},
+        },
     )
 
     held = sync.sync_all(budget_seconds=60)[0]
-    assert held.summary["in_production"] == ["being-made-en"] and peer.pushed == []
+    assert held.summary["in_production"] == ["source-uk"]
+    assert peer.pushed == ["source-en", "source-fr"]
 
-    run.status = PipelineRun.Status.SUCCEEDED
-    run.save()
-    sync.sync_all(budget_seconds=60)
-    assert peer.pushed == ["being-made-en"]
+    peer.hold(source)
+    peer.hold(finished)
+    run.summary["tracks"]["languages"]["index"] = 2
+    run.save(update_fields=["summary"])
+    resumed = sync.sync_all(budget_seconds=60)[0]
+    assert resumed.summary["pushed"] == ["source-uk"]
+
+
+@pytest.mark.parametrize("keep_unpublished", [False, True])
+def test_sync_retries_publication_only_for_a_ready_copy_without_a_hold(
+    peer, settings, keep_unpublished
+):
+    settings.SYNC_PUSH = True
+    book = build_edition(slug="ready-on-peer-en", status=Edition.Status.PUBLISHED)
+    book.keep_unpublished = keep_unpublished
+    peer.hold(book, status=Edition.Status.READY)
+
+    run = sync.sync_all(budget_seconds=60)[0]
+
+    if keep_unpublished:
+        assert peer.pushed == []
+        assert run.summary["unpublished_there"] == [book.slug]
+    else:
+        assert peer.pushed == [book.slug]
 
 
 def test_a_sign_off_changes_the_fingerprint_on_the_next_pass(settings):

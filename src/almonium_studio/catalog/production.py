@@ -294,6 +294,19 @@ def _tracks(state: dict) -> dict:
     return state["tracks"]
 
 
+def unfinished_outputs(state: dict) -> set[str]:
+    """Editions already named by a production whose track still has work on them."""
+    editions = state.get("editions") or {}
+    if not editions:
+        return set()
+    return {
+        editions[target]
+        for track in _tracks(state).values()
+        for target in track["targets"][track["index"] :]
+        if target in editions
+    }
+
+
 def advance(run_id) -> bool:
     """Move a production as far as it can go without waiting; say whether it is finished."""
 

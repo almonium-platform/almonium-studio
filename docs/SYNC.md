@@ -48,7 +48,8 @@ in one environment; the sync still carries what is published.
 The library work the system makes and serves to everyone: the **published** editions of
 **public** works, with the editions they were generated from. A reader's own import, cards and
 progress never travel, and neither does the AI ledger or an environment's publication runs.
-An edition a peer holds unpublished is left alone there.
+An explicit `keep_unpublished` hold stays in effect on the peer. A ready copy there
+without a hold can retry publication on the next pass.
 
 ## How a pass decides
 
@@ -92,8 +93,9 @@ review rewrote paragraphs of 29 published translations and none of their re-spli
 readers got those paragraphs without sentences and publication's gate refused them after.
 
 A derived edition waits until its source is settled, because its bundle carries the source.
-A book whose production is still running here, or whose source's is, is held back
-(`in_production`) and pushed once the production ends: it changes every few minutes until then.
+An edition named as an unfinished output of an active production is held back
+(`in_production`) until its track moves on. Its published source and completed siblings
+can sync while the production continues.
 A pass moves at most `SYNC_MAX_TRANSFERS` editions per peer (10), so a first meeting is spread
 over several passes. A peer on a different bundle schema or catalog migration blocks the pass
 with the reason, as promotion does.

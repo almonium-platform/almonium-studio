@@ -585,6 +585,12 @@ def export_listing() -> dict[str, Any]:
         "bundle_schema_version": BUNDLE_SCHEMA_VERSION,
         "catalog_migration": catalog_migration(),
         "origin": origin_label(),
+        "held_editions": [
+            str(edition_id)
+            for edition_id in Edition.objects.filter(
+                keep_unpublished=True, work__visibility=Work.Visibility.PUBLIC
+            ).values_list("id", flat=True)
+        ],
         "editions": [
             {
                 "slug": edition.slug,
@@ -921,6 +927,7 @@ def queue_publications(slugs: list[str]) -> list[str]:
         editions[slug]
         for slug in slugs
         if slug in editions
+        and not any(item.keep_unpublished for item in promotion_chain(editions[slug]))
         and (editions[slug].status != Edition.Status.PUBLISHED or publication_stale(editions[slug]))
     ]
     if pending:

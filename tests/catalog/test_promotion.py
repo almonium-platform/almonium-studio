@@ -972,6 +972,7 @@ def test_the_export_listing_offers_what_may_leave_and_names_each_source():
     private = build_edition(slug="private-de")
     private.work.visibility = Work.Visibility.PRIVATE
     private.work.save(update_fields=["visibility"])
+    Edition.objects.filter(id__in=[original.id, private.id]).update(keep_unpublished=True)
     client = APIClient()
 
     assert client.get(reverse("promotion-exports")).status_code == 403
@@ -981,6 +982,7 @@ def test_the_export_listing_offers_what_may_leave_and_names_each_source():
     body = response.json()
     assert body["bundle_schema_version"] == BUNDLE_SCHEMA_VERSION
     assert body["catalog_migration"] == promotion.catalog_migration()
+    assert body["held_editions"] == [str(original.id)]
     assert [
         {k: v for k, v in entry.items() if k != "changed_at"} for entry in body["editions"]
     ] == [
@@ -1069,6 +1071,18 @@ def test_a_landed_level_republishes_a_book_already_on_the_shelf(monkeypatch):
     # the level the host judged changes what Almonium is told: the stand-in goes
     assert promotion.queue_publications(["opened-en", untouched.slug]) == ["opened-en"]
     assert len(queued) == 1
+
+
+def test_promotion_does_not_queue_publication_of_a_held_source_or_its_translation():
+    source = build_edition(slug="held-en")
+    Edition.objects.filter(id=source.id).update(keep_unpublished=True)
+    translation = build_edition(
+        slug="held-uk",
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+    )
+
+    assert promotion.queue_publications([source.slug, translation.slug]) == []
 
 
 def test_the_export_endpoint_serves_a_bundle_that_lands_or_says_why_not():
