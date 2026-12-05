@@ -450,3 +450,24 @@ def test_an_entry_is_derived_again_only_when_something_it_is_made_from_changed(o
     derived.clear()
     ingest_v4.ingest("en", everything=True)
     assert len(derived) == first["entries"]
+
+
+def test_conflicting_review_preserves_publication_and_retries_one_word(out, monkeypatch):
+    from entry_patch import sha_of
+
+    first, _, _ = ingest_v4.ingest("en")
+    path = out / "lexicon-s4/en/color.json"
+    clean = json.loads(path.read_text())
+    sense = clean["lexemes"][0]["senses"][0]
+    op = {"n": 1, "op": "replace", "path": "/lexemes/0/senses/0/definition",
+          "senseId": sense["id"], "was": sense["definition"], "value": "Editorial revision"}
+    raw = ingest_v4.load_raw("en")["color"][0]
+    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"color": [{"raw_sha": sha_of(raw), "ops": [op]}]})
+    sense["definition"] = "A concurrent revision"
+    previous = json.dumps(clean)
+    path.write_text(previous)
+    for _ in range(2):
+        counts, _, _ = ingest_v4.ingest("en")
+        assert counts["editorial conflicts"] == 1 and counts["senses"] == first["senses"]
+        assert counts["unchanged, not derived again"] == 1
+        assert path.read_text() == previous

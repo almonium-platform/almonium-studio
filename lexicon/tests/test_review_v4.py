@@ -502,7 +502,7 @@ def test_a_trial_may_take_one_writers_entries_in_a_drawn_order(monkeypatch):
     written = {word: (entry(word), {"prompt_version": "v4.11", "model": model})
                for word, model in (("the", "claude-opus-5-5"), ("house", "claude-opus-5-5"), ("lurch", "gpt-6.1-sol"), ("garden", "gpt-6.1-sol"), ("it's", "gpt-6.1-sol"))}
     monkeypatch.setattr(ingest_v4, "load_raw", lambda lang: written)
-    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, meta, review=True: raw)
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, meta, previous=None, review=True: raw)
     assert [i["headword"] for i in review_v4.written_items("en", "v4.11", 2)] == ["the", "it's"]  # the most frequent first, whoever wrote them
     assert [i["headword"] for i in review_v4.written_items("en", "v4.11", 0, model="gpt-6.1-sol")] == ["it's", "garden", "lurch"]
     drawn = [i["headword"] for i in review_v4.written_items("en", "v4.11", 0, model="gpt-6.1-sol", draw="seed")]
@@ -522,3 +522,37 @@ def test_local_live_call_reports_a_real_start_and_returns_the_final_answer(tmp_p
         assert phases == ["GENERATING"]
     finally:
         review_v4.entry_progress.reset(observer)
+
+
+def test_review_rewords_the_identified_sense_across_ingests(out, monkeypatch):
+    published = ingest_v4.clean_entry("de", ENTRY, {}, review=False)
+    sense = published["lexemes"][0]["senses"][0]
+    # The UUID was carried over from an earlier rewrite; hashing today's raw definition cannot recover it.
+    sense["id"] = ingest_v4.sense_id(published["lexemes"][0]["id"], "historical wording")
+    key, old = sense["id"], sense["definition"]
+    new = "Bauwerk als Unterkunft"
+    edit = {"op": "replace", "path": "/lexemes/0/senses/0/definition", "value": new}
+    _, _, record = run(Models([{"n": 1, "verdict": "accept", "reason": "Simpler wording", "patch": [edit]}]),
+                       entry=published)
+    op = record["ops"][0]
+    assert (op["senseId"], op["was"]) == (key, old)
+    record["raw_sha"] = entry_patch.sha_of(ENTRY)
+    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"Haus": [record]})
+    edited = ingest_v4.clean_entry("de", ENTRY, {}, previous=published)
+    assert edited["lexemes"][0]["senses"][0] == {**sense, "definition": new}
+    assert ingest_v4.clean_entry("de", ENTRY, {}, previous=edited) == edited
+    assert sense["definition"] == old
+
+    moved = copy.deepcopy(published)
+    moved["lexemes"][0]["senses"].reverse()
+    assert entry_patch.apply_ops(moved, [op])["lexemes"][0]["senses"][1]["definition"] == new
+    with pytest.raises(entry_patch.PatchError):
+        entry_patch.apply_ops(moved, [{**op, "senseId": "missing"}])
+    with pytest.raises(entry_patch.PatchError):
+        entry_patch.apply_ops(edited, [{**op, "value": "competing change"}])
+    competing = {**record, "ops": [{**op, "value": "another revision"}]}
+    with pytest.raises(entry_patch.PatchError, match="conflicting revisions"):
+        ingest_v4.before_definition_edits(edited["lexemes"], [record, competing], record["raw_sha"])
+    sense["definition"] = "A different editor got here first"
+    with pytest.raises(entry_patch.PatchError, match="published definition changed"):
+        ingest_v4.clean_entry("de", ENTRY, {}, previous=published)

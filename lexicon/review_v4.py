@@ -64,7 +64,7 @@ sys.path.insert(0, str(HERE))
 import ingest_v4  # noqa: E402
 import measure  # noqa: E402
 import witness  # noqa: E402
-from entry_patch import MISSING, PatchError, apply_ops, differences, sha_of, value_at  # noqa: E402
+from entry_patch import MISSING, PatchError, apply_ops, bind_definition, differences, sha_of, value_at  # noqa: E402
 from prompting import LANG_NAME, PROMPT_VERSION, TARGET_LANGUAGES, system_prompt  # noqa: E402
 
 LOOP_VERSION = "loop-v1"
@@ -102,6 +102,7 @@ HOW_TO_PATCH = """A patch is a list of operations on the entry's JSON exactly as
 - "path" is a JSON Pointer from the root, counting from 0: /lexemes/0/senses/2/definition is the definition of the first lexeme's third sense. The reviewer counts from 1 ("lexeme 1, sense 3"). Every path is into the entry as given, also after an operation that adds or removes something.
 - "op" is "replace" (put "value" where the path points), "remove" (take out what stands there; "value" is then ""), or "add" (into a list: before the item the path names, or at the end when the path ends in /-; into an object: a key it does not have yet).
 - "value" is JSON inside a string: "\\"Fem\\"" for a word, "[\\"lead the way\\"]" for a list, "{...}" for a whole sense.
+- Rephrase a sense by replacing its definition field. Edit existing lexemes and senses field by field.
 - A new sense is a whole sense as the rules above ask for one, with its definition, example and level and the frames, collocations, labels and grammar that apply to it. A new lexeme likewise. Identifiers are left out of what you see and are not yours to give."""
 
 REPLY = """A reviewer from outside has read the entry below, which was written under the rules above, and reports the numbered findings after it. The reviewer knows {name} well and has been told this dictionary's definitions only in short, so a finding may be right, wrong, or right about {name} and wrong about what these rules ask of an entry.
@@ -694,6 +695,7 @@ def settle(loop, item, findings, answers, rulings, mends, table):
                 patch, outcome["by"] = patch_of(mend), "judge"
         if patch is not None:
             try:
+                patch = [bind_definition(entry, op) for op in patch]
                 before = apply_ops(entry, ops)
                 why = "no patch" if not patch else refused(lang, before, apply_ops(entry, ops + patch), table)
             except PatchError as error:
@@ -777,7 +779,9 @@ def written_items(lang, version, take, model=None, draw=None, words=None):
         random.Random(f"{draw}-{lang}").shuffle(rows)
     items = []
     for headword, raw, meta in rows[:take or None]:
-        clean = ingest_v4.clean_entry(lang, copy.deepcopy(raw), meta, review=False)
+        prior = ingest_v4.CLEAN / lang / f"{headword}.json"
+        previous = json.loads(prior.read_text(encoding="utf-8")) if prior.is_file() else None
+        clean = ingest_v4.clean_entry(lang, copy.deepcopy(raw), meta, previous=previous, review=False)
         if clean.get("lexemes"):
             items.append({"lang": lang, "headword": headword, "entry": clean, "entry_sha": sha_of(clean), "raw_sha": sha_of(raw), "prompt_version": meta.get("prompt_version")})
     return items

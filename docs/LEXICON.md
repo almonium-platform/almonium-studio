@@ -185,6 +185,10 @@ Today, for schema 4:
    sounds put in the form the dictionary prints (a syllable dot before every stress mark inside a
    word, an Italian double consonant written twice, the *ll* of Spain as /ʝ/), and *être* or
    *essere* given to every French or Italian pronominal sense.
+   When a reviewer rewords a definition, Studio records the reviewed sense UUID and the exact
+   wording it saw. Ingest applies the edit to that UUID and preserves it across rebuilds. A stale
+   published definition is reported as an editorial conflict, and the last good entry stays in
+   place. Whole-entry rewrites still match senses by definition.
 6. **Witness** (`witness.py`, free). The gender, the plural, the stressed syllable and the sounds
    an entry states, held against what Wiktionary states for the word. See "Witnesses".
 7. **Second look** (`settle_v4.py`, a small paid call for an entry the witness lists). A model is

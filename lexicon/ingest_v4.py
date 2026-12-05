@@ -31,6 +31,7 @@ from pathlib import Path
 HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
+from entry_patch import PatchError  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 OUT = HERE / "out"
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
@@ -805,13 +806,43 @@ def match_senses(old, new):
     return kept, [old[i] for i in free]
 
 
+def before_definition_edits(lexemes, outcomes, raw_sha):
+    """Compare writer text with the pre-edit definition on each rebuild, even after a complete rewording."""
+    edits = [op for record in outcomes if record.get("raw_sha") == raw_sha
+             for op in record.get("ops", []) if op.get("senseId")]
+    if not edits:
+        return lexemes
+    prior = json.loads(json.dumps(lexemes))
+    senses = {sense["id"]: sense for lexeme in prior for sense in lexeme.get("senses", [])}
+    wording = defaultdict(set)
+    replacements = {}
+    for op in edits:
+        key = op["senseId"]
+        target = (key, op["was"])
+        if target in replacements and replacements[target] != op["value"]:
+            raise PatchError(f"sense {key}: conflicting revisions of the same definition")
+        replacements[target] = op["value"]
+        wording[key].update((op["was"], op["value"]))
+    retired = {sense["id"] for lexeme in prior for sense in lexeme.get("retired", [])}
+    for key, versions in wording.items():
+        if key in retired and key not in senses:
+            raise PatchError(f"sense {key}: editorial target was retired")
+        if key in senses and senses[key]["definition"] not in versions:
+            raise PatchError(f"sense {key}: published definition changed since editorial review")
+    for op in reversed(edits):
+        sense = senses.get(op["senseId"])
+        if sense and sense["definition"] == op["value"]:
+            sense["definition"] = op["was"]
+    return prior
+
+
 def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
     duplicates maps the index of a lexeme to the headword that already has it."""
     headword = raw["headword"]
     if additions is None:
         additions = book_additions.read(OUT, lang, headword)
-    outcomes = reviewed(lang).get(headword) if review else None
+    outcomes = reviewed(lang).get(headword) if review or previous else None
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
@@ -826,6 +857,8 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
                 copy["pos"] = "CONJ"
             kept.append(copy)
     old = (previous or {}).get("lexemes") or []
+    if old and outcomes:
+        old = before_definition_edits(old, outcomes, raw_sha)
     pairs = dict((j, i) for i, j in match_lexemes(old, kept))
     used = {(group(o), o.get("homograph")) for o in old}
     retired_lexemes = [{"id": o["id"], "lemma": o.get("lemma"), "pos": o.get("pos")} for i, o in enumerate(old) if i not in pairs.values()]
@@ -917,7 +950,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
                        "prompt_sha": meta.get("prompt_sha") or (V4_SHA.get(lang) if meta.get("prompt_version") == "v4" else None)}
     if settle and (facts := apply_decisions(lang, entry, settled(lang).get(headword, []))):
         entry["facts_settled"] = facts
-    if outcomes:
+    if review and outcomes:
         from entry_patch import sha_of
         read_as = sha_of(entry)  # the entry as the review loop was shown it: before its patches and without its stamp
         mended = apply_reviewed(lang, entry, raw_sha, outcomes)
@@ -1076,7 +1109,15 @@ def ingest(lang, dry_run=False, everything=False):
             continue
         own = Counter()
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-        clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions)
+        conflict = False
+        try:
+            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions)
+        except PatchError as error:
+            # Keep the last good publication and retry on the next run. Withheld entries are deleted.
+            print(f"{lang}/{headword}: {error}", file=sys.stderr)
+            counts["editorial conflicts"] += 1
+            clean = previous
+            conflict = True
         own["lexemes"] += len(clean["lexemes"])
         own["senses"] += sum(len(lx.get("senses") or []) for lx in clean["lexemes"])
         own["rejects"] += bool(clean.get("reject"))
@@ -1094,6 +1135,9 @@ def ingest(lang, dry_run=False, everything=False):
         own["frames with an open place respelled"] += clean.get("frames_respelled", 0)
         own["frames without an open place moved to the collocations"] += clean.get("frames_moved_to_collocations", 0)
         own["frames and collocations with a choice of words split"] += clean.get("frames_split", 0)
+        if conflict:
+            counts.update(own)
+            continue
         broken = repair_v4.clean_faults(lang, clean)
         if broken:  # what a backend would refuse is not made: the repair step finds it at its written file
             withheld[headword] = [f"{repair_v4.pointer(where)}: {what}" for where, what in broken]

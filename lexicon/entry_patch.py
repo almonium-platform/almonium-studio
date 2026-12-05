@@ -61,16 +61,50 @@ def value_at(doc, path):
     return parent.get(key, MISSING)
 
 
+def contains_id(value):
+    if isinstance(value, dict):
+        return "id" in value or any(contains_id(part) for part in value.values())
+    return isinstance(value, list) and any(contains_id(part) for part in value)
+
+
+def bind_definition(entry, op):
+    """Studio binds a wording edit to the sense the reviewer saw. The writer only names a field."""
+    path = steps(op["path"])
+    if op["op"] == "replace" and (path == ["lexemes"] or
+            (path[0] == "lexemes" and (len(path) == 2 or (len(path) in (3, 4) and path[2] == "senses")))):
+        raise PatchError("edit the fields of an existing sense or lexeme individually")
+    if "id" in path or contains_id(op.get("value")):
+        raise PatchError("editorial operations cannot write identifiers")
+    if (op["op"] == "replace" and len(path) == 5 and path[0] == "lexemes"
+            and path[2] == "senses" and path[4] == "definition"):
+        sense = value_at(entry, op["path"].rsplit("/", 1)[0])
+        if not isinstance(sense, dict) or not sense.get("id"):
+            raise PatchError("cannot reword a definition without its sense ID")
+        return {**op, "senseId": sense["id"], "was": sense["definition"]}
+    return op
+
+
 def apply_ops(entry, ops):
     """A copy of the entry with the operations done. PatchError when one cannot be, or when what it replaces or
     removes is not what the patch saw ("was"): the entry has been written again, or a rule has changed it since."""
     doc = copy.deepcopy(entry)
     placed = []
+    edited_senses = set()
     for order, op in enumerate(ops):
         kind, path = op.get("op"), op.get("path")
-        parent, key = locate(doc, path)
+        if "senseId" in op:
+            if op["senseId"] in edited_senses:
+                raise PatchError(f"{path}: competing edits to one definition")
+            edited_senses.add(op["senseId"])
+            matches = [sense for lexeme in doc["lexemes"] for sense in lexeme.get("senses", [])
+                       if sense.get("id") == op["senseId"]]
+            if len(matches) != 1 or kind != "replace" or not path.endswith("/definition") or "was" not in op:
+                raise PatchError(f"{path}: cannot locate the reviewed definition")
+            parent, key = matches[0], "definition"
+        else:
+            parent, key = locate(doc, path)
         if kind in ("replace", "remove"):
-            present = value_at(doc, path)
+            present = parent.get(key, MISSING) if "senseId" in op else value_at(doc, path)
             if present is MISSING:
                 raise PatchError(f"{path}: nothing there to {kind}")
             if "was" in op and present != op["was"]:
