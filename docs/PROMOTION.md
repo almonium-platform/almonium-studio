@@ -78,8 +78,9 @@ nothing is behind.
 
 Import is keyed by primary key and is idempotent:
 
-- An edition whose stored `promotion_fingerprint` matches the bundle section is
-  skipped.
+- An edition whose stored `promotion_fingerprint` and current content both
+  match the bundle section is skipped. If its content changed after import,
+  sending the same bundle repairs the copy.
 - Otherwise the edition is written in place. Its status becomes `ready`, or
   stays `published` if it is already live on the target, and the target's own
   `published_book_id`, publish runs and promote runs survive.

@@ -17,9 +17,11 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.catalog.promotion import (
     PromotionError,
+    edition_content_fingerprint,
     export_bundle,
     export_listing,
     import_bundle,
+    work_fingerprint,
 )
 from almonium_studio.catalog.purge import purge_edition
 from almonium_studio.catalog.sync import (
@@ -35,7 +37,7 @@ from almonium_studio.catalog.sync import (
     Side,
     decide,
 )
-from tests.catalog.test_promotion import ACCEPTED, AUTH, build_edition, wipe
+from tests.catalog.test_promotion import ACCEPTED, AUTH, build_edition, manifest_of, wipe
 
 pytestmark = pytest.mark.django_db
 
@@ -54,7 +56,7 @@ def environment(settings, tmp_path, monkeypatch):
     monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TARGETS", "prod=https://prod.example.test")
     monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TOKEN_PROD", "secret")
     # landing a published edition here tells this environment's Almonium; not in a test
-    monkeypatch.setattr(sync, "queue_publications", lambda slugs: list(slugs))
+    monkeypatch.setattr(sync, "queue_publications", lambda slugs, **options: list(slugs))
     # the sweep that publishes what is ready has tests of its own below
     from almonium_studio.catalog.release_state import set_auto_publish
 
@@ -384,6 +386,143 @@ def test_a_peer_on_a_different_catalog_migration_can_sync(peer, settings, monkey
 
     assert run.status == SyncRun.Status.DONE, run.note
     assert peer.pushed == [edition.slug]
+
+
+def _acknowledge(bundle):
+    manifest = manifest_of(bundle)
+    return {
+        "fingerprints": {
+            section["edition"]["id"]: edition_content_fingerprint(section)
+            for section in manifest["editions"]
+        },
+        "work_fingerprints": {row["id"]: work_fingerprint(row) for row in manifest["works"]},
+    }
+
+
+def test_a_work_edit_alone_is_synced_once_for_its_sibling_editions(peer, settings, monkeypatch):
+    from almonium_studio.catalog.models import Work
+
+    settings.SYNC_PUSH = settings.SYNC_SOURCE = True
+    source = build_edition(slug="work-edit-en", status=Edition.Status.PUBLISHED)
+    translation = build_edition(
+        slug="work-edit-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+    )
+    editions = [source, translation]
+    for edition in editions:
+        peer.hold(edition)
+    peer_works = sync._work_fingerprints(editions)
+    exports = peer.exports
+    monkeypatch.setattr(peer, "exports", lambda: {**exports(), "work_fingerprints": peer_works})
+    push = peer.push
+
+    def acknowledge(bundle, **options):
+        push(bundle, **options)
+        return _acknowledge(bundle)
+
+    monkeypatch.setattr(peer, "push", acknowledge)
+    sync.sync_all(budget_seconds=60, dry_run=True)
+    assert not SyncPeerEdition.objects.exists()
+    sync.sync_all(budget_seconds=60)
+    assert peer.pushed == []
+
+    Work.objects.filter(id=source.work_id).update(description="A work-only correction.")
+    sync.sync_all(budget_seconds=60)
+
+    assert peer.pushed == [source.slug]
+    assert (
+        SyncPeerEdition.objects.filter(peer="prod", state=SyncPeerEdition.State.SYNCED).count() == 2
+    )
+
+
+def test_a_push_agrees_on_what_was_sent_even_if_the_source_changes(peer, settings, monkeypatch):
+    settings.SYNC_PUSH = True
+    edition = build_edition(slug="edited-in-flight-en", status=Edition.Status.PUBLISHED)
+    sent = sync.compute_fingerprint(edition)
+
+    def edit_during_transfer(bundle, **options):
+        edition.blocks.update(text="Edited during transfer.")
+        return _acknowledge(bundle)
+
+    monkeypatch.setattr(peer, "push", edit_during_transfer)
+    sync.sync_all(budget_seconds=60)
+
+    assert SyncPeerEdition.objects.get(peer="prod", edition_id=edition.id).base == sent
+    assert sync.compute_fingerprint(edition) != sent
+
+
+def test_a_rejected_receipt_leaves_the_next_transfer_slot_free(peer, settings, monkeypatch):
+    settings.SYNC_PUSH = True
+    settings.SYNC_MAX_TRANSFERS = 1
+    books = sorted(
+        (
+            build_edition(slug=slug, status=Edition.Status.PUBLISHED)
+            for slug in ("retry-a-en", "retry-b-en")
+        ),
+        key=lambda book: book.id,
+    )
+    first, second = books
+
+    def acknowledge(bundle, *, file_name, publish):
+        if file_name == f"{first.slug}.zip":
+            return {"fingerprints": {str(first.id): "incorrect"}}
+        return _acknowledge(bundle)
+
+    monkeypatch.setattr(peer, "push", acknowledge)
+    failed = sync.sync_all(budget_seconds=60)[0]
+    assert failed.summary["failed"] == [first.slug]
+    assert failed.summary["later"] == [second.slug]
+    assert not SyncPeerEdition.objects.get(peer="prod", edition_id=first.id).base
+
+    next_pass = sync.sync_all(budget_seconds=60)[0]
+    assert next_pass.summary["retry_later"] == [first.slug]
+    assert next_pass.summary["pushed"] == [second.slug]
+
+    SyncPeerEdition.objects.filter(peer="prod", edition_id=first.id).update(
+        updated_at=timezone.now() - sync.TRANSFER_RETRY_DELAY
+    )
+    retried = sync.sync_all(budget_seconds=60)[0]
+    assert retried.summary["failed"] == [first.slug]
+
+
+def test_a_blocked_source_can_be_preserved_to_push_its_translation(peer, settings, monkeypatch):
+    settings.SYNC_PUSH = True
+    source = build_edition(slug="waiting-source-en", status=Edition.Status.PUBLISHED)
+    translation = build_edition(
+        slug="waiting-source-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+    )
+    peer.hold(source)
+    exports = peer.exports
+    capabilities = peer.capabilities
+    monkeypatch.setattr(
+        peer,
+        "exports",
+        lambda: {**exports(), "fingerprints": {}, "preserve_sources": True},
+    )
+    monkeypatch.setattr(
+        peer,
+        "capabilities",
+        lambda slugs: {**capabilities(slugs), "preserve_sources": True},
+    )
+    push = peer.push
+
+    def preserve(bundle, **options):
+        assert manifest_of(bundle)["preserve_sources"] == [str(source.id)]
+        return push(bundle, **options)
+
+    monkeypatch.setattr(peer, "push", preserve)
+
+    run = sync.sync_all(budget_seconds=60)[0]
+
+    assert run.summary["not_fingerprinted"] == [source.slug]
+    assert peer.pushed == [translation.slug]
 
 
 def test_an_environment_without_peers_still_fingerprints_its_library(settings):

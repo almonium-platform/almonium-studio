@@ -779,6 +779,7 @@ def publication_input_hash(edition: Edition) -> str:
         edition.translator,
         edition.work.publication_year,
         edition.work.cover_url,
+        edition.work.adapts_to,
         edition.cefr_level,
         edition.word_count,
     )

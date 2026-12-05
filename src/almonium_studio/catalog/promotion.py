@@ -404,6 +404,7 @@ def capabilities(slugs: list[str] | None = None) -> dict[str, Any]:
         "bundle_schema_version": BUNDLE_SCHEMA_VERSION,
         "catalog_migration": catalog_migration(),
         "origin": origin_label(),
+        "preserve_sources": True,
         "editions": {
             edition.slug: {
                 "id": str(edition.id),
@@ -638,6 +639,33 @@ def _fingerprint(section: dict[str, Any]) -> str:
     return hashlib.sha256(_canonical(section)).hexdigest()
 
 
+def _without_usernames(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _without_usernames(item)
+            for key, item in value.items()
+            if not key.endswith("_username")
+        }
+    if isinstance(value, list):
+        return [_without_usernames(item) for item in value]
+    return value
+
+
+def edition_content_fingerprint(section: dict[str, Any]) -> str:
+    """Compare the edition independently of publication, local storage, and reviewers."""
+    content = {key: value for key, value in section.items() if key != "fingerprint"}
+    content["edition"] = {
+        key: value
+        for key, value in section["edition"].items()
+        if key not in ("status", "updated_at", "source_file")
+    }
+    return _fingerprint(_without_usernames(content))
+
+
+def work_fingerprint(row: dict[str, Any]) -> str:
+    return _fingerprint({key: value for key, value in row.items() if key != "updated_at"})
+
+
 def build_manifest(edition: Edition) -> dict[str, Any]:
     chain = promotion_chain(edition)
     works: dict[Any, Work] = {}
@@ -664,13 +692,22 @@ def build_manifest(edition: Edition) -> dict[str, Any]:
     }
 
 
-def export_bundle(edition: Edition) -> bytes:
+def export_bundle(edition: Edition, *, preserve_sources: set[str] | None = None) -> bytes:
     """Serialize the edition and its sources into a zip an import can replay."""
+    data, _ = export_bundle_with_manifest(edition, preserve_sources=preserve_sources)
+    return data
 
+
+def export_bundle_with_manifest(
+    edition: Edition, *, preserve_sources: set[str] | None = None
+) -> tuple[bytes, dict[str, Any]]:
+    """Give the sender the exact snapshot it sent without unpacking its own ZIP."""
     blocked = promotion_blocker(edition)
     if blocked:
         raise PromotionError(blocked)
     manifest = build_manifest(edition)
+    if preserve_sources:
+        manifest["preserve_sources"] = sorted(preserve_sources)
     by_id = {str(item.id): item for item in promotion_chain(edition)}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -681,7 +718,7 @@ def export_bundle(edition: Edition) -> bytes:
                 continue
             with by_id[str(row["id"])].source_file.open("rb") as handle:
                 archive.writestr(f"sources/{row['id']}/{row['source_file']}", handle.read())
-    return buffer.getvalue()
+    return buffer.getvalue(), manifest
 
 
 def bundle_hash(data: bytes) -> str:
@@ -766,11 +803,55 @@ def _slug_conflict(model, slug: str, row_id: str) -> None:
         )
 
 
-def _import_work(row: dict[str, Any]) -> None:
+def _import_work(row: dict[str, Any], *, preserve: bool) -> tuple[str, bool]:
     if row["visibility"] != Work.Visibility.PUBLIC:
         raise PromotionError(f"Work {row['slug']} is a private import and cannot be promoted.")
     _slug_conflict(Work, row["slug"], row["id"])
-    _upsert(Work, [_parse(row)], WORK_FIELDS)
+    expected = work_fingerprint(row)
+    current = Work.objects.select_for_update().filter(id=row["id"]).values(*WORK_FIELDS).first()
+    changed = current is None or work_fingerprint(current) != expected
+    if changed:
+        if preserve:
+            raise PromotionError(f"Wait for the shared metadata of {row['slug']} to settle.")
+        _upsert(Work, [_parse(row)], WORK_FIELDS)
+    return expected, changed
+
+
+_SOURCE_CHAPTER_FIELDS = ("id", "sequence")
+_SOURCE_BLOCK_FIELDS = (
+    "id",
+    "chapter_id",
+    "block_id",
+    "sequence",
+    "block_type",
+    "text",
+    "sentences",
+    "align_group",
+)
+
+
+def _check_preserved_source(section: dict[str, Any]) -> None:
+    row = section["edition"]
+    current = (
+        Edition.objects.select_for_update()
+        .filter(id=row["id"], status=Edition.Status.PUBLISHED, keep_unpublished=False)
+        .first()
+    )
+    if current is not None and current.language == row["language"]:
+        actual = (
+            list(current.chapters.order_by("id").values(*_SOURCE_CHAPTER_FIELDS)),
+            list(current.blocks.order_by("id").values(*_SOURCE_BLOCK_FIELDS)),
+        )
+        expected = (
+            [
+                {key: chapter[key] for key in _SOURCE_CHAPTER_FIELDS}
+                for chapter in section["chapters"]
+            ],
+            [{key: block[key] for key in _SOURCE_BLOCK_FIELDS} for block in section["blocks"]],
+        )
+        if _canonical(actual) == _canonical(expected):
+            return
+    raise PromotionError(f"Wait for the source text of {row['slug']} to settle.")
 
 
 def _import_edition(
@@ -796,6 +877,12 @@ def _import_edition(
         promoted_at=timezone.now(),
         promotion_fingerprint=section["fingerprint"],
     )
+    reuse_source = (
+        existing
+        and existing.source_file
+        and existing.source_sha256
+        and existing.source_sha256 == row["source_sha256"]
+    )
     if existing:
         edition = existing
         for name, value in values.items():
@@ -804,11 +891,12 @@ def _import_edition(
         edition = Edition(id=row["id"], **values)
     previous_file = existing.source_file.name if existing else ""
     if source_name:
-        edition.source_file.save(
-            source_name,
-            ContentFile(archive.read(f"sources/{row['id']}/{source_name}")),
-            save=False,
-        )
+        if not reuse_source or not edition.source_file.storage.exists(previous_file):
+            edition.source_file.save(
+                source_name,
+                ContentFile(archive.read(f"sources/{row['id']}/{source_name}")),
+                save=False,
+            )
     else:
         edition.source_file = None
     edition.save()
@@ -832,13 +920,17 @@ def _import_edition(
             id__in=[item["id"] for item in rows]
         )
         if model is PipelineRun:
-            stale = stale.exclude(stage__in=LOCAL_RUN_STAGES)
+            stale = stale.exclude(stage__in=LOCAL_RUN_STAGES).exclude(
+                status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING]
+            )
         stale.delete()
         _upsert(model, rows, fields + ([user_field] if user_field else []))
     return edition
 
 
-def import_bundle(data: bytes, *, origin: str | None = None) -> dict[str, Any]:
+def import_bundle(
+    data: bytes, *, origin: str | None = None, preserve_sources: set[str] | None = None
+) -> dict[str, Any]:
     """Land a bundle here, replacing what an earlier promotion left.
 
     Returns which editions were written and which were already current. The
@@ -847,25 +939,52 @@ def import_bundle(data: bytes, *, origin: str | None = None) -> dict[str, Any]:
     """
 
     manifest, archive = _read_manifest(data)
+    if not manifest["editions"]:
+        raise PromotionError("An edition bundle must contain its target edition.")
     origin = origin or manifest.get("origin") or "unknown"
     users = _usernames(manifest)
+    preserve = set(manifest.get("preserve_sources", ())) | (preserve_sources or set())
+    sources, target = manifest["editions"][:-1], manifest["editions"][-1]
+    protected = [section for section in sources if section["edition"]["id"] in preserve]
+    if target["edition"]["id"] in preserve:
+        raise PromotionError("Only source editions can be preserved during promotion.")
+    protected_works = {section["edition"]["work_id"] for section in protected}
     imported: list[str] = []
     skipped: list[str] = []
+    fingerprints: dict[str, str] = {}
+    work_fingerprints: dict[str, str] = {}
+    changed_works: list[str] = []
     with transaction.atomic():
         for row in manifest["works"]:
-            _import_work(row)
+            work_id = row["id"]
+            work_fingerprints[work_id], changed = _import_work(
+                row, preserve=work_id in protected_works
+            )
+            if changed:
+                changed_works.append(work_id)
+        for section in protected:
+            _check_preserved_source(section)
         for section in manifest["editions"]:
             slug = section["edition"]["slug"]
-            current = (
-                Edition.objects.filter(id=section["edition"]["id"])
-                .values_list("promotion_fingerprint", flat=True)
-                .first()
-            )
-            if current == section["fingerprint"]:
-                skipped.append(slug)
+            edition_id = section["edition"]["id"]
+            if edition_id in preserve:
                 continue
-            _import_edition(section, archive, users, origin)
-            imported.append(slug)
+            current = Edition.objects.select_for_update().filter(id=edition_id).first()
+            expected = edition_content_fingerprint(section)
+            if (
+                current
+                and current.promotion_fingerprint == section["fingerprint"]
+                and edition_content_fingerprint(_edition_section(current)) == expected
+            ):
+                skipped.append(slug)
+            else:
+                current = _import_edition(section, archive, users, origin)
+                imported.append(slug)
+                current.refresh_from_db()
+                actual = edition_content_fingerprint(_edition_section(current))
+                if actual != expected:
+                    raise PromotionError(f"{slug} did not retain the content in its bundle.")
+            fingerprints[edition_id] = expected
     logger.info("Promotion from %s landed: imported %s, skipped %s", origin, imported, skipped)
     return {
         "bundle_hash": manifest["bundle_hash"],
@@ -873,6 +992,9 @@ def import_bundle(data: bytes, *, origin: str | None = None) -> dict[str, Any]:
         "origin": origin,
         "imported": imported,
         "skipped": skipped,
+        "fingerprints": fingerprints,
+        "work_fingerprints": work_fingerprints,
+        "changed_works": changed_works,
     }
 
 
@@ -883,7 +1005,7 @@ def bundle_editions(data: bytes) -> list[str]:
     return [section["edition"]["slug"] for section in manifest["editions"]]
 
 
-def queue_publications(slugs: list[str]) -> list[str]:
+def queue_publications(slugs: list[str], *, changed_works: list[str] | None = None) -> list[str]:
     """Queue this environment's own publication of promoted editions, sources first.
 
     The product API is told about each edition in turn, because a derived
@@ -897,6 +1019,11 @@ def queue_publications(slugs: list[str]) -> list[str]:
 
     from almonium_studio.catalog.tasks import publication_stale, publish_edition
 
+    if changed_works:
+        siblings = Edition.objects.filter(
+            work_id__in=changed_works, status=Edition.Status.PUBLISHED
+        ).values_list("slug", flat=True)
+        slugs = list(dict.fromkeys([*slugs, *siblings]))
     editions = {
         edition.slug: edition
         for edition in Edition.objects.filter(slug__in=slugs).select_related(

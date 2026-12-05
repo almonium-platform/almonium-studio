@@ -45,26 +45,28 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.promotion import (
+    WORK_FIELDS,
     PromotionError,
-    _canonical,
     _edition_section,
+    _fingerprint,
+    _row,
     compatibility_problem,
-    export_bundle,
+    edition_content_fingerprint,
+    export_bundle_with_manifest,
     import_bundle,
     origin_label,
     promotion_chain,
     promotion_target,
     queue_publications,
     source_compatibility_problem,
+    work_fingerprint,
 )
 
 logger = logging.getLogger(__name__)
 
-# what each environment keeps for itself, left out of the fingerprint: its publication, its
-# last save, and the name its storage gave the source file (whose bytes source_sha256 holds)
-LOCAL_EDITION_FIELDS = ("status", "updated_at", "source_file")
 # a pass still marked running after this long died with its worker
 STALE_RUN = timedelta(hours=1)
+TRANSFER_RETRY_DELAY = timedelta(minutes=30)
 
 PULL, PUSH, WAIT, SYNCED, CONFLICT = "pull", "push", "wait", "synced", "conflict"
 REMOVE_HERE, PUSH_REMOVAL, HOLD_REMOVAL = "remove_here", "push_removal", "hold_removal"
@@ -75,24 +77,8 @@ UNPUBLISHED_THERE, NOT_READY = "unpublished_there", "not_ready"
 # Fingerprints.
 
 
-def _content(value: Any) -> Any:
-    """The section without what an environment keeps for itself."""
-
-    if isinstance(value, dict):
-        return {key: _content(item) for key, item in value.items() if not key.endswith("_username")}
-    if isinstance(value, list):
-        return [_content(item) for item in value]
-    return value
-
-
 def compute_fingerprint(edition: Edition) -> str:
-    import hashlib
-
-    section = _edition_section(edition)
-    section["edition"] = {
-        key: item for key, item in section["edition"].items() if key not in LOCAL_EDITION_FIELDS
-    }
-    return hashlib.sha256(_canonical(_content(section))).hexdigest()
+    return edition_content_fingerprint(_edition_section(edition))
 
 
 def _settle_notes() -> None:
@@ -161,6 +147,8 @@ def listing_extras(editions: list[Edition]) -> dict[str, Any]:
 
     known = fingerprints(editions)
     return {
+        "work_fingerprints": _work_fingerprints(editions),
+        "preserve_sources": True,
         "fingerprints": {
             str(edition_id): (
                 {
@@ -185,6 +173,32 @@ def listing_extras(editions: list[Edition]) -> dict[str, Any]:
             for tombstone in EditionTombstone.objects.filter(spread=True)
         ],
     }
+
+
+def _work_fingerprints(editions: list[Edition]) -> dict[str, dict]:
+    works = {edition.work_id: edition.work for edition in editions}
+    known = {
+        work_id: {
+            "fingerprint": work_fingerprint(_row(work, WORK_FIELDS, None)),
+            "changed_at": work.updated_at.isoformat(),
+        }
+        for work_id, work in works.items()
+    }
+    return {str(edition.id): known[edition.work_id] for edition in editions}
+
+
+def _combined_fingerprint(edition: str, work: str | None) -> str:
+    return _fingerprint([edition, work]) if work else edition
+
+
+def _with_work(edition: Side, work: dict | None) -> Side:
+    if not edition.fingerprint or not work:
+        return edition
+    updated = _side(work).changed_at
+    return Side(
+        _combined_fingerprint(edition.fingerprint, work["fingerprint"]),
+        max(edition.changed_at, updated) if edition.changed_at and updated else updated,
+    )
 
 
 # --------------------------------------------------------------------------
@@ -444,6 +458,9 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
 
     ours_editions = {str(edition.id): edition for edition in library()}
     ours_known = fingerprints(list(ours_editions.values()))
+    include_work = "work_fingerprints" in listing
+    ours_works = _work_fingerprints(list(ours_editions.values())) if include_work else {}
+    theirs_works = listing.get("work_fingerprints", {}).copy()
     removed_here = {
         str(tombstone.edition_id): tombstone
         for tombstone in EditionTombstone.objects.filter(
@@ -462,6 +479,9 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
 
     ids = set(ours_editions) | published_there | set(removed_there)
     actions: dict[str, str] = {}
+    work_members: dict[Any, list[str]] = {}
+    for edition_id, edition in ours_editions.items():
+        work_members.setdefault(edition.work_id, []).append(edition_id)
     for edition_id in _sources_first(ids, ours_editions, entries):
         if edition_id in kept_back:
             removing = edition_id in removed_there and not settings.SYNC_SOURCE
@@ -475,10 +495,15 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
         else:
             ours = None
         theirs = _side(theirs_known.get(edition_id)) if edition_id in published_there else None
+        if ours is not None:
+            ours = _with_work(ours, ours_works.get(edition_id))
+        if theirs is not None:
+            theirs = _with_work(theirs, theirs_works.get(edition_id))
+        previous = bases.get(edition_id)
         action = decide(
             ours=ours,
             theirs=theirs,
-            base=bases[edition_id].base if edition_id in bases else "",
+            base=previous.base if previous else "",
             removed_here=removed_here.get(edition_id),
             removed_there=removed_there.get(edition_id),
             unpublished_there=edition_id in held_there,
@@ -487,25 +512,67 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
             hold=hold,
             source=settings.SYNC_SOURCE,
         )
-        source = _source_id(edition_id, ours_editions, entries)
-        if action in (PULL, PUSH) and source in actions and actions[source] not in (SYNCED, action):
-            action = WAIT  # its source has to settle first: the bundle carries the source too
+        if action == PUSH and not current.dry_run and _in_production(edition_id):
+            actions[edition_id] = WAIT
+            current.note("in_production", ours_editions[edition_id].slug)
+            continue
+        preserve_sources: set[str] = set()
+        if action in (PULL, PUSH):
+            source = _source_id(edition_id, ours_editions, entries)
+            seen = {edition_id}
+            while source and source not in seen:
+                seen.add(source)
+                published_at_destination = (
+                    source in ours_editions if action == PULL else source in published_there
+                )
+                if (
+                    (source in actions and actions[source] not in (SYNCED, action))
+                    or source in kept_back
+                    or (action == PUSH and source in held_there)
+                ):
+                    if not published_at_destination or (
+                        action == PUSH and not listing.get("preserve_sources")
+                    ):
+                        action = WAIT
+                        break
+                    preserve_sources.add(source)
+                source = _source_id(source, ours_editions, entries)
+        if (
+            action in (PULL, PUSH, REMOVE_HERE, PUSH_REMOVAL)
+            and previous
+            and previous.state == SyncPeerEdition.State.FAILED
+            and previous.updated_at + TRANSFER_RETRY_DELAY > now
+        ):
+            current.note("retry_later", previous.slug)
+            actions[edition_id] = WAIT
+            continue
         actions[edition_id] = action
-        if action == SYNCED and edition_id in ours_editions:
-            known = ours_known.get(ours_editions[edition_id].id)
-            row = bases.get(edition_id)
-            if not known or (
-                row
-                and row.base == known["fingerprint"]
-                and row.state == SyncPeerEdition.State.SYNCED
-            ):
-                continue  # in step and recorded so already
         slug = (
             ours_editions[edition_id].slug
             if edition_id in ours_editions
             else (entries.get(edition_id) or removed_there.get(edition_id) or {}).get("slug", "")
         )
-        _act(current, client, listing, action, edition_id, slug, ours_known, theirs_known)
+        if action == SYNCED:
+            if (
+                not current.dry_run
+                and ours
+                and ours.fingerprint
+                and (
+                    previous is None
+                    or previous.base != ours.fingerprint
+                    or previous.state != SyncPeerEdition.State.SYNCED
+                )
+            ):
+                _agree(current.peer, edition_id, slug, ours.fingerprint)
+            continue
+        moved_work = _act(
+            current, client, listing, action, edition_id, slug, preserve_sources, (ours, theirs)
+        )
+        if slug in current.done.get("failed", ()) or slug in current.done.get("later", ()):
+            actions[edition_id] = WAIT
+        if action == PUSH and moved_work:
+            for sibling in work_members[ours_editions[edition_id].work_id]:
+                theirs_works[sibling] = moved_work
 
 
 def _side(value: dict | None) -> Side:
@@ -548,51 +615,42 @@ def _act(
     action: str,
     edition_id: str,
     slug: str,
-    ours_known: dict,
-    theirs_known: dict,
-) -> None:
+    preserve_sources: set[str],
+    copies: tuple[Side | None, Side | None],
+) -> dict | None:
     if current.dry_run:
         # what a pass would do, and nothing else: no transfer, no removal, no state
         if action != SYNCED:
             current.note(f"would_{action}", slug)
-        return
-    if action == SYNCED:
-        mine = Edition.objects.filter(id=edition_id).first()
-        known = ours_known.get(mine.id) if mine else None
-        if known:
-            _agree(current.peer, edition_id, slug, known["fingerprint"])
-        return
-    if action == PUSH and _in_production(edition_id):
-        # its production changes it every few minutes: pushing it now is sent again on every
-        # pass and takes the transfers the settled books are waiting for (1 December 2026)
-        current.note("in_production", slug)
-        return
+        return None
     if action in (PULL, PUSH, REMOVE_HERE, PUSH_REMOVAL):
         if current.transfers >= settings.SYNC_MAX_TRANSFERS:
             current.note("later", slug)
-            return
+            return None
         current.transfers += 1
     try:
         if action == PULL:
-            _pull(current, client, edition_id, slug, theirs_known)
+            _pull(
+                current, client, edition_id, slug, preserve_sources, "work_fingerprints" in listing
+            )
         elif action == PUSH:
-            _push(current, client, edition_id, slug)
+            return _push(
+                current, client, edition_id, slug, preserve_sources, "work_fingerprints" in listing
+            )
         elif action == REMOVE_HERE:
             _remove_here(current, edition_id, slug, listing)
         elif action == PUSH_REMOVAL:
             _push_removal(current, client, edition_id, slug)
         elif action == CONFLICT:
-            mine = Edition.objects.filter(id=edition_id).first()
+            ours, theirs = copies
             SyncPeerEdition.objects.update_or_create(
                 peer=current.peer,
                 edition_id=edition_id,
                 defaults={
                     "slug": slug,
                     "state": SyncPeerEdition.State.CONFLICT,
-                    "ours": ((ours_known.get(mine.id) if mine else None) or {}).get(
-                        "fingerprint", ""
-                    ),
-                    "theirs": (theirs_known.get(edition_id) or {}).get("fingerprint", ""),
+                    "ours": (ours and ours.fingerprint) or "",
+                    "theirs": (theirs and theirs.fingerprint) or "",
                     "note": "Changed here and there since they last agreed.",
                 },
             )
@@ -606,6 +664,7 @@ def _act(
     except PromotionError as error:
         _mark(current.peer, edition_id, slug, SyncPeerEdition.State.FAILED, str(error))
         current.note("failed", slug)
+    return None
 
 
 def _in_production(edition_id) -> bool:
@@ -645,21 +704,23 @@ def _mark(peer: str, edition_id: str, slug: str, state: str, note: str) -> None:
     )
 
 
-def _pull(current: Pass, client, edition_id: str, slug: str, theirs_known: dict) -> None:
+def _pull(
+    current: Pass,
+    client,
+    edition_id: str,
+    slug: str,
+    preserve_sources: set[str],
+    include_work: bool,
+) -> None:
     data = client.pull(slug)
-    result = import_bundle(data, origin=current.peer)
-    published = queue_publications(result["imported"] + result["skipped"])
+    result = import_bundle(data, origin=current.peer, preserve_sources=preserve_sources)
+    published = queue_publications(
+        result["imported"] + result["skipped"], changed_works=result["changed_works"]
+    )
     edition = Edition.objects.get(id=edition_id)
-    mine = compute_fingerprint(edition)
-    theirs = (theirs_known.get(edition_id) or {}).get("fingerprint")
-    if theirs and mine != theirs:
-        # the same content must fingerprint the same on both sides; if not, the next pass
-        # would pull it again, so say so instead of agreeing on what was never the same
-        raise PromotionError(
-            f"{slug} landed but fingerprints differently here ({mine[:12]}) than on "
-            f"{current.peer} ({theirs[:12]})."
-        )
-    _agree(current.peer, edition_id, slug, theirs or mine)
+    landed = result["fingerprints"][edition_id]
+    work = result["work_fingerprints"][str(edition.work_id)] if include_work else None
+    _agree(current.peer, edition_id, slug, _combined_fingerprint(landed, work))
     for tombstone in EditionTombstone.objects.filter(edition_id=edition_id, spread=False):
         logger.info("Restored %s, removed here and kept elsewhere", tombstone.edition_slug)
     current.note("pulled", slug)
@@ -667,14 +728,47 @@ def _pull(current: Pass, client, edition_id: str, slug: str, theirs_known: dict)
         current.note("published", slug)
 
 
-def _push(current: Pass, client, edition_id: str, slug: str) -> None:
+def _push(
+    current: Pass,
+    client,
+    edition_id: str,
+    slug: str,
+    preserve_sources: set[str],
+    include_work: bool,
+) -> dict | None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     remote = client.capabilities([item.slug for item in promotion_chain(edition)])
     if problem := compatibility_problem(remote):
         raise PromotionError(problem)
-    client.push(export_bundle(edition), file_name=f"{slug}.zip", publish=True)
-    _agree(current.peer, edition_id, slug, compute_fingerprint(edition))
+    if preserve_sources and not remote.get("preserve_sources"):
+        raise PromotionError(f"{current.peer} cannot preserve the sources of {slug} yet.")
+    bundle, manifest = export_bundle_with_manifest(edition, preserve_sources=preserve_sources)
+    expected = edition_content_fingerprint(manifest["editions"][-1])
+    work = next(row for row in manifest["works"] if row["id"] == edition.work_id)
+    expected_work = work_fingerprint(work) if include_work else None
+    del manifest
+    result = client.push(bundle, file_name=f"{slug}.zip", publish=True)
+    acknowledged_work = None
+    if (fingerprints := result.get("fingerprints")) is not None:
+        if fingerprints.get(edition_id) != expected:
+            raise PromotionError(f"{current.peer} did not acknowledge the content sent for {slug}.")
+        if include_work:
+            if result.get("work_fingerprints", {}).get(str(edition.work_id)) != expected_work:
+                raise PromotionError(
+                    f"{current.peer} did not acknowledge the work sent for {slug}."
+                )
+            acknowledged_work = {
+                "fingerprint": expected_work,
+                "changed_at": work["updated_at"].isoformat(),
+            }
+        _agree(
+            current.peer,
+            edition_id,
+            slug,
+            _combined_fingerprint(expected, (acknowledged_work or {}).get("fingerprint")),
+        )
     current.note("pushed", slug)
+    return acknowledged_work
 
 
 def _remove_here(current: Pass, edition_id: str, slug: str, listing: dict) -> None:
@@ -786,6 +880,7 @@ SUMMARY_WORDS = [
     ("covers_failed", "cover decisions not taken"),
     ("waiting", "waiting for the peer to pull"),
     ("later", "left for the next pass"),
+    ("retry_later", "waiting to retry"),
     ("not_fingerprinted", "not fingerprinted yet"),
     ("in_production", "held back while in production here"),
     ("unpublished_there", "unpublished there"),

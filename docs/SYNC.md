@@ -60,6 +60,8 @@ save, the name its storage gave the source file, and who reviewed it by username
 landed unchanged fingerprints the same as its origin. Computing it takes seconds on a long
 book (all 549 of the laptop's books: six minutes), so it is kept (`EditionFingerprint`) and
 computed again only after the database has noted a change to the edition.
+The listing also hashes the shared work metadata, including corrections made by a bulk update.
+A successful transfer confirms the fingerprints of the content that actually landed.
 
 The notes are written by the database itself (`EditionChange`, triggers from migration 0066,
 `catalog/change_notes.py`): any insert, update or delete on the edition or on a table its
@@ -92,12 +94,16 @@ that was never split again (`release_state.resplit_unsplit`): on 2 December 2026
 review rewrote paragraphs of 29 published translations and none of their re-splits ran, so
 readers got those paragraphs without sentences and publication's gate refused them after.
 
-A derived edition waits until its source is settled, because its bundle carries the source.
+A derived edition can land while its source is waiting if the destination already has the
+same published source text, chapters and sentence boundaries. In that case import preserves
+the destination's source rows and verifies the shared work metadata before writing the derived
+edition.
 An edition named as an unfinished output of an active production is held back
 (`in_production`) until its track moves on. Its published source and completed siblings
 can sync while the production continues.
 A pass moves at most `SYNC_MAX_TRANSFERS` editions per peer (10), so a first meeting is spread
-over several passes. A peer on a different bundle schema blocks the pass with the
+over several passes. A failed transfer waits 30 minutes before retrying so other editions can
+use the transfer slots. A peer on a different bundle schema blocks the pass with the
 reason, as promotion does. The two peers can run different catalog migrations.
 
 ## Who starts what

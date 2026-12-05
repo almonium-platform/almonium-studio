@@ -541,6 +541,48 @@ def test_a_bundle_from_another_catalog_migration_is_imported():
     assert Edition.objects.get(id=original_id).blocks.exists()
 
 
+def test_reimport_repairs_divergent_content_even_when_the_receipt_matches():
+    edition = build_edition(slug="repair-en", with_file=False)
+    bundle = export_bundle(edition)
+    assert import_bundle(bundle)["imported"] == [edition.slug]
+    block = edition.blocks.first()
+    edition.blocks.filter(id=block.id).update(text="An edit made on the receiving side.")
+
+    landed = import_bundle(bundle)
+
+    assert landed["imported"] == [edition.slug]
+    assert edition.blocks.get(id=block.id).text == block.text
+    assert import_bundle(bundle)["skipped"] == [edition.slug]
+
+
+@pytest.mark.parametrize("source_changed", [False, True])
+def test_a_translation_can_keep_an_existing_source_at_the_required_text_revision(source_changed):
+    source = build_edition(slug="preserved-en", status=Edition.Status.PUBLISHED)
+    derived = build_edition(
+        slug="preserved-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        with_file=False,
+    )
+    bundle = export_bundle(derived, preserve_sources={str(source.id)})
+    original_file_name = source.source_file.name
+    wipe(derived)
+    source.refresh_from_db()
+    source.description = "An editorial change just on the receiving side."
+    source.save(update_fields=["description"])
+    if source_changed:
+        source.blocks.update(text="A different source revision.")
+        with pytest.raises(PromotionError, match="Wait for the source text"):
+            import_bundle(bundle)
+        assert not Edition.objects.filter(slug=derived.slug).exists()
+    else:
+        assert import_bundle(bundle)["imported"] == [derived.slug]
+    source.refresh_from_db()
+    assert source.description == "An editorial change just on the receiving side."
+    assert source.source_file.name == original_file_name
+
+
 def test_compatibility_requires_the_same_bundle_schema():
     ours = capabilities()
 
@@ -1094,6 +1136,43 @@ def test_promotion_does_not_queue_publication_of_a_held_source_or_its_translatio
     )
 
     assert promotion.queue_publications([source.slug, translation.slug]) == []
+
+
+def test_a_work_correction_queues_updates_for_its_published_siblings(monkeypatch):
+    from almonium_studio.catalog.tasks import publication_input_hash
+
+    original = build_edition(slug="shared-work-en", status=Edition.Status.PUBLISHED)
+    sibling = build_edition(
+        slug="shared-work-uk",
+        work=original.work,
+        source_edition=original,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+        with_file=False,
+    )
+    for edition in (original, sibling):
+        PipelineRun.objects.create(
+            edition=edition,
+            stage=PipelineRun.Stage.PUBLISH,
+            status=PipelineRun.Status.SUCCEEDED,
+            input_hash=publication_input_hash(edition),
+            idempotency_key=f"{edition.id}:publish-previous",
+        )
+    queued = []
+    monkeypatch.setattr(
+        "celery.canvas._chain.apply_async", lambda self, *a, **k: queued.append(self)
+    )
+    original.work.adapts_to = "B1"
+    original.work.save(update_fields=["adapts_to"])
+    bundle = export_bundle(original)
+    Work.objects.filter(id=original.work_id).update(adapts_to=None)
+
+    result = import_bundle(bundle)
+
+    assert promotion.queue_publications(
+        result["imported"] + result["skipped"], changed_works=result["changed_works"]
+    ) == [original.slug, sibling.slug]
+    assert len(queued) == 1
 
 
 def test_the_export_endpoint_serves_a_bundle_that_lands_or_says_why_not():

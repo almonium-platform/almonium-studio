@@ -432,7 +432,9 @@ class PromotionImportView(APIView):
         except PromotionError as error:
             return Response({"message": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         if publish:
-            result["publish_queued"] = queue_publications(result["imported"] + result["skipped"])
+            result["publish_queued"] = queue_publications(
+                result["imported"] + result["skipped"], changed_works=result["changed_works"]
+            )
         return Response(result)
 
 
