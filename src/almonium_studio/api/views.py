@@ -627,7 +627,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
         from almonium_studio.catalog.parallel_content import inherited_payload
 
-        inherited = inherited_payload(edition, other)
+        inherited = inherited_payload(edition, other, compact=True)
         if inherited is not None:
             from almonium_studio.catalog.glosses import public_notes
 

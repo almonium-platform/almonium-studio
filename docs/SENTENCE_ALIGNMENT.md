@@ -34,6 +34,11 @@ existed before (403 pairs on 2026-11-18), original by original so each original 
 embedded once. Alignment artifacts travel with promotion bundles, so aligning where the
 books are produced is enough.
 
+The public parallel reader uses a compact chapter record when its edition
+pair is current. The record contains the selected indices and confirmation
+flags, and preserves clause spans and provenance. The staff preview uses the
+underlying evidence. See [Storage](STORAGE.md) for refresh and fallback behavior.
+
 A killed run (worker restart) is closed by the janitor after two hours of silence, like
 the other one-process jobs, and starting it again resumes: every finished paragraph
 comes back from its artifact.

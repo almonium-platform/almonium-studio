@@ -15,6 +15,7 @@ from almonium_studio.catalog.models import (
     Edition,
     EditionArtifact,
     PipelineRun,
+    ReaderAlignmentChapter,
     Work,
 )
 from almonium_studio.catalog.offline_sentence_alignment import (
@@ -27,6 +28,7 @@ from almonium_studio.catalog.parallel_content import (
     pair_hash,
 )
 from almonium_studio.catalog.parallel_status import companion_rows, pair_status
+from almonium_studio.catalog.reader_alignment import rebuild_pair, refresh_published
 from almonium_studio.catalog.sentence_alignment_queue import pairs_for
 from almonium_studio.catalog.sentence_rows import chapter_rows
 
@@ -190,6 +192,73 @@ def align(primary, secondary):
     run.refresh_from_db()
     assert run.status == PipelineRun.Status.SUCCEEDED
     return run
+
+
+def test_reader_chapters_preserve_forward_reverse_and_joined_responses(tree, client, monkeypatch):
+    original, adapted, french, _ = tree
+    for edition in (original, adapted, french):
+        next_chapter = Chapter.objects.create(edition=edition, sequence=2)
+        edition.blocks.filter(sequence=2).update(chapter=next_chapter)
+    align(original, adapted)
+    align(original, french)
+    urls = [
+        f"/api/v1/public/editions/{first.slug}/parallel/{second.slug}/"
+        for first, second in ((original, french), (french, original), (adapted, french))
+    ]
+    before = [client.get(url).json() for url in urls]
+    assert all(len(result["blocks"]) == 2 for result in before)
+    assert all(block["sentence_alignment"] for result in before for block in result["blocks"])
+
+    assert refresh_published() == 6
+    assert refresh_published() == 0
+    assert ReaderAlignmentChapter.objects.count() == 4
+
+    def no_evidence_reads(*args, **kwargs):
+        pytest.fail("A current chapter projection should avoid the evidence query.")
+
+    monkeypatch.setattr(
+        "almonium_studio.catalog.parallel_content.served_alignments", no_evidence_reads
+    )
+    assert [client.get(url).json() for url in urls] == before
+
+
+@pytest.mark.parametrize("operation", ["edit_evidence", "delete_evidence", "edit_text"])
+def test_bulk_changes_invalidate_the_reader_projection(tree, operation):
+    original, _, french, _ = tree
+    align(original, french)
+    assert rebuild_pair(original, french)
+    before = inherited_payload(original, french, compact=True)
+    artifact = original.artifacts.get(
+        input_hash=pair_hash(original.blocks.get(sequence=1), french.blocks.get(sequence=1))
+    )
+    if operation == "edit_evidence":
+        payload = artifact.payload
+        payload["groups"][0]["certain"] = not payload["groups"][0]["certain"]
+        EditionArtifact.objects.filter(id=artifact.id).update(payload=payload)
+    elif operation == "delete_evidence":
+        EditionArtifact.objects.filter(id=artifact.id).delete()
+    else:
+        french.blocks.filter(sequence=1).update(text="Edited paragraph.")
+
+    after = inherited_payload(original, french, compact=True)
+    assert after["blocks"][0]["sentence_alignment"] != before["blocks"][0]["sentence_alignment"]
+    assert after["blocks"][1] == before["blocks"][1]
+    assert rebuild_pair(original, french)
+    assert inherited_payload(original, french, compact=True) == after
+
+
+def test_new_evidence_is_visible_when_a_pair_was_projected_without_alignment(tree):
+    original, _, french, _ = tree
+    assert rebuild_pair(original, french)
+    before = inherited_payload(original, french, compact=True)
+    assert not any(row["sentence_alignment"] for row in before["blocks"])
+
+    align(original, french)
+
+    after = inherited_payload(original, french, compact=True)
+    assert all(row["sentence_alignment"] for row in after["blocks"])
+    assert rebuild_pair(original, french)
+    assert inherited_payload(original, french, compact=True) == after
 
 
 def test_an_adaptation_and_a_translation_are_read_through_the_original(tree):

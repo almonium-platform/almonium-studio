@@ -5,12 +5,15 @@
 manage.py sync_peers --every 900         a deployed environment's loop
 """
 
+import logging
 import time
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from almonium_studio.catalog.sync import fingerprints, library, sync_all, sync_with
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -36,6 +39,16 @@ class Command(BaseCommand):
             self.stdout.write("No peers (SYNC_PEERS is empty); only ready editions are published.")
         while True:
             self._pass(options)
+            if not options["peer"] and not options["dry_run"]:
+                from almonium_studio.catalog.reader_alignment import refresh_published
+
+                try:
+                    refreshed = refresh_published(budget_seconds=20)
+                except Exception:
+                    logger.exception("Reader alignment refresh failed.")
+                else:
+                    if refreshed:
+                        self.stdout.write(f"Refreshed reader alignments for {refreshed} pairs.")
             if not options["every"]:
                 return
             time.sleep(options["every"])

@@ -777,6 +777,53 @@ class EditionArtifact(TimestampedModel):
         ]
 
 
+class ReaderAlignmentRevision(models.Model):
+    """Changes to an edition's alignment inputs and evidence, including bulk writes."""
+
+    edition_id = models.UUIDField(primary_key=True)
+    revision = models.PositiveBigIntegerField(default=0)
+
+
+class ReaderAlignmentPair(models.Model):
+    """The revisions used by the reader's chapter records for an unordered edition pair."""
+
+    # The previous slot can still delete editions before it knows these tables.
+    first = models.ForeignKey(
+        Edition, on_delete=models.CASCADE, related_name="+", db_constraint=False
+    )
+    second = models.ForeignKey(
+        Edition, on_delete=models.CASCADE, related_name="+", db_constraint=False
+    )
+    selector = models.CharField(max_length=64)
+    first_revision = models.PositiveBigIntegerField()
+    second_revision = models.PositiveBigIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["first", "second"], name="reader_alignment_pair_once"),
+            models.CheckConstraint(
+                condition=models.Q(first__lt=models.F("second")), name="reader_alignment_pair_order"
+            ),
+        ]
+
+
+class ReaderAlignmentChapter(models.Model):
+    """Selected paragraph mappings for a chapter of the pair's first edition."""
+
+    pair = models.ForeignKey(ReaderAlignmentPair, on_delete=models.CASCADE, related_name="chapters")
+    chapter = models.ForeignKey(
+        Chapter, on_delete=models.CASCADE, related_name="+", db_constraint=False
+    )
+    rows = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pair", "chapter"], name="reader_alignment_chapter_once"
+            ),
+        ]
+
+
 class GlossNote(TimestampedModel):
     """An editorial explanation anchored to an exact version of one prose block."""
 

@@ -87,5 +87,22 @@ server would have to reach the laptop, and production writes its own rows into t
 | `prune_artifacts`, run on the laptop: 398,898 rows, 1.47 GB of payload; the table from 4.0 to 1.6 GB, the database from 9.1 to 6.7 GB; 140 sampled reader responses identical before and after | done, 3 December 2026 |
 | Staging's studio removed; staging's backend reads production's | owner's decision, 3 December 2026; the infra side with the backend URL |
 | The same prune on production, after its next deploy | to do |
-| Alignments by chapter, reader copy apart | to do; a migration with a destructive rebuild (pre-launch) |
+| Reader alignments by edition pair and chapter | compact reader records, generated from local evidence |
+| Pack staff and pipeline evidence by chapter | to do |
 | The sync rebuilt on named pieces, and turned back on | to do |
+
+## Reader alignment records
+
+Studio selects the published reader's sentence groups using the same rules as
+the alignment preview. It keeps the selected mappings in `ReaderAlignmentChapter`,
+one document per edition pair and chapter. The documents store sentence indices,
+confirmation flags, clause boundaries when needed, and provenance. The staff
+preview and pipeline continue to use the detailed artifacts and paid judgments.
+
+The periodic Studio pass refreshes stale reader records from the installed
+artifacts. To warm them independently, run `manage.py rebuild_reader_alignments`.
+It can be limited with `--work <slug>` or `--budget <seconds>` and calls no models.
+Text and alignment writes invalidate the relevant pair revisions in the database,
+including bulk writes during promotion. Requests fall back to the latest local
+evidence while a reader record is missing or stale. Pairs without a direct
+alignment still compose their two alignments through the original.

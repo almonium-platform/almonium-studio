@@ -85,35 +85,32 @@ def inherited_pairs(edition, other, read=None):
 _DIGESTS_PER_QUERY = 5000
 
 
-def served_alignments(editions, digests):
-    """The sentence alignment the reader is served, by the pair hash it was made for.
-
-    Of the current alignment artifacts stored under ``editions``, those made for
-    ``digests``: an offline one, and where a model read its unconfirmed stretches, that
-    reading in its place. An original holds the alignments of every edition made from it,
-    so asking by hash reads one companion's share and not the whole family's.
-    """
-
-    from django.db.models import Q
-
+def alignment_versions():
     from almonium_studio.catalog import sentence_adjudication
     from almonium_studio.catalog.offline_sentence_alignment import (
         available_models,
         processor_version,
     )
 
-    offline = [processor_version(model) for model in available_models()]
+    return (
+        [processor_version(model) for model in available_models()],
+        f"sentence-pair-v2:{settings.OPENAI_TRANSLATION_QUALITY_MODEL}",
+        f"{sentence_adjudication.VERSION}:",
+    )
+
+
+def served_alignments(editions, digests):
+    """The selected local alignment evidence by the paragraph pair hash it was made for."""
+
+    from django.db.models import Q
+
+    offline, preview, adjudication = alignment_versions()
     digests = list(dict.fromkeys(digests))
     candidates = []
     for start in range(0, len(digests), _DIGESTS_PER_QUERY):
         candidates += EditionArtifact.objects.filter(
-            Q(
-                processor_version__in=[
-                    *offline,
-                    f"sentence-pair-v2:{settings.OPENAI_TRANSLATION_QUALITY_MODEL}",
-                ]
-            )
-            | Q(processor_version__startswith=f"{sentence_adjudication.VERSION}:"),
+            Q(processor_version__in=[*offline, preview])
+            | Q(processor_version__startswith=adjudication),
             edition__in=editions,
             kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
             is_current=True,
@@ -184,7 +181,17 @@ def reads_a_join(row):
     return (row.get("adjudication") or {}).get("base") == sentence_bridge.VERSION
 
 
-def _joins(origin, editions, pairs, own, wanted):
+def _direct_alignments(first, second, digests, compact):
+    if compact:
+        from almonium_studio.catalog.reader_alignment import projected_alignments
+
+        cached = projected_alignments(first, second, digests)
+        if cached is not None:
+            return cached
+    return served_alignments([first, second], digests)
+
+
+def _joins(origin, editions, pairs, own, wanted, compact):
     """The join through ``origin`` (catalog/sentence_bridge.py) of each paragraph pair in
     ``wanted`` that has one, by its place in ``pairs``."""
 
@@ -199,10 +206,17 @@ def _joins(origin, editions, pairs, own, wanted):
                 (pair_hash(block, p), pair_hash(p, block)),
                 (pair_hash(block, s), pair_hash(s, block)),
             )
-    artifacts = served_alignments(
-        [origin, *editions],
-        [digest for _, first, second in legs.values() for digest in (*first, *second)],
-    )
+    if compact:
+        artifacts = {}
+        for index, edition in enumerate(editions, start=1):
+            digests = [digest for leg in legs.values() for digest in leg[index]]
+            if digests:
+                artifacts.update(_direct_alignments(origin, edition, digests, compact=True))
+    else:
+        artifacts = served_alignments(
+            [origin, *editions],
+            [digest for _, first, second in legs.values() for digest in (*first, *second)],
+        )
     joins = {}
     for index, (block, first, second) in legs.items():
         first, second = _oriented(artifacts, *first), _oriented(artifacts, *second)
@@ -229,7 +243,7 @@ def _joins(origin, editions, pairs, own, wanted):
     return joins
 
 
-def _reading(edition, other, behind=False):
+def _reading(edition, other, behind=False, *, compact=False):
     """The pair's paragraphs as (pairs, their hashes, the alignment served for each, joins).
 
     An adaptation and a translation, or two translations, were each aligned with the
@@ -244,7 +258,9 @@ def _reading(edition, other, behind=False):
     if not pairs:
         return None
     own = [(pair_hash(p, s), pair_hash(s, p)) for p, s in pairs]
-    artifacts = served_alignments([edition, other], [digest for both in own for digest in both])
+    artifacts = _direct_alignments(
+        edition, other, [digest for both in own for digest in both], compact
+    )
     rows = [_oriented(artifacts, forward, backward) for forward, backward in own]
     joins = {}
     origin = common_origin(edition, other)
@@ -254,7 +270,7 @@ def _reading(edition, other, behind=False):
             for index, row in enumerate(rows)
             if not row.get("groups") or (behind and reads_a_join(row))
         ]
-        joins = _joins(origin, [edition, other], pairs, own, wanted)
+        joins = _joins(origin, [edition, other], pairs, own, wanted, compact)
         for index, join in joins.items():
             if not rows[index].get("groups"):
                 rows[index] = join
@@ -276,8 +292,8 @@ def bridged_pairs(edition, other):
     return [(*pairs[index], own[index][0], joins[index]) for index in sorted(joins)]
 
 
-def inherited_payload(edition, other):
-    reading = _reading(edition, other)
+def inherited_payload(edition, other, *, compact=False):
+    reading = _reading(edition, other, compact=compact)
     if reading is None:
         return None
     pairs, own, rows, _joins_computed = reading
@@ -303,11 +319,22 @@ def inherited_payload(edition, other):
                 "secondary_sentences": row.get("secondary_spans", s.sentences),
                 "alignment_provenance": row.get("provenance"),
                 "revision": forward,
-                "sentence_alignment": row.get("groups", []),
+                "sentence_alignment": _reader_groups(row) if compact else row.get("groups", []),
             }
             for (p, s), (forward, _), row in zip(pairs, own, rows, strict=True)
         ],
     }
+
+
+def _reader_groups(row):
+    return [
+        {
+            key: group[key]
+            for key in ("primary", "secondary", "certain", "granularity")
+            if key in group
+        }
+        for group in row.get("groups", ())
+    ]
 
 
 def aligned_data(artifacts, primary, secondary):
