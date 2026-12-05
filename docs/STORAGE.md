@@ -66,14 +66,13 @@ server would have to reach the laptop, and production writes its own rows into t
    pair and chapter holding only the groups and whether they are confirmed. A changed paragraph
    is aligned again on its own and its chapter's documents rewritten. This replaces about a
    million rows with a few tens of thousands.
-3. **Move the library as named pieces.** The rich bundle stays, since the server should be able
-   to do everything the laptop does: production may run the factory and keep making books. But
-   it travels as pieces named by their content hash (an edition's metadata, a chapter's blocks,
-   a chapter pair's alignment, each artifact, each run), the receiver keeps the names it was
-   given, and a pass sends what the other side lacks. An original goes once whatever number of
-   editions are made from it, an edited chapter sends that chapter, and "the same content
-   fingerprints differently" cannot happen, because nobody recomputes a name. Production is the
-   one deployed library: staging's backend reads books from it (owner, 3 December 2026).
+3. **Move the library as named pieces.** Routine laptop-to-production sync carries
+   reader data from published editions: the edition card, chapter content and the served
+   alignments for each pair. Production asks for pieces it lacks and applies a complete
+   manifest atomically. Adding an edition can reuse its existing source. An explicit
+   working-copy transfer carries the evidence and AI history needed to resume work on a
+   different machine. Production is the one deployed library: staging's backend reads
+   books from it (owner, 3 December 2026).
 4. **Back up what was paid for.** Done on 3 December 2026: the laptop's database and sources go
    to B2 daily (`laptop-backup`), the server's dumps are uncompressed so restic deduplicates
    them, and the dashboard shows what the bucket holds (docs/SYNC.md, Backups).
@@ -88,8 +87,8 @@ server would have to reach the laptop, and production writes its own rows into t
 | Staging's studio removed; staging's backend reads production's | owner's decision, 3 December 2026; the infra side with the backend URL |
 | The same prune on production, after its next deploy | to do |
 | Reader alignments by edition pair and chapter | compact reader records, generated from local evidence |
-| Pack staff and pipeline evidence by chapter | to do |
-| The sync rebuilt on named pieces, and turned back on | to do |
+| Pack staff and pipeline evidence by chapter | lossless packs with per-paragraph lookup rows |
+| Routine sync on named reader pieces and explicit working-copy transfer | to do |
 
 ## Reader alignment records
 
@@ -106,3 +105,25 @@ Text and alignment writes invalidate the relevant pair revisions in the database
 including bulk writes during promotion. Requests fall back to the latest local
 evidence while a reader record is missing or stale. Pairs without a direct
 alignment still compose their two alignments through the original.
+
+
+## Detailed alignment evidence packs
+
+Staff and pipelines can load the original JSON for every persisted sentence alignment.
+The packing command compresses the payloads together by edition, chapter and pipeline run.
+Each paragraph alignment keeps its existing ID, version, input hash, timestamps and
+indexed adjudication base. The stored rows still support per-paragraph lookups and findings
+that refer to individual artifacts. The compression reduces payload storage while keeping
+the rows and their indexes. Sync exports the same logical data and uses the same fingerprints.
+
+After every web, worker and sync process on a database runs a build that reads packs,
+run `manage.py pack_alignment_evidence --work <slug>` for one work or use
+`manage.py pack_alignment_evidence --budget <seconds>` for a bounded library pass.
+New results can be packed on a later pass. The command reads persisted results and
+calls no models. `prune_artifacts` also reclaims entries in packs when artifacts are deleted.
+PostgreSQL can reuse the freed space after vacuuming. Returning table space to the filesystem
+requires a table rewrite.
+
+Before rolling back to an application version predating pack support, run
+`manage.py pack_alignment_evidence --unpack` on each affected database while the
+pack-aware release is still running.

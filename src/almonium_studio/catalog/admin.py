@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import admin
 
+from almonium_studio.catalog.alignment_evidence import payload_for
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentGroupReview,
@@ -170,7 +171,29 @@ admin.site.register(BlockAlignment)
 admin.site.register(ChapterAlignment)
 admin.site.register(AlignmentGroupReview)
 admin.site.register(ContentBlockRevision)
-admin.site.register(EditionArtifact)
+
+
+class EditionArtifactForm(forms.ModelForm):
+    class Meta:
+        model = EditionArtifact
+        fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.evidence_pack_id:
+            self.initial["payload"] = payload_for(self.instance)
+
+    def save(self, commit=True):
+        if self.instance.evidence_pack_id:
+            self.instance.evidence_pack_id = None
+        return super().save(commit=commit)
+
+
+@admin.register(EditionArtifact)
+class EditionArtifactAdmin(admin.ModelAdmin):
+    form = EditionArtifactForm
+
+
 admin.site.register(TextQualityFinding)
 
 

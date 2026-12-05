@@ -273,3 +273,49 @@ def test_prune_deletes_exactly_the_plan(book):
 
     assert not EditionArtifact.objects.filter(id=gone.id).exists()
     assert EditionArtifact.objects.filter(id=stays.id).exists()
+
+
+def test_alignment_evidence_packs_keep_live_payloads_and_drop_removed_members(book):
+    from almonium_studio.catalog import alignment_evidence
+    from almonium_studio.catalog.models import AlignmentEvidencePack
+    from almonium_studio.catalog.parallel_content import served_alignments
+
+    original, translation, blocks = book
+    version = processor_version()
+    live_hash = pair_hash(blocks["original"][0], blocks["translation"][0])
+    base = artifact(
+        original,
+        KIND.SENTENCE_ALIGNMENT,
+        version,
+        input_hash=live_hash,
+        chapter=original.chapters.get(),
+        groups=[{"primary": [0], "secondary": [0], "certain": True}],
+    )
+    gone = artifact(
+        original,
+        KIND.SENTENCE_ALIGNMENT,
+        version,
+        chapter=original.chapters.get(),
+        adjudication={"base": version, "model": "judge"},
+        details="obsolete",
+    )
+    expected = served_alignments([original, translation], [live_hash])
+    planned_before = planned(artifact_pruning.plan())
+    counts = alignment_evidence.pack_pending(work_slug=original.work.slug)
+    assert (counts.packs, counts.artifacts) == (1, 2)
+    base.refresh_from_db()
+    gone.refresh_from_db()
+    assert base.payload == {}
+    assert gone.payload == {"adjudication": {"base": version}}
+    assert base.evidence_pack_id == gone.evidence_pack_id
+    assert expected == served_alignments([original, translation], [live_hash])
+    assert planned(artifact_pruning.plan()) == planned_before
+
+    gone.delete()
+    assert alignment_evidence.prune_packs() == 1
+    assert AlignmentEvidencePack.objects.get().entries == 1
+    assert alignment_evidence.unpack() == 1
+    base.refresh_from_db()
+    assert base.payload == {"groups": [{"primary": [0], "secondary": [0], "certain": True}]}
+    assert base.evidence_pack_id is None
+    assert not AlignmentEvidencePack.objects.exists()

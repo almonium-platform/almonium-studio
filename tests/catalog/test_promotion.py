@@ -1382,3 +1382,34 @@ def test_pulling_refuses_before_fetching_when_the_ask_cannot_be_met(fake_puller,
     call_command("pull_edition_bundle", "staging", "book-en", "book-en", stdout=out)
     assert fake_puller.pulled == ["book-en"]
     assert out.getvalue() == "book-en: imported book-en; already current: nothing.\n"
+
+
+def test_packing_alignment_evidence_keeps_wire_payload_and_replacement_clears_pack():
+    from almonium_studio.catalog.alignment_evidence import pack_pending
+
+    edition = build_edition(slug="book-en")
+    artifact = EditionArtifact.objects.create(
+        edition=edition,
+        kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
+        input_hash="evidence",
+        processor_version="offline-sentence-v10:test",
+        payload={"groups": [], "model": "test"},
+        is_current=True,
+    )
+    before = promotion.build_manifest(edition)
+    artifact.payload = {"groups": [1], "model": "test"}
+    artifact.save(update_fields=["payload"])
+    changed = export_bundle(edition)
+    artifact.payload = {"groups": [], "model": "test"}
+    artifact.save(update_fields=["payload"])
+    pack_pending()
+    artifact.refresh_from_db()
+    assert artifact.evidence_pack_id
+    after = promotion.build_manifest(edition)
+    assert after["editions"] == before["editions"]
+    assert after["bundle_hash"] == before["bundle_hash"]
+
+    import_bundle(changed, origin="laptop")
+    artifact.refresh_from_db()
+    assert artifact.payload == {"groups": [1], "model": "test"}
+    assert artifact.evidence_pack_id is None

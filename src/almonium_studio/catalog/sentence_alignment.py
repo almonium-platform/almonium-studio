@@ -148,7 +148,12 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
                     kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
                     input_hash=revision,
                     processor_version=version,
-                    defaults={"chapter": p.chapter, "payload": payload, "is_current": True},
+                    defaults={
+                        "chapter": p.chapter,
+                        "payload": payload,
+                        "evidence_pack": None,
+                        "is_current": True,
+                    },
                 )
             completed += 1
             continue
@@ -220,7 +225,12 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
                     kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
                     input_hash=revision,
                     processor_version=version,
-                    defaults={"chapter": p.chapter, "payload": payload, "is_current": True},
+                    defaults={
+                        "chapter": p.chapter,
+                        "payload": payload,
+                        "evidence_pack": None,
+                        "is_current": True,
+                    },
                 )
                 AIRun.objects.filter(pk=ai.id).update(
                     status=AIRun.Status.SUCCEEDED, finished_at=timezone.now()

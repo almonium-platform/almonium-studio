@@ -13,6 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from almonium_studio.catalog.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
@@ -178,14 +179,17 @@ def run_alignment(run_id):
         fallback_reasons = Counter()
         uncertain_groups = unmatched_sentences = 0
         digests = [pair_hash(p, s) for p, s in pairs]
-        done = set(
-            EditionArtifact.objects.filter(
+        cached = {
+            artifact.input_hash: artifact
+            for artifact in EditionArtifact.objects.filter(
                 edition_id=run.edition_id,
                 kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
                 processor_version=run.processor_version,
                 input_hash__in=digests,
-            ).values_list("input_hash", flat=True)
-        )
+            )
+        }
+        cached_payloads = payloads_for(cached.values())
+        done = {digest for digest, artifact in cached.items() if artifact.id in cached_payloads}
         if not run.summary.get("local_only") and _on_modal(pairs, digests, done, model):
             # Public works only (_pairs), inside this month's free Modal credits.
             remote.enter_context(remote_embeddings.public_text())
@@ -215,15 +219,9 @@ def run_alignment(run_id):
                 if window_end < len(pairs):
                     next_end, next_texts = window_from(window_end)
                     ahead.start(prefetch, next_texts, model)
-            cached = EditionArtifact.objects.filter(
-                edition_id=run.edition_id,
-                kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
-                input_hash=digest,
-                processor_version=run.processor_version,
-            ).first()
             payload = (
-                cached.payload
-                if cached
+                cached_payloads[cached[digest].id]
+                if digest in done
                 else {
                     **correspond(primary, secondary, model_name=model),
                     "model": model,
@@ -258,17 +256,20 @@ def run_alignment(run_id):
                     raise ValueError("Edition removed during alignment")
                 if pair_hash(locked[primary.id], locked[secondary.id]) != digest:
                     raise ValueError("Text or sentence boundaries changed during alignment")
+                defaults = {
+                    "chapter": primary.chapter,
+                    "pipeline_run": run,
+                    "is_current": True,
+                }
+                if digest not in done:
+                    defaults.update(payload=payload, evidence_pack=None)
                 EditionArtifact.objects.update_or_create(
                     edition_id=run.edition_id,
                     kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
                     input_hash=digest,
                     processor_version=run.processor_version,
-                    defaults={
-                        "chapter": primary.chapter,
-                        "pipeline_run": run,
-                        "payload": payload,
-                        "is_current": True,
-                    },
+                    defaults=defaults,
+                    create_defaults={**defaults, "payload": payload},
                 )
             highlighted += sum(
                 bool(g["certain"] and g["primary"] and g["secondary"]) for g in payload["groups"]

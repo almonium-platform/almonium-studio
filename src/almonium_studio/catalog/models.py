@@ -721,6 +721,15 @@ class PipelineRun(TimestampedModel):
         return " · ".join(parts)
 
 
+class AlignmentEvidencePack(models.Model):
+    """Lossless compressed alignment payloads from one edition, chapter and run."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    edition = models.ForeignKey(Edition, on_delete=models.CASCADE, related_name="+")
+    entries = models.PositiveIntegerField()
+    body = models.BinaryField()
+
+
 class EditionArtifact(TimestampedModel):
     """A reusable, versioned result derived from one normalized edition."""
 
@@ -759,6 +768,15 @@ class EditionArtifact(TimestampedModel):
     input_hash = models.CharField(max_length=64)
     processor_version = models.CharField(max_length=80)
     payload = models.JSONField(default=dict)
+    evidence_pack = models.ForeignKey(
+        AlignmentEvidencePack,
+        on_delete=models.RESTRICT,
+        related_name="artifacts",
+        blank=True,
+        null=True,
+        editable=False,
+        db_index=False,
+    )
     is_current = models.BooleanField(default=True)
 
     class Meta:
@@ -773,7 +791,12 @@ class EditionArtifact(TimestampedModel):
             models.Index(
                 fields=["edition", "kind", "created_at"],
                 name="catalog_art_edition_kind_idx",
-            )
+            ),
+            models.Index(
+                fields=["evidence_pack"],
+                condition=models.Q(evidence_pack__isnull=False),
+                name="catalog_art_evidence_pack_idx",
+            ),
         ]
 
 

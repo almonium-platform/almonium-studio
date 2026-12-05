@@ -50,6 +50,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio import __version__
+from almonium_studio.catalog.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
     BlockAlignment,
@@ -618,7 +619,16 @@ def _edition_section(edition: Edition) -> dict[str, Any]:
             ).distinct()
         if user_field:
             queryset = queryset.select_related(user_field)
-        section[key] = [_row(item, fields, user_field) for item in queryset]
+        if model is EditionArtifact:
+            artifacts = list(queryset)
+            payloads = payloads_for(artifacts)
+            section[key] = [
+                {**_row(item, fields, user_field), "payload": payloads[item.id]}
+                for item in artifacts
+                if item.id in payloads
+            ]
+        else:
+            section[key] = [_row(item, fields, user_field) for item in queryset]
     return section
 
 
@@ -932,7 +942,10 @@ def _import_edition(
                 status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING]
             )
         stale.delete()
-        _upsert(model, rows, fields + ([user_field] if user_field else []))
+        updates = fields + ([user_field] if user_field else [])
+        if model is EditionArtifact:
+            updates += ["evidence_pack"]
+        _upsert(model, rows, updates)
     return edition
 
 

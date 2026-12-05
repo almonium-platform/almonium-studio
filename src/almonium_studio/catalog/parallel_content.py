@@ -6,6 +6,7 @@ import json
 from django.conf import settings
 
 from almonium_studio.catalog import sentence_bridge
+from almonium_studio.catalog.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import Edition, EditionArtifact
 
 
@@ -116,27 +117,30 @@ def served_alignments(editions, digests):
             is_current=True,
             input_hash__in=digests[start : start + _DIGESTS_PER_QUERY],
         )
-    candidates.sort(key=lambda a: (a.created_at, a.id))
+    payloads = payloads_for(candidates)
+    candidates = sorted(
+        (a for a in candidates if a.id in payloads), key=lambda a: (a.created_at, a.id)
+    )
 
     def served(a):
         return {
-            **a.payload,
+            **payloads[a.id],
             "provenance": {
                 "artifact_id": str(a.id),
                 "processor_version": a.processor_version,
-                "model": a.payload.get("model", "Not recorded"),
+                "model": payloads[a.id].get("model", "Not recorded"),
                 "created_at": a.created_at.isoformat(),
                 "input_hash": a.input_hash,
                 "pipeline_run_id": str(a.pipeline_run_id) if a.pipeline_run_id else None,
-                "segmentation": a.payload.get("segmentation", "sentences"),
+                "segmentation": payloads[a.id].get("segmentation", "sentences"),
             },
         }
 
-    adjudicated = [a for a in candidates if "adjudication" in a.payload]
+    adjudicated = [a for a in candidates if "adjudication" in payloads[a.id]]
     artifacts = {
         a.input_hash: served(a)
         for a in sorted(
-            (a for a in candidates if "adjudication" not in a.payload),
+            (a for a in candidates if "adjudication" not in payloads[a.id]),
             key=lambda a: a.processor_version in offline,
         )
     }
@@ -147,19 +151,19 @@ def served_alignments(editions, digests):
     # artifact: it stands where the pair has no alignment of its own.
     for a in sorted(
         adjudicated,
-        key=lambda a: (a.payload["adjudication"]["stretches"], a.updated_at),
+        key=lambda a: (payloads[a.id]["adjudication"]["stretches"], a.updated_at),
         reverse=True,
     ):
         base = artifacts.get(a.input_hash)
         made_from = base["provenance"]["processor_version"] if base else sentence_bridge.VERSION
-        if made_from == a.payload["adjudication"]["base"]:
+        if made_from == payloads[a.id]["adjudication"]["base"]:
             artifacts[a.input_hash] = {
                 **served(a),
                 "provenance": {
                     **served(a)["provenance"],
-                    "adjudicated_by": a.payload["adjudication"]["model"],
-                    "made_from": a.payload["adjudication"]["base"],
-                    "stretches_left": a.payload["adjudication"].get("left", 0),
+                    "adjudicated_by": payloads[a.id]["adjudication"]["model"],
+                    "made_from": payloads[a.id]["adjudication"]["base"],
+                    "stretches_left": payloads[a.id]["adjudication"].get("left", 0),
                 },
             }
     return artifacts

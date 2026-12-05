@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 
 from almonium_studio.catalog import artifact_pruning
+from almonium_studio.catalog.alignment_evidence import prune_packs
 
 
 class Command(BaseCommand):
@@ -30,6 +31,8 @@ class Command(BaseCommand):
             return
         deleted = artifact_pruning.prune(result)
         self.stdout.write(f"Deleted {deleted} rows.")
+        if compacted := prune_packs():
+            self.stdout.write(f"Removed retired evidence from {compacted} alignment packs.")
         if vacuum and connection.vendor == "postgresql":
             with connection.cursor() as cursor:
                 cursor.execute("VACUUM FULL ANALYZE catalog_editionartifact")

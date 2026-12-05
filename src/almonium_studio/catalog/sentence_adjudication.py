@@ -57,6 +57,7 @@ from almonium_studio.ai.cli_calls import (
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog import sentence_bridge
+from almonium_studio.catalog.alignment_evidence import payload_for, payloads_for
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentJudgment,
@@ -173,7 +174,6 @@ class Joined:
 
     edition_id: object  # where the judged artifact is kept: the pair's first edition
     input_hash: str
-    payload: dict
     processor_version: str = sentence_bridge.VERSION
     pipeline_run = None
 
@@ -183,6 +183,7 @@ class Paragraph:
     primary: ContentBlock
     secondary: ContentBlock
     artifact: EditionArtifact | Joined  # what the stretches were found in
+    payload: dict
     regions: list[Region]
     oversized: int = 0
 
@@ -255,16 +256,24 @@ def paragraphs(run: PipelineRun) -> list[Paragraph]:
             kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
             processor_version=run.processor_version,
             is_current=True,
+            input_hash__in=[pair_hash(primary, secondary) for primary, secondary in pairs],
         )
     }
+    payloads = payloads_for(artifacts.values())
     result = []
     for primary, secondary in pairs:
         artifact = artifacts.get(pair_hash(primary, secondary))
-        if artifact is None or _lone_marks(primary) or _lone_marks(secondary):
+        if (
+            artifact is None
+            or artifact.id not in payloads
+            or _lone_marks(primary)
+            or _lone_marks(secondary)
+        ):
             continue
-        regions, oversized = weak_regions(artifact.payload, primary, secondary)
+        payload = payloads[artifact.id]
+        regions, oversized = weak_regions(payload, primary, secondary)
         if regions or oversized:
-            result.append(Paragraph(primary, secondary, artifact, regions, oversized))
+            result.append(Paragraph(primary, secondary, artifact, payload, regions, oversized))
     return result
 
 
@@ -299,7 +308,7 @@ def joined_paragraphs(edition, other) -> list[Paragraph]:
         regions, oversized = weak_regions(payload, primary, secondary)
         if regions or oversized:
             result.append(
-                Paragraph(primary, secondary, Joined(first.id, digest, payload), regions, oversized)
+                Paragraph(primary, secondary, Joined(first.id, digest), payload, regions, oversized)
             )
     return result
 
@@ -676,7 +685,7 @@ def _write(paragraph: Paragraph, judgments: dict, model: str, tally: Tally) -> N
         tally.after_certain += sum(group["certain"] for group in groups)
         tally.reordered += _crossing(groups)
     payload = {
-        **adjudicated_payload(offline.payload, [(region, j.groups) for region, j in judged]),
+        **adjudicated_payload(paragraph.payload, [(region, j.groups) for region, j in judged]),
         "adjudication": {
             "version": VERSION,
             "model": ", ".join(models),
@@ -692,7 +701,7 @@ def _write(paragraph: Paragraph, judgments: dict, model: str, tally: Tally) -> N
         input_hash=offline.input_hash,
         processor_version=version,
     ).first()
-    if existing and existing.is_current and existing.payload == payload:
+    if existing and existing.is_current and payload_for(existing) == payload:
         return
     primary, secondary = paragraph.primary, paragraph.secondary
     # Match text-revision lock order: blocks first, then editions.
@@ -732,6 +741,7 @@ def _write(paragraph: Paragraph, judgments: dict, model: str, tally: Tally) -> N
                 "chapter": primary.chapter,
                 "pipeline_run": offline.pipeline_run,
                 "payload": payload,
+                "evidence_pack": None,
                 "is_current": True,
             },
         )
