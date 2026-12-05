@@ -29,11 +29,12 @@ from pathlib import Path
 from typing import Any
 
 from django.conf import settings
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 from kombu.exceptions import OperationalError
 
 from almonium_studio.ai import gateway
+from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, spent_by
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
@@ -209,7 +210,9 @@ def _said(run: AIRun, *, cached: bool) -> dict[str, Any]:
     }
 
 
-def ask(request: dict[str, Any], *, provider=None, started_call=None) -> dict[str, Any]:
+def ask(
+    request: dict[str, Any], *, provider=None, started_call=None, preview=None
+) -> dict[str, Any]:
     """The answer to one request from outside: found by its content, else bought and recorded.
 
     ``{"status": "completed", "text": …}``, ``{"status": "held", "reason": …}`` when a cap, a
@@ -250,7 +253,15 @@ def ask(request: dict[str, Any], *, provider=None, started_call=None) -> dict[st
         adapter = provider or gateway.provider(seat)
         if started_call is not None:
             started_call()
-        response = adapter.respond(_body(request, seat, search))
+        body = _body(request, seat, search)
+        if (
+            preview is not None
+            and isinstance(adapter, ClaudeCodeProvider)
+            and request["purpose"] == "lexicon_entry"
+        ):
+            response = adapter.respond(body, preview=preview)
+        else:
+            response = adapter.respond(body)
     except (AllowanceUsedUp, NetworkDown) as held:
         return {"status": "held", "reason": str(held)[:500]}
     except Exception as error:
@@ -361,16 +372,29 @@ def answer_queued(request_id: str, time_limit=None) -> None:
     if not rows.filter(claim__isnull=True).update(claim=claim, redispatch_at=deadline):
         return
     row = rows.get(claim=claim)
+    active = rows.filter(claim=claim)
+
+    def report_draft(senses):
+        try:
+            active.update(answer={"phase": "GENERATING", "draft": senses})
+        except DatabaseError:  # A failed preview write cannot lose a paid answer.
+            logging.getLogger(__name__).warning("Could not update an entry draft", exc_info=True)
+
     try:
         said = ask(
             row.request,
-            started_call=lambda: rows.filter(claim=claim).update(answer={"phase": "GENERATING"}),
+            started_call=lambda: active.update(answer={"phase": "GENERATING"}),
+            **(
+                {"preview": report_draft}
+                if row.live and row.request.get("purpose") == "lexicon_entry"
+                else {}
+            ),
         )
     except Refused as refused:
         said = {"status": "failed", "error": str(refused)}
     except Exception as error:  # noqa: BLE001 - the caller is waiting on this row, whatever broke
         said = {"status": "failed", "error": f"{type(error).__name__}: {str(error)[:300]}"}
-    rows.filter(claim=claim).update(
+    active.update(
         status=said.get("status") or OutsideRequest.Status.FAILED,
         answer=said,
         request={},

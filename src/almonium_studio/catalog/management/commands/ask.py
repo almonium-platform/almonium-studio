@@ -40,7 +40,11 @@ class Command(BaseCommand):
                     self.stdout.write(json.dumps({"phase": "GENERATING"}))
                     self.stdout.flush()
 
-                said = outside_calls.ask(request, started_call=generating)
+                def draft(senses):
+                    self.stdout.write(json.dumps({"draft": senses}, ensure_ascii=False))
+                    self.stdout.flush()
+
+                said = outside_calls.ask(request, started_call=generating, preview=draft)
             else:
                 said = outside_calls.ask(request)
         except (json.JSONDecodeError, outside_calls.Refused) as refused:

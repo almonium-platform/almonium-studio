@@ -184,6 +184,7 @@ GATEWAY_LIVE_WAIT_S, GATEWAY_LIVE_POLL_S = 180, 0.25
 
 # One reader's word per writer thread. Batch calls have no progress observer.
 entry_progress = ContextVar("entry_progress", default=None)
+entry_draft = ContextVar("entry_draft", default=None)
 
 
 def report_progress(phase):
@@ -214,6 +215,7 @@ def ask_running_gateway(request, send=None, pause=time.sleep, *, connection=None
     longest, step = (GATEWAY_LIVE_WAIT_S, GATEWAY_LIVE_POLL_S) if request.get("live") else (GATEWAY_WAIT_S, GATEWAY_POLL_S)
     waited = 0
     generating = False
+    previous_draft = []
     while waited < longest:
         said = send("GET", f"/internal/ai-requests/{handed['id']}/")
         if said.get("phase") == "GENERATING" and not generating:
@@ -221,6 +223,12 @@ def ask_running_gateway(request, send=None, pause=time.sleep, *, connection=None
             report_progress("GENERATING")
         if said.get("status") != "queued":
             return said
+        draft = said.get("draft", [])
+        if draft != previous_draft:
+            observer = entry_draft.get()
+            if observer:
+                observer(draft)
+            previous_draft = draft
         pause(step)
         waited += step
     raise OSError(f"no plan worker answered within {longest // 60} minutes")
@@ -239,8 +247,15 @@ def ask_local_live(request):
                 last = ""
                 for line in process.stdout:
                     last = line
-                    if line.strip() == '{"phase": "GENERATING"}':
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        continue
+                    if event.get("phase") == "GENERATING":
                         report_progress("GENERATING")
+                    observer = entry_draft.get()
+                    if observer and "draft" in event:
+                        observer(event["draft"])
                 return json.loads(last)
             finally:
                 deadline.cancel()

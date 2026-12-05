@@ -247,7 +247,7 @@ def publish(backend, secret, publication):
 def answer(backend, secret, wanted, model, effort):
     """One wanted word, start to finish. Returns a line for the log."""
     lang, word = wanted["language"], wanted["word"]
-    from review_v4 import entry_progress
+    from review_v4 import entry_draft, entry_progress
 
     def report(phase):
         try:
@@ -255,7 +255,24 @@ def answer(backend, secret, wanted, model, effort):
         except (requests.RequestException, RuntimeError) as error:
             print(f"{lang} {word}: could not report {phase}: {error}", flush=True)
 
+    previous_draft = []
+    sequence = 0
+
+    def report_draft(senses):
+        nonlocal previous_draft, sequence
+        if senses == previous_draft:
+            return
+        previous_draft = senses
+        sequence += 1
+        try:
+            post(backend, secret, f"{WANTED}/draft", {
+                "id": wanted["id"], "sequence": sequence, "senses": senses,
+            }, timeout=2)
+        except (requests.RequestException, RuntimeError) as error:
+            print(f"{lang} {word}: could not report draft: {error}", flush=True)
+
     observer = entry_progress.set(report)
+    draft_observer = entry_draft.set(report_draft)
     began = time.time()
     try:
         if not fit_for_a_file(word):
@@ -285,6 +302,7 @@ def answer(backend, secret, wanted, model, effort):
         defer(backend, secret, wanted["id"], str(why))
         return f"{lang} {word}: left for another try: {why}"
     finally:
+        entry_draft.reset(draft_observer)
         entry_progress.reset(observer)
 
 

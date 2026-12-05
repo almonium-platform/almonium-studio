@@ -2589,6 +2589,13 @@ than the program has places.
 
 Readers see the latest committed stage: in queue, preparing (claimed), generating (a worker began the provider call), checking the written entry, publishing, or waiting to retry. A cached result skips generation. The short final stages may pass between two updates. The gateway keeps the outstanding call in PostgreSQL, coalesces matching active requests, and relays its id to RabbitMQ after commit. Polls and the planner recover missed sends and expired worker claims. A live task has a three-minute hard limit and a four-minute claim; a worker lost between the provider response and recording it may still incur a second charge.
 
+Live Claude entry calls also read the CLI's StructuredOutput deltas. The gateway passes through
+complete definitions and examples as a draft snapshot, up to 32 senses. The wanted-word writer
+reports the snapshot to the dictionary under its current claim. A new model attempt clears the
+previous draft. The final structured result still goes through schema validation, ingest, repair,
+and publication. A 5 December 2026 probe of “outcross” yielded a complete sense at 11.87 seconds,
+about 2.2 seconds before the final result.
+
 What is still a timer: the quarter-second look for the gateway's answer, and the fifteen minutes
 after which the service hands out again a word whose writer never came back. Neither is on the
 way of a word that is written without trouble.

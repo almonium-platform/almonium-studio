@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 
+from almonium_studio.ai.claude_stream import run_stream
 from almonium_studio.ai.cli_calls import (
     CallFailed,
     KeyRefused,
@@ -296,7 +297,7 @@ class ClaudeCodeProvider:
             converted["definitions"] = converted.pop("$defs")
         return json.dumps(converted, ensure_ascii=False).replace("#/$defs/", "#/definitions/")
 
-    def respond(self, body: dict[str, Any]) -> dict[str, Any]:
+    def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:
         """One request on the first open account, tried once more if the CLI fails in passing.
 
         An account whose allowance is used up hands the request to the next open one; with
@@ -309,12 +310,14 @@ class ClaudeCodeProvider:
         return on_open_account(
             "Claude",
             self.accounts(),
-            lambda account: self._ask(body, account),
+            lambda account: self._ask(body, account, preview=preview),
             pause=self.pause,
             clock=self.clock,
         )
 
-    def _ask(self, body: dict[str, Any], account: Path | None = None) -> dict[str, Any]:
+    def _ask(
+        self, body: dict[str, Any], account: Path | None = None, *, preview=None
+    ) -> dict[str, Any]:
         text_format = (body.get("text") or {}).get("format") or {}
         schema = text_format.get("schema")
         if not schema:
@@ -355,11 +358,11 @@ class ClaudeCodeProvider:
             "--mcp-config",
             '{"mcpServers": {}}',
         ]
-        completed = self.runner(
+        runner = self.runner if preview is None else run_stream
+        completed = runner(
             command,
             input=prompt,
-            capture_output=True,
-            text=True,
+            **({"capture_output": True, "text": True} if preview is None else {"preview": preview}),
             timeout=self.timeout_seconds,
             cwd=self.workdir,
             env={
