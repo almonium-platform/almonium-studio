@@ -2898,3 +2898,17 @@ Cases the editor cannot place and entries the dictionary declines stay unresolve
 Approved senses live under `lexicon/out/enrichment` in the shared dictionary data. Ordinary ingest
 and publication carry them forward. Studio patches current chapter maps only after the dictionary
 returns the sense ID. Expired claims can be taken again.
+
+## Discover autocomplete inventory
+
+`lexicon/publish_suggestion_index.py` publishes one signed gzip snapshot per language to the
+dictionary service. The five-minute publisher compares source revisions and retries incomplete
+languages. It uses the largest installed wordfreq list for each language, the available Wiktionary
+spelling TSVs, and the local and pinned upstream WikiPron lists. The committed `all-*.json`
+headword lists supply approval. A Zipf score is available only where the frequency data or
+approved list supplies one. Readers can see a spelling as soon as its language snapshot commits.
+Publishing the inventory involves no entry generation.
+
+Corpus and pronunciation data come from [wordfreq and its credited sources](https://github.com/rspeer/wordfreq#sources-and-acknowledgments)
+and [WikiPron](https://github.com/CUNY-CL/wikipron), with spelling evidence from
+[Wiktionary](https://www.wiktionary.org/).

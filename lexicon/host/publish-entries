@@ -119,7 +119,21 @@ def spellings():
     return True
 
 
+def publish_suggestions():
+    web = web_container("prod")
+    secret = run("docker", "exec", web, "printenv", "ALMONIUM_STUDIO_PUBLISHER_SECRET").stdout.strip() if web else ""
+    if not secret:
+        return False
+    done = run("nice", "-n", "15", PYTHON, "lexicon/publish_suggestion_index.py", "--backend", BACKENDS["dictionary"],
+               "--state", str(HOME / "data" / "suggestions-state.json"), cwd=CHECKOUT,
+               env={"PATH": "/usr/bin:/bin", "ALMONIUM_STUDIO_PUBLISHER_SECRET": secret})
+    if done.returncode:
+        print(f"suggestions: failed: {(done.stderr or '').strip()[-400:]}")
+    return done.returncode == 0
+
+
 def main():
+    suggested = publish_suggestions()
     spelled = spellings()
     page = web_container("prod")
     head = run("git", f"--git-dir={DATA_GIT}", "rev-parse", "HEAD").stdout.strip()
@@ -133,7 +147,7 @@ def main():
             asked = []
     new_entries = bool(head) and head != state.get("head")
     if not new_entries and not asked:
-        return 0 if spelled else 1
+        return 0 if spelled and suggested else 1
 
     # ingest derives again only what changed; once a day every entry, in case a rule's input is one
     # it does not know to watch
@@ -173,7 +187,7 @@ def main():
         print(f"asked on the page, {one['target']}: {line}")
         tell(page, {**one, "status": "failed" if rejected or batches else "succeeded", "accepted": accepted,
                     "rejected": rejected, "last_line": line})
-    return 1 if failed or not spelled else 0
+    return 1 if failed or not spelled or not suggested else 0
 
 
 if __name__ == "__main__":
