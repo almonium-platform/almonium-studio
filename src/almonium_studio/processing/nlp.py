@@ -49,7 +49,8 @@ def _spacy_pipeline(language: str) -> Any:
 
     try:
         pipeline = spacy.blank(language)
-    except ValueError:
+    except (ValueError, ImportError):
+        # Some book languages (including Maltese) have no spaCy language class.
         pipeline = spacy.blank("xx")
     pipeline.add_pipe("sentencizer")
     return pipeline

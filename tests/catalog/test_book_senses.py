@@ -164,3 +164,20 @@ def test_gaps_preserve_source_offsets_with_or_without_spaces(
     gap = next(row for row in results if row["status"] == "missing_entry")
     assert [sentence[a:b] for a, b in gap["parts"]] == [words[i - 1] for i in parts]
     assert gap["headword"] == headword
+
+
+def test_language_without_spacy_class_uses_multilingual_tokenizer(monkeypatch, settings):
+    import sys
+    from types import SimpleNamespace
+
+    from almonium_studio.processing import nlp
+
+    def blank(code):
+        if code == "mt":
+            raise ImportError("No spaCy language class for mt")
+        assert code == "xx"
+        return SimpleNamespace(add_pipe=lambda name: None)
+
+    monkeypatch.setitem(sys.modules, "spacy", SimpleNamespace(blank=blank))
+    settings.NLP_SPACY_MODELS = {}
+    assert nlp._spacy_pipeline.__wrapped__("mt") is not None
