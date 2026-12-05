@@ -31,6 +31,10 @@ SCHEMA = {
 SCHEMA["properties"]["action"]["enum"] = ["covered", "entry", "add", "review"]
 
 
+def studio_url():
+    return os.environ.get("ALMONIUM_GATEWAY_URL") or "http://127.0.0.1:8000/api/v1"
+
+
 def answer(job, backend, secret):
     lang, word = job["language"], job["headword"]
     options = {row[0]: row for row in job["candidates"]}
@@ -60,6 +64,7 @@ def answer(job, backend, secret):
             PROMPT,
             SCHEMA,
             purpose="lexicon_book_enrichment",
+            connection=(studio_url(), secret),
         )
     action, anchor = verdict["action"], verdict["anchor"]
     if action == "covered" and anchor in options:
@@ -113,7 +118,7 @@ def answer(job, backend, secret):
 
 
 def serve(backend, secret):
-    base = os.environ.get("ALMONIUM_GATEWAY_URL") or "http://127.0.0.1:8000/api/v1"
+    base = studio_url()
 
     def studio(payload):
         response = requests.post(

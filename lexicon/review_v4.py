@@ -192,12 +192,13 @@ def report_progress(phase):
         observer(phase)
 
 
-def ask_running_gateway(request, send=None, pause=time.sleep):
+def ask_running_gateway(request, send=None, pause=time.sleep, *, connection=None):
     """The same request handed to the studio's API (ALMONIUM_GATEWAY_URL, its /api/v1), where a plan worker that
     is already running answers it: POST internal/ai-requests/, then its address is read until it is no longer queued.
     Starting the command for every word took seventeen seconds before the model was asked (3 December 2026). The secret
     is the processor's ALMONIUM_STUDIO_PUBLISHER_SECRET. OSError when the API cannot be reached or gives no answer in time."""
-    base, secret = os.environ["ALMONIUM_GATEWAY_URL"].rstrip("/"), os.environ.get("ALMONIUM_STUDIO_PUBLISHER_SECRET", "")
+    base, secret = connection or (os.environ["ALMONIUM_GATEWAY_URL"], os.environ.get("ALMONIUM_STUDIO_PUBLISHER_SECRET", ""))
+    base = base.rstrip("/")
 
     def http(method, path, body=None):
         asked = urllib.request.Request(f"{base}{path}", method=method, data=json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None,
@@ -245,7 +246,7 @@ def ask_local_live(request):
                 deadline.cancel()
 
 
-def ask_gateway(seat, user, system=None, schema=None, purpose="lexicon_review", prompt_cache=False, live=False):
+def ask_gateway(seat, user, system=None, schema=None, purpose="lexicon_review", prompt_cache=False, live=False, connection=None):
     """One call through the studio's gateway: (the answer, what it used). Wall when it holds the call.
     prompt_cache: the instructions are the same for many requests (a writer's rules), so the provider keeps them cached.
     live: somebody is waiting on the answer at a screen, so the studio hands it to the worker kept for such requests."""
@@ -253,7 +254,9 @@ def ask_gateway(seat, user, system=None, schema=None, purpose="lexicon_review", 
     request = {"seat": f"{GATEWAY_PROVIDER[cli]}:{model}:{effort}" + (":search" if "search" in more else ""), "purpose": purpose, "caller": "lexicon_research",
                "instructions": system or ("You are an editor of dictionaries." if cli == "claude" else ""), "input": user, **({"schema": schema} if schema else {}), **({"prompt_cache": True} if prompt_cache else {}), **({"live": True} if live else {})}
     try:
-        if os.environ.get("ALMONIUM_GATEWAY_URL"):
+        if connection:
+            said = ask_running_gateway(request, connection=connection)
+        elif os.environ.get("ALMONIUM_GATEWAY_URL"):
             said = ask_running_gateway(request)
         elif live and entry_progress.get():
             said = ask_local_live(request)

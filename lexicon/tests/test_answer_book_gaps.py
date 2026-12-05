@@ -85,3 +85,26 @@ def test_approved_addition_survives_ingest_and_waits_for_publication(tmp_path, m
         [result["sense"], "turn down", "VERB", verdict["definition"], "turn down"]
     )
     assert books.answer(job, "", "") == {"state": "matched", "sense": result["sense"]}
+
+
+def test_local_book_audit_uses_running_plan_workers(monkeypatch):
+    monkeypatch.delenv("ALMONIUM_GATEWAY_URL", raising=False)
+
+    def running(request, *, connection):
+        assert connection == ("http://127.0.0.1:8000/api/v1", "secret")
+        assert request["purpose"] == "lexicon_book_enrichment"
+        assert not request.get("live")
+        return {"status": "completed", "text": '{"action":"review","anchor":""}'}
+
+    monkeypatch.setattr(books.review_v4, "ask_running_gateway", running)
+    job = dict(
+        key="k",
+        awaiting="",
+        language="en",
+        headword="turn",
+        meaning="rotate",
+        context="Turn it.",
+        parts=[[0, 4]],
+        candidates=[],
+    )
+    assert books.answer(job, "", "secret")["state"] == "review"
