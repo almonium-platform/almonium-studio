@@ -445,7 +445,7 @@ def test_a_plans_seat_is_asked_through_the_book_processors_gateway(monkeypatch):
     assert [cmd for cmd, _ in sent] == [["/somewhere/plan-manage", "ask"]] * 3
     judge, reader, writer = (request for _, request in sent)
     assert judge["seat"] == "antigravity:gemini-4-carbon:medium" and judge["schema"] == review_v4.RULINGS and judge["purpose"] == "lexicon_review"
-    assert reader["seat"] == "codex:gpt-6-astra:medium:search" and "schema" not in reader
+    assert reader["seat"] == "codex:gpt-6.2-astra:medium:search" and "schema" not in reader
     assert writer["seat"] == "claude-code:claude-opus-5-5:high" and writer["instructions"] == "the rules"
     with pytest.raises(review_v4.Wall, match="BUDGET_REACHED"):  # a cap or a paused account stops the run like a plan's wall
         review_v4.ask(review_v4.SEATS["judge"], "the cap is reached", None, review_v4.RULINGS)
