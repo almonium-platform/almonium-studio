@@ -641,6 +641,7 @@ class PipelineRun(TimestampedModel):
         CHAPTER_ANALYSIS = "chapter_analysis", "Chapter analysis"
         SENTENCES = "sentences", "Sentence splitting"
         ALIGN = "align", "Alignment"
+        BOOK_SENSES = "book_senses", "Book word senses"
         LEXICAL = "lexical", "Lexical analysis"
         GLOSSES = "glosses", "Contextual glosses"
         SOURCE_QA = "source_qa", "Source text QA"
@@ -734,6 +735,7 @@ class EditionArtifact(TimestampedModel):
     """A reusable, versioned result derived from one normalized edition."""
 
     class Kind(models.TextChoices):
+        BOOK_SENSES = "book_senses", "Book word senses"
         LEXICAL_PROFILE = "lexical_profile", "Lexical profile"
         USEFUL_WORDS = "useful_words", "Useful words"
         SOURCE_QA = "source_qa", "Source text QA"

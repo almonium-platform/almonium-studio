@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 
+from almonium_studio.catalog import book_senses
 from almonium_studio.catalog.factory import tick
 from almonium_studio.catalog.outside_calls import recover_due
 
@@ -12,6 +13,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         recover_due()
+        book_senses.recover_due()
         result = tick()
         self.stdout.write(
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "

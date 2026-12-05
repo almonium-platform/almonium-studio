@@ -103,3 +103,19 @@ EPUB/TEI aliases (`eng`, `deu`/`ger`, `fra`/`fre`, `nb`/`nn` → `no`, …) and
 4. Ingest one real book, run vocabulary analysis and chapter analysis, and
    read the output before calling the language supported; add fixtures if the
    difficulty judge will be trusted for it.
+
+## Book word senses
+
+Publishing a public original or adaptation queues one background resolver run per chapter.
+For an existing published edition, run `manage.py resolve_book_senses SLUG [--chapter NUMBER]`.
+Studio stores the result as a current Book word senses chapter artifact. Text revisions refresh it.
+The artifact contains each unit's headword and Unicode code-point ranges within its block,
+including separate ranges for a separated particle. A match carries the dictionary sense key.
+Unresolved units distinguish a missing headword, a missing contextual sense, ambiguity and
+skipped material. Gap evidence includes a short meaning in the edition's language for later review.
+
+Every book language in the registry has its own instructions in
+`processing/sense_instructions.py`. The resolver first identifies dictionary units from
+numbered source tokens, then asks Sol to choose among the published senses retrieved through
+`LEXICON_DATABASE_URL`. For example, German *steht morgens auf* looks up *aufstehen* and keeps
+*steht* and *auf* as separate ranges. Both model steps use the existing metered question queue.

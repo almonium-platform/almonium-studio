@@ -841,6 +841,31 @@ def choose_work_cover(work_slug: str) -> None:
     logger.info("Cover for %s: %s %s", work_slug, said["status"], said["reason"][:200])
 
 
+def _queue_book_senses(edition):
+    from almonium_studio.catalog.book_senses import queue_edition
+
+    transaction.on_commit(lambda: queue_edition(edition), robust=True)
+
+
+@shared_task(bind=True, acks_late=True, max_retries=None)
+def resolve_book_chapter(self, run_id):
+    from django.db import OperationalError
+
+    from almonium_studio.catalog.book_senses import advance
+
+    try:
+        delay = advance(run_id)
+    except OperationalError as exc:
+        raise self.retry(exc=exc, countdown=60) from exc
+    except Exception as exc:
+        PipelineRun.objects.filter(pk=run_id, status__in=["queued", "running"]).update(
+            status=PipelineRun.Status.FAILED, error=str(exc)[:2000], finished_at=timezone.now()
+        )
+        raise
+    if delay is not None:
+        raise self.retry(countdown=delay)
+
+
 @shared_task(acks_late=True)
 def publish_edition(edition_id: str) -> None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
@@ -887,6 +912,7 @@ def publish_edition(edition_id: str) -> None:
         run.summary = {"almonium_book_id": book_id, "as_arrived": as_arrived}
         run.save(update_fields=["status", "progress", "finished_at", "summary", "updated_at"])
         queue_cover_choice(edition)
+        _queue_book_senses(edition)
     except Exception as error:
         run.status = PipelineRun.Status.FAILED
         run.finished_at = timezone.now()
@@ -1445,6 +1471,8 @@ def refresh_edition_after_revision(edition_id: str) -> None:
     # canonical text, blocks keep their ids through a revision, and rebuilding
     # would discard the groups an editor or a paid adjudication had settled.
     edition = Edition.objects.get(id=edition_id)
+
+    _queue_book_senses(edition)
 
     # Inherited pairs keep their paragraph groups, but the offline sentence
     # highlights are keyed by text and were retired with the other artifacts.

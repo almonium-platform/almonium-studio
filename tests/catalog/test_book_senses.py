@@ -1,0 +1,166 @@
+import json
+
+import pytest
+
+from almonium_studio.catalog import book_senses as jobs
+from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, Work
+from almonium_studio.languages import LANGUAGE_CODES
+from almonium_studio.processing import book_senses as resolver
+from almonium_studio.processing.sense_instructions import GUIDANCE, instructions
+
+
+def test_every_book_language_has_its_own_instructions():
+    assert GUIDANCE.keys() == LANGUAGE_CODES
+    assert len(set(GUIDANCE.values())) == len(LANGUAGE_CODES)
+    assert "aufstehen" in instructions("de-DE")
+    assert "离合词" in instructions("zh")
+    assert "suru" in instructions("jpn")
+
+
+def german_window():
+    words = [("steht", 0, 5), ("früh", 6, 10), ("auf", 11, 14)]
+    return [{"text": "steht früh auf", "tokens": [(1, "steht"), (2, "früh"), (3, "auf")]}], words
+
+
+def units():
+    return {
+        "units": [
+            {
+                "parts": [1, 3],
+                "kind": "lexical",
+                "headword": "aufstehen",
+                "meaning": "das Bett verlassen",
+            },
+            {"parts": [2], "kind": "lexical", "headword": "früh", "meaning": "bei Tagesbeginn"},
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("bank", "choices", "expected"),
+    [
+        ({"stehen": [("other", "stehen", "VERB", "stehen")]}, [], "missing_entry"),
+        ({"aufstehen": [("chosen", "aufstehen", "VERB", "das Bett verlassen")]}, [1], "matched"),
+        ({"aufstehen": [("other", "aufstehen", "VERB", "sich erheben")]}, [0], "missing_sense"),
+    ],
+)
+def test_separable_verb_keeps_only_its_own_parts_and_senses(bank, choices, expected):
+    def ask(request):
+        assert "aufstehen" in request["instructions"]
+        return json.dumps(
+            units() if request["schema"] == resolver.UNIT_SCHEMA else {"choices": choices}
+        )
+
+    results = resolver.resolve_window(
+        "de", *german_window(), ask=ask, lookup=lambda lang, words: bank
+    )
+    assert results[0]["parts"] == [(0, 5), (11, 14)]
+    assert results[0]["status"] == expected
+    if expected == "matched":
+        assert results[0]["senseId"] == "chosen"
+    else:
+        assert results[0]["meaning"] == "das Bett verlassen"
+
+
+def test_partial_model_output_cannot_be_published():
+    with pytest.raises(ValueError, match="after correction"):
+        resolver.resolve_window(
+            "de", *german_window(), ask=lambda r: '{"units":[]}', lookup=lambda *_: {}
+        )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "edition_type", [Edition.EditionType.ORIGINAL, Edition.EditionType.ADAPTATION]
+)
+def test_publication_queues_current_chapter_map_and_adopts_gateway_request(
+    monkeypatch, django_capture_on_commit_callbacks, edition_type
+):
+    from almonium_studio.catalog import tasks
+
+    work = Work.objects.create(slug="test", original_language="de")
+    edition = Edition.objects.create(
+        work=work,
+        slug="test-de",
+        language="de",
+        edition_type=edition_type,
+        status=Edition.Status.PUBLISHED,
+    )
+    chapter = Chapter.objects.create(edition=edition, sequence=1)
+    block = ContentBlock.objects.create(
+        edition=edition, chapter=chapter, block_id="p", sequence=1, text="steht früh auf"
+    )
+    dispatched = []
+    monkeypatch.setattr(tasks.resolve_book_chapter, "delay", dispatched.append)
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks._queue_book_senses(edition)
+    run = edition.pipeline_runs.get()
+    assert dispatched == [str(run.pk)]
+    from types import SimpleNamespace
+
+    requests = []
+    monkeypatch.setattr(
+        jobs.outside_calls, "queue", lambda req: requests.append(req) or SimpleNamespace(pk="one")
+    )
+    monkeypatch.setattr(
+        jobs.outside_calls,
+        "answer_of",
+        lambda _: {"status": "completed", "text": json.dumps(units())},
+    )
+    monkeypatch.setattr(resolver, "windows", lambda *_: iter([german_window()]))
+    monkeypatch.setattr(jobs.sense_candidates, "lookup", lambda *_: {})
+    assert jobs.advance(run.pk) == 15
+    while jobs.advance(run.pk) is not None:
+        pass
+    assert len(requests) == 1
+    artifact = chapter.artifacts.get(is_current=True)
+    assert artifact.payload["blocks"]["p"][0]["parts"] == [[0, 5], [11, 14]]
+    assert jobs.queue_edition(edition) == 0
+    block.text = "anders"
+    block.save()
+    jobs.queue_edition(edition)
+    changed = edition.pipeline_runs.exclude(pk=run.pk).get()
+    block.text = "wieder anders"
+    block.save()
+    assert jobs.advance(changed.pk) is None
+    changed.refresh_from_db()
+    assert changed.status == "cancelled"
+    work.visibility = Work.Visibility.PRIVATE
+    work.save()
+    assert jobs.queue_edition(edition) == 0
+
+
+@pytest.mark.parametrize(
+    ("language", "sentence", "words", "parts", "headword"),
+    [
+        ("ja", "電話をかけた。", ["電話", "を", "かけ", "た"], [1, 2, 3], "電話をかける"),
+        ("en", "Turn it down.", ["Turn", "it", "down"], [1, 3], "turn down"),
+        ("de", "Eine Haustür.", ["Eine", "Haustür"], [2], "Haustür"),
+    ],
+)
+def test_gaps_preserve_source_offsets_with_or_without_spaces(
+    language, sentence, words, parts, headword
+):
+    tokens = []
+    end = 0
+    for word in words:
+        start = sentence.index(word, end)
+        end = start + len(word)
+        tokens.append((word, start, end))
+    prompt_input = [{"text": sentence, "tokens": list(enumerate(words, 1))}]
+    identified = [{"parts": parts, "headword": headword, "meaning": "test", "kind": "lexical"}]
+    identified.extend(
+        {"parts": [i], "headword": word, "meaning": "", "kind": "skip"}
+        for i, word in enumerate(words, 1)
+        if i not in parts
+    )
+    results = resolver.resolve_window(
+        language,
+        prompt_input,
+        tokens,
+        ask=lambda _: json.dumps({"units": identified}),
+        lookup=lambda *_: {},
+    )
+    gap = next(row for row in results if row["status"] == "missing_entry")
+    assert [sentence[a:b] for a, b in gap["parts"]] == [words[i - 1] for i in parts]
+    assert gap["headword"] == headword
