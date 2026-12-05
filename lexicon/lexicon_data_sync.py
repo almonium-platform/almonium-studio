@@ -74,7 +74,7 @@ def entry_dirs():
     dictionary (marked written-for-the-dictionary) is one: until 3 December 2026 it was left out, and the
     Gemini entries were neither backed up nor shared."""
     names = set(v3_entries.writers())
-    names |= {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name.startswith("mend-") or d.name in ("carry", CLEAN, "repair")
+    names |= {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name.startswith("mend-") or d.name in ("carry", CLEAN, "repair", "enrichment")
                                                                or (d / SPOKEN_FOR).is_file())}
     return sorted(names - set(OWN))
 

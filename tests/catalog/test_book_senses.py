@@ -115,7 +115,28 @@ def test_publication_queues_current_chapter_map_and_adopts_gateway_request(
     assert len(requests) == 1
     artifact = chapter.artifacts.get(is_current=True)
     assert artifact.payload["blocks"]["p"][0]["parts"] == [[0, 5], [11, 14]]
+    from uuid import uuid4
+
+    from almonium_studio.catalog import book_enrichment
+    from almonium_studio.catalog.models import LexiconGap
+
     assert jobs.queue_edition(edition) == 0
+    assert LexiconGap.objects.count() == 2
+    chosen = str(uuid4())
+    monkeypatch.setattr(jobs.sense_candidates, "lookup", lambda *_a, **_k: {})
+    claim = book_enrichment.take()
+    assert claim["headword"] == "aufstehen"
+    assert claim["parts"] == [[0, 5], [11, 14]]
+    result = dict(key=claim["key"], claim=claim["claim"], state="matched", sense=chosen)
+    assert not book_enrichment.finish({**result, "claim": str(uuid4())})
+    with pytest.raises(ValueError, match="not been published"):
+        book_enrichment.finish(result)
+    monkeypatch.setattr(jobs.sense_candidates, "lookup", lambda *_: {"aufstehen": [(chosen,)]})
+    assert book_enrichment.finish(result)
+    assert not book_enrichment.finish(result)
+    artifact.refresh_from_db()
+    assert artifact.payload["blocks"]["p"][0]["senseId"] == chosen
+    assert artifact.payload["blocks"]["p"][1]["status"] == "missing_entry"
     block.text = "anders"
     block.save()
     jobs.queue_edition(edition)
@@ -181,3 +202,17 @@ def test_language_without_spacy_class_uses_multilingual_tokenizer(monkeypatch, s
     monkeypatch.setitem(sys.modules, "spacy", SimpleNamespace(blank=blank))
     settings.NLP_SPACY_MODELS = {}
     assert nlp._spacy_pipeline.__wrapped__("mt") is not None
+
+
+@pytest.mark.django_db
+def test_writer_endpoint_requires_studio_secret(client, monkeypatch):
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "enrichment-test")
+    path = "/api/v1/internal/book-enrichment/"
+    assert client.post(path, {"action": "take"}, content_type="application/json").status_code == 403
+    response = client.post(
+        path,
+        {"action": "take"},
+        content_type="application/json",
+        HTTP_X_ALMONIUM_STUDIO_SECRET="enrichment-test",
+    )
+    assert response.json() == {"job": None}

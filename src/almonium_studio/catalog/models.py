@@ -1797,3 +1797,20 @@ class SyncRun(models.Model):
     class Meta:
         ordering = ["-started_at"]
         indexes = [models.Index(fields=["peer", "-started_at"], name="sync_run_peer_recent")]
+
+
+class LexiconGap(TimestampedModel):
+    """One contextual meaning requested by one or more chapter maps."""
+
+    key = models.CharField(primary_key=True, max_length=64)
+    language = models.CharField(max_length=35)
+    headword = models.TextField()
+    meaning = models.TextField()
+    artifacts = models.ManyToManyField(EditionArtifact)
+    available_at = models.DateTimeField(default=timezone.now, db_index=True, null=True)
+    claim = models.UUIDField(null=True)
+    sense_id = models.UUIDField(null=True)
+    awaiting_sense = models.UUIDField(null=True)
+    entry_requested = models.BooleanField(default=False)
+    publish_run = models.ForeignKey(LexiconPublishRun, null=True, on_delete=models.SET_NULL)
+    note = models.TextField(blank=True)

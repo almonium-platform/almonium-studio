@@ -2880,3 +2880,21 @@ page does not settle.
   six languages, $825 at list price; 95 (0.3%) need a paid patch, 248 are put right by ingest for
   free, 2,094 have IPA to settle. Senses per lexeme: en 1.63, de 1.89, fr 1.88, es 1.89, it 2.01,
   pt 2.04. English rejects: about 3,500 of 16,760 calls, about $46.
+
+### Enrichment from books
+
+Studio records a public original or adaptation's unresolved headword and contextual meaning when
+it saves the chapter sense map. Equal requests share a queue row. The evidence stays in the
+chapter, including the individual spans of a separated expression. Running
+`resolve_book_senses <edition-slug> --chapter <sequence>` on an existing map queues its gaps
+without repeating the chapter's model calls. All resolver languages can record gaps. The host
+claims work for the six languages currently served by the entry writers.
+
+The wanted-word daemon polls Studio's authenticated internal book-enrichment endpoint. Astra
+checks the passage against current published candidates through the metered background gateway
+(`lexicon_book_enrichment`). It can pick an existing sense, request the whole headword through
+the dictionary's wanted-word queue, or propose a definition and example on a specific lexeme.
+Cases the editor cannot place and entries the dictionary declines stay unresolved for review.
+Approved senses live under `lexicon/out/enrichment` in the shared dictionary data. Ordinary ingest
+and publication carry them forward. Studio patches current chapter maps only after the dictionary
+returns the sense ID. Expired claims can be taken again.

@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import connections
 
 
-def lookup(language, words):
+def lookup(language, words, *, with_headword=False):
     candidates = defaultdict(list)
     if not words:
         return candidates
@@ -35,12 +35,13 @@ def lookup(language, words):
                   JOIN lexicon.lexeme l ON l.language=sp.language
                     AND lower(l.lemma)=lower(base.lemma)
             )
-            SELECT h.word, s.sense_key, l.lemma, l.pos, s.definition
+            SELECT h.word, s.sense_key, l.lemma, l.pos, s.definition, l.headword
             FROM hits h JOIN lexicon.lexeme l ON l.id=h.id
             JOIN lexicon.sense s ON s.lexeme_id=h.id
         """,
             [words, language, language, language, language, language],
         )
-        for word, key, lemma, pos, definition in cursor:
-            candidates[word].append((str(key), lemma, pos, definition))
+        for word, key, lemma, pos, definition, headword in cursor:
+            row = (str(key), lemma, pos, definition)
+            candidates[word].append((*row, headword) if with_headword else row)
     return candidates

@@ -44,6 +44,7 @@ def fingerprint(chapter, content):
 
 
 def queue_edition(edition, sequence=None):
+    from almonium_studio.catalog.book_enrichment import enqueue
     from almonium_studio.catalog.tasks import resolve_book_chapter
 
     if not eligible(edition):
@@ -55,7 +56,13 @@ def queue_edition(edition, sequence=None):
     for chapter in chapters:
         digest = fingerprint(chapter, blocks(chapter))
         with transaction.atomic():
-            if chapter.artifacts.filter(kind=KIND, input_hash=digest, is_current=True).exists():
+            artifact = (
+                chapter.artifacts.select_for_update()
+                .filter(kind=KIND, input_hash=digest, is_current=True)
+                .first()
+            )
+            if artifact:
+                enqueue(artifact)
                 continue
             state = {
                 "chapter": str(chapter.pk),
@@ -189,7 +196,9 @@ def advance(run_id):
         chapter.edition = edition
         if eligible(edition) and fingerprint(chapter, blocks(chapter)) == run.input_hash:
             chapter.artifacts.filter(kind=KIND, is_current=True).update(is_current=False)
-            EditionArtifact.objects.update_or_create(
+            from almonium_studio.catalog.book_enrichment import enqueue
+
+            artifact, _ = EditionArtifact.objects.update_or_create(
                 edition=edition,
                 kind=KIND,
                 input_hash=run.input_hash,
@@ -205,6 +214,7 @@ def advance(run_id):
                     },
                 },
             )
+            enqueue(artifact)
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100
         else:

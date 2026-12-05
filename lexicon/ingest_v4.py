@@ -30,6 +30,7 @@ from pathlib import Path
 
 HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import book_additions  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 OUT = HERE / "out"
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
@@ -804,10 +805,12 @@ def match_senses(old, new):
     return kept, [old[i] for i in free]
 
 
-def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True):
+def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
     duplicates maps the index of a lexeme to the headword that already has it."""
     headword = raw["headword"]
+    if additions is None:
+        additions = book_additions.read(OUT, lang, headword)
     outcomes = reviewed(lang).get(headword) if review else None
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
@@ -842,6 +845,11 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
                         break
         normalize_components(lexeme)
         senses = lexeme.get("senses") or []
+        for addition in additions:
+            sense = addition["sense"]
+            if addition["lexeme"] == uid and not any(norm(s["definition"]) == norm(sense["definition"]) for s in senses):
+                senses.append(dict(sense))
+                lexeme["senses"] = senses
         same, gone = match_senses(before.get("senses") or [], senses) if before else ({}, [])
         seen_sense_ids = set()
         for k, sense in enumerate(senses):
@@ -1056,8 +1064,9 @@ def ingest(lang, dry_run=False, everything=False):
         target.mkdir(parents=True, exist_ok=True)
     for headword, (entry, meta) in raw.items():
         path = target / f"{headword}.json"
+        additions = book_additions.read(OUT, lang, headword)
         mark = hashlib.sha256(json.dumps(
-            [code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword), outcomes.get(headword)],
+            [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword), outcomes.get(headword)],
             ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
         known = state.get(headword)
         if known and known["mark"] == mark and path.exists() and file_mark(path) == known["file"]:
@@ -1067,7 +1076,7 @@ def ingest(lang, dry_run=False, everything=False):
             continue
         own = Counter()
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-        clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()))
+        clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions)
         own["lexemes"] += len(clean["lexemes"])
         own["senses"] += sum(len(lx.get("senses") or []) for lx in clean["lexemes"])
         own["rejects"] += bool(clean.get("reject"))

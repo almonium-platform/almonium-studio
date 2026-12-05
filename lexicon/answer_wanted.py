@@ -341,6 +341,8 @@ def main():
 
     secret = publisher_secret()
     if not a.once:
+        from answer_book_gaps import serve as serve_books
+        threading.Thread(target=serve_books, args=(a.backend, secret), daemon=True).start()
         warm([lang for lang in a.warm.split(",") if lang])
 
     def answer_one(wanted):
