@@ -300,7 +300,7 @@ def bridged_pairs(edition, other):
     return [(*pairs[index], own[index][0], joins[index]) for index in sorted(joins)]
 
 
-def inherited_payload(edition, other, *, compact=False):
+def inherited_payload(edition, other, *, compact=False, include_secondary_chapter=False):
     reading = _reading(edition, other, compact=compact)
     if reading is None:
         return None
@@ -315,6 +315,7 @@ def inherited_payload(edition, other, *, compact=False):
         "blocks": [
             {
                 "chapter": p.chapter.sequence,
+                **({"secondary_chapter": s.chapter.sequence} if include_secondary_chapter else {}),
                 "chapter_title": p.chapter.title,
                 "sequence": p.sequence,
                 "block_type": p.block_type,

@@ -639,6 +639,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["get"])
     def blocks(self, request, slug=None):
         from almonium_studio.catalog.book_senses import reader_spans
+        from almonium_studio.catalog.character_mentions import CharacterMentions
         from almonium_studio.catalog.glosses import public_notes
 
         edition = self.get_object()
@@ -646,9 +647,12 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
         spans = reader_spans(edition)
         notes = public_notes(edition)
+        characters = CharacterMentions(edition)
         payload = ContentBlockSerializer(blocks, many=True).data
         for row in payload:
             row["notes"] = notes.get(row["block_id"], [])
+            if matches := characters.in_block(row["text"], row["chapter"]):
+                row["character_mentions"] = matches
             if row["block_id"] in spans:
                 row["sense_spans"] = spans[row["block_id"]]
         return Response(payload)
@@ -666,22 +670,30 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             raise NotFound("Published edition variant not found.") from error
 
         from almonium_studio.catalog.book_senses import reader_spans
+        from almonium_studio.catalog.character_mentions import CharacterMentions
         from almonium_studio.catalog.parallel_content import inherited_payload
 
         primary_spans, secondary_spans = reader_spans(edition), reader_spans(other)
 
-        def add_sense_spans(row):
-            for side, spans in (("primary", primary_spans), ("secondary", secondary_spans)):
+        primary_cast, secondary_cast = CharacterMentions(edition), CharacterMentions(other)
+
+        def add_reader_spans(row, secondary_chapter):
+            for side, spans, cast, chapter in (
+                ("primary", primary_spans, primary_cast, row["chapter"]),
+                ("secondary", secondary_spans, secondary_cast, secondary_chapter),
+            ):
                 if matches := spans.get(row[f"{side}_block_id"]):
                     row[f"{side}_sense_spans"] = matches
+                if matches := cast.in_block(row[f"{side}_text"], chapter):
+                    row[f"{side}_character_mentions"] = matches
 
-        inherited = inherited_payload(edition, other, compact=True)
+        inherited = inherited_payload(edition, other, compact=True, include_secondary_chapter=True)
         if inherited is not None:
             from almonium_studio.catalog.glosses import public_notes
 
             primary_notes, secondary_notes = public_notes(edition), public_notes(other)
             for row in inherited["blocks"]:
-                add_sense_spans(row)
+                add_reader_spans(row, row.pop("secondary_chapter"))
                 row["primary_notes"] = primary_notes.get(row["primary_block_id"], [])
                 row["secondary_notes"] = secondary_notes.get(row["secondary_block_id"], [])
             return Response(inherited)
@@ -728,7 +740,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                     "secondary_notes": secondary_notes.get(secondary.block_id, []),
                 }
             )
-            add_sense_spans(blocks[-1])
+            add_reader_spans(blocks[-1], secondary.chapter.sequence)
         return Response(
             {
                 "primary_language": edition.language,

@@ -261,3 +261,9 @@ Use `GET /api/v1/public/editions/{slug}/characters/?through={sequence}` with the
 last finished chapter. Before reading starts, the client can show an empty cast. Future cards, future
 aliases and staff evidence are omitted. The web and mobile readers will need
 to supply that cutoff when they adopt the endpoint.
+
+The public block and parallel-text responses also include exact character
+mentions. For each edition, matching uses the latest approved card available
+strictly before the text’s chapter. Shared spellings, shared bare surnames and
+generic aliases do not become links. Mentions use the same Unicode character
+offsets as dictionary senses and require no model request.
