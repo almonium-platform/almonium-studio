@@ -1816,3 +1816,14 @@ class LexiconGap(TimestampedModel):
     entry_requested = models.BooleanField(default=False)
     publish_run = models.ForeignKey(LexiconPublishRun, null=True, on_delete=models.SET_NULL)
     note = models.TextField(blank=True)
+
+
+class PassageResolution(TimestampedModel):
+    key = models.CharField(primary_key=True, max_length=64)
+    language = models.CharField(max_length=35)
+    text = models.TextField()
+    status = models.CharField(max_length=12, default="pending")
+    window = models.PositiveIntegerField(default=0)
+    answers = models.JSONField(default=dict)
+    sentences = models.JSONField(default=list)
+    gaps = models.ManyToManyField(LexiconGap, related_name="passages")

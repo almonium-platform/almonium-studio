@@ -21,6 +21,16 @@ def key(language, unit):
     return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode()).hexdigest()
 
 
+def gap_for(language, unit):
+    gap, _ = LexiconGap.objects.select_for_update().get_or_create(
+        key=key(language, unit),
+        defaults=dict(
+            language=language, headword=unit["headword"].strip(), meaning=unit["meaning"]
+        ),
+    )
+    return gap
+
+
 def enqueue(artifact):
     language = artifact.payload["language"]
     changed = False
@@ -28,12 +38,7 @@ def enqueue(artifact):
         for unit in units:
             if unit["status"] not in GAPS:
                 continue
-            gap, _ = LexiconGap.objects.select_for_update().get_or_create(
-                key=key(language, unit),
-                defaults=dict(
-                    language=language, headword=unit["headword"].strip(), meaning=unit["meaning"]
-                ),
-            )
+            gap = gap_for(language, unit)
             gap.artifacts.add(artifact)
             if gap.sense_id:
                 word = gap.headword.lower()
@@ -67,6 +72,18 @@ def evidence(gap, artifact):
                 yield text, unit
 
 
+def samples(gap):
+    for artifact in gap.artifacts.filter(is_current=True).select_related(
+        "chapter", "edition__work"
+    ):
+        yield from evidence(gap, artifact)
+    for passage in gap.passages.filter(status="completed").only("sentences").iterator():
+        for sentence in passage.sentences:
+            for unit in sentence["units"]:
+                if unit["status"] in GAPS and key(gap.language, unit) == gap.pk:
+                    yield sentence["text"], unit
+
+
 @transaction.atomic
 def take():
     now = timezone.now()
@@ -78,31 +95,28 @@ def take():
     )
     if gap is None:
         return
-    for artifact in gap.artifacts.filter(is_current=True).select_related(
-        "chapter", "edition__work"
-    ):
-        for text, unit in evidence(gap, artifact):
-            gap.claim = uuid.uuid4()
-            gap.available_at = now + timezone.timedelta(hours=2)
-            gap.save()
-            parts = unit["parts"]
-            start = max(0, parts[0][0] - 200)
-            end = min(len(text), parts[-1][1] + 200)
-            word = gap.headword.lower()
-            rows = sense_candidates.lookup(gap.language, [word], with_headword=True).get(word, [])
-            return dict(
-                key=gap.key,
-                claim=str(gap.claim),
-                language=gap.language,
-                language_guidance=instructions(gap.language),
-                headword=gap.headword,
-                meaning=gap.meaning,
-                context=text[start:end],
-                parts=[[a - start, b - start] for a, b in parts],
-                candidates=sorted(rows),
-                awaiting=str(gap.awaiting_sense or ""),
-                entry_requested=gap.entry_requested,
-            )
+    for text, unit in samples(gap):
+        gap.claim = uuid.uuid4()
+        gap.available_at = now + timezone.timedelta(hours=2)
+        gap.save()
+        parts = unit["parts"]
+        start = max(0, parts[0][0] - 200)
+        end = min(len(text), parts[-1][1] + 200)
+        word = gap.headword.lower()
+        rows = sense_candidates.lookup(gap.language, [word], with_headword=True).get(word, [])
+        return dict(
+            key=gap.key,
+            claim=str(gap.claim),
+            language=gap.language,
+            language_guidance=instructions(gap.language),
+            headword=gap.headword,
+            meaning=gap.meaning,
+            context=text[start:end],
+            parts=[[a - start, b - start] for a, b in parts],
+            candidates=sorted(rows),
+            awaiting=str(gap.awaiting_sense or ""),
+            entry_requested=gap.entry_requested,
+        )
     # A later reappearance of this meaning can supply fresh evidence.
     gap.available_at = now + timezone.timedelta(days=1)
     gap.claim = None

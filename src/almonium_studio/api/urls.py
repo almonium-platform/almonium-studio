@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from almonium_studio.api.book_enrichment import BookEnrichmentView
+from almonium_studio.api.passage_resolution import PassageResolutionView
 from almonium_studio.api.views import (
     AiRequestView,
     EditionViewSet,
@@ -36,6 +37,7 @@ router.register("runs", PipelineRunViewSet, basename="pipeline-run")
 router.register("public/editions", PublishedEditionViewSet, basename="published-edition")
 
 urlpatterns = [
+    path("internal/resolve/", PassageResolutionView.as_view()),
     path("internal/book-enrichment/", BookEnrichmentView.as_view()),
     path("", include(router.urls)),
     path("internal/ai-spend/", InternalAiSpendView.as_view(), name="internal-ai-spend"),

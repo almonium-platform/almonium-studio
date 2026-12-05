@@ -58,14 +58,10 @@ def check(pk, candidates, now):
         return
     gap.recheck_at = now + DAY
     if candidates:
-        for artifact in gap.artifacts.filter(is_current=True).select_related(
-            "chapter", "edition__work"
-        ):
-            sample = next(book_enrichment.evidence(gap, artifact), None)
-            if sample:
-                text, unit = sample
-                select(gap, text, unit["parts"], candidates, now)
-                break
+        sample = next(book_enrichment.samples(gap), None)
+        if sample:
+            text, unit = sample
+            select(gap, text, unit["parts"], candidates, now)
     else:
         gap.recheck_state = None
     gap.save(update_fields=["recheck_state", "recheck_at", "sense_id", "note", "updated_at"])

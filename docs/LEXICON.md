@@ -2919,3 +2919,17 @@ Publishing the inventory involves no entry generation.
 Corpus and pronunciation data come from [wordfreq and its credited sources](https://github.com/rspeer/wordfreq#sources-and-acknowledgments)
 and [WikiPron](https://github.com/CUNY-CL/wikipron), with spelling evidence from
 [Wiktionary](https://www.wiktionary.org/).
+
+## Resolving a Discover passage
+
+The product backend posts `{"language":"en","text":"She turned the offer down."}` to
+`/api/v1/internal/resolve/` using the existing Studio secret. A 202 response means the
+worker is resolving the passage. Repeat the same POST to read its progress or completed
+result. Identical text, language and resolver version share one job. A completed response
+contains the language and a list of sentences. Each unit has a headword, a resolution status
+and one or more half-open Unicode code-point spans relative to its sentence. Matched units
+carry a published `senseId`; missing units carry the proposed contextual meaning.
+
+Discover evidence stays with the submitted passage. It shares the book gap queue by language,
+headword and contextual meaning. A subsequent read picks up newly linked senses. The same
+six writing languages and 35 recheck languages apply to both sources.

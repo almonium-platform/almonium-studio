@@ -853,6 +853,20 @@ def _queue_book_senses(edition):
     transaction.on_commit(lambda: queue_edition(edition), robust=True)
 
 
+@shared_task(bind=True, acks_late=True, max_retries=None)
+def resolve_passage(self, key):
+    from django.db import OperationalError
+
+    from almonium_studio.catalog.passage_resolution import advance
+
+    try:
+        delay = advance(key)
+    except OperationalError as error:
+        raise self.retry(exc=error, countdown=10) from error
+    if delay is not None:
+        raise self.retry(countdown=delay)
+
+
 @shared_task(acks_late=True)
 def recheck_book_gaps():
     from almonium_studio.catalog.book_gap_rechecks import run
