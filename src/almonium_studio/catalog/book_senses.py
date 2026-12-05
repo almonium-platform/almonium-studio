@@ -19,6 +19,7 @@ KIND = EditionArtifact.Kind.BOOK_SENSES
 def eligible(edition):
     return (
         edition.status == Edition.Status.PUBLISHED
+        and edition.reader_supplements is None
         and edition.work.visibility == Work.Visibility.PUBLIC
         and edition.work.owner_id is None
         and edition.edition_type in (Edition.EditionType.ORIGINAL, Edition.EditionType.ADAPTATION)

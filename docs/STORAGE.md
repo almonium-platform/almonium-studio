@@ -89,7 +89,7 @@ server would have to reach the laptop, and production writes its own rows into t
 | Reader alignments by edition pair and chapter | compact reader records, generated from local evidence |
 | Pack staff and pipeline evidence by chapter | lossless packs with per-paragraph lookup rows |
 | Reuse unchanged source editions, chapters and pair alignments in periodic sync | versioned piece bundles for pushes |
-| Reader-only default and explicit working-copy transfer | to do |
+| Reader-only default and explicit working-copy transfer | routine reader bundles and local handoff archives |
 
 ## Reader alignment records
 

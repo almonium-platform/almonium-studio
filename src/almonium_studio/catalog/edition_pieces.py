@@ -30,7 +30,9 @@ def _piece_key(table, row, block_chapters, secondary_editions):
     if table == "artifacts":
         chapter = row["chapter_id"] or "edition"
         if row["kind"] == EditionArtifact.Kind.SENTENCE_ALIGNMENT:
-            secondary = secondary_editions.get(str(row["pipeline_run_id"]))
+            secondary = secondary_editions.get(str(row["pipeline_run_id"])) or row["payload"].get(
+                "reader_pair"
+            )
             if secondary:
                 return f"sentence_alignment/{secondary}/{chapter}"
             # Older and joined alignments have no recorded pair on the run.

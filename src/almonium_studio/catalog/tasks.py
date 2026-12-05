@@ -688,6 +688,8 @@ def publishes_as_arrived(edition: Edition) -> bool:
     a level is set it is published like any other edition.
     """
 
+    if edition.reader_supplements is not None:
+        return edition.reader_supplements["provisional_level"]
     download = getattr(edition, "source_download", None)
     return (
         download is not None
@@ -713,10 +715,11 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
         publishable.add(Edition.Status.REVIEW)
     if edition.status not in publishable:
         return "Only ready editions can be published."
-    from almonium_studio.catalog.adaptation_quality import adaptation_blocker
+    if edition.reader_supplements is None:
+        from almonium_studio.catalog.adaptation_quality import adaptation_blocker
 
-    if blocker := adaptation_blocker(edition):
-        return blocker
+        if blocker := adaptation_blocker(edition):
+            return blocker
     if has_provisional_slug(edition) or not edition.title or not edition.author:
         return "Confirm the detected metadata before publication."
     if edition.cefr_level is None and not as_arrived:
@@ -729,6 +732,9 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
         and edition.source_edition.status != Edition.Status.PUBLISHED
     ):
         return "Publish the source edition first: " + edition.source_edition.slug + "."
+    if edition.reader_supplements is not None:
+        # The publishing environment reviewed this reader snapshot already.
+        return "" if edition.blocks.exists() else "The edition has no text."
     spacy_model = settings.NLP_SPACY_MODELS.get(edition.language, "blank")
     sentence_input_hash = _text_hash(
         edition.source_sha256,

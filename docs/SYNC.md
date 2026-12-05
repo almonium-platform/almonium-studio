@@ -103,15 +103,18 @@ sides already hold at the agreed revision. It sends the source edition IDs and h
 chapter and paragraph data required by the dependent edition. The receiver verifies each
 reference before committing the import.
 
-For an existing published edition, a receiver that supports piece bundles offers hashes for
-the data it already holds. The sender can reuse an installed EPUB and matching pieces of the
-edition. Chapters carry their paragraphs, sentence spans and glosses. Chapter and paragraph
-alignment rows are grouped by source edition and destination chapter. Sentence alignment
-evidence is grouped by language pair and chapter when the pipeline run identifies the pair.
-The importer verifies each reused piece and the assembled edition under the same transaction
-as the update. If an installed piece changes between the offer and import, sync retries once
-with the complete snapshot. Manual promotion and receivers on the previous protocol use
-complete bundles.
+Routine sync uses a reader bundle. It carries public metadata, normalized chapters and
+paragraphs, approved glosses, reader chapter analysis, selected vocabulary and the sentence
+links needed to display parallel editions. It preserves provenance needed by the reader.
+Source uploads, pipeline runs, quality findings, warnings, review decisions and AI answers
+stay with the working copy. The sync fingerprint covers this reader data. A staff-only
+change can mark an edition for comparison without triggering a transfer.
+
+The receiving Studio offers hashes for matching reader pieces it already holds. It verifies
+those pieces and the assembled edition within the import transaction. If a piece changes
+after the offer, sync retries once with the complete reader snapshot. Reader-copy imports
+preserve local staff records. A reader copy can be published from its reviewed snapshot
+and serves the saved results without queuing book generation.
 
 An edition named as an unfinished output of an active production is held back
 (`in_production`) until its track moves on. Its published source and completed siblings

@@ -181,6 +181,9 @@ def create_parallel_translation(
 ) -> Edition:
     """Create the empty parallel edition that a translation batch will fill."""
 
+    from almonium_studio.catalog.reader_copy import can_work
+
+    can_work(source_edition)
     if not source_edition.is_canonical:
         raise ValueError("Only a canonical edition can seed a parallel translation")
     if target_language == source_edition.language:

@@ -131,7 +131,11 @@ def served_alignments(editions, digests):
                 "model": payloads[a.id].get("model", "Not recorded"),
                 "created_at": a.created_at.isoformat(),
                 "input_hash": a.input_hash,
-                "pipeline_run_id": str(a.pipeline_run_id) if a.pipeline_run_id else None,
+                "pipeline_run_id": (
+                    str(a.pipeline_run_id)
+                    if a.pipeline_run_id
+                    else payloads[a.id].get("reader_run_id")
+                ),
                 "segmentation": payloads[a.id].get("segmentation", "sentences"),
             },
         }

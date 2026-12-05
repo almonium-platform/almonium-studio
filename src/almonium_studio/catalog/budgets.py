@@ -87,7 +87,7 @@ def spent(provider: str, since: datetime | None = None) -> Decimal:
             Decimal("0"),
         )
     total = AIRun.objects.filter(
-        created_at__gte=since, model_configuration__provider=provider
+        created_at__gte=since, model_configuration__provider=provider, imported_answer=False
     ).aggregate(usd=Sum("estimated_cost_usd"))["usd"]
     return total or Decimal("0")
 
@@ -157,7 +157,7 @@ def overview() -> list[Line]:
 
     since = month_start()
     known = set(PROVIDERS) | set(
-        AIRun.objects.filter(created_at__gte=since)
+        AIRun.objects.filter(created_at__gte=since, imported_answer=False)
         .exclude(estimated_cost_usd=0)
         .values_list("model_configuration__provider", flat=True)
         .distinct()

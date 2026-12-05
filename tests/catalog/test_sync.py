@@ -6,7 +6,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog import sync
+from almonium_studio.catalog import reader_copy, sync
 from almonium_studio.catalog.models import (
     Edition,
     EditionFingerprint,
@@ -235,7 +235,7 @@ def test_the_listing_offers_fingerprints_and_the_removals_that_spread():
     purge_edition(kept, reason=RemovalReason.MISTAKE, force=True)
     EditionTombstone.objects.filter(edition_slug="kept-gone-en").update(spread=False)
 
-    listing = export_listing()
+    listing = export_listing(reader=True)
 
     assert listing["fingerprints"][str(edition.id)]["fingerprint"]
     assert [row["slug"] for row in listing["removed"]] == ["gone-en"]
@@ -277,13 +277,14 @@ class Peer:
             "fingerprint": fingerprint or sync.compute_fingerprint(edition),
             "changed_at": (changed_at or timezone.now()).isoformat(),
         }
-        self.bundles[edition.slug] = export_bundle(edition)
+        self.bundles[edition.slug] = export_bundle(edition, reader=True)
 
-    def exports(self):
-        listing = export_listing()
+    def exports(self, *, reader=True):
+        listing = export_listing(reader=reader)
         return {
             **{key: listing[key] for key in ("bundle_schema_version", "catalog_migration")},
             "processor_version": listing["processor_version"],
+            "reader_sync": reader,
             "origin": "prod.example.test",
             "held_editions": [
                 entry["id"] for entry in self.editions.values() if entry["keep_unpublished"]
@@ -300,7 +301,7 @@ class Peer:
             "removed": self.removed,
         }
 
-    def pull(self, slug):
+    def pull(self, slug, *, reader=True):
         return self.bundles[slug]
 
     def capabilities(self, slugs):
@@ -373,7 +374,7 @@ def test_a_peer_on_a_different_catalog_migration_can_sync(peer, settings, monkey
     exports = peer.exports
     capabilities = peer.capabilities
     monkeypatch.setattr(
-        peer, "exports", lambda: {**exports(), "catalog_migration": "0099_unrelated"}
+        peer, "exports", lambda **options: {**exports(), "catalog_migration": "0099_unrelated"}
     )
     monkeypatch.setattr(
         peer,
@@ -416,7 +417,9 @@ def test_a_work_edit_alone_is_synced_once_for_its_sibling_editions(peer, setting
         peer.hold(edition)
     peer_works = sync._work_fingerprints(editions)
     exports = peer.exports
-    monkeypatch.setattr(peer, "exports", lambda: {**exports(), "work_fingerprints": peer_works})
+    monkeypatch.setattr(
+        peer, "exports", lambda **options: {**exports(), "work_fingerprints": peer_works}
+    )
     push = peer.push
 
     def acknowledge(bundle, **options):
@@ -504,7 +507,7 @@ def test_a_blocked_source_can_be_preserved_to_push_its_translation(peer, setting
     monkeypatch.setattr(
         peer,
         "exports",
-        lambda: {**exports(), "fingerprints": {}, "preserve_sources": True},
+        lambda **options: {**exports(), "fingerprints": {}, "preserve_sources": True},
     )
     monkeypatch.setattr(
         peer,
@@ -604,10 +607,8 @@ def test_sync_retries_publication_only_for_a_ready_copy_without_a_hold(
         assert peer.pushed == [book.slug]
 
 
-def test_a_sign_off_changes_the_fingerprint_on_the_next_pass(settings):
-    """A sign-off (or a finished review run, a finding applied) is in the fingerprint but did
-    not move the change marker: the stored fingerprint went stale and a book already in step
-    was pushed again on every pass."""
+def test_a_staff_sign_off_does_not_change_the_reader_fingerprint(settings):
+    """An editorial event with no change in what readers see needs no transfer."""
 
     from almonium_studio.catalog.models import ReviewDecision
 
@@ -617,7 +618,7 @@ def test_a_sign_off_changes_the_fingerprint_on_the_next_pass(settings):
 
     after = sync.fingerprints([book], budget_seconds=60)[book.id]["fingerprint"]
 
-    assert after != before
+    assert after == before
     assert after == sync.compute_fingerprint(book)
 
 
@@ -705,7 +706,7 @@ def test_a_removal_received_before_the_hold_is_refused_and_after_it_is_taken(mon
 
 def test_a_peer_on_another_build_blocks_the_pass_with_the_reason(peer, monkeypatch):
     real = peer.exports
-    monkeypatch.setattr(peer, "exports", lambda: {**real(), "bundle_schema_version": 999})
+    monkeypatch.setattr(peer, "exports", lambda **options: {**real(), "bundle_schema_version": 999})
 
     run = sync.sync_all(budget_seconds=60)[0]
 
@@ -1030,9 +1031,11 @@ def test_sync_retries_once_with_the_full_snapshot_if_inventory_goes_stale(
 
     settings.SYNC_PUSH = True
     edition = build_edition(slug="stale-piece-en", status=Edition.Status.PUBLISHED)
+    first = edition.chapters.get()
+    edition.chapters.create(sequence=2, title="Unchanged chapter")
     peer.hold(edition)
-    inventory = promotion.piece_inventory(edition.slug)
-    edition.blocks.update(text="Changed while the server was behind.")
+    inventory = promotion.piece_inventory(edition.slug, reader=True)
+    edition.blocks.filter(chapter=first).update(text="Changed while the server was behind.")
     expected = sync.compute_fingerprint(edition)
     capabilities = peer.capabilities
     monkeypatch.setattr(
@@ -1040,23 +1043,23 @@ def test_sync_retries_once_with_the_full_snapshot_if_inventory_goes_stale(
         "capabilities",
         lambda slugs: {
             **capabilities(slugs),
-            "piece_bundle_schema_version": promotion.PIECE_BUNDLE_SCHEMA_VERSION,
+            "reader_piece_schema_version": reader_copy.READER_PIECE_SCHEMA,
             "editions": {edition.slug: {"id": str(edition.id)}},
         },
     )
-    monkeypatch.setattr(peer, "piece_inventory", lambda slug: inventory, raising=False)
+    monkeypatch.setattr(peer, "piece_inventory", lambda slug, **options: inventory, raising=False)
     versions = []
 
     def push(bundle, *, file_name, publish):
         version = manifest_of(bundle)["bundle_schema_version"]
         versions.append(version)
-        if version == promotion.PIECE_BUNDLE_SCHEMA_VERSION:
+        if version == reader_copy.READER_PIECE_SCHEMA:
             raise promotion.PieceConflict("The destination's pieces changed.")
         return _acknowledge(bundle)
 
     monkeypatch.setattr(peer, "push", push)
     run = sync.sync_all(budget_seconds=60)[0]
 
-    assert versions == [promotion.PIECE_BUNDLE_SCHEMA_VERSION, promotion.BUNDLE_SCHEMA_VERSION]
+    assert versions == [reader_copy.READER_PIECE_SCHEMA, reader_copy.READER_SCHEMA]
     assert run.summary["pushed"] == [edition.slug]
     assert SyncPeerEdition.objects.get(peer="prod", edition_id=edition.id).base == expected

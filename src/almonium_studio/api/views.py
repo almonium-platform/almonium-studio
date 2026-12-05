@@ -409,7 +409,7 @@ class PromotionCapabilitiesView(APIView):
 
     def get(self, request):
         if slug := request.query_params.get("piece_slug"):
-            return Response(piece_inventory(slug))
+            return Response(piece_inventory(slug, reader=request.query_params.get("reader") == "1"))
         return Response(capabilities(request.query_params.getlist("slug")))
 
 
@@ -457,7 +457,7 @@ class PromotionExportListView(APIView):
     permission_classes = [PromotionPermission]
 
     def get(self, request):
-        return Response(export_listing())
+        return Response(export_listing(reader=request.query_params.get("reader") == "1"))
 
 
 class PromotionRemovalView(APIView):
@@ -518,7 +518,10 @@ class PromotionExportView(APIView):
                 {"message": f"No edition with slug {slug}."}, status=status.HTTP_404_NOT_FOUND
             )
         try:
-            bundle = export_bundle(edition)
+            reader = request.query_params.get("reader") == "1"
+            if reader and edition.status != Edition.Status.PUBLISHED:
+                raise PromotionError("Routine sync only exports published editions.")
+            bundle = export_bundle(edition, reader=reader)
         except PromotionError as error:
             return Response({"message": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         response = HttpResponse(bundle, content_type="application/zip")

@@ -143,6 +143,9 @@ def queue_production(
         raise ValueError(f"Unknown register: {register}")
     with transaction.atomic():
         source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+        from almonium_studio.catalog.reader_copy import can_work
+
+        can_work(source)
         if source.edition_type == Edition.EditionType.ADAPTATION:
             raise ValueError("Produce from the original edition, not from an adaptation.")
         if source.language in languages:

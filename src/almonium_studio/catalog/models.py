@@ -204,6 +204,8 @@ class Edition(TimestampedModel):
     # automatic publication of ready editions (release_state.publish_ready_automatically)
     # leaves it alone. This environment's own; it does not travel.
     keep_unpublished = models.BooleanField(default=False)
+    reader_supplements = models.JSONField(null=True, blank=True, editable=False)
+    working_copy = models.BooleanField(null=True, editable=False)
     # Withdrawing a published edition is a request Almonium has to confirm
     # before the text may go, so it is not instantaneous and it can fail.
     # Recording it here is the only thing that makes a removal visible while it
@@ -671,6 +673,17 @@ class PipelineRun(TimestampedModel):
     finished_at = models.DateTimeField(null=True, blank=True)
     summary = models.JSONField(default=dict, blank=True)
     error = models.TextField(blank=True)
+
+    def save(self, *args, **kwargs):
+        if (
+            self._state.adding
+            and self.edition_id
+            and self.stage not in (self.Stage.PUBLISH, self.Stage.PROMOTE)
+        ):
+            from almonium_studio.catalog.reader_copy import begin_work
+
+            begin_work(self.edition)
+        return super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["-created_at"]
@@ -1190,6 +1203,7 @@ class AIRun(TimestampedModel):
     estimated_cost_usd = models.DecimalField(max_digits=12, decimal_places=6, null=True, blank=True)
     # The plan account that answered (``.codex-2``), once one has. A default in the database,
     # because workers still running the code before this column insert rows without it.
+    imported_answer = models.BooleanField(default=False, db_default=False, editable=False)
     plan_account = models.CharField(max_length=100, blank=True, default="", db_default="")
     request_payload = models.JSONField(default=dict)
     response_payload = models.JSONField(default=dict)
@@ -1207,7 +1221,15 @@ class AIRun(TimestampedModel):
         "reasoning_tokens",
         "estimated_cost_usd",
         "plan_account",
+        "imported_answer",
     )
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.edition_id:
+            from almonium_studio.catalog.reader_copy import begin_work
+
+            begin_work(self.edition)
+        return super().save(*args, **kwargs)
 
     def add_attempt_usage(
         self,
@@ -1226,6 +1248,7 @@ class AIRun(TimestampedModel):
         happened to cost. The caller saves ``USAGE_FIELDS``.
         """
 
+        self.imported_answer = False
         self.input_tokens += input_tokens
         self.cached_input_tokens += cached_input_tokens
         self.output_tokens += output_tokens
@@ -1695,6 +1718,8 @@ class EditionFingerprint(models.Model):
         Edition, related_name="sync_fingerprint", on_delete=models.CASCADE, primary_key=True
     )
     fingerprint = models.CharField(max_length=64)
+    reader_fingerprint = models.CharField(max_length=64, blank=True, default="", db_default="")
+    reader_changed_at = models.DateTimeField(null=True)
     # when it was last computed; no longer read (the change notes decide), kept so the build
     # still running beside a new one during a rollout finds its column
     marker = models.DateTimeField()

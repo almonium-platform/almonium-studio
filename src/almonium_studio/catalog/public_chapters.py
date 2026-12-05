@@ -54,6 +54,8 @@ def retained_projections(edition) -> dict[str, tuple[dict, dict]]:
 def chapter_rows(edition) -> list[dict]:
     """Each chapter's reader-facing analysis, with the hashes it was made for."""
 
+    if edition.reader_supplements is not None:
+        return edition.reader_supplements["chapters"]
     context = analysis_context(edition)
     projections = {row["chapter"].id: row for row in context.get("chapter_projections", [])}
     state = context.get("projection_state", "pending")

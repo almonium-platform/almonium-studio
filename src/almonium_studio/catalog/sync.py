@@ -34,6 +34,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from almonium_studio.catalog import reader_copy
 from almonium_studio.catalog.models import (
     Edition,
     EditionChange,
@@ -45,7 +46,6 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.promotion import (
-    PIECE_BUNDLE_SCHEMA_VERSION,
     WORK_FIELDS,
     PieceConflict,
     PromotionError,
@@ -81,7 +81,7 @@ UNPUBLISHED_THERE, NOT_READY = "unpublished_there", "not_ready"
 
 
 def compute_fingerprint(edition: Edition) -> str:
-    return edition_content_fingerprint(_edition_section(edition))
+    return edition_content_fingerprint(_edition_section(edition, reader=True))
 
 
 def _settle_notes() -> None:
@@ -118,20 +118,27 @@ def fingerprints(editions: list[Edition], *, budget_seconds: float = 0) -> dict[
     known: dict[Any, dict] = {}
     for edition in sorted(editions, key=lambda item: item.word_count or 0):
         row = stored.get(edition.id)
-        if row is None or edition.id in noted:
+        if row is None or not row.reader_fingerprint or edition.id in noted:
             if time.monotonic() - started >= budget_seconds:
                 known[edition.id] = None
                 continue
             edition.refresh_from_db()  # the instance may predate the note
             fingerprint = compute_fingerprint(edition)
             now = timezone.now()
-            changed_at = now if row is None or row.fingerprint != fingerprint else row.changed_at
-            row, _ = EditionFingerprint.objects.update_or_create(
-                edition=edition,
-                defaults={"fingerprint": fingerprint, "marker": now, "changed_at": changed_at},
+            changed_at = (
+                row.reader_changed_at
+                if row and row.reader_fingerprint == fingerprint and row.reader_changed_at
+                else now
             )
+            defaults = {"reader_fingerprint": fingerprint, "reader_changed_at": changed_at}
+            if row is None:
+                defaults.update(marker=now, changed_at=now)
+            row, _ = EditionFingerprint.objects.update_or_create(edition=edition, defaults=defaults)
             EditionChange.objects.filter(id__in=noted.get(edition.id, [])).delete()
-        known[edition.id] = {"fingerprint": row.fingerprint, "changed_at": row.changed_at}
+        known[edition.id] = {
+            "fingerprint": row.reader_fingerprint,
+            "changed_at": row.reader_changed_at,
+        }
     return known
 
 
@@ -145,12 +152,13 @@ def library() -> list[Edition]:
     )
 
 
-def listing_extras(editions: list[Edition]) -> dict[str, Any]:
+def listing_extras(editions: list[Edition], *, reader: bool = True) -> dict[str, Any]:
     """What a peer needs beside the export listing: fingerprints known now, and removals."""
 
-    known = fingerprints(editions)
+    known = fingerprints(editions) if reader else {}
     return {
-        "work_fingerprints": _work_fingerprints(editions),
+        "reader_sync": reader,
+        "work_fingerprints": _work_fingerprints(editions, reader=reader),
         "preserve_sources": True,
         "fingerprints": {
             str(edition_id): (
@@ -178,15 +186,15 @@ def listing_extras(editions: list[Edition]) -> dict[str, Any]:
     }
 
 
-def _work_fingerprints(editions: list[Edition]) -> dict[str, dict]:
+def _work_fingerprints(editions: list[Edition], *, reader: bool = True) -> dict[str, dict]:
     works = {edition.work_id: edition.work for edition in editions}
-    known = {
-        work_id: {
-            "fingerprint": work_fingerprint(_row(work, WORK_FIELDS, None)),
+    known = {}
+    for work_id, work in works.items():
+        row = _row(work, WORK_FIELDS, None)
+        known[work_id] = {
+            "fingerprint": work_fingerprint(reader_copy.work_row(row) if reader else row),
             "changed_at": work.updated_at.isoformat(),
         }
-        for work_id, work in works.items()
-    }
     return {str(edition.id): known[edition.work_id] for edition in editions}
 
 
@@ -365,12 +373,12 @@ def sync_with(peer: str, *, dry_run: bool = False) -> SyncRun:
         if target is None:
             return _finish(current, SyncRun.Status.BLOCKED, f"No promotion target named {peer}.")
         client = PromotionClient(target)
-        listing = client.exports()
+        listing = client.exports(reader=True)
         if problem := source_compatibility_problem(listing):
             return _finish(current, SyncRun.Status.BLOCKED, problem)
-        if "removed" not in listing:
+        if not listing.get("reader_sync"):
             return _finish(
-                current, SyncRun.Status.BLOCKED, f"{peer} runs a build without the sync yet."
+                current, SyncRun.Status.BLOCKED, f"{peer} has not enabled reader sync yet."
             )
         _compare_and_act(current, client, listing)
         _push_cover_decisions(current, client)
@@ -718,7 +726,7 @@ def _pull(
     preserve_sources: set[str],
     include_work: bool,
 ) -> None:
-    data = client.pull(slug)
+    data = client.pull(slug, reader=True)
     result = import_bundle(data, origin=current.peer, preserve_sources=preserve_sources)
     published = queue_publications(
         result["imported"] + result["skipped"], changed_works=result["changed_works"]
@@ -760,11 +768,11 @@ def _push(
         reference_sources = published_sources & reusable
     inventory = None
     if (
-        remote.get("piece_bundle_schema_version") == PIECE_BUNDLE_SCHEMA_VERSION
+        remote.get("reader_piece_schema_version") == reader_copy.READER_PIECE_SCHEMA
         and remote.get("editions", {}).get(slug, {}).get("id") == edition_id
     ):
         try:
-            inventory = client.piece_inventory(slug)
+            inventory = client.piece_inventory(slug, reader=True)
         except PromotionError as error:
             logger.info(
                 "Sending a full bundle for %s after inventory lookup failed: %s", slug, error
@@ -774,6 +782,7 @@ def _push(
         preserve_sources=preserve_sources,
         reference_sources=reference_sources,
         inventory=inventory,
+        reader=True,
     )
     expected = edition_content_fingerprint(manifest["editions"][-1])
     work = next(row for row in manifest["works"] if row["id"] == edition.work_id)

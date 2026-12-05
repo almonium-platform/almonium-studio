@@ -148,6 +148,9 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
     if reason := gateway.unavailable(generator_seat()):
         raise ValueError(reason)
     source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+    from almonium_studio.catalog.reader_copy import can_work
+
+    can_work(source)
     modernisation = target_level in {"C1", "C2"}
     if modernisation and (
         source.edition_type != Edition.EditionType.ORIGINAL or source.cefr_level != target_level

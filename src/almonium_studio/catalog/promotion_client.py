@@ -111,8 +111,8 @@ class PromotionClient:
             failure=f"Could not ask {self.target.name} what it runs",
         )
 
-    def piece_inventory(self, slug: str) -> dict[str, Any]:
-        query = urlencode({"piece_slug": slug})
+    def piece_inventory(self, slug: str, *, reader: bool = False) -> dict[str, Any]:
+        query = urlencode({"piece_slug": slug, "reader": int(reader)})
         request = Request(f"{self.base_url}{CAPABILITIES_PATH}?{query}", method="GET")
         return self._request(
             request,
@@ -136,8 +136,9 @@ class PromotionClient:
             failure=f"Promotion to {self.target.name} failed",
         )
 
-    def exports(self) -> dict[str, Any]:
-        request = Request(f"{self.base_url}{EXPORTS_PATH}", method="GET")
+    def exports(self, *, reader: bool = False) -> dict[str, Any]:
+        query = "?reader=1" if reader else ""
+        request = Request(f"{self.base_url}{EXPORTS_PATH}{query}", method="GET")
         return self._request(
             request,
             timeout=CAPABILITIES_TIMEOUT_SECONDS,
@@ -174,8 +175,9 @@ class PromotionClient:
             failure=f"Telling {self.target.name} of a cover decision failed",
         )
 
-    def pull(self, slug: str) -> bytes:
-        request = Request(f"{self.base_url}{EXPORTS_PATH}{slug}/", method="GET")
+    def pull(self, slug: str, *, reader: bool = False) -> bytes:
+        query = "?reader=1" if reader else ""
+        request = Request(f"{self.base_url}{EXPORTS_PATH}{slug}/{query}", method="GET")
         return self._fetch(
             request,
             timeout=EXPORT_TIMEOUT_SECONDS,

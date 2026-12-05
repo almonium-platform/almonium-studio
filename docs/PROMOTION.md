@@ -156,3 +156,25 @@ manage.py import_edition_bundle bundle.zip [--origin laptop] [--publish]
 
 The import refuses a bundle written at a different bundle schema version,
 exactly as the endpoint does.
+
+
+## Moving a working copy
+
+Use the dedicated commands when handing a book's AI work to another Studio.
+
+```bash
+python manage.py export_working_copy <work-slug> <archive.zip>
+python manage.py import_working_copy <archive.zip>
+```
+
+The source exports the public work's edition family, including settled drafts, normalized
+content, uploaded sources, pipeline history and its successful AI answers and alignment
+judgments. Finish queued or running jobs for that work before taking the snapshot. Routine
+reader sync continues independently for already published editions.
+
+Transfer the archive file explicitly to the destination and import it there. It contains
+prompt and answer data. The importer checks the installed model and prompt definitions,
+retains answer identities for reuse, and refuses conflicting independently authored
+working data. Previously acquired answers do not contribute to destination spend totals.
+An import makes the restored editions available for authoring without dispatching jobs
+or publishing them.

@@ -21,7 +21,7 @@ def ai_spend(since: datetime, until: datetime) -> dict[str, Any]:
     """
 
     rows = (
-        AIRun.objects.filter(created_at__gte=since, created_at__lt=until)
+        AIRun.objects.filter(created_at__gte=since, created_at__lt=until, imported_answer=False)
         .values("model_configuration__purpose", "model_configuration__model")
         .annotate(
             runs=Count("id"),
@@ -125,7 +125,7 @@ def edition_spend(edition) -> dict[str, Any]:
     calls sit in that ledger, so the figure here is what this stack paid.
     """
 
-    runs = AIRun.objects.filter(edition=edition)
+    runs = AIRun.objects.filter(edition=edition, imported_answer=False)
     return {**_totals(runs), "lines": _lines(runs)}
 
 
@@ -137,7 +137,9 @@ def work_spend(work) -> dict[str, Any]:
     counts toward the book it belonged to.
     """
 
-    runs = AIRun.objects.filter(Q(edition__work=work) | Q(tombstone__work_slug=work.slug))
+    runs = AIRun.objects.filter(
+        Q(edition__work=work) | Q(tombstone__work_slug=work.slug), imported_answer=False
+    )
     by_edition = (
         runs.values(
             "edition_id",
@@ -183,13 +185,13 @@ def spend_totals_by_work(works) -> dict[Any, Decimal]:
     slugs = {work.slug: work.id for work in works}
     totals: dict[Any, Decimal] = {}
     for row in (
-        AIRun.objects.filter(edition__work__in=works)
+        AIRun.objects.filter(edition__work__in=works, imported_answer=False)
         .values("edition__work_id")
         .annotate(usd=Sum("estimated_cost_usd"))
     ):
         totals[row["edition__work_id"]] = row["usd"] or Decimal("0")
     for row in (
-        AIRun.objects.filter(tombstone__work_slug__in=slugs)
+        AIRun.objects.filter(tombstone__work_slug__in=slugs, imported_answer=False)
         .values("tombstone__work_slug")
         .annotate(usd=Sum("estimated_cost_usd"))
     ):

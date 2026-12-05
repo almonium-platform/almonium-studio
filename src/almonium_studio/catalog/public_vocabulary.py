@@ -40,17 +40,18 @@ def public_vocabulary(edition, chapter):
         "provenance": None,
     }
     candidates = edition.artifacts.filter(kind=EditionArtifact.Kind.USEFUL_WORDS)
-    artifact = (
-        candidates.filter(
-            is_current=True,
-            processor_version=LEXICAL_PROCESSOR_VERSION,
-            schema_version=LEXICAL_SCHEMA_VERSION,
+    ready = candidates.filter(
+        is_current=True,
+        processor_version=LEXICAL_PROCESSOR_VERSION,
+        schema_version=LEXICAL_SCHEMA_VERSION,
+    )
+    replica = edition.reader_supplements is not None
+    if not replica:
+        ready = ready.filter(
             pipeline_run__stage=PipelineRun.Stage.LEXICAL,
             pipeline_run__status=PipelineRun.Status.SUCCEEDED,
         )
-        .select_related("pipeline_run")
-        .first()
-    )
+    artifact = ready.select_related("pipeline_run").first()
     if artifact is None:
         result["status"] = "stale" if candidates.exists() else "pending"
         return result
@@ -68,11 +69,13 @@ def public_vocabulary(edition, chapter):
     ):
         result["status"] = "unavailable"
         return result
-    if (
-        artifact.input_hash != lexical_input_hash(edition, runtime)
-        or artifact.pipeline_run.input_hash != artifact.input_hash
-        or artifact.pipeline_run.edition_id != edition.id
-        or artifact.pipeline_run.summary.get("runtime") != runtime
+    if artifact.input_hash != lexical_input_hash(edition, runtime) or (
+        not replica
+        and (
+            artifact.pipeline_run.input_hash != artifact.input_hash
+            or artifact.pipeline_run.edition_id != edition.id
+            or artifact.pipeline_run.summary.get("runtime") != runtime
+        )
     ):
         result["status"] = "stale"
         return result

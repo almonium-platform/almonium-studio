@@ -50,7 +50,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio import __version__
-from almonium_studio.catalog import edition_pieces
+from almonium_studio.catalog import edition_pieces, reader_copy
 from almonium_studio.catalog.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
@@ -418,6 +418,7 @@ def capabilities(slugs: list[str] | None = None) -> dict[str, Any]:
         "preserve_sources": True,
         "source_references": True,
         "piece_bundle_schema_version": PIECE_BUNDLE_SCHEMA_VERSION,
+        "reader_piece_schema_version": reader_copy.READER_PIECE_SCHEMA,
         "editions": {
             edition.slug: {
                 "id": str(edition.id),
@@ -526,7 +527,7 @@ def awaiting_levels(edition_ids: list) -> set:
     return waiting - set(busy)
 
 
-def export_listing() -> dict[str, Any]:
+def export_listing(*, reader: bool = False) -> dict[str, Any]:
     """What a puller has to know: what this build writes, and what may leave.
 
     Each entry names its source edition and its last change timestamp (``None``
@@ -577,7 +578,9 @@ def export_listing() -> dict[str, Any]:
 
     # the sync's view: each published edition's fingerprint as known now, and the removals
     # made here that spread (catalog/sync.py); a build without them is not synced with
-    extras = listing_extras([e for e in editions if e.status == Edition.Status.PUBLISHED])
+    extras = listing_extras(
+        [e for e in editions if e.status == Edition.Status.PUBLISHED], reader=reader
+    )
     return {
         **extras,
         "processor_version": __version__,
@@ -613,34 +616,53 @@ def _row(instance, fields: list[str], user_field: str | None) -> dict[str, Any]:
     return row
 
 
-def _edition_section(edition: Edition) -> dict[str, Any]:
+def _edition_section(
+    edition: Edition, *, reader: bool = False, working: bool = False
+) -> dict[str, Any]:
     section: dict[str, Any] = {"edition": _row(edition, EDITION_FIELDS, None)}
     # A generated or legacy-imported edition has no upload; its text is its blocks.
     section["edition"]["source_file"] = (
         Path(edition.source_file.name).name if edition.source_file else None
     )
+    if reader:
+        section["edition"]["source_file"] = None
+        section["reader_supplements"] = reader_copy.supplements(edition)
     for key, model, fields, user_field, scope in EDITION_TABLES:
+        if reader and key not in reader_copy.TABLES:
+            section[key] = []
+            continue
         queryset = model.objects.filter(**{scope: edition.id}).order_by("id")
         if model is PipelineRun:
             queryset = queryset.exclude(stage__in=LOCAL_RUN_STAGES).exclude(
                 status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING]
             )
         if model is EditionArtifact:
-            queryset = queryset.filter(
-                Q(is_current=True) | Q(text_quality_findings__edition_id=edition.id)
-            ).distinct()
+            if reader:
+                queryset = reader_copy.export_artifacts(queryset, edition).select_related(
+                    "pipeline_run"
+                )
+            elif not working:
+                queryset = queryset.filter(
+                    Q(is_current=True) | Q(text_quality_findings__edition_id=edition.id)
+                ).distinct()
+        if reader and model is GlossNote:
+            queryset = reader_copy.glosses(queryset)
         if user_field:
             queryset = queryset.select_related(user_field)
         if model is EditionArtifact:
             artifacts = list(queryset)
             payloads = payloads_for(artifacts)
-            section[key] = [
-                {**_row(item, fields, user_field), "payload": payloads[item.id]}
-                for item in artifacts
-                if item.id in payloads
-            ]
+            section[key] = []
+            for item in artifacts:
+                if item.id not in payloads:
+                    continue
+                row = {**_row(item, fields, user_field), "payload": payloads[item.id]}
+                section[key].append(reader_copy.artifact_row(row, item) if reader else row)
         else:
             section[key] = [_row(item, fields, user_field) for item in queryset]
+            if reader and model is GlossNote:
+                for row in section[key]:
+                    row.update(pipeline_run_id=None, reviewed_by_username=None)
     return section
 
 
@@ -684,7 +706,7 @@ def edition_content_fingerprint(section: dict[str, Any]) -> str:
     return _fingerprint(_without_usernames(content))
 
 
-def piece_inventory(slug: str) -> dict[str, Any]:
+def piece_inventory(slug: str, *, reader: bool = False) -> dict[str, Any]:
     """The pieces of one installed public edition that the sender may reuse."""
 
     edition = Edition.objects.filter(
@@ -695,7 +717,7 @@ def piece_inventory(slug: str) -> dict[str, Any]:
     ).first()
     if edition is None:
         return {}
-    pieces = edition_pieces.split(_edition_section(edition), PIECE_TABLES)
+    pieces = edition_pieces.split(_edition_section(edition, reader=reader), PIECE_TABLES)
     return {
         "id": str(edition.id),
         "pieces": {key: _fingerprint(piece) for key, piece in pieces.items()},
@@ -728,7 +750,11 @@ def _transfer_manifest(manifest: dict, inventory: dict) -> dict:
         return manifest
     return {
         **manifest,
-        "bundle_schema_version": PIECE_BUNDLE_SCHEMA_VERSION,
+        "bundle_schema_version": (
+            reader_copy.READER_PIECE_SCHEMA
+            if manifest["bundle_schema_version"] == reader_copy.READER_SCHEMA
+            else PIECE_BUNDLE_SCHEMA_VERSION
+        ),
         "editions": [
             *manifest["editions"][:-1],
             edition_pieces.join(target, PIECE_TABLES, pieces.values()),
@@ -761,7 +787,7 @@ def work_fingerprint(row: dict[str, Any]) -> str:
 
 
 def build_manifest(
-    edition: Edition, *, reference_sources: set[str] | None = None
+    edition: Edition, *, reference_sources: set[str] | None = None, reader: bool = False
 ) -> dict[str, Any]:
     chain = promotion_chain(edition)
     works: dict[Any, Work] = {}
@@ -772,11 +798,12 @@ def build_manifest(
         if item.id != edition.id and str(item.id) in (reference_sources or ()):
             references.append(_source_reference(item))
             continue
-        section = _edition_section(item)
+        section = _edition_section(item, reader=reader)
         section["fingerprint"] = _fingerprint(section)
         editions.append(section)
+    works_rows = [_row(work, WORK_FIELDS, None) for work in works.values()]
     return {
-        "bundle_schema_version": BUNDLE_SCHEMA_VERSION,
+        "bundle_schema_version": reader_copy.READER_SCHEMA if reader else BUNDLE_SCHEMA_VERSION,
         "processor_version": __version__,
         "catalog_migration": catalog_migration(),
         "origin": origin_label(),
@@ -791,14 +818,16 @@ def build_manifest(
             ]
         ),
         **({"source_references": references} if references else {}),
-        "works": [_row(work, WORK_FIELDS, None) for work in works.values()],
+        "works": [reader_copy.work_row(row) for row in works_rows] if reader else works_rows,
         "editions": editions,
     }
 
 
-def export_bundle(edition: Edition, *, preserve_sources: set[str] | None = None) -> bytes:
+def export_bundle(
+    edition: Edition, *, preserve_sources: set[str] | None = None, reader: bool = False
+) -> bytes:
     """Serialize the edition and its sources into a zip an import can replay."""
-    data, _ = export_bundle_with_manifest(edition, preserve_sources=preserve_sources)
+    data, _ = export_bundle_with_manifest(edition, preserve_sources=preserve_sources, reader=reader)
     return data
 
 
@@ -808,12 +837,17 @@ def export_bundle_with_manifest(
     preserve_sources: set[str] | None = None,
     reference_sources: set[str] | None = None,
     inventory: dict | None = None,
+    reader: bool = False,
 ) -> tuple[bytes, dict[str, Any]]:
     """Give the sender the exact snapshot it sent without unpacking its own ZIP."""
     blocked = promotion_blocker(edition)
     if blocked:
         raise PromotionError(blocked)
-    manifest = build_manifest(edition, reference_sources=reference_sources)
+    if reader and edition.status != Edition.Status.PUBLISHED:
+        raise PromotionError("Routine sync only exports published editions.")
+    if not reader and edition.reader_supplements is not None:
+        raise PromotionError("Import the working copy before exporting a full promotion.")
+    manifest = build_manifest(edition, reference_sources=reference_sources, reader=reader)
     if preserve_sources:
         manifest["preserve_sources"] = sorted(preserve_sources)
     return serialize_bundle(edition, manifest, inventory=inventory), manifest
@@ -858,19 +892,21 @@ def _parse(row: dict[str, Any]) -> dict[str, Any]:
     return parsed
 
 
-def _read_manifest(data: bytes) -> tuple[dict[str, Any], zipfile.ZipFile]:
+def _read_manifest(data, *, working: bool = False) -> tuple[dict[str, Any], zipfile.ZipFile]:
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
+        archive = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, bytes) else data)
+        if ("working-copy.json" in archive.namelist()) != working:
+            raise PromotionError("Use the dedicated working-copy commands for a working archive.")
         manifest = json.loads(archive.read(MANIFEST_NAME))
     except (zipfile.BadZipFile, KeyError, json.JSONDecodeError) as error:
         raise PromotionError("This is not an edition bundle.") from error
     schema = manifest.get("bundle_schema_version")
-    if schema == PIECE_BUNDLE_SCHEMA_VERSION:
+    if schema in (PIECE_BUNDLE_SCHEMA_VERSION, reader_copy.READER_PIECE_SCHEMA):
         if not isinstance(manifest.get("reused_pieces"), dict) or not (
             manifest["reused_pieces"] or manifest.get("source_file_reused") is True
         ):
             raise PromotionError("A piece bundle must describe what it reuses.")
-    elif schema != BUNDLE_SCHEMA_VERSION:
+    elif schema not in (BUNDLE_SCHEMA_VERSION, reader_copy.READER_SCHEMA):
         raise PromotionError(
             f"Bundle schema {schema} is not the {BUNDLE_SCHEMA_VERSION} this build reads."
         )
@@ -927,16 +963,19 @@ def _slug_conflict(model, slug: str, row_id: str) -> None:
         )
 
 
-def _import_work(row: dict[str, Any], *, preserve: bool) -> tuple[str, bool]:
+def _import_work(row: dict[str, Any], *, preserve: bool, reader: bool = False) -> tuple[str, bool]:
     if row["visibility"] != Work.Visibility.PUBLIC:
         raise PromotionError(f"Work {row['slug']} is a private import and cannot be promoted.")
     _slug_conflict(Work, row["slug"], row["id"])
     expected = work_fingerprint(row)
     current = Work.objects.select_for_update().filter(id=row["id"]).values(*WORK_FIELDS).first()
-    changed = current is None or work_fingerprint(current) != expected
+    current_view = reader_copy.work_row(current) if reader and current else current
+    changed = current_view is None or work_fingerprint(current_view) != expected
     if changed:
         if preserve:
             raise PromotionError(f"Wait for the shared metadata of {row['slug']} to settle.")
+        if reader and current:
+            row = reader_copy.merge_work(row, current)
         _upsert(Work, [_parse(row)], WORK_FIELDS)
     return expected, changed
 
@@ -1009,6 +1048,9 @@ def _import_edition(
     origin: str,
     existing: Edition | None,
     previous_section: dict[str, Any] | None,
+    *,
+    reader: bool = False,
+    working: bool = False,
 ) -> Edition:
     row = _parse(section["edition"])
     source_name = row.pop("source_file")
@@ -1021,13 +1063,25 @@ def _import_edition(
         if existing and existing.status == Edition.Status.PUBLISHED
         else Edition.Status.READY
     )
+    if (
+        working
+        and row["status"] != Edition.Status.PUBLISHED
+        and (not existing or existing.status != Edition.Status.PUBLISHED)
+    ):
+        values["status"] = row["status"]
+    if working:
+        values["working_copy"] = True
+        if values["status"] == Edition.Status.READY:
+            values["keep_unpublished"] = True
     values.update(
         promoted_from=origin,
         promoted_at=timezone.now(),
         promotion_fingerprint=section["fingerprint"],
+        reader_supplements=section.get("reader_supplements") if reader else None,
     )
     reuse_source = (
         existing
+        and existing.reader_supplements is None
         and existing.source_file
         and existing.source_sha256
         and existing.source_sha256 == row["source_sha256"]
@@ -1046,7 +1100,7 @@ def _import_edition(
                 ContentFile(archive.read(f"sources/{row['id']}/{source_name}")),
                 save=False,
             )
-    else:
+    elif not reader:
         edition.source_file = None
     edition.save()
     # save() refreshed updated_at; keep the carried one so the fingerprint and
@@ -1059,6 +1113,8 @@ def _import_edition(
         transaction.on_commit(lambda: storage.delete(previous_file))
 
     for key, model, fields, user_field, scope in EDITION_TABLES:
+        if reader and key not in reader_copy.TABLES:
+            continue
         previous = (
             {str(item["id"]): item for item in previous_section[key]} if previous_section else {}
         )
@@ -1075,6 +1131,10 @@ def _import_edition(
         stale = model.objects.filter(**{scope: edition.id}).exclude(
             id__in=[item["id"] for item in incoming]
         )
+        if reader and model is EditionArtifact:
+            stale = reader_copy.artifacts(stale)
+        if reader and model is GlossNote:
+            stale = reader_copy.glosses(stale)
         if model is PipelineRun:
             stale = stale.exclude(stage__in=LOCAL_RUN_STAGES).exclude(
                 status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING]
@@ -1088,7 +1148,11 @@ def _import_edition(
 
 
 def import_bundle(
-    data: bytes, *, origin: str | None = None, preserve_sources: set[str] | None = None
+    data,
+    *,
+    origin: str | None = None,
+    preserve_sources: set[str] | None = None,
+    working: bool = False,
 ) -> dict[str, Any]:
     """Land a bundle here, replacing what an earlier promotion left.
 
@@ -1097,9 +1161,14 @@ def import_bundle(
     half-copied behind.
     """
 
-    manifest, archive = _read_manifest(data)
+    manifest, archive = _read_manifest(data, working=working)
     if not manifest["editions"]:
         raise PromotionError("An edition bundle must contain its target edition.")
+    reader = manifest["bundle_schema_version"] in reader_copy.READER_SCHEMAS
+    if working and manifest["bundle_schema_version"] != BUNDLE_SCHEMA_VERSION:
+        raise PromotionError("A working copy must contain a complete edition snapshot.")
+    if reader:
+        reader_copy.check_manifest(manifest)
     origin = origin or manifest.get("origin") or "unknown"
     users = _usernames(manifest)
     preserve = set(manifest.get("preserve_sources", ())) | (preserve_sources or set())
@@ -1132,7 +1201,7 @@ def import_bundle(
         for row in manifest["works"]:
             work_id = row["id"]
             work_fingerprints[work_id], changed = _import_work(
-                row, preserve=work_id in protected_works
+                row, preserve=work_id in protected_works, reader=reader
             )
             if changed:
                 changed_works.append(work_id)
@@ -1146,7 +1215,9 @@ def import_bundle(
             if edition_id in preserve:
                 continue
             current = Edition.objects.select_for_update().filter(id=edition_id).first()
-            previous_section = _edition_section(current) if current else None
+            previous_section = (
+                _edition_section(current, reader=reader, working=working) if current else None
+            )
             if section is target and manifest.get("source_file_reused"):
                 source = section["edition"]
                 if not (
@@ -1158,14 +1229,16 @@ def import_bundle(
                     and current.source_file.storage.exists(current.source_file.name)
                 ):
                     raise PieceConflict(f"The installed source file of {slug} changed.")
-            if (
-                section is target
-                and manifest["bundle_schema_version"] == PIECE_BUNDLE_SCHEMA_VERSION
+            if section is target and manifest["bundle_schema_version"] in (
+                PIECE_BUNDLE_SCHEMA_VERSION,
+                reader_copy.READER_PIECE_SCHEMA,
             ):
                 section = _restore_pieces(section, previous_section, manifest["reused_pieces"])
             expected = edition_content_fingerprint(section)
             if (
                 current
+                and (not reader or current.reader_supplements is not None)
+                and (not working or (current.working_copy and current.reader_supplements is None))
                 and current.promotion_fingerprint == section["fingerprint"]
                 and edition_content_fingerprint(previous_section) == expected
                 and (
@@ -1179,12 +1252,21 @@ def import_bundle(
                 skipped.append(slug)
             else:
                 current = _import_edition(
-                    section, archive, users, origin, current, previous_section
+                    section,
+                    archive,
+                    users,
+                    origin,
+                    current,
+                    previous_section,
+                    reader=reader,
+                    working=working,
                 )
                 del previous_section
                 imported.append(slug)
                 current.refresh_from_db()
-                actual = edition_content_fingerprint(_edition_section(current))
+                actual = edition_content_fingerprint(
+                    _edition_section(current, reader=reader, working=working)
+                )
                 if actual != expected:
                     raise PromotionError(f"{slug} did not retain the content in its bundle.")
             fingerprints[edition_id] = expected
