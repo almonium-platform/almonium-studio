@@ -4,9 +4,9 @@
 <style>
 .cast-page { max-width: 920px; margin-inline: auto; }
 .cast-page fieldset { border: 1px solid var(--border, #cbd5e1); border-radius: .5rem; padding: 1rem; margin: 1rem 0; min-width: 0; }
-.cast-page label { display: grid; gap: .3rem; margin-bottom: .65rem; }
+.cast-page label:not(.checkbox-label) { display: grid; gap: .3rem; margin-bottom: .65rem; }
 .cast-page select, .cast-page textarea, .cast-page input:not([type="checkbox"]) { width: 100%; }
-.cast-page .cast-remove { display: block; margin-top: .6rem; }
+.cast-page .checkbox-label { margin-top: .6rem; white-space: normal; }
 .cast-page .cast-quote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .75rem; }
 .cast-page .cast-publish { margin: 1rem 0; }
 .cast-page .cast-preview li { margin-bottom: .6rem; }
