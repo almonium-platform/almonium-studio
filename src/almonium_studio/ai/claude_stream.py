@@ -11,6 +11,7 @@ from time import monotonic
 _TOKEN = re.compile(r'"(?:[^"\\]|\\[\s\S])*(?:"|\\?\Z)|[{}\[\]]')
 _PARTIAL_ESCAPE = re.compile(r"(?:[^\\]|\\[\s\S])*?(?P<escape>\\(?:u[0-9a-fA-F]{0,3})?)\Z")
 _PREVIEW_INTERVAL = 0.12
+_PREVIEW_SCAN_INTERVAL = 0.025
 
 
 def _string_prefix(token):
@@ -120,10 +121,11 @@ def run_stream(command, *, input, timeout, cwd, env, preview):
                         del blocks[index]
                     elif monotonic() >= next_preview_at:
                         senses = draft_senses(blocks[index])
-                        next_preview_at = monotonic() + _PREVIEW_INTERVAL
+                        next_preview_at = monotonic() + _PREVIEW_SCAN_INTERVAL
                         if senses != last_preview:
                             preview(senses)
                             last_preview = senses
+                            next_preview_at = monotonic() + _PREVIEW_INTERVAL
                 code = process.wait()
             finally:
                 deadline.cancel()

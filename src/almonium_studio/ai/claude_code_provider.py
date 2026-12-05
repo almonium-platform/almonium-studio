@@ -36,6 +36,12 @@ UNCACHED = {**os.environ, "DISABLE_PROMPT_CACHING": "1"}
 
 EVERY_ACCOUNT_PAUSED = every_account_paused("Claude")
 
+_LIVE_ENTRY_ORDER = (
+    "For live display, start each lexeme with its lemma and part of speech, then emit its senses "
+    "before the other fields. Start each sense with its definition, followed by its example. "
+    "This changes only the property order. Apply every dictionary rule and include the same fields."
+)
+
 # The keywords that speak of one type of value. A schema that lets a value be a string or a
 # number in one place ("type": ["string", "integer"]) is refused by the CLI's validator where
 # it runs strict: "use allowUnionTypes" (the Oracle host, 3 December 2026, on the dictionary's
@@ -356,7 +362,7 @@ class ClaudeCodeProvider:
                 else []
             ),
             "--system-prompt",
-            body["instructions"],
+            body["instructions"] + ("\n\n" + _LIVE_ENTRY_ORDER if preview is not None else ""),
             "--json-schema",
             self._cli_schema(schema, preview=preview is not None),
             "--output-format",
