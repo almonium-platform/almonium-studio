@@ -235,3 +235,26 @@ staff authorization, private-import exclusion, percentile aggregation, front/bac
 matter exclusion, partial chapter coverage, independent projection versions,
 free backfill and broker failures. No paid
 provider is contacted by these tests.
+
+## Who’s Who
+
+Open **Who’s Who** on an edition’s studio page. Generation uses the saved,
+complete summaries for that edition’s reading chapters. It sends the names,
+recaps and short source excerpts in one Codex call per edition. The gateway
+reuses a paid answer when the prompt, model and input match. Parallel
+translations that inherit chapter summaries have no edition analysis of their
+own for this step.
+
+The model creates a draft. Each card has chapter-ordered updates with a name,
+aliases, a reminder and source quotes. Studio staff can edit or remove updates,
+add characters and preview the draft at any finished chapter. Check the
+meaning of each quote during review. The approval action checks that the quotes
+are exact and come from reading chapters available by the time of the update.
+
+Approval releases a snapshot. Later draft edits stay separate until approved
+again. A text revision retires the cast alongside other edition artifacts.
+The Studio reader API serves only approved cards on publicly published editions.
+Use `GET /api/v1/public/editions/{slug}/characters/?through={sequence}` with the
+last finished chapter. Before reading starts, the client can show an empty cast. Future cards, future
+aliases and staff evidence are omitted. The web and mobile readers will need
+to supply that cutoff when they adopt the endpoint.

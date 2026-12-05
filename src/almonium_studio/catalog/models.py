@@ -646,6 +646,7 @@ class PipelineRun(TimestampedModel):
         BOOK_SENSES = "book_senses", "Book word senses"
         LEXICAL = "lexical", "Lexical analysis"
         GLOSSES = "glosses", "Contextual glosses"
+        CHARACTER_CAST = "character_cast", "Who’s Who"
         SOURCE_QA = "source_qa", "Source text QA"
         TRANSLATE = "translate", "Translation"
         TRANSLATE_METADATA = "translate_metadata", "Metadata translation"
@@ -754,6 +755,8 @@ class EditionArtifact(TimestampedModel):
         SOURCE_QA = "source_qa", "Source text QA"
         DIFFICULTY = "difficulty", "Difficulty assessment"
         DESCRIPTION = "description", "Generated description"
+        CHARACTER_CAST_DRAFT = "character_cast_draft", "Who’s Who draft"
+        CHARACTER_CAST = "character_cast", "Published Who’s Who"
         CHAPTER_SUMMARY = "chapter_summary", "Chapter summary"
         CHAPTER_SUMMARY_TRANSLATION = (
             "chapter_summary_translation",

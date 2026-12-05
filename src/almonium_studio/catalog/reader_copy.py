@@ -24,11 +24,14 @@ def supplements(edition):
     if edition.reader_supplements is not None:
         return edition.reader_supplements
     from almonium_studio.catalog.book_senses import reader_maps
+    from almonium_studio.catalog.character_cast import released_rows
     from almonium_studio.catalog.public_chapters import chapter_rows
     from almonium_studio.catalog.tasks import publishes_as_arrived
 
     senses = reader_maps(edition)
+    cast = released_rows(edition)
     return {
+        **({"character_cast": cast} if cast else {}),
         **({"book_senses": senses} if senses else {}),
         "chapters": chapter_rows(edition) if not edition.is_parallel_translation else [],
         "provisional_level": publishes_as_arrived(edition),

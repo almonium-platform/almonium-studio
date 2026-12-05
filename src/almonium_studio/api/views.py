@@ -583,6 +583,27 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(public_chapters(self.get_object()))
 
+    @action(detail=True, methods=["get"], url_path="characters")
+    def characters(self, request, slug=None):
+        from rest_framework.exceptions import ValidationError
+
+        from almonium_studio.catalog.character_cast import released_rows, visible_cast
+
+        edition = self.get_object()
+        try:
+            through = int(request.query_params["through"])
+        except (KeyError, ValueError) as error:
+            raise ValidationError(
+                {"through": "Supply the sequence of the last finished chapter."}
+            ) from error
+        if through < 0 or through > 2_147_483_647:
+            raise ValidationError({"through": "Invalid chapter sequence."})
+        if not edition.chapters.filter(sequence=through).exists():
+            if through == 0:
+                return Response([])
+            raise NotFound("Chapter not found.")
+        return Response(visible_cast(released_rows(edition), through))
+
     @action(detail=False, methods=["get"], url_path="chapter-sequences")
     def chapter_sequences(self, request):
         """Published chapter sequences in one query, optionally for one edition.

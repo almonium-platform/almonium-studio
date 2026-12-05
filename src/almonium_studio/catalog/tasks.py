@@ -88,6 +88,13 @@ def align_edition_sentences(run_id):
     return run_alignment(run_id)
 
 
+@shared_task(acks_late=True)
+def generate_character_cast(run_id):
+    from almonium_studio.catalog.character_cast import run_cast
+
+    run_cast(run_id)
+
+
 @shared_task(bind=True, acks_late=True)
 def answer_outside_request(self, request_id):
     """One model request from outside the processor (a writer's word), on a plan worker."""

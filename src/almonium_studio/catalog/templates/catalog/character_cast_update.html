@@ -1,0 +1,24 @@
+<fieldset class="cast-update">
+  <legend>{% if update %}{{ update.title|default:update.chapter }}{% else %}New update{% endif %}</legend>
+  <label>Unlocks after
+    <select name="chapter">
+      <option value="">Select chapter</option>
+      {% for chapter in chapters %}<option value="{{ chapter.sequence }}"{% if update.chapter == chapter.sequence %} selected{% endif %}>{{ chapter.sequence }} · {{ chapter.title|default:"Untitled" }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Display name <input name="name" value="{{ update.name }}" maxlength="120"></label>
+  <label>Other names, one per line <textarea name="aliases" rows="2">{{ update.alias_lines }}</textarea></label>
+  <label>Reader reminder <textarea name="reminder" rows="2" maxlength="800">{{ update.reminder }}</textarea></label>
+  <details{% if update.issues %} open{% endif %}>
+    <summary>Source quotes{% if update.issues %} · Check required{% endif %}</summary>
+    {% for issue in update.issues %}<p class="message warning">{{ issue }}</p>{% endfor %}
+    {% if update %}
+      {% for _, quote in update.quotes %}{% include "catalog/character_cast_quote.html" with quote=quote %}{% endfor %}
+    {% else %}
+      {% include "catalog/character_cast_quote.html" %}
+      {% include "catalog/character_cast_quote.html" %}
+      {% include "catalog/character_cast_quote.html" %}
+    {% endif %}
+  </details>
+  {% if update %}<label class="cast-remove"><input type="checkbox" name="remove_update" value="{{ update_index }}"> Remove this update when saving</label>{% endif %}
+</fieldset>

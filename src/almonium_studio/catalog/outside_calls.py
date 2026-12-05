@@ -156,11 +156,15 @@ def _usage(spent: dict[str, Any]) -> dict[str, int]:
     }
 
 
-def _record(request, seat, digest, spent, *, text="", error="", started) -> AIRun:
+def _record(
+    request, seat, digest, spent, *, text="", error="", started, pipeline_run=None
+) -> AIRun:
     purpose = str(request["purpose"])[:50]
     configuration, prompt = _records(seat, purpose)
     usage = _usage(spent)
     run = AIRun(
+        edition_id=pipeline_run.edition_id if pipeline_run else None,
+        pipeline_run=pipeline_run,
         model_configuration=configuration,
         prompt_template=prompt,
         input_hash=digest,
@@ -211,7 +215,7 @@ def _said(run: AIRun, *, cached: bool) -> dict[str, Any]:
 
 
 def ask(
-    request: dict[str, Any], *, provider=None, started_call=None, preview=None
+    request: dict[str, Any], *, provider=None, started_call=None, preview=None, pipeline_run=None
 ) -> dict[str, Any]:
     """The answer to one request from outside: found by its content, else bought and recorded.
 
@@ -268,10 +272,23 @@ def ask(
         spent = spent_by(error) or {}
         if spent:
             # paid for though it cannot be used: the ledger says so, and the next ask buys again
-            _record(request, seat, digest, spent, error=str(error), started=started)
+            _record(
+                request,
+                seat,
+                digest,
+                spent,
+                error=str(error),
+                started=started,
+                pipeline_run=pipeline_run,
+            )
         return {"status": "failed", "error": str(error)[:500]}
     text = response["output"][0]["content"][0]["text"]
-    return _said(_record(request, seat, digest, response, text=text, started=started), cached=False)
+    return _said(
+        _record(
+            request, seat, digest, response, text=text, started=started, pipeline_run=pipeline_run
+        ),
+        cached=False,
+    )
 
 
 KEEP_ANSWERED = timezone.timedelta(days=1)

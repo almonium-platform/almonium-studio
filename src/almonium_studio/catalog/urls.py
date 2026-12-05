@@ -1,6 +1,6 @@
 from django.urls import path
 
-from almonium_studio.catalog import gloss_views, views
+from almonium_studio.catalog import character_cast_views, gloss_views, views
 from almonium_studio.catalog.activity import (
     catalogue_activity_view,
     edition_activity,
@@ -15,6 +15,19 @@ from almonium_studio.catalog.sentence_preview_views import (
 app_name = "catalog"
 
 urlpatterns = [
+    path(
+        "editions/<uuid:edition_id>/characters/", character_cast_views.review, name="character-cast"
+    ),
+    path(
+        "editions/<uuid:edition_id>/characters/generate/",
+        character_cast_views.generate,
+        name="generate-character-cast",
+    ),
+    path(
+        "editions/<uuid:edition_id>/characters/save/",
+        character_cast_views.save,
+        name="save-character-cast",
+    ),
     path("editions/<uuid:edition_id>/glosses/", gloss_views.gloss_review, name="gloss-review"),
     path(
         "editions/<uuid:edition_id>/glosses/queue/",

@@ -627,3 +627,32 @@ class EditionEstimates:
     def translation(self) -> Estimate:
         """The form's initial choice: quality tier, direct."""
         return self.translations["quality|direct"]
+
+
+def character_cast(edition: Edition, chapters, blocks) -> Estimate:
+    from almonium_studio.catalog import outside_calls
+    from almonium_studio.catalog.character_cast import build_request
+
+    try:
+        request = build_request(edition, chapters, blocks)
+        seat = gateway.route(request["seat"])
+    except ValueError as error:
+        return unavailable(str(error))
+    if reason := gateway.unavailable(seat):
+        return unavailable(reason)
+    if AIRun.objects.filter(
+        input_hash=outside_calls.identity(request),
+        status=AIRun.Status.SUCCEEDED,
+        prompt_template__name=outside_calls.PROMPT_NAME,
+        response_payload__has_key="text",
+    ).exists():
+        return Estimate(Decimal(0), "The saved model answer will be reused.")
+    request_tokens = tokens(len(request["input"]) + len(request["instructions"]))
+    # The plan CLI adds its own instructions, and both pilot outputs included reasoning tokens.
+    input_tokens = request_tokens + 16_000
+    output_tokens = max(5_500, 3_500 + request_tokens // 5)
+    return Estimate(
+        call_cost(gateway.prices(seat), input_tokens, output_tokens),
+        "One whole-edition call. Based on the saved analysis, excerpts and pilot runs.",
+        "Generate a cast draft",
+    )

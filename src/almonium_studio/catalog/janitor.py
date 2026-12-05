@@ -34,6 +34,7 @@ WORKED_BY_ONE_PROCESS = (
     PipelineRun.Stage.CHAPTER_ANALYSIS,
     PipelineRun.Stage.ADAPT,
     PipelineRun.Stage.GLOSSES,
+    PipelineRun.Stage.CHARACTER_CAST,
     PipelineRun.Stage.LEXICAL,
     PipelineRun.Stage.SENTENCES,
     PipelineRun.Stage.SOURCE_QA,

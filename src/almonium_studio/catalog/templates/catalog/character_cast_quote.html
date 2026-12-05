@@ -1,0 +1,7 @@
+<div class="cast-quote">
+  <label>Source chapter
+    {% if quote.chapter is not None and quote.chapter %}<a href="{% url 'catalog:edition-reader' edition.id %}?chapter={{ quote.chapter }}">Open chapter {{ quote.chapter }}</a>{% endif %}
+    <input type="number" name="quote_chapter" list="cast-source-chapters" min="0" step="1" value="{{ quote.chapter|default_if_none:'' }}">
+  </label>
+  <label>Exact quote <textarea name="quote_text" rows="2" maxlength="1000">{{ quote.quote }}</textarea></label>
+</div>

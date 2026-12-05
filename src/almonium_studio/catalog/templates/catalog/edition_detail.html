@@ -249,6 +249,10 @@
 {% endif %}
 
 {% if edition.work.visibility == "public" and has_blocks %}
+<section class="panel" id="character-cast">
+  <h2>Who’s Who</h2>
+  <a class="button button-secondary" href="{% url 'catalog:character-cast' edition.id %}">Open cast review</a>
+</section>
 <details class="panel collapsible-panel" id="contextual-glosses">
   <summary><span class="summary-title">Contextual glosses</span><span class="summary-meta">{{ gloss_approved }} approved{% if gloss_drafts %} · {{ gloss_drafts }} to review{% endif %}</span></summary>
   <p>Short marginal explanations for difficult words, idioms and historical references. They sit beside exact phrases without changing the book text. A chapter-batched AI call proposes notes; an editor approves their wording before readers see them.</p>
