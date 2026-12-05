@@ -541,16 +541,26 @@ def test_a_bundle_from_another_catalog_migration_is_imported():
     assert Edition.objects.get(id=original_id).blocks.exists()
 
 
-def test_reimport_repairs_divergent_content_even_when_the_receipt_matches():
+def test_reimport_repairs_divergent_content_even_when_the_receipt_matches(monkeypatch):
     edition = build_edition(slug="repair-en", with_file=False)
     bundle = export_bundle(edition)
     assert import_bundle(bundle)["imported"] == [edition.slug]
     block = edition.blocks.first()
     edition.blocks.filter(id=block.id).update(text="An edit made on the receiving side.")
+    written = {}
+    upsert = promotion._upsert
+
+    def count_writes(model, rows, fields):
+        if rows:
+            written[model] = [row["id"] for row in rows]
+        upsert(model, rows, fields)
+
+    monkeypatch.setattr(promotion, "_upsert", count_writes)
 
     landed = import_bundle(bundle)
 
     assert landed["imported"] == [edition.slug]
+    assert written == {ContentBlock: [str(block.id)]}
     assert edition.blocks.get(id=block.id).text == block.text
     assert import_bundle(bundle)["skipped"] == [edition.slug]
 

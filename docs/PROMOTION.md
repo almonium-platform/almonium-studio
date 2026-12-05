@@ -84,8 +84,8 @@ Import is keyed by primary key and is idempotent:
 - Otherwise the edition is written in place. Its status becomes `ready`, or
   stays `published` if it is already live on the target, and the target's own
   `published_book_id`, publish runs and promote runs survive.
-- Rows the target has that the bundle does not are deleted; rows in both are
-  updated; timestamps are carried from the source.
+- Rows absent from the bundle are deleted from the imported tables. The
+  importer writes new or changed rows and carries their source timestamps.
 - A slug held by a *different* edition on the target refuses the whole bundle.
 - Reviewer and editor references are resolved by username on the target and
   become empty when no such account exists.

@@ -859,11 +859,12 @@ def _import_edition(
     archive: zipfile.ZipFile,
     users: dict[str, Any],
     origin: str,
+    existing: Edition | None,
+    previous_section: dict[str, Any] | None,
 ) -> Edition:
     row = _parse(section["edition"])
     source_name = row.pop("source_file")
     _slug_conflict(Edition, row["slug"], row["id"])
-    existing = Edition.objects.filter(id=row["id"]).first()
     values = {name: row[name] for name in EDITION_FIELDS if name != "id"}
     # Publication is this environment's own state: the bundle's status says the
     # edition was reviewed, so it lands ready here unless it is already live.
@@ -910,14 +911,21 @@ def _import_edition(
         transaction.on_commit(lambda: storage.delete(previous_file))
 
     for key, model, fields, user_field, scope in EDITION_TABLES:
+        previous = (
+            {str(item["id"]): item for item in previous_section[key]} if previous_section else {}
+        )
+        incoming = section[key]
         rows = []
-        for raw in section[key]:
+        for raw in incoming:
+            old = previous.get(raw["id"])
+            if old is not None and _canonical(old) == _canonical(raw):
+                continue
             parsed = _parse(raw)
             if user_field:
                 parsed[user_field] = users.get(parsed.pop(f"{user_field}_username", None))
             rows.append(parsed)
         stale = model.objects.filter(**{scope: edition.id}).exclude(
-            id__in=[item["id"] for item in rows]
+            id__in=[item["id"] for item in incoming]
         )
         if model is PipelineRun:
             stale = stale.exclude(stage__in=LOCAL_RUN_STAGES).exclude(
@@ -970,15 +978,19 @@ def import_bundle(
             if edition_id in preserve:
                 continue
             current = Edition.objects.select_for_update().filter(id=edition_id).first()
+            previous_section = _edition_section(current) if current else None
             expected = edition_content_fingerprint(section)
             if (
                 current
                 and current.promotion_fingerprint == section["fingerprint"]
-                and edition_content_fingerprint(_edition_section(current)) == expected
+                and edition_content_fingerprint(previous_section) == expected
             ):
                 skipped.append(slug)
             else:
-                current = _import_edition(section, archive, users, origin)
+                current = _import_edition(
+                    section, archive, users, origin, current, previous_section
+                )
+                del previous_section
                 imported.append(slug)
                 current.refresh_from_db()
                 actual = edition_content_fingerprint(_edition_section(current))
