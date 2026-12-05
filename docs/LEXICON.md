@@ -2539,6 +2539,8 @@ RabbitMQ. One row there stands for every reader who asked for the word, and the 
 how the word stands; a message in a queue can do neither. RabbitMQ only hands a call to a free process of the worker, so it never holds more calls
 than the program has places.
 
+Readers see the latest committed stage: in queue, preparing (claimed), generating (a worker began the provider call), checking the written entry, publishing, or waiting to retry. A cached result skips generation. The short final stages may pass between two updates. The gateway keeps the outstanding call in PostgreSQL, coalesces matching active requests, and relays its id to RabbitMQ after commit. Polls and the planner recover missed sends and expired worker claims. A live task has a three-minute hard limit and a four-minute claim; a worker lost between the provider response and recording it may still incur a second charge.
+
 What is still a timer: the quarter-second look for the gateway's answer, and the fifteen minutes
 after which the service hands out again a word whose writer never came back. Neither is on the
 way of a word that is written without trouble.
@@ -2548,8 +2550,8 @@ What can go otherwise:
 - **The word cannot be written** (the writers' gate stops it, the writer answers that it is no
   word): the service is told (`/wanted/failed`) and the reader sees "has no entry yet" as before.
 - **Something got in the way** (the gateway is held, the entry came broken and waits for the
-  mender, no worker answered in three minutes): nothing is told. The service hands a word out
-  again 15 minutes after it was taken (`WANTED_WRITING_TIME`) and gives it up after three tries.
+  mender, no worker answered in three minutes): the writer reports a deferral. If it dies before
+  reporting, the service hands the word out again 15 minutes after it was taken (`WANTED_WRITING_TIME`) and keeps trying with a fresh claim id. A reported transient failure queues a retry after 15 seconds, doubling up to 15 minutes. A plan hold pauses intake for one minute. Only an explicit refusal ends the request.
 - **Spending.** Nothing counts readers' words by the day: the service's allowance of 300 a day
   was removed on 5 December 2026 at the owner's word. Every word on the list is one the lists'
   writers would write anyway, and every call goes through the gateway, so the Entries page's

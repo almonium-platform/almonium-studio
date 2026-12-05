@@ -1468,7 +1468,21 @@ class OutsideRequest(TimestampedModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     request = models.JSONField(default=dict)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.QUEUED)
+    # A non-null key exists only while this content has an outstanding call.
+    active_key = models.CharField(max_length=64, null=True)
+    live = models.BooleanField(default=False, db_default=False)
+    redispatch_at = models.DateTimeField(null=True, db_index=True)
+    claim = models.UUIDField(null=True)
     answer = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["active_key"],
+                condition=models.Q(status="queued"),
+                name="outside_request_active_content",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.id}: {self.status}"

@@ -509,3 +509,16 @@ def test_a_trial_may_take_one_writers_entries_in_a_drawn_order(monkeypatch):
     assert sorted(drawn) == ["garden", "lurch"]  # a contraction is not an ordinary word
     assert drawn == [i["headword"] for i in review_v4.written_items("en", "v4.11", 0, model="gpt-6.1-sol", draw="seed")]
     assert [i["headword"] for i in review_v4.written_items("en", "v4.11", 0, words=["lurch", "the", "absent"])] == ["the", "lurch"]  # a list names the words
+
+def test_local_live_call_reports_a_real_start_and_returns_the_final_answer(tmp_path, monkeypatch):
+    command = tmp_path / "ask"
+    command.write_text("#!/bin/sh\necho '{\"phase\": \"GENERATING\"}'\necho '{\"status\":\"completed\"}'\n")
+    command.chmod(0o755)
+    monkeypatch.setattr(review_v4, "GATEWAY", str(command))
+    phases = []
+    observer = review_v4.entry_progress.set(phases.append)
+    try:
+        assert review_v4.ask_local_live({"live": True}) == {"status": "completed"}
+        assert phases == ["GENERATING"]
+    finally:
+        review_v4.entry_progress.reset(observer)

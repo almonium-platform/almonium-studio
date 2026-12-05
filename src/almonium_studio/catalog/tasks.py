@@ -88,13 +88,13 @@ def align_edition_sentences(run_id):
     return run_alignment(run_id)
 
 
-@shared_task(acks_late=True)
-def answer_outside_request(request_id):
+@shared_task(bind=True, acks_late=True)
+def answer_outside_request(self, request_id):
     """One model request from outside the processor (a writer's word), on a plan worker."""
 
     from almonium_studio.catalog import outside_calls
 
-    outside_calls.answer_queued(request_id)
+    outside_calls.answer_queued(request_id, (self.request.timelimit or (None, None))[0])
 
 
 @shared_task(bind=True, acks_late=True, max_retries=96)

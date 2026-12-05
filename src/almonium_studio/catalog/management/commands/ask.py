@@ -34,7 +34,15 @@ class Command(BaseCommand):
             request = json.loads(sys.stdin.read())
             if not isinstance(request, dict):
                 raise outside_calls.Refused("A request is one JSON object")
-            said = outside_calls.ask(request)
+            if request.get("live"):
+
+                def generating():
+                    self.stdout.write(json.dumps({"phase": "GENERATING"}))
+                    self.stdout.flush()
+
+                said = outside_calls.ask(request, started_call=generating)
+            else:
+                said = outside_calls.ask(request)
         except (json.JSONDecodeError, outside_calls.Refused) as refused:
             said = {"status": "failed", "error": str(refused)[:500]}
         self.stdout.write(json.dumps(said, ensure_ascii=False))

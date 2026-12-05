@@ -39,6 +39,8 @@ OPENROUTER_API_KEY). Run from the repository's root.
       measures a third model by itself: findings that are true and findings that are false, each rejected by a
       "writer" in the same words, so that only knowing the language tells them apart.
 """
+from threading import Timer
+from contextvars import ContextVar
 import argparse
 import copy
 import hashlib
@@ -180,6 +182,16 @@ GATEWAY_WAIT_S, GATEWAY_POLL_S = 2400, 2
 GATEWAY_LIVE_WAIT_S, GATEWAY_LIVE_POLL_S = 180, 0.25
 
 
+# One reader's word per writer thread. Batch calls have no progress observer.
+entry_progress = ContextVar("entry_progress", default=None)
+
+
+def report_progress(phase):
+    observer = entry_progress.get()
+    if observer:
+        observer(phase)
+
+
 def ask_running_gateway(request, send=None, pause=time.sleep):
     """The same request handed to the studio's API (ALMONIUM_GATEWAY_URL, its /api/v1), where a plan worker that
     is already running answers it: POST internal/ai-requests/, then its address is read until it is no longer queued.
@@ -200,13 +212,37 @@ def ask_running_gateway(request, send=None, pause=time.sleep):
     handed = send("POST", "/internal/ai-requests/", request)
     longest, step = (GATEWAY_LIVE_WAIT_S, GATEWAY_LIVE_POLL_S) if request.get("live") else (GATEWAY_WAIT_S, GATEWAY_POLL_S)
     waited = 0
+    generating = False
     while waited < longest:
         said = send("GET", f"/internal/ai-requests/{handed['id']}/")
+        if said.get("phase") == "GENERATING" and not generating:
+            generating = True
+            report_progress("GENERATING")
         if said.get("status") != "queued":
             return said
         pause(step)
         waited += step
     raise OSError(f"no plan worker answered within {longest // 60} minutes")
+
+
+def ask_local_live(request):
+    """The local plan command reports the provider start on stdout, then its ordinary final answer."""
+    with tempfile.TemporaryFile(mode="w+") as input_file:
+        json.dump(request, input_file, ensure_ascii=False)
+        input_file.seek(0)
+        with subprocess.Popen([GATEWAY, "ask"], stdin=input_file, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True) as process:
+            deadline = Timer(2400, process.kill)
+            deadline.start()
+            try:
+                last = ""
+                for line in process.stdout:
+                    last = line
+                    if line.strip() == '{"phase": "GENERATING"}':
+                        report_progress("GENERATING")
+                return json.loads(last)
+            finally:
+                deadline.cancel()
 
 
 def ask_gateway(seat, user, system=None, schema=None, purpose="lexicon_review", prompt_cache=False, live=False):
@@ -219,6 +255,8 @@ def ask_gateway(seat, user, system=None, schema=None, purpose="lexicon_review", 
     try:
         if os.environ.get("ALMONIUM_GATEWAY_URL"):
             said = ask_running_gateway(request)
+        elif live and entry_progress.get():
+            said = ask_local_live(request)
         else:
             r = subprocess.run([GATEWAY, "ask"], input=json.dumps(request, ensure_ascii=False), capture_output=True, text=True, timeout=2400)
             said = json.loads(r.stdout.strip().splitlines()[-1])

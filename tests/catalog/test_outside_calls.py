@@ -13,7 +13,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp, CallFailed
 from almonium_studio.catalog import budgets, outside_calls
 from almonium_studio.catalog.models import AIRun, ProviderBudget
 
-pytestmark = pytest.mark.django_db
+pytestmark = pytest.mark.django_db(transaction=True)
 
 SCHEMA = {
     "type": "object",
@@ -247,7 +247,9 @@ def test_a_queued_request_is_answered_by_a_plan_worker_and_read_back(client, mon
     address = f"/api/v1/internal/ai-requests/{handed.json()['id']}/"
     assert client.get(address, **secret).json() == {"status": "queued"}
 
-    monkeypatch.setattr(outside_calls, "ask", lambda request: {"status": "completed", "text": "{}"})
+    monkeypatch.setattr(
+        outside_calls, "ask", lambda request, **kwargs: {"status": "completed", "text": "{}"}
+    )
     outside_calls.answer_queued(queued[0])
 
     assert client.get(address, **secret).json() == {"status": "completed", "text": "{}"}
@@ -262,7 +264,7 @@ def test_a_request_somebody_waits_on_goes_to_the_worker_kept_for_it(monkeypatch,
     sent = []
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.answer_outside_request.apply_async",
-        lambda args, queue: sent.append((args, queue)),
+        lambda args, queue, **limits: sent.append((args, queue)),
     )
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.answer_outside_request.delay",
@@ -270,7 +272,7 @@ def test_a_request_somebody_waits_on_goes_to_the_worker_kept_for_it(monkeypatch,
     )
 
     waited_on = outside_calls.queue({**REQUEST, "live": True})
-    in_its_turn = outside_calls.queue(REQUEST)
+    in_its_turn = outside_calls.queue({**REQUEST, "input": "another"})
 
     assert sent == [([str(waited_on.id)], "asks-live"), ([str(in_its_turn.id)], None)]
     # the mark is the asker's and no part of the question: asked in its turn it is the same request
@@ -283,14 +285,14 @@ def test_a_queued_request_that_breaks_or_is_held_says_so_to_its_caller(monkeypat
     )
     held = outside_calls.queue(REQUEST)
     monkeypatch.setattr(
-        outside_calls, "ask", lambda r: {"status": "held", "reason": "Claude is off"}
+        outside_calls, "ask", lambda r, **kwargs: {"status": "held", "reason": "Claude is off"}
     )
     outside_calls.answer_queued(str(held.id))
     assert outside_calls.answer_of(str(held.id)) == {"status": "held", "reason": "Claude is off"}
 
     broken = outside_calls.queue(REQUEST)
 
-    def boom(request):
+    def boom(request, **kwargs):
         raise OSError("disk")
 
     monkeypatch.setattr(outside_calls, "ask", boom)
@@ -306,3 +308,74 @@ def test_ask_skips_the_system_checks_that_cost_a_gigabyte_a_call():
 
     # each writer's call is its own process: the checks import every view and the admin
     assert Command.requires_system_checks == []
+
+
+def test_a_lost_handoff_is_relayed_and_duplicate_delivery_claims_once(monkeypatch):
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import OutsideRequest
+    from almonium_studio.catalog.tasks import answer_outside_request
+
+    def offline(_id):
+        raise OSError("broker offline")
+
+    monkeypatch.setattr(answer_outside_request, "delay", offline)
+    row = outside_calls.queue(REQUEST)
+    assert outside_calls.queue(REQUEST).pk == row.pk
+    OutsideRequest.objects.filter(pk=row.pk).update(redispatch_at=timezone.now())
+    sent = []
+    monkeypatch.setattr(answer_outside_request, "delay", sent.append)
+    outside_calls.recover_due()
+    assert sent == [str(row.pk)]
+
+    def paid(request, *, started_call):
+        started_call()
+        assert outside_calls.answer_of(str(row.pk)) == {"status": "queued", "phase": "GENERATING"}
+        outside_calls.answer_queued(str(row.pk))
+        return {"status": "completed", "text": "once"}
+
+    monkeypatch.setattr(outside_calls, "ask", paid)
+    outside_calls.answer_queued(str(row.pk))
+    outside_calls.answer_queued(str(row.pk))
+    assert outside_calls.answer_of(str(row.pk))["text"] == "once"
+
+
+def test_rollback_does_not_send_work_and_expired_worker_cannot_overwrite_recovery(monkeypatch):
+    from django.db import transaction
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import OutsideRequest
+    from almonium_studio.catalog.tasks import answer_outside_request
+
+    sent = []
+    monkeypatch.setattr(answer_outside_request, "delay", sent.append)
+    with pytest.raises(ValueError), transaction.atomic():
+        outside_calls.queue(REQUEST)
+        assert sent == []
+        raise ValueError("rollback")
+    assert not OutsideRequest.objects.exists()
+
+    row = outside_calls.queue(REQUEST)
+
+    def expired_worker(request, **kwargs):
+        OutsideRequest.objects.filter(pk=row.pk).update(redispatch_at=timezone.now())
+        outside_calls.recover_due()
+        monkeypatch.setattr(
+            outside_calls, "ask", lambda *a, **kw: {"status": "completed", "text": "recovered"}
+        )
+        outside_calls.answer_queued(str(row.pk))
+        return {"status": "failed", "error": "late result"}
+
+    monkeypatch.setattr(outside_calls, "ask", expired_worker)
+    outside_calls.answer_queued(str(row.pk))
+    assert sent == [str(row.pk), str(row.pk)]
+    assert outside_calls.answer_of(str(row.pk)) == {"status": "completed", "text": "recovered"}
+
+
+def test_a_request_with_worker_local_images_can_be_handed_off(monkeypatch):
+    from almonium_studio.catalog.tasks import answer_outside_request
+
+    sent = []
+    monkeypatch.setattr(answer_outside_request, "delay", sent.append)
+    row = outside_calls.queue({**CLAUDE, "images": ["/only-on-the-worker/image.jpg"]})
+    assert sent == [str(row.pk)]

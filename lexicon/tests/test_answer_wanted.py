@@ -18,7 +18,9 @@ PUBLICATION = {"writer": "cc-x-v4", "entry": {"headword": "doomscroll", "lexemes
 @pytest.fixture
 def told(monkeypatch):
     """What the service was told, and a writer and a publisher that only remember being called."""
-    calls = {"refused": [], "written": [], "published": []}
+    monkeypatch.setattr(answer_wanted, "post", lambda *args, **kwargs: {"recorded": True})
+    calls = {"deferred": [], "refused": [], "written": [], "published": []}
+    monkeypatch.setattr(answer_wanted, "defer", lambda backend, secret, wanted_id, reason: calls["deferred"].append((wanted_id, reason)))
     monkeypatch.setattr(answer_wanted, "refuse", lambda backend, secret, wanted_id, reason: calls["refused"].append((wanted_id, reason)))
     monkeypatch.setattr(answer_wanted, "publish", lambda backend, secret, publication: calls["published"].append(publication))
     return calls
@@ -70,6 +72,7 @@ def test_a_refusal_of_the_writer_is_told_and_a_broken_entry_is_left(monkeypatch,
     assert [reason for _, reason in told["refused"]] == ["the writer answered that this is not a word to write an entry for"]
 
     line = answered(monkeypatch, told, [answer_wanted.Later("the written entry is broken and waits for the mender")])
+    assert told["deferred"] == [(WANTED["id"], "the written entry is broken and waits for the mender")]
     assert len(told["refused"]) == 1 and told["published"] == []
     assert line == "en doomscroll: left for another try: the written entry is broken and waits for the mender"
 

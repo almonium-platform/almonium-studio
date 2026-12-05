@@ -23,11 +23,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import uuid
 from pathlib import Path
 from typing import Any
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
+from kombu.exceptions import OperationalError
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, spent_by
@@ -205,7 +209,7 @@ def _said(run: AIRun, *, cached: bool) -> dict[str, Any]:
     }
 
 
-def ask(request: dict[str, Any], *, provider=None) -> dict[str, Any]:
+def ask(request: dict[str, Any], *, provider=None, started_call=None) -> dict[str, Any]:
     """The answer to one request from outside: found by its content, else bought and recorded.
 
     ``{"status": "completed", "text": …}``, ``{"status": "held", "reason": …}`` when a cap, a
@@ -243,7 +247,10 @@ def ask(request: dict[str, Any], *, provider=None) -> dict[str, Any]:
 
     started = timezone.now()
     try:
-        response = (provider or gateway.provider(seat)).respond(_body(request, seat, search))
+        adapter = provider or gateway.provider(seat)
+        if started_call is not None:
+            started_call()
+        response = adapter.respond(_body(request, seat, search))
     except (AllowanceUsedUp, NetworkDown) as held:
         return {"status": "held", "reason": str(held)[:500]}
     except Exception as error:
@@ -268,39 +275,110 @@ def queue(request: dict[str, Any]):
     """
 
     from almonium_studio.catalog.models import OutsideRequest
-    from almonium_studio.catalog.tasks import answer_outside_request
 
     if not isinstance(request, dict) or not request.get("seat") or "input" not in request:
         raise Refused("A request is one JSON object with a seat and an input")
-    _seat_and_search(request["seat"])  # a seat that cannot be routed is refused now, unpaid
     # somebody is waiting on this one at a screen: it goes to the worker kept for such questions
     live = bool(request.get("live"))
-    row = OutsideRequest.objects.create(request={k: v for k, v in request.items() if k != "live"})
-    if live:
-        answer_outside_request.apply_async(args=[str(row.id)], queue=settings.LIVE_ASK_QUEUE)
-    else:
-        answer_outside_request.delay(str(row.id))
+    _seat_and_search(request["seat"])
+    # Image paths belong to the worker's filesystem. It validates and hashes the files before
+    # buying anything. Text requests, including every live word, can be coalesced at admission.
+    active_key = uuid.uuid4().hex if request.get("images") else identity(request)
+    row, created = OutsideRequest.objects.get_or_create(
+        active_key=active_key,
+        status=OutsideRequest.Status.QUEUED,
+        defaults={
+            "request": {k: v for k, v in request.items() if k != "live"},
+            "live": live,
+            "redispatch_at": timezone.now(),
+        },
+    )
+    promoted = (
+        live
+        and not row.live
+        and OutsideRequest.objects.filter(pk=row.pk, claim__isnull=True, status="queued").update(
+            live=True, redispatch_at=timezone.now()
+        )
+    )
+    if created or promoted:
+        transaction.on_commit(lambda: dispatch_due(row.id))
     return row
 
 
-def answer_queued(request_id: str) -> None:
+def dispatch_due(request_id):
+    """Lease the handoff before sending. A missed or ambiguous send becomes eligible again."""
+    from almonium_studio.catalog.models import OutsideRequest
+    from almonium_studio.catalog.tasks import answer_outside_request
+
+    now = timezone.now()
+    row = OutsideRequest.objects.filter(pk=request_id, status="queued", redispatch_at__lte=now)
+    next_send = now + timezone.timedelta(minutes=3)
+    if not row.update(redispatch_at=next_send, claim=None, answer={}):
+        return
+    pending = OutsideRequest.objects.filter(pk=request_id, status="queued", redispatch_at=next_send)
+    live = pending.values_list("live", flat=True).first()
+    if live is None:
+        return
+    try:
+        if live:
+            answer_outside_request.apply_async(
+                args=[str(request_id)],
+                queue=settings.LIVE_ASK_QUEUE,
+                time_limit=180,
+                soft_time_limit=175,
+            )
+        else:
+            answer_outside_request.delay(str(request_id))
+    except (OperationalError, OSError):
+        logging.getLogger(__name__).exception("Could not dispatch outside request %s", request_id)
+        pending.filter(claim__isnull=True).update(redispatch_at=now + timezone.timedelta(seconds=5))
+
+
+def recover_due():
+    """The planner also relays outstanding rows when their caller has disappeared."""
+    from almonium_studio.catalog.models import OutsideRequest
+
+    ids = (
+        OutsideRequest.objects.filter(status="queued", redispatch_at__lte=timezone.now())
+        .order_by("redispatch_at")
+        .values_list("pk", flat=True)[:100]
+    )
+    for request_id in list(ids):
+        dispatch_due(request_id)
+
+
+def answer_queued(request_id: str, time_limit=None) -> None:
     """Answer one queued request on this worker and keep what was said for the caller."""
 
     from almonium_studio.catalog.models import OutsideRequest
 
-    row = OutsideRequest.objects.filter(id=request_id, status=OutsideRequest.Status.QUEUED).first()
-    if row is None:
+    claim = uuid.uuid4()
+    # The lease extends beyond the worker's enforced task time limit.
+    deadline = timezone.now() + timezone.timedelta(
+        seconds=(time_limit or settings.CELERY_TASK_TIME_LIMIT) + 60
+    )
+    rows = OutsideRequest.objects.filter(pk=request_id, status=OutsideRequest.Status.QUEUED)
+    if not rows.filter(claim__isnull=True).update(claim=claim, redispatch_at=deadline):
         return
+    row = rows.get(claim=claim)
     try:
-        said = ask(row.request)
+        said = ask(
+            row.request,
+            started_call=lambda: rows.filter(claim=claim).update(answer={"phase": "GENERATING"}),
+        )
     except Refused as refused:
         said = {"status": "failed", "error": str(refused)}
     except Exception as error:  # noqa: BLE001 - the caller is waiting on this row, whatever broke
         said = {"status": "failed", "error": f"{type(error).__name__}: {str(error)[:300]}"}
-    row.status = said.get("status") or OutsideRequest.Status.FAILED
-    row.answer = said
-    row.request = {}
-    row.save(update_fields=["status", "answer", "request", "updated_at"])
+    rows.filter(claim=claim).update(
+        status=said.get("status") or OutsideRequest.Status.FAILED,
+        answer=said,
+        request={},
+        active_key=None,
+        claim=None,
+        redispatch_at=None,
+        updated_at=timezone.now(),
+    )
     OutsideRequest.objects.exclude(status=OutsideRequest.Status.QUEUED).filter(
         updated_at__lt=timezone.now() - KEEP_ANSWERED
     ).delete()
@@ -315,5 +393,7 @@ def answer_of(request_id: str) -> dict[str, Any] | None:
     if row is None:
         return None
     if row.status == OutsideRequest.Status.QUEUED:
-        return {"status": "queued"}
+        if row.redispatch_at and row.redispatch_at <= timezone.now():
+            dispatch_due(row.id)
+        return {"status": "queued", **(row.answer if row.claim else {})}
     return row.answer

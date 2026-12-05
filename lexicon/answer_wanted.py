@@ -29,8 +29,8 @@ publishes it again if that changed anything. This is the short way for one word,
 
 When the word cannot be written (the writer's gate stops it, the answer is no entry) the service is told, and
 the reader is shown the word as not written. When something only got in the way (the gateway is held, the
-entry is broken and waits for the mender) nothing is told: the service hands the word out again after a
-while, and gives it up after three tries.
+entry is broken and waits for the mender) the claim is deferred with backoff. A writer that dies
+without reporting a result leaves a claim that expires.
 
     .venv/bin/python lexicon/answer_wanted.py --backend http://localhost:9996/v1          # until stopped
     .venv/bin/python lexicon/answer_wanted.py --backend http://localhost:9996/v1 --once   # one look
@@ -67,7 +67,27 @@ class Later(Exception):
     """Something got in the way: the word is left for the service to hand out again."""
 
 
-def post(backend, secret, path, payload):
+class PlanHeld(Later):
+    """The provider is unavailable to every word on this worker."""
+
+
+_plan_ready = 0.0
+_plan_lock = threading.Lock()
+
+
+def take_when_ready(backend, secret, free):
+    with _plan_lock:
+        remaining = _plan_ready - time.monotonic()
+    if remaining > 0:
+        time.sleep(remaining)
+    return take(backend, secret, limit=free)
+
+
+def defer(backend, secret, wanted_id, reason):
+    return post(backend, secret, f"{WANTED}/defer", {"id": wanted_id, "reason": reason[:500]})["recorded"]
+
+
+def post(backend, secret, path, payload, timeout=TIMEOUT):
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
     signature = hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
@@ -79,7 +99,7 @@ def post(backend, secret, path, payload):
             "X-Almonium-Studio-Timestamp": timestamp,
             "X-Almonium-Studio-Signature": signature,
         },
-        timeout=TIMEOUT,
+        timeout=timeout,
     )
     if response.status_code != 200:
         raise RuntimeError(f"HTTP {response.status_code}: {response.text[:300]}")
@@ -178,7 +198,7 @@ def write(lang, word, model, effort):
     try:
         return writer.write_one(model, effort, lang, system, row(lang, word))
     except review_v4.Wall as held:
-        raise Later(f"the gateway holds the call: {str(held)[:200]}") from held
+        raise PlanHeld(f"the gateway holds the call: {str(held)[:200]}") from held
     except RuntimeError as broken:
         raise Later(f"the call failed: {str(broken)[:200]}") from broken
 
@@ -190,6 +210,9 @@ def derive(lang, word):
     from wordfreq import zipf_frequency
 
     found = written(lang, word)
+    if found:
+        from review_v4 import report_progress
+        report_progress("CHECKING")
     raw = {word: found[:2]} if found else {}
     raw, withheld = repair_v4.apply_records(lang, raw, OUT)
     if word in withheld:
@@ -224,6 +247,15 @@ def publish(backend, secret, publication):
 def answer(backend, secret, wanted, model, effort):
     """One wanted word, start to finish. Returns a line for the log."""
     lang, word = wanted["language"], wanted["word"]
+    from review_v4 import entry_progress
+
+    def report(phase):
+        try:
+            post(backend, secret, f"{WANTED}/progress", {"id": wanted["id"], "phase": phase}, timeout=2)
+        except (requests.RequestException, RuntimeError) as error:
+            print(f"{lang} {word}: could not report {phase}: {error}", flush=True)
+
+    observer = entry_progress.set(report)
     began = time.time()
     try:
         if not fit_for_a_file(word):
@@ -239,13 +271,21 @@ def answer(backend, secret, wanted, model, effort):
             if said == "gated":
                 raise Refused("the writers' gate stops it: Wiktionary does not have it as a word of its own")
             raise Later(f"the writer wrote no entry: {said or 'it said nothing'}")
+        report("PUBLISHING")
         publish(backend, secret, publication)
         return f"{lang} {word}: published, {len(publication['entry']['lexemes'])} lexemes, {round(time.time() - began)}s"
     except Refused as why:
         refuse(backend, secret, wanted["id"], str(why))
         return f"{lang} {word}: not written: {why}"
-    except Later as why:
+    except Exception as why:
+        if isinstance(why, PlanHeld):
+            global _plan_ready
+            with _plan_lock:
+                _plan_ready = time.monotonic() + 60
+        defer(backend, secret, wanted["id"], str(why))
         return f"{lang} {word}: left for another try: {why}"
+    finally:
+        entry_progress.reset(observer)
 
 
 def serve(take_some, answer_one, parallel, once=False, pause=time.sleep, wait_for_some=lambda: None):
@@ -310,7 +350,7 @@ def main():
             print(f"{wanted.get('language')} {wanted.get('word')}: left for another try: {type(broken).__name__}: {str(broken)[:300]}", flush=True)
 
     try:
-        serve(lambda free: take(a.backend, secret, limit=free), answer_one, max(1, a.parallel), once=a.once,
+        serve(lambda free: take_when_ready(a.backend, secret, free), answer_one, max(1, a.parallel), once=a.once,
               wait_for_some=lambda: wait_for_one(a.backend, secret))
     except (requests.RequestException, RuntimeError) as unreachable:
         sys.exit(f"the dictionary service did not answer: {unreachable}")
