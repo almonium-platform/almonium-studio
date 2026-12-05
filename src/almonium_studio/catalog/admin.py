@@ -192,6 +192,7 @@ class EditionArtifactForm(forms.ModelForm):
 @admin.register(EditionArtifact)
 class EditionArtifactAdmin(admin.ModelAdmin):
     form = EditionArtifactForm
+    raw_id_fields = ("chapter", "pipeline_run")
 
 
 admin.site.register(TextQualityFinding)
