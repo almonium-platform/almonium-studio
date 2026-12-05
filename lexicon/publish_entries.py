@@ -29,6 +29,7 @@ from pathlib import Path
 import requests
 from wordfreq import zipf_frequency
 
+import relation_targets
 from studio_env import publisher_secret
 
 HERE = Path(__file__).resolve().parent
@@ -39,7 +40,7 @@ PATH = "/internal/lexicon/entries"
 TIMEOUT = 300
 
 
-def publications(langs, limit, words=(), untouched=None):
+def publications(langs, limit, words=(), untouched=None, observed=None):
     """Yield (path, body) for every clean entry of the languages, with the meta of the entry it was derived from.
     untouched(path) says a file need not be read at all: the backend has it as it is."""
     count = 0
@@ -55,7 +56,11 @@ def publications(langs, limit, words=(), untouched=None):
             if untouched and untouched(path):
                 publications.unread += 1
                 continue
+            mark = file_mark(path)
             entry = json.loads(path.read_text(encoding="utf-8"))
+            dependencies = relation_targets.resolve(entry, folder)
+            if observed is not None:
+                observed[path] = [mark, dependencies]
             writer = (entry.get("source") or {}).get("writer")
             if not writer:
                 print(f"held {path}: the entry does not say which writer wrote it", file=sys.stderr)
@@ -171,9 +176,13 @@ def main():
     seen_path = remembered_path(args.backend).with_suffix(".files.json")
     seen = json.loads(seen_path.read_text(encoding="utf-8")) if seen_path.is_file() else {}
 
+    observed = {}
+
     def untouched(path):
         key = f"{path.parent.name}/{path.stem}"
-        return key in taken and seen.get(key) == file_mark(path)
+        saved = seen.get(key)
+        return (key in taken and saved and saved[0] == file_mark(path)
+                and all(relation_targets.dependency_mark(path.parent, lemma) == mark for lemma, mark in saved[1].items()))
 
     def work(batch):
         nonlocal accepted, rejected, failed_batches
@@ -191,7 +200,7 @@ def main():
                 if result.get("accepted"):
                     accepted += 1
                     taken[key] = mark
-                    seen[key] = file_mark(path)
+                    seen[key] = observed.pop(path)
                 else:
                     taken.pop(key, None)
                     refused[key] = result.get("message", "")
@@ -205,8 +214,8 @@ def main():
                 print(f"{done} entries in {time.time() - started:.0f}s: {accepted} accepted, {rejected} rejected", flush=True)
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        entries = publications(langs, args.limit, words, untouched if args.changed_only else None)
-        for batch in batched(to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, file_mark(path))), args.batch):
+        entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed)
+        for batch in batched(to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path))), args.batch):
             pool.submit(work, batch)
 
     remember(args.backend, taken)

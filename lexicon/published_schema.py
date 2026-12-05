@@ -63,6 +63,9 @@ def published():
         "retired": {"type": "array", "items": closed(["id"], {"id": UUID, "definition": MAYBE_TEXT}),
                     "description": "Senses an earlier version of the lexeme had and this one has not."},
     })
+    defs["relation"]["properties"]["target"] = closed(["id", "homograph"], {
+        "id": UUID, "homograph": {"type": "integer", "minimum": 1},
+    })
     sense = defs["sense"]
     sense["required"] += ["id"]
     del sense["properties"]["from"]  # a note of the evidence pipeline's; ingest drops it

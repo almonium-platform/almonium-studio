@@ -58,3 +58,29 @@ def test_an_entry_read_and_found_the_same_is_told_so_that_it_is_not_read_next_ti
 
     assert list(publish_entries.to_send([(lead, publication("to guide"))], taken, True, same=lambda path, key: same.append(key))) == []
     assert same == ["en/lead"]
+
+
+def test_publication_uses_the_relations_source_senses_and_falls_back_on_ambiguity(tmp_path):
+    import json
+    from relation_targets import resolve
+
+    def word(lemma, key, number, definitions):
+        return {"id": key, "lemma": lemma, "homograph": number, "pos": "NOUN",
+                "senses": [{"definition": d} for d in definitions]}
+    candidates = [word("crane", "bird", 1, ["a bird with long legs"]),
+                  word("crane", "machine", 2, ["equipment lifting freight in a dockyard"])]
+    source = word("terminal", "source", 1, ["equipment lifting freight in a dockyard", "a bird with long legs"])
+    relation = {"type": "derived_from", "pos": "NOUN", "lemma": "crane", "senses": [1]}
+    source["relations"] = [relation]
+    entry = {"language": "en", "headword": "terminal", "lexemes": [source]}
+    assert resolve(entry, tmp_path) == {"crane": None}
+    (tmp_path / "crane.json").write_text(json.dumps({"lexemes": candidates}))
+    assert resolve(entry, tmp_path)["crane"]
+    assert relation.pop("target") == {"id": "machine", "homograph": 2}
+    relation.update(type="confusable", why="often spelled alike")
+    resolve(entry, tmp_path)
+    assert "target" not in relation
+    relation.update(type="derived_from", senses=[2])
+    source["senses"][1]["definition"] = "an unrelated place"
+    resolve(entry, tmp_path)
+    assert "target" not in relation

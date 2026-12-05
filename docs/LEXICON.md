@@ -2944,3 +2944,7 @@ carry a published `senseId`; missing units carry the proposed contextual meaning
 Discover evidence stays with the submitted passage. It shares the book gap queue by language,
 headword and contextual meaning. A subsequent read picks up newly linked senses. The same
 six writing languages and 35 recheck languages apply to both sources.
+
+## Resolving family links for publication
+
+The batch and live publishers use the clean entries to identify the target lexeme of a relation. A unique lemma and part of speech resolves directly. With homographs, Studio considers the source senses covered by the relation, its explanation and the candidate definitions and reciprocal links. For a confusable word the explanation must identify the destination because the source meaning can describe the opposite side of the comparison. Inconclusive evidence leaves a spelling-only link. A resolved relation carries the target UUID and homograph number in the publication. The batch publisher watches the target files as well as the source, including targets that have yet to arrive.

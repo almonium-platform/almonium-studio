@@ -232,6 +232,8 @@ def derive(lang, word):
         raise Later(f"the clean entry is not one the dictionary takes: {repair_v4.pointer(broken[0][0])}: {broken[0][1]}"[:300])
     source = found[2] if found else previous_path
     built_at = datetime.fromtimestamp(source.stat().st_mtime, tz=timezone.utc).isoformat() if source.exists() else datetime.now(timezone.utc).isoformat()
+    import relation_targets
+    relation_targets.resolve(clean, previous_path.parent)
     return {"writer": meta["writer"], "entry": clean, "meta": {key: value for key, value in meta.items() if key != "writer"},
             "built_at": built_at, "zipf": round(zipf_frequency(clean["headword"], lang), 2)}
 
