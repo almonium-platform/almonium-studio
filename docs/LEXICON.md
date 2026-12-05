@@ -41,6 +41,28 @@ For another pass, match dictionary lemmas against a corpus that marks expression
 their grammatical relations. Keep the source and raw count with the score so a larger
 or more representative corpus can replace it.
 
+## Frequency of the six-language multiword additions
+
+The 1,840 headwords approved on 5 December use `source: ud-ted-books`. Each row
+keeps the counts from the two Universal Dependencies 2.17 treebanks for its language
+(`ud_hits`), TED2020 v1 transcripts (`ted_hits`), and published Almonium originals
+(`book_surface_hits`). The treebank counts include verb lemmas and linked particles.
+The transcript and book counts use surface matches and can include literal senses.
+
+For placement in the generation list, sum the three counts, divide by the total
+tokens below, and take log10 of the resulting occurrences per billion, rounded to
+two decimals. PARSEME annotations helped identify expressions and are excluded
+from that sum because their examples can overlap the treebanks.
+
+| Language | Treebank tokens | TED tokens | Book tokens |
+|---|---:|---:|---:|
+| English | 419,182 | 7,468,116 | 4,872,157 |
+| German | 3,294,205 | 4,594,662 | 1,035,902 |
+| French | 417,717 | 7,540,147 | 1,879,910 |
+| Spanish | 874,085 | 6,840,140 | 256,625 |
+| Italian | 511,727 | 6,009,387 | 40,670 |
+| Portuguese | 473,421 | 5,300,178 | 462,153 |
+
 ## What it is
 
 A learner's dictionary the product owns: one entry per headword, written by a model once and served
