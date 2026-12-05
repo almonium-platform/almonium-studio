@@ -95,9 +95,14 @@ review rewrote paragraphs of 29 published translations and none of their re-spli
 readers got those paragraphs without sentences and publication's gate refused them after.
 
 A derived edition can land while its source is waiting if the destination already has the
-same published source text, chapters and sentence boundaries. In that case import preserves
-the destination's source rows and verifies the shared work metadata before writing the derived
-edition.
+same published source text, chapters and sentence boundaries. Import preserves the destination's
+source rows and verifies the shared work metadata before writing the derived edition.
+
+When production advertises source references, the laptop omits source sections that both
+sides already hold at the agreed revision. It sends the source edition IDs and hashes of the
+chapter and paragraph data required by the dependent edition. The receiver verifies each
+reference before committing the import.
+
 An edition named as an unfinished output of an active production is held back
 (`in_production`) until its track moves on. Its published source and completed siblings
 can sync while the production continues.

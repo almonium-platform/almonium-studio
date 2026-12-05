@@ -316,6 +316,7 @@ class Pass:
     dry_run: bool = False
     done: dict[str, list[str]] = field(default_factory=dict)
     transfers: int = 0
+    settled_sources: set[str] = field(default_factory=set)
 
     def note(self, what: str, slug: str) -> None:
         self.done.setdefault(what, []).append(slug)
@@ -553,6 +554,8 @@ def _compare_and_act(current: Pass, client, listing: dict) -> None:
             else (entries.get(edition_id) or removed_there.get(edition_id) or {}).get("slug", "")
         )
         if action == SYNCED:
+            if edition_id in published_there:
+                current.settled_sources.add(edition_id)
             if (
                 not current.dry_run
                 and ours
@@ -737,12 +740,24 @@ def _push(
     include_work: bool,
 ) -> dict | None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
-    remote = client.capabilities([item.slug for item in promotion_chain(edition)])
+    chain = promotion_chain(edition)
+    remote = client.capabilities([item.slug for item in chain])
     if problem := compatibility_problem(remote):
         raise PromotionError(problem)
     if preserve_sources and not remote.get("preserve_sources"):
         raise PromotionError(f"{current.peer} cannot preserve the sources of {slug} yet.")
-    bundle, manifest = export_bundle_with_manifest(edition, preserve_sources=preserve_sources)
+    reference_sources = set()
+    if remote.get("source_references"):
+        reusable = current.settled_sources | preserve_sources
+        published_sources = {
+            entry["id"]
+            for entry in remote.get("editions", {}).values()
+            if entry.get("status") == Edition.Status.PUBLISHED
+        }
+        reference_sources = published_sources & reusable
+    bundle, manifest = export_bundle_with_manifest(
+        edition, preserve_sources=preserve_sources, reference_sources=reference_sources
+    )
     expected = edition_content_fingerprint(manifest["editions"][-1])
     work = next(row for row in manifest["works"] if row["id"] == edition.work_id)
     expected_work = work_fingerprint(work) if include_work else None

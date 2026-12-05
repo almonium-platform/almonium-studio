@@ -1413,3 +1413,35 @@ def test_packing_alignment_evidence_keeps_wire_payload_and_replacement_clears_pa
     artifact.refresh_from_db()
     assert artifact.payload == {"groups": [1], "model": "test"}
     assert artifact.evidence_pack_id is None
+
+
+@pytest.mark.parametrize("source_changed", [False, True])
+def test_a_source_reference_reuses_matching_text_without_sending_the_source(source_changed):
+    source = build_edition(slug="reference-en", status=Edition.Status.PUBLISHED)
+    derived = build_edition(
+        slug="reference-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        with_file=False,
+    )
+    bundle, manifest = promotion.export_bundle_with_manifest(
+        derived, reference_sources={str(source.id)}
+    )
+    assert [item["edition"]["slug"] for item in manifest["editions"]] == [derived.slug]
+    assert [item["slug"] for item in manifest["source_references"]] == [source.slug]
+    with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+        assert archive.namelist() == [MANIFEST_NAME]
+
+    wipe(derived)
+    if source_changed:
+        source.blocks.update(text="The source's text was changed on this peer.")
+        with pytest.raises(PromotionError, match="Wait for the source text"):
+            import_bundle(bundle)
+        assert not Edition.objects.filter(slug=derived.slug).exists()
+    else:
+        source_before = promotion.build_manifest(source)["editions"]
+        result = import_bundle(bundle)
+        assert result["imported"] == [derived.slug]
+        assert promotion.build_manifest(source)["editions"] == source_before
+        assert Edition.objects.get(slug=derived.slug).source_edition_id == source.id

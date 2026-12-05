@@ -406,6 +406,7 @@ def capabilities(slugs: list[str] | None = None) -> dict[str, Any]:
         "catalog_migration": catalog_migration(),
         "origin": origin_label(),
         "preserve_sources": True,
+        "source_references": True,
         "editions": {
             edition.slug: {
                 "id": str(edition.id),
@@ -676,12 +677,18 @@ def work_fingerprint(row: dict[str, Any]) -> str:
     return _fingerprint({key: value for key, value in row.items() if key != "updated_at"})
 
 
-def build_manifest(edition: Edition) -> dict[str, Any]:
+def build_manifest(
+    edition: Edition, *, reference_sources: set[str] | None = None
+) -> dict[str, Any]:
     chain = promotion_chain(edition)
     works: dict[Any, Work] = {}
     editions = []
+    references = []
     for item in chain:
         works[item.work_id] = item.work
+        if item.id != edition.id and str(item.id) in (reference_sources or ()):
+            references.append(_source_reference(item))
+            continue
         section = _edition_section(item)
         section["fingerprint"] = _fingerprint(section)
         editions.append(section)
@@ -694,9 +701,13 @@ def build_manifest(edition: Edition) -> dict[str, Any]:
         "edition_slug": edition.slug,
         # The content's own digest: the same editions bundled again tomorrow
         # hash the same, whatever the export time or origin says.
-        "bundle_hash": hashlib.sha256(
-            _canonical([section["fingerprint"] for section in editions])
-        ).hexdigest(),
+        "bundle_hash": _fingerprint(
+            [
+                *references,
+                *[section["fingerprint"] for section in editions],
+            ]
+        ),
+        **({"source_references": references} if references else {}),
         "works": [_row(work, WORK_FIELDS, None) for work in works.values()],
         "editions": editions,
     }
@@ -709,13 +720,16 @@ def export_bundle(edition: Edition, *, preserve_sources: set[str] | None = None)
 
 
 def export_bundle_with_manifest(
-    edition: Edition, *, preserve_sources: set[str] | None = None
+    edition: Edition,
+    *,
+    preserve_sources: set[str] | None = None,
+    reference_sources: set[str] | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
     """Give the sender the exact snapshot it sent without unpacking its own ZIP."""
     blocked = promotion_blocker(edition)
     if blocked:
         raise PromotionError(blocked)
-    manifest = build_manifest(edition)
+    manifest = build_manifest(edition, reference_sources=reference_sources)
     if preserve_sources:
         manifest["preserve_sources"] = sorted(preserve_sources)
     by_id = {str(item.id): item for item in promotion_chain(edition)}
@@ -840,6 +854,33 @@ _SOURCE_BLOCK_FIELDS = (
 )
 
 
+_SOURCE_REFERENCE_FIELDS = ("id", "slug", "work_id", "source_edition_id", "language")
+
+
+def _source_text(edition: Edition) -> tuple[list[dict], list[dict]]:
+    return (
+        list(edition.chapters.order_by("id").values(*_SOURCE_CHAPTER_FIELDS)),
+        list(edition.blocks.order_by("id").values(*_SOURCE_BLOCK_FIELDS)),
+    )
+
+
+def _source_reference(edition: Edition) -> dict[str, Any]:
+    return {
+        **_row(edition, _SOURCE_REFERENCE_FIELDS, None),
+        "text_hash": _fingerprint(_source_text(edition)),
+    }
+
+
+def _check_source_reference(reference: dict[str, Any]) -> None:
+    source = (
+        Edition.objects.select_for_update()
+        .filter(id=reference["id"], status=Edition.Status.PUBLISHED, keep_unpublished=False)
+        .first()
+    )
+    if source is None or _canonical(_source_reference(source)) != _canonical(reference):
+        raise PromotionError(f"Wait for the source text of {reference['slug']} to settle.")
+
+
 def _check_preserved_source(section: dict[str, Any]) -> None:
     row = section["edition"]
     current = (
@@ -848,10 +889,7 @@ def _check_preserved_source(section: dict[str, Any]) -> None:
         .first()
     )
     if current is not None and current.language == row["language"]:
-        actual = (
-            list(current.chapters.order_by("id").values(*_SOURCE_CHAPTER_FIELDS)),
-            list(current.blocks.order_by("id").values(*_SOURCE_BLOCK_FIELDS)),
-        )
+        actual = _source_text(current)
         expected = (
             [
                 {key: chapter[key] for key in _SOURCE_CHAPTER_FIELDS}
@@ -969,7 +1007,22 @@ def import_bundle(
     protected = [section for section in sources if section["edition"]["id"] in preserve]
     if target["edition"]["id"] in preserve:
         raise PromotionError("Only source editions can be preserved during promotion.")
+    references = manifest.get("source_references", [])
+    if references:
+        by_id = {section["edition"]["id"]: section["edition"] for section in manifest["editions"]}
+        reference_ids = {ref["id"] for ref in references}
+        if len(reference_ids) != len(references) or reference_ids.intersection(by_id):
+            raise PromotionError("Each source reference must identify one omitted source edition.")
+        by_id.update({ref["id"]: ref for ref in references})
+        seen = {target["edition"]["id"]}
+        ancestor = target["edition"]["source_edition_id"]
+        while ancestor and ancestor in by_id and ancestor not in seen:
+            seen.add(ancestor)
+            ancestor = by_id[ancestor]["source_edition_id"]
+        if not reference_ids.issubset(seen) or ancestor is not None:
+            raise PromotionError("Source references must form part of the target's source chain.")
     protected_works = {section["edition"]["work_id"] for section in protected}
+    protected_works.update(ref["work_id"] for ref in references if ref["id"] in preserve)
     imported: list[str] = []
     skipped: list[str] = []
     fingerprints: dict[str, str] = {}
@@ -985,6 +1038,8 @@ def import_bundle(
                 changed_works.append(work_id)
         for section in protected:
             _check_preserved_source(section)
+        for reference in references:
+            _check_source_reference(reference)
         for section in manifest["editions"]:
             slug = section["edition"]["slug"]
             edition_id = section["edition"]["id"]

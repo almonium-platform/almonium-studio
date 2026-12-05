@@ -981,3 +981,43 @@ def test_a_lost_resplit_of_a_published_edition_is_queued_again(monkeypatch):
     # a re-split under way is left to finish
     PipelineRun.objects.create(edition=edited, stage=PipelineRun.Stage.SENTENCES)
     assert release_state.resplit_unsplit() == []
+
+
+@pytest.mark.parametrize("supports_references", [False, True])
+def test_push_reuses_a_source_already_in_sync(peer, settings, monkeypatch, supports_references):
+    settings.SYNC_PUSH = True
+    source = build_edition(slug="reference-en", status=Edition.Status.PUBLISHED)
+    translation = build_edition(
+        slug="reference-uk",
+        work=source.work,
+        source_edition=source,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        status=Edition.Status.PUBLISHED,
+    )
+    peer.hold(source)
+    capabilities = peer.capabilities
+    monkeypatch.setattr(
+        peer,
+        "capabilities",
+        lambda slugs: {
+            **capabilities(slugs),
+            "source_references": supports_references,
+            "editions": {item["slug"]: item for item in peer.editions.values()},
+        },
+    )
+    push = peer.push
+
+    def inspect(bundle, **options):
+        manifest = manifest_of(bundle)
+        editions = [item["edition"]["slug"] for item in manifest["editions"]]
+        if supports_references:
+            assert editions == [translation.slug]
+            assert [item["slug"] for item in manifest["source_references"]] == [source.slug]
+        else:
+            assert editions == [source.slug, translation.slug]
+            assert "source_references" not in manifest
+        return push(bundle, **options)
+
+    monkeypatch.setattr(peer, "push", inspect)
+    run = sync.sync_all(budget_seconds=60)[0]
+    assert run.summary["pushed"] == [translation.slug]
