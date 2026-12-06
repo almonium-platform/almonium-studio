@@ -73,8 +73,8 @@ server would have to reach the laptop, and production writes its own rows into t
    working-copy transfer carries the evidence and AI history needed to resume work on a
    different machine. Production is the one deployed library: staging's backend reads
    books from it (owner, 3 December 2026).
-4. **Back up what was paid for.** Done on 3 December 2026: the laptop's database and sources go
-   to B2 daily (`laptop-backup`), the server's dumps are uncompressed so restic deduplicates
+4. **Back up what was paid for.** Done on 3 December 2026: the laptop's unfinished work and required sources now go
+   to B2 daily (scope changed on 6 December) (`laptop-backup`), the server's dumps are uncompressed so restic deduplicates
    them, and the dashboard shows what the bucket holds (docs/SYNC.md, Backups).
 
 ## Order

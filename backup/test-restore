@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Rebuild an empty, disposable PostgreSQL database with no workers or network access.
+set -euo pipefail
+archive=$(cd "${1:?Supply the restored unfinished directory}" && pwd)
+jq -e '.format == 1' "$archive/manifest.json" >/dev/null
+db=$(docker run -d --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16)
+trap 'docker rm --force --volumes "$db" >/dev/null' EXIT
+for ((i=0; i<60; i++)); do
+  if docker exec "$db" pg_isready -U postgres >/dev/null; then break; fi
+  sleep 1
+done
+# One transaction, with the archive's foreign keys and unique constraints installed last.
+{ cat "$archive/schema.sql"; echo "SET search_path TO public, pg_catalog;"; cat "$archive"/data/*.sql "$archive/constraints.sql"; } |
+  docker exec -i "$db" psql -Xq -v ON_ERROR_STOP=1 -1 -U postgres >/dev/null
+python3 - "$archive" "$db" <<'PY'
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+archive = Path(sys.argv[1])
+manifest = json.loads((archive / "manifest.json").read_text())
+def query(sql):
+    return subprocess.check_output(
+        ["docker", "exec", sys.argv[2], "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
+         "-U", "postgres", "-c", sql], text=True,
+    ).splitlines()
+for table, count in manifest["rows"].items():
+    if not table.isidentifier() or query(f'SELECT count(*) FROM "{table}"') != [str(count)]:
+        raise SystemExit(f"Wrong restored row count for {table}")
+ids = set(query("SELECT id FROM catalog_edition"))
+if not set(manifest["source_and_unfinished_ids"]) <= ids:
+    raise SystemExit("An edition is missing")
+for row in query("SELECT json_build_array(source_file,source_sha256) FROM catalog_edition WHERE source_file<>''"):
+    name, expected = json.loads(row)
+    with (archive/"media"/name).open("rb") as source:
+        actual = hashlib.file_digest(source, "sha256").hexdigest()
+    if expected and actual != expected:
+        raise SystemExit(f"Source hash mismatch for {name}")
+active = query("SELECT count(*) FROM catalog_pipelinerun WHERE status IN ('running','queued')")[0]
+print(f"Verified {len(ids)} edition records, {sum(manifest['rows'].values())} rows, source files and {active} queued/running pipeline records.")
+PY

@@ -1,27 +1,12 @@
 #!/usr/bin/env bash
-# Back the laptop's library up to Backblaze B2: the books database and the uploaded sources.
-#
-# The laptop is where every book is made, so its database is the only full record of what was
-# paid for: unpublished editions, the production history, the AI ledger and the models'
-# answers. Production's own database is dumped nightly on the server (almonium-infra
-# db-backup); this is the laptop's copy, in a restic repository of its own in the same bucket
-# (b2:oci-db-backup:almonium-books-laptop), so the server's pruning never reaches it.
-#
-# The dump is written uncompressed (-Z0): restic compresses and deduplicates by content, and a
-# compressed dump looks entirely new every night. Unchanged tables then cost nothing to send.
-# After each backup the size of both repositories in the bucket is written where the dashboard
-# reads it (media/_ops/backups.json, catalog/backups.py).
-#
-# Credentials: ~/.config/almonium/backup.env (KEY=value, mode 600) holds B2_ACCOUNT_ID,
-# B2_ACCOUNT_KEY, RESTIC_REPOSITORY and RESTIC_PASSWORD. The B2 key and the restic password are
-# the ones in almonium-infra's DB vault (db_backup); never commit them.
-#
-#   ./laptop-backup              one backup now
-#   ./laptop-backup snapshots    list what the repository holds
-#   ./laptop-backup restore DIR  restore the latest snapshot into DIR
-#   ./laptop-backup sizes        only measure the repositories again for the dashboard
-#   ./plan-service install-backup   the daily timer
+# Back up unfinished Studio book editions with their source, records and paid answers.
+# See docs/SYNC.md, Backups. Uses the existing laptop restic repository.
+# ./laptop-backup                 create a snapshot
+# ./laptop-backup restore DIR [ID]  download an unfinished snapshot into an empty DIR
+# ./laptop-backup snapshots       list snapshots
+# ./laptop-backup sizes           refresh dashboard usage
 set -euo pipefail
+umask 077
 
 repo="$(cd "$(dirname "$0")" && pwd)"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/almonium/backup.env"
@@ -33,38 +18,30 @@ server_repository=b2:oci-db-backup:almonium-postgres
 keep=(--keep-daily 7 --keep-weekly 4 --keep-monthly 12)
 
 [ -r "$config" ] || { echo "Missing $config (see the header of $0)." >&2; exit 1; }
-mkdir -p "$cache/restic" "$cache/dump"
+mkdir -p "$cache/restic"
 cd "$repo"
 
-# the app's files live in a Compose volume, not in ./media (an older local copy, kept as well)
-web="$(docker compose ps -q web)"
-[ -n "$web" ] || { echo "The books web container is not running." >&2; exit 1; }
-media_volume="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/app/media"}}{{.Name}}{{end}}{{end}}' "$web")"
-[ -n "$media_volume" ] || { echo "Found no media volume on the web container." >&2; exit 1; }
-
+# Only the export operation needs the running local services.
 restic() {
   docker run --rm -i \
     --env-file "$config" \
     --hostname almonium-laptop \
     -v "$cache/restic:/root/.cache/restic" \
-    -v "$cache/dump:/backup/dump:ro" \
-    -v "$media_volume:/backup/media:ro" \
-    -v "$repo/media:/backup/repo-media:ro" \
     "$restic_image" "$@"
 }
 
 sizes() {
-  local laptop server
-  laptop="$(restic stats --mode raw-data --json)"
-  laptop_latest="$(restic snapshots --json --latest 1 --tag books-laptop)"
-  server="$(restic -r "$server_repository" stats --mode raw-data --json)"
-  server_latest="$(restic -r "$server_repository" snapshots --json --latest 1)"
+  local laptop server laptop_latest server_latest
+  laptop="$(restic --no-lock stats --mode raw-data --json)" || return 1
+  laptop_latest="$(restic --no-lock snapshots --json --latest 1 --tag unfinished-books)" || return 1
+  server="$(restic --no-lock -r "$server_repository" stats --mode raw-data --json)" || return 1
+  server_latest="$(restic --no-lock -r "$server_repository" snapshots --json --latest 1)" || return 1
   jq -n \
     --arg measured_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --argjson laptop "$laptop" --argjson laptop_latest "$laptop_latest" \
     --argjson server "$server" --argjson server_latest "$server_latest" \
     '{measured_at: $measured_at, repositories: [
-      {name: "laptop", label: "Laptop books database and sources", stats: $laptop,
+      {name: "laptop", label: "Unfinished laptop books and their sources", stats: $laptop,
        latest: ($laptop_latest | max_by(.time) | .time)},
       {name: "server", label: "Server databases (production books, backend, others)",
        stats: $server, latest: ($server_latest | max_by(.time) | .time)}
@@ -73,32 +50,37 @@ sizes() {
 }
 
 case "${1:-}" in
-  snapshots) restic snapshots; exit ;;
+  snapshots) restic --no-lock snapshots; exit ;;
   sizes) sizes; exit ;;
   restore)
     target="${2:?name the directory to restore into}"
     mkdir -p "$target"
-    docker run --rm --env-file "$config" -v "$cache/restic:/root/.cache/restic" \
-      -v "$(cd "$target" && pwd):/restore" "$restic_image" restore latest --target /restore
+    if [[ -n "$(ls -A "$target")" ]]; then echo "Restore into an empty directory." >&2; exit 1; fi
+    docker run --rm --user "$(id -u):$(id -g)" --env-file "$config" --env RESTIC_CACHE_DIR=/tmp/restic-cache \
+      -v "$(cd "$target" && pwd):/restore" "$restic_image" --no-lock restore "${3:-latest}" --tag unfinished-books --target /restore --verify
     exit
     ;;
   "") ;;
-  *) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
 
-if ! docker compose ps --status running --services | grep -qx postgres; then
-  echo "The books database container is not running; nothing to dump." >&2
-  exit 1
-fi
-
-dump="$cache/dump/almonium_studio.dump"
-# a fresh file, renamed into place only once pg_dump succeeded: a failed dump never replaces
-# the last good one, and restic never reads half a file
-docker compose exec -T postgres pg_dump -U almonium_studio -d almonium_studio -Fc -Z0 > "$dump.part"
-mv "$dump.part" "$dump"
-
-restic cat config >/dev/null 2>&1 || restic init
-restic backup --tag books-laptop /backup/dump /backup/media /backup/repo-media
-restic forget --prune --tag books-laptop "${keep[@]}"
-# the dashboard's numbers are a convenience: a failure to measure does not fail the backup
+service_container() {
+  docker compose ps --status running --format json "$1" |
+    jq -ser '[.[] | select(.Labels | split(",") | index("com.docker.compose.oneoff=False"))]
+             | if length == 1 then .[0].ID else error("Expected one running service container") end'
+}
+web=$(service_container web)
+postgres=$(service_container postgres)
+exec 9>"$cache/unfinished.lock"
+flock -n 9 || { echo "Another backup is still running." >&2; exit 1; }
+stage=$(mktemp -d "$cache/unfinished.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+(
+  source ./plan-env
+  .venv/bin/python backup/unfinished.py "$stage" "$postgres" "$web"
+)
+docker run --rm --env-file "$config" --hostname almonium-laptop \
+  -v "$cache/restic:/root/.cache/restic" -v "$stage:/unfinished:ro" \
+  "$restic_image" backup --tag unfinished-books /unfinished
+restic forget --prune --tag unfinished-books "${keep[@]}"
 sizes || echo "Could not measure the repositories for the dashboard." >&2

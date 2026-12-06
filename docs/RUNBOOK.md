@@ -453,8 +453,7 @@ pass would do without moving anything: `./plan-manage sync_peers --dry-run`.
 Backups (checked 28 November 2026): production's books database is dumped daily at about
 03:20 UTC to Backblaze B2 (7 daily, 4 weekly, 3 monthly; `ssh oci 'sudo journalctl -u
 db-backup.service -n 50'`). Production's media directory is not, so an uploaded source file
-exists only where the edition is held. The laptop's database and media are backed up daily
-since 3 December 2026 (`laptop-backup`, docs/SYNC.md, Backups).
+exists only where the edition is held. The laptop's unfinished book work and required sources are backed up daily (`laptop-backup`, docs/SYNC.md, Backups).
 
 ## After a text correction
 

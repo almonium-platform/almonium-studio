@@ -16,7 +16,7 @@
 #                                           the Operations page sets them (lexicon_writers.py)
 #        ./plan-service install-sync        the timer that keeps the published library in step
 #                                           with SYNC_PEERS every 15 minutes (catalog/sync.py)
-#        ./plan-service install-backup      the daily backup of the books database and sources
+#        ./plan-service install-backup      the daily backup of unfinished books and sources
 #                                           to B2 (laptop-backup)
 #
 # The unit is written for this checkout and with this shell's PATH, which is where the worker
@@ -222,12 +222,12 @@ UNIT
     ;;
   install-backup)
     mkdir -p "$config/systemd/user"
-    # once a day the books database and the sources go to B2 (laptop-backup); a laptop that
+    # once a day unfinished books and their sources go to B2 (laptop-backup); a laptop that
     # was off or asleep at the hour runs it when it is next on (Persistent), and it is kept
     # awake while the upload runs, since idle suspend cut overnight jobs off before
     cat > "$config/systemd/user/almonium-backup.service" <<UNIT
 [Unit]
-Description=Almonium studio: back the books database and sources up to B2
+Description=Almonium studio: back unfinished books and their sources up to B2
 
 [Service]
 Type=oneshot

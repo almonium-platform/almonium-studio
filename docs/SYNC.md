@@ -214,19 +214,41 @@ Production's books database is dumped daily at about 03:20 UTC and kept in Backb
 backed up, and neither deployed environment's media directory is: a purged book's source file
 comes back only from another environment's copy, which is what the removal hold is for.
 
-The laptop's books database and its media (the Compose volume the app writes, and the older
-`./media` beside it) are backed up once a day since 3 December 2026
-(`laptop-backup`, timer `./plan-service install-backup`, 13:00 or when the laptop is next on),
-to the restic repository `b2:oci-db-backup:almonium-books-laptop`: 7 daily, 4 weekly and 12
-monthly snapshots. The credentials sit in `~/.config/almonium/backup.env`, outside the
-repository. `./laptop-backup snapshots` lists them and `./laptop-backup restore DIR` brings the
-latest back (`pg_restore` the dump into a fresh database). After each run the job measures both
-repositories in the bucket, its own and the server's, and the dashboard's **Backups** panel shows
-what they take of B2's free 10 GB and what storage above it would cost ($6.95 per TB a month;
-`catalog/backups.py`); `./laptop-backup sizes` measures again without a backup.
+Since 6 December 2026, `./laptop-backup` writes unfinished book work to
+`b2:oci-db-backup:almonium-books-laptop` with the restic tag
+`unfinished-books`. The user timer runs daily at 13:00 or when the laptop
+next wakes. Retention is 7 daily, 4 weekly and 12 monthly snapshots.
+The server has a separate repository and retention schedule.
 
-The two repositories overlap: production's books database holds the published library, which
-the laptop's dump holds too, and restic deduplicates only inside one repository. That costs
-about a gigabyte and buys two copies that each restore on their own, with their own keys to
-retention: the server's keeps three months because of the promise to deleted accounts, the
-laptop's a year.
+The export selects unpublished editions, sources with started targets or active
+pipeline/model runs, and editions whose current reader/work fingerprints have
+not been confirmed by sync with production. It includes source ancestors, their
+uploaded texts, and the database rows needed for the selected work, including
+paid answers, queued and running steps, and referenced alignment evidence.
+Prepared queues and budget settings are included. Standalone editorial history
+for a finished, confirmed book is outside this backup unless the book is a
+dependency. It is a recovery database for unfinished books, not a replica of
+the whole Studio. The archive is self-contained: restoring it does not depend
+on a particular older server snapshot surviving.
+
+One PostgreSQL repeatable-read transaction supplies the rows and the snapshot
+for the schema export. Records are written in primary-key order for restic
+deduplication. A failed export or upload never runs retention. Credentials
+remain in `~/.config/almonium/backup.env`. The size panel can also be refreshed
+with `./laptop-backup sizes`.
+
+To restore and check the newest backup on the laptop:
+
+```bash
+./laptop-backup restore /path/to/empty-directory
+backup/test-restore /path/to/empty-directory/unfinished
+```
+
+The drill creates an isolated PostgreSQL container, loads schema, data, then
+constraints in one transaction, checks row counts, membership and source file
+hashes, and removes its own test container. For recovery into a fresh Studio
+database, load the same three parts in that order and copy the archived
+`media/` directory to the new Studio media volume. Start disconnected from
+workers and peers, inspect production state, and use the normal recovery
+controls to resume held work. Broker deliveries and live provider connections
+are outside the snapshot. Never point a restore at a running Studio database.
