@@ -2986,6 +2986,23 @@ category index. The derived lists use the same CC BY-SA 4.0 license as the origi
 French and German source gzip SHA-256 values are `61d27bfc4bef9eb8f19d6e280ebf310adb07196da41d2f5777ff5942bef66a28`
 and `39ea559834e4cbcd2f1cc686037fc6ddc4590f29af94fd143292146ad9bf24c5` respectively.
 
+### Shared Serbo-Croatian suggestions
+
+The Croatian, Serbian and Bosnian snapshots also use glossed title spellings from the
+English Wiktionary Serbo-Croatian (`sh`) extract identified above. The shared import
+withholds spellings marked for a particular region or dialect in entry or sense metadata,
+including labels on the corresponding spelling in the other script. An unmarked title
+is eligible for autocomplete. It carries no writer approval or inferred frequency. Croatian
+and Bosnian receive attested Latin-script titles. Serbian also receives attested Cyrillic
+titles. The import does not generate transliterations. Existing regional lists still contribute
+their own spellings independently.
+
+| Discover index | Before shared import | New suggestions | After shared import |
+|---|---:|---:|---:|
+| Croatian | 58,818 | 22,300 | 81,118 |
+| Serbian | 96,546 | 10,768 | 107,314 |
+| Bosnian | 55,796 | 22,885 | 78,681 |
+
 ### Preparing additional entry writers
 
 Dutch, Polish, Korean and Chinese (Standard Mandarin) have trial writer profiles alongside
