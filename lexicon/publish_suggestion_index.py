@@ -71,6 +71,8 @@ def sources(upstream):
     for path in sorted((HERE / "wiktionary").glob("*.tsv")):
         if re.fullmatch("[a-z]{2,3}", path.stem):
             result[path.stem].append(("spelling", path))
+    for path in sorted((HERE / "discover_headwords").glob("*.txt.gz")):
+        result[path.name.split(".")[0]].append(("headword", path))
     for path in sorted((HERE / "headwords").glob("all-*.json")):
         result[path.stem[4:]].append(("approved", path))
     return result
@@ -100,6 +102,10 @@ def entries(files):
             for index, group in enumerate(read_cBpack(str(path))):
                 for word in group:
                     add(word, cB_to_zipf(-index))
+        elif kind == "headword":
+            with gzip.open(path, "rt", encoding="utf-8") as source:
+                for word in source:
+                    add(word)
         elif kind == "approved":
             for item in json.loads(path.read_text(encoding="utf-8")):
                 add(item["headword"], item["zipf"], True)
@@ -131,6 +137,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", default="http://localhost:9996/v1")
     parser.add_argument("--state", type=Path, help="skip already published source revisions for this destination")
+    parser.add_argument("--langs", help="publish only these comma-separated language snapshots")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "almonium" / "wikipron")
     args = parser.parse_args()
     secret = publisher_secret()
@@ -138,7 +145,13 @@ def main():
     state = json.loads(args.state.read_text()) if args.state and args.state.exists() else {}
     sent = state.setdefault(args.backend, {})
     revision = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    for language in sorted(files.keys() | sent.keys()):
+    languages = files.keys() | sent.keys()
+    if args.langs:
+        requested = set(args.langs.split(","))
+        if unknown := requested - languages:
+            parser.error(f"no inventory for {', '.join(sorted(unknown))}")
+        languages = requested
+    for language in sorted(languages):
         inputs = files[language]
         mark = [revision, *[[p.name, p.stat().st_size, p.stat().st_mtime_ns] for _, p in inputs]]
         if sent.get(language) == mark:

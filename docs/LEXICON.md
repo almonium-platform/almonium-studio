@@ -2931,6 +2931,39 @@ Corpus and pronunciation data come from [wordfreq and its credited sources](http
 and [WikiPron](https://github.com/CUNY-CL/wikipron), with spelling evidence from
 [Wiktionary](https://www.wiktionary.org/).
 
+### Measuring headword evidence
+
+The [coverage snapshot](DISCOVER_COVERAGE.csv) compares each normalized suggestion in the
+local dictionary service with the English Wiktionary extract, using the exact language code.
+It includes every app language and every language in the suggestion index. The 35 Studio
+book languages are the source-language registry for books and passage resolution. The six
+live writer languages are configured separately in `lexicon/prompting.py`.
+
+The CSV counts the existing index before expansion. Each indexed spelling falls in one column,
+in priority order: independent lexical sense or contraction (including a spelling with both
+a lexical and an inflected sense), inflection with a named target, other evidence, or no
+exact match. Broad-language and dialect codes are not merged. These are source-evidence
+counts, not writer approvals. Additional suggestions are independent spellings supplied for
+app languages whose index was empty. They have no assigned frequency or automatic approval.
+
+To repeat the audit, export `lexicon.suggestion_word(language, normalized)` from the
+dictionary service, one normalized spelling per line in a file named for its language.
+Use the base inventory before this supplement for a like-for-like refresh. Export the app's
+language codes, lowercase, one per line. In an empty output directory run:
+
+```bash
+gzip -dc raw-wiktextract-data.jsonl.gz | .venv/bin/python lexicon/discover_coverage.py \
+  --keys keys --languages app-codes.txt --work-dir . --report coverage.csv --additions additions
+```
+
+The dated extract is identified by SHA-256
+`5ff2c072f8099f2d2ce484bd6957bf179f046d2ad37bc36555edf8bb84cb5291`.
+The publisher reads the resulting compressed spelling lists from `lexicon/discover_headwords/`.
+Spellings are adapted from [English Wiktionary contributors](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)
+via [Kaikki's Wiktextract data](https://kaikki.org/dictionary/rawdata.html), used under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The derived spelling lists
+are available under the same license.
+
 ## Resolving a Discover passage
 
 The product backend posts `{"language":"en","text":"She turned the offer down."}` to
