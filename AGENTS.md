@@ -107,6 +107,18 @@ Cross-service integration uses an explicit HTTP or messaging contract.
   `catalog/promotion.py`, and a manifest change bumps the bundle schema
   version.
 
+## Local development and deployed data
+
+- Local Django, tests, workers and migration commands use the local database.
+  Browse deployed content via public read endpoints or credentials restricted
+  to reads. Keep production database write credentials out of local runtime
+  configuration. Keep the existing authorized publish and sync operations
+  scoped to their service contracts.
+- Test schema migrations on disposable local data, commit them with the change
+  and push. The deployment runs its own migrations from the deployed revision.
+  For production investigations, use a separate read-only login or a restored
+  database.
+
 ## Spending discipline
 
 Every AI call here costs money or weekly plan allowance, and the pipeline
