@@ -2964,6 +2964,28 @@ via [Kaikki's Wiktextract data](https://kaikki.org/dictionary/rawdata.html), use
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The derived spelling lists
 are available under the same license.
 
+### Additional Discover spelling sources, 6 December 2026
+
+The supplemental spelling lists also include exact-language entry titles with a gloss from
+the French and German Wiktionary extracts, and English Wiktionary titles explicitly categorized
+for a variety. The import uses entry and sense categories on Chinese, Serbo-Croatian, Persian,
+Azerbaijani, Rwanda-Rundi and regional German records. For Chinese it requires the named
+variety's lemma category. For Bagri and Bhojpuri it uses main-namespace titles in the lemma
+category. For Dari, Hazaragi, Kirundi, South Azerbaijani, Palatine German and Upper Saxon German
+it also uses the corresponding English Wiktionary regional category. It excludes translation
+targets, the Khams Tibetan phonetic list and categories that require mapping a narrower
+variety to an umbrella language. The supplement contains only spellings missing from the
+existing normalized inventory. Ideographic description sequences are excluded, and Dari and
+Hazaragi titles must contain an Arabic-script letter. The [per-language import totals](DISCOVER_IMPORT_2026_12_06.csv)
+were verified against the locally published suggestions. These files feed autocomplete with no writer approval.
+
+Source editions are [English Wiktionary](https://en.wiktionary.org/),
+[French Wiktionary](https://fr.wiktionary.org/) and [German Wiktionary](https://de.wiktionary.org/),
+via [Kaikki](https://kaikki.org/dictionary/rawdata.html) and English Wiktionary's MediaWiki
+category index. The derived lists use the same CC BY-SA 4.0 license as the original supplement.
+French and German source gzip SHA-256 values are `61d27bfc4bef9eb8f19d6e280ebf310adb07196da41d2f5777ff5942bef66a28`
+and `39ea559834e4cbcd2f1cc686037fc6ddc4590f29af94fd143292146ad9bf24c5` respectively.
+
 ### Preparing additional entry writers
 
 Dutch, Polish, Korean and Chinese (Standard Mandarin) have trial writer profiles alongside
