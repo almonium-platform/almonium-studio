@@ -1,0 +1,13 @@
+{% extends "catalog/base.html" %}
+{% block title %}{{ queue.name }} · Book queues{% endblock %}
+{% block content %}
+<p><a href="{% url 'catalog:book-queues' %}">Book queues</a></p>
+<div class="page-heading"><div><h1>{{ queue.name }}</h1><p>{{ queue.get_goal_display }} · {% if queue.hand_picked %}Hand-picked{% else %}Rule matched{% endif %} · {{ queue.member_count }} book{{ queue.member_count|pluralize }}</p></div></div>
+<section class="panel">
+  {% if members %}<h2>Studio editions</h2>
+  <ol>{% for pk, e in members %}<li class="book-pick">{% if e %}<a href="{% url 'catalog:edition-detail' e.pk %}">{{ e.work.title }}</a> — {{ e.work.author }} · {{ e.slug }}{% else %}Unavailable edition · {{ pk }}{% endif %}</li>{% endfor %}</ol>{% endif %}
+  {% if queue.book_references %}<h2>Books to bring into Studio</h2>
+  <ol>{% for ref in queue.book_references %}<li>{% if ref.kind == "catalogue" %}{{ ref.title }} — {{ ref.author }} · {{ ref.year|default:"" }} <small>Catalogue {{ ref.id }}</small>{% elif ref.kind == "wikidata" %}<a href="https://www.wikidata.org/wiki/{{ ref.id }}">Wikidata {{ ref.id }}</a>{% else %}<a href="https://www.gutenberg.org/ebooks/{{ ref.id }}">Project Gutenberg {{ ref.id }}</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
+  {% if not queue.member_count %}<p>No matching books at preparation time.</p>{% endif %}
+</section>
+{% endblock %}

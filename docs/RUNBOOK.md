@@ -514,3 +514,31 @@ an edition that is not failed.
   `--delete`.
 - `manage.py preview_sentence_alignment` — queue a paid sentence alignment
   for one public-library chapter; does not publish.
+
+### Prepared book queues
+
+Open **Public catalogue → Book queues** to save a named list for review. Choose
+a goal, then match the current catalogue or pick source editions by title,
+author or slug. Each member records the Studio edition UUID. Membership is fixed
+when prepared. A removed or inaccessible source appears as unavailable.
+Preparing a queue does not change the factory switches or dispatch any job.
+
+- **Finish started work** selects sources with unfinished levels or translation
+  languages that production has begun, or unfinished derived editions.
+- **Finish requested translations** and **Finish requested adaptations** also
+  include targets already requested in production but still waiting to start.
+- **Reach the final adaptation level** takes current public canonical originals
+  with an open or unknown floor, using the same finality test as the catalogue.
+
+The host command uses the same rules. For example,
+`./plan-manage book_queue prepare "Current originals" --goal final`.
+Add `--pick SLUG_OR_UUID ...` to choose sources in a particular order.
+`book_queue list` lists saved queues and `book_queue show NAME` displays their members.
+
+For a book that has not been imported, choose **Bring books into Studio** and
+search the product catalogue by title or author. A pick stores the catalogue
+work UUID and its identifying bibliographic details. For an external list,
+enter a Wikidata work QID or `gutenberg:NUMBER` (the specific Gutenberg text);
+the command accepts these with `--reference`. External IDs are stored as
+supplied references. Resolving them, choosing a downloadable text and checking
+its rights belong to import, after queue preparation.

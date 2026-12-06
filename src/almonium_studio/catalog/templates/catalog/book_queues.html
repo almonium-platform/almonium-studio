@@ -1,0 +1,101 @@
+{% extends "catalog/base.html" %}
+{% block title %}Book queues · Almonium Studio{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Book queues</h1></div>
+<section class="panel">
+  <h2>Prepared queues</h2>
+  {% for queue in queues %}
+    <p><a href="{% url 'catalog:book-queue' queue.pk %}">{{ queue.name }}</a> · {{ queue.get_goal_display }} · {{ queue.member_count }} book{{ queue.member_count|pluralize }}</p>
+  {% empty %}<p>No queues prepared yet.</p>{% endfor %}
+</section>
+<form method="post" class="panel form-panel">
+  {% csrf_token %}
+  <h2>Prepare a queue</h2>
+  <p class="muted">Save a book list for review. Preparing a queue starts no jobs.</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <div class="form-grid">
+    <label>Name<input name="name" maxlength="160" required value="{{ request.POST.name }}"></label>
+    <label>Goal<select name="goal">{% for key, label in goals %}<option value="{{ key }}"{% if request.POST.goal == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Sources<select name="selection" id="selection"><option value="rule">Match the goal now</option><option value="pick"{% if request.POST.selection == 'pick' %} selected{% endif %}>Pick books by hand</option></select></label>
+  </div>
+  <div id="choices" class="book-picker">
+    <h3>Books to bring into Studio</h3>
+    <div class="book-search"><label>Search the product catalogue by title or author <input id="catalogue-query" type="search" maxlength="200"></label>
+    <button type="button" id="lookup" class="button button-secondary">Search catalogue</button></div>
+    <p id="lookup-status" aria-live="polite"></p><div id="hits" class="book-hits"></div>
+    <div id="chosen">{% for token, row in chosen %}<label><input type="checkbox" id="pick-{{ row.id }}" name="catalogue" checked value="{{ token }}"> {{ row.title }} — {{ row.author }}</label>{% endfor %}</div>
+    <label>External references (optional)<input name="identifiers" value="{{ request.POST.identifiers }}" placeholder="Wikidata QID or gutenberg:123, separated by spaces"></label>
+    <section id="local-editions"><h3>Already in Studio</h3>
+    <label>Find a title, author, or edition <input type="search" id="search"></label>
+    <div class="book-picks">
+      {% for e in sources %}<label class="book-pick"><input type="checkbox" name="edition" value="{{ e.pk }}"{% if e.pk|stringformat:"s" in picked_ids %} checked{% endif %}> {{ e.work.title }} — {{ e.work.author }} · {{ e.slug }}</label>{% endfor %}
+    </div></section>
+  </div>
+  <button class="button">Prepare queue</button>
+</form>
+<script>
+  const choices = document.querySelector('#choices');
+  const selection = document.querySelector('#selection');
+  function updateChoices() { choices.hidden = selection.value !== 'pick'; }
+  selection.addEventListener('change', updateChoices);
+  updateChoices();
+  document.querySelector('#search').addEventListener('input', event => {
+    const text = event.target.value.trim().toLocaleLowerCase();
+    for (const row of choices.querySelectorAll('label:has(input[name=edition])')) {
+      row.style.display = row.textContent.toLocaleLowerCase().includes(text) ? 'block' : 'none';
+    }
+  });
+  const goal = document.querySelector('[name=goal]');
+  function updateSelection() {
+    const needsPicks = goal.value === 'import';
+    document.querySelector('#local-editions').hidden = needsPicks;
+    for (const box of choices.querySelectorAll('[name=edition]')) box.disabled = needsPicks;
+    selection.options[0].disabled = needsPicks;
+    if (needsPicks) selection.value = 'pick';
+    updateChoices();
+  }
+  goal.addEventListener('change', updateSelection);
+  updateSelection();
+  const hits = document.querySelector('#hits');
+  const chosen = document.querySelector('#chosen');
+  const status = document.querySelector('#lookup-status');
+  const query = document.querySelector('#catalogue-query');
+  const lookup = document.querySelector('#lookup');
+  async function findBooks() {
+    hits.replaceChildren();
+    lookup.disabled = true;
+    status.textContent = 'Searching…';
+    try {
+      const response = await fetch("{% url 'catalog:book-queue-search' %}?q=" + encodeURIComponent(query.value));
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      status.textContent = data.hits.length ? 'Pick a work to add it to this queue.' : 'No matching works.';
+      for (const hit of data.hits) {
+        const label = [hit.title, hit.author, hit.year, hit.language].filter(Boolean).join(' · ');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'book-hit';
+        button.textContent = label;
+        button.addEventListener('click', () => {
+          const selected = document.getElementById('pick-' + hit.id);
+          if (selected) { selected.checked = true; return; }
+          const item = document.createElement('label');
+          item.className = 'book-pick';
+          const input = document.createElement('input');
+          input.type = 'checkbox'; input.name = 'catalogue';
+          input.value = hit.token; input.id = 'pick-' + hit.id; input.checked = true;
+          item.append(input, ' ' + label);
+          chosen.append(item);
+        });
+        hits.append(button);
+      }
+    } catch (error) {
+      status.textContent = error.message || 'Catalogue search is unavailable.';
+    } finally { lookup.disabled = false; }
+  }
+  lookup.addEventListener('click', findBooks);
+  query.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); if (!lookup.disabled) findBooks(); }
+  });
+</script>
+{% endblock %}

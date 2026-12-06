@@ -1830,3 +1830,25 @@ class PassageResolution(TimestampedModel):
     answers = models.JSONField(default=dict)
     sentences = models.JSONField(default=list)
     gaps = models.ManyToManyField(LexiconGap, related_name="passages")
+
+
+class PreparedBookQueue(TimestampedModel):
+    """A named, ordered snapshot of the source editions selected for a goal."""
+
+    class Goal(models.TextChoices):
+        IMPORT = "import", "Bring books into Studio"
+        STARTED = "started", "Finish started work"
+        TRANSLATIONS = "translations", "Finish requested translations"
+        ADAPTATIONS = "adaptations", "Finish requested adaptations"
+        FINAL = "final", "Reach the final adaptation level"
+
+    name = models.CharField(max_length=160, unique=True)
+    goal = models.CharField(max_length=16, choices=Goal.choices)
+    hand_picked = models.BooleanField(default=False)
+    # UUID strings keep order and let a preview identify a source removed since preparation.
+    edition_ids = models.JSONField(default=list)
+    book_references = models.JSONField(default=list, blank=True)
+
+    @property
+    def member_count(self):
+        return len(self.edition_ids) + len(self.book_references)
