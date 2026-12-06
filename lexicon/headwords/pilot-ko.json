@@ -1,0 +1,22 @@
+[
+  {
+    "headword": "학교",
+    "zipf": 5.66,
+    "set": "pilot"
+  },
+  {
+    "headword": "듣다",
+    "zipf": 5.39,
+    "set": "pilot"
+  },
+  {
+    "headword": "먹다",
+    "zipf": 5.82,
+    "set": "pilot"
+  },
+  {
+    "headword": "마음에 들다",
+    "zipf": 5.57,
+    "set": "pilot"
+  }
+]

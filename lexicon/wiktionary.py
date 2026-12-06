@@ -19,18 +19,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from lemma_index import KAIKKI as NAMES
+
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "out" / "kaikki"
-NAMES = {
-    "en": "English",
-    "de": "German",
-    "uk": "Ukrainian",
-    "fr": "French",
-    "es": "Spanish",
-    "it": "Italian",
-    "pt": "Portuguese",
-    "ru": "Russian",
-}
 POS = {
     "noun": "NOUN",
     "verb": "VERB",

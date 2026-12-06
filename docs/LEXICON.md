@@ -2964,6 +2964,30 @@ via [Kaikki's Wiktextract data](https://kaikki.org/dictionary/rawdata.html), use
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The derived spelling lists
 are available under the same license.
 
+### Preparing additional entry writers
+
+Dutch, Polish, Korean and Chinese (Standard Mandarin) have trial writer profiles alongside
+Japanese. The entry schema requires a pronunciation on each lexeme, and the service validates
+its regional variety. These profiles use the existing nl-NL/nl-BE, pl-PL, ko-KR, zh-CN/zh-TW
+and ja-JP varieties. Mandarin uses tone-marked pinyin, Japanese uses kana, and the other
+three pilots use broad IPA. Their phonetic symbol inventories have not undergone a separate
+audit. Trial profiles have no Premium generation entitlement.
+
+Each pilot has four independent headwords in `lexicon/headwords/pilot-<code>.json`. Build
+its spelling and fact tables, then check the gates and render the prompts entirely offline
+after the source download:
+
+```bash
+.venv/bin/python lexicon/lemma_index.py --langs nl,pl,ko,zh,ja --output lexicon/wiktionary/pilots
+.venv/bin/python lexicon/prepare_writer.py
+```
+
+An existing extract can be supplied with `--from FOLDER`. The pilot tables sit outside
+the autocomplete publisher's input glob. The trial lists have no approval effect; only
+`all-<code>.json` supplies approval. A writer invoked explicitly for a trial uses an
+unmarked review directory. Entry quality still needs evaluation before a pilot can become
+a live writer language.
+
 ## Resolving a Discover passage
 
 The product backend posts `{"language":"en","text":"She turned the offer down."}` to

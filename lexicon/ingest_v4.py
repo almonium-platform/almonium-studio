@@ -440,6 +440,8 @@ def settle_frames(lang, lexeme):
 # kinds of word and of cases, a reflexive pronoun, and what every language uses (a plus sign, three full stops, 〜, a
 # letter standing for a thing). It is generous on purpose: what it takes for a pattern stays where the writer put it.
 OPEN_PLACES = {
+    "nl": "iemand|iets", "pl": "kogoś|komuś|coś|czegoś|kimś|czymś",
+    "ko": "…", "zh": "…",
     "en": "sb|sb's|sth|one's|your|yourself|oneself|somebody|someone|something|do|doing|adj|adv|noun|number|clause",
     "de": r"jmd\.|jmdn\.|jmdm\.|jmds\.|etw\.|etwas|jemand|jemanden|jemandem|jemandes|sich|Akk|Dat|Gen|Nom|Inf|Adj|Adv|irgendwo|irgendwohin",
     "fr": "qqn|qqch|quelqu'un|quelqu’un|quelque chose|se|s'|s’|inf|infinitif|subj|subjonctif|ind|indicatif|nom|adj|adjectif|adverbe|nombre",
@@ -499,7 +501,9 @@ def sort_frames(lang, lexeme):
     for k, sense in enumerate(lexeme.get("senses") or []):
         frames, company, before = [], list(sense.get("collocations") or []), moved
         for frame in sense.get("frames") or []:
-            one_word = frame == lemma + "する" if lang == "ja" else " " not in frame.strip()
+            one_word = " " not in frame.strip()
+            if lang in {"ja", "zh"}:
+                one_word = frame == (lemma + "する" if lang == "ja" else lemma)
             if OPEN_PLACE[lang].search(frame) or one_word or len(company) >= MOST_COLLOCATIONS:
                 frames.append(frame)
             else:

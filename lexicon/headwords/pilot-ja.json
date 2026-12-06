@@ -1,0 +1,22 @@
+[
+  {
+    "headword": "水",
+    "zipf": 5.33,
+    "set": "pilot"
+  },
+  {
+    "headword": "食べる",
+    "zipf": 4.92,
+    "set": "pilot"
+  },
+  {
+    "headword": "行く",
+    "zipf": 5.52,
+    "set": "pilot"
+  },
+  {
+    "headword": "鉛筆",
+    "zipf": 3.71,
+    "set": "pilot"
+  }
+]

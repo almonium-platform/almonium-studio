@@ -1,0 +1,22 @@
+[
+  {
+    "headword": "kot",
+    "zipf": 4.46,
+    "set": "pilot"
+  },
+  {
+    "headword": "czytać",
+    "zipf": 4.86,
+    "set": "pilot"
+  },
+  {
+    "headword": "iść",
+    "zipf": 5.21,
+    "set": "pilot"
+  },
+  {
+    "headword": "wziąć pod uwagę",
+    "zipf": 4.79,
+    "set": "pilot"
+  }
+]

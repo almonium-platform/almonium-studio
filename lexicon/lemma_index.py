@@ -45,7 +45,7 @@ from pathlib import Path
 HERE = Path("lexicon")
 INDEX = HERE / "wiktionary"
 KAIKKI = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "uk": "Ukrainian", "ru": "Russian",
-          "ja": "Japanese"}
+          "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "ko": "Korean", "zh": "Chinese"}
 URL = "https://kaikki.org/dictionary/{name}/kaikki.org-dictionary-{name}.jsonl"
 DERIVED_TAGS = {"diminutive", "augmentative", "endearing", "pejorative", "noun-from-verb", "nominalization", "frequentative"}
 DERIVED_GLOSSES = ("female equivalent of", "male equivalent of")
@@ -296,8 +296,11 @@ def build(lang, folder=None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--langs", default="en,de,fr,es,it,pt,ru,uk")
+    ap.add_argument("--output", type=Path, default=INDEX, help="destination for spelling and witness TSVs")
     ap.add_argument("--from", dest="folder", help="a folder that holds the extracts already (German.jsonl, ...), instead of streaming them")
     a = ap.parse_args()
+    INDEX = a.output
+    INDEX.mkdir(parents=True, exist_ok=True)
     for lang in a.langs.split(","):
         if lang not in KAIKKI:
             sys.exit(f"no kaikki extract is named for {lang}")

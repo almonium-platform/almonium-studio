@@ -1,0 +1,22 @@
+[
+  {
+    "headword": "學生",
+    "zipf": 5.72,
+    "set": "pilot"
+  },
+  {
+    "headword": "電腦",
+    "zipf": 5.13,
+    "set": "pilot"
+  },
+  {
+    "headword": "打電話",
+    "zipf": 4.68,
+    "set": "pilot"
+  },
+  {
+    "headword": "對不起",
+    "zipf": 4.66,
+    "set": "pilot"
+  }
+]

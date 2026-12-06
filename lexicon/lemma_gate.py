@@ -76,9 +76,14 @@ class MissingIndex(SystemExit):
     pass
 
 
+def index_path(lang):
+    published = INDEX / f"{lang}.tsv"
+    return published if published.exists() else INDEX / "pilots" / f"{lang}.tsv"
+
+
 @lru_cache(maxsize=None)
 def load(lang):
-    path = INDEX / f"{lang}.tsv"
+    path = index_path(lang)
     if not path.exists():
         raise MissingIndex(f"no Wiktionary index for {lang}: run lexicon/lemma_index.py --langs {lang}, "
                            f"or pass --no-gate to write without it")
@@ -143,7 +148,7 @@ def verdict(lang, headword):
 def kinds(lang):
     """spelling -> the parts of speech of its senses of its own, as Wiktionary names them (noun, verb, name)."""
     table = {}
-    with (INDEX / f"{lang}.tsv").open(encoding="utf-8") as f:
+    with index_path(lang).open(encoding="utf-8") as f:
         for line in f:
             cells = line.rstrip("\n").split("\t")
             if len(cells) > 3 and cells[3]:

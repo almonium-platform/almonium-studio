@@ -1,0 +1,22 @@
+[
+  {
+    "headword": "huis",
+    "zipf": 5.73,
+    "set": "pilot"
+  },
+  {
+    "headword": "lezen",
+    "zipf": 5.32,
+    "set": "pilot"
+  },
+  {
+    "headword": "opzoeken",
+    "zipf": 4.21,
+    "set": "pilot"
+  },
+  {
+    "headword": "de kat uit de boom kijken",
+    "zipf": 4.33,
+    "set": "pilot"
+  }
+]

@@ -1,0 +1,50 @@
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import lemma_gate
+import prepare_writer
+import prompting
+import repair_v4
+
+
+@pytest.mark.parametrize(("lang", "headword", "pronunciation"), [
+    ("nl", "huis", {"variety": "nl-NL", "ipa": "/ɦœys/"}),
+    ("pl", "kot", {"variety": "pl-PL", "ipa": "/kɔt/"}),
+    ("ko", "집", {"variety": "ko-KR", "ipa": "/tɕip/"}),
+    ("zh", "學生", {"variety": "zh-TW", "reading": "xuéshēng", "notation": "pinyin"}),
+])
+def test_pilot_inputs_and_publication_shape(lang, headword, pronunciation, tmp_path, monkeypatch):
+    index = tmp_path / "pilots"
+    index.mkdir()
+    rows = json.loads((prompting.HERE / "headwords" / f"pilot-{lang}.json").read_text())
+    (index / f"{lang}.tsv").write_text("".join(f"{row['headword']}\tL\t\tnoun\n" for row in rows))
+    monkeypatch.setattr(lemma_gate, "INDEX", tmp_path)
+    lemma_gate.load.cache_clear()
+    try:
+        assert prepare_writer.prepare(lang)["headwords"] == len(rows) > 0
+    finally:
+        lemma_gate.load.cache_clear()
+    assert lang in prompting.PILOT_LANGUAGES and lang not in prompting.TARGET_LANGUAGES
+    assert set(prompting.VARIETIES[lang]) <= repair_v4.BACKEND_VARIETIES
+    entry = {"language": lang, "headword": headword, "lexemes": [{"lemma": headword, "pos": "NOUN",
+             "kind": "word", "pronunciations": [pronunciation],
+             "senses": [{"definition": "fixture definition", "example": "fixture example", "cefr": "A1"}]}]}
+    assert repair_v4.faults(lang, entry) == []
+
+
+def test_pilot_cannot_write_to_a_published_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(prompting, "HERE", tmp_path)
+    folder = tmp_path / "out" / "review-existing"
+    folder.mkdir(parents=True)
+    (folder / prompting.SPOKEN_FOR).touch()
+    for name in ("", "review-existing", "review-test/../published"):
+        with pytest.raises(SystemExit):
+            prompting.require_pilot_folder(["pl"], name)
+    with pytest.raises(SystemExit):
+        prompting.require_pilot_folder(["ko"], "review-new", for_dictionary=True)
+    prompting.require_pilot_folder(["pl"], "review-new")

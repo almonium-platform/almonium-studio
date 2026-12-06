@@ -121,7 +121,10 @@ def facts(lang):
     aside is true of a transcription a source sets apart from the standard: a dialect's, a weak form, a dated one.
     sources names every table that has the word: wiktionary/<lang>.facts.tsv is Wiktionary, and each
     wiktionary/<lang>.<name>.facts.tsv another dictionary (open_sources.py), whose facts are added to its."""
-    paths = [HERE / "wiktionary" / f"{lang}.facts.tsv"] + sorted((HERE / "wiktionary").glob(f"{lang}.*.facts.tsv"))
+    primary = HERE / "wiktionary" / f"{lang}.facts.tsv"
+    if not primary.exists():
+        primary = primary.parent / "pilots" / primary.name
+    paths = [primary] + sorted((HERE / "wiktionary").glob(f"{lang}.*.facts.tsv"))
     table = {}
     for path in [p for p in paths if p.exists()]:
         source = SOURCE_NAMES.get(path.name.split(".")[1], "another source") if path.name.count(".") > 2 else "the English Wiktionary"

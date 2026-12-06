@@ -40,7 +40,7 @@ import lemma_gate
 import repair_v4
 import review_v4
 import v3_entries
-from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_PATH, SCHEMA_VERSION, WRITER_SUFFIX, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt
+from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_PATH, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt
 
 OUT = HERE / "out"
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
@@ -277,6 +277,7 @@ def main():
     EVIDENCE = a.evidence
     if a.out and not a.out.startswith("review-"):
         sys.exit("--out takes a folder name that begins review-: any other would be read as a writer's or an older writer's entries")
+    require_pilot_folder(a.langs.split(","), a.out)
     TRIAL_FOLDER = a.out
     if GATE:
         lemma_gate.require(a.langs.split(","))

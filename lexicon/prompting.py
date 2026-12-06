@@ -45,7 +45,7 @@ WRITER_SUFFIX = "-v4" if SCHEMA_VERSION == "4" else ""
 TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
 # Languages being tried: they have their settings and can be written by naming them, but no list is written for
 # them by default and nothing is published until a pilot has been read and their examples reviewed.
-PILOT_LANGUAGES = ("ja",)
+PILOT_LANGUAGES = ("ja", "nl", "pl", "ko", "zh")
 
 
 # A folder out/review-*/ that holds this file is written for the dictionary by a writer on another plan
@@ -54,6 +54,15 @@ PILOT_LANGUAGES = ("ja",)
 # do not pay for the same word.
 SPOKEN_FOR = "written-for-the-dictionary"
 _spoken_for = {}
+
+
+def require_pilot_folder(languages, folder, for_dictionary=False):
+    if not set(languages) & set(PILOT_LANGUAGES):
+        return
+    if (for_dictionary or not folder.startswith("review-") or Path(folder).name != folder
+            or (HERE / "out" / folder / SPOKEN_FOR).exists()):
+        raise SystemExit("pilot languages require an unmarked review- trial folder")
+
 
 
 def spoken_for(lang, headword, but=None):
@@ -102,8 +111,8 @@ def schema_of_meta(meta):
     return "4" if version == "3" and str(meta.get("prompt_version") or "").startswith("v4") else version
 
 
-LANG_NAME = {"en": "English", "de": "German", "uk": "Ukrainian", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese"}
-VARIETIES = {"en": ["en-US", "en-GB"], "de": ["de-DE"], "uk": ["uk-UA"], "ru": ["ru-RU"], "ja": ["ja-JP"], "fr": ["fr-FR"], "es": ["es-ES", "es-MX"],
+LANG_NAME = {"en": "English", "de": "German", "uk": "Ukrainian", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "ko": "Korean", "zh": "Chinese (Standard Mandarin)"}
+VARIETIES = {"en": ["en-US", "en-GB"], "de": ["de-DE"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"], "fr": ["fr-FR"], "es": ["es-ES", "es-MX"],
              "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"]}
 # A region is the language with a country (es-EC) or one of these UN M.49 areas, so that a word can be Canarian
 # or Andean without the product offering that accent. The backend's EntrySchema holds the same list.
@@ -192,7 +201,7 @@ def user_prompt(lang, row, evidence=None, remind=False, covered=()):
 
 # The varieties a spelling, form or sense may be tagged with: the backend's LanguageVariety for the language.
 REGIONS = {"en": ["en-US", "en-GB", "en-AU", "en-IN"], "de": ["de-DE", "de-AT", "de-CH"], "fr": ["fr-FR", "fr-CA", "fr-BE", "fr-CH"],
-           "es": ["es-ES", "es-MX", "es-AR", "es-CO"], "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"], "uk": ["uk-UA"], "ru": ["ru-RU"], "ja": ["ja-JP"]}
+           "es": ["es-ES", "es-MX", "es-AR", "es-CO"], "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"]}
 
 ORTHOGRAPHY_V4 = {
     "en": "",
@@ -236,6 +245,10 @@ STRESS_V4 = {
 EXTRA_GRAMMAR_V4 = {"fr": " h_aspire (true for a word whose initial h blocks elision and liaison: le héros, les héros),"}
 
 FORMS_V4 = {
+    "nl": "Give the noun plural, and the singular past tense and past participle of a strong or irregular verb. Keep a separable verb under its joined infinitive and show how its particle separates.",
+    "pl": "Give noun gender and informative case forms. For verbs give aspect and an attested aspect partner as a relation. Include irregular finite forms with their person and number.",
+    "ko": "Head verbs and adjectives under the dictionary form ending in 다. Give the polite informal form when a stem changes irregularly. Keep speech levels distinct from tense.",
+    "zh": "Mandarin words do not conjugate or decline. Record a common classifier for a noun when known. Write simplified and traditional variants as spellings with Hans and Hant script tags.",
     "en": "Verbs: the past tense and the past participle when irregular. Nouns: the plural when irregular (mouse, mice; sheep, sheep). "
           "Adjectives and adverbs: the comparative and superlative when irregular (good, better, best). A form spelled differently in "
           "different varieties is listed in each spelling with its varieties (travelled en-GB, traveled en-US).",
@@ -276,6 +289,10 @@ FORMS_V4 = {
 }
 
 FORM_SOUND_V4 = {
+    "nl": "Add a form's IPA where its pronunciation is unpredictable.",
+    "pl": "Show a listed form's pronunciation when the stress or stem changes unexpectedly.",
+    "ko": "Show the pronunciation of a listed form where sound changes obscure the stem.",
+    "zh": "Use tone-marked pinyin for a reading, with notation pinyin.",
     "en": "A listed form carries its own ipa for the same varieties.",
     "de": "A listed form carries its own ipa.",
     "fr": "A listed form carries its own ipa.",
@@ -395,7 +412,7 @@ SCHEMA_EXAMPLE_V4 = json.dumps({
 # v4 and v4.1 is kept as it is, because their prompt hashes are in the metas of the entries they wrote.
 # The UN M.49 areas worth offering a writer of each language; a language spoken in one part of the world has none.
 UN_AREAS_V4 = {"en": ("021", "029", "002", "142", "009"), "es": ("419", "029", "005", "013"), "fr": ("002", "021"), "pt": ("002",)}
-REGION_EXAMPLES_V4 = {"en": "en-GB, en-US, en-AU, en-IE", "de": "de-DE, de-AT, de-CH", "fr": "fr-FR, fr-CA, fr-BE, fr-CH",
+REGION_EXAMPLES_V4 = {"nl": "nl-NL, nl-BE", "pl": "pl-PL", "ko": "ko-KR", "zh": "zh-CN, zh-TW", "en": "en-GB, en-US, en-AU, en-IE", "de": "de-DE, de-AT, de-CH", "fr": "fr-FR, fr-CA, fr-BE, fr-CH",
                       "es": "es-ES, es-MX, es-AR, es-CU", "it": "it-IT, it-CH", "pt": "pt-BR, pt-PT, pt-AO", "uk": "uk-UA",
                       "ru": "ru-RU, ru-BY, ru-KZ", "ja": "ja-JP"}
 
@@ -489,6 +506,10 @@ def sounds_v4(variety, version):
 
 # A language written without an alphabet is not transcribed in IPA: its pronunciation section is this text, whole.
 PRONUNCIATION_V4 = {
+    "nl": "Give broad IPA between slashes for standard Dutch of the Netherlands (nl-NL) and Belgium (nl-BE). Mark lexical stress and retain vowel length. Attach a regional difference only where it is attested.",
+    "pl": "Give standard Polish (pl-PL) in broad IPA between slashes. Mark stress on polysyllables, including exceptional stress. Distinguish the retroflex and alveolo-palatal series.",
+    "ko": "Give standard South Korean (ko-KR) pronunciation in broad IPA between slashes. Account for coda neutralization and liaison in context. Do not add lexical stress by analogy with English.",
+    "zh": 'Give a Mandarin "reading" in Hanyu Pinyin with tone marks and "notation": "pinyin". Use zh-CN and zh-TW for the mainland and Taiwan standards. Mark neutral tone without a diacritic. Link polyphonic readings to the senses where they occur. A dialectal reading outside Mandarin is not a Mandarin pronunciation.',
     "ja": "Japanese is not given in IPA. Each pronunciation has \"variety\": \"ja-JP\", a \"reading\" in hiragana and \"notation\": "
           "\"kana\" (食べる: たべる; 東京: とうきょう), also for a word written in kana, whose reading repeats it in hiragana (テレビ: "
           "てれび). When a word is read in more than one way with the same meaning, give the most common first (明日: あした, あす); a "
@@ -504,6 +525,10 @@ PRONUNCIATION_V4 = {
 # the way its entries wrote it most and its reviewed examples write it. ingest_v4.FRAME_PLACES rewrites the other
 # abbreviations to these, and ingest_v4.OPEN_PLACE reads them, so the three must be changed together.
 FRAME_PLACES_V4 = {
+    "nl": 'Show the complement with iemand or iets: "wachten op iemand", "denken aan iets", "iemand helpen".',
+    "pl": 'Use the question word in the case governed by the headword: "szukać kogoś", "pomagać komuś", "czekać na coś".',
+    "ko": 'Mark an open place with ... and retain its particle: "...을 보다", "...에 가다", "...에게 주다".',
+    "zh": 'Mark each open place with ...: "给...打电话", "对...感兴趣", "把...放在...".',
     "en": 'In English a person is sb and a thing is sth (sb\'s for a possessive); a verb is do sth, to do sth or doing sth, a clause is '
           '"that ..."; any other kind of word is named after a plus sign (+ adj, + adv): "depend on sb/sth", "afford to do sth", '
           '"insist on doing sth", "aware that ...".',
@@ -532,6 +557,10 @@ FRAME_PLACES_V4 = {
           '(動詞の辞書形＋, 名詞＋): 〜が好き, 〜に行く, 〜を食べる, 〜ことができる.',
 }
 COLLOCATIONS_V4 = {
+    "nl": '("een besluit nemen", "harde wind", "diep slapen")',
+    "pl": '("podjąć decyzję", "ulewny deszcz", "mocna kawa")',
+    "ko": '("결정을 내리다", "비가 오다", "약을 먹다")',
+    "zh": '("作出决定", "下大雨", "喝茶")',
     "en": '("make a decision", "heavy rain", "sleep soundly", "on the lake", "take the lead")',
     "de": '("eine Entscheidung treffen", "starker Regen", "tief schlafen", "einen Baum fällen", "in Führung liegen")',
     "fr": '("prendre une décision", "une pluie battante", "dormir profondément", "à l\'hôpital", "être en couple")',
@@ -542,7 +571,7 @@ COLLOCATIONS_V4 = {
     "uk": '("прийняти рішення", "сильний дощ", "міцно спати", "брати участь", "мати значення")',
     "ja": '(薬を飲む, 傘をさす, 風邪をひく, 強い雨, 点が辛い)',
 }
-LIMITS_V4 = {"ja": {"6 to 15 words": "10 to 35 characters", "of 6 to 14 words": "of 12 to 40 characters"}}
+LIMITS_V4 = {"zh": {"6 to 15 words": "8 to 32 characters", "of 6 to 14 words": "of 8 to 36 characters"}, "ja": {"6 to 15 words": "10 to 35 characters", "of 6 to 14 words": "of 12 to 40 characters"}}
 
 
 def fill_v4(table, lang, version):

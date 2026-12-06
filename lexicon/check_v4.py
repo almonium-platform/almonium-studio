@@ -34,7 +34,7 @@ SCHEMA = json.loads(SCHEMA_PATH.read_text())
 FORMULAS = re.compile(r"\b(the act of|the state of being|the process of|relating to|characteristic of|according to|"
                       r"der Vorgang des|das Tun|action de|le fait de|relatif à|el acto de|relativo a|l'atto di|"
                       r"o ato de|дія за значенням|стан за значенням|стосується)\b", re.I)
-ARTICLES = {"en": {"the", "a", "an"}, "de": {"der", "die", "das", "ein", "eine"}, "fr": {"le", "la", "les", "un", "une", "l"},
+ARTICLES = {"nl": {"de", "het", "een"}, "pl": set(), "ko": set(), "zh": set(), "en": {"the", "a", "an"}, "de": {"der", "die", "das", "ein", "eine"}, "fr": {"le", "la", "les", "un", "une", "l"},
             "es": {"el", "la", "los", "las", "un", "una"}, "it": {"il", "lo", "la", "i", "gli", "le", "un", "una", "l"},
             "pt": {"o", "a", "os", "as", "um", "uma"}, "uk": set(), "ru": set(), "ja": set()}
 ENGLISH = {"the", "of", "and", "that", "which", "who", "with", "from", "for", "is", "are", "or"}
@@ -42,7 +42,7 @@ NEEDS_READING = {"uk", "it", "ru"}
 # How many words a definition may have. A language without articles says the same in fewer.
 DEFINITION_WORDS = {"ru": (4, 15), "uk": (4, 15)}
 # A language written without spaces counts characters: (definition, example), as prompting.LIMITS_V4 tells the writer.
-CHARACTERS = {"ja": ((10, 35), (12, 40))}
+CHARACTERS = {"zh": ((8, 32), (8, 36)), "ja": ((10, 35), (12, 40))}
 VOWELS = "aeiouàèéìíòóùаеєиіїоуюяыэё"
 ACUTE = "́"
 FREE = ("lexeme of another lemma", "word written under two spellings", "reject that becomes an alias", "syllable dot missing before a stress mark",
@@ -213,7 +213,12 @@ def check(lang, entry, inventories, witness):
         if bad := sorted(set(tags) - allowed):
             problems.append(("variety outside the language", ", ".join(bad)))
         for p in lx.get("pronunciations", []):
-            if p.get("variety") in inventories and (left := outside(p.get("ipa", ""), inventories[p["variety"]])):
+            inventory = inventories.get(p.get("variety"))
+            # These pilots use broad IPA without a closed symbol inventory. For reading-only
+            # profiles such as Japanese, an empty inventory still flags an unexpected IPA.
+            if inventory == [] and lang in {"nl", "pl", "ko"}:
+                continue
+            if inventory is not None and (left := outside(p.get("ipa", ""), inventory)):
                 problems.append(("IPA outside the symbol list", f"{p['ipa']} has {left}"))
         if ingest_v4.plain_forms(json.loads(json.dumps(lx))):
             problems.append(("stress mark in a form", lx.get("lemma")))

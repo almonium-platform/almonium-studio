@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import PROMPT_VERSION, SCHEMA_PATH, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt  # noqa: E402
+from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_PATH, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt  # noqa: E402
 
 OUT = HERE / "out"
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -100,6 +100,7 @@ def main():
     a = ap.parse_args()
     if not a.out.startswith("review-"):
         sys.exit("--out takes a folder name that begins review-: any other would be read as the dictionary's entries")
+    require_pilot_folder(a.langs.split(","), a.out, a.for_dictionary)
     if a.for_dictionary:
         (OUT / a.out).mkdir(parents=True, exist_ok=True)
         (OUT / a.out / SPOKEN_FOR).write_text("Written for the dictionary on another plan; the other writers skip these words (prompting.spoken_for).\n")
