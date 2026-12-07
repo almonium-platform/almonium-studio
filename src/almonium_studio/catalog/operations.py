@@ -25,7 +25,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio.ai.cli_calls import ALLOWANCE_USED_UP, BUDGET_REACHED
-from almonium_studio.ai.pricing import PLAN_WEEK_USD
+from almonium_studio.ai.pricing import plan_week_usd
 from almonium_studio.catalog import lexicon_writers
 from almonium_studio.catalog.activity import ACTIVE_STATUSES, _fingerprint
 from almonium_studio.catalog.lexicon_status import lexicon_status
@@ -113,24 +113,19 @@ def _duration(seconds: float) -> str:
     return f"{hours}h {minutes:02d}m"
 
 
-def _week_share(provider: str, cost: Decimal) -> Decimal | None:
-    week = PLAN_WEEK_USD.get(provider)
-    return None if week is None else cost / week * 100
-
-
 def _share_text(share: Decimal) -> str:
     return "<0.01%" if share < Decimal("0.01") else f"{share:.2f}%"
 
 
-def _used(provider: str, cost: Decimal | None) -> tuple[str, str]:
+def _used(provider: str, account: str, cost: Decimal | None) -> tuple[str, str]:
     """What a call used, as the line shows it and as its tooltip explains it."""
 
     if not cost:
         return "", ""
-    share = _week_share(provider, cost)
-    if share is None:
+    week = plan_week_usd(provider, account)
+    if week is None:
         return f"${cost:.4f}", "Estimated price on the metered API."
-    week = PLAN_WEEK_USD[provider]
+    share = cost / week * 100
     return (
         _share_text(share),
         f"About ${cost:.3f} of the plan's ${week:.2f} week. An estimate from the call's tokens, "
@@ -243,8 +238,8 @@ def _call_lines(rows: list[dict], now: datetime) -> list[dict]:
             and now - row["created_at"] < longest
         )
         begun = row["started_at"] or row["created_at"]
-        used, used_note = _used(provider, row["estimated_cost_usd"])
         account = row["plan_account"]
+        used, used_note = _used(provider, account, row["estimated_cost_usd"])
         lines.append(
             {
                 "kind": "call",
@@ -329,18 +324,24 @@ def _last_hour(now: datetime) -> list[dict]:
     rows = (
         AIRun.objects.exclude(_refused())
         .filter(created_at__gte=now - timedelta(hours=1))
-        .values("model_configuration__provider")
+        .values("model_configuration__provider", "plan_account")
         .annotate(calls=Count("id"), cost=Sum("estimated_cost_usd"))
-        .order_by("model_configuration__provider")
+        .order_by("model_configuration__provider", "plan_account")
     )
+    accounts = _account_names()
     hour = []
     for row in rows:
         provider = row["model_configuration__provider"]
-        share = _week_share(provider, row["cost"] or Decimal(0))
-        if share is not None:
+        account = row["plan_account"]
+        week = plan_week_usd(provider, account)
+        if week is not None:
+            share = (row["cost"] or Decimal(0)) / week * 100
+            name = PLAN_NAMES[provider]
+            if account:
+                name += f" · {accounts.get((provider, account), account)}"
             hour.append(
                 {
-                    "plan": PLAN_NAMES[provider],
+                    "plan": name,
                     "calls": row["calls"],
                     "share": _share_text(share),
                 }

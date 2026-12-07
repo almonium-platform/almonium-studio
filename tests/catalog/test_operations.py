@@ -109,7 +109,7 @@ def test_a_finished_call_names_its_work_model_account_and_share_of_the_week(clie
     assert "A Tale of Two Cities" in page
     assert "Opus · me" in page
     assert "1m 30s" in page
-    assert "1.00% wk" in page
+    assert "0.50% wk" in page
 
 
 def test_a_call_with_no_end_runs_only_while_its_job_is_open_and_it_is_young(client, staff, edition):
@@ -378,3 +378,14 @@ def test_calls_a_plan_turned_away_are_counted_in_one_line_and_not_listed(client,
     assert "every open Claude account refused" not in page
     assert page.count("cut off halfway") == 1
     assert "last hour: 1 calls" in page
+
+
+def test_claude_weekly_share_uses_the_account_that_served_the_call(client, staff, edition):
+    job = _job(edition)
+    for account in ("claude-family", "claude-almo"):
+        _call(edition, job, plan_account=account, estimated_cost_usd=Decimal("0.2308"))
+
+    page = _page(client)
+    assert "0.50% wk" in page and "1.00% wk" in page
+    assert "claude-family last hour: 1 calls, about 0.50%" in page
+    assert "claude-almo last hour: 1 calls, about 1.00%" in page

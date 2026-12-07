@@ -9,13 +9,19 @@ list dollar uses up. Re-measure when a plan, a model or a prompt changes.
 
 | Account | Plan | Week resets | Used for |
 |---|---|---|---|
-| `~/.claude` (main) | Max $100 (November 2026; it was $200 before) | Thursday 04:00 Kyiv | the owner's sessions, book reviews when Claude-2 is full |
-| `~/.claude-2` | Max $100 | Monday 22:00 Kyiv | entry writers, book reviews first |
+| familsubs (`claude-family`) | $200/month ($46.15 per allocated week from 7 December 2026) | Thursday 04:00 Kyiv | the owner's sessions, book reviews when Claude-2 is full |
+| almonium (`claude-almo`) | $100/month ($23.08 per allocated week) | Monday 22:00 Kyiv | entry writers, book reviews first |
 | `~/.codex` | Pro $100 ("prolite") | Wednesday 11:47 Kyiv | books, after Codex-2 |
 | `~/.codex-2` | Pro $100 ("prolite") | Monday 16:24 Kyiv | books first |
 
 The studio's dashboard sets which account of a plan is spent first (priority 1).
 Since 16 November 2026 translations follow it too (studio `acc1c68`).
+
+Studio estimates a weekly allocation as the monthly subscription price times 12/52.
+One estimated dollar of Opus usage therefore represents 2.17% of a familsubs week
+or 4.33% of an almonium week. The local worker records these accounts as `.claude`
+and `.claude-2`, respectively. Percentages from the provider's meter are direct
+readings. The conversion from tokens to plan dollars is a separate calibration.
 
 ## Claude: the five-hour window is the real limit
 

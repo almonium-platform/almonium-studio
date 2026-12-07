@@ -41,9 +41,7 @@ LIST_PRICES = {
     "gemini-4-hydrogen": ("1.5", "0.075", "7.5"),
 }
 
-# A plan's price for one week, in USD: twelve monthly payments over fifty-two weeks. Both
-# Claude accounts are on the $100 plan from November 2026 (the owner's main account for that
-# month at least); put 200 back if it returns to the $200 plan.
+# Default weekly allocation in USD: twelve monthly payments over fifty-two weeks.
 PLAN_WEEK_USD = {
     "codex": Decimal(100) * 12 / 52,
     "claude-code": Decimal(100) * 12 / 52,
@@ -84,6 +82,16 @@ PLAN_SHARE_OF_LIST = {
 # An account whose name starts so is an API key the owner added (catalog/api_keys.py): its
 # calls are billed at list price, not drawn from a plan's allowance.
 KEY_ACCOUNT_PREFIX = "key-"
+
+
+def plan_week_usd(provider: str, account: str) -> Decimal | None:
+    """Current weekly allocation for the worker account that served the call."""
+    if account.startswith(KEY_ACCOUNT_PREFIX):
+        return None
+    # familsubs is mounted under different directory names locally and on the server.
+    if provider == "claude-code" and account in {"claude-family", ".claude"}:
+        return Decimal(200) * 12 / 52
+    return PLAN_WEEK_USD.get(provider)
 
 
 def has_price(model: str) -> bool:

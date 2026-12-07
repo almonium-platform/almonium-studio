@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from almonium_studio.ai.pricing import PLAN_WEEK_USD
+from almonium_studio.ai.pricing import plan_week_usd
 from almonium_studio.catalog.models import (
     AIRun,
     LexiconWriter,
@@ -112,7 +112,7 @@ class PlanMeter:
 
     @property
     def week_usd(self) -> Decimal:
-        return PLAN_WEEK_USD.get(self.provider, Decimal(0))
+        return plan_week_usd(self.provider, self.account) or Decimal(0)
 
     @property
     def spent_usd(self) -> Decimal:

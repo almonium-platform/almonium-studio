@@ -9,7 +9,7 @@ from almonium_studio.ai.claude_code_provider import (
     claude_meter,
 )
 from almonium_studio.ai.codex_provider import codex_home, codex_meter
-from almonium_studio.ai.pricing import PLAN_WEEK_USD
+from almonium_studio.ai.pricing import PLAN_WEEK_USD, plan_week_usd
 from almonium_studio.catalog.models import PlanAccount, PlanMeterReading
 from almonium_studio.catalog.plan_pause import (
     archived_accounts,
@@ -105,11 +105,12 @@ class Command(BaseCommand):
                 )
                 continue
             week = claude["week_percent"]
-            spent = PLAN_WEEK_USD["claude-code"] * week / 100
+            allocation = plan_week_usd("claude-code", account.name)
+            spent = allocation * week / 100
             fable = claude.get("fable_week_percent")
             self.stdout.write(
                 f"claude-code ({account.name}): {week}% of the week used by every session of "
-                f"the account, about ${spent:.2f} of ${PLAN_WEEK_USD['claude-code']:.2f}"
+                f"the account, about ${spent:.2f} of ${allocation:.2f}"
                 + (f"; Fable's own week {fable}%" if fable is not None else "")
             )
             if record:

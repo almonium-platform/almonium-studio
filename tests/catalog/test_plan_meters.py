@@ -41,6 +41,7 @@ def test_the_last_reading_of_each_account_is_shown_codex_first():
     assert codex.week_usd == Decimal(100) * 12 / 52
     assert codex.spent_usd == codex.week_usd * 35 / 100
     assert not codex.stale
+    assert meters[2].week_usd == Decimal(200) * 12 / 52
     assert meters[2].fable_week_percent == 29
 
 
