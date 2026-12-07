@@ -273,7 +273,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   rebuild the containers.
 - A job on a plan uses up part of the plan's weekly allowance and is recorded
   at that share of the plan's price (`ai/pricing.py`). `manage.py plan_meter`
-  reads the Codex meter.
+  reads the weekly window from the signed-in Codex CLI's account usage endpoint.
+  It uses no model turns and still reads the meter when the week is exhausted.
 - **Who does a job is named one way**: a seat, `provider:model[:effort]`, in
   `ADAPTATION_GENERATOR`, `GLOSS_WRITER`, `DIFFICULTY_JUDGES`,
   `FIDELITY_AUDITORS` and `TRANSLATION_REVIEWERS`. The exception is

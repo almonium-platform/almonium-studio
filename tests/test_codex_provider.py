@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.ai.codex_provider import CodexProvider, codex_meter, forget_thread
+from almonium_studio.ai.codex_provider import CodexProvider, codex_meter
 
 BODY = {
     "model": "gpt-6.1-sol",
@@ -103,58 +104,97 @@ def test_a_request_without_a_schema_is_refused():
         provider.respond({**BODY, "text": {}})
 
 
-def test_the_meter_is_read_from_the_newest_session_log(tmp_path, monkeypatch):
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    day = tmp_path / ".codex" / "sessions" / "2026" / "10" / "04"
-    day.mkdir(parents=True)
-    limits = {
-        "rate_limits": {
-            "primary": {"used_percent": 14.0, "window_minutes": 10080, "resets_at": 1791734040},
-            "secondary": None,
-            "plan_type": "prolite",
-        }
+def fake_usage_cli(tmp_path, response):
+    """A stdio server that checks the account and accepts only usage requests."""
+
+    account = tmp_path / "codex-family"
+    cli = tmp_path / "codex"
+    cli.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os, sys\n"
+        "assert sys.argv[1:] == ['-c', 'mcp_servers={}', 'app-server', '--listen', 'stdio://']\n"
+        f"assert os.environ['CODEX_HOME'] == {str(account)!r}\n"
+        "initialize = json.loads(input())\n"
+        "assert initialize['method'] == 'initialize'\n"
+        "assert initialize['params']['clientInfo']['name'] == 'almonium-studio'\n"
+        "print(json.dumps({'id': initialize['id'], 'result': {'userAgent': 'test'}}), flush=True)\n"
+        "assert json.loads(input()) == {'method': 'initialized'}\n"
+        "usage = json.loads(input())\n"
+        "assert usage['method'] == 'account/rateLimits/read'\n"
+        "print(json.dumps({'method': 'account/rateLimits/updated'}), flush=True)\n"
+        f"print(json.dumps({{'id': usage['id'], **{response!r}}}), flush=True)\n"
+        "assert not sys.stdin.read()\n"
+    )
+    cli.chmod(0o755)
+    return account, cli
+
+
+WEEKLY = {"usedPercent": 100, "windowDurationMins": 10080, "resetsAt": 1791734040}
+SESSION = {"usedPercent": 5, "windowDurationMins": 300, "resetsAt": 1791730000}
+
+
+@pytest.mark.parametrize("primary, secondary", [(WEEKLY, None), (SESSION, WEEKLY)])
+def test_the_meter_reads_exhausted_weekly_quota_without_a_turn(tmp_path, primary, secondary):
+    response = {
+        "result": {"rateLimits": {"primary": primary, "secondary": secondary, "planType": "plus"}}
     }
-    commands = []
+    account, cli = fake_usage_cli(tmp_path, response)
 
-    def runner(command, **kwargs):
-        commands.append(command)
-        (day / "rollout-2026-10-04T21-00-00-x.jsonl").write_text(json.dumps(limits) + "\n")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    meter = codex_meter(binary="codex", runner=runner)
-
-    assert meter == {
-        "used_percent": 14.0,
+    assert codex_meter(home=account, binary=str(cli)) == {
+        "used_percent": 100,
         "window_minutes": 10080,
-        "resets_at": 1791734040,
-        "plan_type": "prolite",
+        "resets_at": WEEKLY["resetsAt"],
+        "plan_type": "plus",
     }
-    # the call must leave a session log, so it is the one call that is not ephemeral
-    assert "--ephemeral" not in commands[0]
+    assert not (account / "sessions").exists()
 
 
-def test_the_meter_of_a_named_account_is_asked_of_that_account_and_read_from_it(tmp_path):
-    second = tmp_path / ".codex-2"
-    day = second / "sessions" / "2026" / "10" / "10"
-    day.mkdir(parents=True)
-    limits = {"rate_limits": {"primary": {"used_percent": 3.0}, "plan_type": "prolite"}}
-    environments = []
+@pytest.mark.django_db
+def test_plan_meter_records_exhausted_codex_even_without_a_reset_time(
+    tmp_path, settings, monkeypatch
+):
+    from io import StringIO
 
-    def runner(command, **kwargs):
-        environments.append(kwargs["env"]["CODEX_HOME"])
-        (day / "rollout-2026-10-10T00-00-00-x.jsonl").write_text(json.dumps(limits) + "\n")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    from django.core.management import call_command
 
-    meter = codex_meter(home=second, binary="codex", runner=runner)
+    from almonium_studio.catalog.models import PlanMeterReading
 
-    assert meter == {"used_percent": 3.0, "plan_type": "prolite"}
-    assert environments == [str(second)]
+    weekly = {**WEEKLY, "resetsAt": None}
+    response = {"result": {"rateLimits": {"primary": SESSION, "secondary": weekly}}}
+    account, cli = fake_usage_cli(tmp_path, response)
+    settings.CODEX_HOMES = [str(account)]
+    settings.CODEX_BINARY = str(cli)
+    settings.AI_PLANS = ""
+    settings.ELEVENLABS_API_KEY = ""
+    settings.LEXICON_CHECKOUT_DIR = ""
+    monkeypatch.setattr(
+        "almonium_studio.catalog.management.commands.plan_meter.claude_meter",
+        lambda **kwargs: None,
+    )
+
+    out = StringIO()
+    call_command("plan_meter", "--record", stdout=out)
+
+    reading = PlanMeterReading.objects.get(provider="codex", account="codex-family")
+    assert reading.week_percent == 100
+    assert reading.resets_at is None
+    assert "100% of the week used" in out.getvalue()
 
 
-def test_an_unreadable_meter_is_none_and_never_an_error(tmp_path, monkeypatch):
-    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+@pytest.mark.parametrize(
+    "response",
+    [
+        {"error": {"code": -32600, "message": "ChatGPT authentication required"}},
+        {"result": {"rateLimits": {"primary": SESSION, "secondary": None}}},
+    ],
+)
+def test_no_weekly_usage_leaves_the_meter_unreadable(tmp_path, response):
+    account, cli = fake_usage_cli(tmp_path, response)
+    assert codex_meter(home=account, binary=str(cli)) is None
 
-    assert codex_meter(binary="codex", runner=lambda *a, **k: None) is None
+
+def test_a_missing_cli_leaves_the_meter_unreadable(tmp_path):
+    assert codex_meter(home=tmp_path, binary=str(tmp_path / "missing")) is None
 
 
 def test_a_call_that_fails_in_passing_is_tried_once_more():
@@ -283,60 +323,6 @@ def test_a_usage_limit_refusal_is_an_allowance_used_up_error():
     # refused once: a second call would be refused the same way
     assert len(calls) == 1
     assert refused.value.until == "Oct 30th, 2026 7:43 PM"
-
-
-def test_the_meter_forgets_the_conversation_its_probe_made(tmp_path):
-    import sqlite3
-
-    account = tmp_path / ".codex"
-    day = account / "sessions" / "2026" / "10" / "24"
-    day.mkdir(parents=True)
-    probe = "01a16af2-7ec6-7f53-9c5a-65021fbe71e0"
-    kept = "11111111-2222-7333-8444-555555555555"
-    earlier = day / f"rollout-2026-10-24T00-00-00-{kept}.jsonl"
-    earlier.write_text("{}\n")
-    with sqlite3.connect(account / "state_5.sqlite") as state:
-        state.execute("create table threads (id text primary key, title text)")
-        state.executemany("insert into threads values (?, ?)", [(probe, "ok"), (kept, "real work")])
-        state.execute("create table thread_read_receipts (thread_id text, at integer)")
-        state.executemany("insert into thread_read_receipts values (?, 1)", [(probe,), (kept,)])
-    with sqlite3.connect(account / "thread_history_1.sqlite") as history:
-        history.execute("create table thread_turns (thread_id text, turn_id text)")
-        history.executemany("insert into thread_turns values (?, 't')", [(probe,), (kept,)])
-    limits = {"rate_limits": {"primary": {"used_percent": 98.0}, "plan_type": "prolite"}}
-
-    def runner(command, **kwargs):
-        (day / f"rollout-2026-10-24T01-47-19-{probe}.jsonl").write_text(json.dumps(limits) + "\n")
-        return SimpleNamespace(returncode=0, stdout="", stderr="")
-
-    assert codex_meter(home=account, binary="codex", runner=runner) == {
-        "used_percent": 98.0,
-        "plan_type": "prolite",
-    }
-
-    assert sorted(path.name for path in day.iterdir()) == [earlier.name]
-    with sqlite3.connect(account / "state_5.sqlite") as state:
-        assert state.execute("select id from threads").fetchall() == [(kept,)]
-        assert state.execute("select thread_id from thread_read_receipts").fetchall() == [(kept,)]
-    with sqlite3.connect(account / "thread_history_1.sqlite") as history:
-        assert history.execute("select thread_id from thread_turns").fetchall() == [(kept,)]
-
-
-def test_a_conversation_is_forgotten_even_without_the_databases(tmp_path):
-    log = (
-        tmp_path
-        / "sessions"
-        / "2026"
-        / "10"
-        / "24"
-        / "rollout-2026-10-24T01-47-19-01a16af2-7ec6-7f53-9c5a-65021fbe71e0.jsonl"
-    )
-    log.parent.mkdir(parents=True)
-    log.write_text("{}\n")
-
-    forget_thread(tmp_path, log)
-
-    assert not log.exists()
 
 
 def test_a_codex_account_out_of_allowance_hands_the_call_to_the_next_open_one():

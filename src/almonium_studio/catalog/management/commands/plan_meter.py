@@ -66,11 +66,12 @@ class Command(BaseCommand):
             used = int(meter["used_percent"])
             answering = answering or used < 100
             spent = PLAN_WEEK_USD["codex"] * used / 100
-            resets = datetime.fromtimestamp(meter["resets_at"], UTC)
+            resets_at = meter["resets_at"]
+            resets = datetime.fromtimestamp(resets_at, UTC) if resets_at is not None else None
+            reset_note = f"; resets {resets.astimezone():%a %d %b %H:%M %Z}" if resets else ""
             self.stdout.write(
                 f"codex ({meter['plan_type']}, {account.name}): {used}% of the week used, "
-                f"about ${spent:.2f} of ${PLAN_WEEK_USD['codex']:.2f}; "
-                f"resets {resets.astimezone():%a %d %b %H:%M %Z}"
+                f"about ${spent:.2f} of ${PLAN_WEEK_USD['codex']:.2f}{reset_note}"
             )
             if record:
                 if pause_on_limit("codex", account.name, used):

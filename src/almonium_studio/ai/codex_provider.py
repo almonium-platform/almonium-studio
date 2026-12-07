@@ -1,10 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
-import logging
 import os
-import re
-import sqlite3
 import subprocess
 import tempfile
 import time
@@ -21,8 +19,6 @@ from almonium_studio.ai.cli_calls import (
     fits_schema,
     on_open_account,
 )
-
-logger = logging.getLogger(__name__)
 
 
 def codex_home(home: str | Path | None = None) -> Path:
@@ -44,110 +40,86 @@ def configured_accounts() -> list[Path]:
     return [codex_home(home) for home in settings.CODEX_HOMES] or [codex_home()]
 
 
-# A meter read from the log of a call this recent is the meter; a probe call costs a turn.
-METER_FRESH_SECONDS = 300
-
-
 def codex_meter(
     *,
     home: str | Path | None = None,
     binary: str | None = None,
-    runner: Callable[..., Any] = subprocess.run,
 ) -> dict[str, Any] | None:
-    """An account's weekly meter as the CLI last saw it, or None when it cannot be read.
+    """Read the account's weekly allowance, even when it has no model turns left."""
 
-    The CLI writes the rate limits it was told into the session log of every call that is
-    not ephemeral, so this makes one tiny call on the account and reads its newest log.
-    ``used_percent`` moves in whole points; ``resets_at`` is when the week starts over.
-    """
-
-    account = codex_home(home)
-    workdir = Path(tempfile.gettempdir()) / "almonium-codex-empty"
-    workdir.mkdir(parents=True, exist_ok=True)
-    started, log = time.time(), None
     try:
-        # a call made minutes ago already told the CLI the meter: read that, ask nothing
-        recent = sorted(
-            (account / "sessions").glob("*/*/*/rollout-*.jsonl"),
-            key=lambda path: path.stat().st_mtime,
+        limits = asyncio.run(
+            _account_rate_limits(binary or settings.CODEX_BINARY, codex_home(home))
         )
-        if recent and started - recent[-1].stat().st_mtime < METER_FRESH_SECONDS:
-            text = recent[-1].read_text()
-            found = re.findall(r'"primary":\s*(\{[^}]*\})', text)
-            plan = re.findall(r'"plan_type":\s*"([^"]*)"', text)
-            if found:
-                return {**json.loads(found[-1]), "plan_type": plan[-1] if plan else ""}
-        runner(
-            [
-                binary or settings.CODEX_BINARY,
-                "exec",
-                "-m",
-                "gpt-6.2-sol",
-                "--skip-git-repo-check",
-                "--json",
-                "--sandbox",
-                "read-only",
-                "-c",
-                "mcp_servers={}",
-                "-c",
-                "model_reasoning_effort=low",
-                "Reply with the single word: ok",
-            ],
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=120,
-            cwd=workdir,
-            env={**os.environ, "CODEX_HOME": str(account)},
-        )
-        logs = sorted(
-            (account / "sessions").glob("*/*/*/rollout-*.jsonl"),
-            key=lambda path: path.stat().st_mtime,
-        )
-        if logs and logs[-1].stat().st_mtime >= started - 1:
-            log = logs[-1]
-        text = logs[-1].read_text()
-        found = re.findall(r'"primary":\s*(\{[^}]*\})', text)
-        plan = re.findall(r'"plan_type":\s*"([^"]*)"', text)
-        return {**json.loads(found[-1]), "plan_type": plan[-1] if plan else ""}
-    except Exception:  # a meter that cannot be read must never fail the run it surrounds
-        return None
+        # Some plans report the five-hour window first, others have only a weekly window.
+        for name in ("primary", "secondary"):
+            window = limits.get(name) or {}
+            duration = window.get("windowDurationMins")
+            used = window.get("usedPercent")
+            resets = window.get("resetsAt")
+            if duration == 7 * 24 * 60 and type(used) is int:
+                return {
+                    "used_percent": used,
+                    "window_minutes": duration,
+                    "resets_at": resets if type(resets) is int else None,
+                    "plan_type": limits.get("planType") or "",
+                }
+    except (OSError, ValueError):
+        # Leave the previous reading to age when the CLI or its usage service is unavailable.
+        pass
+    return None
+
+
+async def _account_rate_limits(binary: str, account: Path) -> dict[str, Any]:
+    process = await asyncio.create_subprocess_exec(
+        binary,
+        "-c",
+        "mcp_servers={}",
+        "app-server",
+        "--listen",
+        "stdio://",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+        cwd=tempfile.gettempdir(),
+        env={**os.environ, "CODEX_HOME": str(account)},
+    )
+    stdin, stdout = process.stdin, process.stdout
+    assert stdin is not None and stdout is not None
+
+    async def send(method: str, **fields: Any) -> None:
+        stdin.write((json.dumps({"method": method, **fields}) + "\n").encode())
+        await stdin.drain()
+
+    async def receive(request_id: int) -> dict[str, Any]:
+        while line := await stdout.readline():
+            message = json.loads(line)
+            if message.get("id") == request_id:
+                return message.get("result") or {}
+        return {}
+
+    try:
+        async with asyncio.timeout(30):
+            await send(
+                "initialize",
+                id=0,
+                params={"clientInfo": {"name": "almonium-studio", "version": "1"}},
+            )
+            if not await receive(0):
+                return {}
+            await send("initialized")
+            await send("account/rateLimits/read", id=1)
+            result = await receive(1)
+            return result.get("rateLimits") or {}
     finally:
-        if log is not None:
-            forget_thread(account, log)
-
-
-def forget_thread(account: Path, log: Path) -> None:
-    """Remove one session the CLI kept: its rollout and its rows in the CLI's databases.
-
-    The meter's probe is a conversation like any other to the CLI, and by 24 October 2026 the
-    two accounts listed 2,160 of them. The thread id is the tail of the rollout's name, and
-    every table with a ``thread_id`` column is cleared of it, as is the threads table.
-    """
-
-    thread_id = log.stem[-36:]
-    log.unlink(missing_ok=True)
-    for database in account.glob("*.sqlite"):
+        stdin.close()
         try:
-            with sqlite3.connect(database, timeout=5) as connection:
-                tables = [
-                    row[0]
-                    for row in connection.execute(
-                        "select name from sqlite_master where type = 'table'"
-                    )
-                ]
-                for table in tables:
-                    columns = [
-                        row[1] for row in connection.execute(f'pragma table_info("{table}")')
-                    ]
-                    if "thread_id" in columns:
-                        connection.execute(
-                            f'delete from "{table}" where thread_id = ?', (thread_id,)
-                        )
-                    elif table == "threads" and "id" in columns:
-                        connection.execute("delete from threads where id = ?", (thread_id,))
-        except sqlite3.Error as error:
-            logger.warning("Could not forget Codex thread %s in %s: %s", thread_id, database, error)
+            # Drain stdout while the server exits so a pending notification cannot block it.
+            await asyncio.wait_for(process.communicate(), timeout=2)
+        except TimeoutError:
+            if process.returncode is None:
+                process.kill()
+            await process.wait()
 
 
 class CodexProvider:
@@ -190,7 +162,7 @@ class CodexProvider:
         """One request on the first open account, tried once more if the CLI fails in passing.
 
         Calls are ephemeral and leave no session log, so the meter of whichever account answered
-        is still read from that account's own probe (``codex_meter``).
+        comes directly from the account usage endpoint (``codex_meter``).
         """
 
         from almonium_studio.catalog import budgets
