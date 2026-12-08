@@ -23,6 +23,7 @@ from almonium_studio.catalog.models import (
     ContentBlock,
     ContentBlockRevision,
     Edition,
+    EditionArtifact,
     PipelineRun,
     QAWarning,
     ReviewDecision,
@@ -900,7 +901,10 @@ def _finish_text_revision(edition: Edition, changed_block_ids: set[uuid.UUID]) -
         len(text.split()) for text in edition.blocks.values_list("text", flat=True)
     )
     edition.save(update_fields=["word_count", "updated_at"])
-    edition.artifacts.filter(is_current=True).update(is_current=False)
+    # Translated chapter descriptions depend on the source analysis, not this text.
+    edition.artifacts.filter(is_current=True).exclude(
+        kind=EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
+    ).update(is_current=False)
     # Fidelity findings on a changed block are placed again by their own path,
     # not dropped: the one an editor applied should not silence its neighbours.
     edition.text_quality_findings.filter(

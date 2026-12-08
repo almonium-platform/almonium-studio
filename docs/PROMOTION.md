@@ -28,9 +28,11 @@ environment.
 
 Three things stay behind on purpose:
 
-- **Retired artifacts.** A text revision retires the edition's artifacts and
-  the refresh regenerates them, so an edited edition piles up lexical profiles
-  and sentence alignments that nothing reads. They would dominate the bundle,
+- **Retired artifacts.** A text revision retires artifacts that depend on the
+  edited edition's text. Translated chapter descriptions depend on the source's
+  chapter analysis and survive edits to the translation. The refresh regenerates
+  retired artifacts, so an edited edition piles up lexical profiles and
+  sentence alignments that nothing reads. They would dominate the bundle,
   so only current artifacts travel, plus any retired one a text-quality
   finding still points at. Block revisions do travel: they are small and are
   the only record that an editor overrode the source text.

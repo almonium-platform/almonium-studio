@@ -34,6 +34,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.public_chapters import public_chapters
+from almonium_studio.catalog.services import revise_block_text
 from almonium_studio.catalog.tasks import publication_blocker
 
 pytestmark = pytest.mark.django_db
@@ -266,6 +267,32 @@ def test_the_run_names_the_edition_and_translates_its_contents(source, ukrainian
     assert again.id == run.id and again.status == PipelineRun.Status.SUCCEEDED
     run_metadata_translation(run.id, provider=provider)
     assert len(provider.calls) == 3
+
+
+def test_editing_the_translation_preserves_its_chapter_descriptions(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(run.id, provider=Provider())
+    before = public_chapters(ukrainian)
+    lexical = EditionArtifact.objects.create(
+        edition=ukrainian,
+        kind=EditionArtifact.Kind.LEXICAL_PROFILE,
+        input_hash="lexical",
+        processor_version="test",
+        payload={},
+    )
+
+    revise_block_text(
+        edition=ukrainian,
+        block_id=ukrainian.blocks.get(block_id="c1.p1").id,
+        revised_text="Я народився в Женеві.",
+        editor=get_user_model().objects.create_user(username="editor"),
+    )
+
+    lexical.refresh_from_db()
+    assert not lexical.is_current
+    assert before[0]["descriptions"]
+    assert public_chapters(ukrainian) == before
 
 
 def test_a_translated_description_is_served_only_for_the_analysis_it_came_from(source, ukrainian):
