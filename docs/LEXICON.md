@@ -2153,6 +2153,17 @@ and *possiamo* words); it was built again (`lemma_index.py --langs en,de,fr,es,i
 English goes lowest because 59,600 of its words have an entry already: at Zipf 2.0 only 2,118 were
 left. The doubtful lists of these floors (38 MB, possessives, acronyms, brands) were not kept.
 
+**The lists are committed, and Neon writes on the server (15 December 2026).** Until that day the
+`healthy-*` lists stood only on the laptop, untracked, so the server's writer could only be given the
+raw `all-en`. It ran through the Wiktionary gate, which stopped what is only a form or a name, and 9,762
+of its 36,721 answers (27%) were still refusals, 17% of its list price ($7.07 of $41.56). The same
+week's Neon run over `healthy-*` was refused 1 to 10% by language. `all-*` is not to be given to a
+writer; `seat_writer.py` has no gate at all. The lists were made again at the floors above and hold
+German 6,764, Spanish 8,114, French 6,360, Italian 4,862 and Portuguese 8,264 unwritten words; English
+has none left at its floor, so it has no file. After making a list again: commit it, then run infra's
+"Set Up Lexicon Workspace" workflow, which moves the server's checkout. One language is written on one
+machine at a time: two machines on one list buy the same words until the next sync.
+
 `healthy-<lang>` replaces `core-<lang>`, `core-forms-<lang>` and what is unwritten of `v4-new`,
 `night*` and the English deep lists. Japanese has no such list: its frequency list needs a reading
 first (see "Japanese, on trial").
