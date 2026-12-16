@@ -9,6 +9,7 @@ from django.utils import timezone
 from almonium_studio.catalog import book_enrichment, book_senses, outside_calls, sense_candidates
 from almonium_studio.catalog.models import PassageResolution
 from almonium_studio.processing import book_senses as resolver
+from almonium_studio.processing import word_senses
 from almonium_studio.processing.sense_instructions import instructions
 
 
@@ -25,18 +26,49 @@ def _key(language, text):
     return hashlib.sha256(json.dumps(inputs, ensure_ascii=False).encode()).hexdigest()
 
 
-def cached(language, text):
+def _scope(language, text):
+    inputs = [_key(language, text), word_senses.PROMPT, word_senses.VERIFY, word_senses.SCHEMA]
+    return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+
+
+def _covers(job, target):
+    if job.target == target:
+        return True
+    for sentence in job.sentences:
+        for unit in sentence["units"]:
+            if unit["status"] == "uncertain":
+                continue
+            if any(sentence["text"][a:b].lower() == target for a, b in unit["parts"]):
+                # A saved particle must not choose between repeated verbs or vice versa.
+                return job.text.lower().count(target) == 1
+    return False
+
+
+def cached(language, text, target=None):
     job = PassageResolution.objects.filter(key=_key(language, text), status="completed").first()
+    if target and not job:
+        jobs = PassageResolution.objects.filter(
+            target_scope=_scope(language, text), status="completed"
+        )
+        job = next((item for item in jobs if _covers(item, target)), None)
     return _completed(job) if job else {"status": "unresolved"}
 
 
 @transaction.atomic
-def submit(language, text):
+def submit(language, text, target=None):
     from almonium_studio.catalog.tasks import resolve_passage
 
+    scope = None
     key = _key(language, text)
+    if target:
+        result = cached(language, text, target)
+        if result["status"] == "completed":
+            return result
+        scope = _scope(language, text)
+        key = hashlib.sha256((scope + target).encode()).hexdigest()
     job, created = PassageResolution.objects.select_for_update().get_or_create(
-        key=key, defaults={"language": language, "text": text}
+        key=key,
+        defaults={"language": language, "text": text, "target": target, "target_scope": scope},
     )
     if created or (
         job.status != "completed"
@@ -74,27 +106,41 @@ def advance(key):
         )
 
     try:
-        for index, (sentences, tokens) in enumerate(resolver.windows(job.text, job.language)):
-            if index < job.window:
-                continue
-            units = resolver.resolve_window(
-                job.language, sentences, tokens, ask=ask, lookup=sense_candidates.lookup
+        if job.target:
+            job.sentences = word_senses.resolve(
+                job.language,
+                job.text,
+                job.target,
+                ask=ask,
+                lookup=sense_candidates.lookup,
+                state=job.answers,
             )
-            for sentence in sentences:
-                first, surface = sentence["tokens"][0]
-                text = sentence["text"]
-                start = tokens[first - 1][1] - text.index(surface)
-                rows = []
-                for unit in units:
-                    if start <= unit["parts"][0][0] < start + len(text):
-                        rows.append(
-                            {**unit, "parts": [[a - start, b - start] for a, b in unit["parts"]]}
-                        )
-                job.sentences.append({"text": text, "units": rows})
             job.answers = {}
-            job.window += 1
-            job.save()
-            return 0
+        else:
+            for index, (sentences, tokens) in enumerate(resolver.windows(job.text, job.language)):
+                if index < job.window:
+                    continue
+                units = resolver.resolve_window(
+                    job.language, sentences, tokens, ask=ask, lookup=sense_candidates.lookup
+                )
+                for sentence in sentences:
+                    first, surface = sentence["tokens"][0]
+                    text = sentence["text"]
+                    start = tokens[first - 1][1] - text.index(surface)
+                    rows = []
+                    for unit in units:
+                        if start <= unit["parts"][0][0] < start + len(text):
+                            rows.append(
+                                {
+                                    **unit,
+                                    "parts": [[a - start, b - start] for a, b in unit["parts"]],
+                                }
+                            )
+                    job.sentences.append({"text": text, "units": rows})
+                job.answers = {}
+                job.window += 1
+                job.save()
+                return 0
         for sentence in job.sentences:
             for unit in sentence["units"]:
                 if unit["status"] in book_enrichment.GAPS:

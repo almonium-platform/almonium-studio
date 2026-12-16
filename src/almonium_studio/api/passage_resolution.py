@@ -18,7 +18,12 @@ class PassageResolutionView(APIView):
             return Response({"error": "Unsupported resolver language."}, status=400)
         if not isinstance(text, str) or not text.strip() or len(text) > 2000:
             return Response({"error": "Supply a passage of up to 2000 characters."}, status=400)
+        target = request.data.get("entry")
+        if target is not None:
+            if not isinstance(target, str) or not target.strip() or len(target) > 2000:
+                return Response({"error": "Supply a selected word."}, status=400)
+            target = target.strip().lower()
         if self.cache_only:
-            return Response(cached(language, text))
-        result = submit(language, text)
+            return Response(cached(language, text, target))
+        result = submit(language, text, target)
         return Response(result, status=202 if result["status"] == "pending" else 200)

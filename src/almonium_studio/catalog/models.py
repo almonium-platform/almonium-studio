@@ -1822,6 +1822,8 @@ class LexiconGap(TimestampedModel):
 
 
 class PassageResolution(TimestampedModel):
+    target = models.TextField(null=True)
+    target_scope = models.CharField(max_length=64, null=True, db_index=True)
     key = models.CharField(primary_key=True, max_length=64)
     language = models.CharField(max_length=35)
     text = models.TextField()

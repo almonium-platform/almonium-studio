@@ -3063,6 +3063,19 @@ contains the language and a list of sentences. Each unit has a headword, a resol
 and one or more half-open Unicode code-point spans relative to its sentence. Matched units
 carry a published `senseId`; missing units carry the proposed contextual meaning.
 
+For a word sheet in Books or Discover, include the selected surface as `entry` in the same
+POST. A read via `/api/v1/internal/resolve/cached/` never starts work. A completed full
+passage can answer a word lookup. A targeted result covers only its selected unit, including
+separated components, and cannot answer a full breakdown. With no occurrence offset,
+repeated or absent surfaces yield an empty targeted result without spending quota.
+
+The targeted cache adds the normalized surface and the word prompt, verification prompt and
+schema to the passage identity. The worker looks up nearby forms, builds possible phrases
+from their dictionary lemmas, then asks Sol about the selected unit in its sentence. The
+candidate snapshot is retained across polling and retries. A proposed gap gets a second
+lookup by canonical headword and a verification call before enrichment. A disagreement
+on boundaries or headword leaves the unit uncertain. Both calls use the metered gateway.
+
 Discover evidence stays with the submitted passage. It shares the book gap queue by language,
 headword and contextual meaning. A subsequent read picks up newly linked senses. The same
 six writing languages and 35 recheck languages apply to both sources.
