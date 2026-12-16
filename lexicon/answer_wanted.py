@@ -174,7 +174,6 @@ def writer_for(lang):
             import claude_code_writer
 
             claude_code_writer.LIVE = True  # the call goes to the gateway's live line and is not waited out when held
-            claude_code_writer.REWRITE_OLDER = True  # a word with only an older entry is written afresh: a reader waits
             _writer["module"] = claude_code_writer
         if lang not in _writer["systems"]:
             import lemma_gate

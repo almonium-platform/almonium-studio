@@ -300,10 +300,7 @@ def env_text(writer: LexiconWriter) -> str:
             "SCRIPT=claude_code_writer.py",
             f"ARGS=--model {writer.model} --effort {writer.effort} --langs {writer.language}"
             f" --headwords {writer.word_list} --workers {writer.workers}"
-            f" --pause-session {writer.pause_at_percent}"
-            # a rewrite list is the words whose only entry is of an older shape, written afresh at
-            # the owner's word (18 November 2026); without the flag the writer leaves them alone
-            + (" --rewrite-older" if writer.word_list.startswith("rewrite") else ""),
+            f" --pause-session {writer.pause_at_percent}",
             "",
         ]
     )

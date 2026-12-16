@@ -23,11 +23,8 @@ out, and stops for good at a share of the week.
 Before any call, lemma_gate.py asks the Wiktionary index whether the headword is a lemma at all;
 an inflected form ("festlichen") is not written, and its lemma is recorded under out/gate/.
 
-A word that already has an older (v3) entry is not written either: mend_v4.py mends it for a fraction of
-the cost. Only the words the mender sends back for a rewrite are written, with --rewrite-older.
-
 Usage: claude_code_writer.py [--model opus] [--effort high] [--langs en,de,uk] [--limit N] [--workers 2]
-           [--headwords NAME] [--pause-session 70] [--stop-week 0] [--no-gate] [--rewrite-older] [--stop-file PATH]
+           [--headwords NAME] [--pause-session 70] [--stop-week 0] [--no-gate] [--stop-file PATH]
        (run from the studio repository root; --headwords NAME reads headwords/NAME-<lang>.json;
         build the index once with lemma_index.py)
 """
@@ -39,12 +36,10 @@ sys.path.insert(0, "lexicon")
 import lemma_gate
 import repair_v4
 import review_v4
-import v3_entries
 from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_PATH, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
-REWRITE_OLDER = False  # --rewrite-older writes a word afresh although it has an older entry, which mend_v4.py would mend
 EMPTY = Path(os.environ.get("LEXICON_WRITER_EMPTY_DIR", "/tmp/claude-1000/lexicon-writer-empty"))
 EMPTY.mkdir(parents=True, exist_ok=True)
 # the CLI's words for a plan's 5-hour or weekly wall (also "rate limit", "usage limit")
@@ -172,9 +167,6 @@ def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, r
         return "skip"
     if not TRIAL_FOLDER and spoken_for(lang, row["headword"]):  # another plan's writer has it
         return "skip"
-    # a word with an older entry is mended (mend_v4.py), not bought again, unless the mender said it must be rewritten
-    if WRITER_SUFFIX and not TRIAL_FOLDER and not REWRITE_OLDER and v3_entries.has_older(lang, row["headword"]):
-        return "older"
     if lemma_gate.stop(lang, row, f"cc-{model}{WRITER_SUFFIX}", GATE):
         return "gated"
     if stopping() or (DIRECT and not allowed(pause_session, stop_week)):
@@ -250,7 +242,7 @@ def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, r
 
 
 def main():
-    global GATE, REWRITE_OLDER, STOP_FILE, EVIDENCE, TRIAL_FOLDER
+    global GATE, STOP_FILE, EVIDENCE, TRIAL_FOLDER
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="opus")
     ap.add_argument("--effort", default="high")
@@ -262,7 +254,6 @@ def main():
     ap.add_argument("--stop-week", type=int, default=0, help="stop for good at this percent of the week; 0 never stops")
     ap.add_argument("--no-gate", action="store_true", help="write inflected forms too, without asking the Wiktionary index")
     ap.add_argument("--names", action="store_true", help="write headwords that are only proper names too (people, towns, firms)")
-    ap.add_argument("--rewrite-older", action="store_true", help="write words that have an older entry too (the mender's rewrite list)")
     ap.add_argument("--evidence", action="store_true", help="show the writer what Wiktionary states of the word (for a prompt version that says how to use it)")
     ap.add_argument("--out", default="", help="a trial: write under out/<name>/ (a name beginning review-), also words that have an entry already")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other: a stop that loses no paid answer")
@@ -272,11 +263,10 @@ def main():
             sys.exit(f"{_lang} is not a target language; entries are written for {', '.join(TARGET_LANGUAGES)}, and for {', '.join(PILOT_LANGUAGES)} on trial")
     GATE = not a.no_gate
     lemma_gate.names(a.names)
-    REWRITE_OLDER = a.rewrite_older
     STOP_FILE = a.stop_file
     EVIDENCE = a.evidence
     if a.out and not a.out.startswith("review-"):
-        sys.exit("--out takes a folder name that begins review-: any other would be read as a writer's or an older writer's entries")
+        sys.exit("--out takes a folder name that begins review-: any other would be read as a writer's entries")
     require_pilot_folder(a.langs.split(","), a.out)
     TRIAL_FOLDER = a.out
     if GATE:

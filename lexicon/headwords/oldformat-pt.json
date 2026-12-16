@@ -1,0 +1,107 @@
+[
+ {
+  "headword": "mail",
+  "zipf": 4.71,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "email",
+  "zipf": 4.36,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "sms",
+  "zipf": 4.35,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "dna",
+  "zipf": 4.33,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "micro",
+  "zipf": 4.3,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "pib",
+  "zipf": 4.29,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "maquiagem",
+  "zipf": 4.29,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "mix",
+  "zipf": 4.24,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "pdf",
+  "zipf": 4.23,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "network",
+  "zipf": 4.18,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "hip",
+  "zipf": 4.12,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "infra",
+  "zipf": 4.04,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "chip",
+  "zipf": 4.02,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "vip",
+  "zipf": 3.97,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "gps",
+  "zipf": 3.96,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "bio",
+  "zipf": 3.93,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "promocional",
+  "zipf": 3.91,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "diesel",
+  "zipf": 3.89,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "studio",
+  "zipf": 3.81,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "estadunidense",
+  "zipf": 3.79,
+  "set": "oldformat-pt"
+ },
+ {
+  "headword": "premium",
+  "zipf": 3.72,
+  "set": "oldformat-pt"
+ }
+]

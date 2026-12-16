@@ -1,0 +1,267 @@
+[
+ {
+  "headword": "show",
+  "zipf": 4.72,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "anti",
+  "zipf": 4.7,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "band",
+  "zipf": 4.65,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "sino",
+  "zipf": 4.6,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "network",
+  "zipf": 4.59,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "stronzo",
+  "zipf": 4.56,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "open",
+  "zipf": 4.55,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "android",
+  "zipf": 4.47,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "coglione",
+  "zipf": 4.39,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "pop",
+  "zipf": 4.38,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "sms",
+  "zipf": 4.33,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "master",
+  "zipf": 4.32,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "info",
+  "zipf": 4.29,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "mix",
+  "zipf": 4.28,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "cover",
+  "zipf": 4.25,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "dvd",
+  "zipf": 4.19,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "oramai",
+  "zipf": 4.15,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "plus",
+  "zipf": 4.13,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "horror",
+  "zipf": 4.11,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "store",
+  "zipf": 4.11,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "junior",
+  "zipf": 4.1,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "core",
+  "zipf": 4.06,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "rap",
+  "zipf": 4.02,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "fake",
+  "zipf": 4.01,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "express",
+  "zipf": 4.0,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "follower",
+  "zipf": 4.0,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "micro",
+  "zipf": 4.0,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "campus",
+  "zipf": 3.99,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "bio",
+  "zipf": 3.99,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "banner",
+  "zipf": 3.97,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "hardware",
+  "zipf": 3.96,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "fiction",
+  "zipf": 3.95,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "smart",
+  "zipf": 3.94,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "workshop",
+  "zipf": 3.94,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "random",
+  "zipf": 3.93,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "suite",
+  "zipf": 3.92,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "target",
+  "zipf": 3.92,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "contest",
+  "zipf": 3.91,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "coop",
+  "zipf": 3.89,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "expo",
+  "zipf": 3.89,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "punk",
+  "zipf": 3.89,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "gps",
+  "zipf": 3.86,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "spray",
+  "zipf": 3.84,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "profit",
+  "zipf": 3.82,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "user",
+  "zipf": 3.81,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "feedback",
+  "zipf": 3.77,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "font",
+  "zipf": 3.77,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "editor",
+  "zipf": 3.76,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "nomination",
+  "zipf": 3.76,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "shirt",
+  "zipf": 3.76,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "comics",
+  "zipf": 3.75,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "gap",
+  "zipf": 3.75,
+  "set": "oldformat-it"
+ },
+ {
+  "headword": "collage",
+  "zipf": 3.39,
+  "set": "oldformat-it"
+ }
+]

@@ -1,0 +1,622 @@
+[
+ {
+  "headword": "engineering",
+  "zipf": 4.8,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "marketing",
+  "zipf": 4.78,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "housing",
+  "zipf": 4.77,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "surprised",
+  "zipf": 4.68,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "mixed",
+  "zipf": 4.64,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "offering",
+  "zipf": 4.6,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "mining",
+  "zipf": 4.56,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "shipping",
+  "zipf": 4.52,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "fishing",
+  "zipf": 4.47,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "parking",
+  "zipf": 4.47,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "forth",
+  "zipf": 4.4,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "programming",
+  "zipf": 4.37,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "banking",
+  "zipf": 4.35,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "frozen",
+  "zipf": 4.32,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "accounting",
+  "zipf": 4.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "lighting",
+  "zipf": 4.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "asset",
+  "zipf": 4.23,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "furthermore",
+  "zipf": 4.23,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "healing",
+  "zipf": 4.23,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "balanced",
+  "zipf": 4.18,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "cattle",
+  "zipf": 4.15,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "financing",
+  "zipf": 4.13,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "skilled",
+  "zipf": 4.13,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "bombing",
+  "zipf": 4.09,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "blessing",
+  "zipf": 4.06,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "varied",
+  "zipf": 4.03,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "disappointing",
+  "zipf": 4.02,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "innings",
+  "zipf": 4.02,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "reasoning",
+  "zipf": 4.01,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "camping",
+  "zipf": 4.0,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "rounded",
+  "zipf": 3.98,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "twisted",
+  "zipf": 3.98,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "packaging",
+  "zipf": 3.96,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "annoyed",
+  "zipf": 3.95,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "wifi",
+  "zipf": 3.94,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "cleaner",
+  "zipf": 3.9,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "mapping",
+  "zipf": 3.88,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "opener",
+  "zipf": 3.88,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "parenting",
+  "zipf": 3.87,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "batting",
+  "zipf": 3.84,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "madame",
+  "zipf": 3.8,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "midwest",
+  "zipf": 3.8,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "pitcher",
+  "zipf": 3.79,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "drawer",
+  "zipf": 3.78,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "boxer",
+  "zipf": 3.74,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "briefing",
+  "zipf": 3.74,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "dwelling",
+  "zipf": 3.74,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "oriental",
+  "zipf": 3.73,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "recorder",
+  "zipf": 3.71,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "scheduling",
+  "zipf": 3.69,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "exaggerated",
+  "zipf": 3.68,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "dove",
+  "zipf": 3.67,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "bargaining",
+  "zipf": 3.64,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "crooked",
+  "zipf": 3.63,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "condo",
+  "zipf": 3.63,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "misunderstood",
+  "zipf": 3.61,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "mailing",
+  "zipf": 3.6,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "billing",
+  "zipf": 3.59,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "distressed",
+  "zipf": 3.57,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "swollen",
+  "zipf": 3.57,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "baltic",
+  "zipf": 3.57,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "antarctic",
+  "zipf": 3.56,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "wiring",
+  "zipf": 3.53,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "stricken",
+  "zipf": 3.52,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "irritated",
+  "zipf": 3.5,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "longing",
+  "zipf": 3.5,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "dubious",
+  "zipf": 3.49,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "revolver",
+  "zipf": 3.41,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "molten",
+  "zipf": 3.33,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "polluted",
+  "zipf": 3.32,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "cultured",
+  "zipf": 3.3,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "headphone",
+  "zipf": 3.3,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "scented",
+  "zipf": 3.3,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "writ",
+  "zipf": 3.3,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "fanbase",
+  "zipf": 3.3,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "tubing",
+  "zipf": 3.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "plugin",
+  "zipf": 3.28,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "ethernet",
+  "zipf": 3.28,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "payoff",
+  "zipf": 3.25,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "roofing",
+  "zipf": 3.23,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "fairytale",
+  "zipf": 3.21,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "tutoring",
+  "zipf": 3.2,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "indexing",
+  "zipf": 3.18,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "padding",
+  "zipf": 3.18,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "uniformed",
+  "zipf": 3.18,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "whistleblower",
+  "zipf": 3.18,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "hotspot",
+  "zipf": 3.17,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "frontman",
+  "zipf": 3.17,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "spinoff",
+  "zipf": 3.16,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "dancefloor",
+  "zipf": 2.7,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "carpeting",
+  "zipf": 2.69,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "frontrunner",
+  "zipf": 2.69,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "prosecco",
+  "zipf": 2.68,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "letdown",
+  "zipf": 2.65,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "gratuity",
+  "zipf": 2.64,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "trodden",
+  "zipf": 2.63,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "timeshare",
+  "zipf": 2.63,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "goldmine",
+  "zipf": 2.62,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "shortsighted",
+  "zipf": 2.61,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "themself",
+  "zipf": 2.6,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "chatroom",
+  "zipf": 2.58,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "powerplant",
+  "zipf": 2.57,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "refurbishing",
+  "zipf": 2.56,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "knowledgable",
+  "zipf": 2.56,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "timezone",
+  "zipf": 2.56,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "midsize",
+  "zipf": 2.55,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "backlit",
+  "zipf": 2.54,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "brainstem",
+  "zipf": 2.52,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "easternmost",
+  "zipf": 2.36,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "ribcage",
+  "zipf": 2.35,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "reexamine",
+  "zipf": 2.35,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "westernmost",
+  "zipf": 2.34,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "eyeglass",
+  "zipf": 2.33,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "reattach",
+  "zipf": 2.32,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "spacesuit",
+  "zipf": 2.32,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "deadweight",
+  "zipf": 2.32,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "hailstorm",
+  "zipf": 2.31,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "chitchat",
+  "zipf": 2.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "mafioso",
+  "zipf": 2.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "radiofrequency",
+  "zipf": 2.29,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "sportswriter",
+  "zipf": 2.26,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "laughingstock",
+  "zipf": 2.25,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "halfpipe",
+  "zipf": 2.25,
+  "set": "oldformat-en"
+ },
+ {
+  "headword": "luddite",
+  "zipf": 2.24,
+  "set": "oldformat-en"
+ }
+]

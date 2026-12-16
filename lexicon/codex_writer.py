@@ -22,7 +22,6 @@ from pathlib import Path
 sys.path.insert(0, "lexicon")
 import lemma_gate
 import repair_v4
-import v3_entries
 from prompting import HERE, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -34,7 +33,6 @@ EMPTY.mkdir(parents=True, exist_ok=True)
 # set while the plan refuses calls: the other workers hold until one worker's probe gets through
 LIMIT_HIT = threading.Event()
 LIMIT_LOCK = threading.Lock()
-REWRITE_OLDER = False  # --rewrite-older: write words with an older entry too (the mender's rewrite list)
 
 
 def has_entry(lang, headword):
@@ -57,9 +55,6 @@ def write_one(model, effort, lang, system, row, shared=False, attempt=1):
     # a quality comparison needs the same words another model wrote; everything else skips them
     if (d / f"{row['headword']}.json").exists() or (not shared and has_entry(lang, row["headword"])):
         return "skip"
-    # a word with an older entry is mended (mend_v4.py), not bought again
-    if WRITER_SUFFIX and not shared and not REWRITE_OLDER and v3_entries.has_older(lang, row["headword"]):
-        return "older"
     if lemma_gate.stop(lang, row, f"codex-{model}-{effort}{WRITER_SUFFIX}", GATE):
         return "gated"
     while LIMIT_HIT.is_set():
@@ -139,12 +134,10 @@ ap.add_argument("--only-set", help="keep only headwords whose set has this name,
 ap.add_argument("--shared", action="store_true", help="write words other models already wrote, for a quality comparison")
 ap.add_argument("--workers", type=int, default=4)
 ap.add_argument("--no-gate", action="store_true", help="write inflected forms too, without asking the Wiktionary index")
-ap.add_argument("--rewrite-older", action="store_true", help="write words that have an older entry too (the mender's rewrite list)")
 a = ap.parse_args()
 for _lang in a.langs.split(","):
     if _lang not in TARGET_LANGUAGES:
         sys.exit(f"{_lang} is not a target language; entries are written for {', '.join(TARGET_LANGUAGES)} only")
-REWRITE_OLDER = a.rewrite_older
 GATE = not a.no_gate
 if GATE:
     lemma_gate.require(a.langs.split(","))

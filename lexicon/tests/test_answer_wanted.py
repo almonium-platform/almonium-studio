@@ -162,7 +162,7 @@ def test_the_writer_is_loaded_once_and_its_call_is_not_waited_out(monkeypatch):
             raise review_v4.Wall("Claude is off")
         return "1 lexemes"
 
-    writer = types.SimpleNamespace(LIVE=False, REWRITE_OLDER=False, write_one=write_one)
+    writer = types.SimpleNamespace(LIVE=False, write_one=write_one)
     monkeypatch.setitem(sys.modules, "claude_code_writer", writer)
     monkeypatch.setattr(answer_wanted, "_writer", {"systems": {}})
     monkeypatch.setattr(lemma_gate, "require", loaded.append)
@@ -175,7 +175,7 @@ def test_the_writer_is_loaded_once_and_its_call_is_not_waited_out(monkeypatch):
     assert answer_wanted.write("de", "Fernweh", "claude-opus-5-5", "high") == "1 lexemes"
     assert answer_wanted.write("en", "lollygag", "claude-opus-5-5", "high") == "1 lexemes"
 
-    assert writer.LIVE and writer.REWRITE_OLDER
+    assert writer.LIVE
     assert loaded == [["en"], ["de"]]  # a language's tables are read once and stay, whatever language comes between
     assert calls[0] == ("claude-opus-5-5", "high", "en", "rules for en", "doomscroll", "wanted")
     with pytest.raises(answer_wanted.Later, match="the gateway holds the call: Claude is off"):

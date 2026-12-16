@@ -21,7 +21,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_v4  # noqa: E402
-import v3_entries  # noqa: E402
 from prompting import HERE, TARGET_LANGUAGES, VARIETIES, dictionary_folders, schema_of_meta  # noqa: E402
 
 OUT = HERE / "out"
@@ -130,7 +129,6 @@ def build(queue):
         queued = [r["headword"] for r in json.loads(queue_file.read_text())] if queue_file.exists() else []
         row["queue"] = len(queued)
         row["queue_left"] = sum(1 for h in queued if h not in written)
-        row["to_mend"] = len(v3_entries.headwords(lang) - written)
         failed = OUT / "failed"
         row["failed"] = sum(1 for _ in failed.glob(f"*/{lang}/*.json")) if failed.is_dir() else 0
         senses = row.pop("senses")

@@ -1,0 +1,97 @@
+[
+ {
+  "headword": "adn",
+  "zipf": 4.19,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "jodido",
+  "zipf": 4.19,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "setiembre",
+  "zipf": 4.14,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "pib",
+  "zipf": 4.06,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "dvd",
+  "zipf": 3.95,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "ong",
+  "zipf": 3.93,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "status",
+  "zipf": 3.87,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "gps",
+  "zipf": 3.86,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "bio",
+  "zipf": 3.81,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "yankee",
+  "zipf": 3.76,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "alzheimer",
+  "zipf": 3.57,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "folklore",
+  "zipf": 3.54,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "medioambiente",
+  "zipf": 3.48,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "hacker",
+  "zipf": 3.45,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "pseudo",
+  "zipf": 3.45,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "doquier",
+  "zipf": 3.4,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "boulevard",
+  "zipf": 3.39,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "cuasi",
+  "zipf": 3.38,
+  "set": "oldformat-es"
+ },
+ {
+  "headword": "hackear",
+  "zipf": 3.37,
+  "set": "oldformat-es"
+ }
+]

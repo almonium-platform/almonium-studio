@@ -73,6 +73,8 @@ About 1,000 Opus entries cost roughly $1 of plan money.
 
 ### Mending v3 entries instead of rewriting them
 
+History: the mender, the skip and the older entries were removed on 17 December 2026.
+
 The v4 lists began with the most frequent words, which v3 already covered: the first
 5,200 v4 entries rewrote words that had v3 entries. Since 16 November the writers skip
 any word with an older entry (`v3_entries.py`, `--rewrite-older` to override) and

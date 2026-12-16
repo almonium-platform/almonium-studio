@@ -1,0 +1,767 @@
+[
+ {
+  "headword": "ficken",
+  "zipf": 4.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Lkw",
+  "zipf": 4.46,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Pkw",
+  "zipf": 4.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "demo",
+  "zipf": 4.31,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Wlan",
+  "zipf": 4.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "ggf",
+  "zipf": 4.26,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "schonmal",
+  "zipf": 4.16,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Stop",
+  "zipf": 4.08,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "beschissen",
+  "zipf": 4.06,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Abo",
+  "zipf": 4.05,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Demo",
+  "zipf": 3.92,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Regionalliga",
+  "zipf": 3.92,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Rundschau",
+  "zipf": 3.84,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Ansprechpartner",
+  "zipf": 3.82,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "bspw",
+  "zipf": 3.82,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "ranking",
+  "zipf": 3.78,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Öko",
+  "zipf": 3.77,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "insoweit",
+  "zipf": 3.72,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Klinikum",
+  "zipf": 3.66,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Friede",
+  "zipf": 3.66,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "landesliga",
+  "zipf": 3.65,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Projektleiter",
+  "zipf": 3.62,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "weiterführende",
+  "zipf": 3.62,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "berufsleben",
+  "zipf": 3.61,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "förderverein",
+  "zipf": 3.61,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "rettungsdienst",
+  "zipf": 3.6,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "vorgegebenen",
+  "zipf": 3.6,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "wahlweise",
+  "zipf": 3.6,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bub",
+  "zipf": 3.6,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Beantwortung",
+  "zipf": 3.59,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bundesebene",
+  "zipf": 3.58,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Verkehrsteilnehmer",
+  "zipf": 3.53,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "strafverfahren",
+  "zipf": 3.53,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "upgrade",
+  "zipf": 3.53,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Controlling",
+  "zipf": 3.52,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Stadtentwicklung",
+  "zipf": 3.52,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Brandschutz",
+  "zipf": 3.51,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Meistertitel",
+  "zipf": 3.51,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Wahlperiode",
+  "zipf": 3.51,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "verpissen",
+  "zipf": 3.5,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Fortführung",
+  "zipf": 3.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Frauenquote",
+  "zipf": 3.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Sachbeschädigung",
+  "zipf": 3.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "betriebskosten",
+  "zipf": 3.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Trümmer",
+  "zipf": 3.48,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Ausarbeitung",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Einmündung",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Naturpark",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Rückzahlung",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Selbsthilfe",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "familienunternehmen",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "lebensgeschichte",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "rausholen",
+  "zipf": 3.47,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Tabellenplatz",
+  "zipf": 3.46,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Moslem",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Polizeigewalt",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "baukosten",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "datenvolumen",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "kuscheln",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "rapide",
+  "zipf": 3.45,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Selbstverwaltung",
+  "zipf": 3.44,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Spezialisierung",
+  "zipf": 3.44,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "zuteil",
+  "zipf": 3.44,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Evaluation",
+  "zipf": 3.43,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bahnstrecke",
+  "zipf": 3.42,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Mitbegründer",
+  "zipf": 3.41,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Sonderpreis",
+  "zipf": 3.41,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Hanf",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Konstrukt",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "forschungsergebnisse",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "scheißen",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "undercover",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "ungeschlagen",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "verbandsliga",
+  "zipf": 3.4,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Fachrichtung",
+  "zipf": 3.39,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "ortskern",
+  "zipf": 3.39,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bildungspolitik",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bundestagsfraktion",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Erreichung",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Rennstrecke",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "ellenbogen",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "leasen",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "spielweise",
+  "zipf": 3.38,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Baureihe",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Kreisverband",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Weihnachtsfeier",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "diplomarbeit",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "gesamtkosten",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "heimatverein",
+  "zipf": 3.37,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bundesnetzagentur",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Fördermittel",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Gemarkung",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Schriftenreihe",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Schulbildung",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "heilpraktiker",
+  "zipf": 3.36,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Abstiegskampf",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Eigenständigkeit",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Erwachsenenbildung",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Hausbesitzer",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Kommunalpolitiker",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Mauerwerk",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Sicherheitspolitik",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "leistungsträger",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "preisvergleich",
+  "zipf": 3.35,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Beibehaltung",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Dienstzeit",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Gesamtbevölkerung",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Netzbetreiber",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Unternehmensgruppe",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "hierüber",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "kulturzentrum",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "sneaker",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "login",
+  "zipf": 3.34,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Autoindustrie",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Benachteiligung",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Entertainer",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Grafiker",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Polizeieinsatz",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Repression",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Saatgut",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "projektmanagement",
+  "zipf": 3.33,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Geschäftsordnung",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Gesundheitsamt",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Neugründung",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Polizeipräsident",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Professionalität",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Spielminute",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Stammspieler",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Verunsicherung",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Webdesign",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "einfordern",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "forschungsprojekt",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "kindesalter",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "leasing",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "rechnungswesen",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "reinschauen",
+  "zipf": 3.3,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Berufswahl",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Fahrerlaubnis",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Gewichtung",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Globuli",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Lebenssituation",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Ortsgruppe",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Verankerung",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Weigerung",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "songwriter",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Gliedmasse",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "zusammenwirken",
+  "zipf": 3.29,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Arbeitsverhältnis",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Bestzeit",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Kriegsführung",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "Kunstmuseum",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "beinah",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ },
+ {
+  "headword": "kooperationspartner",
+  "zipf": 3.28,
+  "set": "oldformat-de"
+ }
+]

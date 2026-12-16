@@ -1,0 +1,277 @@
+[
+ {
+  "headword": "orient",
+  "zipf": 4.54,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "micro",
+  "zipf": 4.48,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "connard",
+  "zipf": 4.3,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "monté",
+  "zipf": 4.29,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "android",
+  "zipf": 4.25,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "bite",
+  "zipf": 4.24,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "lourde",
+  "zipf": 4.19,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "chiant",
+  "zipf": 4.15,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "pib",
+  "zipf": 4.15,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "adn",
+  "zipf": 4.14,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "nue",
+  "zipf": 4.1,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "sida",
+  "zipf": 4.02,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "pdg",
+  "zipf": 4.0,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "ong",
+  "zipf": 3.99,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "svp",
+  "zipf": 3.97,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "dégueulasse",
+  "zipf": 3.96,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "manif",
+  "zipf": 3.93,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "offerte",
+  "zipf": 3.87,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "déco",
+  "zipf": 3.85,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "hydro",
+  "zipf": 3.85,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "stp",
+  "zipf": 3.78,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "startup",
+  "zipf": 3.78,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "gym",
+  "zipf": 3.74,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "drama",
+  "zipf": 3.71,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "hardcore",
+  "zipf": 3.69,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "philo",
+  "zipf": 3.66,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "vih",
+  "zipf": 3.65,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "vip",
+  "zipf": 3.65,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "alzheimer",
+  "zipf": 3.64,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "merdique",
+  "zipf": 3.61,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "newsletter",
+  "zipf": 3.58,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "gameplay",
+  "zipf": 3.57,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "hlm",
+  "zipf": 3.55,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "réf",
+  "zipf": 3.52,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "tuto",
+  "zipf": 3.52,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "archive",
+  "zipf": 3.52,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "ivg",
+  "zipf": 3.52,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "macro",
+  "zipf": 3.51,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "combo",
+  "zipf": 3.51,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "halal",
+  "zipf": 3.46,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "férié",
+  "zipf": 3.42,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "connasse",
+  "zipf": 3.41,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "trailer",
+  "zipf": 3.37,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "replay",
+  "zipf": 3.36,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "appeller",
+  "zipf": 3.31,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "proto",
+  "zipf": 3.29,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "infiltrer",
+  "zipf": 3.29,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "poly",
+  "zipf": 3.21,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "alu",
+  "zipf": 3.19,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "bondage",
+  "zipf": 2.79,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "opposable",
+  "zipf": 2.78,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "cognition",
+  "zipf": 2.76,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "convection",
+  "zipf": 2.74,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "inspirante",
+  "zipf": 2.73,
+  "set": "oldformat-fr"
+ },
+ {
+  "headword": "journaleux",
+  "zipf": 2.73,
+  "set": "oldformat-fr"
+ }
+]

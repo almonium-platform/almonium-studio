@@ -89,7 +89,7 @@ def lexicon_status() -> dict | None:
     ]
     totals = {
         key: sum(row.get(key) or 0 for row in raw.get("languages", []))
-        for key in ("entries", "rejected", "last_day", "queue_left", "to_mend", "failed")
+        for key in ("entries", "rejected", "last_day", "queue_left", "failed")
     }
     machines: dict[str, int] = {}
     for row in raw.get("languages", []):

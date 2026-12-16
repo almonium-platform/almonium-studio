@@ -150,11 +150,10 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.11). A word whose only entry
-   is of the shape before schema 4 is written afresh too, from `rewrite-<lang>.json` with
-   `--rewrite-older`: the owner's decision of 18 November 2026, when a mend (`mend_v4.py`: the old
-   entry converted by code, the model returning only a patch) had come to cost nine tenths of a new
-   entry and kept the older, narrower definitions. The older entry stays where it is. A writer on
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.11). The entries of the shape before
+   schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
+   "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
+   `--rewrite-older` and the old glosses under `out/carry/`. A writer on
    Google's plan (`seat_writer.py --for-dictionary`, Gemini 4 Neon or Carbon) writes to a
    `review-writer-*` folder marked `written-for-the-dictionary`; since 2 December 2026 every step
    below reads those folders with the v4 writers' own (`prompting.dictionary_folders`). Where two
@@ -2193,6 +2192,13 @@ forms or abbreviations a writer would refuse, 3,460 are doubtful, and 39,902 are
 At $0.041 an entry that is about $1,640. They are run with `claude_code_writer.py --headwords
 rewrite --rewrite-older`; without the flag the writer still leaves a word with an older entry
 alone, so that no list spends this by accident.
+
+**17 December 2026: the older entries removed.** Of the 9,470 words that still had only an
+older entry, about 425 are words a learner needs; the rest are names, abbreviations, foreign
+words and misspellings. Those 425 are `headwords/oldformat-<lang>.json`, written past the gate
+(`--no-gate`), since most are forms with a meaning of their own (*engineering*, *cattle*) or
+spellings Wiktionary files elsewhere (*Abo*, *medioambiente*). Every other older folder, the
+mender's trials and `out/carry/` were deleted from the data repository; its history keeps them.
 
 ### The first night, 18 November
 

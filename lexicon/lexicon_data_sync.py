@@ -4,8 +4,8 @@ The entries live only under out/, which this repository ignores, so a lost disk 
 paid entry, and a cloud session cannot read them. The data repository tracks out/ itself: its git
 directory is ../almonium-lexicon-data/.git and its work tree is out/, so nothing is copied (the disk
 is nearly full and the entries are some 160,000 small files). out/.gitignore, rewritten on every
-run, lets in only what holds entries: every writer directory (v4 and older), the mender's
-directories, carry/ (the v3 glosses and cues kept for the gloss pass) and lexicon-s4/ (the clean
+run, lets in only what holds entries: every writer directory, the mender's
+directories and lexicon-s4/ (the clean
 entries, for the sense ids they carry; since 3 December 2026) and repair/ (what repair_v4.py found
 broken and how it was mended). Logs, caches, failed answers, the status page's file and audio stay out.
 
@@ -27,7 +27,6 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import v3_entries  # noqa: E402
 from prompting import SPOKEN_FOR  # noqa: E402
 
 OUT = Path("lexicon/out").resolve()
@@ -46,11 +45,8 @@ The code that writes and checks them is `lexicon/` in `almonium-studio`.
 
 - `<writer>-v4/<lang>/<headword>.json`: entries in schema 4 (prompt v4 and later; metas written before 18 November 2026 call it schema 3); `<writer>` names
   the runner and model (`cc-` the Claude Code CLI, `codex-` the Codex CLI).
-- `<writer>/<lang>/<headword>.json` without `-v4`: older entries in schema 2 (prompt v3 and before);
-  `cc-claude-opus-5-5` is the main one, the others are bake-off writers.
-- `mend-*`: v3 entries mended into the v4 shape (`mend_v4.py`); `mend-eval-*` are its pilots.
-- `carry/<lang>/<headword>.json`: the v3 glosses and review cues of a mended word, kept for the
-  gloss pass.
+- `mend-claude-opus-5-5-v4/`: older entries once mended into schema 4. The older entries themselves
+  (schema 2, prompt v3 and before) and the mender were removed on 17 December 2026; the history has them.
 - `repair/<writer>/<lang>/<headword>.json`: a written entry the dictionary's schema does not allow, and
   how it was mended (`repair_v4.py`): by a rule, by a small call for the broken places, by writing the word
   again, or not at all. Ingest takes the mended entry in place of the written one.
@@ -73,8 +69,7 @@ def entry_dirs():
     """Every folder that holds the dictionary's entries. A review- folder a writer on another plan wrote for the
     dictionary (marked written-for-the-dictionary) is one: until 3 December 2026 it was left out, and the
     Gemini entries were neither backed up nor shared."""
-    names = set(v3_entries.writers())
-    names |= {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name.startswith("mend-") or d.name in ("carry", CLEAN, "repair", "enrichment")
+    names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in (CLEAN, "repair", "enrichment")
                                                                or (d / SPOKEN_FOR).is_file())}
     return sorted(names - set(OWN))
 
