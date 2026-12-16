@@ -37,6 +37,7 @@ router.register("runs", PipelineRunViewSet, basename="pipeline-run")
 router.register("public/editions", PublishedEditionViewSet, basename="published-edition")
 
 urlpatterns = [
+    path("internal/resolve/cached/", PassageResolutionView.as_view(cache_only=True)),
     path("internal/resolve/", PassageResolutionView.as_view()),
     path("internal/book-enrichment/", BookEnrichmentView.as_view()),
     path("", include(router.urls)),

@@ -2909,6 +2909,11 @@ page does not settle.
 
 ### Enrichment from books
 
+Publication and editing leave chapter resolution to the manual command. Books and Discover
+read completed passages through `internal/resolve/cached/`. Only an explicit Premium action
+in the product starts a passage through `internal/resolve/`. Identical language, text and
+resolver inputs share a job, including any subsequent gap matches.
+
 Studio records a public original or adaptation's unresolved headword and contextual meaning when
 it saves the chapter sense map. Equal requests share a queue row. The evidence stays in the
 chapter, including the individual spans of a separated expression. Running

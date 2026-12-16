@@ -75,7 +75,7 @@ def test_partial_model_output_cannot_be_published():
 @pytest.mark.parametrize(
     "edition_type", [Edition.EditionType.ORIGINAL, Edition.EditionType.ADAPTATION]
 )
-def test_publication_queues_current_chapter_map_and_adopts_gateway_request(
+def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
     monkeypatch, django_capture_on_commit_callbacks, edition_type
 ):
     from almonium_studio.catalog import tasks
@@ -95,7 +95,7 @@ def test_publication_queues_current_chapter_map_and_adopts_gateway_request(
     dispatched = []
     monkeypatch.setattr(tasks.resolve_book_chapter, "delay", dispatched.append)
     with django_capture_on_commit_callbacks(execute=True):
-        tasks._queue_book_senses(edition)
+        jobs.queue_edition(edition)
     run = edition.pipeline_runs.get()
     assert dispatched == [str(run.pk)]
     from types import SimpleNamespace

@@ -19,11 +19,15 @@ def test_passage_resolves_and_enriches_without_a_book(
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test")
     assert client.post(path, payload, content_type="application/json").status_code == 403
     assert client.post(path, {**payload, "language": "xx"}, **options).status_code == 400
+    cached = path + "cached/"
+    assert client.post(cached, payload, **options).json() == {"status": "unresolved"}
+    assert not PassageResolution.objects.exists()
     jobs = []
     monkeypatch.setattr(tasks.resolve_passage, "delay", jobs.append)
     with django_capture_on_commit_callbacks(execute=True):
         assert client.post(path, payload, **options).status_code == 202
         assert client.post(path, payload, **options).status_code == 202
+    assert client.post(cached, payload, **options).json() == {"status": "unresolved"}
     (key,) = jobs
     units = [
         {
@@ -74,6 +78,7 @@ def test_passage_resolves_and_enriches_without_a_book(
         )
         book_gap_rechecks.run()
     result = client.post(path, payload, **options)
+    assert client.post(cached, payload, **options).json() == result.json()
     assert result.status_code == 200
     resolved, missing = result.json()["sentences"][0]["units"]
     assert resolved == {

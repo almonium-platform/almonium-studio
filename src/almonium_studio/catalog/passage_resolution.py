@@ -12,10 +12,7 @@ from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing.sense_instructions import instructions
 
 
-@transaction.atomic
-def submit(language, text):
-    from almonium_studio.catalog.tasks import resolve_passage
-
+def _key(language, text):
     inputs = [
         language,
         text,
@@ -25,7 +22,19 @@ def submit(language, text):
         resolver.DISCOVER,
         instructions(language),
     ]
-    key = hashlib.sha256(json.dumps(inputs, ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(inputs, ensure_ascii=False).encode()).hexdigest()
+
+
+def cached(language, text):
+    job = PassageResolution.objects.filter(key=_key(language, text), status="completed").first()
+    return _completed(job) if job else {"status": "unresolved"}
+
+
+@transaction.atomic
+def submit(language, text):
+    from almonium_studio.catalog.tasks import resolve_passage
+
+    key = _key(language, text)
     job, created = PassageResolution.objects.select_for_update().get_or_create(
         key=key, defaults={"language": language, "text": text}
     )
@@ -38,6 +47,11 @@ def submit(language, text):
         transaction.on_commit(lambda: resolve_passage.delay(key))
     if job.status != "completed":
         return {"status": job.status}
+    return _completed(job)
+
+
+def _completed(job):
+    language = job.language
     links = dict(job.gaps.exclude(sense_id=None).values_list("key", "sense_id"))
     for sentence in job.sentences:
         for unit in sentence["units"]:

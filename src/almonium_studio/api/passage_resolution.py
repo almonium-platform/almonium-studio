@@ -2,11 +2,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.api.views import InternalBooksPermission
-from almonium_studio.catalog.passage_resolution import submit
+from almonium_studio.catalog.passage_resolution import cached, submit
 from almonium_studio.languages import LANGUAGE_CODES
 
 
 class PassageResolutionView(APIView):
+    cache_only = False
     authentication_classes = []
     permission_classes = [InternalBooksPermission]
 
@@ -17,5 +18,7 @@ class PassageResolutionView(APIView):
             return Response({"error": "Unsupported resolver language."}, status=400)
         if not isinstance(text, str) or not text.strip() or len(text) > 2000:
             return Response({"error": "Supply a passage of up to 2000 characters."}, status=400)
+        if self.cache_only:
+            return Response(cached(language, text))
         result = submit(language, text)
         return Response(result, status=202 if result["status"] == "pending" else 200)
