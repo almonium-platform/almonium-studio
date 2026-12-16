@@ -9,29 +9,43 @@ list dollar uses up. Re-measure when a plan, a model or a prompt changes.
 
 | Account | Plan | Week resets | Used for |
 |---|---|---|---|
-| familsubs (`claude-family`) | $200/month ($46.15 per allocated week from 7 December 2026) | Thursday 04:00 Kyiv | the owner's sessions, book reviews when Claude-2 is full |
+| familsubs (`claude-family`) | Verified Ultra, $200/month ($46.15 per allocated week from 7 December 2026) | Thursday 04:00 Kyiv | the owner's sessions, book reviews when Claude-2 is full |
 | almonium (`claude-almo`) | $100/month ($23.08 per allocated week) | Monday 22:00 Kyiv | entry writers, book reviews first |
-| `~/.codex` | Pro $100 ("prolite") | Wednesday 11:47 Kyiv | books, after Codex-2 |
-| `~/.codex-2` | Pro $100 ("prolite") | Monday 16:24 Kyiv | books first |
+| Codex | Check the current tier for each login | Read the weekly reset from the CLI | books |
 
 The studio's dashboard sets which account of a plan is spent first (priority 1).
 Since 16 November 2026 translations follow it too (studio `acc1c68`).
 
 Studio estimates a weekly allocation as the monthly subscription price times 12/52.
 One estimated dollar of Opus usage therefore represents 2.17% of a familsubs week
-or 4.33% of an almonium week. The local worker records these accounts as `.claude`
-and `.claude-2`, respectively. Percentages from the provider's meter are direct
+or 4.33% of an almonium week. Older ledgers use `.claude` and `.claude-2`
+for these accounts. Percentages from the provider's meter are direct
 readings. The conversion from tokens to plan dollars is a separate calibration.
 
-## Claude: the five-hour window is the real limit
+## Check which limits apply before scheduling work
 
-- A Claude account has a weekly allowance and a five-hour window. One full window is
-  about **12–15% of the week**, so a week holds roughly seven to eight windows.
-- Fourteen Opus writers fill a window in about 70 minutes; then everything waits until the
-  window turns. More writers fill it sooner, they do not spend more of the week.
-- To spend a week, run the writers **round the clock from the start of the week**. A run
-  started late cannot catch up: on 11 November the main account had 41% of its week left
-  with five hours to go and could spend only about 25%.
+Checked 17 December 2026. Run `./plan-manage plan_meter` and read Claude’s `/usage` for the reset. Check
+the account, percentage **used** and reset time again for every run. Logins
+and subscriptions change. Workers on two machines share the same allowance.
+
+- [Verified Claude Ultra](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan)
+  has no five-hour limit. The familsubs account has a weekly meter and a
+  separate Fable meter. Its successful `/usage` reading has no Current session
+  bar. The CLI may still label the subscription `max`. Other Claude accounts
+  can have a session limit. A failed meter request leaves the limit unknown.
+- [Codex Pro 100, 200 and 500](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers)
+  share a weekly allowance with ChatGPT and have no five-hour limit.
+  `prolite` is Pro 100. The CLI reports a 10,080-minute week. A Plus login
+  can also report a 300-minute session. Check both window durations.
+- For weekly-only accounts divide the remaining percentage points by the
+  hours to reset. Compare that pace with live meter changes and usable
+  entries per hour. Use different words on each host and stop submitting
+  before the reset. Prefer Opus for coverage. Use the dashboard's open
+  accounts and budget checks, and restrict the gateway for a single-account
+  run. A writer's account label and priority still allow fallback.
+- The November figures of 12–15% of a week per five-hour window and 70
+  minutes to fill one with fourteen writers describe the old session limits.
+  Use them only as historical measurements.
 - The laptop must not sleep. On 12 November it suspended at 00:25 while the writers waited
   for the window, and the 01:00–04:00 window was lost. Start every long run under
   `systemd-inhibit --what=sleep:idle --mode=block …`.
@@ -78,7 +92,7 @@ and keeps v3's glosses and review cues (`out/carry/`), which the gloss pass woul
 buy again: about 30–40% cheaper than rewriting overall. About 49,000 words wait to be
 mended.
 
-### The Fable reset
+### The Fable reset in November 2026 (historical)
 
 A Fable reset refills the five-hour window and the Fable allowance and gives back what
 Fable used of the week; it does not reset the whole week. Redeemed on a night the week

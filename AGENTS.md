@@ -121,6 +121,13 @@ Cross-service integration uses an explicit HTTP or messaging contract.
 
 ## Spending discipline
 
+Before estimating quota or scheduling writers, read the live meters with
+`./plan-manage plan_meter` and check `docs/LEXICON_PLAN_USAGE.md`. Verified
+Claude Ultra (familsubs, `claude-family`) and Codex Pro 100 (`prolite`) and
+above have weekly allowances without five-hour limits. Check the actual
+account and reset on each run. For a single-account job restrict the gateway
+to that open plan account. Priority alone permits fallback.
+
 Every AI call here costs money or weekly plan allowance, and the pipeline
 runs where network calls fail, plan sessions hit their limits mid-batch and
 workers get restarted. The owner cannot follow dozens of books through it and
@@ -165,7 +172,7 @@ seams between them were not.
   query is not finished.
 - Do not run heavy work of your own (several subagents, headless writers)
   on the Claude or Codex plan while productions are running: the judges and
-  your agents share one session meter, and a wall hit by you holds every book.
+  your agents share the account's allowance, and a wall hit by you holds every book.
 - When a worker must be restarted, use `./plan-service restart`; it refuses
   while jobs are running. Do not kill workers by hand.
 
