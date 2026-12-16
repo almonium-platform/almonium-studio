@@ -16,6 +16,7 @@ plain run beside it: held that way, Gemini 4 Carbon wrote stubs and scored 65 of
 import argparse
 import hashlib
 import json
+import os
 import sys
 import threading
 import time
@@ -29,7 +30,7 @@ import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
 from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_PATH, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt  # noqa: E402
 
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 _lock, _spent, _stop = threading.Lock(), [0.0], []
 

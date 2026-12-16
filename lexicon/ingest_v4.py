@@ -24,7 +24,7 @@ spelling to the headword that holds its lexemes; _report.json counts what happen
 
 Usage: ingest_v4.py [--langs en,de] [--dry-run]   (run from the studio repository root)
 """
-import argparse, hashlib, json, re, sys, unicodedata, uuid
+import argparse, hashlib, json, os, re, sys, unicodedata, uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
 from entry_patch import PatchError  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
 LANGS = ["en", "de", "fr", "es", "it", "pt", "ru", "uk"]
 NAMESPACE = uuid.UUID("6f1d5f0e-3a57-5d0b-9d5e-0b6a4c1e7a11")

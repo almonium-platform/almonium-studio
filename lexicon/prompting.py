@@ -36,6 +36,8 @@ SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3"
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
 PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.11")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
+# what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA_PATH = HERE / ("entry.schema.v4.json" if SCHEMA_VERSION == "4" else "entry.schema.json")
 WRITER_SUFFIX = "-v4" if SCHEMA_VERSION == "4" else ""
 # The languages a learner studies, the ones entries are written for. Ukrainian is a bridge language
@@ -60,7 +62,7 @@ def require_pilot_folder(languages, folder, for_dictionary=False):
     if not set(languages) & set(PILOT_LANGUAGES):
         return
     if (for_dictionary or not folder.startswith("review-") or Path(folder).name != folder
-            or (HERE / "out" / folder / SPOKEN_FOR).exists()):
+            or (OUT / folder / SPOKEN_FOR).exists()):
         raise SystemExit("pilot languages require an unmarked review- trial folder")
 
 
@@ -69,7 +71,7 @@ def spoken_for(lang, headword, but=None):
     """Whether a folder written for the dictionary on another plan has this word; `but` is the asker's own."""
     now = time.time()
     if now - _spoken_for.get("at", 0) > 300:  # a folder marked while a writer runs is seen within five minutes
-        _spoken_for.update(at=now, folders=[m.parent for m in (HERE / "out").glob(f"review-*/{SPOKEN_FOR}")])
+        _spoken_for.update(at=now, folders=[m.parent for m in OUT.glob(f"review-*/{SPOKEN_FOR}")])
     return any(d.name != but and (d / lang / f"{headword}.json").exists() for d in _spoken_for["folders"])
 
 # Which writer's entry the dictionary shows when two wrote the same word (owner, 3 December 2026: keep both,
@@ -93,7 +95,7 @@ def dictionary_folders(lang, out=None):
     """Every folder whose entries are the dictionary's in this language, the preferred writer first
     (WRITER_PREFERENCE): the v4 writers' own and those a writer on another plan wrote for it
     (seat_writer.py --for-dictionary)."""
-    out = out or HERE / "out"
+    out = out or OUT
     marked = [m.parent / lang for m in out.glob(f"review-*/{SPOKEN_FOR}") if (m.parent / lang).is_dir()]
     return sorted([*out.glob(f"*-v4/{lang}"), *marked], key=lambda d: (writer_rank(d.parent.name), d.parent.name))
 
@@ -101,7 +103,7 @@ def dictionary_folders(lang, out=None):
 def already_written(lang, headword):
     """Whether any writer has this word for the dictionary: an entry in a folder of the current shape, or a
     word a writer on another plan has marked. Asked again just before each call, since a run lasts hours."""
-    return (any((d / f"{headword}.json").exists() for d in (HERE / "out").glob(f"*{WRITER_SUFFIX}/{lang}"))
+    return (any((d / f"{headword}.json").exists() for d in OUT.glob(f"*{WRITER_SUFFIX}/{lang}"))
             or spoken_for(lang, headword))
 
 

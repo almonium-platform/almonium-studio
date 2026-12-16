@@ -332,7 +332,8 @@ def test_lexicon_publish_queues_ingests_and_publishes_on_the_host(client, host):
     assert "Publish to Dictionary" in page and "42 accepted" in page
 
 
-def test_lexicon_publish_syncs_cached_audio_clips_after_publishing(host):
+def test_lexicon_publish_syncs_cached_audio_clips_after_publishing(host, monkeypatch):
+    monkeypatch.setenv("LEXICON_LOCAL_URL", "http://localhost:9996/v1")  # a scratch dictionary
     from almonium_studio.catalog.models import LexiconPublishRun
 
     audio_dir = host / "almonium-studio" / "lexicon" / "out" / "audio"

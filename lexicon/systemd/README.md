@@ -11,11 +11,12 @@ records each in `out/repair/`. Every machine that writes runs it and mends only 
 infra), so no word is paid for twice. The paths
 in the service are the owner's checkout; change both lines on another machine.
 
-`almonium-lexicon-wanted.service` is not a timer: it stays up and runs `answer_wanted.py` against the
-local dictionary service (port 9996), so a word looked up in the local app that has no entry is
-written while the sheet waits (`docs/LEXICON.md`, "Entries written on request"). Its calls are paid
-from the owner's plan like any local writer's. Without it a local lookup of an unwritten word waits
-five minutes and then says the word is in line.
+`almonium-lexicon-wanted.service` is not a timer: it stays up and runs `answer_wanted.py
+--books-only`, which settles the words the books of this machine's studio could not find in the
+dictionary: it matches a sense, adds one to a written entry, or asks the live dictionary for a
+missing entry. It writes none for readers: a word looked up in the local app is requested from
+the live dictionary, and the Oracle host writes it (`docs/LEXICON.md`, "Entries written on
+request"). It needs `LEXICON_URL` and `LEXICON_SECRET` in the studio's `.env`.
 
     cp lexicon/systemd/almonium-lexicon-wanted.service ~/.config/systemd/user/
     systemctl --user daemon-reload && systemctl --user enable --now almonium-lexicon-wanted.service

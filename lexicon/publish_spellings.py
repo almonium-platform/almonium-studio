@@ -19,7 +19,7 @@ One row per spelling as a reader types it, lowercased:
 Rows are PUT in signed batches to /internal/lexicon/spellings (the entries' signature, see publish_entries.py). The
 last batch of a language closes the build: what an older build held and this one does not is removed.
 
-Usage: publish_spellings.py [--langs en,de] [--backend http://localhost:9996/v1] [--batch 5000] [--dry-run]
+Usage: publish_spellings.py [--langs en,de] --backend URL [--batch 5000] [--dry-run]
 (run from the studio repository root; needs the index: lemma_index.py --langs ...)
 """
 import argparse, hashlib, hmac, json, sys, time, unicodedata
@@ -107,7 +107,7 @@ def send(backend, token, language, build, batch, last):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--langs", default="en,de,fr,es,it,pt")
-    parser.add_argument("--backend", default="http://localhost:9996/v1")
+    parser.add_argument("--backend", required=True)
     parser.add_argument("--batch", type=int, default=5000)
     parser.add_argument("--dry-run", action="store_true", help="count the rows by kind and send nothing")
     args = parser.parse_args()

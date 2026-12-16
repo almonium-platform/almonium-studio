@@ -7,7 +7,7 @@ import prompting  # noqa: E402
 
 
 def test_a_word_in_a_marked_review_folder_is_spoken_for(tmp_path, monkeypatch):
-    monkeypatch.setattr(prompting, "HERE", tmp_path)
+    monkeypatch.setattr(prompting, "OUT", tmp_path / "out")
     monkeypatch.setattr(prompting, "_spoken_for", {})
     marked = tmp_path / "out" / "review-writer-agy-carbon-medium-healthy"
     trial = tmp_path / "out" / "review-hard-fable"
@@ -24,7 +24,7 @@ def test_a_word_in_a_marked_review_folder_is_spoken_for(tmp_path, monkeypatch):
 
 
 def test_a_word_any_writer_has_finished_is_already_written(tmp_path, monkeypatch):
-    monkeypatch.setattr(prompting, "HERE", tmp_path)
+    monkeypatch.setattr(prompting, "OUT", tmp_path / "out")
     monkeypatch.setattr(prompting, "_spoken_for", {})
     monkeypatch.setattr(prompting, "WRITER_SUFFIX", "-v4")
     current = tmp_path / "out" / "codex-gpt-6.1-sol-high-v4" / "it"

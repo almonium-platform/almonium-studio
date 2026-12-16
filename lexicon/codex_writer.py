@@ -25,7 +25,7 @@ import repair_v4
 import v3_entries
 from prompting import HERE, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt
 
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
 # the snap codex first on PATH is too old to refresh the login or know current models
 CODEX = os.environ.get("CODEX_BIN") or next((str(p) for p in sorted(Path.home().glob(".nvm/versions/node/*/bin/codex"), reverse=True)), "codex")

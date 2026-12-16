@@ -31,8 +31,6 @@ from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
-# the dictionary service as local Compose runs it: no backend holds a dictionary any more
-DEFAULT_LOCAL_BACKEND_URL = "http://localhost:9996/v1"
 MODELS = ("claude-opus-5-5", "claude-fable-5-2")
 # Google's plan has one login a machine (ai/antigravity_provider.ACCOUNT) and serves, beside
 # its own models, Claude Opus on a meter apart. Its writer is lexicon/seat_writer.py.
@@ -175,7 +173,7 @@ def request_publish(*, target: str, languages: str = "", by: str = "") -> Lexico
 
 def publish_targets() -> tuple[str, ...]:
     """Where this machine's page publishes entries (``LEXICON_PUBLISH_TARGETS``): ``local`` is
-    the dictionary service on this machine, ``dictionary`` the deployed one."""
+    a scratch dictionary on this machine, ``dictionary`` the deployed one."""
 
     return tuple(name for name in PUBLISH_TARGETS if name in settings.LEXICON_PUBLISH_TARGETS)
 
@@ -534,8 +532,6 @@ def _target_config(target: str) -> tuple[str, str]:
     prefix = f"LEXICON_{target.upper()}"
     url = env.get(f"{prefix}_URL", "").strip()
     secret = env.get(f"{prefix}_SECRET", "").strip()
-    if target == LexiconPublishRun.Target.LOCAL and not url:
-        url = DEFAULT_LOCAL_BACKEND_URL
     if not url:
         raise ValueError(
             f"Configure {prefix}_URL (and {prefix}_SECRET) in "

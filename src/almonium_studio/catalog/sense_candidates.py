@@ -1,14 +1,51 @@
-"""Batch reads through Studio's read-only published dictionary connection."""
+"""Batch reads of the published dictionary: through Studio's read-only database connection, or,
+where LEXICON_URL is set (the owner's laptop), from the dictionary service, which runs the same
+query (its SenseCandidateStore; a change here belongs there too)."""
 
+import hashlib
+import hmac
+import json
+import time
 from collections import defaultdict
 
+import requests
 from django.conf import settings
 from django.db import connections
+
+WORDS_AT_ONCE = 500
+
+
+def _ask(language, words):
+    body = json.dumps({"language": language, "words": words}, ensure_ascii=False).encode()
+    timestamp = str(int(time.time()))
+    signed = hmac.new(
+        settings.LEXICON_SECRET.encode(), f"{timestamp}.".encode() + body, hashlib.sha256
+    )
+    response = requests.post(
+        f"{settings.LEXICON_URL}/internal/lexicon/sense-candidates",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-Almonium-Studio-Timestamp": timestamp,
+            "X-Almonium-Studio-Signature": signed.hexdigest(),
+        },
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json()["candidates"]
 
 
 def lookup(language, words, *, with_headword=False):
     candidates = defaultdict(list)
     if not words:
+        return candidates
+    if settings.LEXICON_URL:
+        for start in range(0, len(words), WORDS_AT_ONCE):
+            for found in _ask(language, words[start : start + WORDS_AT_ONCE]):
+                row = (found["sense"], found["lemma"], found["pos"], found["definition"])
+                candidates[found["word"]].append(
+                    (*row, found["headword"]) if with_headword else row
+                )
         return candidates
     with connections[settings.LEXICON_DATABASE_ALIAS].cursor() as cursor:
         cursor.execute(

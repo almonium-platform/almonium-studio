@@ -38,7 +38,7 @@ def test_pilot_inputs_and_publication_shape(lang, headword, pronunciation, tmp_p
 
 
 def test_pilot_cannot_write_to_a_published_folder(tmp_path, monkeypatch):
-    monkeypatch.setattr(prompting, "HERE", tmp_path)
+    monkeypatch.setattr(prompting, "OUT", tmp_path / "out")
     folder = tmp_path / "out" / "review-existing"
     folder.mkdir(parents=True)
     (folder / prompting.SPOKEN_FOR).touch()

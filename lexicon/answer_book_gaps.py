@@ -35,7 +35,7 @@ def studio_url():
     return os.environ.get("ALMONIUM_GATEWAY_URL") or "http://127.0.0.1:8000/api/v1"
 
 
-def answer(job, backend, secret):
+def answer(job, backend, secret, studio_secret=None):
     lang, word = job["language"], job["headword"]
     options = {row[0]: row for row in job["candidates"]}
     if job["awaiting"]:
@@ -64,7 +64,7 @@ def answer(job, backend, secret):
             PROMPT,
             SCHEMA,
             purpose="lexicon_book_enrichment",
-            connection=(studio_url(), secret),
+            connection=(studio_url(), studio_secret or secret),
         )
     action, anchor = verdict["action"], verdict["anchor"]
     if action == "covered" and anchor in options:
@@ -117,14 +117,17 @@ def answer(job, backend, secret):
     )
 
 
-def serve(backend, secret):
+def serve(backend, secret, studio_secret=None):
+    """`secret` signs what is asked of the dictionary, `studio_secret` what is said to the studio: the same one on
+    the host, two on the owner's laptop, whose key to the dictionary cannot publish."""
+    studio_secret = studio_secret or secret
     base = studio_url()
 
     def studio(payload):
         response = requests.post(
             base.rstrip("/") + "/internal/book-enrichment/",
             json=payload,
-            headers={"X-Almonium-Studio-Secret": secret},
+            headers={"X-Almonium-Studio-Secret": studio_secret},
             timeout=60,
         )
         response.raise_for_status()
@@ -135,7 +138,7 @@ def serve(backend, secret):
             job = studio({"action": "take"})["job"]
             if job:
                 try:
-                    result = answer(job, backend, secret)
+                    result = answer(job, backend, secret, studio_secret)
                 except Exception as error:
                     result = dict(state="retry", note=str(error)[:500])
                 studio(dict(action="finish", claim=job["claim"], key=job["key"], **result))

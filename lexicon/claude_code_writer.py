@@ -42,7 +42,7 @@ import review_v4
 import v3_entries
 from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_PATH, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt
 
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
 REWRITE_OLDER = False  # --rewrite-older writes a word afresh although it has an older entry, which mend_v4.py would mend
 EMPTY = Path(os.environ.get("LEXICON_WRITER_EMPTY_DIR", "/tmp/claude-1000/lexicon-writer-empty"))

@@ -135,7 +135,7 @@ def snapshot(language, words):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", default="http://localhost:9996/v1")
+    parser.add_argument("--backend", required=True)
     parser.add_argument("--state", type=Path, help="skip already published source revisions for this destination")
     parser.add_argument("--langs", help="publish only these comma-separated language snapshots")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "almonium" / "wikipron")

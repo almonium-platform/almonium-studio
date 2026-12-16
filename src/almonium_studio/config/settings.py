@@ -90,6 +90,12 @@ if LEXICON_DATABASE_URL:
         LEXICON_DATABASE_URL, conn_max_age=60, conn_health_checks=True
     )
 
+# The dictionary service itself, for a studio without a login to that database: the owner's
+# laptop asks the live dictionary here, with a key that cannot publish. Set, it is asked
+# instead of the database (catalog/sense_candidates.py).
+LEXICON_URL = os.getenv("LEXICON_URL", "").rstrip("/")
+LEXICON_SECRET = os.getenv("LEXICON_SECRET", "")
+
 DATABASE_ROUTERS = ["almonium_studio.config.db_routers.LexiconRouter"]
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -329,14 +335,12 @@ LIVE_ASK_QUEUE = os.getenv("LIVE_ASK_QUEUE", "").strip() or ASK_QUEUE
 # Where a dictionary writer on this machine reaches this processor's API (lexicon_writers.py).
 # Empty, a writer starts ``manage.py ask`` for each word as before.
 LEXICON_GATEWAY_URL = os.getenv("LEXICON_GATEWAY_URL", "")
-# The backends this machine's Entries page may publish the dictionary to. The owner's machine
-# fills its local backend; the Oracle host fills staging and production by itself every quarter
-# of an hour (infra: files/lexicon/publish-entries), and production's page sets "staging,prod"
-# so that a press there sends everything again. Empty, the page shows no publish bar.
+# The dictionaries this machine's Entries page may publish to. The Oracle host fills the one
+# live dictionary by itself every five minutes (lexicon/host/publish-entries), and production's
+# page sets "dictionary" so that a press there sends everything again. Empty, as on the owner's
+# laptop, which keeps no dictionary, the page shows no publish bar.
 LEXICON_PUBLISH_TARGETS = [
-    name.strip()
-    for name in os.getenv("LEXICON_PUBLISH_TARGETS", "local").split(",")
-    if name.strip()
+    name.strip() for name in os.getenv("LEXICON_PUBLISH_TARGETS", "").split(",") if name.strip()
 ]
 
 

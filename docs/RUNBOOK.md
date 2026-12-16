@@ -59,9 +59,10 @@ here. The laptop and production each show their own.
   every five minutes to `lexicon.almonium.com`, which production and staging
   both read, and each pass shows under Entries on the studio's dashboard as
   the target "Dictionary" ("prod" until 4 December 2026). "Send everything
-  again" there does that. The laptop's page offers `local` only, the
-  dictionary service on the laptop (`LEXICON_PUBLISH_TARGETS`), so that one
-  place decides what the deployed dictionary holds. The clean entries with
+  again" there does that. The laptop's page offers nothing to publish
+  to (`LEXICON_PUBLISH_TARGETS` is empty there since 16 December 2026): the laptop keeps no
+  dictionary, its studio looks senses up in the live one (`LEXICON_URL`, `LEXICON_SECRET`: a key
+  that cannot publish), and one place decides what the dictionary holds. The clean entries with
   the sense ids (`out/lexicon-s4`) are in the data repository since
   3 December 2026 and reach every machine with the sync.
 - **Single questions have their own lane where `ASK_QUEUE` is set.**

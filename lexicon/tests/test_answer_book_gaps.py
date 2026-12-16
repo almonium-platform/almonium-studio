@@ -108,3 +108,32 @@ def test_local_book_audit_uses_running_plan_workers(monkeypatch):
         candidates=[],
     )
     assert books.answer(job, "", "secret")["state"] == "review"
+
+
+def test_a_machine_with_two_secrets_shows_each_only_to_its_own_service(monkeypatch):
+    sent = []
+
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"job": {"claim": "c", "key": "k"}}
+
+    def post(url, json, headers, timeout):
+        sent.append((json["action"], headers["X-Almonium-Studio-Secret"]))
+        return Answer()
+
+    def stop(_):
+        raise KeyboardInterrupt
+
+    given = []
+    monkeypatch.setattr(books.requests, "post", post)
+    monkeypatch.setattr(books.time, "sleep", stop)
+    monkeypatch.setattr(books, "answer", lambda *args: given.append(args[1:]) or {"state": "review"})
+    try:
+        books.serve("dictionary", "asker", "studio")
+    except KeyboardInterrupt:
+        pass
+    assert sent == [("take", "studio"), ("finish", "studio")]
+    assert given == [("dictionary", "asker", "studio")]

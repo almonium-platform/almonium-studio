@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 
 import pytest
@@ -230,3 +232,39 @@ def test_writer_endpoint_requires_studio_secret(client, monkeypatch):
         HTTP_X_ALMONIUM_STUDIO_SECRET="enrichment-test",
     )
     assert response.json() == {"job": None}
+
+
+def test_a_studio_told_where_the_dictionary_is_asks_it_and_not_a_database(settings, monkeypatch):
+    settings.LEXICON_URL = "https://lexicon.example.test/v1"
+    settings.LEXICON_SECRET = "asker"
+    asked = []
+
+    class Answer:
+        def __init__(self, words):
+            self.words = words
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            row = {"sense": "s1", "lemma": "Haus", "pos": "NOUN", "definition": "A building."}
+            return {"candidates": [{"word": w, "headword": "Haus", **row} for w in self.words]}
+
+    def post(url, data, headers, timeout):
+        assert url == "https://lexicon.example.test/v1/internal/lexicon/sense-candidates"
+        stamp = headers["X-Almonium-Studio-Timestamp"].encode()
+        expected = hmac.new(b"asker", stamp + b"." + data, hashlib.sha256).hexdigest()
+        assert headers["X-Almonium-Studio-Signature"] == expected
+        asked.append(json.loads(data)["words"])
+        return Answer(asked[-1])
+
+    monkeypatch.setattr(jobs.sense_candidates.requests, "post", post)
+    words = [f"w{n}" for n in range(501)]
+
+    found = jobs.sense_candidates.lookup("de", words, with_headword=True)
+
+    assert [len(batch) for batch in asked] == [500, 1]
+    assert found["w500"] == [("s1", "Haus", "NOUN", "A building.", "Haus")]
+    assert jobs.sense_candidates.lookup("de", ["haus"])["haus"] == [
+        ("s1", "Haus", "NOUN", "A building.")
+    ]

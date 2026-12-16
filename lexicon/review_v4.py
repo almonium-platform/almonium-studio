@@ -68,7 +68,7 @@ from entry_patch import MISSING, PatchError, apply_ops, bind_definition, differe
 from prompting import LANG_NAME, PROMPT_VERSION, TARGET_LANGUAGES, system_prompt  # noqa: E402
 
 LOOP_VERSION = "loop-v1"
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 EMPTY = Path(os.environ.get("LEXICON_WRITER_EMPTY_DIR", "/tmp/claude-1000/lexicon-writer-empty"))
 CODEX = os.environ.get("CODEX_BIN") or next((str(p) for p in sorted(Path.home().glob(".nvm/versions/node/*/bin/codex"), reverse=True)), "codex")
 # Three families: Anthropic writes, OpenAI reads, Google rules (the owner, 20 November 2026). The third seat was paid by

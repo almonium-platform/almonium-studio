@@ -28,7 +28,7 @@ Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-o
        of one run and --day of one day, 100 unless said: a fault that breaks every answer cannot run away.)
        systemd/almonium-lexicon-repair.* runs it every ten minutes on the machine that mends.
 """
-import argparse, copy, hashlib, json, sys, time
+import argparse, copy, hashlib, json, os, sys, time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,7 +39,7 @@ from entry_patch import PatchError, apply_ops  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository
 CHECKED = "repair-state"  # out/repair-state/<lang>.json, this machine's
 LANGS = ("en", "de", "fr", "es", "it", "pt")

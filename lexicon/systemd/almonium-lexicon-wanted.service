@@ -1,10 +1,10 @@
 [Unit]
-Description=Almonium dictionary: write the entries the local app's readers are waiting for
+Description=Almonium dictionary: find or ask for the entries this studio's books lack
 
 [Service]
-# the studio checkout of this machine and its local dictionary service; see README.md beside this file
+# asks the live dictionary (LEXICON_URL in the studio's .env) and publishes nothing; see README.md beside this file
 WorkingDirectory=%h/Code/mine/almonium/almonium-studio
-ExecStart=%h/Code/mine/almonium/almonium-studio/.venv/bin/python -u lexicon/answer_wanted.py --backend http://localhost:9996/v1
+ExecStart=%h/Code/mine/almonium/almonium-studio/.venv/bin/python -u lexicon/answer_wanted.py --books-only
 Restart=always
 RestartSec=30
 Nice=10

@@ -207,7 +207,7 @@ Today, for schema 4:
     dictionary service (`lexicon.almonium.com`, the one copy production and staging both ask) what
     it has not taken yet (`publish_entries.py --changed-only`, which remembers what was accepted in
     `out/lexicon-s4/_published/`). The host is the machine that publishes there, so that one place
-    decides what the dictionary holds; the owner's machine publishes to the local service.
+    decides what the dictionary holds; the owner's machine keeps no dictionary and publishes nowhere.
     `lexicon/host/publish-entries`, which infra installs.
 
 Steps 3, 7 and 8 are models, 7 only for the entries a program has named. Steps 2, 4, 5 and 6 are programs: they cost nothing, give the same answer
@@ -2642,7 +2642,11 @@ address set, so a call there still starts `./plan-manage ask` and waits for it t
 
 It runs as `lexicon/host/answer-wanted` on the Oracle host (infra's
 `almonium-lexicon-wanted.service`, always up, publishing to `lexicon.almonium.com`) and as the
-user unit of `lexicon/systemd/` on the owner's machine for the local service. Adding a script to
+user unit of `lexicon/systemd/` on the owner's machine with `--books-only`, for the words its
+studio's books lack (since 16 December 2026; a word looked up in the local app is requested from
+the live dictionary and written by the host). With `LEXICON_OUT` set, the writers, ingest and
+publishing use that folder in place of `lexicon/out`: an experiment against a scratch dictionary
+kept there is not shared by the data sync, and so never reaches the live one. Adding a script to
 `lexicon/` changes ingest's code mark, so the pass after this one derived every entry again, once.
 
 Not built: a judge for the spellings Wiktionary does not know (step 3 of the backend's "When the
@@ -2945,7 +2949,7 @@ and [WikiPron](https://github.com/CUNY-CL/wikipron), with spelling evidence from
 ### Measuring headword evidence
 
 The [coverage snapshot](DISCOVER_COVERAGE.csv) compares each normalized suggestion in the
-local dictionary service with the English Wiktionary extract, using the exact language code.
+scratch local dictionary service with the English Wiktionary extract, using the exact language code.
 It includes every app language and every language in the suggestion index. The 35 Studio
 book languages are the source-language registry for books and passage resolution. The six
 live writer languages are configured separately in `lexicon/prompting.py`.

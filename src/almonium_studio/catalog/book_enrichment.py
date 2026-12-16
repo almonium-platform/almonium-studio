@@ -172,7 +172,7 @@ def finish(data):
             if "local" in publish_targets() and (
                 not gap.publish_run_id or gap.publish_run.status == LexiconPublishRun.Status.FAILED
             ):
-                # Production publishes on its timer. The local host publishes on request.
+                # The live dictionary is filled on a timer; a scratch one only on request.
                 # If another run holds the publisher, ask again on the next check.
                 with suppress(ValueError):
                     gap.publish_run = request_publish(

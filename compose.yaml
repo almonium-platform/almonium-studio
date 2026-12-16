@@ -5,6 +5,8 @@ x-app-environment: &app-environment
   CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
   DATABASE_URL: ${DATABASE_URL:-postgresql://almonium_studio:almonium_studio@postgres:5432/almonium_studio}
   LEXICON_DATABASE_URL: ${LEXICON_DATABASE_URL:-}
+  LEXICON_URL: ${LEXICON_URL:-}
+  LEXICON_SECRET: ${LEXICON_SECRET:-}
   CELERY_BROKER_URL: ${CELERY_BROKER_URL:-amqp://almonium_studio:almonium_studio@rabbitmq:5672/almonium_studio}
   ALMONIUM_API_URL: ${ALMONIUM_API_URL:-http://host.docker.internal:9998/v1}
   ALMONIUM_STUDIO_PUBLISHER_SECRET: ${ALMONIUM_STUDIO_PUBLISHER_SECRET:?ALMONIUM_STUDIO_PUBLISHER_SECRET must be set}

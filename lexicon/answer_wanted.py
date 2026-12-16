@@ -32,8 +32,13 @@ the reader is shown the word as not written. When something only got in the way 
 entry is broken and waits for the mender) the claim is deferred with backoff. A writer that dies
 without reporting a result leaves a claim that expires.
 
-    .venv/bin/python lexicon/answer_wanted.py --backend http://localhost:9996/v1          # until stopped
-    .venv/bin/python lexicon/answer_wanted.py --backend http://localhost:9996/v1 --once   # one look
+It also works through the words the books of this machine's studio lack (answer_book_gaps.py). --books-only does that
+alone, and is how the owner's laptop runs it: its studio has books, and its readers' words are the host's to write,
+since it asks the one live dictionary with a key that cannot publish (LEXICON_URL and LEXICON_SECRET in .env).
+
+    .venv/bin/python lexicon/answer_wanted.py --backend URL                # until stopped
+    .venv/bin/python lexicon/answer_wanted.py --backend URL --once         # one look
+    .venv/bin/python lexicon/answer_wanted.py --books-only                 # the books' words alone
 """
 import argparse
 import hashlib
@@ -50,7 +55,7 @@ from pathlib import Path
 import requests
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 HEADWORDS = HERE / "headwords"
 LIST = "wanted"  # the set a wanted word's entry is written under (its meta.json says so)
 WANTED = "/internal/lexicon/wanted"
@@ -348,7 +353,8 @@ def serve(take_some, answer_one, parallel, once=False, pause=time.sleep, wait_fo
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--backend", default="http://localhost:9996/v1", help="the dictionary service")
+    ap.add_argument("--backend", help="the dictionary service; with --books-only, LEXICON_URL of .env when left out")
+    ap.add_argument("--books-only", action="store_true", help="only the words this machine's books lack: nothing is published")
     ap.add_argument("--model", default="claude-opus-5-5")
     ap.add_argument("--effort", default="high")
     ap.add_argument("--once", action="store_true", help="answer what is wanted now and end")
@@ -357,8 +363,16 @@ def main():
     a = ap.parse_args()
     sys.path.insert(0, str(HERE))
     os.chdir(HERE.parent)  # the gate reads its tables from lexicon/ under the checkout
-    from studio_env import publisher_secret
+    from studio_env import dotenv_value, publisher_secret
 
+    if a.books_only:
+        from answer_book_gaps import serve as serve_books
+        url, asker = (os.environ.get(key) or dotenv_value(key) for key in ("LEXICON_URL", "LEXICON_SECRET"))
+        if not asker or not (a.backend or url):
+            sys.exit("--books-only needs LEXICON_URL and LEXICON_SECRET, exported or in the studio's .env")
+        return serve_books(a.backend or url, asker, publisher_secret())
+    if not a.backend:
+        ap.error("--backend is required")
     secret = publisher_secret()
     if not a.once:
         from answer_book_gaps import serve as serve_books

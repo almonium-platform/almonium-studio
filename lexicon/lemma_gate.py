@@ -32,7 +32,7 @@ Usage: lemma_gate.py --headwords NAME [--langs de,fr] [--lemma-list NEWNAME]
   --lemma-list it also writes headwords/NEWNAME-<lang>.json: the lemmas those forms point at
   (and the ones recorded by earlier runs under out/gate/) that no writer has written and no list holds.
 """
-import argparse, json, sys, threading
+import argparse, json, os, sys, threading
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -44,7 +44,7 @@ from prompting import dictionary_folders  # noqa: E402
 
 HERE = Path("lexicon")
 INDEX = HERE / "wiktionary"
-OUT = HERE / "out"
+OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 RECORDS = OUT / "gate"
 CAPITALISED_NOUNS = {"de"}
 
@@ -268,7 +268,7 @@ def covered(lang, headword):
 
 def taken(lang):
     """Every headword written by any writer or held by any list, lowercased."""
-    words = {f.stem.lower() for d in (HERE / "out").glob(f"*/{lang}")
+    words = {f.stem.lower() for d in OUT.glob(f"*/{lang}")
              for f in d.glob("*.json") if not f.name.endswith(".meta.json")}
     for f in (HERE / "headwords").glob(f"*{lang}.json"):
         words |= {r["headword"].lower() for r in json.loads(f.read_text())}
