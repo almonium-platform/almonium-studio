@@ -675,9 +675,9 @@ reads. The owner's rule: free text is the last resort, and a fact a program acts
   sentence, and nothing else: the other languages' prompts are the same text as v4.11 (the pins in
   `tests/test_gold.py` say so).
 - **`h_aspire`** stays in `entry.schema.v4.json` because the written entries that have it are
-  never edited. Ingest reads it into `initial` and does not publish it. The dictionary service
-  still takes it until the host that publishes runs this ingest; then delete it from
-  `published_schema.py` and derive the service's copy again.
+  never edited. Ingest reads it into `initial` and does not publish it, and the published schema
+  does not have it. (The dictionary service took both keys for an hour on 22 December, until the
+  host that publishes ran this ingest and had sent the 1,196 French entries it changed.)
 - **The entries already written** get the value in ingest, by `initial.py`, from what is there, in
   this order: the words listed in that file (some twenty, after Grevisse and the OQLF: *onze*,
   *oui*, *ouistiti*, *uhlan*, the figure *un*; *ouate* and *hyène* as Both), the entry's
