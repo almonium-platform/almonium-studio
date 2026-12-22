@@ -28,6 +28,11 @@ keeps only what is open. Cross-repository work names its repository.
   the model's answer is taken in: a level follows its original, American where the original is
   mixed, and a translation into English is American. `manage.py measure_spelling` labels the
   books made before it. Text already stored is unchanged.
+- A British printing of an American book, or the reverse, is a review item when it is imported
+  (`spelling_source`). One small question a work, of public English originals only, records the
+  form of English the author wrote in (`Work.original_variety`, migration 0085); a text clearly
+  spelled the other way waits in review until an editor keeps it or another source is imported.
+  `manage.py ask_original_variety` asks the books imported before it.
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new

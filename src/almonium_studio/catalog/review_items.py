@@ -11,6 +11,7 @@ FIDELITY_CODE = "adaptation_fidelity_review"
 CHAPTER_REPLACED_CODE = "adaptation_chapter_replaced"
 DIFFICULTY_CODE = "adaptation_difficulty_gate"
 TITLE_PAGE_CODE = "translation_title_page"
+SPELLING_SOURCE_CODE = "spelling_source"
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -33,6 +34,12 @@ GUIDANCE = {
         "A translated edition is catalogued under the title, author and blurb a reader of "
         "its language knows. Run the metadata translation again, or enter them in the "
         "metadata form and confirm it; this item clears itself when a run succeeds."
+    ),
+    SPELLING_SOURCE_CODE: (
+        "Levels follow the spelling of their original, so a printing from the other side "
+        "of the ocean is copied into every level made from it. The counts are among the "
+        "import notices. Resolve this item if this is the text to keep, or import the "
+        "book again from another source."
     ),
 }
 
@@ -159,6 +166,8 @@ def review_item(edition: Edition, warning: QAWarning) -> dict:
             )
     elif warning.code == DIFFICULTY_CODE:
         item["links"].append({"label": "Chapter estimates", "url": "#chapter-analysis"})
+    elif warning.code == SPELLING_SOURCE_CODE:
+        item["links"].append({"label": "Import notices", "url": "#import-notices"})
     elif warning.code == TITLE_PAGE_CODE:
         item["links"].append({"label": "Metadata translation", "url": "#metadata-translation"})
         item["links"].append({"label": "Metadata form", "url": "#metadata"})

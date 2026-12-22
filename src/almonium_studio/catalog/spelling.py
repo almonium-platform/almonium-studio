@@ -15,6 +15,13 @@ Decided with the owner on 22 December 2026:
   reader will. A block the model handed back unchanged is the author's and is
   left alone. Text already stored is not touched here, because every paid
   reading of it is found again by its words.
+- An original that is spelled one way where its author wrote the other (the
+  work's ``original_variety``) is a printing from the other side of the ocean.
+  That is a review item on the edition, there from the moment it is imported:
+  look for another source before levels are made from this one. A new import
+  waits in review for it, as it does for any other import warning; a book that
+  is already ready or published keeps its place. An editor who keeps the text
+  resolves the item once.
 """
 
 from __future__ import annotations
@@ -31,6 +38,18 @@ SPELLING_SCHEMA_VERSION = 1
 NOTE_CODE = "spelling"
 TAKEN_IN = frozenset({Edition.EditionType.ORIGINAL, Edition.EditionType.HUMAN_TRANSLATION})
 NAMES = {spelling.AMERICAN: "American", spelling.BRITISH: "British", spelling.MIXED: "Mixed"}
+SOURCE_CODE = "spelling_source"
+# The spelling an author of each English wrote; Canada writes both ("colour", "tire"), so a
+# Canadian book expects neither.
+WRITES = {
+    "en-US": spelling.AMERICAN,
+    "en-GB": spelling.BRITISH,
+    "en-IE": spelling.BRITISH,
+    "en-AU": spelling.BRITISH,
+    "en-NZ": spelling.BRITISH,
+    "en-ZA": spelling.BRITISH,
+    "en-IN": spelling.BRITISH,
+}
 
 
 def _rows(edition: Edition) -> list[tuple[str, str]]:
@@ -72,6 +91,7 @@ def measure(edition: Edition) -> dict | None:
                     payload=spelling.evidence(text for _, text in rows).payload(),
                 )
         _note(edition, found.payload)
+        check_source(edition, found.payload)
     return found.payload
 
 
@@ -99,6 +119,66 @@ def _note(edition: Edition, payload: dict) -> None:
     QAWarning.objects.create(
         edition=edition, code=NOTE_CODE, severity=QAWarning.Severity.INFO, message=message
     )
+
+
+def expected(edition: Edition) -> str | None:
+    """The spelling the author's own text had, where Studio knows it; None for anything but
+    an English original."""
+
+    if (
+        edition.edition_type != Edition.EditionType.ORIGINAL
+        or edition.language != spelling.LANGUAGE
+    ):
+        return None
+    return WRITES.get(edition.work.original_variety)
+
+
+def check_source(edition: Edition, payload: dict | None = None) -> None:
+    """Open a review item on an original that is spelled the other way than it was written.
+
+    Called when the spelling is counted and when the work's variety is learnt, whichever
+    comes last. A text that is mixed, or too short to say, raises nothing: the note says
+    what it is. The item names no counts, so a corrected typo does not ask an editor who
+    already answered to answer again.
+    """
+
+    payload = payload if payload is not None else recorded(edition)
+    label = (payload or {}).get("spelling")
+    wanted = expected(edition)
+    items = edition.warnings.filter(code=SOURCE_CODE)
+    if not wanted or label not in spelling.SIDES or label == wanted:
+        items.filter(resolved_at=None).delete()
+        return
+    message = (
+        f"This text is spelled the {NAMES[label]} way, but its author wrote "
+        f"{NAMES[wanted]} English ({edition.work.original_variety}): it is probably a "
+        f"{NAMES[label]} printing. Look for {_a(NAMES[wanted])} source before levels are "
+        "made from it, or resolve this item to keep the text."
+    )
+    # open already, or answered by an editor
+    if items.filter(message=message).exists():
+        return
+    items.filter(resolved_at=None).delete()
+    QAWarning.objects.create(
+        edition=edition, code=SOURCE_CODE, severity=QAWarning.Severity.WARNING, message=message
+    )
+
+
+def learn_variety(edition: Edition):
+    """Ask what English the edition's work was written in, where nobody has said, and hold
+    the text against the answer. The paid run, or None where nothing was asked."""
+
+    from almonium_studio.catalog import original_variety
+
+    if edition.language != spelling.LANGUAGE or not original_variety.wanted(edition):
+        return None
+    run = original_variety.ask(edition)
+    check_source(edition)
+    return run
+
+
+def _a(name: str) -> str:
+    return f"an {name}" if name[0] in "AEIOU" else f"a {name}"
 
 
 def recorded(edition: Edition) -> dict | None:

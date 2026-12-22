@@ -508,7 +508,25 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
 
 - A text taken in (an original, a human translation) is labelled and never respelled. Its label is
   on the edition page among the import notes ("Spelling: British (18 British spellings, 0
-  American)."), so a British printing of an American book is seen the moment it is imported.
+  American).").
+- **A British printing of an American book is a review item** (`spelling_source`, a warning), and
+  so is the reverse. At import one small question is asked of each public English original, once
+  a work: which regional form of the language did the author write in
+  (`catalog/original_variety.py`, prompt `original-variety` v1, the metadata tier, a fraction of
+  a cent). The answer is a tag on the work (`Work.original_variety`: `en-US`, `en-GB`, ... or
+  blank when the model was not sure). `catalog/spelling.py::WRITES` says which spelling each tag
+  expects: American for `en-US`, British for `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA` and
+  `en-IN`, nothing for `en-CA`. The item is raised only when the text is clearly spelled the other
+  way; a mixed text or one too short to say raises nothing.
+  - A new import with this item waits in review like any import with an open warning. Resolve
+    the item to keep the text, or import the book again from another source. A book that is
+    already ready or published keeps its status, and the item does not hold a level's sign-off.
+  - A resolved item is not raised again while the text stays spelled that way.
+  - Ask the books imported before it, and print what each says:
+    `python manage.py ask_original_variety`, in production's `plans` container. `--dry-run`
+    asks nothing and shows what is recorded; `--only <slugs>` and `--limit <n>` narrow it.
+  - The tag does not travel in a bundle. A copy moved by hand has none until the command runs
+    there.
 - A text Studio writes is held to one spelling as the model's answer is taken in
   (`catalog/spelling.py::respell_written`, called for a level's chapter in `run_pilot` and for a
   translated chapter in `_materialize_chapter`): a level follows its original, American where the

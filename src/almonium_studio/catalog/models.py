@@ -33,6 +33,11 @@ class Work(TimestampedModel):
     description = models.TextField(blank=True)
     original_language = models.CharField(max_length=35, choices=LANGUAGE_CHOICES)
     publication_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The regional form of the language the author wrote in, as a BCP 47 tag (en-US, en-GB);
+    # blank until a model was sure of it (catalog/original_variety.py). It says what an
+    # English original should be spelled like (catalog/spelling.py). It does not travel in
+    # bundles: it is asked where the book is.
+    original_variety = models.CharField(max_length=12, blank=True, default="", db_default="")
     cover_url = models.URLField(max_length=1000, blank=True)
     visibility = models.CharField(
         max_length=10,

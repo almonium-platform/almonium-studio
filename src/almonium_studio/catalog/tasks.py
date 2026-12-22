@@ -56,8 +56,8 @@ from almonium_studio.catalog.publication import (
 from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.catalog.source_shape import record_shape
+from almonium_studio.catalog.spelling import learn_variety, published_spelling
 from almonium_studio.catalog.spelling import measure as measure_spelling
-from almonium_studio.catalog.spelling import published_spelling
 from almonium_studio.catalog.translation_jobs import continue_after_translation
 from almonium_studio.ingest.source import ingest_source, source_format
 from almonium_studio.processing.lexical import (
@@ -640,6 +640,12 @@ def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> No
         logger.exception("Metadata detection failed for edition %s", edition_id)
         return
     edition = Edition.objects.select_related("work").get(id=edition_id)
+    # Its title and author are known now: ask what English the work was written in, so the
+    # text's own spelling can be held against it before the import is called ready.
+    try:
+        learn_variety(edition)
+    except Exception:
+        logger.exception("Could not learn the variety of edition %s", edition.id)
     if edition.work.visibility != Work.Visibility.PRIVATE:
         return
     try:
@@ -657,6 +663,14 @@ def process_normalized_edition(self, edition_id: str) -> None:
     edition.save(update_fields=["status", "updated_at"])
     try:
         split_edition_sentences.run(edition_id)
+        # An original spelled the other way than it was written is a review item, and the
+        # status below is decided by the review items there are; the lexical step that
+        # counts spelling for everything else runs after it.
+        if edition.edition_type == Edition.EditionType.ORIGINAL:
+            try:
+                measure_spelling(edition)
+            except Exception:
+                logger.exception("Could not measure the spelling of edition %s", edition.id)
         _finish_normalized_pipeline(edition)
         edition.refresh_from_db()
         if publishes_as_arrived(edition):

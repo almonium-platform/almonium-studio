@@ -1469,5 +1469,30 @@ The owner decided: no switch for the reader; a text we take in is labelled and n
   spellings are stored as the model wrote them. Text already stored (the 9 mixed levels and 19
   mixed translations among them) is unchanged: every paid reading of a text is found again by its
   words, so changing stored words is a separate piece of work.
-- **At import.** Every English text taken in gets a note with its label and counts. Studio does
-  not record where a book was first published, so it cannot yet say "this should be American".
+- **At import.** Every English text taken in gets a note with its label and counts.
+
+### The wrong printing, said at import (22 December 2026)
+
+The owner asked for the Gatsby case to be caught when a book comes in: "that book should
+theoretically be American but is actually British, so we should look for another source".
+
+- **The fact.** `Work.original_variety` (migration 0085): the regional form of the language the
+  author wrote in, as a BCP 47 tag, blank until a model was sure. It is asked about the author's
+  own text, not about where the book came out first: Huckleberry Finn was published in London
+  before New York and is American all the same.
+- **The question.** `catalog/original_variety.py`, prompt `original-variety` v1, the metadata
+  tier (`OPENAI_METADATA_MODEL`), asked once a work from its title, author, language and year,
+  only of a public English original. It is its own call and not a new field of the metadata
+  proposal: a new version of that prompt would describe every published book again.
+- **The rule.** `catalog/spelling.py::WRITES` maps a tag to the spelling it expects (`en-US`
+  American; `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA`, `en-IN` British; `en-CA` neither).
+  `check_source` opens the review item `spelling_source` (a warning) only when the label is the
+  clear opposite. Mixed raises nothing: old American books mix on their own (Tom Sawyer 27
+  British and 70 American, Poe's Tales 131 and 175), and the note already says so.
+- **What it holds.** A new import with the item lands in review, as with any open warning, and is
+  not published until an editor resolves the item or the book is imported from another source. A
+  book already ready or published keeps its status. The item does not hold the automatic
+  sign-off of a level made from that original.
+- **Not covered.** The tag is not in a bundle (`promotion.WORK_FIELDS`) and has no field on the
+  metadata form; a wrong answer is dismissed by resolving the item. Languages other than English
+  are not asked.
