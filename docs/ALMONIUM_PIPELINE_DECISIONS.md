@@ -1519,8 +1519,8 @@ The owner decided: no switch for the reader; a text we take in is labelled and n
   next change to those prompts.
 - **Not covered.** Spot fixes to a level's wording, applied fidelity suggestions and modernised
   spellings are stored as the model wrote them. Text already stored (the 9 mixed levels and 19
-  mixed translations among them) is unchanged: every paid reading of a text is found again by its
-  words, so changing stored words is a separate piece of work.
+  mixed translations among them) was unchanged that day: every paid reading of a text is found
+  again by its words. `mend_spelling` is that separate piece of work (below).
 - **At import.** Every English text taken in gets a note with its label and counts.
 
 ### The wrong printing, said at import (22 December 2026)
@@ -1548,3 +1548,58 @@ theoretically be American but is actually British, so we should look for another
 - **Not covered.** The tag is not in a bundle (`promotion.WORK_FIELDS`) and has no field on the
   metadata form; a wrong answer is dismissed by resolving the item. Languages other than English
   are not asked.
+- **Asked of the library** (60 English originals, 22 December, $0.011 on the plan's price list).
+  Seven have the item. Written American and spelled British: The Great Gatsby, White Fang, The
+  Age of Innocence, The Four Million, The Scarlet Letter. Written British and spelled American:
+  Black Beauty, The Jungle Book. A second model (GPT-6.3 Astra, without the first's answers)
+  gave the same tag for 56 of the 60 and no opposite one: Gulliver's Travels and Dorian Gray it
+  called British where the first was not sure, The Secret Garden and The Turn of the Screw it
+  was not sure of where the first said American. None of the four has an item either way.
+- **The run belongs to the work.** A model call that belongs to an edition is refused by a light
+  reading copy, which 48 of production's 60 English originals are, and would turn a working
+  copy's reader values off (`AIRun.save`). The question is about the work, so its run has no
+  edition.
+
+### Mending what was already written (22 December 2026)
+
+The owner: "experiment with replacing in-place safely without trigger AI and ruining
+ready/published status". 37 texts of ours spelled both ways: 18 levels and 19 translations.
+
+- **The ordinary correction is the wrong path.** One level (Anne of Green Gables B1, published,
+  90 words in 77 paragraphs) put through `revise_block_text` on the laptop's copy, in a
+  transaction that was taken back: every stored result stopped being current, the level could
+  no longer be published ("complete, current difficulty estimates are required"), its sentence
+  links went stale, and 77 analyses were queued.
+- **The path that works** is `text_cleanup.clean`, which a clean-up of the same day built for
+  taking foreign text out of finished books. A respelling is a set of edits inside paragraphs
+  (`processing/spelling.py::edits`), so `catalog/spelling_mend.py` hands them to it. The same
+  level through it: status, level, sign-off, audit, publication and every sentence link as
+  before; no job that asks a model; one free recount of the words and one publication queued.
+  A second, separate implementation written for the experiment moved the same 157 sentence
+  links and gave the same state.
+- **Tried on the laptop's full copies**, each book in a transaction that was taken back, with
+  every edition of the family compared before and after. Of 25 books: 22 carried with nothing
+  changed for any edition; one carried but its level lost its standing (next point); one was
+  refused for a job left running there; one the experiment's own script failed to measure.
+  After the mend each text reads American or British, with at most one word of the other side
+  left.
+- **A signed-off level lost its sign-off.** A level that is ready, not yet published, is
+  finished while its sign-off is later than its last reading (`adaptation_quality.finished`).
+  A clean-up files the readings under the new text as new rows, dated today, so the sign-off
+  looked older than the reading. The clean-up's own check did not see it where the level could
+  not be published for another reason (no publication year). `finished` now leaves out a
+  reading that carries a clean-up's mark (`chapter_projections.CARRIED`): nobody read
+  anything. A reading really made after a sign-off still counts.
+- **The mend checks for itself.** Besides the clean-up's refusals, every edition of the book
+  must stand after the mend as it stood before (`spelling_mend._standing`: status, whether it
+  can be published, level, sign-off, judged as it stands, audit). One difference and the book
+  is left as it was.
+- **Open findings stay.** The clean-up retires an open finding whose quoted words are gone.
+  For a respelled word that is wrong, so the quotes of the open findings on the changed
+  paragraphs are respelled first.
+- **Only the mixed ones.** 24 translations and 3 levels of mixed originals are British
+  throughout. They are consistent and say so on their label; the mend leaves them, though a
+  new one would be written American.
+- **Not covered.** A paragraph with an approved gloss on a respelled word stops the book (the
+  clean-up refuses an edit inside a glossed phrase); none of the 37 has a gloss. The laptop's
+  copies are not mended and must not be sent to production.

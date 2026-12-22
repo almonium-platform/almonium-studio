@@ -33,6 +33,14 @@ keeps only what is open. Cross-repository work names its repository.
   form of English the author wrote in (`Work.original_variety`, migration 0085); a text clearly
   spelled the other way waits in review until an editor keeps it or another source is imported.
   `manage.py ask_original_variety` asks the books imported before it.
+  Asked of the 60 English originals: seven have the item (Gatsby, White Fang, The Age of
+  Innocence, The Four Million and The Scarlet Letter are British printings; Black Beauty and The
+  Jungle Book American ones).
+- `manage.py mend_spelling` holds a level or translation that spells both ways to one spelling
+  where it stands, through the clean-up of finished books: nothing is read or judged again, and
+  a book whose editions would not stand exactly as before is left alone. A preview unless
+  `--apply`. A signed-off level that waits to be published keeps its sign-off when a clean-up
+  files its readings under the new text.
 - A new public book is asked once whose text it is (`source_check`, migration 0086, Sonnet 5.6 on the
   plan): title pages, introductions by others, advertisements and digitisers' notes go before
   anything is made from the book; what the model doubts waits for a person. Productions wait for it.

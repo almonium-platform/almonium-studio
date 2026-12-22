@@ -546,7 +546,8 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
     already ready or published keeps its status, and the item does not hold a level's sign-off.
   - A resolved item is not raised again while the text stays spelled that way.
   - Ask the books imported before it, and print what each says:
-    `python manage.py ask_original_variety`, in production's `plans` container. `--dry-run`
+    `python manage.py ask_original_variety`, in production's `plans` container as its own
+    user (not `-u app`, which cannot start a plan's command line). `--dry-run`
     asks nothing and shows what is recorded; `--only <slugs>` and `--limit <n>` narrow it.
   - The tag does not travel in a bundle. A copy moved by hand has none until the command runs
     there.
@@ -557,7 +558,23 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
   model handed back unchanged is the author's and is left alone, and names keep their spelling
   (Dorian Gray, Lupin). No prompt was changed, so nothing already paid for is asked again.
 - A text of ours that is mixed tells Almonium nothing: that is a fault to mend, not a label.
-- Text already stored is not changed by any of this.
+- **Mend a level or translation that spells both ways**, where it stands:
+
+  ```bash
+  python manage.py mend_spelling                      # a preview: every mixed text of ours
+  python manage.py mend_spelling --only <slugs>       # a preview of these editions
+  python manage.py mend_spelling --apply
+  ```
+
+  In production's `plans` container. It changes only the words the table knows, in the
+  paragraphs we wrote, to the spelling `written_in` names; the author's paragraphs, names and
+  originals are left alone. It goes through `text_cleanup.clean`, so every reading, audit,
+  review and sentence link is filed under the new text and no model is asked. A book is left as
+  it was, with the reason printed, when it has a job in progress or when any of its editions
+  would stand otherwise afterwards (status, level, sign-off, audit, whether it can be
+  published). The old words are in the edition's newest `ingest` run (`blocks_edited`, reason
+  `spelling`). The words are counted again and a published edition is published again, by
+  themselves; its label then says American or British.
 - Label what has no label, and announce it: `python manage.py measure_spelling`, in production's
   `plans` container. `--dry-run` prints the labels and keeps nothing; `--only <slugs>` limits it.
   It asks no model, and a text already counted is not counted again.

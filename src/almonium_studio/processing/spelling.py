@@ -29,6 +29,8 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from almonium_studio.processing.text_edits import Edit, applied
+
 AMERICAN = "en-US"
 BRITISH = "en-GB"
 MIXED = "mixed"
@@ -119,20 +121,32 @@ def _recased(token: str, target: str) -> str:
     return target
 
 
-def respell(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> str:
-    """``text`` as ``spelling`` writes it; ``kept`` are the names of the text it belongs to."""
+def edits(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> list[Edit]:
+    """Each word of ``text`` that ``spelling`` writes another way, as an edit of the text.
+
+    ``kept`` are the names of the text it belongs to. The places are what lets a stored text
+    be respelled where it stands: its sentences and everything that points into a paragraph
+    move by them (``text_edits``).
+    """
 
     table = tables()[SIDES[spelling]]
-
-    def written(match: re.Match[str]) -> str:
+    found = []
+    for match in WORD.finditer(text):
         token = match.group(0)
         word, ending = _key(token)
         target = table.get(word)
         if target is None or (token[0].isupper() and word in kept):
-            return token
-        return _recased(token[: len(token) - len(ending)], target) + ending
+            continue
+        written = _recased(token[: len(token) - len(ending)], target) + ending
+        if written != token:
+            found.append(Edit(match.start(), match.end(), written))
+    return found
 
-    return WORD.sub(written, text)
+
+def respell(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> str:
+    """``text`` as ``spelling`` writes it; ``kept`` are the names of the text it belongs to."""
+
+    return applied(text, edits(text, spelling, kept))
 
 
 @dataclass(frozen=True, slots=True)
