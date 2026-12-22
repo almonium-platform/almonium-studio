@@ -222,7 +222,7 @@ def main():
     ap.add_argument("--langs", default="es,it,pt,ru,fr,de,en")
     ap.add_argument("--take", default="", help="how many entries of each language, drawn at random: pt:10,es:6 (a language not named: all)")
     ap.add_argument("--seed", default="2026-11-19")
-    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")

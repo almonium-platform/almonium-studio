@@ -1638,7 +1638,7 @@ class LexiconWriter(TimestampedModel):
     workers = models.PositiveSmallIntegerField(default=2)
     # the writer waits while the account's five-hour window is used up to this percent
     pause_at_percent = models.PositiveSmallIntegerField(default=100)
-    model = models.CharField(max_length=60, default="claude-opus-5-5")
+    model = models.CharField(max_length=60, default="claude-opus-5-6")
     effort = models.CharField(max_length=10, default="high")
     running = models.BooleanField(default=False)
     changed_by = models.CharField(max_length=150, blank=True)

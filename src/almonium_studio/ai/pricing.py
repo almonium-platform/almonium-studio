@@ -32,6 +32,9 @@ LIST_PRICES = {
     "gpt-6.2-sol": ("2", "0.1", "10"),
     "claude-fable-5-1": ("10", "1", "50"),
     "claude-fable-5-2": ("8", "0.2", "40"),
+    # the 5.6 pair as listed on 10 December 2026: cached input is a twentieth of input
+    "claude-opus-5-6": ("4", "0.2", "20"),
+    "claude-sonnet-5-6": ("2", "0.1", "10"),
     "claude-opus-5-5": ("4", "0.4", "20"),
     "claude-sonnet-5-5": ("2", "0.2", "10"),
     # Google's, as listed on 20 November 2026; cached input is a twentieth of input there

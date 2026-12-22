@@ -23,7 +23,7 @@ Records are shared through the data repository. One machine writes them, the one
 so that a word is not paid for twice; every machine's ingest reads them. What this machine has checked is
 remembered in out/repair-state/, its own.
 
-Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-opus-5-5:high] [--all]
+Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-opus-5-6:high] [--all]
        (run from the studio repository root; without --mend nothing is paid for. --mend is the most calls
        of one run and --day of one day, 100 unless said: a fault that breaks every answer cannot run away.)
        systemd/almonium-lexicon-repair.* runs it every ten minutes on the machine that mends.
@@ -43,7 +43,7 @@ OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository
 CHECKED = "repair-state"  # out/repair-state/<lang>.json, this machine's
 LANGS = ("en", "de", "fr", "es", "it", "pt")
-SEAT = "claude:claude-opus-5-5:high"  # the dictionary's writer: one model for every mend, whatever it is
+SEAT = "claude:claude-opus-5-6:high"  # the dictionary's writer: one model for every mend, whatever it is
 MENDED, AMENDED, REWRITTEN, WAITING, GIVEN_UP = "mended by a rule", "amended", "rewritten", "waiting", "given up"
 HEALTHY = (MENDED, AMENDED, REWRITTEN)
 COVERED = "another writer's entry stands"  # counted, not a state: the broken entry is left as it is

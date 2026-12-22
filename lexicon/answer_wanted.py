@@ -354,7 +354,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", help="the dictionary service; with --books-only, LEXICON_URL of .env when left out")
     ap.add_argument("--books-only", action="store_true", help="only the words this machine's books lack: nothing is published")
-    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="high")
     ap.add_argument("--once", action="store_true", help="answer what is wanted now and end")
     ap.add_argument("--warm", default="en", help="languages whose tables are read at the start, comma-separated; the others are read at their first word")

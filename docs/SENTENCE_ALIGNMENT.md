@@ -132,7 +132,7 @@ per group. Confirmed groups are never sent and never change.
 - **By hand** from the host, for catching up:
   `./plan-manage adjudicate_sentence_alignment [--dry-run] [--sample N] [--work <slug>]
   [--model <model or seat>] [--workers N] [--shard i/n] [--apply-only]`.
-- **Model**: `SENTENCE_ADJUDICATION_MODEL` (default `claude-sonnet-5-5`, the model measured below), a bare model, so it
+- **Model**: `SENTENCE_ADJUDICATION_MODEL` (default `claude-sonnet-5-6`; the measurements below were taken on `claude-sonnet-5-5`), a bare model, so it
   runs on a plan where `AI_PLANS` has one that serves it.
 - **Bought once**: a stretch's judgment (`AlignmentJudgment`) is keyed by the adjudication
   version, the model, the two languages and the stretch's clause texts. No block, edition,

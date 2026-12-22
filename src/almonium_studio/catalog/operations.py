@@ -43,6 +43,8 @@ FILTERS = {
 }
 PLAN_NAMES = {"claude-code": "Claude", "codex": "Codex", "antigravity": "Gemini"}
 MODEL_NAMES = {
+    "claude-opus-5-6": "Opus",
+    "claude-sonnet-5-6": "Sonnet",
     "claude-opus-5-5": "Opus",
     "claude-sonnet-5-5": "Sonnet",
     "claude-fable-5-1": "Fable",

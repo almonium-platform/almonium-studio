@@ -77,7 +77,7 @@ def gateway_saying(monkeypatch, *answers):
             "text": json.dumps(answer),
             "cost_usd": 0.01,
             "provider": "claude-code",
-            "model": "claude-sonnet-5-5",
+            "model": "claude-sonnet-5-6",
         }
 
     monkeypatch.setattr(covers.outside_calls, "ask", ask)
@@ -108,7 +108,7 @@ def test_a_pick_that_fails_the_second_look_is_struck_out_and_the_sheets_asked_ag
         asked[1]["images"][0].endswith("candidate-1.jpg") and asked[1]["purpose"] == "cover_check"
     )
     assert "do not pick them: 1." in asked[2]["input"]
-    assert all(request["seat"] == "claude-code:claude-sonnet-5-5:low" for request in asked)
+    assert all(request["seat"] == "claude-code:claude-sonnet-5-6:low" for request in asked)
 
 
 def test_a_book_with_no_picture_of_its_own_is_given_one_that_suits_it_and_the_record_says_so(

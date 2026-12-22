@@ -2038,7 +2038,7 @@ lists"). Three things in it are Russian's own:
   (*для* of the verb *длить*).
 
 ```bash
-scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-5 --effort high --langs ru --headwords healthy --workers 4 --limit 1000
+scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-6 --effort high --langs ru --headwords healthy --workers 4 --limit 1000
 ```
 
 ## Words that are both a form and a word
@@ -2169,7 +2169,7 @@ first (see "Japanese, on trial").
 
 ```bash
 scripts/.venv/bin/python lexicon/lemma_index.py          # once, to have the new index
-scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-5 --effort high --headwords healthy --workers 4 --limit 2000
+scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-6 --effort high --headwords healthy --workers 4 --limit 2000
 ```
 
 ### The older words, to be written again
@@ -2436,7 +2436,7 @@ On a machine with the Claude CLI logged in to the account that is to pay:
 git pull origin develop
 # the gate of a language is built once: 950 MB to read for Russian, 370 MB for Japanese, a few minutes each
 scripts/.venv/bin/python lexicon/lemma_index.py --langs ru,ja
-scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-5 --effort high --langs ja --headwords top-ja --workers 4
+scripts/.venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-6 --effort high --langs ja --headwords top-ja --workers 4
 scripts/.venv/bin/python lexicon/lexicon_data_sync.py
 ```
 
@@ -2490,7 +2490,7 @@ broken one it tries, cheapest first:
    the list, a region the dictionary has not) is taken out, one place at a time and only where
    taking it out leaves fewer faults. A rule never writes a value and never takes out a lexeme or
    a sense: a missing pronunciation is not a rule's.
-2. **An amend, under a cent.** The dictionary's writer (`claude:claude-opus-5-5:high`, one model
+2. **An amend, under a cent.** The dictionary's writer (`claude:claude-opus-5-6:high`, one model
    for every mend) is shown the entry and the faults by place, under the writer's own instructions,
    and answers with operations on those places (`entry_patch.py`). They are applied and the entry
    is judged again. The first three, on 3 December: 8 seconds and $0.001 to $0.006 each.

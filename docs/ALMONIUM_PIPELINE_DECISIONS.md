@@ -1320,3 +1320,22 @@ content, so the held languages lose only time.
   length check is against the current translation, not the original in another language), once
   per paragraph, and the production goes back to the editors. What they still both stand behind
   after that holds the language, as before.
+
+## Opus 5.6 and Sonnet 5.6 in every Claude seat (22 December 2026)
+
+The owner moved every Claude seat from 5.5 to 5.6, on the laptop and on the server. The list
+price is the same, and a cached token costs half as much as the table had for 5.5 (`ai/pricing.py`).
+
+- `claude-opus-5-6`: `DIFFICULTY_JUDGES`, `FIDELITY_AUDITORS` (infra's studio vars and the
+  laptop's `.env`), `TRANSLATION_REVIEWERS`, `CLAUDE_CODE_MODEL`, the dictionary's writer
+  (`lexicon_writers.MODELS`, `answer_wanted.py`), its mends (`repair_v4.SEAT`), `settle_v4.py`
+  and the writer's seat in `review_v4.SEATS`.
+- `claude-sonnet-5-6`: `COVER_JUDGE` and `SENTENCE_ADJUDICATION_MODEL`.
+- Google's plan still serves Claude 5.5 only, so `lexicon_writers.GEMINI_MODELS` keeps
+  `claude-opus-5-5`.
+- New entries go to `cc-claude-opus-5-6-v4/`, beside `cc-claude-opus-5-5-v4/`, which stays as it
+  is: a word with an entry in any writer's folder is not written again.
+- A finished level stays finished and a passed probe stays passed. A failed probe, or a text
+  read again, is judged by the new model.
+- The judges' calibration and the writer comparisons in these documents were measured on 5.5
+  and have not been repeated on 5.6.

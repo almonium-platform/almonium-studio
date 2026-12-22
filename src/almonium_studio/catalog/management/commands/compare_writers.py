@@ -45,7 +45,7 @@ from almonium_studio.catalog.pilot_difficulty import judge_specs, judge_text
 ROOT = Path(settings.BASE_DIR) / "calibration" / "compare"
 LABELS = "ABCDEFGH"
 WRITERS = (
-    "claude-code:claude-opus-5-5:high,claude-code:claude-fable-5-1:high,"
+    "claude-code:claude-opus-5-6:high,claude-code:claude-fable-5-1:high,"
     "codex:gpt-6.2-sol:medium,codex:gpt-6.2-astra:medium"
 )
 PASSAGE_CHARS = 3500

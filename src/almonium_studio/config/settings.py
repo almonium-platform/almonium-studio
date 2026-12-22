@@ -225,7 +225,7 @@ SENTENCE_ALIGNMENT_MODEL = os.getenv("SENTENCE_ALIGNMENT_MODEL", "sentence-trans
 # (catalog/sentence_adjudication.py): a model alone, so it runs on a plan where AI_PLANS has
 # one that serves it. Where a plan does, every pair is adjudicated when its offline alignment
 # succeeds; with no plan nothing is queued (the adjudicate_sentence_alignment command still runs).
-SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-sonnet-5-5")
+SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-sonnet-5-6")
 
 # Where the embedding forward pass runs: "local" on this worker, or "modal" on a GPU of the
 # Modal app in modal_apps/embeddings.py (docs/MODAL.md), billed per GPU second. Modal's own
@@ -278,7 +278,7 @@ codex_translation_reviewer = (
 )
 TRANSLATION_REVIEWERS = (
     os.getenv("TRANSLATION_REVIEWERS")
-    or f"claude-code:claude-opus-5-5,codex:{codex_translation_reviewer}:medium"
+    or f"claude-code:claude-opus-5-6,codex:{codex_translation_reviewer}:medium"
 )
 # Windows of a translation its two editors read at a time, when a production has it reviewed.
 TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
@@ -432,14 +432,14 @@ CELERY_TASK_ROUTES = {
 # run from the owner's machine. Never set on a deployed worker: the CLI needs a
 # login that exists only where the owner is signed in.
 CLAUDE_CODE_BINARY = os.getenv("CLAUDE_CODE_BINARY", "claude")
-CLAUDE_CODE_MODEL = os.getenv("CLAUDE_CODE_MODEL", "claude-opus-5-5")
+CLAUDE_CODE_MODEL = os.getenv("CLAUDE_CODE_MODEL", "claude-opus-5-6")
 CLAUDE_CODE_TIMEOUT_SECONDS = float(os.getenv("CLAUDE_CODE_TIMEOUT_SECONDS", "1800"))
 CLAUDE_CODE_WORKERS = int(os.getenv("CLAUDE_CODE_WORKERS", "4"))
 # The Codex CLI on the owner's ChatGPT plan, for the same owner-machine jobs. Name the binary
 # explicitly when an old one is first on the path: 0.114 cannot refresh the login.
 # Who looks at a work's cover candidates (catalog/covers.py): a seat that can be shown images,
 # so a claude-code one. Asked when a public edition is published, and by choose_covers.
-COVER_JUDGE = os.getenv("COVER_JUDGE", "claude-code:claude-sonnet-5-5:low")
+COVER_JUDGE = os.getenv("COVER_JUDGE", "claude-code:claude-sonnet-5-6:low")
 
 CODEX_BINARY = os.getenv("CODEX_BINARY", "codex")
 CODEX_TIMEOUT_SECONDS = float(os.getenv("CODEX_TIMEOUT_SECONDS", "1800"))

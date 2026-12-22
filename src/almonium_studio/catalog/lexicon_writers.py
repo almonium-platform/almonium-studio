@@ -31,7 +31,7 @@ from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
-MODELS = ("claude-opus-5-5", "claude-fable-5-2")
+MODELS = ("claude-opus-5-6", "claude-fable-5-2")
 # Google's plan has one login a machine (ai/antigravity_provider.ACCOUNT) and serves, beside
 # its own models, Claude Opus on a meter apart. Its writer is lexicon/seat_writer.py.
 GEMINI_ACCOUNT = "antigravity-cli"

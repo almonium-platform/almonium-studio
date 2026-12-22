@@ -4,6 +4,11 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-22
+
+- Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
+  writer's default). Google's plan serves no 5.6, so its Claude writer stays on Opus 5.5.
+
 ## 2026-12-04
 
 - The service is Almonium Studio, everywhere: the repository `almonium-studio`,
