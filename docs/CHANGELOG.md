@@ -10,6 +10,10 @@ keeps only what is open. Cross-repository work names its repository.
   a vocabulary covers 95% and 98% of the text (artifact `word_counts`, migration 0083). It travels
   with the reader copy and goes to Almonium as `vocabulary`; the web and mobile book pages compare
   the editions of one language. `manage.py count_words` counts the books made before it.
+- A new judge of levels no longer bars a published adaptation from being published again when its
+  text has not changed.
+- The laptop's sync is switched off: production holds the one library and chooses covers itself
+  (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
   writer's default). Google's plan serves no 5.6, so its Claude writer stays on Opus 5.5.
 

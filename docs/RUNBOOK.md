@@ -79,8 +79,9 @@ here. The laptop and production each show their own.
   plan workers (`./plan-service restart`) when no plan job is running, so they
   know the new job; the next pass of the writers' timer then rewrites each
   writer's environment file and restarts the writers that are running.
-- `COVER_JUDGE=` (empty) keeps an environment from judging covers; production
-  runs so, the laptop chooses covers and sync carries them.
+- `COVER_JUDGE=` (empty) keeps an environment from judging covers. Production
+  chooses its own since 22 December 2026, when the laptop's sync was switched
+  off.
 
 ## The plan worker (owner's machine only)
 
@@ -446,11 +447,8 @@ The promote run's summary line says what happened and its error why not
 
 ## Sync and backups
 
-The published library is kept in step between the laptop and production every 15
-minutes (`docs/SYNC.md`; paused since 3 December 2026); the top bar shows how it stands. A conflict waits on the dashboard's
-**Sync between environments** panel for a person; a removal waits a day before it reaches the
-other copies, and **Keep the other copies** on the Removed books page stops it. To see what a
-pass would do without moving anything: `./plan-manage sync_peers --dry-run`.
+Production holds the one library. The laptop's sync is switched off since 22 December 2026
+(`docs/SYNC.md`); correct a published book in production's Studio.
 
 Backups (checked 28 November 2026): production's books database is dumped daily at about
 03:20 UTC to Backblaze B2 (7 daily, 4 weekly, 3 monthly; `ssh oci 'sudo journalctl -u
@@ -487,7 +485,18 @@ that asks of a reader. It runs for every new or corrected text, translations and
   change is waiting for "Update in Almonium"; the counts then go with that update.
 - Raise `WORD_COUNTS_VERSION` (`processing/word_counts.py`) when the counting changes, then run
   the command again. The useful words have their own version and are not retired by it.
-- A production copy made on the laptop is counted on the laptop; its counts come with the sync.
+- The library is counted where it lives. On production, in the containers that have a worker's
+  memory, at low priority (22 December 2026: 289 editions in three processes):
+  `ssh oci 'docker exec -d -e OMP_NUM_THREADS=1 almonium_studio_worker_prod_<slot> sh -c
+  "nice -n 15 python manage.py count_words --shard 1/3 > /tmp/count_words.log 2>&1"'`, with `2/3`
+  in `plans` and `3/3` in `aligner`. A deploy replaces the containers; run it again and it carries on.
+- Editions whose last publication predates the counts are not announced by themselves. To send every
+  published edition Almonium has an older description of, in production's `worker` container (it
+  leaves alone what is current):
+
+  ```bash
+  python manage.py shell -c "from almonium_studio.catalog.models import Edition as E; from almonium_studio.catalog.promotion import queue_publications as q; print(len(q(list(E.objects.filter(status='published').values_list('slug', flat=True)))))"
+  ```
 
 ## Paid jobs, where they start, what they cost
 

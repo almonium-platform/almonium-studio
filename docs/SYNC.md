@@ -1,5 +1,23 @@
 # Sync between environments
 
+**Switched off on 22 December 2026: production holds the one library.** The owner wants one copy
+of the Studio database; the laptop's is for trying migrations. The laptop's timer is disabled
+(`systemctl --user disable --now almonium-sync.timer`), so nothing is carried by itself in either
+direction any more. That day both held the same 558 published editions, equal in text and status.
+
+- **Work on a published book is done in production's Studio**, not on the laptop: a correction, a
+  recount, a new level. A job for the whole library runs there once (`docs/RUNBOOK.md`, "Word
+  counts"); nothing is computed on the laptop and carried over.
+- Production makes the levels of the books readers open (the factory, on the owner's plans) and
+  chooses covers (`COVER_JUDGE` in almonium-infra) itself.
+- The 33 unfinished editions only the laptop had (28 in review, 5 ready) went to production the
+  same day as working copies of their 27 books (`docs/PROMOTION.md`, "Moving a working copy"): they
+  keep their status there, the ready ones are marked "keep unpublished", and the AI answers already
+  paid for came along. For the other books the ledger of AI calls is still only on the laptop, so
+  its database stays and is backed up daily until that is settled.
+- The code below stays for now: "Promote to another environment" uses the same bundles and can
+  carry a draft by hand. What follows describes the sync as it ran.
+
 **One deployed library since 3 December 2026.** The owner removed the staging studio:
 staging's backend reads books from production's (`https://studio.almonium.com/api/v1`), so
 there is one library on the server instead of two copies of everything. The laptop's only peer

@@ -98,10 +98,10 @@ Cross-service integration uses an explicit HTTP or messaging contract.
   worker responsibilities. The separately discussed low-latency NLP HTTP
   service is not required for the initial admin application.
 - Editions move between environments as promotion bundles, never by
-  reprocessing (see `docs/PROMOTION.md`). The published library is kept in
-  step between the laptop and production by the sync
-  (`docs/SYNC.md`): no environment is the source of truth, and a removal
-  reaches the other copies only after a day. The AI run ledger and publication
+  reprocessing (see `docs/PROMOTION.md`). Production holds the one library;
+  the laptop's copy is for trying migrations and its sync is off since
+  22 December 2026 (`docs/SYNC.md`). Correct a published book, or recompute
+  the library, in production's Studio. The AI run ledger and publication
   state stay in the environment that produced them. A column added to a
   promoted model does not travel until it is named in
   `catalog/promotion.py`, and a manifest change bumps the bundle schema

@@ -65,6 +65,10 @@ def adaptation_quality(edition, analysis=None):
         analysis = analysis_context(edition)
     result = {"adaptation_target": target, "adaptation_blocker": ""}
     if analysis.get("projection_state") != "complete":
+        if edition.status == Edition.Status.PUBLISHED and judged_as_it_stands(edition):
+            # A finished level stays finished: a new judge does not hold back a published text
+            # that is word for word what the judges before it read.
+            return result
         result["adaptation_blocker"] = (
             f"Target {target}: complete, current difficulty estimates are required before "
             "review completion or publication."
@@ -128,6 +132,31 @@ def adaptation_quality(edition, analysis=None):
             "the text or assessment. Changing the editorial label does not clear this gate."
         )
     return result
+
+
+def judged_as_it_stands(edition) -> bool:
+    """Whether every chapter's latest complete difficulty was read from its present text."""
+    from almonium_studio.catalog.chapter_analysis import chapter_blocks, chapter_hash
+    from almonium_studio.catalog.chapter_projections import DIFFICULTY_VERSION, KINDS
+
+    read = {}
+    for chapter_id, digest in (
+        edition.artifacts.filter(
+            kind=KINDS[0],
+            chapter__isnull=False,
+            processor_version=DIFFICULTY_VERSION,
+            payload__complete=True,
+        )
+        .order_by("created_at")
+        .values_list("chapter_id", "payload__chapter_hash")
+    ):
+        read[chapter_id] = digest
+    present = {
+        chapter.id: chapter_hash(edition, chapter, blocks)
+        for chapter in edition.chapters.prefetch_related("blocks")
+        if (blocks := chapter_blocks(chapter))
+    }
+    return bool(present) and all(read.get(key) == digest for key, digest in present.items())
 
 
 def adaptation_blocker(edition):

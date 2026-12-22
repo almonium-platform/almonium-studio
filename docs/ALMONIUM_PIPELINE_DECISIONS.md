@@ -1337,6 +1337,11 @@ price is the same, and a cached token costs half as much as the table had for 5.
   is: a word with an entry in any writer's folder is not written again.
 - A finished level stays finished and a passed probe stays passed. A failed probe, or a text
   read again, is judged by the new model.
+- The publication gate now keeps that promise (`adaptation_quality.judged_as_it_stands`, the same
+  day). It called every estimate outdated once a judge changed, so all 102 published adaptations
+  were barred from being published again, with not a word of their text changed: 60 of them could not
+  tell Almonium their word counts. A published edition whose chapters are word for word what the
+  judges last read now passes. A draft, or a changed text, still waits for the judges of the day.
 - The judges' calibration and the writer comparisons in these documents were measured on 5.5
   and have not been repeated on 5.6.
 
@@ -1362,3 +1367,23 @@ at 98% of the text and its B1 for about 6,200; its sentences go from 17.8 words 
   the same book. Danish, Greek and Hungarian have short frequency lists (18,000 to 33,000
   headwords), so their 95% or 98% figure can be missing.
 - `WITH_HELP` is 95% and `AT_EASE` 98%, the thresholds reading research uses.
+- **The book pages say 95%, for every book** (changed the same day; they had shown 98%, or 95% for a
+  group with a figure over 30,000, and nothing where that was over 30,000 too). The owner asked what
+  makes 29,000 mean something and 31,000 nothing: nothing does. At 95% the medians are 3,800 words
+  for an English B1, 6,500 for a B2 and 8,900 for an original. Past `LARGEST_FIGURE` (30,000) the page
+  reads "30,000+": there the word lists are too thin to tell figures apart.
+- **Only the languages people learn have the card** (`LEARNED_LANGUAGES`: English, German, French,
+  Spanish, Italian, Portuguese). simplemma knows 19,000 Ukrainian headwords, so the list stays full of
+  inflected forms and *дванадцятий* ranks 23,060th; nobody reads those texts to learn Ukrainian.
+- **What the extreme figures found**: Portuguese originals in their first spelling (*cousa*, *anno*,
+  *elles*) ask for 79,000 to 142,000 words, and `the-three-cornered-hat-es-original` for 124,000
+  because about 42,000 of its 68,000 words are a school edition's English introduction, notes and
+  vocabulary.
+
+## One Studio database (22 December 2026)
+
+The owner: "we only need one copy of studio db basically, local is just for migration testing". It
+had been decided for staging (3 December) and the dictionary (16 December), and left open for the
+books because they were made on the laptop. The last book was made there on 2 December. Since then the
+sync carried recomputed results: the word counts, made on the laptop in half an hour, needed hours to
+travel ten editions a pass. The timer is off and `docs/SYNC.md` says what is left.

@@ -183,9 +183,9 @@ class CoverError(RuntimeError):
 def judge_here() -> bool:
     """Whether this environment has the plan the cover judge sits on, and judges covers.
 
-    ``COVER_JUDGE`` left empty says covers are chosen elsewhere: production has plans signed
-    in for the levels of the books its readers open, and the laptop still chooses every cover
-    and syncs it, so judging there paid for each cover twice (2 December 2026: 98 queued).
+    ``COVER_JUDGE`` left empty says covers are chosen elsewhere. Production ran so while the
+    laptop chose every cover and sent it: judging in both places paid for each cover twice
+    (2 December 2026: 98 queued).
     """
 
     if not settings.COVER_JUDGE.strip():
