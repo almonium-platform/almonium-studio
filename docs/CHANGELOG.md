@@ -21,6 +21,13 @@ keeps only what is open. Cross-repository work names its repository.
   sombrero de tres picos*, none elsewhere.
 - A level follows its original's title when that is corrected; 15 had kept the title of the file, most
   of them an English one ("The Golem" beside "Der Golem").
+- Every English edition says whether it is spelled the British way, the American way or both
+  (artifact `spelling`, migration 0084, from a table made from VarCon; no model). A text taken in
+  shows it among its import notes and is never respelled; Almonium is told as `spelling`, and the
+  web and mobile book pages show it. A level's chapter and a translated chapter are respelled as
+  the model's answer is taken in: a level follows its original, American where the original is
+  mixed, and a translation into English is American. `manage.py measure_spelling` labels the
+  books made before it. Text already stored is unchanged.
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
