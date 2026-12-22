@@ -50,6 +50,12 @@ PINNED = {
     # or in sw-. Only the Italian prompt changed. 22 December 2026
     ("en", "v4.13"): "545c3ad5b3a0", ("de", "v4.13"): "538c084de06c", ("fr", "v4.13"): "1772e8dab3a4", ("es", "v4.13"): "7155181f910f", ("it", "v4.13"): "d57f501f63eb", ("pt", "v4.13"): "46b24b58a24d",
     ("ru", "v4.13"): "fd77e02de637",
+    # v4.14 is v4.13 with a reading asked to say in code, beside its context, what decides that it is the one said:
+    # "before" (Vowel, Cons, Pause) and "weak". Every language's prompt has the sentence; the French one also says that a
+    # linking form (grand /ˈɡʁɑ̃t/) is a further reading, where it said that liaison consonants are not written.
+    # 22 December 2026
+    ("en", "v4.14"): "1ddd72e5fa34", ("de", "v4.14"): "b501b7e4580e", ("fr", "v4.14"): "0bf51ba27e4d", ("es", "v4.14"): "bdbbd4ae8f0e", ("it", "v4.14"): "b0c8722e5be5", ("pt", "v4.14"): "38d063cfa9e0",
+    ("ru", "v4.14"): "e95a796b3ec4",
 }
 ANSWER = """# Review
 

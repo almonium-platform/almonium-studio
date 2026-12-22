@@ -414,6 +414,18 @@
      "maxLength": 80,
      "description": "When or where this way of saying the word is the one used, in one short clause in English, on any reading it holds for: what follows the word (before a vowel sound), how the word stands (weak form, usual in running speech), the part of a variety (north of England). Left out when nothing decides between the readings."
     },
+    "before": {
+     "enum": [
+      "Vowel",
+      "Cons",
+      "Pause"
+     ],
+     "description": "What follows the word when this way of saying it is the one said, for a program to read: Vowel, a word that begins with a vowel sound (French six /ˈsiz/, grand /ˈɡʁɑ̃t/, English the /ði/); Cons, one that begins with a consonant sound (six /ˈsi/, the /ðə/); Pause, nothing in its phrase (six /ˈsis/). How the next word begins is its own first sound, or its \"initial\" where it states one. Left out when the sound that follows does not decide."
+    },
+    "weak": {
+     "const": true,
+     "description": "This is the word's weak form, the one said in running speech when the word is not stressed and not at the end of its phrase (English and /ənd/, of /əv/, can /kən/), for a program to read."
+    },
     "spelling": {
      "type": "string",
      "description": "The spelling this reading belongs to, when the lemma's spellings are said differently (período, periodo)."

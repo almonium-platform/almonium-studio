@@ -150,7 +150,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.13). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.14). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -759,6 +759,71 @@ does not decide for four kinds of word, 115 lexemes of 44,652 on 22 December 202
   their sound, which gives the form the grammars prescribe (*lo pneumatico*, *lo gnocco*).
 - **Nothing reads it in the backend yet.** The clients show it as the article (*takes l'*, *takes
   il*, *takes lo*, *takes la, not l'*, *takes l' or lo*).
+
+## Prompt v4.14: when a way of saying the word is the one said, in code
+
+Written on 22 December 2026, at the owner's word, as the second of three kinds of fact an entry
+held only in free text (the first is `initial`, above). A word's own sound may change with what
+follows it: French *six* is /ˈsiz/ in *six amis*, /ˈsi/ in *six livres* and /ˈsis/ when nothing
+follows; *grand* is /ˈɡʁɑ̃t/ in *grand homme*; English *the* is /ði/ before a vowel sound; *and*,
+*of* and *can* are /ənd/, /əv/, /kən/ in running speech. Since v4.11 a reading could say so in
+`context`, a clause for a person. No program could act on it: by 22 December the clause had been
+written in some sixty wordings, and the backend's one rule of this kind named the word *six* and
+carried its three transcriptions in its code. And the commonest words did not have the readings at
+all: *grand* had /ˈɡʁɑ̃/ and a note ("liaison in /t/ before a vowel"), *the* had /ˈðə/ and /ˈðiː/
+with no word on when each is said, *and* had /ˈænd/ and a note.
+
+- **The shape**: a pronunciation may carry `before`, one of Vowel, Cons and Pause (what follows the
+  word when this reading is the one said: a word that begins with a vowel sound, one that begins
+  with a consonant sound, nothing in its phrase), and `weak`, true on a weak form. How the next
+  word begins is its own first sound, or its `initial` where it states one. `context` stays, as
+  what a person reads; a reading with a code and no clause is given the usual clause by ingest, so
+  the clause follows the code.
+- **The prompt**: v4.14 is v4.13 with one sentence asking for the code beside the context, in every
+  language's prompt. The French prompt also stops saying that liaison consonants are not written:
+  a linking form is now a further reading with `before` Vowel (*grand*, *petit*, *bon*, *un*).
+- **The entries there are** (`said_when.py`, in ingest, free): the code is read from the clause
+  where it words one ("before a vowel sound", "before a consonant sound", "at the end of a
+  phrase", "weak form"; a clause that names both a vowel and a consonant says nothing). And the
+  words whose entry lacked the reading are given it from two tables, `said_when.fr.tsv` (51
+  lexemes: the French words that link to a following vowel, *un*, *mon*, *deux*, *grand*, *petit*,
+  *bon*, *très*, *dans*, *quand*) and `said_when.en.tsv` (41 lexemes, 104 readings: the English
+  weak forms, *the*, *a*, *and*, *of*, *to*, *for*, *can*, *have*). A row adds a reading after its
+  variety's last, or gives its code to the reading the entry has; the first reading of a variety,
+  the one a clip says, is never moved.
+- **Who checked the tables**: one model wrote them (Claude Fable 5.2) and a second judged every
+  word without seeing them, with web search and control words mixed in (GPT-6.3 Astra at high
+  effort). French: 20 controls of 20 right, and it gave the same linking form as obligatory or
+  usual for 47 of 55. Six rows it called optional or wrong were dropped (*long*, *léger*,
+  *gentil*, *rien*, *cent*, and *quand* the adverb: *quand irez-vous* has no liaison); *premier*
+  and *dernier* stand as written, /pʁə.ˈmjɛʁ/ and /dɛʁ.ˈnjɛʁ/ with the TLFi, the second model
+  putting the closed vowel first and recording both ("second look"). English: 24 controls of 24,
+  and all 41 words confirmed; four were made finer by its answer ("cross-check"): *her*, *your* and
+  *per* in en-GB are /hə/, /jə/, /pə/ before a consonant sound and /həɹ/, /jəɹ/, /pəɹ/ before a
+  vowel, and *because* keeps its stress mark. No speaker of either language has read the files.
+- **What is not in code**: a condition that is not a sound. *neuf* is /ˈnœv/ "before ans and
+  heures" (a clause only: two words, in one language), *plus* is /ˈplys/ by its meaning, *some* is
+  weak in one of its uses, and a regional reading is said in a region. The forms of a word are not
+  covered either (*les*, *des*, *is*, *was*, *them* are forms or aliases): a form holds one
+  transcription a variety.
+
+What ingest gives the entries of 22 December, by `ingest_v4.py --dry-run`:
+
+| language | readings given a code | of which |
+|---|---|---|
+| English | 372 | the weak forms and *the*, *to*, *for* by the next sound; 104 of them from the table |
+| French | 528 | *de*, *que*, *le*, *je* and the phrases that end in them, the numerals, and the 51 linking forms of the table |
+| Portuguese | 68 | weak forms |
+| Spanish | 32 | weak forms |
+| Italian | 21 | weak forms, and *a*, *e*, *o* before a vowel |
+| German | 16 | weak forms |
+
+1,037 readings in all, and no entry kept out.
+
+A reader of entries (the backend's `ReadingInPassage`) marks a reading whose code holds in the
+passage, and never one that states nothing. Its own two cautions are in the backend's
+`docs/LEXICON.md`: a word changes only before a word it goes with (*six ans*, not *six et demi*),
+and a weak form is marked only where the lexeme is known.
 
 ## What the six reviews say about the entries
 

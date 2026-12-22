@@ -33,6 +33,8 @@ EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phr
             "a pronunciation that belongs to one spelling": "*período*, *periodo*",
             "a pronunciation with when it is said": "*the*, *bath*, *six*",
             "a weak form, without a stress mark": "*the* /ðə/, *we'll* /wɪl/",
+            "a pronunciation that says in code what follows the word": "*six* /ˈsiz/ before Vowel, *the* /ði/",
+            "a weak form that says so in code": "*and* /ənd/, *of* /əv/",
             "two pronunciations in one variety, neither marked": "*direct* /dɪ.ˈɹɛkt/, /daɪ.ˈɹɛkt/",
             "the words a sense usually goes with": "*make a decision*", "a pattern whose open place has a case": "*warten auf + Akk*",
             "a pattern that opens a verb": "*afford to do sth*", "a pattern that opens a clause": "*aware that ...*",
@@ -92,6 +94,10 @@ def features(lang, entry):
                 note("a pronunciation with when it is said", f"{p.get('ipa') or p.get('reading')}: {p['context']}")
                 if p.get("ipa") and "ˈ" not in p["ipa"] and "weak" in p["context"].lower():
                     note("a weak form, without a stress mark", f"{p['ipa']} ({p['context']})")
+            if p.get("before"):
+                note("a pronunciation that says in code what follows the word", f"{p.get('ipa') or p.get('reading')}: before {p['before']}")
+            if p.get("weak"):
+                note("a weak form that says so in code", p.get("ipa") or p.get("reading"))
             if p.get("reading") and lang in ("ru", "uk"):
                 note("the stress marked on the word", p["reading"])
             if p.get("notation") == "kana":

@@ -29,7 +29,7 @@ ACCOUNTED_SCHEMA_KEYS = {
         "mainly", "suru",
     },
     "spelling": {"text", "varieties", "pre_reform", "script"},
-    "pronunciation": {"variety", "ipa", "reading", "notation", "note", "context", "spelling", "accent"},
+    "pronunciation": {"variety", "ipa", "reading", "notation", "note", "context", "before", "weak", "spelling", "accent"},
     "form": {"form", "features", "varieties", "senses", "ipa", "reading", "notation", "note"},
     "component": {"text", "lemma", "inflects"},
     "sense": {"definition", "example", "cefr", "frames", "collocations", "labels", "regions", "standard_alternative", "grammar", "antonyms", "from", "spellings"},

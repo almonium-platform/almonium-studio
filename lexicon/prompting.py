@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.13")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.14")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -509,6 +509,12 @@ SOUNDS_V4 = {
     ("en-US", "v4.7"): {"with": {"vowels": ["i", "u"]}, "add": " The weak vowel at the end of happy and before another vowel is i (/ˈhæp.i/, /ˈɹeɪ.di.oʊ/), and that of situation is u."},
     ("en-GB", "v4.7"): {"with": {"vowels": ["i", "u"]}, "add": " The weak vowel at the end of happy and before another vowel is i (/ˈhæp.i/, /ˈɹeɪ.di.əʊ/), and that of situation is u."},
     ("de-DE", "v4.7"): {"with": {"vowels": ["i", "y", "e", "ø", "o", "u"]}, "add": " A short close vowel in an unstressed syllable, mostly of a loanword, is written without the length mark (Politik is /po.li.ˈtiːk/, marginal is /maʁ.ɡi.ˈnaːl/)."},
+    # the old text ("Liaison consonants are not written on the headword") left grand, petit, bon and un without their linking form
+    ("fr-FR", "v4.14"): {"conventions":
+        "Standard French of France. Stress is not phonemic; put the primary stress mark on the last syllable that is not a schwa. "
+        "Final schwa is dropped unless it is pronounced in ordinary speech. A liaison consonant is not written on the first "
+        "transcription: a word that is said differently when it links to a following vowel sound (grand, petit, bon, un, mon, deux, "
+        "très, dans, quand) gives that form as a further reading, with before Vowel."},
 }
 
 
@@ -625,7 +631,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.13")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.14")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]
