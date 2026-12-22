@@ -80,6 +80,7 @@ def sources(upstream):
 
 def entries(files):
     words = {}
+    varieties = defaultdict(set)
 
     def add(text, score=None, approved=False):
         word = unicodedata.normalize("NFC", text.strip())
@@ -103,9 +104,18 @@ def entries(files):
                 for word in group:
                     add(word, cB_to_zipf(-index))
         elif kind == "headword":
+            # An optional second language code records the source written standard.
+            variety = re.fullmatch(r"[a-z]{2,3}\.([a-z]{2,3})\.txt\.gz", path.name)
             with gzip.open(path, "rt", encoding="utf-8") as source:
                 for word in source:
-                    add(word)
+                    if variety:
+                        key = unicodedata.normalize("NFC", word.strip()).lower()
+                        if key not in words:
+                            add(word)
+                        if key in words:
+                            varieties[key].add(variety[1])
+                    else:
+                        add(word)
         elif kind == "approved":
             for item in json.loads(path.read_text(encoding="utf-8")):
                 add(item["headword"], item["zipf"], True)
@@ -115,6 +125,8 @@ def entries(files):
                     cells = line.rstrip("\n").split("\t")
                     if kind == "pronunciation" or set(cells[1]) - {"X", "P", "S"}:
                         add(cells[0])
+    for key, codes in varieties.items():
+        words[key] = (*words[key], sorted(codes))
     return words
 
 
