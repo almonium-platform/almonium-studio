@@ -194,9 +194,17 @@
        "maxLength": 120,
        "description": "Anything the keys above cannot say, for a human reader."
       },
+      "initial": {
+       "enum": [
+        "Vowel",
+        "Cons",
+        "Both"
+       ],
+       "description": "How the word before treats the start of this one, stated where the first sound does not decide it: a French word that begins with h or with the sound of y, w or the u of huile, and a word that begins with a vowel and is treated as a consonant. Vowel: the word before elides and links (l'homme, les hommes with liaison, l'oiseau, l'huile). Cons: it does neither (le héros, le ouistiti, le yaourt, le onze). Both: speakers do either (l'hyène, la hyène)."
+      },
       "h_aspire": {
        "type": "boolean",
-       "description": "French: an initial h that blocks elision and liaison (le héros)."
+       "description": "What an entry written before prompt v4.12 said of a French h: true for one that blocks elision and liaison. Ingest reads it into initial (true Cons, false Vowel), and it is not published."
       },
       "by_variety": {
        "type": "object",

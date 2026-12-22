@@ -25,7 +25,7 @@ ACCOUNTED_SCHEMA_KEYS = {
     "lexeme.grammar": {
         "gender", "number", "countability", "valency", "irregular", "conjugation", "auxiliary", "separable",
         "separable_prefix", "reflexive", "declension", "plural_class", "aspect", "animacy", "invariable",
-        "position", "comparable", "note", "h_aspire", "by_variety", "classifier", "root", "noun_class",
+        "position", "comparable", "note", "initial", "h_aspire", "by_variety", "classifier", "root", "noun_class",
         "mainly", "suru",
     },
     "spelling": {"text", "varieties", "pre_reform", "script"},

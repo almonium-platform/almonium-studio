@@ -157,8 +157,12 @@ def features(lang, entry):
             note("a German plural with an umlaut", grammar["plural_class"])
         if grammar.get("by_variety"):
             note("grammar that differs in one variety", json.dumps(grammar["by_variety"], ensure_ascii=False))
-        if grammar.get("h_aspire"):
-            note("a French h that blocks elision", lexeme.get("lemma"))
+        if grammar.get("initial") == "Cons":
+            note("a word the one before neither elides nor links to", lexeme.get("lemma"))
+        if grammar.get("initial") == "Vowel":
+            note("a word in h, y, w or ou that the one before elides and links to", lexeme.get("lemma"))
+        if grammar.get("initial") == "Both":
+            note("a word the one before may elide and link to, or not", lexeme.get("lemma"))
         if grammar.get("separable"):
             note("a separable verb", f"{lexeme.get('lemma')} ({grammar.get('separable_prefix', '')})")
         if grammar.get("auxiliary") == "both":

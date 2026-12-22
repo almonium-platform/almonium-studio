@@ -256,6 +256,59 @@ def test_a_french_or_italian_pronominal_sense_gets_the_auxiliary_it_is_conjugate
     assert "pronominal_auxiliaries_set" not in ingest_v4.clean_entry("de", entry("regeln", verb, lang="de"), META)
 
 
+def french(lemma, ipa, pos="NOUN", example="Elle en parle souvent à ses amis.", **more):
+    more.setdefault("senses", [sense("une chose dont on parle dans cet exemple", example=example)])
+    return lexeme(lemma, pos, **{"pronunciations": [{"variety": "fr-FR", "ipa": ipa}], **more})
+
+
+def initial_of(word, **more):
+    clean = ingest_v4.clean_entry("fr", entry(word.get("lemma"), word, lang="fr"), META, **more)
+    return (clean["lexemes"][0].get("grammar") or {}).get("initial"), clean
+
+
+def test_a_french_word_is_told_how_the_word_before_treats_its_start():
+    """l'oiseau and le ouistiti begin with the same sound, and le onze with a vowel: the first sound does not say
+    whether the word before elides and links, so the entry does, and a program reads it there and not in the note."""
+    # what an entry written before v4.12 said of its h is read into the value and is not published
+    value, clean = initial_of(french("héros", "/e.ˈʁo/", grammar={"gender": "Masc", "h_aspire": True}))
+    assert value == "Cons" and "h_aspire" not in clean["lexemes"][0]["grammar"] and clean["initials_set"] == 1
+    assert initial_of(french("héroïne", "/e.ʁɔ.ˈin/", grammar={"h_aspire": False}))[0] == "Vowel"
+    # the listed words: a vowel treated as a consonant, ou- either way, and the two that speakers say both ways
+    assert initial_of(french("onze", "/ˈɔ̃z/", "NUM"))[0] == "Cons"
+    assert initial_of(french("ouistiti", "/wis.ti.ˈti/"))[0] == "Cons"
+    assert initial_of(french("ouest", "/ˈwɛst/"))[0] == "Vowel"
+    assert initial_of(french("hyène", "/ˈjɛn/", example="La hyène rit dans la nuit."))[0] == "Both"  # not what one example shows
+    assert initial_of(french("un", "/ˈœ̃/", example="Le un est sorti deux fois."))[0] == "Cons"
+    assert initial_of(french("un", "/ˈœ̃/", "DET"))[0] is None  # the article is not the figure
+    # the entry's own examples, by the word before the lemma or one of its forms
+    assert initial_of(french("habitude", "/a.bi.ˈtyd/", example="J'ai l'habitude de lire le soir."))[0] == "Vowel"
+    assert initial_of(french("hibou", "/i.ˈbu/", example="Le hibou chasse la nuit."))[0] == "Cons"
+    assert initial_of(french("homme", "/ˈɔm/", example="Cet homme parle à d'autres hommes."))[0] == "Vowel"
+    assert initial_of(french("hache", "/ˈaʃ/", example="Il a pris sa hache."))[0] == "Cons"
+    both = french("hiatus", "/ja.ˈtys/", senses=[sense("la rencontre de deux voyelles", example="L'hiatus est évité."),
+                                                 sense("un écart entre deux choses", example="Le hiatus se creuse.")])
+    assert initial_of(both)[0] is None  # two examples that disagree say nothing
+    # the spelling of a word whose first sound is /j/, /w/ or /ɥ/
+    assert initial_of(french("yaourt", "/ja.ˈuʁt/"))[0] == "Cons"
+    assert initial_of(french("whisky", "/wis.ˈki/"))[0] == "Cons"
+    assert initial_of(french("oiseau", "/wa.ˈzo/"))[0] == "Vowel"
+    assert initial_of(french("iode", "/ˈjɔd/"))[0] == "Vowel"
+    assert initial_of(french("ouaille", "/ˈwaj/"))[0] is None  # ou- says nothing, and the word is not listed
+    assert initial_of(french("y avoir", "/ja.ˈvwaʁ/", "VERB"))[0] is None  # il n'y a: the pronoun is not a word in y-
+    # a word in h that none of these decided was looked at once (initial.fr.tsv), as that part of speech
+    assert initial_of(french("habile", "/a.ˈbil/", "ADJ"))[0] == "Vowel"
+    assert initial_of(french("hashtag", "/aʃ.ˈtaɡ/"))[0] == "Cons"
+    assert initial_of(french("hiéroglyphe", "/je.ʁɔ.ˈɡlif/"))[0] == "Both"
+    # nothing is said where the first sound decides, where nothing tells, or of another language
+    assert initial_of(french("ami", "/a.ˈmi/"))[0] is None and initial_of(french("livre", "/ˈlivʁ/"))[0] is None
+    value, clean = initial_of(french("hetman", "/ɛt.ˈmɑ̃/"))
+    assert value is None and "initials_set" not in clean
+    # what a writer of v4.12 states is kept, whatever the rules would have said
+    assert initial_of(french("ouate", "/ˈwat/", grammar={"initial": "Cons"}))[0] == "Cons"
+    german = ingest_v4.clean_entry("de", entry("Held", lexeme("Held", grammar={"gender": "Masc", "h_aspire": True}), lang="de"), META)
+    assert german["lexemes"][0]["grammar"] == {"gender": "Masc"}
+
+
 def test_an_italian_double_consonant_is_written_twice_however_it_was_written():
     same_word = {"/ˈfatːo/": "/ˈfat.to/", "/ˈfatto/": "/ˈfat.to/", "/ˈfatː.o/": "/ˈfat.to/", "/ˈfat.to/": "/ˈfat.to/",
                  "/pro.ɡraˈmːa.re/": "/pro.ɡram.ˈma.re/", "/ˈpittsa/": "/ˈpit.tsa/", "/ˈpitsːa/": "/ˈpit.tsa/", "/ˈɔddʒi/": "/ˈɔd.dʒi/",

@@ -150,7 +150,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.11). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.12). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -653,6 +653,68 @@ not have (/ˈðə/, /ˈkən/).
 Entries written before v4.11 are not written again for this. The words it matters for are few and
 known: the weak forms of English are a closed list of some forty words, and a patch of that one
 field is the second kind of change in "What a later change costs".
+
+## Prompt v4.12: how the word before treats the start of a word
+
+Written on 22 December 2026, at the owner's word, after Discover could not tell *les oiseaux*
+(/le.zwa.zo/, with the linking z) from *les ouistitis* (/le.wis.ti.ti/, without). Both nouns begin
+with /w/, so the sound does not say, and `h_aspire` could not: it was a key about the letter h. The
+entry for *ouistiti* did say it, in its note ("no elision or liaison before it"), where no program
+reads. The owner's rule: free text is the last resort, and a fact a program acts on is a key.
+
+- **The shape**: a lexeme's grammar may carry `initial`, one of Vowel, Cons and Both. Vowel: the
+  word before elides and links (*l'homme*, *l'oiseau*, *l'huile*). Cons: it does neither (*le
+  héros*, *le ouistiti*, *le yaourt*, *le onze*). Both: speakers do either (*l'hyène*, *la hyène*).
+  It is stated where the first sound does not decide: a French word that begins with h, one whose
+  first sound is /j/, /w/ or /ɥ/, and the few that begin with a vowel and are treated as a
+  consonant. One fact covers elision, liaison and the choice of *cet* or *ce*, *bel* or *beau*, *mon*
+  or *ma*. What differs with the word before (*presque* hardly ever elides) is that word's matter
+  and belongs to the rule that reads the key, not here. The key is language-neutral: Italian needs
+  it next (*l'uomo* and *il whisky* both begin with /w/).
+- **The prompt**: v4.12 is v4.11 with `initial` in place of `h_aspire` in the French grammar
+  sentence, and nothing else: the other languages' prompts are the same text as v4.11 (the pins in
+  `tests/test_gold.py` say so).
+- **`h_aspire`** stays in `entry.schema.v4.json` because the written entries that have it are
+  never edited. Ingest reads it into `initial` and does not publish it. The dictionary service
+  still takes it until the host that publishes runs this ingest; then delete it from
+  `published_schema.py` and derive the service's copy again.
+- **The entries already written** get the value in ingest, by `initial.py`, from what is there, in
+  this order: the words listed in that file (some twenty, after Grevisse and the OQLF: *onze*,
+  *oui*, *ouistiti*, *uhlan*, the figure *un*; *ouate* and *hyène* as Both), the entry's
+  `h_aspire`, its own examples (*l'habitude* is Vowel, *le hibou* Cons, two that disagree nothing),
+  `initial.fr.tsv`, and for a glide the spelling (w-, y- and other consonant letters are Cons, oi-
+  and i before a vowel are Vowel; ou- says nothing).
+
+What the French entries of 22 December (51,266 lexemes) get, by `ingest_v4.py --langs fr --dry-run`:
+
+| from | lexemes | of which Cons |
+|---|---|---|
+| the entry's `h_aspire` | 453 | 416 |
+| its own examples | 318 | 58 |
+| `initial.fr.tsv` | 523 | 44, and 2 Both |
+| the spelling of a glide | 97 | 73 |
+| the list in `initial.py` | 18 | 10, and 2 Both |
+| left without a value | 46 | 30 in h, 16 in ou- and the like |
+
+How far each can be trusted, measured the same day:
+
+- Where an entry had both a flag and a telling example, they agreed 159 times out of 159.
+- A word in h whose writer flagged nothing is mute 220 times out of 228 by its own examples (*hile*,
+  *hype*, *hittite*, *hors-sol* and four more were aspirated and unflagged). So silence alone is not
+  taken as an answer.
+- The English Wiktionary files 1,089 French words as having an aspirated h and 1,212 a mute one
+  (its categories, read through its API on the day; not kept). The flags agree with it 339 times
+  out of 344. It is noisy the other way: it calls *halogène*, *hébergeur* and *hier* aspirated.
+- `initial.fr.tsv` holds the 553 lexemes in h that nothing above decided. 313 are words whose
+  writer flagged nothing and whose h Wiktionary lists as mute ("wiktionary"). A model read the
+  rest one by one (Claude Fable 5.2, "second look") and gave 210 a value. 30 have none: every
+  interjection, and the words it was not sure of (*hamiltonien*, *himalayen*, *hiératique*,
+  *hetman*, *hinterland*, *horion*, *HLM*). No French speaker has read the file.
+  It is not added to: a word written from v4.12 on states its own value.
+
+A reader of entries (the backend's `FrenchNounLiaison`) takes the value where it is stated, the
+first sound where it is a plain vowel or consonant, and otherwise does not guess. A form that begins
+unlike its lemma (*yeux* of *œil*) goes by its own sound, so *yeux* is still undecided.
 
 ## What the six reviews say about the entries
 

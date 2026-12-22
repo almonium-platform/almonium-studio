@@ -57,6 +57,10 @@ def published():
     defs = schema["$defs"]
     lexeme = defs["lexeme"]
     lexeme["required"] += ["id", "homograph"]
+    # Ingest reads "h_aspire" into "initial" (initial.settle) and no longer publishes it. The service still takes it
+    # until the host that publishes runs that ingest, so that no entry is refused in between; then delete the key here.
+    lexeme["properties"]["grammar"]["properties"]["h_aspire"]["description"] = (
+        "Not published since 22 December 2026: see initial. Taken until every entry has been published again.")
     lexeme["properties"].update({
         "id": UUID,
         "homograph": {"type": "integer", "minimum": 1},

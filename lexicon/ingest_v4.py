@@ -15,6 +15,10 @@ whenever a rule changes, at no cost:
   syllables   a transcription gets the dot it lacks before a stress mark inside the word (/əˈlaʊ/ becomes
               /ə.ˈlaʊ/): the prompt asks for a dot at every syllable boundary, and a quarter of the
               transcriptions left that one out
+  initial     a French word whose first sound does not say how the word before treats it (one in h, le ouistiti
+              beside l'oiseau, le onze) is given its "initial" from what the entry already says: the "h_aspire" of
+              an entry written before prompt v4.12, which is never published, the words listed in initial.py, its
+              own examples, the words in h decided once in initial.fr.tsv, its spelling
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -31,6 +35,7 @@ from pathlib import Path
 HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
+import initial  # noqa: E402
 from entry_patch import PatchError  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -850,6 +855,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
+    starts = 0
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
@@ -905,6 +911,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
                 form["sense_ids"] = [senses[n - 1]["id"] for n in form.pop("senses") if 0 < n <= len(senses)]
         sounds += settle_sounds(lang, lexeme)
         auxiliaries += pronominal_auxiliary(lang, lexeme)
+        starts += bool(initial.settle(lang, lexeme))
         defaults += settle_defaults(lexeme)
         marks += plain_forms(lexeme)
         readings += settle_readings(lang, lexeme)
@@ -929,6 +936,8 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
             entry[name.replace(" ", "_").lower()] = sounds[name]
     if auxiliaries:
         entry["pronominal_auxiliaries_set"] = auxiliaries
+    if starts:
+        entry["initials_set"] = starts
     if defaults:
         entry["word_grammar_moved_to_senses"] = defaults
     if marks:
@@ -1071,7 +1080,7 @@ def file_mark(path):
 def code_mark():
     """Changes whenever any script here does: a rule of ingest may have, so every entry is derived again."""
     digest = hashlib.sha256()
-    for script in sorted(Path(__file__).resolve().parent.glob("*.py")):
+    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + [initial.DECIDED_FILE]:
         digest.update(script.read_bytes())
     return digest.hexdigest()[:16]
 
@@ -1131,6 +1140,7 @@ def ingest(lang, dry_run=False, everything=False):
         for name in SOUND_FIXES:
             own[name] += clean.get(name.replace(" ", "_").lower(), 0)
         own["pronominal senses given their auxiliary"] += clean.get("pronominal_auxiliaries_set", 0)
+        own["words told how the word before treats their start"] += clean.get("initials_set", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
         own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)
         own["stressed spellings rebuilt from the spelling"] += clean.get("stressed_spellings_rebuilt", 0)

@@ -42,6 +42,10 @@ PINNED = {
     # v4.11e is v4.11 with a section on two blocks of evidence, the English Wiktionary's and the language's own: 280 trial words, 19 November 2026
     ("en", "v4.11e"): "ff05df5603d0", ("de", "v4.11e"): "2912ba3a9f4d", ("fr", "v4.11e"): "a4d60b17ad2a", ("es", "v4.11e"): "2db413529493", ("it", "v4.11e"): "2cbb7a9b3db0", ("pt", "v4.11e"): "2e5370a12448",
     ("ru", "v4.11e"): "b741f9f5e9bf",
+    # v4.12 is v4.11 with "initial" in place of the French "h_aspire": how the word before treats the start of a word,
+    # for every word whose first sound does not decide it. Only the French prompt changed. 22 December 2026
+    ("en", "v4.12"): "545c3ad5b3a0", ("de", "v4.12"): "538c084de06c", ("fr", "v4.12"): "1772e8dab3a4", ("es", "v4.12"): "7155181f910f", ("it", "v4.12"): "6f801896c2cf", ("pt", "v4.12"): "46b24b58a24d",
+    ("ru", "v4.12"): "fd77e02de637",
 }
 ANSWER = """# Review
 
