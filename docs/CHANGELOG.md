@@ -53,6 +53,8 @@ keeps only what is open. Cross-repository work names its repository.
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
   writer's default). Google's plan serves no 5.6, so its Claude writer stays on Opus 5.5.
+- Queries no longer keep a cursor on the server: PgBouncer hands the connection to someone else
+  between two fetches, so `.iterator()` outside a transaction failed on production alone.
 
 ## 2026-12-04
 

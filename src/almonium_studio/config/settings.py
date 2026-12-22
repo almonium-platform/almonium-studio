@@ -72,6 +72,9 @@ DATABASES = {
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=60,
         conn_health_checks=True,
+        # PgBouncer pools by transaction, so a cursor kept on the server is gone by the next
+        # fetch: ``.iterator()`` outside a transaction failed on production alone.
+        disable_server_side_cursors=True,
     )
 }
 
