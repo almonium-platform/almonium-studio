@@ -44,7 +44,11 @@ class Command(BaseCommand):
                 if dry_run or (limit and asked >= limit):
                     self.stdout.write(f"{edition.slug}: not asked yet ({work.author})")
                     continue
-                run = learn_variety(edition)
+                try:
+                    run = learn_variety(edition)
+                except Exception as error:  # one book must not stop the others
+                    self.stdout.write(f"{edition.slug}: could not be asked: {error}")
+                    continue
                 if run is None:
                     self.stdout.write(f"{edition.slug}: nobody to ask here")
                     continue

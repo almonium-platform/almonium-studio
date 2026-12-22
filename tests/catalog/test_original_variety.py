@@ -186,6 +186,24 @@ def test_the_item_goes_when_the_text_is_replaced_by_one_spelled_as_written() -> 
     assert items(edition) == []
 
 
+def test_a_light_reading_copy_is_asked_and_stays_one(monkeypatch, settings) -> None:
+    answers(monkeypatch, settings)
+    edition = original()
+    edition.reader_supplements = {"chapters": []}
+    edition.save(update_fields=["reader_supplements"])
+    measure(edition)
+
+    run = learn_variety(edition)
+
+    assert run.status == AIRun.Status.SUCCEEDED
+    # a call that belongs to an edition is refused by a reading copy, or takes it over
+    assert run.edition_id is None
+    edition.refresh_from_db()
+    assert edition.reader_supplements == {"chapters": []}
+    assert edition.work.original_variety == "en-US"
+    assert [item.code for item in items(edition)] == [SOURCE_CODE]
+
+
 def test_only_a_public_english_original_is_asked(monkeypatch, settings) -> None:
     calls = answers(monkeypatch, settings)
     french = original("La couleur du port.", language="fr", slug="french")

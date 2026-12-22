@@ -160,7 +160,9 @@ def ask(edition: Edition) -> AIRun | None:
     run, created = AIRun.objects.get_or_create(
         idempotency_key=f"{work.id}:{input_hash}:original-variety:v{PROMPT_VERSION}",
         defaults={
-            "edition": edition,
+            # The fact is the work's, and so is the run: a call that belongs to an edition
+            # turns a light reading copy into a working one (AIRun.save), or is refused by it.
+            "edition": None,
             "model_configuration": configuration,
             "prompt_template": prompt,
             "input_hash": input_hash,
