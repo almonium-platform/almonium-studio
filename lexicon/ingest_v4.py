@@ -1085,6 +1085,13 @@ def code_mark():
     return digest.hexdigest()[:16]
 
 
+# Read once, when the process loads its scripts, and not again for each language. On 22 December 2026 the host's
+# checkout was replaced while a pass was running: the pass went on deriving with the rules it had loaded, read the
+# new files for the mark of every language after that, and so stamped their entries as made by rules that had not
+# made them. The next pass found nothing to derive, and French kept its old entries.
+CODE_MARK = code_mark()
+
+
 def ingest(lang, dry_run=False, everything=False):
     """Derive the clean entries of a language. An entry is derived again only when something it is made from
     has changed: the written entry or its meta, a spelling it shares or covers, a decision of the second look or
@@ -1104,7 +1111,7 @@ def ingest(lang, dry_run=False, everything=False):
     counts = Counter(entries=len(raw))
     state_path = OUT / "ingest-state" / f"{lang}.json"
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() and not (dry_run or everything) else {}
-    code, decided, outcomes, made, skipped = code_mark(), settled(lang), reviewed(lang), {}, 0
+    code, decided, outcomes, made, skipped = CODE_MARK, settled(lang), reviewed(lang), {}, 0
     target = CLEAN / lang
     if not dry_run:
         target.mkdir(parents=True, exist_ok=True)

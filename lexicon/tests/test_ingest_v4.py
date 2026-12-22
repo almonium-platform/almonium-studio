@@ -504,6 +504,16 @@ def test_an_entry_is_derived_again_only_when_something_it_is_made_from_changed(o
     ingest_v4.ingest("en", everything=True)
     assert len(derived) == first["entries"]
 
+    # a rule changed: every entry is derived again. The mark is of the scripts this process loaded, so a checkout
+    # replaced while a pass runs does not stamp entries with rules that did not make them
+    derived.clear()
+    monkeypatch.setattr(ingest_v4, "code_mark", lambda: "the scripts on disk now")
+    ingest_v4.ingest("en")
+    assert derived == []
+    monkeypatch.setattr(ingest_v4, "CODE_MARK", "the scripts a new process loads")
+    ingest_v4.ingest("en")
+    assert len(derived) == first["entries"]
+
 
 def test_conflicting_review_preserves_publication_and_retries_one_word(out, monkeypatch):
     from entry_patch import sha_of
