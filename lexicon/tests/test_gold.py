@@ -46,6 +46,10 @@ PINNED = {
     # for every word whose first sound does not decide it. Only the French prompt changed. 22 December 2026
     ("en", "v4.12"): "545c3ad5b3a0", ("de", "v4.12"): "538c084de06c", ("fr", "v4.12"): "1772e8dab3a4", ("es", "v4.12"): "7155181f910f", ("it", "v4.12"): "6f801896c2cf", ("pt", "v4.12"): "46b24b58a24d",
     ("ru", "v4.12"): "fd77e02de637",
+    # v4.13 is v4.12 with "initial" asked of an Italian word too: one in h, with the sound of w, with that of y written u,
+    # or in sw-. Only the Italian prompt changed. 22 December 2026
+    ("en", "v4.13"): "545c3ad5b3a0", ("de", "v4.13"): "538c084de06c", ("fr", "v4.13"): "1772e8dab3a4", ("es", "v4.13"): "7155181f910f", ("it", "v4.13"): "d57f501f63eb", ("pt", "v4.13"): "46b24b58a24d",
+    ("ru", "v4.13"): "fd77e02de637",
 }
 ANSWER = """# Review
 

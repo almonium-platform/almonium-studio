@@ -261,8 +261,8 @@ def french(lemma, ipa, pos="NOUN", example="Elle en parle souvent à ses amis.",
     return lexeme(lemma, pos, **{"pronunciations": [{"variety": "fr-FR", "ipa": ipa}], **more})
 
 
-def initial_of(word, **more):
-    clean = ingest_v4.clean_entry("fr", entry(word.get("lemma"), word, lang="fr"), META, **more)
+def initial_of(word, lang="fr", **more):
+    clean = ingest_v4.clean_entry(lang, entry(word.get("lemma"), word, lang=lang), META, **more)
     return (clean["lexemes"][0].get("grammar") or {}).get("initial"), clean
 
 
@@ -310,6 +310,51 @@ def test_a_french_word_is_told_how_the_word_before_treats_its_start():
     assert initial_of(french("ouate", "/ˈwat/", grammar={"initial": "Cons"}))[0] == "Cons"
     german = ingest_v4.clean_entry("de", entry("Held", lexeme("Held", grammar={"gender": "Masc", "h_aspire": True}), lang="de"), META)
     assert german["lexemes"][0]["grammar"] == {"gender": "Masc"}
+
+
+def italian(lemma, ipa, pos="NOUN", example="Ne parla spesso con i suoi amici.", collocations=(), **more):
+    more.setdefault("senses", [sense("una cosa di cui si parla in questo esempio", example=example, collocations=list(collocations))])
+    return lexeme(lemma, pos, **{"pronunciations": [{"variety": "it-IT", "ipa": ipa}], **more})
+
+
+def test_an_italian_word_is_told_how_the_word_before_treats_its_start():
+    """l'hotel and la hostess both begin with a silent h, l'uomo and il whisky with /w/, il suono and lo swing with
+    /sw/: the first sound does not say which article the word takes, so the entry does."""
+    def value(word):
+        return initial_of(word, lang="it")[0]
+
+    # each such word there was on 22 December 2026 was looked at (initial.it.tsv), as that part of speech
+    assert value(italian("hotel", "/o.ˈtɛl/")) == "Vowel"
+    assert value(italian("hall", "/ˈɔl/", grammar={"gender": "Fem"})) == "Impure"
+    assert value(italian("haiku", "/ˈaj.ku/")) == "Both"
+    assert value(italian("hot dog", "/ˈɔt ˈdɔɡ/", example="Ho mangiato l’hot dog in piedi.")) == "Both"  # not what one example shows
+    assert value(italian("username", "/ˈju.zer.neim/")) == "Impure"
+    assert value(italian("whisky", "/ˈwis.ki/")) == "Cons"
+    assert value(italian("uomo", "/ˈwɔ.mo/")) == "Vowel"
+    assert value(italian("swahili", "/swa.ˈi.li/", "ADJ")) == "Impure"
+    # a word that is not in the file: its own examples and collocations, by the word before the lemma
+    assert value(italian("hummus", "/ˈum.mus/", example="Ho preparato l’hummus con i ceci.")) == "Vowel"
+    assert value(italian("husky", "/ˈas.ki/", collocations=["cucciolo di husky", "slitta trainata dagli husky", "addestrare un husky"])) is None  # un, gli say nothing
+    assert value(italian("hacienda", "/a.ˈsjɛn.da/", collocations=["vivere nella hacienda"], grammar={"gender": "Fem"})) == "Impure"
+    assert value(italian("hippy", "/ˈip.pi/", collocations=["lo hippy del quartiere"])) == "Impure"
+    assert value(italian("webinar", "/ˈwɛ.bi.nar/", example="Mi sono iscritto al webinar di domani.")) == "Cons"
+    two = italian("habanero", "/a.ba.ˈnɛ.ro/", senses=[sense("un peperoncino", example="Ho messo l'habanero nel sugo."),
+                                                       sense("la sua pianta", example="Lo habanero cresce al caldo.")])
+    assert value(two) is None  # two examples that disagree say nothing
+    # the spelling: w- is il, uo- elides, sw- takes lo
+    assert value(italian("wok", "/ˈwɔk/")) == "Cons"
+    assert value(italian("webzine", "/ˈwɛb.dzin/", example="Leggo spesso la webzine.", grammar={"gender": "Fem"})) == "Cons"
+    assert value(italian("uosa", "/ˈwɔ.za/", grammar={"gender": "Fem"})) == "Vowel"
+    assert value(italian("swatch", "/ˈzwɔtʃ/")) == "Impure"
+    # nothing is said where the first sound decides: a vowel, a plain consonant, s before a consonant or before i and u
+    for lemma, ipa in (("amico", "/a.ˈmi.ko/"), ("libro", "/ˈli.bro/"), ("studente", "/stu.ˈdɛn.te/"), ("zio", "/ˈtsi.o/"),
+                       ("suono", "/ˈswɔ.no/"), ("siero", "/ˈsjɛ.ro/"), ("yogurt", "/ˈjɔ.ɡurt/"), ("iato", "/ˈja.to/"), ("jazz", "/ˈdʒɛts/")):
+        assert value(italian(lemma, ipa)) is None, lemma
+    # nor where nothing tells, and what a writer of v4.13 states is kept
+    assert value(italian("hip hop", "/ip ˈɔp/")) is None
+    assert value(italian("hotel", "/o.ˈtɛl/", grammar={"initial": "Both"})) == "Both"
+    _, clean = initial_of(italian("whisky", "/ˈwis.ki/"), lang="it")
+    assert clean["initials_set"] == 1
 
 
 def test_an_italian_double_consonant_is_written_twice_however_it_was_written():

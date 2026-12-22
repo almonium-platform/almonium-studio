@@ -19,6 +19,8 @@ whenever a rule changes, at no cost:
               beside l'oiseau, le onze) is given its "initial" from what the entry already says: the "h_aspire" of
               an entry written before prompt v4.12, which is never published, the words listed in initial.py, its
               own examples, the words in h decided once in initial.fr.tsv, its spelling
+              (an Italian word in h, with the sound of w, with that of y written u, or in sw-: from
+              initial.it.tsv, its examples, its spelling)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -1080,7 +1082,7 @@ def file_mark(path):
 def code_mark():
     """Changes whenever any script here does: a rule of ingest may have, so every entry is derived again."""
     digest = hashlib.sha256()
-    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + [initial.DECIDED_FILE]:
+    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + sorted(initial.DECIDED_FILES.values()):
         digest.update(script.read_bytes())
     return digest.hexdigest()[:16]
 

@@ -163,6 +163,8 @@ def features(lang, entry):
             note("a word in h, y, w or ou that the one before elides and links to", lexeme.get("lemma"))
         if grammar.get("initial") == "Both":
             note("a word the one before may elide and link to, or not", lexeme.get("lemma"))
+        if grammar.get("initial") == "Impure":
+            note("an Italian word that takes lo or an unelided la against its first sound", lexeme.get("lemma"))
         if grammar.get("separable"):
             note("a separable verb", f"{lexeme.get('lemma')} ({grammar.get('separable_prefix', '')})")
         if grammar.get("auxiliary") == "both":

@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.12")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.13")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -253,6 +253,14 @@ EXTRA_GRAMMAR_V4 = {
                      "as a consonant: Vowel when the word before elides and links (l'homme, l'habitude, l'oiseau, l'huile, l'iode), "
                      "Cons when it does neither (le héros, la hache, le ouistiti, le yaourt, le whisky, le onze, le oui), Both when "
                      "speakers do either (l'hyène or la hyène, l'ouate or la ouate). Do not say it in the note),",
+    # from v4.13: Italian, where the article shows it. Until then "la hall takes la and una without elision" and "the h
+    # is silent: l'hot dog" were said in the note or nowhere.
+    ("it", "v4.13"): " initial (how the word before treats the start of this word. Give it for every word that begins with h, "
+                     "for every word whose first sound is /w/, for a word whose first sound is /j/ and that is not written with "
+                     "i, j or y, and for a word in sw-: Vowel when the article elides (l'uomo, l'uovo, l'hotel, l'hobby, "
+                     "l'Unicode), Cons when it is il, un, i (il whisky, il web, il weekend, la webcam), Impure when it is lo, uno, "
+                     "gli, or la, una without elision (lo swing, lo swahili, la hostess, la hall, la holding), Both when "
+                     "speakers elide or do not (l'haiku or lo haiku, l'username or lo username). Do not say it in the note),",
 }
 
 FORMS_V4 = {
@@ -617,7 +625,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.12")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.13")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]

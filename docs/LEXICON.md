@@ -150,7 +150,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.12). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.13). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -721,6 +721,44 @@ How far each can be trusted, measured the same day:
 A reader of entries (the backend's `FrenchNounLiaison`) takes the value where it is stated, the
 first sound where it is a plain vowel or consonant, and otherwise does not guess. A form that begins
 unlike its lemma (*yeux* of *œil*) goes by its own sound, so *yeux* is still undecided.
+
+## Prompt v4.13: the same for Italian
+
+Italian shows the fact in the article. The first sound decides for nearly every word: a vowel takes
+*l'*, *un*, *gli* (*l'amico*); s before a consonant, z, gn, ps, x, the sound of sh and the sound of
+y take *lo*, *uno*, *gli* (*lo studente*, *lo zio*, *lo yogurt*, *lo chef*); any other consonant
+takes *il*, *un*, *i*, and s before the sound of y or w counts as one (*il siero*, *il suono*). It
+does not decide for four kinds of word, 115 lexemes of 44,652 on 22 December 2026:
+
+| the word | what the sound says | what is so |
+|---|---|---|
+| begins with h (68) | a vowel, the h being silent | *l'hotel*, *l'hobby*; but *la hall*, *la holding*; and *l'haiku* beside *lo haiku* |
+| begins with the sound of w (41) | nothing | *l'uomo*, *l'uovo*; *il whisky*, *il web*, *la webcam* |
+| the sound of y written u (2) | *lo* | *lo username*; *l'Unicode* beside *lo Unicode* |
+| sw- (4) | *il*, as in *il suono* | *lo swing*, *lo swahili* |
+
+- **The schema**: `initial` has a fourth value, `Impure`, for the Italian class of s before a
+  consonant: the word before is *lo*, *uno*, *gli*, and *la*, *una* without elision. `Vowel` is
+  *l'*, `Cons` is *il* (and *la* for a feminine word in w-), `Both` is a word before which speakers
+  elide or do not (*l'haiku*, *lo haiku*; *la hostess*, *l'hostess*). A word whose first sound
+  decides states nothing, as in French.
+- **The prompt**: v4.13 is v4.12 with the key asked of an Italian writer for these four kinds. The
+  other languages' prompts are those of v4.12 to the letter (`tests/test_gold.py`).
+- **The entries there are** (`initial.py`): `initial.it.tsv` first, then the entry's own examples
+  and collocations (*camera d'hotel* is Vowel, *sul web* Cons, *lo username* Impure, *nella hall*
+  no elision; *un* and *gli* say nothing), then the spelling (w- is Cons, uo- Vowel, sw- Impure).
+  The file holds all 114 pairs of lemma and part of speech: 62 Vowel, 29 Cons, 7 Impure, 16 Both.
+  Two models judged each, the second blind and with Treccani open (Claude Fable 5.2; GPT-6.3
+  Astra at high effort with web search, which also got 24 words of known article right). They
+  agreed on 93. Of the 21 others, 18 follow what the second model's reference showed ("cross-check":
+  *l'hacker* and *lo hacker*, *l'hot dog* and *lo hot dog*, *la hostess* and *l'hostess* are Both;
+  *l'hamada*, *l'hashish*, *l'uadi* elide; *lo username*) and 3 stand as first read, Treccani
+  calling the other form far rarer ("second look": *la holding*, *la home*, *il whisky*). The two
+  interjections (*uau*, *hai voglia*) have no value. No Italian speaker has read the file.
+- **What is not stated**: that many say *il pneumatico* and *il gnocco*. The entry leaves these to
+  their sound, which gives the form the grammars prescribe (*lo pneumatico*, *lo gnocco*).
+- **Nothing reads it in the backend yet.** The clients show it as the article (*takes l'*, *takes
+  il*, *takes lo*, *takes la, not l'*, *takes l' or lo*).
 
 ## What the six reviews say about the entries
 

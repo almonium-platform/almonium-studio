@@ -198,9 +198,10 @@
        "enum": [
         "Vowel",
         "Cons",
+        "Impure",
         "Both"
        ],
-       "description": "How the word before treats the start of this one, stated where the first sound does not decide it: a French word that begins with h or with the sound of y, w or the u of huile, and a word that begins with a vowel and is treated as a consonant. Vowel: the word before elides and links (l'homme, les hommes with liaison, l'oiseau, l'huile). Cons: it does neither (le héros, le ouistiti, le yaourt, le onze). Both: speakers do either (l'hyène, la hyène)."
+       "description": "How the word before treats the start of this one, stated where the first sound does not decide it. French: a word that begins with h or with the sound of y, w or the u of huile, and a word that begins with a vowel and is treated as a consonant. Italian: a word that begins with h, with the sound of w, with the sound of y written u, or with sw. Vowel: the word before elides, and in French links (l'homme, les hommes with liaison, l'oiseau, l'huile; l'uomo, l'hotel). Cons: it does neither, and in Italian is il, un, i (le héros, le ouistiti, le yaourt, le onze; il whisky, il web). Impure: Italian only, the word before has the form it takes before s and a consonant: lo, uno, gli, and la, una without elision (lo swing, lo swahili, la hostess). Both: speakers elide or do not (l'hyène, la hyène; l'haiku, lo haiku)."
       },
       "h_aspire": {
        "type": "boolean",
