@@ -86,3 +86,44 @@ def test_the_notes_that_still_speak_of_sound_are_counted():
     assert told_twice.speaks_of_sound(word("é becomes è before a silent ending: je décrète")) == 1
     assert told_twice.speaks_of_sound(word("the feminine is Wendate")) == 0
     assert told_twice.speaks_of_sound(word("usually in the plural", sense_note="the b is silent")) == 1
+
+
+def forms(*listed):
+    return [{"form": form, "features": {"Number": "Plur"}, "ipa": {"pt-PT": ipa}} for form, ipa in listed]
+
+
+def test_a_clause_on_a_stressed_vowel_goes_where_the_listed_forms_say_it():
+    """Portuguese: ovo with /o/, ovos with /ɔ/. The form carries it; the note said it a second time."""
+    said = [{"variety": "pt-PT", "ipa": "/ˈo.vu/"}]
+    for text, listed, left in [
+        ("the stressed o is close /o/ in the singular and open /ɔ/ in the plural ovos", forms(("ovos", "/ˈɔ.vuʃ/")), None),
+        ("stressed o is close in the singular and open in the plural", forms(("ovos", "/ˈɔ.vuʃ/")), None),
+        ("stressed o becomes /ɔ/ in the feminine and plural", forms(("ova", "/ˈɔ.vɐ/")), None),
+        ("g becomes gu before e (revogue); stressed o is open /ɔ/ in ovos, ova", forms(("ovos", "/ˈɔ.vuʃ/"), ("ova", "/ˈɔ.vɐ/")),
+         "g becomes gu before e (revogue)"),
+        ("stressed o is open /ɔ/ (ovos); also used as ovar-se", forms(("ovos", "/ˈɔ.vuʃ/")), "also used as ovar-se"),
+        ("stressed o is open /ɔ/ in ova, ovos; close or reduced when unstressed", forms(("ovos", "/ˈɔ.vuʃ/"), ("ova", "/ˈɔ.vɐ/")), None),
+    ]:
+        lexeme = {**word(text, readings=said), "lemma": "ovo", "forms": listed}
+        assert told_twice.strip(lexeme) >= 1, text
+        assert note(lexeme) == left, text
+
+
+def test_such_a_clause_stays_where_no_listed_form_says_it():
+    said = [{"variety": "pt-PT", "ipa": "/ɐ.bu.ˈlaɾ/"}]
+    for text, listed in [
+        # no forms at all: the note is the only place that says it
+        ("stressed o is open /ɔ/, as in abolo, abola", []),
+        # a form the clause names is not listed, or is listed without its sound
+        ("stressed o is open /ɔ/ (abolo, abola)", forms(("abolo", "/ɐ.ˈbɔ.lu/"))),
+        ("stressed o is open /ɔ/ (abolo)", [{"form": "abolo", "features": {"Person": "1"}}]),
+        # the vowel it names is in no listed form
+        ("stressed o is open /ɔ/", forms(("abolei", "/ɐ.bu.ˈlɐj/"))),
+        # it says more, or it is about spelling
+        ("stressed e is /ɛ/ except in abolo and the present subjunctive", forms(("abolo", "/ɐ.ˈbɛ.lu/"))),
+        ("e becomes ei when stressed: aboleio, but abolamos", forms(("aboleio", "/ɐ.bu.ˈlɐj.u/"), ("abolamos", "/ɐ.bu.ˈlɐ.muʃ/"))),
+        ("stressed i takes an acute accent in abolo", forms(("abolo", "/ɐ.ˈbɔ.lu/"))),
+    ]:
+        lexeme = {**word(text, readings=said), "lemma": "abolar", "forms": listed}
+        assert told_twice.strip(lexeme) == 0, text
+        assert note(lexeme) == text

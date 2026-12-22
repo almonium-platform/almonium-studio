@@ -888,20 +888,30 @@ feminine is Wendate; no elision before the word" keeps its first clause, and "to
 huis clos, where the h is aspirated" stays whole. 33 clauses in 31 notes: French 26, English 4,
 Italian 3.
 
+A listed form is read the same way. Portuguese opens the stressed vowel in some forms of a word
+(*ovo* with /o/, *ovos* with /ɔ/; *fervo* with /e/, *ferve* with /ɛ/), and the writers listed those
+forms with their transcription and said it again in the note: "stressed o is close /o/ in the
+singular and open /ɔ/ in the plural". Such a clause goes when every form it names is one the
+lexeme lists with its transcription and every vowel it names is the stressed vowel of one of them
+or of the lemma: 377 clauses in 376 Portuguese notes. "g becomes gu before e" beside it stays, and
+so does the whole note of a word that lists no such form.
+
 Ingest also counts the notes that still speak of how the word is said, which is what the notes
 carry that no field holds yet:
 
 | language | notes | what they say |
 |---|---|---|
-| Portuguese | 688 | the stressed vowel that opens in some forms of a regular verb or adjective: "stressed o is /o/ in recorro and /ɔ/ in recorre", "/ɔ/ in the feminine and the plurals" |
+| Portuguese | 347 | the stressed vowel that opens in some forms of a regular verb or adjective, on a word that lists no forms: "stressed o is open /ɔ/, as in abolo, abola"; and spelling ("c becomes ç before a and o", "e becomes ei when stressed") |
 | French | 236 | a regular verb whose stem changes before a silent ending: "é becomes è: je décrète", "doubles the l: j'appelle" |
 | German | 32 | weak beside strong forms; a plural or an ending said unlike its spelling (*Korps*, *Duktus*) |
 | English | 30 | a plural said unlike its spelling (*houses*, *corps*), a silent letter |
 | Italian | 26 | unstressed pronouns; a loanword said as in its language |
 | Spanish | 22 | unstressed pronouns; "the i is unstressed in all forms: sacio" |
 
-The Portuguese and French ones are forms of the kind this section lists and are not listed yet:
-they need each form's transcription, which a rule cannot build from the note.
+About 310 of the Portuguese ones (185 verbs, 108 adjectives) and 122 of the French ones are forms
+of the kind this section lists, on words that list none: they need each form's transcription,
+which a rule cannot build from the note. The other French ones (137) stand beside the forms that
+show the change (*décrète*, *cède*, *appelle*) and state the rule those forms follow, so they stay.
 
 **What is not done.** A form still holds one transcription a variety, so the forms said two ways
 by what follows have no code (*les* /le/ and /lez/, *is*, *was*, *them* with their weak forms), and

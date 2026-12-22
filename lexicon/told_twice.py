@@ -16,6 +16,13 @@ strip() reads a note as the clauses its semicolons make and takes out a clause o
                              aspirated" says more, and stays whole
   its sounds are the field's a transcription in a clause on weak forms is one of the lexeme's weak readings
 
+The same holds for what a listed form says. Portuguese opens the stressed vowel in some forms of a word (ovo with
+/o/, ovos with /ɔ/; fervo with /e/, ferve with /ɛ/), and 534 notes said so beside the forms that carry it: "stressed
+o is close /o/ in the singular and open /ɔ/ in the plural". Such a clause goes when every form it names is one the
+lexeme lists with its transcription and every vowel it names is the stressed vowel of one of them or of the lemma.
+Where the word lists no such form ("stressed o is open /ɔ/, as in abolo, abola", and no forms), the note is the
+only place that says it, and stays.
+
 A note left with no clause is removed. speaks_of_sound() tells whether a note that stays still talks of how the word
 is said: the count ingest prints, which should fall as fields take over what the notes carry.
 """
@@ -33,6 +40,12 @@ LIAISON_WORDS = set("the final consonant x s t d n z f is are said pronounced so
                     "sound or mute h muet as it".split())
 WEAK_WORDS = set("usually weak form forms is are usual when unstressed in speech running connected or and strong only "
                  "stressed the".split())
+
+FORM_WORDS = set("the a stressed stress vowel stem o e is are stays remains close closed open opens to in and but or as of "
+                 "with on alternates alternate between singular plural plurals feminine masculine both all forms form "
+                 "other others rest present present-tense tense becomes when has ɔ ɛ".split())
+TAIL_WORDS = FORM_WORDS | set("reduced unstressed elsewhere otherwise".split())
+OPEN = "ɔɛ"
 
 SOUND = re.compile(r"elision|élision|liaison|aspir|\bmuet\b|\bmute h\b|\bsilent\b|pronounc|\bweak form|\bunstressed\b|"
                    r"\bsaid /|/[^/\s]+/", re.IGNORECASE)
@@ -73,12 +86,42 @@ def told_by_field(clause, lexeme):
     return False
 
 
+def _stressed(ipa):
+    """The stressed syllable of a transcription."""
+    return ipa.split("ˈ", 1)[1].split(".", 1)[0] if "ˈ" in ipa else ""
+
+
+def told_by_forms(clause, lexeme):
+    """Whether the forms the lexeme lists, with their sound, say what this clause says of a stressed vowel:
+    "stressed o is close /o/ in the singular and open /ɔ/ in the plural", with "ovos" /ˈɔ.vuʃ/ listed. Every form
+    the clause names is one the lexeme lists with a transcription, and every vowel it names is the stressed vowel
+    of one of them or of the lemma."""
+    said = [ipa for form in lexeme.get("forms") or [] for ipa in (form.get("ipa") or {}).values()]
+    if not said:
+        return False
+    listed = {form["form"].lower() for form in lexeme.get("forms") or [] if form.get("ipa")} | {(lexeme.get("lemma") or "").lower()}
+    stressed = "".join(_stressed(ipa) for ipa in said + [r["ipa"] for r in lexeme.get("pronunciations") or [] if r.get("ipa")])
+    words, sounds = _head(clause)
+    if "stressed" not in words or not set(words) <= FORM_WORDS | listed:
+        return False
+    rest = clause[len(re.split(r"[:(]", clause, maxsplit=1)[0]):]
+    named = [w.lower() for w in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", IPA.sub(" ", rest))]
+    if not set(named) <= FORM_WORDS | listed:
+        return False
+    vowels = [sound.strip("/") for sound in sounds + IPA.findall(rest)] + [w for w in words if w in OPEN]
+    if any(len(v) != 1 or v not in stressed for v in vowels):
+        return False
+    return not ({"open", "opens"} & set(words)) or any(v in stressed for v in OPEN)
+
+
 def _strip(holder, lexeme):
     note = (holder.get("grammar") or {}).get("note")
     if not note:
         return 0
     clauses = [c for c in re.split(r"\s*;\s*", note) if c.strip()]
-    kept = [c for c in clauses if not told_by_field(c, lexeme)]
+    kept = [c for c in clauses if not told_by_field(c, lexeme) and not told_by_forms(c, lexeme)]
+    if any(told_by_forms(c, lexeme) for c in clauses):  # "close or reduced when unstressed" is the end of what went
+        kept = [c for c in kept if not set(_head(c)[0]) <= TAIL_WORDS or re.search(r"[:(]", c)]
     if len(kept) == len(clauses):
         return 0
     if kept:
