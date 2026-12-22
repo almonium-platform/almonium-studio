@@ -474,6 +474,21 @@ alignment of every companion pair that had one. What does not:
 - **Publication and promotion**: both are stale after any correction.
   Republish, then promote; check the companions table first.
 
+## Word counts
+
+The lexical step (free, no model) also stores each edition's `word_counts` artifact: every
+headword with how often it occurs and its frequency rank in the language, and a `profile` of what
+that asks of a reader. It runs for every new or corrected text, translations and levels included.
+
+- Count what has no count: `docker compose exec worker python manage.py count_words`. It carries on
+  where it stopped. `--shard 1/4` to `4/4` in four processes shares the library; `--dry-run` says
+  how much is left; `--only <slugs>` limits it.
+- A published edition is announced to Almonium again with its counts by itself, unless an editor's
+  change is waiting for "Update in Almonium"; the counts then go with that update.
+- Raise `WORD_COUNTS_VERSION` (`processing/word_counts.py`) when the counting changes, then run
+  the command again. The useful words have their own version and are not retired by it.
+- A production copy made on the laptop is counted on the laptop; its counts come with the sync.
+
 ## Paid jobs, where they start, what they cost
 
 | Job | Where | Tier | Recorded cost so far |

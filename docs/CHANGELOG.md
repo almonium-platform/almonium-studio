@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-22
 
+- The lexical step counts every headword of an edition with its frequency rank and says how large
+  a vocabulary covers 95% and 98% of the text (artifact `word_counts`, migration 0083). It travels
+  with the reader copy and goes to Almonium as `vocabulary`; the web and mobile book pages compare
+  the editions of one language. `manage.py count_words` counts the books made before it.
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
   writer's default). Google's plan serves no 5.6, so its Claude writer stays on Opus 5.5.
 

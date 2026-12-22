@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from collections import Counter
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.urls import reverse
 
 from almonium_studio.catalog.models import (
@@ -12,13 +15,36 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
+from almonium_studio.catalog.publication import publication_payload, vocabulary_profile
 from almonium_studio.catalog.tasks import (
     analyze_edition_lexicon,
     process_normalized_edition,
+    publication_description_hash,
+    publication_input_hash,
+    publication_stale,
 )
-from almonium_studio.processing.lexical import LexicalModelUnavailable
+from almonium_studio.processing.lexical import LexicalModelUnavailable, WordTally
+from almonium_studio.processing.word_counts import count_words
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _ranks(monkeypatch):
+    """CI has no wordfreq: every word is the 100th most frequent."""
+
+    monkeypatch.setattr(
+        "almonium_studio.catalog.tasks.count_words",
+        lambda tally: count_words(tally, rank_lookup=lambda zipf, language: 100),
+    )
+
+
+def _tally() -> WordTally:
+    return WordTally(
+        "en",
+        counts=Counter({"lantern": 2, "harbor": 1}),
+        frequencies={"lantern": 3.0, "harbor": 4.5},
+    )
 
 
 def _edition() -> Edition:
@@ -49,7 +75,7 @@ def _edition() -> Edition:
     return edition
 
 
-def test_lexical_task_persists_two_versioned_artifacts_idempotently(monkeypatch) -> None:
+def test_lexical_task_persists_its_versioned_artifacts_idempotently(monkeypatch) -> None:
     edition = _edition()
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.lexical_runtime_signature",
@@ -75,16 +101,18 @@ def test_lexical_task_persists_two_versioned_artifacts_idempotently(monkeypatch)
                 "requested_limit": 50,
                 "words": [{"lemma": "lantern", "display": "Lantern"}],
             },
+            _tally(),
         ),
     )
 
     analyze_edition_lexicon.run(str(edition.id))
     analyze_edition_lexicon.run(str(edition.id))
 
-    assert edition.artifacts.count() == 2
+    assert edition.artifacts.count() == 3
     assert set(edition.artifacts.values_list("kind", flat=True)) == {
         EditionArtifact.Kind.LEXICAL_PROFILE,
         EditionArtifact.Kind.USEFUL_WORDS,
+        EditionArtifact.Kind.WORD_COUNTS,
     }
     run = edition.pipeline_runs.get(stage=PipelineRun.Stage.LEXICAL)
     assert run.status == PipelineRun.Status.SUCCEEDED
@@ -117,6 +145,7 @@ def test_lexical_task_creates_new_artifact_versions_after_text_changes(monkeypat
                 "requested_limit": 50,
                 "words": [],
             },
+            _tally(),
         ),
     )
     analyze_edition_lexicon.run(str(edition.id))
@@ -126,7 +155,7 @@ def test_lexical_task_creates_new_artifact_versions_after_text_changes(monkeypat
     block.save(update_fields=["text", "updated_at"])
     analyze_edition_lexicon.run(str(edition.id))
 
-    assert edition.artifacts.count() == 4
+    assert edition.artifacts.count() == 6
     assert edition.pipeline_runs.filter(stage=PipelineRun.Stage.LEXICAL).count() == 2
 
 
@@ -234,3 +263,89 @@ def test_lexical_task_cancels_the_run_when_no_lemmatizer_is_installed(monkeypatc
     assert run.status == PipelineRun.Status.CANCELLED
     assert "is not installed" in run.error
     assert edition.artifacts.count() == 0
+
+
+def _counted(monkeypatch, edition) -> list[str]:
+    """Run the step on this edition; returns the editions it announced again."""
+
+    announced: list[str] = []
+    monkeypatch.setattr(
+        "almonium_studio.catalog.tasks.lexical_runtime_signature", lambda language: {"test": "1"}
+    )
+    monkeypatch.setattr(
+        "almonium_studio.catalog.tasks.analyze_lexicon",
+        lambda blocks, language: (
+            {"total_tokens": 3, "distinct_lemmas": 2},
+            {"words": []},
+            _tally(),
+        ),
+    )
+    monkeypatch.setattr("almonium_studio.catalog.tasks.publication_blocker", lambda edition: "")
+    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_edition.delay", announced.append)
+    analyze_edition_lexicon.run(str(edition.id))
+    return announced
+
+
+def _published(edition, **run) -> None:
+    edition.status = Edition.Status.PUBLISHED
+    edition.save(update_fields=["status"])
+    PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.PUBLISH,
+        status=PipelineRun.Status.SUCCEEDED,
+        idempotency_key=f"{edition.id}:publish",
+        input_hash=publication_input_hash(edition),
+        **run,
+    )
+
+
+def test_counting_a_published_book_tells_almonium_its_numbers(monkeypatch) -> None:
+    edition = _edition()
+    _published(edition)
+
+    assert _counted(monkeypatch, edition) == [str(edition.id)]
+    assert publication_stale(edition)
+    profile = vocabulary_profile(edition)
+    assert (profile["words"], profile["headwords"], profile["wordsFor98"]) == (3, 2, 100)
+    assert publication_payload(edition)["vocabulary"] == profile
+
+
+def test_a_waiting_correction_is_not_sent_along_with_the_counts(monkeypatch) -> None:
+    edition = _edition()
+    _published(edition)
+    edition.title = "A corrected title"
+    edition.save(update_fields=["title"])
+
+    assert _counted(monkeypatch, edition) == []
+
+
+def test_counts_replaced_after_a_text_fix_are_sent_again(monkeypatch) -> None:
+    edition = _edition()
+    _counted(monkeypatch, edition)
+    _published(edition, summary={"description_hash": publication_description_hash(edition)})
+    block = edition.blocks.get()
+    block.text = "Lantern lantern voyage."
+    block.save(update_fields=["text", "updated_at"])
+    # the new text has other numbers than the ones Almonium was sent
+    edition.artifacts.filter(kind=EditionArtifact.Kind.WORD_COUNTS).update(
+        payload={"profile": {"words": 9}}
+    )
+    PipelineRun.objects.filter(stage=PipelineRun.Stage.PUBLISH).update(
+        input_hash=publication_input_hash(edition)
+    )
+
+    assert _counted(monkeypatch, edition) == [str(edition.id)]
+
+
+def test_an_unpublished_book_is_announced_by_nobody(monkeypatch) -> None:
+    assert _counted(monkeypatch, _edition()) == []
+
+
+def test_the_backfill_takes_only_what_is_not_counted(monkeypatch, capsys) -> None:
+    edition = _edition()
+    call_command("count_words", "--dry-run")
+    assert "1 editions to count." in capsys.readouterr().out
+
+    _counted(monkeypatch, edition)
+    call_command("count_words", "--dry-run")
+    assert "0 editions to count." in capsys.readouterr().out

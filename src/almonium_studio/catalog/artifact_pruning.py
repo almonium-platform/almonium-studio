@@ -20,9 +20,9 @@ kind by kind, which rows are such history and deletes them. The rules follow wha
   chapter from any run (``public_chapters.retained_projections``) and the staff notes read the
   newest one, so those stay with every current row; so do the rows a cleanup run's summary
   names (``chapter_projections._cleanup_projections``). Older replaced ones go.
-- **Vocabulary, lexical profile, source QA and translated summaries** are recomputed locally or
-  rebuilt from the ledger; a replaced one goes, except a source-QA row a text-quality finding
-  points at (promotion carries those).
+- **Vocabulary, word counts, lexical profile, source QA and translated summaries** are
+  recomputed locally or rebuilt from the ledger; a replaced one goes, except a source-QA row a
+  text-quality finding points at (promotion carries those).
 
 The AI ledger, pipeline runs, alignment judgments and block revisions are never touched here:
 they are the paid answers and the caches that find them again.
@@ -226,6 +226,7 @@ def _replaced(plan: Plan) -> None:
     for kind, reason in (
         (KIND.USEFUL_WORDS, "replaced chapter vocabulary"),
         (KIND.LEXICAL_PROFILE, "replaced lexical profile"),
+        (KIND.WORD_COUNTS, "replaced word counts"),
         (KIND.CHAPTER_SUMMARY_TRANSLATION, "replaced summary translation"),
     ):
         plan.add(

@@ -4,7 +4,7 @@ import importlib.metadata
 import math
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any
 
@@ -66,6 +66,19 @@ class _Occurrence:
     chapter: int
     surface: str
     context: str
+
+
+@dataclass(slots=True)
+class WordTally:
+    """Every headword of a book as the pass met it, before anything is selected."""
+
+    language: str
+    sentences: int = 0
+    counts: Counter[str] = field(default_factory=Counter)
+    # times tagged a proper noun, and times written with a capital inside a sentence
+    proper: Counter[str] = field(default_factory=Counter)
+    capitalised: Counter[str] = field(default_factory=Counter)
+    frequencies: dict[str, float] = field(default_factory=dict)
 
 
 @lru_cache(maxsize=8)
@@ -175,9 +188,22 @@ def _korean_headword(token: Any) -> str:
     return stem
 
 
-def _looks_like_proper_name(text: str, token: Any, language: str) -> bool:
-    if token.pos_ == "PROPN":
-        return True
+def fallback_headword(word: str, language: str) -> str:
+    """The headword of a word met outside any sentence, as a frequency list has it."""
+
+    if language in UNINFLECTED_LANGUAGES or language in TOKENIZER_LEMMA_LANGUAGES:
+        return _headword(word)
+    return _headword(_fallback_lemma(word, language)) or _headword(word)
+
+
+def _sentence_count(document: Any) -> int:
+    has_annotation = getattr(document, "has_annotation", None)
+    if has_annotation is None or not has_annotation("SENT_START"):
+        return 0
+    return sum(any(token.is_alpha for token in sentence) for sentence in document.sents)
+
+
+def _capitalised_inside_sentence(text: str, token: Any, language: str) -> bool:
     if language == "de" or not token.text[:1].isupper():
         return False
     before = text[: token.idx].rstrip().rstrip("\"'“”«»„([{—–")
@@ -204,8 +230,8 @@ def analyze_lexicon(
     frequency_lookup: Callable[[str, str], float] = _word_frequency,
     fallback_lemmatizer: Callable[[str, str], str] = _fallback_lemma,
     limit: int = USEFUL_WORD_LIMIT,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Build book-level lexical statistics and a useful distinctive-word list.
+) -> tuple[dict[str, Any], dict[str, Any], WordTally]:
+    """Build book-level lexical statistics, a useful distinctive-word list and the full tally.
 
     Selection is deterministic. It rewards repeated, chapter-dispersed lemmas
     that are uncommon in general language, while excluding stop words, proper
@@ -219,7 +245,8 @@ def analyze_lexicon(
 
     blocks = list(blocks)
     pipeline = _lexical_pipeline(language)
-    counts: Counter[str] = Counter()
+    tally = WordTally(language)
+    counts = tally.counts
     surfaces: dict[str, Counter[str]] = defaultdict(Counter)
     chapters: dict[str, set[int]] = defaultdict(set)
     occurrences: dict[str, list[_Occurrence]] = defaultdict(list)
@@ -229,6 +256,7 @@ def analyze_lexicon(
 
     for block in blocks:
         document = pipeline(block.text)
+        tally.sentences += _sentence_count(document)
         for token in document:
             if not token.is_alpha:
                 continue
@@ -244,7 +272,11 @@ def analyze_lexicon(
             counts[lemma] += 1
             surfaces[lemma][token.text] += 1
             chapters[lemma].add(block.chapter)
-            if token.is_stop or _looks_like_proper_name(block.text, token, language):
+            proper = token.pos_ == "PROPN"
+            capitalised = _capitalised_inside_sentence(block.text, token, language)
+            tally.proper[lemma] += proper
+            tally.capitalised[lemma] += capitalised
+            if token.is_stop or proper or capitalised:
                 excluded.add(lemma)
             # Retain one attested model-derived example per chapter in this same
             # NLP pass. Fallback/surface-only lemmas remain out of the public list.
@@ -278,6 +310,7 @@ def analyze_lexicon(
         )
         for lemma in counts
     }
+    tally.frequencies = frequencies
     bands = Counter()
     for lemma, count in counts.items():
         bands[_frequency_band(frequencies[lemma])] += count
@@ -334,4 +367,4 @@ def analyze_lexicon(
         "requested_limit": limit,
         "words": candidates[:limit],
     }
-    return profile, useful_words
+    return profile, useful_words, tally

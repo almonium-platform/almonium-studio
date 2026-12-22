@@ -752,6 +752,7 @@ class EditionArtifact(TimestampedModel):
         BOOK_SENSES = "book_senses", "Book word senses"
         LEXICAL_PROFILE = "lexical_profile", "Lexical profile"
         USEFUL_WORDS = "useful_words", "Useful words"
+        WORD_COUNTS = "word_counts", "Word counts"
         SOURCE_QA = "source_qa", "Source text QA"
         DIFFICULTY = "difficulty", "Difficulty assessment"
         DESCRIPTION = "description", "Generated description"

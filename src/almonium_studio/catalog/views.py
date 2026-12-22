@@ -89,6 +89,7 @@ from almonium_studio.catalog.promotion import (
     promotion_target,
     promotion_targets,
 )
+from almonium_studio.catalog.publication import vocabulary_profile
 from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.review_items import review_items
 from almonium_studio.catalog.services import (
@@ -976,6 +977,7 @@ def _render_edition_detail(
             kind="lexical_profile", is_current=True
         ).first(),
         "useful_words": edition.artifacts.filter(kind="useful_words", is_current=True).first(),
+        "vocabulary": vocabulary_profile(edition),
         "source_qa_artifact": source_qa_artifact,
         "has_source_qa_history": source_qa_artifacts.exists(),
         "text_quality_findings": text_quality_findings,

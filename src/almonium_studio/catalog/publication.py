@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 
 from almonium_studio.catalog.adaptation_floor import reached_levels
-from almonium_studio.catalog.models import Edition
+from almonium_studio.catalog.models import Edition, EditionArtifact
 
 # A product API that is up answers a publication in well under a second, so a
 # connection that cannot even be opened quickly is a dead or unreachable host,
@@ -197,6 +197,16 @@ def withdraw_from_almonium(edition: Edition) -> bool:
         raise PublicationError("Almonium returned an invalid withdrawal response.") from error
 
 
+def vocabulary_profile(edition: Edition) -> dict[str, Any] | None:
+    """How large a vocabulary this edition's text asks for; None until its words are counted."""
+
+    return (
+        edition.artifacts.filter(kind=EditionArtifact.Kind.WORD_COUNTS, is_current=True)
+        .values_list("payload__profile", flat=True)
+        .first()
+    )
+
+
 def publication_payload(edition: Edition) -> dict[str, Any]:
     """What a product API is told about a published edition."""
     from almonium_studio.catalog.tasks import PROVISIONAL_LEVEL, publishes_as_arrived
@@ -226,6 +236,7 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         "adaptsTo": edition.work.adapts_to,
         "reachedLevels": reached_levels(edition.work),
         "wordCount": edition.word_count,
+        "vocabulary": vocabulary_profile(edition),
         # What every shelf says "chapter 3 of 24" against; the processor is its one source.
         "chapterCount": edition.chapters.count(),
         "editionId": str(edition.id),

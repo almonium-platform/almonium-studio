@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.metadata
+import json
 import logging
 import tempfile
 import uuid
@@ -12,6 +13,7 @@ from celery import shared_task
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
@@ -48,6 +50,7 @@ from almonium_studio.catalog.publication import (
     PublicationError,
     PublicationRefused,
     publish_to_almonium,
+    vocabulary_profile,
     withdraw_from_almonium,
 )
 from almonium_studio.catalog.purge import purge_edition, removal_blocker
@@ -76,6 +79,11 @@ from almonium_studio.processing.source_qa import (
     SOURCE_QA_SCHEMA_VERSION,
     SourceQABlock,
     analyze_source_quality,
+)
+from almonium_studio.processing.word_counts import (
+    WORD_COUNTS_SCHEMA_VERSION,
+    WORD_COUNTS_VERSION,
+    count_words,
 )
 
 logger = logging.getLogger(__name__)
@@ -778,6 +786,17 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
 def publication_input_hash(edition: Edition) -> str:
     """Everything the product API is told about an edition, in one key."""
 
+    described = publication_description_hash(edition)
+    vocabulary = vocabulary_profile(edition)
+    # an edition whose words are not counted yet keeps the key it was published under
+    return (
+        _text_hash(described, json.dumps(vocabulary, sort_keys=True)) if vocabulary else described
+    )
+
+
+def publication_description_hash(edition: Edition) -> str:
+    """The same without the word counts, which nobody edits: what a person decided."""
+
     return _text_hash(
         edition.source_sha256,
         edition.slug,
@@ -937,7 +956,11 @@ def publish_edition(edition_id: str) -> None:
         run.finished_at = timezone.now()
         # sent with a stand-in level: once the level is judged this publication is redone by
         # itself (release_state.publish_ready_automatically)
-        run.summary = {"almonium_book_id": book_id, "as_arrived": as_arrived}
+        run.summary = {
+            "almonium_book_id": book_id,
+            "as_arrived": as_arrived,
+            "description_hash": publication_description_hash(edition),
+        }
         run.save(update_fields=["status", "progress", "finished_at", "summary", "updated_at"])
         queue_cover_choice(edition)
     except Exception as error:
@@ -1232,27 +1255,24 @@ def analyze_edition_lexicon(edition_id: str) -> None:
             "input_hash": input_hash,
         },
     )
-    expected_kinds = {
-        EditionArtifact.Kind.LEXICAL_PROFILE,
-        EditionArtifact.Kind.USEFUL_WORDS,
+    # The word counts have a version of their own: counting them differently must not
+    # retire the useful words a reader is being served.
+    versions = {
+        EditionArtifact.Kind.LEXICAL_PROFILE: (LEXICAL_PROCESSOR_VERSION, LEXICAL_SCHEMA_VERSION),
+        EditionArtifact.Kind.USEFUL_WORDS: (LEXICAL_PROCESSOR_VERSION, LEXICAL_SCHEMA_VERSION),
+        EditionArtifact.Kind.WORD_COUNTS: (WORD_COUNTS_VERSION, WORD_COUNTS_SCHEMA_VERSION),
     }
-    existing_kinds = set(
-        edition.artifacts.filter(
-            input_hash=input_hash,
-            processor_version=LEXICAL_PROCESSOR_VERSION,
-            kind__in=expected_kinds,
-        ).values_list("kind", flat=True)
-    )
-    if run.status == PipelineRun.Status.SUCCEEDED and existing_kinds == expected_kinds:
+    results = edition.artifacts.filter(kind__in=versions)
+    of_this_text = Q()
+    for kind, (version, _) in versions.items():
+        of_this_text |= Q(kind=kind, processor_version=version, input_hash=input_hash)
+    if run.status == PipelineRun.Status.SUCCEEDED and set(
+        results.filter(of_this_text).values_list("kind", flat=True)
+    ) == set(versions):
         with transaction.atomic():
-            edition.artifacts.filter(kind__in=expected_kinds, is_current=True).update(
-                is_current=False
-            )
-            edition.artifacts.filter(
-                input_hash=input_hash,
-                processor_version=LEXICAL_PROCESSOR_VERSION,
-                kind__in=expected_kinds,
-            ).update(is_current=True)
+            results.filter(is_current=True).exclude(of_this_text).update(is_current=False)
+            results.filter(of_this_text, is_current=False).update(is_current=True)
+        _announce_word_counts(edition)
         return
 
     run.status = PipelineRun.Status.RUNNING
@@ -1271,23 +1291,24 @@ def analyze_edition_lexicon(edition_id: str) -> None:
             .select_related("chapter")
             .order_by("chapter__sequence", "sequence")
         ]
-        profile, useful_words = analyze_lexicon(blocks, edition.language)
+        profile, useful_words, tally = analyze_lexicon(blocks, edition.language)
+        payloads = {
+            EditionArtifact.Kind.LEXICAL_PROFILE: profile,
+            EditionArtifact.Kind.USEFUL_WORDS: useful_words,
+            EditionArtifact.Kind.WORD_COUNTS: count_words(tally),
+        }
         with transaction.atomic():
-            edition.artifacts.filter(kind__in=expected_kinds, is_current=True).update(
-                is_current=False
-            )
-            for kind, payload in (
-                (EditionArtifact.Kind.LEXICAL_PROFILE, profile),
-                (EditionArtifact.Kind.USEFUL_WORDS, useful_words),
-            ):
+            results.filter(is_current=True).update(is_current=False)
+            for kind, payload in payloads.items():
+                version, schema_version = versions[kind]
                 EditionArtifact.objects.update_or_create(
                     edition=edition,
                     kind=kind,
                     input_hash=input_hash,
-                    processor_version=LEXICAL_PROCESSOR_VERSION,
+                    processor_version=version,
                     defaults={
                         "pipeline_run": run,
-                        "schema_version": LEXICAL_SCHEMA_VERSION,
+                        "schema_version": schema_version,
                         "payload": payload,
                         "is_current": True,
                     },
@@ -1316,6 +1337,35 @@ def analyze_edition_lexicon(edition_id: str) -> None:
         run.error = str(error)[:10000]
         run.save(update_fields=["status", "finished_at", "error", "updated_at"])
         raise
+    _announce_word_counts(edition)
+
+
+def _announce_word_counts(edition: Edition) -> None:
+    """Tell Almonium the word counts of a book that is already on its shelf.
+
+    A live book is published before its words are counted, and a backfill counts books
+    published long ago. The edition is sent again only when the counts are all Almonium
+    lacks: where an editor's correction waits for "Update in Almonium", so do the counts.
+    """
+
+    if edition.status != Edition.Status.PUBLISHED or not publication_stale(edition):
+        return
+    sent = (
+        edition.pipeline_runs.filter(
+            stage=PipelineRun.Stage.PUBLISH, status=PipelineRun.Status.SUCCEEDED
+        )
+        .order_by("-finished_at")
+        .first()
+    )
+    # a run from before the counts existed was keyed by the description alone
+    if (sent.summary or {}).get("description_hash", sent.input_hash) != (
+        publication_description_hash(edition)
+    ) or publication_blocker(edition):
+        return
+    try:
+        publish_edition.delay(str(edition.id))
+    except Exception:
+        logger.exception("Could not queue the word counts of edition %s", edition.id)
 
 
 def _record_unanalyzable_lexicon(edition: Edition, error: Exception) -> None:

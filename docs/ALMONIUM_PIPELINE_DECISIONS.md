@@ -1339,3 +1339,26 @@ price is the same, and a cached token costs half as much as the table had for 5.
   read again, is judged by the new model.
 - The judges' calibration and the writer comparisons in these documents were measured on 5.5
   and have not been repeated on 5.6.
+
+## Word counts and the vocabulary a book asks for (22 December 2026)
+
+The owner wanted each book's word counts, both for a reading test ("which classics can you read?")
+and to show what an adapted level saves the reader. Dracula asks for about 17,300 English words
+at 98% of the text and its B1 for about 6,200; its sentences go from 17.8 words to 10.0.
+
+- **One document per edition, not a row per headword.** The library has about four million
+  edition-headword pairs. As rows their overhead would outweigh them, the mistake
+  `docs/STORAGE.md` had just undone for alignments. A document is 75 to 240 KB before compression.
+- **A rank is found by frequency**, not by looking the headword up in a ranked list: the lemmatizer
+  that reads a sentence and the one that reads a bare word list disagree on some headwords. The
+  frequency is the larger of the headword's and its forms', as for the useful words.
+- **Names do not count** as words to know. A headword is a name when most of its occurrences are
+  tagged one, or are written with a capital inside a sentence and its rank is beyond
+  `EVERYDAY_RANK` (3,000), so "I" and "Count" stay words.
+- **A compound is as hard as its hardest part** (`COMPOUND_JOINTS`: German, Dutch, Swedish, Danish,
+  Norwegian; parts of at least `SHORTEST_PART`, 4 letters). Before it The Trial asked for 108,000
+  words at 98%, after it 37,000: *Gerichtssache* is read by whoever knows *Gericht* and *Sache*.
+- **Languages are not compared with each other.** German still asks for more words than English for
+  the same book. Danish, Greek and Hungarian have short frequency lists (18,000 to 33,000
+  headwords), so their 95% or 98% figure can be missing.
+- `WITH_HELP` is 95% and `AT_EASE` 98%, the thresholds reading research uses.

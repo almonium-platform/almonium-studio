@@ -39,7 +39,7 @@ def test_lexical_profile_and_useful_words_are_deterministic(monkeypatch) -> None
         LexicalBlock("c2.p1", 2, "Lantern and harbor began a voyage."),
     ]
 
-    profile, useful = analyze_lexicon(
+    profile, useful, _ = analyze_lexicon(
         blocks,
         "en",
         frequency_lookup=lambda word, language: frequencies.get(word, 5.8),
@@ -62,7 +62,7 @@ def test_chapter_examples_survive_the_book_example_limit_and_exclude_fallbacks(m
     )
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
     blocks = [LexicalBlock(f"c{i}.p1", i, "lanterns lanterns harbor harbor") for i in range(1, 6)]
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         blocks, "en", frequency_lookup=lambda *_: 3.5, fallback_lemmatizer=lambda word, _: word
     )
     words = {word["lemma"]: word for word in useful["words"]}
@@ -87,7 +87,7 @@ def test_useful_words_exclude_hapaxes_stop_words_and_proper_nouns(monkeypatch) -
 
     monkeypatch.setattr(lexical, "_lexical_pipeline", lambda language: FilteringPipeline())
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [LexicalBlock("c1.p1", 1, "Gregor Gregor the the metamorphosis singular")],
         "en",
         frequency_lookup=lambda word, language: 3.5,
@@ -118,7 +118,7 @@ def test_a_common_word_is_excluded_even_when_its_lemma_is_rare(monkeypatch) -> N
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
     frequencies = {"gan": 3.07, "gone": 5.17}
 
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [
             LexicalBlock("c1.p1", 1, "we would have gone on"),
             LexicalBlock("c2.p1", 2, "the winter had gone"),
@@ -137,7 +137,7 @@ def test_a_fallback_lemma_far_rarer_than_its_surface_is_discarded(monkeypatch) -
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
     frequencies = {"gan": 2.0, "gone": 3.5}
 
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [
             LexicalBlock("c1.p1", 1, "we would have gone on"),
             LexicalBlock("c2.p1", 2, "the winter had gone"),
@@ -157,7 +157,7 @@ def test_a_plausible_fallback_lemma_is_kept(monkeypatch) -> None:
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
     frequencies = {"freeze": 4.0, "frozen": 4.32}
 
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [
             LexicalBlock("c1.p1", 1, "we were frozen"),
             LexicalBlock("c2.p1", 2, "the ground was frozen"),
@@ -195,7 +195,7 @@ def test_a_korean_morpheme_lemma_becomes_a_dictionary_headword(monkeypatch) -> N
     )
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
 
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [
             LexicalBlock("c1.p1", 1, "창문을 바라보았다"),
             LexicalBlock("c2.p1", 2, "창문을 바라보았다"),
@@ -214,7 +214,7 @@ def test_chinese_keeps_the_surface_form_without_asking_a_lemmatizer(monkeypatch)
     )
     monkeypatch.setattr(lexical, "lexical_runtime_signature", lambda language: {"test": True})
 
-    _, useful = analyze_lexicon(
+    _, useful, _ = analyze_lexicon(
         [LexicalBlock("c1.p1", 1, "水手 等待"), LexicalBlock("c2.p1", 2, "水手 来临")],
         "zh",
         frequency_lookup=lambda word, language: 4.0,
