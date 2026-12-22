@@ -162,7 +162,7 @@ def test_review_cross_checks_and_queues_every_finding():
     findings = {f.evidence["agreement"]: f for f in edition.text_quality_findings.all()}
     confirmed, disputed = findings["confirmed"], findings["disputed"]
     # findings are labelled with the models that raised and judged them
-    assert confirmed.evidence["reviewers"] == ["claude-opus-5-5"]
+    assert confirmed.evidence["reviewers"] == ["claude-opus-5-6"]
     assert confirmed.evidence["second_opinion"]["by"] == "gpt-6.2-sol"
     assert confirmed.suggested_text == "утішився" and confirmed.code == "fidelity_material"
     # A "no" from the other reviewer keeps the finding and the reason, and takes the
@@ -171,7 +171,7 @@ def test_review_cross_checks_and_queues_every_finding():
     assert disputed.original_text == "завершення своїх трудів"
     assert disputed.suggested_text == "" and disputed.code == "fidelity_uncertain"
     assert disputed.evidence["proposed_first"] == "здійснення своїх трудів"
-    assert disputed.evidence["second_opinion"] == {"by": "claude-opus-5-5", "reason": "second look"}
+    assert disputed.evidence["second_opinion"] == {"by": "claude-opus-5-6", "reason": "second look"}
     # nobody rules on it and nobody rewrites it: two readings and two second opinions
     assert len(opus.bodies) == 2 and len(outside.bodies) == 2
     # both reviewers saw the source and the translation, in the edition's languages

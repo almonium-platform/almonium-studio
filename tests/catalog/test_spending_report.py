@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 
 from almonium_studio.catalog import spending_report
 from almonium_studio.catalog.models import (
@@ -122,8 +123,9 @@ def test_the_chart_stacks_each_provider_in_its_own_colour_and_scales_to_the_peak
 
 def test_staff_see_the_page_and_save_caps_back_to_it(client, ledger):
     call, modal = ledger
-    call("openai", "1.25", NOW)
-    modal("0.0300", NOW)
+    now = timezone.now()  # the page shows the days up to today
+    call("openai", "1.25", now)
+    modal("0.0300", now)
     assert client.get(reverse("catalog:spending")).status_code == 302  # not staff
     staff = get_user_model().objects.create_user("staff", password="x", is_staff=True)
     client.force_login(staff)
