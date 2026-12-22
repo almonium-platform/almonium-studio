@@ -179,4 +179,5 @@ prompt and answer data. The importer checks the installed model and prompt defin
 retains answer identities for reuse, and refuses conflicting independently authored
 working data. Previously acquired answers do not contribute to destination spend totals.
 An import makes the restored editions available for authoring without dispatching jobs
-or publishing them.
+or publishing them. The prompts and models it brings are switched on, as the code's own are:
+it finds them by the same names, and one switched off stops that job for every book.

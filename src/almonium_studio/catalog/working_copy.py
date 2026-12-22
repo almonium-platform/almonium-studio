@@ -160,11 +160,14 @@ def _lookup_rows(model, rows, fields, identity, defaults):
 
 
 def _import_answers(ledger, editions, run_ids):
+    # The code finds its prompts and models by these same names, so a row landed switched off
+    # switches the job itself off here: on 22 December 2026 no level could be judged on
+    # production after the first hand-off.
     models = _lookup_rows(
-        ModelConfiguration, ledger["models"], MODEL_FIELDS, ("name",), {"enabled": False}
+        ModelConfiguration, ledger["models"], MODEL_FIELDS, ("name",), {"enabled": True}
     )
     prompts = _lookup_rows(
-        PromptTemplate, ledger["prompts"], PROMPT_FIELDS, ("name", "version"), {"active": False}
+        PromptTemplate, ledger["prompts"], PROMPT_FIELDS, ("name", "version"), {"active": True}
     )
     new = []
     answer_ids = set()

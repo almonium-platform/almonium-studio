@@ -119,6 +119,9 @@ def test_explicit_handoff_restores_paid_answers_and_allows_work_without_billing_
     answer.delete()
     wipe(draft)
     wipe(edition)
+    # this environment has never asked with the prompt or the model the answer came from
+    PromptTemplate.objects.all().delete()
+    ModelConfiguration.objects.all().delete()
     promotion.import_bundle(reader)
     copy = Edition.objects.get(slug="working-en")
     assert copy.reader_supplements is not None
@@ -132,6 +135,7 @@ def test_explicit_handoff_restores_paid_answers_and_allows_work_without_billing_
     restored = AIRun.objects.get(idempotency_key="paid-before-handoff")
     assert restored.response_payload == {"response": ["Paid answer"]}
     assert restored.imported_answer and restored.estimated_cost_usd is None
+    assert restored.prompt_template.active and restored.model_configuration.enabled
     assert restored.pipeline_run.stage == PipelineRun.Stage.SENTENCES
     assert edition_spend(copy)["calls"] == 0
     assert AlignmentJudgment.objects.get(identity="known-judgment").ai_run_id == restored.id
