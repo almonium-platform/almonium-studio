@@ -13,6 +13,9 @@ keeps only what is open. Cross-repository work names its repository.
 - A new judge of levels no longer bars a published adaptation from being published again when its
   text has not changed, nor a signed-off one from being published at all: 23 finished levels of
   October that had waited since then can go live.
+- `manage.py cut_chapters` takes whole chapters out of an original and every level made from it
+  without a model; *El sombrero de tres picos* lost its school editor's English matter, 12 of 52
+  chapters and 42,000 of 68,000 words. A bundle whose chapters were renumbered now lands.
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new

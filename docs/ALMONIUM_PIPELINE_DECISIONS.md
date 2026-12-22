@@ -1389,6 +1389,29 @@ at 98% of the text and its B1 for about 6,200; its sentences go from 17.8 words 
   because about 42,000 of its 68,000 words are a school edition's English introduction, notes and
   vocabulary.
 
+## An editor's matter in another language is cut out (22 December 2026)
+
+The owner: "cut the english parts out of three-cornered hat". The file was a school edition:
+its editor's title page, preface, introduction, notes, Spanish-English vocabulary and footnotes, 12
+of 52 chapters, had been read, levelled and adapted as if Alarcón had written them.
+
+- `manage.py cut_chapters <original> 2-5 44-51 [--keep <block>] [--apply]` (`catalog/chapter_cut.py`)
+  takes the chapters out of the original and of every level made from it in one transaction. A level
+  mirrors its original block for block, so the paragraphs that stay keep their text, their links and
+  their readings, and no model is asked anything. `--keep` saves a block the splitter left in the
+  wrong chapter: here "AL SEÑOR", the first line of the dedication.
+- A chapter's reading is filed under the chapter's number and text. The chapters behind the cut get
+  new numbers, so their readings are filed again under them, as the other clean-ups do. The book's
+  summary is made again from the chapters that are left.
+- It refuses a work with a job in progress, a level that does not mirror its original, an explicit
+  gloss or link on a chapter that goes, and a parallel translation, whose chapter descriptions would
+  also have to be filed again; none of the four has come up.
+- What was cut is kept in the edition's ingest run (`chapters_cut`).
+- A bundle now lands over a copy whose chapters have other numbers. Rows land by id, so a renumbered
+  chapter could meet the one still in its place, and the database refused the whole bundle.
+- A scan of the 58 originals that are not in English (the share of common English words in each
+  chapter) found no other such book.
+
 ## One Studio database (22 December 2026)
 
 The owner: "we only need one copy of studio db basically, local is just for migration testing". It

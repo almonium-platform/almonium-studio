@@ -45,7 +45,7 @@ from django.core.files.base import ContentFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
 from django.db.migrations.recorder import MigrationRecorder
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -1041,6 +1041,9 @@ def _check_preserved_source(section: dict[str, Any]) -> None:
     raise PromotionError(f"Wait for the source text of {row['slug']} to settle.")
 
 
+_ASIDE = 1_000_000  # past any real chapter or block number
+
+
 def _import_edition(
     section: dict[str, Any],
     archive: zipfile.ZipFile,
@@ -1140,6 +1143,12 @@ def _import_edition(
                 status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING]
             )
         stale.delete()
+        if model in (Chapter, ContentBlock):
+            # A place holds one row and rows land by id, so one that moved could meet the row
+            # still in its new place: every row about to land steps aside first.
+            model.objects.filter(id__in=[item["id"] for item in rows]).update(
+                sequence=F("sequence") + _ASIDE
+            )
         updates = fields + ([user_field] if user_field else [])
         if model is EditionArtifact:
             updates += ["evidence_pack"]
