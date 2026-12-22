@@ -2246,7 +2246,7 @@ languages was read by kind, for the spellings among the 60,000 most frequent, an
   alternative spellings, so no healthy list asks for them, and an apocopic one names the word it shortens: *far*
   leads to *fare*.
 - **Comparatives of another root** (*peor*, *melhor*, *besser*) and **plurals and feminines met as words**
-  (*frites*, *fezes*, *Lebzeiten*, *poétesse*): no tag tells them from the regular ones, so they are named one by
+  (*auguri*, *fezes*, *Lebzeiten*, *poétesse*): no tag tells them from the regular ones, so they are named one by
   one in `OWN_WORDS`. A regular *-ísimo*, *-issimo* or *-er* stays a form.
 
 Against the index of 2 December nothing was lost: no spelling went and none stopped being a word. The words

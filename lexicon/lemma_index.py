@@ -58,11 +58,11 @@ KEPT_ALT = {"acronym", "initialism", "clipping", "apocopic", "ellipsis"}
 # Spellings Wiktionary has only as forms that a dictionary gives an entry of their own: comparatives of another root, and
 # plurals and feminines met as words. Read one by one on 22 December 2026 among the 60,000 most frequent spellings.
 OWN_WORDS = {
-    "de": {"besser", "minder", "Betreuerin", "Herausgeberin", "Feuerwehrleute", "Lebzeiten", "Schlafengehen", "Skifahren", "Streitkräfte"},
-    "en": {"entrails", "khakis", "pence"},
+    "de": {"besser", "minder", "Betreuerin", "Herausgeberin", "Lebzeiten", "Skifahren", "Streitkräfte"},
+    "en": {"entrails", "khakis"},
     "es": {"peor", "sida"},
-    "fr": {"docteure", "frites", "moindre", "poétesse"},
-    "it": {"auguri", "celeberrimo", "crauti", "patatine", "spezia"},
+    "fr": {"docteure", "moindre", "poétesse"},
+    "it": {"auguri", "celeberrimo", "crauti", "spezia"},
     "pt": {"devagarinho", "fezes", "melhor", "pêsames", "péssimo", "pior"},
 }
 STRESS_WITNESS = {"uk", "ru"}
