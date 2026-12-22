@@ -26,3 +26,10 @@ Unlabeled sources alone supply no written-standard attribution.
 | Dutch | 15,753 |
 | Polish | 10,115 |
 | Norwegian | 7,605 |
+
+The same filter and source attribution apply to Tagalog (`tl`) in Filipino
+(`fil`), Northern and Central Kurdish (`kmr`, `ckb`) in general Kurdish (`ku`),
+and Central Bikol (`bcl`) in Bikol (`bik`). These are directional autocomplete
+imports. Each spelling retains the precise source codes that supported it.
+The December 22 additions total 4,365 Filipino, 3,749 Kurdish and 5,738 Bikol
+suggestions after deduplication against each destination.
