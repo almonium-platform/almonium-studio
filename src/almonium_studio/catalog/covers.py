@@ -261,12 +261,12 @@ def contact_sheets(candidates: list[dict], folder: Path) -> tuple[list[Path], li
     second look. One file Commons will not serve must not lose the work its other candidates.
     """
 
-    from PIL import Image, ImageDraw, ImageFont  # the host worker's; nothing else here draws
+    from PIL import Image, ImageDraw, ImageFont  # nothing else here draws
 
     try:
         font = ImageFont.truetype("DejaVuSans-Bold.ttf", 34)
-    except OSError:
-        font = ImageFont.load_default()
+    except OSError:  # the server's image has no such font
+        font = ImageFont.load_default(34)
     thumbs, shown = [], []
     for candidate in candidates[: MAX_SHEETS * PER_SHEET]:
         suffix = "png" if candidate["mime"] == "image/png" else "jpg"

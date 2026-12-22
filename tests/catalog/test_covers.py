@@ -272,3 +272,29 @@ def test_a_decision_is_kept_for_the_sync_to_carry(monkeypatch):
     kept = CoverDecision.objects.get()
     assert kept.work_slug == "frankenstein" and kept.decision["chosen"] == FRONTISPIECE
     assert kept.sent_to == {}
+
+
+def test_the_numbers_on_a_sheet_are_readable_without_the_font_of_a_desktop(monkeypatch, tmp_path):
+    from io import BytesIO
+
+    from PIL import Image, ImageFont
+
+    truetype = ImageFont.truetype
+
+    def server_fonts(font=None, *args, **kwargs):
+        if isinstance(font, str):
+            raise OSError("cannot open resource")
+        return truetype(font, *args, **kwargs)
+
+    picture = BytesIO()
+    Image.new("RGB", (200, 300)).save(picture, "JPEG")
+    monkeypatch.setattr(ImageFont, "truetype", server_fonts)
+    monkeypatch.setattr(covers, "urlopen", lambda *a, **k: BytesIO(picture.getvalue()))
+
+    sheets, shown = covers.contact_sheets([FRONTISPIECE], tmp_path)
+
+    assert len(sheets) == len(shown) == 1
+    with Image.open(sheets[0]) as sheet:
+        label = sheet.convert("L").crop((0, 0, 50, 42)).point(lambda v: 255 if v > 128 else 0)
+    _, top, _, bottom = label.getbbox()
+    assert bottom - top >= 20
