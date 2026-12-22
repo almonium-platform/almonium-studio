@@ -11,6 +11,7 @@ from defusedxml import ElementTree
 
 from almonium_studio import ingest_processor_version
 from almonium_studio.ingest.common import BlockBuilder, sha256_file
+from almonium_studio.ingest.text_marks import without_marks
 from almonium_studio.models import (
     BlockType,
     BookArtifact,
@@ -335,6 +336,6 @@ def ingest_tei(
                 identifier=root.get(XML_ID),
             ),
         ),
-        blocks=builder.blocks,
+        blocks=without_marks(builder.blocks, language),
         warnings=builder.warnings,
     )

@@ -29,6 +29,7 @@ from almonium_studio.ingest.common import (
 from almonium_studio.ingest.digital_wrappers import is_digital_wrapper
 from almonium_studio.ingest.gutenberg import trim_gutenberg_boilerplate
 from almonium_studio.ingest.page_markers import remove_page_markers
+from almonium_studio.ingest.text_marks import restore_first_letters, without_marks
 from almonium_studio.ingest.wikisource import (
     is_wikisource_export,
     trim_wikisource_matter,
@@ -150,6 +151,7 @@ def ingest_epub(
         builder.warnings.extend(notices)
     for _, root in documents:
         remove_page_markers(root)
+        restore_first_letters(root, language)
         for tag in root.find_all(["p", "h1", "h2", "h3", "h4", "h5", "h6"]):
             if tag.parent is not None and is_digital_wrapper(normalize_text(tag)):
                 tag.decompose()
@@ -258,7 +260,7 @@ def ingest_epub(
     if not builder.blocks:
         raise ValueError("EPUB contains no supported content blocks")
 
-    builder.blocks, notices = fold_heading_only_chapters(builder.blocks)
+    builder.blocks, notices = fold_heading_only_chapters(without_marks(builder.blocks, language))
     builder.warnings.extend(notices)
     actual_chapters = len({block.chapter for block in builder.blocks})
     if expected_chapters is not None and actual_chapters != expected_chapters:
