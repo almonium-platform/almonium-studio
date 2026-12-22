@@ -81,3 +81,44 @@ def test_a_broken_entry_written_here_is_kept_back_until_it_is_mended(tmp_path, m
     record.write_text(json.dumps({**mended, "state": repair_v4.AMENDED, "entry": entry("mute")}))
     held, shared = staged()
     assert held == 0 and {"en/mute.json", "en/mute.meta.json", "cc-claude-opus-5-5-v4/en/mute.json"} <= set(shared)
+
+
+def test_a_merge_git_would_refuse_is_left_to_the_next_run(tmp_path, monkeypatch, capsys):
+    """A failed merge makes git put every tracked file back as committed, which undoes what another job wrote
+    meanwhile. So a file changed here since the commit and changed there too keeps the merge for the next run."""
+    import subprocess
+
+    there, here = tmp_path / "there.git", tmp_path / "here"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(there)], check=True)
+    subprocess.run(["git", "clone", "-q", str(there), str(here)], check=True, capture_output=True)
+    monkeypatch.setattr(lexicon_data_sync, "OUT", here)
+    monkeypatch.setattr(lexicon_data_sync, "DATA", here / ".git")
+    git = lexicon_data_sync.git
+    for key, value in (("user.email", "t@t"), ("user.name", "t")):
+        git("config", key, value)
+    (here / "repair").mkdir()
+    (here / "repair" / "_summary.json").write_text("one\n")
+    (here / "yézidi.json").write_text("old\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    git("push", "-q", "origin", "HEAD:main")
+    other = tmp_path / "other"
+    subprocess.run(["git", "clone", "-q", str(there), str(other)], check=True, capture_output=True)
+    (other / "repair" / "_summary.json").write_text("theirs\n")
+    subprocess.run(["git", "-C", str(other), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "theirs"], check=True)
+    subprocess.run(["git", "-C", str(other), "push", "-q", "origin", "HEAD:main"], check=True, capture_output=True)
+    (here / "new.json").write_text("ours\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "ours")
+    (here / "repair" / "_summary.json").write_text("ours, after the commit\n")  # the repair step, beside the sync
+    (here / "yézidi.json").write_text("new\n")  # ingest, beside the sync
+    before = (here / "yézidi.json").stat().st_mtime_ns
+
+    assert lexicon_data_sync.take_in("main") is False
+    assert "did not merge main: 1 file(s) changed here since the commit and there too (repair/_summary.json)" in capsys.readouterr().out
+    assert (here / "yézidi.json").stat().st_mtime_ns == before and (here / "yézidi.json").read_text() == "new\n"
+
+    git("add", "-A")
+    git("commit", "-q", "-m", "ours again")
+    assert lexicon_data_sync.take_in("main") is True
+    assert (here / "repair" / "_summary.json").read_text() == "ours, after the commit\n"  # written on both sides: ours

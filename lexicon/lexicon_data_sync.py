@@ -17,7 +17,9 @@ and another machine or account may run the writers too. So every run first takes
 data repository: its own branch as it stands there, and every branch claude/* a cloud session
 pushed. The entries land in out/, where the writers find them and do not buy the words again. A
 word written on both sides keeps this machine's entry; a merge that fails is aborted and reported,
-and what is here is pushed all the same. A push refused because someone pushed in between is tried
+and what is here is pushed all the same. A merge that git would refuse, because a file changed here
+after the commit is changed there too, is left to the next run: git mends a failed merge by putting
+every tracked file back, and what another job wrote meanwhile would be lost. A push refused because someone pushed in between is tried
 once more after taking that in.
 
 Usage: lexicon_data_sync.py [--no-push]   (run from the studio repository root)
@@ -85,13 +87,35 @@ def take_in(ref):
         return False
     if git("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD", check=False).returncode == 0:
         return False  # already taken in
+    if clash := written_since_the_commit() & changed_there():
+        # Git refuses such a merge, and a merge that fails puts the work tree back itself: every tracked file as
+        # it was committed, then the changes it noted when it started. A file another job wrote in between is
+        # lost (22 December 2026: the clean entry of yézidi, written by an ingest that ran beside this). So the
+        # merge is not tried; the next run commits these files first, and then "ours" settles them.
+        print(f"did not merge {ref}: {len(clash)} file(s) changed here since the commit and there too ({sorted(clash)[0]}); the next run does")
+        return False
     r = git("merge", "--no-edit", "-X", "ours", "-m", f"Entries written elsewhere ({ref})", "FETCH_HEAD", check=False)
     if r.returncode != 0:
-        git("merge", "--abort", check=False)  # leave the work tree as it was: the entries here are never at risk
+        git("merge", "--abort", check=False)
         print(f"could not merge {ref}: {(r.stderr or r.stdout).strip()[:200]}")
         return False
     print(f"merged {ref}")
     return True
+
+
+def names(*args):
+    return {name for name in git("-c", "core.quotepath=off", *args, "-z", check=False).stdout.split("\0") if name}
+
+
+def written_since_the_commit():
+    """What is on this disk and not in the commit just made: the writers, ingest and the repair step run beside
+    this, and an entry kept back is here too."""
+    return names("diff", "--name-only", "HEAD") | names("ls-files", "--others", "--exclude-standard")
+
+
+def changed_there():
+    """What FETCH_HEAD changed since the two sides were last one."""
+    return names("diff", "--name-only", "HEAD...FETCH_HEAD")
 
 
 def name_the_machine():

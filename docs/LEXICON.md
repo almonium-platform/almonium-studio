@@ -2596,6 +2596,12 @@ and the server does not wait for the laptop. Two things hold it:
   still waits for a paid mend, with its record. It is shared once it is mended or given up,
   together with the record that says which. A machine whose plan is held keeps such an entry on
   its disk until the plan answers; the dashboard counts it as waiting.
+  It does not try a merge git would refuse (`take_in`): one where a file changed here after the
+  commit, by a writer, ingest or the repair step running beside it, is changed in what comes in
+  too. Git mends a failed merge by putting every tracked file back as committed, and on
+  22 December 2026 that undid a clean entry ingest had written seconds before (it was derived again
+  on the next pass; a written entry mended in that moment would have lost its mend). The next run
+  commits the file first and merges.
 - A timer on each machine runs the paid step every ten minutes, `--mend 20` a run and 100 calls a
   day on that machine at most: on the laptop `systemd/almonium-lexicon-repair.timer`, on the
   Oracle host infra's `almonium-lexicon-repair.timer`, which asks through the same capped `asks`
