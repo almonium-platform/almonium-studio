@@ -47,10 +47,24 @@ INDEX = HERE / "wiktionary"
 KAIKKI = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "uk": "Ukrainian", "ru": "Russian",
           "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "ko": "Korean", "zh": "Chinese"}
 URL = "https://kaikki.org/dictionary/{name}/kaikki.org-dictionary-{name}.jsonl"
-DERIVED_TAGS = {"diminutive", "augmentative", "endearing", "pejorative", "noun-from-verb", "nominalization", "frequentative"}
+# "agent": Wiktionary describes Lehrer only as "agent noun of lehren", in the shape it gives an inflection. Until 22 December
+# 2026 that made some 500 German and 100 English nouns (Spieler, Fahrer, recruiter) forms of their verbs, which no list held.
+DERIVED_TAGS = {"diminutive", "augmentative", "endearing", "pejorative", "noun-from-verb", "nominalization", "frequentative", "agent"}
 DERIVED_GLOSSES = ("female equivalent of", "male equivalent of")
 REJECTED_ALT = {"abbreviation", "misspelling"}
-KEPT_ALT = {"acronym", "initialism", "clipping"}
+# Wiktionary tags every shortening an abbreviation: Spanish muy, tu and gran ("apocopic form of"), Portuguese segunda, Monday
+# ("ellipsis of segunda-feira"). Those are said and written as words, unlike "vllt" or "pág".
+KEPT_ALT = {"acronym", "initialism", "clipping", "apocopic", "ellipsis"}
+# Spellings Wiktionary has only as forms that a dictionary gives an entry of their own: comparatives of another root, and
+# plurals and feminines met as words. Read one by one on 22 December 2026 among the 60,000 most frequent spellings.
+OWN_WORDS = {
+    "de": {"besser", "minder", "Betreuerin", "Herausgeberin", "Feuerwehrleute", "Lebzeiten", "Schlafengehen", "Skifahren", "Streitkräfte"},
+    "en": {"entrails", "khakis", "pence"},
+    "es": {"peor", "sida"},
+    "fr": {"docteure", "frites", "moindre", "poétesse"},
+    "it": {"auguri", "celeberrimo", "crauti", "patatine", "spezia"},
+    "pt": {"devagarinho", "fezes", "melhor", "pêsames", "péssimo", "pior"},
+}
 STRESS_WITNESS = {"uk", "ru"}
 # What kind of entry a lemma sense comes from, where that is not a word of the usual kind: a name of a person or a
 # place (Bremen, Renate), a piece of a word (-heit, un-), a letter or a sign. A frequency list is full of the first.
@@ -220,6 +234,11 @@ def classify(lines, stress=None, facts=None):
                 for t in targets(sense):
                     if t not in aims[word]:
                         aims[word].append(t)
+            elif kind == "A" and "apocopic" in (sense.get("tags") or []):  # Italian far leads to fare, miglior to migliore
+                # some name the word with a note behind it: "grande m or f by sense"
+                for t in (plain(alt["word"]).split(" m or f")[0] for alt in sense.get("alt_of") or [] if alt.get("word")):
+                    if t not in aims[word]:
+                        aims[word].append(t)
         if own and facts is not None:
             genders, sounds, plurals = facts_of(record)
             have = facts.setdefault(word, [[], [], []])
@@ -236,6 +255,15 @@ def classify(lines, stress=None, facts=None):
         if "L" in found and first.get(word) == "N":
             found.add("M")  # the first thing Wiktionary says of it is a person or a place: David the name before a David, an underdog
     return {w: ("".join(sorted(f)), aims.get(w, []), sorted(poses.get(w, ()))) for w, f in flags.items()}
+
+
+def with_own_words(lang, verdicts):
+    """The verdicts with OWN_WORDS marked as lemmas; they stay forms of their base words as well."""
+    out = dict(verdicts)
+    for word in OWN_WORDS.get(lang, ()):
+        flags, aims, poses = out.get(word, ("", [], []))
+        out[word] = ("".join(sorted(set(flags) - {"X"} | {"L"})), aims, poses)
+    return out
 
 
 def write_index(lang, verdicts):
@@ -283,6 +311,7 @@ def build(lang, folder=None):
         with urllib.request.urlopen(req, timeout=120) as response:
             verdicts = classify(io.TextIOWrapper(response, encoding="utf-8"), stress, facts)
     print(f"{lang}: {len(facts)} lemmas with a gender, a transcription or a plural -> {write_facts(lang, facts)}", flush=True)
+    verdicts = with_own_words(lang, verdicts)
     out = write_index(lang, verdicts)
     if stress is not None:
         print(f"{lang}: {len(stress)} stressed spellings -> {write_stress(lang, stress)}", flush=True)

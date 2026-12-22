@@ -2233,6 +2233,26 @@ with them the commonest words of each language, which are nearly all a form of s
 *der*, *das*, *es*, *sich*; *la*, *des*, *une*, *dans*; *los*, *para*, *como*; *mi*, *gli*. Outside
 English the writers refuse such a word once in fifty, so the healthy lists hold them (next section).
 
+## Words the index had filed as forms (23 December 2026)
+
+A word filed as only a form is never put on a list, so no writer is asked for it, and a reader who taps it is
+sent to the base word. *Lehrer* opened *lehren* and *muy* opened nothing. Every "X of Y" sense of the six
+languages was read by kind, for the spellings among the 60,000 most frequent, and four kinds were words:
+
+- **Agent nouns** (*Lehrer*, *Spieler*, *recruiter*): Wiktionary's only sense is "agent noun of lehren", tagged
+  `form-of`. `DERIVED_TAGS` now holds `agent`: some 500 German and 100 English nouns.
+- **Shortened words** (*muy*, *gran*, *algún*, Italian *miglior*; Portuguese *segunda*, Monday): tagged
+  `abbreviation` beside `apocopic` or `ellipsis`, and thrown out with *vllt*. `KEPT_ALT` now holds both. They are
+  alternative spellings, so no healthy list asks for them, and an apocopic one names the word it shortens: *far*
+  leads to *fare*.
+- **Comparatives of another root** (*peor*, *melhor*, *besser*) and **plurals and feminines met as words**
+  (*frites*, *fezes*, *Lebzeiten*, *poétesse*): no tag tells them from the regular ones, so they are named one by
+  one in `OWN_WORDS`. A regular *-ísimo*, *-issimo* or *-er* stays a form.
+
+Against the index of 2 December nothing was lost: no spelling went and none stopped being a word. The words
+without an entry are `headwords/ownwords-<lang>.json`. Left as they were: case forms of pronouns (*mich*, *me*,
+*ihm*), which the writers keep under the base pronoun.
+
 ## Healthy lists
 
 A refusal is not free. Over the 32,500 words the Opus writer was given up to 18 November 2026 an

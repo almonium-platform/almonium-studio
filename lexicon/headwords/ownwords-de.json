@@ -1,0 +1,527 @@
+[
+ {
+  "headword": "besser",
+  "zipf": 5.66,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Spieler",
+  "zipf": 5.06,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Lehrer",
+  "zipf": 4.92,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Teilnehmer",
+  "zipf": 4.82,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Fahrer",
+  "zipf": 4.68,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Hersteller",
+  "zipf": 4.57,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Leser",
+  "zipf": 4.55,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Bewohner",
+  "zipf": 4.53,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Besitzer",
+  "zipf": 4.49,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Sieger",
+  "zipf": 4.49,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Arbeiter",
+  "zipf": 4.48,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Gewinner",
+  "zipf": 4.38,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Forscher",
+  "zipf": 4.36,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Berater",
+  "zipf": 4.32,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Kämpfer",
+  "zipf": 4.25,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Helfer",
+  "zipf": 4.19,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Käufer",
+  "zipf": 4.16,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Anfänger",
+  "zipf": 4.03,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verlierer",
+  "zipf": 3.98,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Herrscher",
+  "zipf": 3.97,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Diener",
+  "zipf": 3.96,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Unterstützer",
+  "zipf": 3.9,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Streitkräfte",
+  "zipf": 3.88,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Einbrecher",
+  "zipf": 3.82,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Erzieher",
+  "zipf": 3.8,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Tänzer",
+  "zipf": 3.76,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Befürworter",
+  "zipf": 3.73,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "minder",
+  "zipf": 3.72,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Zauberer",
+  "zipf": 3.71,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Raucher",
+  "zipf": 3.63,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Lebzeiten",
+  "zipf": 3.6,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Ausbilder",
+  "zipf": 3.56,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Pächter",
+  "zipf": 3.48,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Zulieferer",
+  "zipf": 3.46,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Skifahren",
+  "zipf": 3.44,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Sparer",
+  "zipf": 3.3,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Anhalter",
+  "zipf": 3.28,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schlichter",
+  "zipf": 3.27,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Gönner",
+  "zipf": 3.26,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Feuerwehrleute",
+  "zipf": 3.26,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Heiler",
+  "zipf": 3.25,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Zuhälter",
+  "zipf": 3.2,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Entführer",
+  "zipf": 3.18,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Gefährder",
+  "zipf": 3.17,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Nachahmer",
+  "zipf": 3.14,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Unterzeichner",
+  "zipf": 3.14,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Blender",
+  "zipf": 3.09,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Entscheider",
+  "zipf": 3.09,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schenker",
+  "zipf": 3.08,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Bearbeiter",
+  "zipf": 3.07,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Kocher",
+  "zipf": 3.05,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Bestatter",
+  "zipf": 3.04,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Versorger",
+  "zipf": 3.04,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Lerner",
+  "zipf": 3.02,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schlafengehen",
+  "zipf": 2.99,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Ruderer",
+  "zipf": 2.97,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Betreuerin",
+  "zipf": 2.95,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Vollstrecker",
+  "zipf": 2.88,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Anlieger",
+  "zipf": 2.86,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schlemmer",
+  "zipf": 2.86,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Färber",
+  "zipf": 2.85,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Peiniger",
+  "zipf": 2.81,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Herausgeberin",
+  "zipf": 2.81,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Könner",
+  "zipf": 2.8,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verführer",
+  "zipf": 2.75,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Zahler",
+  "zipf": 2.75,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Einspieler",
+  "zipf": 2.7,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Nörgler",
+  "zipf": 2.68,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Kundschafter",
+  "zipf": 2.66,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Hehler",
+  "zipf": 2.65,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verleiher",
+  "zipf": 2.65,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Überbringer",
+  "zipf": 2.65,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Plünderer",
+  "zipf": 2.63,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Folger",
+  "zipf": 2.6,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Aufmacher",
+  "zipf": 2.59,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Versteher",
+  "zipf": 2.57,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Bewahrer",
+  "zipf": 2.56,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Anstifter",
+  "zipf": 2.52,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Hollandaise",
+  "zipf": 2.5,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Teilchenphysik",
+  "zipf": 2.45,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Ehebrecher",
+  "zipf": 2.43,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Pflanzer",
+  "zipf": 2.43,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schwenker",
+  "zipf": 2.41,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Beter",
+  "zipf": 2.38,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verbreiter",
+  "zipf": 2.36,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Vorbesteller",
+  "zipf": 2.35,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verkünder",
+  "zipf": 2.29,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Ausbrecher",
+  "zipf": 2.28,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Aufschneider",
+  "zipf": 2.27,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Einteiler",
+  "zipf": 2.27,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Blockierer",
+  "zipf": 2.26,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Zecher",
+  "zipf": 2.25,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Umschalter",
+  "zipf": 2.15,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Entwerfer",
+  "zipf": 2.14,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Relativierer",
+  "zipf": 2.13,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Verkündiger",
+  "zipf": 2.1,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Schnarcher",
+  "zipf": 2.08,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Anbeter",
+  "zipf": 2.07,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Umfaller",
+  "zipf": 2.06,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Umformer",
+  "zipf": 2.04,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Bezeichner",
+  "zipf": 2.02,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Ansiedler",
+  "zipf": 2.01,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Prügler",
+  "zipf": 2.0,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Windanlage",
+  "zipf": 1.67,
+  "set": "ownwords-de"
+ },
+ {
+  "headword": "Leidtragender",
+  "zipf": 1.63,
+  "set": "ownwords-de"
+ }
+]

@@ -57,6 +57,36 @@ def test_words_built_from_another_word_are_lemmas_though_wiktionary_files_them_a
     assert verdicts["pública"][:2] == ("F", ["público"])
 
 
+def test_an_agent_noun_is_a_word_and_not_a_form_of_its_verb():
+    verdicts = lemma_index.classify([
+        record("Lehrer", {"form_of": [{"word": "lehren", "extra": "teacher"}], "tags": ["agent", "form-of", "masculine", "strong"],
+                          "glosses": ["agent noun of lehren: one who teaches"]}),
+        record("Lehrern", {"form_of": [{"word": "Lehrer"}], "tags": ["dative", "form-of", "plural"], "glosses": ["dative plural of Lehrer"]}),
+    ])
+    assert verdicts["Lehrer"][:2] == ("L", [])
+    assert verdicts["Lehrern"][:2] == ("F", ["Lehrer"])
+
+
+def test_a_shortened_word_is_not_thrown_out_as_an_abbreviation():
+    verdicts = lemma_index.classify([
+        record("muy", {"alt_of": [{"word": "mucho"}], "tags": ["abbreviation", "alt-of", "apocopic"], "glosses": ["apocopic form of mucho; very"]}),
+        record("segunda", {"alt_of": [{"word": "segunda-feira"}], "tags": ["abbreviation", "alt-of", "ellipsis"], "glosses": ["ellipsis of segunda-feira"]}),
+    ])
+    assert verdicts["muy"][:2] == ("A", ["mucho"])  # and leads to the word it shortens
+    assert verdicts["segunda"][:2] == ("A", [])
+    noted = lemma_index.classify([
+        record("gran", {"alt_of": [{"word": "grande m or f by sense"}], "tags": ["abbreviation", "alt-of", "apocopic"], "glosses": ["apocopic form of grande"]}),
+    ])
+    assert noted["gran"][:2] == ("A", ["grande"])
+
+
+def test_a_form_with_a_place_of_its_own_in_a_dictionary_is_a_word_too():
+    verdicts = lemma_index.with_own_words("es", {"peor": ("F", ["malo"], []), "sida": ("X", [], []), "peores": ("F", ["peor"], [])})
+    assert verdicts["peor"] == ("FL", ["malo"], [])
+    assert verdicts["sida"][0] == "L"
+    assert verdicts["peores"][0] == "F"
+
+
 def test_acronyms_and_clippings_are_words_but_bare_abbreviations_are_not():
     verdicts = lemma_index.classify([
         record("sida", {"alt_of": [{"word": "syndrome"}], "tags": ["abbreviation", "acronym", "alt-of"], "glosses": ["acronym of"]}),

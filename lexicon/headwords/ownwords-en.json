@@ -1,0 +1,92 @@
+[
+ {
+  "headword": "washing",
+  "zipf": 4.13,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "flooding",
+  "zipf": 3.97,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "boarding",
+  "zipf": 3.96,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "polling",
+  "zipf": 3.83,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "bidding",
+  "zipf": 3.81,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "pence",
+  "zipf": 3.66,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "onwards",
+  "zipf": 3.61,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "harvesting",
+  "zipf": 3.53,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "trucking",
+  "zipf": 3.35,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "recruiter",
+  "zipf": 3.26,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "drinker",
+  "zipf": 3.18,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "possessor",
+  "zipf": 2.58,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "entrails",
+  "zipf": 2.55,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "khakis",
+  "zipf": 2.5,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "evaluator",
+  "zipf": 2.49,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "vetter",
+  "zipf": 2.27,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "knower",
+  "zipf": 2.07,
+  "set": "ownwords-en"
+ },
+ {
+  "headword": "proposer",
+  "zipf": 2.03,
+  "set": "ownwords-en"
+ }
+]

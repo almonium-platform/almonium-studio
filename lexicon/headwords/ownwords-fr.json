@@ -1,0 +1,32 @@
+[
+ {
+  "headword": "moindre",
+  "zipf": 4.76,
+  "set": "ownwords-fr"
+ },
+ {
+  "headword": "maternelle",
+  "zipf": 4.23,
+  "set": "ownwords-fr"
+ },
+ {
+  "headword": "frites",
+  "zipf": 3.92,
+  "set": "ownwords-fr"
+ },
+ {
+  "headword": "poétesse",
+  "zipf": 2.78,
+  "set": "ownwords-fr"
+ },
+ {
+  "headword": "docteure",
+  "zipf": 2.63,
+  "set": "ownwords-fr"
+ },
+ {
+  "headword": "spéléo",
+  "zipf": 2.28,
+  "set": "ownwords-fr"
+ }
+]

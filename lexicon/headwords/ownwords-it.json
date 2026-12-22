@@ -1,0 +1,47 @@
+[
+ {
+  "headword": "ex",
+  "zipf": 5.28,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "auguri",
+  "zipf": 4.35,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "primarie",
+  "zipf": 4.23,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "spezia",
+  "zipf": 3.95,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "patatine",
+  "zipf": 3.89,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "tredicesima",
+  "zipf": 3.35,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "ferrata",
+  "zipf": 3.22,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "celeberrimo",
+  "zipf": 2.98,
+  "set": "ownwords-it"
+ },
+ {
+  "headword": "crauti",
+  "zipf": 2.64,
+  "set": "ownwords-it"
+ }
+]

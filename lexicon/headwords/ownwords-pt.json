@@ -1,0 +1,72 @@
+[
+ {
+  "headword": "melhor",
+  "zipf": 5.98,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "segunda",
+  "zipf": 5.51,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "pior",
+  "zipf": 5.12,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "sexta",
+  "zipf": 5.09,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "terça",
+  "zipf": 4.79,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "quadrinhos",
+  "zipf": 4.37,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "péssimo",
+  "zipf": 4.22,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "hidrelétrica",
+  "zipf": 3.69,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "fezes",
+  "zipf": 3.57,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "devagarinho",
+  "zipf": 3.16,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "pêsames",
+  "zipf": 3.14,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "calabresa",
+  "zipf": 2.92,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "lotérica",
+  "zipf": 2.84,
+  "set": "ownwords-pt"
+ },
+ {
+  "headword": "bariátrica",
+  "zipf": 2.3,
+  "set": "ownwords-pt"
+ }
+]

@@ -1,0 +1,82 @@
+[
+ {
+  "headword": "tu",
+  "zipf": 6.22,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "muy",
+  "zipf": 6.21,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "gran",
+  "zipf": 5.84,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "primer",
+  "zipf": 5.62,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "cualquier",
+  "zipf": 5.61,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "buen",
+  "zipf": 5.52,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "algún",
+  "zipf": 5.41,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "ningún",
+  "zipf": 5.3,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "peor",
+  "zipf": 5.22,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "redes",
+  "zipf": 4.98,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "tercer",
+  "zipf": 4.79,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "sida",
+  "zipf": 3.97,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "feriado",
+  "zipf": 3.74,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "veintiún",
+  "zipf": 3.06,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "malabares",
+  "zipf": 3.04,
+  "set": "ownwords-es"
+ },
+ {
+  "headword": "alzhéimer",
+  "zipf": 2.5,
+  "set": "ownwords-es"
+ }
+]
