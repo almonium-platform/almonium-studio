@@ -691,7 +691,7 @@ What the French entries of 22 December (51,266 lexemes) get, by `ingest_v4.py --
 |---|---|---|
 | the entry's `h_aspire` | 453 | 416 |
 | its own examples | 318 | 58 |
-| `initial.fr.tsv` | 523 | 44, and 2 Both |
+| `initial.fr.tsv` | 523 | 43, and 6 Both |
 | the spelling of a glide | 101 | 77 |
 | the list in `initial.py` | 18 | 10, and 2 Both |
 | left without a value | 46 | 30 in h, 16 in ou- and the like |
@@ -710,6 +710,12 @@ How far each can be trusted, measured the same day:
   rest one by one (Claude Fable 5.2, "second look") and gave 210 a value. 30 have none: every
   interjection, and the words it was not sure of (*hamiltonien*, *himalayen*, *hiératique*,
   *hetman*, *hinterland*, *horion*, *HLM*). No French speaker has read the file.
+  A second model then judged the 210 without seeing these values, with 40 words of known answer
+  mixed in (GPT-6.3 Astra, high effort, with web search, the same day). It got the 40 right and
+  agreed on 205. The five it did not are now as the dictionaries it cited have them
+  ("cross-check"): *hilaire* (of a hilum) is Cons with the Académie and Larousse; *haïtien* is Both
+  (Larousse marks the h aspirated and notes that elision prevails); *henry* is Both (*l'henry* in
+  the Académie, *le henry* in the TLFi); *happy hour* is Both (*l'happy hour* in the Robert).
   It is not added to: a word written from v4.12 on states its own value.
 
 A reader of entries (the backend's `FrenchNounLiaison`) takes the value where it is stated, the

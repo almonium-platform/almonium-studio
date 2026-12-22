@@ -18,7 +18,9 @@ value from what is already there, in this order, and leaves it without one when 
                                lemma, part of speech, value and what it rests on. "wiktionary" is a word whose writer
                                flagged no h_aspire and whose h the English Wiktionary lists as mute (313); "second
                                look" is a model's reading (Claude Fable 5.2) of the rest, word by word (210). It left
-                               30 without a value: every interjection, and the words it was not sure of
+                               30 without a value: every interjection, and the words it was not sure of.
+                               "cross-check" is one of the five where a second model, asked blind (GPT-6.3 Astra),
+                               said otherwise and the dictionaries it cited bore it out
   the spelling                 a word that begins with a consonant letter (w, y, j) is Cons, one in oi- or in i
                                before a vowel is Vowel
 

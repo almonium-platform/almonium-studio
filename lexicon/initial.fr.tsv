@@ -29,7 +29,7 @@ haltérophile	ADJ	Vowel	second look
 haltérophile	NOUN	Vowel	second look
 hapax	NOUN	Vowel	wiktionary
 haploïde	ADJ	Vowel	wiktionary
-happy hour	NOUN	Cons	second look
+happy hour	NOUN	Both	cross-check
 haptique	ADJ	Vowel	wiktionary
 harmoniciste	NOUN	Vowel	second look
 harmonieusement	ADV	Vowel	wiktionary
@@ -46,8 +46,8 @@ haut en couleurs	ADJ	Cons	second look
 haut la main	ADV	Cons	second look
 haut placé	ADJ	Cons	second look
 haute tension	NOUN	Cons	second look
-haïtien	ADJ	Vowel	second look
-haïtien	NOUN	Vowel	second look
+haïtien	ADJ	Both	cross-check
+haïtien	NOUN	Both	cross-check
 hebdomadaire	ADJ	Vowel	wiktionary
 hebdomadaire	NOUN	Vowel	wiktionary
 hebdomadairement	ADV	Vowel	wiktionary
@@ -60,7 +60,7 @@ Helvète	NOUN	Vowel	second look
 helvète	ADJ	Vowel	second look
 Helvétie	PROPN	Vowel	second look
 helvétique	ADJ	Vowel	wiktionary
-henry	NOUN	Cons	second look
+henry	NOUN	Both	cross-check
 herbacé	ADJ	Vowel	wiktionary
 herbacée	NOUN	Vowel	wiktionary
 herbeux	ADJ	Vowel	second look
@@ -104,7 +104,7 @@ hexamètre	NOUN	Vowel	wiktionary
 hiberner	VERB	Vowel	wiktionary
 hidalgo	NOUN	Vowel	wiktionary
 hier au soir	ADV	Vowel	second look
-hilaire	ADJ	Vowel	second look
+hilaire	ADJ	Cons	cross-check
 hilarant	ADJ	Vowel	wiktionary
 hilare	ADJ	Vowel	second look
 Hindou	NOUN	Vowel	second look
