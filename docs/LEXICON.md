@@ -692,7 +692,7 @@ What the French entries of 22 December (51,266 lexemes) get, by `ingest_v4.py --
 | the entry's `h_aspire` | 453 | 416 |
 | its own examples | 318 | 58 |
 | `initial.fr.tsv` | 523 | 44, and 2 Both |
-| the spelling of a glide | 97 | 73 |
+| the spelling of a glide | 101 | 77 |
 | the list in `initial.py` | 18 | 10, and 2 Both |
 | left without a value | 46 | 30 in h, 16 in ou- and the like |
 

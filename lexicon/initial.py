@@ -63,11 +63,12 @@ BEFORE_VOWEL = r"(?:cet|bel|nouvel|vieil)\s+"
 
 
 def first_sounds(lexeme):
-    """The kinds of sound the lemma begins with, over every way of saying it: "vowel", "glide", "consonant"."""
+    """The kinds of sound the lemma begins with, over every way of saying it: "vowel", "glide", "consonant". A way
+    of saying another spelling of the word (yogourt under yaourt) is not one of them."""
     kinds = set()
     for said in lexeme.get("pronunciations") or []:
         ipa = (said.get("ipa") or "").lstrip("/[").lstrip("ˈˌ.‿ ")
-        if ipa and not said.get("spelling"):
+        if ipa and said.get("spelling") in (None, lexeme.get("lemma")):
             kinds.add("glide" if ipa[0] in GLIDES else "vowel" if ipa[0] in VOWELS else "consonant")
     return kinds
 

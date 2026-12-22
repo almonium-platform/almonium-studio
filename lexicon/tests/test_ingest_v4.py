@@ -291,6 +291,9 @@ def test_a_french_word_is_told_how_the_word_before_treats_its_start():
     # the spelling of a word whose first sound is /j/, /w/ or /ɥ/
     assert initial_of(french("yaourt", "/ja.ˈuʁt/"))[0] == "Cons"
     assert initial_of(french("whisky", "/wis.ˈki/"))[0] == "Cons"
+    spelled = french("yaourt", "/ja.ˈuʁt/")  # each way of saying it names the spelling it belongs to
+    spelled["pronunciations"] = [{"variety": "fr-FR", "ipa": "/ja.ˈuʁt/", "spelling": "yaourt"}, {"variety": "fr-FR", "ipa": "/jɔ.ˈɡuʁt/", "spelling": "yogourt"}]
+    assert initial_of(spelled)[0] == "Cons"
     assert initial_of(french("oiseau", "/wa.ˈzo/"))[0] == "Vowel"
     assert initial_of(french("iode", "/ˈjɔd/"))[0] == "Vowel"
     assert initial_of(french("ouaille", "/ˈwaj/"))[0] is None  # ou- says nothing, and the word is not listed
