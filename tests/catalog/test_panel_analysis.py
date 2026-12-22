@@ -297,7 +297,7 @@ def test_a_new_judge_does_not_hold_back_a_published_text_that_did_not_change(edi
 
 def test_a_new_judge_does_not_hold_back_a_signed_off_text_that_did_not_change(edition, settings):
     from almonium_studio.catalog.adaptation_quality import adaptation_blocker
-    from almonium_studio.catalog.models import ReviewDecision
+    from almonium_studio.catalog.models import EditionArtifact, ReviewDecision
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 3)
@@ -321,6 +321,14 @@ def test_a_new_judge_does_not_hold_back_a_signed_off_text_that_did_not_change(ed
     ReviewDecision.objects.update(created_at=first - timedelta(days=1))
     assert "current difficulty" in adaptation_blocker(edition)
     ReviewDecision.objects.update(created_at=first)
+
+    # a reading that a clean-up filed under the new text is the reading it was carried from
+    carried = edition.artifacts.filter(kind="difficulty", chapter__isnull=False).first()
+    carried.payload = {**carried.payload, "wrapper_cleanup": {"reason": "spelling"}}
+    carried.save(update_fields=["payload"])
+    EditionArtifact.objects.filter(pk=carried.pk).update(created_at=first + timedelta(days=1))
+    assert adaptation_blocker(edition) == ""
+    EditionArtifact.objects.filter(pk=carried.pk).update(created_at=first - timedelta(days=1))
 
     # nor was a text changed after it
     edition.blocks.filter(block_id="c3.p1").update(text="Another sentence altogether.")

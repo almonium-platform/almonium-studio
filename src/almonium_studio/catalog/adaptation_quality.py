@@ -139,9 +139,10 @@ def finished(edition) -> bool:
 
     A review is completed only while this gate is open (``services.complete_review``), so a
     sign-off later than the last reading says that reading passed. One made before a later
-    reading says nothing about it.
+    reading says nothing about it. A reading that a clean-up filed under the new text is the
+    reading it was carried from: nobody read anything, and the sign-off stands.
     """
-    from almonium_studio.catalog.chapter_projections import DIFFICULTY_VERSION, KINDS
+    from almonium_studio.catalog.chapter_projections import CARRIED, DIFFICULTY_VERSION, KINDS
 
     if edition.status == Edition.Status.PUBLISHED:
         return True
@@ -161,7 +162,9 @@ def finished(edition) -> bool:
             processor_version=DIFFICULTY_VERSION,
             payload__complete=True,
             created_at__gt=signed,
-        ).exists()
+        )
+        .exclude(payload__has_any_keys=CARRIED)
+        .exists()
     )
 
 

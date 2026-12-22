@@ -22,6 +22,9 @@ DIFFICULTY_VERSION = "chapter-difficulty-v1"
 SUMMARY_VERSION = "chapter-summary-v1"
 BOOK_VERSION = "book-difficulty-v1"
 KINDS = (EditionArtifact.Kind.DIFFICULTY, EditionArtifact.Kind.CHAPTER_SUMMARY)
+# The key under which a run and its readings say which clean-up filed them under the new
+# text. Such a reading is the one it was carried from, not a new one (``finished``).
+CARRIED = ("wrapper_cleanup", "page_cleanup", "image_cleanup")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 
 
@@ -258,14 +261,7 @@ def refresh_projections(run_id: str, *, token: str | None = None) -> None:
                 # Keep the first validated result, matching reuse rather than mixing attempts.
                 results.setdefault(result.input_hash, result)
         roles = dict(_roles(edition))
-        key = next(
-            (
-                name
-                for name in ("wrapper_cleanup", "page_cleanup", "image_cleanup")
-                if name in run.summary
-            ),
-            None,
-        )
+        key = next((name for name in CARRIED if name in run.summary), None)
         cleanup = run.summary.get(key)
         if cleanup and cleanup.get("chapter_artifacts"):
             chapters, book = _cleanup_projections(run, plan, roles, key, cleanup)
