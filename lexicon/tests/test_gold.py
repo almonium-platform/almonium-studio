@@ -56,6 +56,12 @@ PINNED = {
     # 22 December 2026
     ("en", "v4.14"): "1ddd72e5fa34", ("de", "v4.14"): "b501b7e4580e", ("fr", "v4.14"): "0bf51ba27e4d", ("es", "v4.14"): "bdbbd4ae8f0e", ("it", "v4.14"): "b0c8722e5be5", ("pt", "v4.14"): "38d063cfa9e0",
     ("ru", "v4.14"): "e95a796b3ec4",
+    # v4.15 is v4.14 with a form whose sound the headword does not give listed with its sound, also where it is regular
+    # and not said in a note: one sentence in every language's prompt. The Italian one asks a regular verb for its
+    # present 1sg with its reading (àbito), the French one for a verb form written like another word (ils couvent).
+    # 23 December 2026
+    ("en", "v4.15"): "cdc16d0262ae", ("de", "v4.15"): "c0b7337e2348", ("fr", "v4.15"): "2818e3dc9743", ("es", "v4.15"): "6d418839b48e", ("it", "v4.15"): "8e281a8459c0", ("pt", "v4.15"): "99f6cc9a3d39",
+    ("ru", "v4.15"): "6c7f68601f5e",
 }
 ANSWER = """# Review
 

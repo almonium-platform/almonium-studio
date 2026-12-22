@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.14")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.15")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -306,6 +306,20 @@ FORMS_V4 = {
           "(ない), いらっしゃる (いらっしゃいます). Adjectives: nothing, except where the class does not give the form (いい: よく, "
           "よかった).",
 }
+
+# from v4.15: a regular verb's forms were nowhere, so "abitano" was shown as abitare, /a.bi.ˈta.re/, and "couvent" opened the
+# convent alone. The Italian writer gives the one form the others are built from (form_sounds.italian_present), the French
+# one the form that is written like another word.
+FORMS_V4[("fr", "v4.15")] = FORMS_V4["fr"] + (
+    " A form of a regular verb that is written like another word and said differently is listed too, with its ipa: the third "
+    "person plural in -ent beside a noun or an adjective (ils couvent /ˈkuv/, le couvent /ku.ˈvɑ̃/) and the first person plural "
+    "in -tions beside a noun's plural (nous portions /pɔʁ.ˈtjɔ̃/, les portions /pɔʁ.ˈsjɔ̃/).")
+FORMS_V4[("it", "v4.15")] = FORMS_V4["it"].replace(
+    "Verbs: nothing beyond grammar for a regular verb; for an irregular verb",
+    "Verbs: for a regular verb only the present indicative 1sg, with its reading (àbito, telèfono, invìto, capìsco): where the "
+    "stress falls on the stem is not given by the infinitive, and the other forms of the present are built from this one; for an "
+    "irregular verb")
+assert FORMS_V4[("it", "v4.15")] != FORMS_V4["it"]
 
 FORM_SOUND_V4 = {
     "nl": "Add a form's IPA where its pronunciation is unpredictable.",
@@ -631,14 +645,14 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.14")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.15")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]
     tpl = (HERE / "prompts" / "entry_writer" / f"{version}.md").read_text()
     fills = {"{language_name}": LANG_NAME[lang], "{orthography_rule}": fill_v4(ORTHOGRAPHY_V4, lang, version), "{regions}": ", ".join(REGIONS[lang]), "{ipa_varieties}": ", ".join(VARIETIES[lang]),
              "{inventory}": "\n".join(inv), "{stress_rule}": STRESS_V4.get(lang, ""), "{extra_grammar}": fill_v4(EXTRA_GRAMMAR_V4, lang, version),
-             "{forms_rule}": FORMS_V4[lang], "{form_sound_rule}": FORM_SOUND_V4[lang], "{domains}": ", ".join(domains),
+             "{forms_rule}": fill_v4(FORMS_V4, lang, version), "{form_sound_rule}": FORM_SOUND_V4[lang], "{domains}": ", ".join(domains),
              "{language_notes}": fill_v4(LANGUAGE_NOTES_V4, lang, version), "{schema_example}": schema_example_v4(version),
              "{positional_rule}": POSITIONAL_V4.get(lang, ""), "{region_examples}": REGION_EXAMPLES_V4[lang],
              "{examples}": examples_v4(lang, version),

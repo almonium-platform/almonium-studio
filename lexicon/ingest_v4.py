@@ -24,6 +24,11 @@ whenever a rule changes, at no cost:
   readings    a way of saying the word that is the one said before a vowel sound, before a consonant sound, at the
               end of a phrase or as a weak form says so in code ("before", "weak"), from its clause, and the words
               whose entry lacked such a reading are given it from said_when.fr.tsv and said_when.en.tsv
+  form sounds a form whose sound the headword does not give is listed with it (form_sounds.py): the forms of a
+              regular Italian verb that are stressed on the stem (àbito, àbitano), from present.it.tsv, and a French
+              verb form written like another word and said differently (ils couvent), from form_sounds.fr.tsv
+  notes       a clause of a grammar note that a field now says ("no elision or liaison before it", with "initial")
+              is taken out of the note (told_twice.py)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -41,7 +46,9 @@ HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
 import initial  # noqa: E402
+import form_sounds  # noqa: E402
 import said_when  # noqa: E402
+import told_twice  # noqa: E402
 from entry_patch import PatchError  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -861,7 +868,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
-    starts, coded = 0, 0
+    starts, coded, listed, twice, spoken = 0, 0, 0, 0, 0
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
@@ -919,6 +926,9 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         auxiliaries += pronominal_auxiliary(lang, lexeme)
         starts += bool(initial.settle(lang, lexeme))
         coded += said_when.settle(lang, lexeme, homograph)
+        listed += form_sounds.settle(lang, lexeme, homograph)
+        twice += told_twice.strip(lexeme)
+        spoken += told_twice.speaks_of_sound(lexeme)
         defaults += settle_defaults(lexeme)
         marks += plain_forms(lexeme)
         readings += settle_readings(lang, lexeme)
@@ -947,6 +957,12 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         entry["initials_set"] = starts
     if coded:
         entry["readings_coded"] = coded
+    if listed:
+        entry["forms_given_their_sound"] = listed
+    if twice:
+        entry["note_clauses_a_field_says"] = twice
+    if spoken:
+        entry["notes_on_sound"] = spoken
     if defaults:
         entry["word_grammar_moved_to_senses"] = defaults
     if marks:
@@ -1089,7 +1105,8 @@ def file_mark(path):
 def code_mark():
     """Changes whenever any script here does: a rule of ingest may have, so every entry is derived again."""
     digest = hashlib.sha256()
-    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + sorted(initial.DECIDED_FILES.values()) + sorted(said_when.LISTED_FILES.values()):
+    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + sorted(initial.DECIDED_FILES.values()) + sorted(said_when.LISTED_FILES.values()) \
+            + sorted(form_sounds.LISTED_FILES.values()):
         digest.update(script.read_bytes())
     return digest.hexdigest()[:16]
 
@@ -1158,6 +1175,9 @@ def ingest(lang, dry_run=False, everything=False):
         own["pronominal senses given their auxiliary"] += clean.get("pronominal_auxiliaries_set", 0)
         own["words told how the word before treats their start"] += clean.get("initials_set", 0)
         own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
+        own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
+        own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
+        own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
         own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)
         own["stressed spellings rebuilt from the spelling"] += clean.get("stressed_spellings_rebuilt", 0)

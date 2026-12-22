@@ -150,7 +150,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.14). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.15). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -824,6 +824,93 @@ A reader of entries (the backend's `ReadingInPassage`) marks a reading whose cod
 passage, and never one that states nothing. Its own two cautions are in the backend's
 `docs/LEXICON.md`: a word changes only before a word it goes with (*six ans*, not *six et demi*),
 and a weak form is marked only where the lexeme is known.
+
+## Prompt v4.15: the forms whose sound the headword does not give
+
+Written on 23 December 2026, at the owner's word, as the third of the three kinds: an inflected
+form that is said otherwise than the headword suggests. A regular verb listed no forms, so a
+reader's *abitano* reached *abitare* through the index of spellings and was shown the infinitive,
+/a.bi.ˈta.re/. That is not how the form is said: Italian stresses the present on the stem, and
+where on the stem is a fact about each verb (*àbito*, *àbitano*, *telèfono*, but *invìto* and
+*lavóro*). French writes some verb forms like another word that is said differently: *ils
+couvent* /ˈkuv/ and *le couvent* /ku.ˈvɑ̃/, *nous portions* /pɔʁ.ˈtjɔ̃/ and *les portions*
+/pɔʁ.ˈsjɔ̃/. And *couvent* opened the convent alone, because an entry answered for the spelling
+and the verb was never asked.
+
+No key was added: a form has had a place for its sound since schema 4 (`reading`, `ipa`). What
+was missing is the forms.
+
+- **The prompt**: v4.15 is v4.14 with one sentence in every language's prompt: a form a learner
+  would say wrong from the headword, because its stress or one of its sounds changes and the
+  spelling does not show it, is listed with its sound even when it is regular, and is not said in
+  a note. The Italian prompt asks a regular verb for its present 1sg with its reading (*àbito*,
+  *capìsco*), the French one for a verb form written like another word.
+- **Italian** (`form_sounds.py`, in ingest, free): `present.it.tsv` holds the stressed first
+  person of 3,390 regular verbs, and `italian_present()` builds from it the six forms that are
+  stressed on the stem: the present indicative 1sg, 2sg, 3sg and 3pl and the present subjunctive
+  singular and 3pl (*àbito*, *àbiti*, *àbita*, *àbitano*, *àbiti*, *àbitino*), with the spelling
+  rules of every regular verb (*diméntichi*, *stùdi*, *invìi*, *finìscono*). A verb written from
+  v4.15 on lists its first person and has the others built the same way. 20,395 forms.
+- **French**: `form_sounds.fr.tsv` holds 68 forms of regular verbs, each with its transcription:
+  18 third persons plural in *-ent* beside a noun or an adjective in /ɑ̃/ (*couvent*, *président*,
+  *parent*, *content*, *violent*, *excellent*, *négligent*) and 50 first persons plural in
+  *-tions* beside a noun's plural (*portions*, *éditions*, *options*, *relations*). Three verbs
+  nobody means were left out (*commer* for *comment*, *taler* for *talent*, *fluer* for *fluent*).
+  An irregular verb already listed such a form (*équivalent*, *prévalent*).
+- **Who checked the tables**: one model wrote the Italian forms (Claude Fable 5.2, from its own
+  knowledge) and Wiktionary's headword line was held against each: 3,368 of 3,390 are the same
+  ("agreed"). The 21 where they differed or Wiktionary had nothing went to a second model, blind,
+  among 24 words of known answer (GPT-6.3 Astra at high effort): 24 of 24, and 18 rows stand on
+  its answer ("second model": *sabòto*, *incìto*, *impùto*, *reclùto*, *confùto* with the first
+  model and the dictionaries against Wiktionary's Latin stress; *scrutìno* and *perfòrmo* with
+  Wiktionary against the first model). *coadiuvare* is left out, the three not agreeing, and
+  *googlare* and *malfare* have no such form. Every form built was held against the index of
+  spellings: 18,936 forms of 3,159 verbs are filed there under their verb, and the 372 forms of
+  the other 213 are a spelling the index files under another word only (269: *abusi*, *animi*) or
+  does not have at all (103: the whole present of 18 verbs Wiktionary has no form pages for). The French transcriptions are built
+  from each verb's own; the second model, asked blind for the 68 forms among ten of known answer,
+  gave the same sounds for 66 (ten of ten). The two others follow the entry, whose verb it says
+  another way (*exécutions* with /e/ or /ɛ/, *exemptions* with or without its p). No speaker of
+  either language has read the files.
+- **A second door**: a spelling leads to every lexeme that lists it, so *abito* now opens the suit
+  and the verb, and *couvent* the convent and *couver*. So that listing a form does not close a
+  door, the dictionary service asks the index of spellings as well when a spelling is nobody's
+  headword and a listed form of one word: *parti* opens *partire*, which lists it, and *parte*,
+  whose plural is regular (`LexiconLookupService`, 23 December 2026).
+
+The same day the clauses a field now says were taken out of the grammar notes (`told_twice.py`, in
+ingest, free). A note is read as the clauses its semicolons make, and a clause goes only when the
+lexeme has the field with the value the clause states, the clause says nothing else, and a
+transcription in it is one of the lexeme's own: "no elision or liaison before it: le onze" with
+`initial` Cons, "h muet" with Vowel, "liaison in /t/ before a vowel (grand homme)" with a reading
+that has `before` Vowel, "weak form /ət/ is usual when unstressed" with that weak reading. "The
+feminine is Wendate; no elision before the word" keeps its first clause, and "today mostly in à
+huis clos, where the h is aspirated" stays whole. 33 clauses in 31 notes: French 26, English 4,
+Italian 3.
+
+Ingest also counts the notes that still speak of how the word is said, which is what the notes
+carry that no field holds yet:
+
+| language | notes | what they say |
+|---|---|---|
+| Portuguese | 688 | the stressed vowel that opens in some forms of a regular verb or adjective: "stressed o is /o/ in recorro and /ɔ/ in recorre", "/ɔ/ in the feminine and the plurals" |
+| French | 236 | a regular verb whose stem changes before a silent ending: "é becomes è: je décrète", "doubles the l: j'appelle" |
+| German | 32 | weak beside strong forms; a plural or an ending said unlike its spelling (*Korps*, *Duktus*) |
+| English | 30 | a plural said unlike its spelling (*houses*, *corps*), a silent letter |
+| Italian | 26 | unstressed pronouns; a loanword said as in its language |
+| Spanish | 22 | unstressed pronouns; "the i is unstressed in all forms: sacio" |
+
+The Portuguese and French ones are forms of the kind this section lists and are not listed yet:
+they need each form's transcription, which a rule cannot build from the note.
+
+**What is not done.** A form still holds one transcription a variety, so the forms said two ways
+by what follows have no code (*les* /le/ and /lez/, *is*, *was*, *them* with their weak forms), and
+a form that begins unlike its headword cannot state its own `initial` (*yeux* under *œil*, *dei*
+under *dio*). And a spelling that names a lexeme still hides the regular forms of other words:
+*loupe* opens the noun and not *louper*, *centro* the noun and not *centrare* until the verb lists
+the form. The index knows some 3,400 such spellings in French, 4,700 in Italian and 4,100 in
+English; part of them are not inflections (*number* under *numb*, *chèvre* under *bouc*), which is
+why the index is not asked there.
 
 ## What the six reviews say about the entries
 
