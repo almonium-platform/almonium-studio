@@ -277,6 +277,7 @@ def test_a_decision_is_kept_for_the_sync_to_carry(monkeypatch):
 def test_the_numbers_on_a_sheet_are_readable_without_the_font_of_a_desktop(monkeypatch, tmp_path):
     from io import BytesIO
 
+    pytest.importorskip("PIL")  # the worker extra; the build tests without it
     from PIL import Image, ImageFont
 
     truetype = ImageFont.truetype
