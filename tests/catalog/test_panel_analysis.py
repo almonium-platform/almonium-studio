@@ -295,6 +295,38 @@ def test_a_new_judge_does_not_hold_back_a_published_text_that_did_not_change(edi
     assert "current difficulty" in adaptation_blocker(edition)
 
 
+def test_a_new_judge_does_not_hold_back_a_signed_off_text_that_did_not_change(edition, settings):
+    from almonium_studio.catalog.adaptation_quality import adaptation_blocker
+    from almonium_studio.catalog.models import ReviewDecision
+
+    settings.DIFFICULTY_READINGS = 1
+    _adaptation_of(edition, 3)
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
+    edition.refresh_from_db()
+    edition.status = Edition.Status.READY
+    edition.save()
+    decision = ReviewDecision.objects.create(edition=edition)
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol"
+
+    assert adaptation_blocker(edition) == ""
+
+    # back in review, the sign-off is not in force
+    edition.status = Edition.Status.REVIEW
+    assert "current difficulty" in adaptation_blocker(edition)
+    edition.status = Edition.Status.READY
+
+    # a reading made after the sign-off was never signed off
+    first = decision.created_at
+    ReviewDecision.objects.update(created_at=first - timedelta(days=1))
+    assert "current difficulty" in adaptation_blocker(edition)
+    ReviewDecision.objects.update(created_at=first)
+
+    # nor was a text changed after it
+    edition.blocks.filter(block_id="c3.p1").update(text="Another sentence altogether.")
+    assert "current difficulty" in adaptation_blocker(edition)
+
+
 def test_more_chapters_above_the_target_than_the_allowance_hold_the_book(edition, settings):
     from almonium_studio.catalog.adaptation_quality import adaptation_quality
 

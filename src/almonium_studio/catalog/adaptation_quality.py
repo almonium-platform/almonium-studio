@@ -1,7 +1,7 @@
 """Live adaptation gates: editorial labels cannot override current text assessments."""
 
 from almonium_studio.catalog.chapter_projections import LEVELS
-from almonium_studio.catalog.models import Edition, PipelineRun
+from almonium_studio.catalog.models import Edition, PipelineRun, ReviewDecision
 
 DIFFICULTY_WARNING = "adaptation_difficulty_gate"
 
@@ -65,9 +65,9 @@ def adaptation_quality(edition, analysis=None):
         analysis = analysis_context(edition)
     result = {"adaptation_target": target, "adaptation_blocker": ""}
     if analysis.get("projection_state") != "complete":
-        if edition.status == Edition.Status.PUBLISHED and judged_as_it_stands(edition):
-            # A finished level stays finished: a new judge does not hold back a published text
-            # that is word for word what the judges before it read.
+        if finished(edition) and judged_as_it_stands(edition):
+            # A finished level stays finished: a new judge does not hold back a text that is
+            # word for word what the judges before it read and passed.
             return result
         result["adaptation_blocker"] = (
             f"Target {target}: complete, current difficulty estimates are required before "
@@ -132,6 +132,37 @@ def adaptation_quality(edition, analysis=None):
             "the text or assessment. Changing the editorial label does not clear this gate."
         )
     return result
+
+
+def finished(edition) -> bool:
+    """Whether this level is published, or was signed off after its last reading.
+
+    A review is completed only while this gate is open (``services.complete_review``), so a
+    sign-off later than the last reading says that reading passed. One made before a later
+    reading says nothing about it.
+    """
+    from almonium_studio.catalog.chapter_projections import DIFFICULTY_VERSION, KINDS
+
+    if edition.status == Edition.Status.PUBLISHED:
+        return True
+    if edition.status != Edition.Status.READY:
+        return False
+    signed = (
+        edition.review_decisions.filter(decision=ReviewDecision.Decision.COMPLETE)
+        .order_by("-created_at")
+        .values_list("created_at", flat=True)
+        .first()
+    )
+    return (
+        signed is not None
+        and not edition.artifacts.filter(
+            kind=KINDS[0],
+            chapter__isnull=False,
+            processor_version=DIFFICULTY_VERSION,
+            payload__complete=True,
+            created_at__gt=signed,
+        ).exists()
+    )
 
 
 def judged_as_it_stands(edition) -> bool:

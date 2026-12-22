@@ -1342,6 +1342,15 @@ price is the same, and a cached token costs half as much as the table had for 5.
   were barred from being published again, with not a word of their text changed: 60 of them could not
   tell Almonium their word counts. A published edition whose chapters are word for word what the
   judges last read now passes. A draft, or a changed text, still waits for the judges of the day.
+- The same now holds for a level that was signed off but never published
+  (`adaptation_quality.finished`): status ready, a completed review later than its last reading, and
+  the text unchanged. 32 levels of October sat ready for two months. A price was part of what named a
+  reading until 24 October (17.x), so theirs counted as outdated, and only the levels under way were
+  read again; automatic publishing then passed them over on 25 November. All 32 had been read by the
+  same two judges under the same instructions as the 102 live ones. 23 had not changed and were
+  published. In nine the punctuation repair of 18 November had moved a mark into its sentence: seven
+  were read again by the judges of the day, and the two of *Hemsöborna* stay unpublished, because
+  Swedish is not a language people learn here.
 - The judges' calibration and the writer comparisons in these documents were measured on 5.5
   and have not been repeated on 5.6.
 

@@ -11,7 +11,8 @@ keeps only what is open. Cross-repository work names its repository.
   with the reader copy and goes to Almonium as `vocabulary`; the web and mobile book pages compare
   the editions of one language. `manage.py count_words` counts the books made before it.
 - A new judge of levels no longer bars a published adaptation from being published again when its
-  text has not changed.
+  text has not changed, nor a signed-off one from being published at all: 23 finished levels of
+  October that had waited since then can go live.
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new
