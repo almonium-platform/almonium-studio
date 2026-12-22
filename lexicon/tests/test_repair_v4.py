@@ -210,6 +210,22 @@ def test_ingest_keeps_out_an_entry_that_would_be_refused_even_before_the_repair_
     assert not (out / "lexicon-s4" / "en" / "mute.json").exists() and (out / "lexicon-s4" / "en" / "lamp.json").is_file()
 
 
+def test_a_program_that_does_not_load_is_not_a_fault_of_the_entry(monkeypatch):
+    """What ingest cannot read is the entry's fault, and the word is kept out and mended. A missing file of the
+    program is not: the scan stops, or every sound entry would be recorded as broken and paid for again."""
+    def missing(lang, entry, meta=None):
+        raise FileNotFoundError(2, "No such file or directory", "lexicon/initial.it.tsv")
+
+    def unreadable(lang, entry, meta=None):
+        raise KeyError("lemma")
+
+    monkeypatch.setattr(repair_v4, "cleaned", missing)
+    with pytest.raises(FileNotFoundError):
+        repair_v4.faults("en", entry("table", {"lemma": "table", "pos": "NOUN"}))
+    monkeypatch.setattr(repair_v4, "cleaned", unreadable)
+    assert repair_v4.faults("en", entry("table", {"lemma": "table", "pos": "NOUN"})) == [([], "ingest cannot read it (KeyError: 'lemma')")]
+
+
 def test_the_varieties_and_areas_are_the_dictionary_services_own():
     """The checker stands in for the publication check, so its two lists are read against the code that makes it.
 

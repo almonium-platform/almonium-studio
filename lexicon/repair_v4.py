@@ -131,6 +131,11 @@ def faults(lang, entry, meta=None):
         return [([], "not an entry")]
     try:
         clean = cleaned(lang, entry, meta)
+    except (OSError, ImportError, SyntaxError):
+        # Not the entry's fault: a file of the program is missing or does not load. On 22 December 2026 a scan ran
+        # on a checkout with a half-made change (a table ingest reads was not there yet), 13,847 sound entries were
+        # recorded as broken, the server kept 13,167 of them out, and the paid step began to mend them. Stop.
+        raise
     except Exception as broken:  # ingest reads what writers write; what it cannot read is a fault of the entry
         return [([], f"ingest cannot read it ({type(broken).__name__}: {str(broken)[:120]})")]
     return clean_faults(lang, clean)

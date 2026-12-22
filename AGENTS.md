@@ -63,6 +63,15 @@ before changing the shapes, the prompts or the writers.
   readers are waiting for, whose calls are marked `live` and have a worker of
   their own, `LIVE_ASK_QUEUE`). Infra installs them from the server's checkout
   and owns only the timers and units.
+- The laptop's timers (data sync every five minutes, repair every ten) run
+  these scripts from this working tree as it stands, saved or committed or
+  not. Never leave `lexicon/` in a state that does not import: add a file a
+  module reads before the line that reads it, and make a change of several
+  files in one step. On 22 December 2026 a table was named in `initial.py`
+  four minutes before it existed; the repair scan ran in between, recorded
+  13,847 sound English entries as broken, the server kept 13,167 of them
+  out, and the paid step began mending them. (`repair_v4.faults` now stops
+  on an error that is the program's and not the entry's.)
 - Their data is not in this repository: written entries are `lexicon/out/`,
   the work tree of the private `almonium-lexicon-data` repository; the
   Wiktionary tables under `lexicon/wiktionary/` are built on each host.
