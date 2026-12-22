@@ -33,7 +33,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.public_chapters import public_chapters
+from almonium_studio.catalog.public_chapters import chapter_rows, public_chapters
 from almonium_studio.catalog.services import revise_block_text
 from almonium_studio.catalog.tasks import publication_blocker
 
@@ -295,7 +295,75 @@ def test_editing_the_translation_preserves_its_chapter_descriptions(source, ukra
     assert public_chapters(ukrainian) == before
 
 
-def test_a_translated_description_is_served_only_for_the_analysis_it_came_from(source, ukrainian):
+def test_source_edits_and_analysis_changes_keep_the_same_summary_translation(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    analysed(source, 2, ["The expedition waits."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(run.id, provider=Provider())
+    before = public_chapters(ukrainian)
+
+    # A corrected chapter and a new analysis give the same summary a new provenance.
+    source.blocks.filter(block_id="c1.p1").update(text="I am, by birth, a Genevese.")
+    assert public_chapters(ukrainian)[0] == {**before[0], "analysisStatus": "stale"}
+    chapter = source.chapters.get(sequence=1)
+    new_hash = current_chapter_hashes(source)[str(chapter.id)]
+    for artifact in chapter.artifacts.all():
+        artifact.payload.update(chapter_hash=new_hash, analysis_spec_hash="new-rubric")
+        if artifact.kind == EditionArtifact.Kind.DIFFICULTY:
+            artifact.payload["cefr_estimate"] = "B2"
+        artifact.save(update_fields=["payload"])
+
+    updated = public_chapters(ukrainian)
+    assert updated[0] == {**before[0], "cefrEstimate": "B2"}
+    again = queue_metadata_translation(str(ukrainian.id))
+    assert again.id == run.id and again.status == PipelineRun.Status.SUCCEEDED
+
+    # A promoted book keeps the translated summaries even without the original AI ledger.
+    AIRun.objects.filter(edition=ukrainian, idempotency_key__endswith=":chapter-summary").delete()
+    source.artifacts.filter(chapter__sequence=2).update(is_current=False)
+    analysed(source, 2, ["A stranger is sighted."])
+    assert public_chapters(ukrainian)[1]["descriptions"] == []
+    provider = Provider()
+    rerun = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(rerun.id, provider=provider)
+    assert provider.calls == ["chapter_summary"]
+    assert public_chapters(ukrainian)[0] == updated[0]
+    assert public_chapters(ukrainian)[1]["descriptions"] == [
+        UK_DESCRIPTIONS["A stranger is sighted."]
+    ]
+
+
+def test_reordering_then_restoring_sections_reuses_the_previous_translation(source, ukrainian):
+    analysed(source, 1, ["The expedition waits.", "A stranger is sighted."])
+    analysed(source, 2, ["Walton writes home."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(run.id, provider=Provider())
+    before = public_chapters(ukrainian)
+    AIRun.objects.filter(edition=ukrainian, idempotency_key__endswith=":chapter-summary").delete()
+
+    # A partial refresh has only the first chapter, with its two sections swapped.
+    first = chapter_rows(source)[0]
+    first["descriptions"].reverse()
+    source.reader_supplements = {"chapters": [first]}
+    source.save(update_fields=["reader_supplements"])
+    assert public_chapters(ukrainian)[0]["descriptions"] == []
+    changed = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider()
+    run_metadata_translation(changed.id, provider=provider)
+    assert provider.calls == ["chapter_summary"]
+    assert public_chapters(ukrainian)[0]["descriptions"] == before[0]["descriptions"][::-1]
+
+    source.reader_supplements = None
+    source.save(update_fields=["reader_supplements"])
+    assert public_chapters(ukrainian)[1] == before[1]
+    restored = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider()
+    run_metadata_translation(restored.id, provider=provider)
+    assert provider.calls == []
+    assert public_chapters(ukrainian) == before
+
+
+def test_a_translated_description_is_served_only_for_the_summary_it_came_from(source, ukrainian):
     analysed(source, 1, ["Walton writes home."])
     run = queue_metadata_translation(str(ukrainian.id))
     run_metadata_translation(run.id, provider=Provider())

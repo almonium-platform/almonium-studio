@@ -216,10 +216,13 @@ translation (title, author and blurb, from the source's) and translates the
 source's current chapter descriptions, one small direct call per chapter, each
 keyed by what it translates and reused on retry. It is queued when a
 translation completes and again when the source's analysis completes, and staff
-can queue it from the edition page. The public chapters endpoint serves a
-parallel translation the source's level and status with these descriptions,
-and says "pending" rather than showing the source language while a
-description is untranslated. Publication of a parallel translation requires
+can queue it from the edition page. A translated chapter description stays
+current while the ordered list of spoiler-free descriptions for that source
+chapter stays the same. Edits to the body, a revised rubric or a new reading
+level can leave that list unchanged. The reader gets the source's latest
+level and status alongside the saved translation. When the wording or order
+changes, the chapter shows "pending" until its new translation is ready.
+Publication of a parallel translation requires
 its title page to be current. Point 1, the readiness condition, is still open.
 
 Open follow-ups: point 1 above, the readiness condition for translation. A

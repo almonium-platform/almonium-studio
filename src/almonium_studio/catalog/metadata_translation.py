@@ -6,7 +6,7 @@ text; what the edition needs of its own is a title page (title, author, blurb)
 and the chapter descriptions its readers see in the contents, translated from
 the source's. One small direct run does both. Every call is keyed by what it
 translates, so a retry or a repeat run costs nothing, and a chapter description
-is served only while it still describes the source's current analysis.
+stays current while the source descriptions are unchanged.
 """
 
 from __future__ import annotations
@@ -119,9 +119,8 @@ def chapter_inputs(edition: Edition) -> list[dict]:
     """The source's current chapter descriptions, matched to this edition's chapters.
 
     A generated translation mirrors the source chapter by chapter, so the
-    sequence pairs them. Each entry carries the hashes the source's summary is
-    keyed by: a translated description is only ever served for the exact
-    analysis it was made from.
+    sequence pairs them. The chapter and analysis hashes record where the
+    summary came from. They don't affect the text being translated.
     """
 
     from almonium_studio.catalog.public_chapters import chapter_rows
@@ -149,8 +148,7 @@ def chapter_inputs(edition: Edition) -> list[dict]:
 def _chapter_key(edition: Edition, item: dict, spec: dict) -> str:
     return digest(
         [
-            item["chapter_hash"],
-            item["analysis_spec_hash"],
+            item["source_chapter_id"],
             item["descriptions"],
             spec["model"],
             spec["chapter_summary_prompt"],
@@ -159,14 +157,25 @@ def _chapter_key(edition: Edition, item: dict, spec: dict) -> str:
     )
 
 
-def translated_summaries(edition: Edition) -> dict[str, dict]:
-    """Current translated descriptions keyed by the source chapter id."""
+def translated_summaries(
+    edition: Edition, *, include_inactive: bool = False
+) -> dict[tuple[str, str], EditionArtifact]:
+    """Match the same source chapter and its ordered, spoiler-free descriptions."""
 
+    summaries = edition.artifacts.filter(
+        kind=KIND,
+        processor_version=VERSION,
+        payload__language=edition.language,
+        payload__complete=True,
+    )
+    if not include_inactive:
+        summaries = summaries.filter(is_current=True)
     return {
-        artifact.payload["source_chapter_id"]: artifact.payload
-        for artifact in edition.artifacts.filter(
-            kind=KIND, is_current=True, processor_version=VERSION
-        ).order_by("created_at")
+        (
+            artifact.payload["source_chapter_id"],
+            artifact.payload["source_descriptions_hash"],
+        ): artifact
+        for artifact in summaries.order_by("is_current", "created_at")
     }
 
 
@@ -189,6 +198,19 @@ def _plan(edition: Edition) -> dict:
     }
 
 
+def _plan_hash(plan: dict) -> str:
+    """A new source analysis can leave every translation input unchanged."""
+    return digest(
+        [
+            plan["title_page_hash"],
+            [
+                (item["chapter_id"], item["source_chapter_id"], item["descriptions"])
+                for item in plan["chapters"]
+            ],
+        ]
+    )
+
+
 @transaction.atomic
 def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> PipelineRun:
     from almonium_studio.catalog.tasks import translate_edition_metadata
@@ -201,7 +223,7 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
     if reason := gateway.unavailable(tier_seat("quality")):
         raise ValueError(reason)
     plan = _plan(edition)
-    input_hash = digest(plan)
+    input_hash = _plan_hash(plan)
     run, _ = PipelineRun.objects.get_or_create(
         idempotency_key=f"{edition.id}:translate-metadata:{input_hash}",
         defaults={
@@ -215,8 +237,16 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
             },
         },
     )
-    if run.status in {PipelineRun.Status.SUCCEEDED, PipelineRun.Status.RUNNING}:
+    if run.status == PipelineRun.Status.RUNNING:
         return run
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        # The source may have reverted to an earlier summary since this run finished.
+        current = translated_summaries(edition)
+        if all(
+            (item["source_chapter_id"], digest(item["descriptions"])) in current
+            for item in plan["chapters"]
+        ):
+            return run
     run.status = PipelineRun.Status.QUEUED
     run.error = ""
     run.finished_at = None
@@ -229,9 +259,8 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
 def queue_for_translations_of(source: Edition) -> list[PipelineRun]:
     """Queue the run for every parallel translation of ``source`` that has text.
 
-    Called when the source's chapter analysis completes: its descriptions
-    changed, so each companion's contents need translating again. Only the
-    chapters whose descriptions changed are paid for.
+    Called when the source's chapter analysis completes. Only the chapters
+    whose descriptions changed need new translations.
     """
 
     runs = []
@@ -434,35 +463,41 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
     edition = run.edition
     try:
         plan = _plan(edition)
-        if digest(plan) != run.input_hash:
+        if _plan_hash(plan) != run.input_hash:
             raise ValueError("The source changed; a new run was queued for it.")
         configuration, _ = _configuration("quality")
         provider = provider or gateway.SmallCall(Seat(configuration.provider, configuration.model))
         title_template, summary_template = _templates()
         _, title_page = _title_page(edition, run, plan, configuration, title_template, provider)
+        # A retry or a reverted summary can reuse a completed translation even
+        # when the original AI ledger wasn't copied along with the edition.
+        saved = translated_summaries(edition, include_inactive=True)
         artifacts = []
         for index, item in enumerate(plan["chapters"], start=1):
-            artifacts.append(
-                _chapter(
+            artifact = saved.get((item["source_chapter_id"], digest(item["descriptions"])))
+            if artifact is None:
+                artifact = _chapter(
                     edition, run, item, plan["spec"], configuration, summary_template, provider
                 )
-            )
+            artifacts.append(artifact)
             PipelineRun.objects.filter(pk=run.id).update(
                 progress=int(100 * index / (len(plan["chapters"]) + 1))
             )
         with transaction.atomic():
             edition = Edition.objects.select_for_update().get(pk=edition.id)
+            if _plan_hash(_plan(edition)) != run.input_hash:
+                raise ValueError("The source changed during metadata translation.")
             edition.title = title_page.title.strip()[:500]
             edition.author = title_page.author.strip()[:300]
             edition.description = title_page.description.strip()
             edition.save(update_fields=["title", "author", "description", "updated_at"])
             edition.warnings.filter(code=TITLE_PAGE_WARNING, resolved_at=None).delete()
-            edition.artifacts.filter(kind=KIND, is_current=True).exclude(
-                id__in=[artifact.id for artifact in artifacts]
-            ).update(is_current=False)
-            edition.artifacts.filter(id__in=[artifact.id for artifact in artifacts]).update(
-                is_current=True
-            )
+            # A partial source analysis must not retire other chapters.
+            selected = [artifact.id for artifact in artifacts]
+            edition.artifacts.filter(
+                kind=KIND, is_current=True, chapter_id__in=[a.chapter_id for a in artifacts]
+            ).exclude(id__in=selected).update(is_current=False)
+            edition.artifacts.filter(id__in=selected, is_current=False).update(is_current=True)
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100
             run.finished_at = timezone.now()

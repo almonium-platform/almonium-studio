@@ -109,9 +109,8 @@ def _translated_chapters(edition):
     """A parallel translation's contents: the source's level, its own descriptions.
 
     The rubric is never applied to translated text, so the reading demand
-    shown is the source's. A description appears only once it is translated
-    from the source's current analysis; until then the chapter says so
-    rather than showing the source language.
+    shown is the source's. Keep the translation while the source's summary
+    text stays the same, even when a new analysis changes the level.
     """
 
     from almonium_studio.catalog.adaptation import digest
@@ -125,17 +124,12 @@ def _translated_chapters(edition):
         status, level, descriptions = "pending", None, []
         if row is not None:
             status, level = row["analysisStatus"], row["cefrEstimate"]
-            summary = translated.get(row["id"])
-            if (
-                summary
-                and row["descriptions"]
-                and summary["chapter_hash"] == row["chapter_hash"]
-                and summary["analysis_spec_hash"] == row["analysis_spec_hash"]
-                and summary["source_descriptions_hash"] == digest(row["descriptions"])
-            ):
-                descriptions = summary["descriptions"]
-            elif row["descriptions"]:
-                status = "pending"
+            if row["descriptions"]:
+                summary = translated.get((row["id"], digest(row["descriptions"])))
+                if summary:
+                    descriptions = summary.payload["descriptions"]
+                else:
+                    status = "pending"
         chapters.append(
             {
                 "id": str(chapter.id),
