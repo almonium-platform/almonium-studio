@@ -16,6 +16,11 @@ keeps only what is open. Cross-repository work names its repository.
 - `manage.py cut_chapters` takes whole chapters out of an original and every level made from it
   without a model; *El sombrero de tres picos* lost its school editor's English matter, 12 of 52
   chapters and 42,000 of 68,000 words. A bundle whose chapters were renumbered now lands.
+- Printed line numbers ("1-15", every fifth line of a school edition) are dropped at import like page
+  numbers, and `clean_page_markers` takes them out of finished books and their levels: 654 in *El
+  sombrero de tres picos*, none elsewhere.
+- A level follows its original's title when that is corrected; 15 had kept the title of the file, most
+  of them an English one ("The Golem" beside "Der Golem").
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new

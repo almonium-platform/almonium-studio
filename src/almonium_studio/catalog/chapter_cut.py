@@ -13,7 +13,6 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
-from almonium_studio.catalog.chapter_projections import KINDS, apply_analysis_level
 from almonium_studio.catalog.image_cleanup import (
     _alignment_runs,
     _analysis_plan,
@@ -199,28 +198,12 @@ def _cut_edition(edition, wanted, keep, counts):
             **_CLEANUP,
         )
     if analysis:
-        outcome = _carry_analysis(edition, analysis, before, **_CLEANUP)
-        counts[outcome] += 1
-        if outcome == "analyses carried":
-            _stand(edition)
+        counts[_carry_analysis(edition, analysis, before, **_CLEANUP)] += 1
     if edition.artifacts.filter(kind=EditionArtifact.Kind.USEFUL_WORDS, is_current=True).exists():
         transaction.on_commit(lambda pk=str(edition.pk): analyze_edition_lexicon.delay(pk))
         counts["local vocabulary jobs"] += 1
     counts["chapters cut"] += len(archive)
     counts["blocks cut"] += sum(len(chapter["blocks"]) for chapter in archive)
-
-
-def _stand(edition):
-    """The carried readings are the ones that stood; they stand still, whoever judges today."""
-
-    run = edition.pipeline_runs.filter(stage=PipelineRun.Stage.CHAPTER_ANALYSIS).first()
-    carried = edition.artifacts.filter(pipeline_run=run, kind__in=KINDS)
-    edition.artifacts.filter(kind__in=KINDS, is_current=True).exclude(pipeline_run=run).update(
-        is_current=False
-    )
-    carried.update(is_current=True)
-    book = carried.get(kind=KINDS[0], chapter__isnull=True)
-    apply_analysis_level(Edition.objects.get(pk=edition.pk), book.payload)
 
 
 @transaction.atomic

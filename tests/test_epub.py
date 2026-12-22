@@ -1245,6 +1245,21 @@ def test_epub_omits_tagged_print_pages_but_keeps_footnotes_and_joined_words(tmp_
     ]
 
 
+def test_a_school_edition_loses_its_line_numbers(tmp_path) -> None:
+    # Gutenberg 29506, El sombrero de tres picos: every fifth line of the printed page
+    source = _book(
+        tmp_path,
+        [
+            "<h2>I</h2><p>hace ya más de treinta y           "
+            '<span class="linenum">1-15</span><br/>\ncinco años, del 1-15 de mayo.</p>'
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="hat-es", work_slug="hat")
+
+    assert artifact.blocks[1].text == "hace ya más de treinta y cinco años, del 1-15 de mayo."
+
+
 def test_epub_drops_digital_notice_before_chapter_splitting(tmp_path):
     first = epub.EpubHtml(title="Book", file_name="book.xhtml", lang="de")
     first.content = (

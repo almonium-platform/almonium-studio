@@ -702,3 +702,51 @@ def test_detect_button_refuses_without_a_model(settings, monkeypatch) -> None:
     )
 
     assert "no model to ask" in response.content.decode()
+
+
+def test_a_corrected_title_reaches_the_levels_and_no_translation(
+    monkeypatch, django_capture_on_commit_callbacks
+):
+    sent = []
+    monkeypatch.setattr(
+        "almonium_studio.catalog.promotion.queue_publications", lambda slugs: sent.append(slugs)
+    )
+    work = Work.objects.create(slug="golem", title="The Golem", original_language="de")
+    original = Edition.objects.create(work=work, slug="golem-de", title="The Golem", language="de")
+    made = {
+        slug: Edition.objects.create(
+            work=work,
+            slug=slug,
+            title="The Golem",
+            language=language,
+            status=status,
+            source_edition=original,
+            edition_type=Edition.EditionType.ADAPTATION
+            if language == "de"
+            else Edition.EditionType.MACHINE_TRANSLATION,
+        )
+        for slug, language, status in (
+            ("golem-de-b1", "de", Edition.Status.REVIEW),
+            ("golem-de-b2", "de", Edition.Status.PUBLISHED),
+            ("golem-en", "en", Edition.Status.PUBLISHED),
+        )
+    }
+
+    with django_capture_on_commit_callbacks(execute=True):
+        confirm_metadata(original, title="Der Golem")
+
+    titles = {}
+    for slug, edition in made.items():
+        edition.refresh_from_db()
+        titles[slug] = edition.title
+    assert titles == {
+        "golem-de-b1": "Der Golem",
+        "golem-de-b2": "Der Golem",
+        "golem-en": "The Golem",
+    }
+    # the unfinished level is not published by a title
+    assert sent == [["golem-de-b2"]]
+
+    with django_capture_on_commit_callbacks(execute=True):
+        confirm_metadata(original, title="Der Golem")
+    assert len(sent) == 1

@@ -178,7 +178,20 @@ def _carry_analysis(edition, run, before, *, cleanup="image_cleanup", reason=REA
     if carried.summary.get(cleanup, {}).get("from_run") != str(run.pk):
         return "cleaned analysis already available"
     chapter_projections.refresh_projections(str(carried.pk))
+    _stand(edition, carried)
     return "analyses carried"
+
+
+def _stand(edition, run):
+    """The readings that stood before a clean-up stand after it, whoever judges today."""
+
+    carried = edition.artifacts.filter(pipeline_run=run, kind__in=chapter_projections.KINDS)
+    edition.artifacts.filter(kind__in=chapter_projections.KINDS, is_current=True).exclude(
+        pipeline_run=run
+    ).update(is_current=False)
+    carried.update(is_current=True)
+    book = carried.get(kind=EditionArtifact.Kind.DIFFICULTY, chapter__isnull=True)
+    chapter_projections.apply_analysis_level(Edition.objects.get(pk=edition.pk), book.payload)
 
 
 @transaction.atomic

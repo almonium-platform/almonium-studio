@@ -37,7 +37,10 @@ from almonium_studio.processing.punctuation import fold_punctuation
 _CLEANUP = {"cleanup": "page_cleanup", "reason": "source_tagged_print_page_removed"}
 
 _TEXT_CONTAINERS = {"p", "div", "li", "pre", "blockquote", "aside", "figcaption", "td"}
-_BRACKETED = re.compile(r"\[\s*(?:(?:pg\.?|page|p\.|seite)\s+)?\d{1,5}\s*\]", re.I)
+# A page number in brackets, or a page and line, "12-15"; a bare number could be the text's own.
+_LABELLED = re.compile(
+    r"\[\s*(?:(?:pg\.?|page|p\.|seite)\s+)?\d{1,5}\s*\]|(?<![\w-])\d{1,3}-\d{1,2}(?![\w-])", re.I
+)
 
 
 @dataclass(frozen=True)
@@ -84,17 +87,17 @@ def _source_paragraphs(source):
 
 
 def _companion_text(text, source_text, labels):
-    expected = Counter(_marker_key(label) for label in labels if _BRACKETED.fullmatch(label))
+    expected = Counter(_marker_key(label) for label in labels if _LABELLED.fullmatch(label))
     if not expected:
         return text
-    source_counts = Counter(_marker_key(m[0]) for m in _BRACKETED.finditer(source_text))
-    target_counts = Counter(_marker_key(m[0]) for m in _BRACKETED.finditer(text))
+    source_counts = Counter(_marker_key(m[0]) for m in _LABELLED.finditer(source_text))
+    target_counts = Counter(_marker_key(m[0]) for m in _LABELLED.finditer(text))
     # The same number can name a footnote in a paragraph. Remove a label only
     # when every occurrence in the source was tagged and the companion kept all of them.
     keys = {
         key for key, count in expected.items() if source_counts[key] == target_counts[key] == count
     }
-    cleaned = _BRACKETED.sub(lambda m: "" if _marker_key(m[0]) in keys else m[0], text)
+    cleaned = _LABELLED.sub(lambda m: "" if _marker_key(m[0]) in keys else m[0], text)
     return re.sub(r"\s{2,}", " ", cleaned).strip() if cleaned != text else text
 
 

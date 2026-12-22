@@ -84,3 +84,26 @@ def test_a_shared_footnote_number_is_left_in_a_reworded_companion(pair, settings
     assert [(edit.block.edition_id, edit.text) for edit in edits] == [
         (original.pk, "He [9] offered tea.")
     ]
+
+
+def test_line_numbers_leave_a_level_that_reworded_the_paragraph(pair, settings, tmp_path):  # noqa: F811
+    settings.MEDIA_ROOT = tmp_path
+    original, level = pair
+    source = BytesIO()
+    with ZipFile(source, "w") as archive:
+        archive.writestr(
+            "chapter.xhtml",
+            '<p>a sus anchas <span class="linenum">13-5</span><br/>\nuna obra '
+            '<span class="linenum">13-10</span></p>',
+        )
+    original.source_file.save("source.epub", ContentFile(source.getvalue()))
+    original.blocks.update(source_ref="chapter.xhtml", text="a sus anchas 13-5 una obra 13-10")
+    # the level kept one number, and has a score of its own that the markup says nothing about
+    level.blocks.update(text="con calma 13-5 una obra, 3-10 veces")
+
+    edits, _ = plan_page_cleanup()
+
+    assert {edit.block.edition_id: edit.text for edit in edits} == {
+        original.pk: "a sus anchas una obra",
+        level.pk: "con calma una obra, 3-10 veces",
+    }

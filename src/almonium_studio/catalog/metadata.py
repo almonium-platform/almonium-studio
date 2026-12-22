@@ -249,6 +249,7 @@ def detect_metadata(edition_id: str, *, rerun: bool = False) -> PipelineRun:
             ]
         )
         edition.save(update_fields=["slug", "title", "author", "language", "updated_at"])
+        name_levels(edition)
         run.status = PipelineRun.Status.SUCCEEDED
         run.progress = 100
         run.finished_at = timezone.now()
@@ -387,6 +388,7 @@ def confirm_metadata(
                 "updated_at",
             ]
         )
+        name_levels(edition)
         if language_changed:
             edition.artifacts.filter(is_current=True).update(is_current=False)
         elif clear_cefr_level:
@@ -395,6 +397,30 @@ def confirm_metadata(
 
             apply_analysis_level(edition, analysis_context(edition).get("book_difficulty"))
     return language_changed
+
+
+def name_levels(edition: Edition) -> list[str]:
+    """Give the levels made from this original its title; return those that had another.
+
+    A level is the same book in the same language, and copies the title when it is made. An
+    original whose title was corrected afterwards left them behind: until 22 December 2026
+    fourteen levels, "The Golem" beside "Der Golem", kept the English title of the file. A
+    translation has its own title. The published ones are sent to Almonium again.
+    """
+
+    from almonium_studio.catalog.promotion import queue_publications
+
+    if edition.source_edition_id or not edition.title:
+        return []
+    levels = Edition.objects.filter(source_edition=edition, language=edition.language).exclude(
+        title=edition.title
+    )
+    named = dict(levels.values_list("slug", "status"))
+    levels.update(title=edition.title, updated_at=timezone.now())
+    live = [slug for slug, status in named.items() if status == Edition.Status.PUBLISHED]
+    if live:
+        transaction.on_commit(lambda: queue_publications(live))
+    return sorted(named)
 
 
 def _unique_slug(model, base: str, *, exclude_id) -> str:

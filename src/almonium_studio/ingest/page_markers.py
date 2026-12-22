@@ -1,4 +1,4 @@
-"""Printed pagination identified by the source markup."""
+"""Printed page and line numbers identified by the source markup."""
 
 import re
 
@@ -8,11 +8,13 @@ from almonium_studio.ingest.common import PAGE_MARKERS, marker_values
 
 _MARKERS = PAGE_MARKERS | {"tei-pb", "pagebreak", "doc-pagebreak"}
 _LABEL = re.compile(
-    r"(?:\[\s*)?(?:(?:p(?:g|age)?\.?|seite)\s+)?(?:\d{1,5}|[ivxlcdm]+)(?:\s*\])?",
+    r"(?:\[\s*)?(?:(?:p(?:g|age)?\.?|seite)\s+)?(?:\d{1,5}(?:-\d{1,3})?|[ivxlcdm]+)(?:\s*\])?",
     re.IGNORECASE,
 )
 # Short-circuit the catalogue scan before parsing documents with no page markup.
-MARKUP_HINT = re.compile(rb"pagenum|pageno|page-number|folio|tei-pb|pagebreak|page_", re.IGNORECASE)
+MARKUP_HINT = re.compile(
+    rb"pagenum|pageno|page-number|folio|linenum|lineno|tei-pb|pagebreak|page_", re.IGNORECASE
+)
 
 
 def page_markers(root: Tag) -> list[Tag]:

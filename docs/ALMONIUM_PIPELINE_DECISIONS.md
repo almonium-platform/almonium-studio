@@ -1411,6 +1411,13 @@ of 52 chapters, had been read, levelled and adapted as if Alarcón had written t
   chapter could meet the one still in its place, and the database refused the whole bundle.
 - A scan of the 58 originals that are not in English (the share of common English words in each
   chapter) found no other such book.
+- The same edition prints the page and line after every fifth line, and Gutenberg marks them
+  (`class="linenum"`). `PAGE_MARKERS` did not know that class, so 601 of them stood inside the
+  sentences, and 53 more came through into the levels. It does now, and a level loses a number only
+  where the paragraph of the original it was made from has the same one marked.
+- A clean-up that carries a book's readings also makes them the current ones when the judges have
+  changed since; before, the summary of the longer text stayed current and a second clean-up lost
+  the readings.
 
 ## One Studio database (22 December 2026)
 

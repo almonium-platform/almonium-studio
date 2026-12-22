@@ -441,7 +441,8 @@ INLINE_TAGS = {
 # Lines this short, on the median, are verse; longer ones are prose wrapped at the line.
 VERSE_LINE_CHARS = 60
 # Gutenberg keeps the printed page numbers in the text as "[pg 5]" or "[5]" spans and anchors.
-PAGE_MARKERS = {"pagenum", "pageno", "pagenumber", "page-number", "folio"}
+# A school edition also numbers every fifth line, "1-15", in the middle of its sentences.
+PAGE_MARKERS = {"pagenum", "pageno", "pagenumber", "page-number", "folio", "linenum", "lineno"}
 # A bracketed number, or one that says it is a page; a bare "1" between stanzas is the stanza's.
 PAGE_NUMBER_LINE = re.compile(
     r"^\[\s*(?:pg\.?|p\.|page)?\s*[0-9ivxlc]+\s*\]$|^(?:pg\.?|page)\s*\d+$", re.IGNORECASE
