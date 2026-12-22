@@ -1426,3 +1426,48 @@ had been decided for staging (3 December) and the dictionary (16 December), and 
 books because they were made on the laptop. The last book was made there on 2 December. Since then the
 sync carried recomputed results: the word counts, made on the laptop in half an hour, needed hours to
 travel ten editions a pass. The timer is off and `docs/SYNC.md` says what is left.
+
+## British and American spelling (22 December 2026)
+
+The question came from The Great Gatsby: an American novel that reads "colour" in Almonium. The 1925
+New York edition writes "color" 21 times and "colour" never; the Project Gutenberg text (#64317,
+made from Project Gutenberg Australia's transcription), Standard Ebooks and our original all write
+"colour" 21 times. We took in a British printing. Our levels then drifted on their own: Anne of
+Green Gables' original has 1 British spelling and 117 American, its B1 has 75 and 48.
+
+The owner decided: no switch for the reader; a text we take in is labelled and never respelled;
+"mixed" is a label of its own; what we write is held to one spelling, American by default.
+
+- **The table.** `processing/spelling_en.tsv`, 5,277 words (1,297 that only an American text
+  writes, 3,980 that only a British one does), made from VarCon by `processing/spelling_table.py`.
+  It keeps a word only where one side does not accept the other's spelling, so it leaves alone
+  every word whose spelling depends on its meaning (tire and tyre, check and cheque, curb and kerb,
+  practice and practise, story and storey) and every choice of word (towards, whilst, learnt).
+  `KEPT_LEVEL = 60`: VarCon's rarer, unverified rows are wrong too often ("ernest" to "renest").
+- **Checked against a real edition.** Turning the 1925 Gatsby into British with the table makes 92
+  of the changes its British publisher made, leaves 3 that depend on meaning and 2 where British
+  accepts both, and makes none the publisher did not.
+- **The label.** `MIN_EVIDENCE = 15` words that tell, or the text says nothing. `CLEAR_SHARE =
+  0.90` one way, or it is mixed. At 0.95 Sense and Sensibility (350 British, 29 American) and The
+  Memoirs of Sherlock Holmes (176 and 18) came out mixed; at 0.90 the mixed originals are the ones
+  that read half and half.
+- **What the library says** (158 English editions on 22 December): originals 43 British, 8
+  American, 8 mixed (Bleak House 525 and 321, Poe's Tales 131 and 175, Tom Sawyer 27 and 70);
+  levels 42 British, 2 American, 9 mixed; translations into English 22 British, 3 American, 19
+  mixed, 2 too short to say.
+- **What we write.** `catalog/spelling.py::written_in`: a level takes its original's spelling,
+  American where the original is mixed or says nothing; a translation into English is American.
+  The model's answer is respelled as it is taken in, before a judge, an audit or a hash reads it,
+  so the text that is judged is the text that is read. A paragraph handed back unchanged is the
+  author's and stays. A word the text writes with a capital inside a sentence is a name and keeps
+  its spelling.
+- **No prompt version was raised.** A level's paid probes are found again by the prompt's version,
+  so a new version would pay again for every book whose probes are done and whose levels are not.
+  The respelling does not need the model's cooperation. A line about spelling can ride with the
+  next change to those prompts.
+- **Not covered.** Spot fixes to a level's wording, applied fidelity suggestions and modernised
+  spellings are stored as the model wrote them. Text already stored (the 9 mixed levels and 19
+  mixed translations among them) is unchanged: every paid reading of a text is found again by its
+  words, so changing stored words is a separate piece of work.
+- **At import.** Every English text taken in gets a note with its label and counts. Studio does
+  not record where a book was first published, so it cannot yet say "this should be American".

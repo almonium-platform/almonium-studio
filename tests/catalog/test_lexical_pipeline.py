@@ -108,11 +108,12 @@ def test_lexical_task_persists_its_versioned_artifacts_idempotently(monkeypatch)
     analyze_edition_lexicon.run(str(edition.id))
     analyze_edition_lexicon.run(str(edition.id))
 
-    assert edition.artifacts.count() == 3
+    assert edition.artifacts.count() == 4
     assert set(edition.artifacts.values_list("kind", flat=True)) == {
         EditionArtifact.Kind.LEXICAL_PROFILE,
         EditionArtifact.Kind.USEFUL_WORDS,
         EditionArtifact.Kind.WORD_COUNTS,
+        EditionArtifact.Kind.SPELLING,
     }
     run = edition.pipeline_runs.get(stage=PipelineRun.Stage.LEXICAL)
     assert run.status == PipelineRun.Status.SUCCEEDED
@@ -155,7 +156,8 @@ def test_lexical_task_creates_new_artifact_versions_after_text_changes(monkeypat
     block.save(update_fields=["text", "updated_at"])
     analyze_edition_lexicon.run(str(edition.id))
 
-    assert edition.artifacts.count() == 6
+    # three lexical results and the spelling, for each of the two texts
+    assert edition.artifacts.count() == 8
     assert edition.pipeline_runs.filter(stage=PipelineRun.Stage.LEXICAL).count() == 2
 
 
@@ -262,7 +264,8 @@ def test_lexical_task_cancels_the_run_when_no_lemmatizer_is_installed(monkeypatc
     run = edition.pipeline_runs.get(stage=PipelineRun.Stage.LEXICAL)
     assert run.status == PipelineRun.Status.CANCELLED
     assert "is not installed" in run.error
-    assert edition.artifacts.count() == 0
+    # the spelling is counted from a table and needs no lemmatizer
+    assert set(edition.artifacts.values_list("kind", flat=True)) == {EditionArtifact.Kind.SPELLING}
 
 
 def _counted(monkeypatch, edition) -> list[str]:

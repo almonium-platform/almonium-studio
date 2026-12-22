@@ -1,0 +1,120 @@
+from almonium_studio.processing import spelling, spelling_table
+
+VARCON = """\
+# color <verified> (level 10)
+A Cv: color / AV B C: colour
+A Cv: colors / AV B C: colours
+A Cv: color's / AV B C: colour's
+
+# realize <verified> (level 10)
+A Z: realize / B: realise
+
+# prize <verified> (level 10)
+A B: prize | reward
+A B: prizes | reward
+A C: prize / B: prise | otherwise
+A C: prized / B: prised | otherwise
+
+# tire <verified> (level 20)
+A B: tire | exhausted
+A B: tired | exhausted
+A C: tire / B: tyre | wheel
+A C: tires / B: tyres | wheel
+
+# gray <verified> (level 10)
+A Cv: gray / AV B C: grey
+A B: gray | (-) <N> physical unit
+
+# toward <verified> (level 10)
+A: toward / B: towards
+
+# ernest (level 80)
+A: ernest / B: renest
+
+# gram (level 50)
+A B: gram / Bv: gramme
+"""
+
+
+def test_the_table_keeps_what_one_side_never_writes_and_drops_what_depends_on_meaning():
+    rows = spelling_table.build(VARCON)
+
+    assert ("us", "colour", "color") in rows and ("gb", "color", "colour") in rows
+    # Oxford spelling is British too, so realize is left alone there
+    assert ("us", "realise", "realize") in rows
+    assert not [row for row in rows if row[1] == "realize"]
+    # the wheel is a tyre, the fatigue is not: no form of the word is respelled for Britain
+    assert not [row for row in rows if row[0] == "gb" and row[1] in ("tire", "tires")]
+    assert ("us", "tyre", "tire") in rows and ("us", "tyres", "tires") in rows
+    # a form of a word whose plain form is doubtful is doubtful too
+    assert not [row for row in rows if row[0] == "gb" and row[1] == "prized"]
+    assert ("us", "prised", "prized") in rows
+    # a rare sense does not make gray doubtful
+    assert ("gb", "gray", "grey") in rows
+    assert not [row for row in rows if "ward" in row[1] or "ernest" in row[1] or "'" in row[1]]
+    # British writes gramme as well, so gramme is not an American word's other spelling
+    assert not [row for row in rows if row[1] == "gram"]
+
+
+def test_the_shipped_table_reads_and_holds_the_everyday_words():
+    tables = spelling.tables()
+
+    assert tables["us"]["colour"] == "color" and tables["gb"]["color"] == "colour"
+    assert tables["us"]["grey"] == "gray" and tables["us"]["travelled"] == "traveled"
+    for word in ("prized", "tire", "check", "story", "practice", "amongst", "learnt", "whiskey"):
+        assert word not in tables["us"] and word not in tables["gb"], word
+    assert spelling.version().startswith("spelling-")
+
+
+def test_a_text_is_respelled_word_for_word_and_keeps_its_case_and_possessives():
+    british = "Colour faded. The NEIGHBOUR\u2019S rose-coloured parlour was grey; he realized it."
+
+    assert spelling.respell(british, spelling.AMERICAN) == (
+        "Color faded. The NEIGHBOR\u2019S rose-colored parlor was gray; he realized it."
+    )
+    american = "The color of the tire; my neighbor's gray check; she realized it and prized it."
+    assert spelling.respell(american, spelling.BRITISH) == (
+        "The colour of the tire; my neighbour's grey check; she realized it and prized it."
+    )
+    assert spelling.respell(spelling.respell(british, spelling.AMERICAN), spelling.AMERICAN) == (
+        spelling.respell(british, spelling.AMERICAN)
+    )
+
+
+def test_a_name_keeps_its_spelling_and_the_common_word_does_not():
+    texts = [
+        "Then Dorian Grey came in with Lupin.",
+        "Grey looked at the grey sky. \u201cGrey skies again,\u201d said Lupin, picking a lupin.",
+    ]
+    kept = spelling.names(texts)
+
+    assert kept == {"grey", "lupin"}
+    assert spelling.respell(texts[1], spelling.AMERICAN, kept) == (
+        "Grey looked at the gray sky. \u201cGrey skies again,\u201d said Lupin, picking a lupine."
+    )
+    # a title's full stop does not start a sentence, and neither does an initial's
+    assert spelling.names(["We met Mr. Grey.", "By J. Harbour, of St. Honour."]) == {
+        "grey",
+        "harbour",
+        "honour",
+    }
+    # the first word of a sentence, or of a line of speech, is not a name by its capital alone
+    assert not spelling.names(["Colour ran. He said, \u201cHonour first.\u201d (Favour me.)"])
+
+
+def test_a_label_needs_evidence_and_one_side_nine_times_in_ten():
+    british = spelling.evidence(["The grey colour of my neighbour's parlour."] * 5)
+    assert (british.british, british.american, british.spelling) == (20, 0, spelling.BRITISH)
+
+    american = spelling.evidence(["A gray color in the center."] * 6)
+    assert american.spelling == spelling.AMERICAN
+
+    assert spelling.evidence(["The grey colour."]).spelling == ""
+    # 18 British and 2 American is British; 16 and 4 is a book that writes both
+    assert spelling.evidence(["grey colour " * 9 + "gray color"]).spelling == spelling.BRITISH
+    mixed = spelling.evidence(["grey colour " * 8 + "gray color gray color"])
+    assert mixed.spelling == spelling.MIXED
+    assert mixed.payload()["american_words"] == [["gray", 2], ["color", 2]]
+
+    named = spelling.evidence(["We met Mr. Grey. " * 20 + "A gray color in the center. " * 6])
+    assert named.names == ("grey",) and named.british == 0 and named.spelling == spelling.AMERICAN

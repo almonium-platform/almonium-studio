@@ -498,6 +498,37 @@ that asks of a reader. It runs for every new or corrected text, translations and
   python manage.py shell -c "from almonium_studio.catalog.models import Edition as E; from almonium_studio.catalog.promotion import queue_publications as q; print(len(q(list(E.objects.filter(status='published').values_list('slug', flat=True)))))"
   ```
 
+## Spelling (22 December 2026)
+
+The lexical step (free, no model) also stores each English edition's `spelling` artifact: how many
+words it spells the British way and how many the American way, from the table
+`processing/spelling_en.tsv` ("colour" and "color"; never a choice of word, "petrol" and "gas").
+The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publication
+(`spelling`). Other languages say nothing.
+
+- A text taken in (an original, a human translation) is labelled and never respelled. Its label is
+  on the edition page among the import notes ("Spelling: British (18 British spellings, 0
+  American)."), so a British printing of an American book is seen the moment it is imported.
+- A text Studio writes is held to one spelling as the model's answer is taken in
+  (`catalog/spelling.py::respell_written`, called for a level's chapter in `run_pilot` and for a
+  translated chapter in `_materialize_chapter`): a level follows its original, American where the
+  original is mixed or says nothing; a translation into English is American. A paragraph the
+  model handed back unchanged is the author's and is left alone, and names keep their spelling
+  (Dorian Gray, Lupin). No prompt was changed, so nothing already paid for is asked again.
+- A text of ours that is mixed tells Almonium nothing: that is a fault to mend, not a label.
+- Text already stored is not changed by any of this.
+- Label what has no label, and announce it: `python manage.py measure_spelling`, in production's
+  `plans` container. `--dry-run` prints the labels and keeps nothing; `--only <slugs>` limits it.
+  It asks no model, and a text already counted is not counted again.
+- The bars are `MIN_EVIDENCE = 15` (fewer such words and the text says nothing) and
+  `CLEAR_SHARE = 0.90` (less one-sided than that and it is mixed), in `processing/spelling.py`.
+  Changing either, or the table, changes `spelling.version()` and every edition is counted again
+  the next time it is measured.
+- The table is made from VarCon (`python -m almonium_studio.processing.spelling_table varcon.txt`,
+  the file from github.com/en-wl/wordlist, `varcon/varcon.txt`); its copyright notice is the
+  table's first lines and has to stay there. `KEPT_LEVEL = 60` and the list `DROPPED` in
+  `processing/spelling_table.py` say which of VarCon's words are taken.
+
 ## Paid jobs, where they start, what they cost
 
 | Job | Where | Tier | Recorded cost so far |

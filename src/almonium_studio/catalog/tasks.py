@@ -56,6 +56,8 @@ from almonium_studio.catalog.publication import (
 from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.catalog.source_shape import record_shape
+from almonium_studio.catalog.spelling import measure as measure_spelling
+from almonium_studio.catalog.spelling import published_spelling
 from almonium_studio.catalog.translation_jobs import continue_after_translation
 from almonium_studio.ingest.source import ingest_source, source_format
 from almonium_studio.processing.lexical import (
@@ -788,14 +790,20 @@ def publication_input_hash(edition: Edition) -> str:
 
     described = publication_description_hash(edition)
     vocabulary = vocabulary_profile(edition)
-    # an edition whose words are not counted yet keeps the key it was published under
-    return (
-        _text_hash(described, json.dumps(vocabulary, sort_keys=True)) if vocabulary else described
-    )
+    spelling = published_spelling(edition)
+    # an edition whose words are not counted yet, or whose spelling is not measured or says
+    # nothing, keeps the key it was published under
+    parts = [described]
+    if vocabulary:
+        parts.append(json.dumps(vocabulary, sort_keys=True))
+    if spelling:
+        parts.append(f"spelling:{spelling}")
+    return described if len(parts) == 1 else _text_hash(*parts)
 
 
 def publication_description_hash(edition: Edition) -> str:
-    """The same without the word counts, which nobody edits: what a person decided."""
+    """The same without the word counts and the spelling, which nobody edits: what a person
+    decided."""
 
     return _text_hash(
         edition.source_sha256,
@@ -920,6 +928,11 @@ def publish_edition(edition_id: str) -> None:
     if blocked:
         raise ValueError(blocked)
     as_arrived = publishes_as_arrived(edition)
+    # an edition that arrived in a bundle was never through the lexical step here
+    try:
+        measure_spelling(edition)
+    except Exception:
+        logger.exception("Could not measure the spelling of edition %s", edition.id)
     input_hash = publication_input_hash(edition)
     run, _ = PipelineRun.objects.get_or_create(
         idempotency_key=f"{edition.id}:{input_hash}:publish:almonium-v2",
@@ -1239,6 +1252,12 @@ def analyze_edition_lexicon(edition_id: str) -> None:
     edition = Edition.objects.get(id=edition_id)
     from almonium_studio.catalog.public_vocabulary import lexical_input_hash
 
+    # Its spelling is counted here because this step follows every change of text; it needs
+    # no lemmatizer, and a fault in it must not cost the edition its word counts.
+    try:
+        measure_spelling(edition)
+    except Exception:
+        logger.exception("Could not measure the spelling of edition %s", edition.id)
     try:
         runtime_signature = lexical_runtime_signature(edition.language)
     except LexicalModelUnavailable as error:
@@ -1341,11 +1360,11 @@ def analyze_edition_lexicon(edition_id: str) -> None:
 
 
 def _announce_word_counts(edition: Edition) -> None:
-    """Tell Almonium the word counts of a book that is already on its shelf.
+    """Tell Almonium the word counts and the spelling of a book that is already on its shelf.
 
     A live book is published before its words are counted, and a backfill counts books
-    published long ago. The edition is sent again only when the counts are all Almonium
-    lacks: where an editor's correction waits for "Update in Almonium", so do the counts.
+    published long ago. The edition is sent again only when what was measured is all
+    Almonium lacks: where an editor's correction waits for "Update in Almonium", so does this.
     """
 
     if edition.status != Edition.Status.PUBLISHED or not publication_stale(edition):

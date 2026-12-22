@@ -48,6 +48,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     QAWarning,
 )
+from almonium_studio.catalog.spelling import respell_written
 from almonium_studio.languages import LANGUAGES
 
 PROMPT_NAME = "literary-block-translation"
@@ -511,6 +512,14 @@ def _materialize_chapter(
     }
     for block in translation.blocks:
         block.text = straight_apostrophes(block.text)
+    # Our English is held to one spelling as it is written down, before anything is computed
+    # from it; a block carried over as the source has it (a quoted English poem) is not ours.
+    respell_written(
+        translation.blocks,
+        {block_id: block.text for block_id, block in source_blocks.items()},
+        edition.source_edition,
+        edition.language,
+    )
     translated_chars = sum(len(block.text) for block in translation.blocks)
     source_chars = chapter_manifest["source_chars"] or 1
     ratio = translated_chars / source_chars

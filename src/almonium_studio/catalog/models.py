@@ -753,6 +753,7 @@ class EditionArtifact(TimestampedModel):
         LEXICAL_PROFILE = "lexical_profile", "Lexical profile"
         USEFUL_WORDS = "useful_words", "Useful words"
         WORD_COUNTS = "word_counts", "Word counts"
+        SPELLING = "spelling", "British or American spelling"
         SOURCE_QA = "source_qa", "Source text QA"
         DIFFICULTY = "difficulty", "Difficulty assessment"
         DESCRIPTION = "description", "Generated description"

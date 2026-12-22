@@ -15,6 +15,7 @@ from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 
 from almonium_studio.catalog.adaptation_floor import reached_levels
 from almonium_studio.catalog.models import Edition, EditionArtifact
+from almonium_studio.catalog.spelling import published_spelling
 
 # A product API that is up answers a publication in well under a second, so a
 # connection that cannot even be opened quickly is a dead or unreachable host,
@@ -237,6 +238,9 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         "reachedLevels": reached_levels(edition.work),
         "wordCount": edition.word_count,
         "vocabulary": vocabulary_profile(edition),
+        # en-US, en-GB, or mixed for a text taken in as it was printed; null until measured,
+        # where the text is too short to say, and for a text of ours that is not one spelling
+        "spelling": published_spelling(edition),
         # What every shelf says "chapter 3 of 24" against; the processor is its one source.
         "chapterCount": edition.chapters.count(),
         "editionId": str(edition.id),

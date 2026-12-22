@@ -33,6 +33,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.catalog.spelling import respell_written
 
 # Full-book generation retains its B2 default and immutable identity.
 TARGET_LEVEL = "B2"
@@ -437,6 +438,15 @@ def run_pilot(run_id, *, provider=None):
                 "Provider did not complete the chapter; partial output is not accepted."
             )
         result = ChapterAdaptation.model_validate_json(response_output_text(response))
+        # The model's words in the spelling of the book they adapt, before the keep-or-adapt
+        # comparison and before a judge or an audit reads them: a block the model only
+        # respelled comes out kept. The paid answer stays as it was given.
+        respelled = respell_written(
+            result.blocks,
+            {block["block_id"]: block["text"] for block in source["blocks"]},
+            chapter.edition,
+            source["language"],
+        )
         warnings = validate_result(result, source)
         validate_language(result, source)
         with transaction.atomic():
@@ -456,6 +466,7 @@ def run_pilot(run_id, *, provider=None):
                 **ai.response_payload,
                 "adaptation": result.model_dump(),
                 "warnings": warnings,
+                **({"respelled_blocks": respelled} if respelled else {}),
             }
             ai.status = AIRun.Status.SUCCEEDED
             ai.error = ""
