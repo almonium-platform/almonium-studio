@@ -33,6 +33,14 @@ keeps only what is open. Cross-repository work names its repository.
   form of English the author wrote in (`Work.original_variety`, migration 0085); a text clearly
   spelled the other way waits in review until an editor keeps it or another source is imported.
   `manage.py ask_original_variety` asks the books imported before it.
+- A new public book is asked once whose text it is (`source_check`, migration 0086, Sonnet 5.6 on the
+  plan): title pages, introductions by others, advertisements and digitisers' notes go before
+  anything is made from the book; what the model doubts waits for a person. Productions wait for it.
+- `manage.py clean_source` takes the same out of finished books, in the original and every level and
+  translation at once, and files every paid result under the new text. `cut_chapters` runs on it and
+  no longer refuses a book with translations.
+- Marks in the words (`_so_`, `#so#`, "celui- là", soft hyphens, "(retour)") and first letters that
+  were pictures ("ITHIN a short walk") are put right at import, and in finished books with `--marks`.
 - The laptop's sync is switched off: production holds the one library and chooses covers itself
   (`docs/SYNC.md`).
 - Every Claude seat moved from Opus 5.5 and Sonnet 5.5 to 5.6 (migration 0082 changes a new

@@ -853,11 +853,25 @@ def _rights(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _source(run: PipelineRun, state: dict, level: str) -> tuple:
-    """The source needs its own level before a ladder can be read from it."""
+    """The source needs to be the author's text alone, and then its own level.
 
+    What is not the author's would be levelled, translated and paid for with the book.
+    """
+
+    from almonium_studio.catalog import source_check
     from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
 
     source = run.edition
+    if source_check.applies(source):
+        check = source_check.latest(source)
+        if check is None or check.status == PipelineRun.Status.FAILED or _stalled(check):
+            _started(state, "source check")
+            source_check.queue_check(source)
+            return ("wait", "The source is being checked for text that is not the author's.")
+        if check.status in ACTIVE:
+            return ("wait", "The source is being checked for text that is not the author's.")
+        if question := source_check.open_question(source):
+            raise Held(question)
     context = analysis_context(source)
     reading = context.get("projection_state")
     if reading == "complete":

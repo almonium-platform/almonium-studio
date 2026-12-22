@@ -168,22 +168,20 @@ def test_the_chapters_leave_both_editions_and_the_rest_keeps_its_readings_and_li
     finding.refresh_from_db()
     assert finding.status == TextQualityFinding.Status.SUPERSEDED
 
-    # the links of the paragraphs that stay are the ones the new pass will find
+    # the links of the paragraphs that stay are the ones a reader is served; no job is needed
     rows = inherited_pairs(original, level)
     kept = original.artifacts.filter(kind="sentence_alignment", is_current=True)
     assert len(rows) == 6
     assert set(kept.values_list("input_hash", flat=True)) == {
         pair_hash(*pair) for pair in rows if pair[0].block_id != "c1.p2"
     }
-    queued = original.pipeline_runs.get(stage="align", status="queued")
-    assert queued.input_hash == _digest(rows)
-    assert queued.summary["local_only"]
+    assert original.pipeline_runs.get(stage="align").input_hash == _digest(rows)
+    assert not PipelineRun.objects.filter(status__in=("queued", "running")).exists()
 
 
 def test_a_second_cut_still_finds_the_readings(book):
     original, level = book
     cut_chapters(original, {4}, apply=True)
-    PipelineRun.objects.filter(status="queued").update(status="succeeded")
 
     assert cut_chapters(original, {1}, apply=True)["analyses carried"] == 2
     assert judged_as_it_stands(original) and judged_as_it_stands(level)
@@ -195,7 +193,7 @@ def test_a_preview_changes_nothing(book, capsys):
 
     call_command("cut_chapters", "judged-en", "1", "4-4", keep=["c1.p2"])
 
-    assert "blocks cut: 4" in capsys.readouterr().out
+    assert "blocks cut: 2" in capsys.readouterr().out
     assert [_contents(one) for one in book] == before
     assert PipelineRun.objects.count() == runs
 
@@ -222,7 +220,6 @@ def test_the_shorter_book_lands_over_the_longer_copy(book):
     original, level = book
     with transaction.atomic():
         cut_chapters(original, {1, 4}, keep=["c1.p2"], apply=True)
-        PipelineRun.objects.filter(status="queued").delete()
         expected = [_contents(one) for one in book]
         archive = promotion.export_bundle(level, reader=True)
         transaction.set_rollback(True)
@@ -233,22 +230,3 @@ def test_the_shorter_book_lands_over_the_longer_copy(book):
     assert [_contents(Edition.objects.get(pk=one.pk)) for one in book] == expected
     landed = public_chapters(Edition.objects.get(pk=level.pk))
     assert [row["analysisStatus"] for row in landed] == ["complete"] * 3
-
-
-def test_a_cut_under_a_translation_is_refused(book):
-    original, level = book
-    translation = Edition.objects.create(
-        work=original.work,
-        slug="judged-uk-parallel",
-        language="uk",
-        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
-        parallel_role=Edition.ParallelRole.PARALLEL,
-        source_edition=original,
-    )
-    chapter = Chapter.objects.create(edition=translation, sequence=0)
-    ContentBlock.objects.create(
-        edition=translation, chapter=chapter, block_id="c0.p1", sequence=1, text="Капелюх."
-    )
-
-    with pytest.raises(ValueError, match="under a translation"):
-        cut_chapters(original, {4}, apply=True)

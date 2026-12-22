@@ -1403,9 +1403,8 @@ of 52 chapters, had been read, levelled and adapted as if Alarcón had written t
 - A chapter's reading is filed under the chapter's number and text. The chapters behind the cut get
   new numbers, so their readings are filed again under them, as the other clean-ups do. The book's
   summary is made again from the chapters that are left.
-- It refuses a work with a job in progress, a level that does not mirror its original, an explicit
-  gloss or link on a chapter that goes, and a parallel translation, whose chapter descriptions would
-  also have to be filed again; none of the four has come up.
+- It refuses a work with a job in progress, a level that does not mirror its original, and an
+  explicit gloss on a chapter that goes. (Translations it refused for a day; see the next section.)
 - What was cut is kept in the edition's ingest run (`chapters_cut`).
 - A bundle now lands over a copy whose chapters have other numbers. Rows land by id, so a renumbered
   chapter could meet the one still in its place, and the database refused the whole bundle.
@@ -1418,6 +1417,59 @@ of 52 chapters, had been read, levelled and adapted as if Alarcón had written t
 - A clean-up that carries a book's readings also makes them the current ones when the judges have
   changed since; before, the summary of the longer text stayed current and a second clean-up lost
   the readings.
+
+## Only the author's text (22 December 2026)
+
+The owner, after the hat: "sometimes our source text contains smth it shouldn't have / can you run
+checks across all books to see how widespread it is and how to prevent it / maybe we should do a
+small ai sanity call". Then: "remove brod's afterword, build the import check and clean all books /
+just replant hashes or whatever to avoid disrupting ready/published and repaying".
+
+**What was in the 118 originals.** Two models (Claude Sonnet 5.6 and GPT-6.2 Sol) read an outline of
+each book and named what is not the author's. 117 of 118 held something: title pages and contents
+almost everywhere; introductions by others in *Pride and Prejudice* (Saintsbury, 4,300 words),
+*Iracema* and *La Barraca*; Max Brod's afterword in *Der Prozess*, under copyright in Germany until
+the end of 2038; publishers' lists; a digitiser's notes; Beuchot's footnotes in *Candide*. 25,800
+words in all, and as much again in every level and translation made from them.
+
+**The check at import** (`catalog/source_check.py`, stage `source_check`, migration 0086).
+
+- `SOURCE_CHECK_SEAT` (default `claude-code:claude-sonnet-5-6:low`) is asked once per text, on a
+  plan only, with the outline: every chapter's title, length, opening and ending. Not the book.
+- It is asked for public originals, after an import has its text. A reader who waits for a book
+  gets it first; the clean text replaces it a minute or two later. Private uploads are not checked.
+- A production waits for it before it reads or writes anything, so nothing foreign is levelled or
+  translated again. A plan that is used up is asked again every 15 minutes.
+- What the model is sure of is taken out. What it doubts becomes the review item
+  `source_not_the_authors`, holds the production, and waits for a person: resolve it to keep the
+  text, or remove it with `clean_source`.
+- A model alone may not take out more than `MAX_SHARE` (10%) of a book's words, nor a stretch of
+  more than `MAX_INSIDE_WORDS` (80) inside the story, nor anything its own answer calls the
+  author's. Those are left to a person.
+- The same answer says which chapters stand before and after the story, so their roles no longer
+  rest on their titles.
+- An author's own preface, dedication, epigraph and notes stay. So do "THE END", and Percy
+  Shelley's preface to *Frankenstein*, written in Mary's voice and printed with it since 1818.
+
+**Marks in the words** (`ingest/text_marks.py`, rules, no model). At import and, with
+`clean_source --marks`, in finished books: `_so_` and `#so#` for italics (*Heidi*, *Ved Vejen*), a
+hyphen that only broke a line ("celui- là", 236 in three French and Portuguese books, 20 in Greek),
+soft hyphens inside words (25, all in our own translations), leftover HTML, "(retour)" before a
+note. German and Scandinavian "Hin- und Hergehen" is left alone.
+
+**The first letter of a chapter was a picture** in *Pride and Prejudice* and *Kidnapped*: we stored
+"ITHIN a short walk". The picture's own description is the letter; it goes back into the text.
+
+**Cleaning a finished book** (`catalog/text_cleanup.py`).
+
+- The original and everything made from it are cleaned in one transaction, block for block. Every
+  paid result is filed under a hash of the text it was made for; each is filed again under the new
+  one: readings, wording checks, links, reviews, audits, word meanings, the cast, glosses.
+- It is all or nothing. If an edition would change its status, stop being publishable, or show a
+  reader another level or description for a chapter that stays, the book is left as it was.
+- What was removed is kept in the edition's ingest run (`chapters_cut`, `blocks_cut`,
+  `blocks_edited`).
+- The words are counted again and editions on Almonium's shelf are published again, by themselves.
 
 ## One Studio database (22 December 2026)
 

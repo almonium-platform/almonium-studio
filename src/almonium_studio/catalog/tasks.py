@@ -658,6 +658,8 @@ def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> No
 def process_normalized_edition(self, edition_id: str) -> None:
     """Split sentences and apply cheap QA gates."""
 
+    from almonium_studio.catalog import source_check
+
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     edition.status = Edition.Status.PROCESSING
     edition.save(update_fields=["status", "updated_at"])
@@ -689,6 +691,11 @@ def process_normalized_edition(self, edition_id: str) -> None:
             except Exception:
                 logger.exception("Could not queue %s for edition %s", label, edition.id)
         edition.refresh_from_db()
+        if source_check.applies(edition):
+            try:
+                source_check.queue_check(edition)
+            except Exception:
+                logger.exception("Could not queue the source check of edition %s", edition.id)
         if edition.work.visibility == Work.Visibility.PRIVATE:
             try:
                 send_private_import_event(edition, progress=100)
@@ -1418,6 +1425,42 @@ def _record_unanalyzable_lexicon(edition: Edition, error: Exception) -> None:
     run.error = str(error)[:10000]
     run.save(update_fields=["status", "finished_at", "error", "updated_at"])
     logger.warning("Skipped lexical analysis for edition %s: %s", edition.id, error)
+
+
+CHECK_AGAIN_SECONDS = 60
+PLAN_AGAIN_SECONDS = 900
+
+
+@shared_task(bind=True, acks_late=True, max_retries=None)
+def check_source_text(self, run_id: str) -> None:
+    """Take what is not the author's out of a fresh book (source_check).
+
+    The book's other jobs measure the text this one changes, so it waits for them; a plan
+    that is used up or paused is asked again later.
+    """
+
+    from almonium_studio.catalog import source_check
+    from almonium_studio.catalog.text_cleanup import busy
+
+    run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        return
+    if busy(run.edition.work_id, but=run):
+        raise self.retry(countdown=CHECK_AGAIN_SECONDS)
+    run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
+    run.save(update_fields=["status", "started_at", "updated_at"])
+    try:
+        answer = source_check.ask(run)
+        if answer is not None:
+            source_check.act(run, answer)
+            return
+    except Exception as error:
+        run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
+        run.save(update_fields=["status", "error", "updated_at"])
+        raise
+    run.status = PipelineRun.Status.QUEUED
+    run.save(update_fields=["status", "updated_at"])
+    raise self.retry(countdown=PLAN_AGAIN_SECONDS)
 
 
 @shared_task(acks_late=True)

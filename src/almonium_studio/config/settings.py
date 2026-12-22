@@ -227,6 +227,11 @@ SENTENCE_ALIGNMENT_MODEL = os.getenv("SENTENCE_ALIGNMENT_MODEL", "sentence-trans
 # succeeds; with no plan nothing is queued (the adjudicate_sentence_alignment command still runs).
 SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-sonnet-5-6")
 
+# The model that says once per imported book where the author's own text starts and ends
+# (catalog/source_check.py), as the gateway writes a seat. Asked on a plan only: where AI_PLANS
+# has none that serves it, nothing is asked. Empty turns the check off.
+SOURCE_CHECK_SEAT = os.getenv("SOURCE_CHECK_SEAT", "claude-code:claude-sonnet-5-6:low")
+
 # Where the embedding forward pass runs: "local" on this worker, or "modal" on a GPU of the
 # Modal app in modal_apps/embeddings.py (docs/MODAL.md), billed per GPU second. Modal's own
 # client reads MODAL_TOKEN_ID, MODAL_TOKEN_SECRET and MODAL_ENVIRONMENT from the environment.
@@ -424,6 +429,8 @@ CELERY_TASK_ROUTES = {
     "almonium_studio.catalog.tasks.adjudicate_joined_alignment": {"queue": PLAN_QUEUE},
     # a request from outside the processor is for whichever worker takes the questions
     "almonium_studio.catalog.tasks.answer_outside_request": {"queue": ASK_QUEUE},
+    # queued only where a plan serves the model (source_check.applies)
+    "almonium_studio.catalog.tasks.check_source_text": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)
     "almonium_studio.catalog.tasks.choose_work_cover": {"queue": PLAN_QUEUE},
 }

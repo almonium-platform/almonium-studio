@@ -653,6 +653,7 @@ class PipelineRun(TimestampedModel):
         GLOSSES = "glosses", "Contextual glosses"
         CHARACTER_CAST = "character_cast", "Who’s Who"
         SOURCE_QA = "source_qa", "Source text QA"
+        SOURCE_CHECK = "source_check", "Whose text it is"
         TRANSLATE = "translate", "Translation"
         TRANSLATE_METADATA = "translate_metadata", "Metadata translation"
         ADAPT = "adapt", "Level adaptation"
@@ -684,7 +685,8 @@ class PipelineRun(TimestampedModel):
         if (
             self._state.adding
             and self.edition_id
-            and self.stage not in (self.Stage.PUBLISH, self.Stage.PROMOTE)
+            # a light reading copy is published, and its words are counted where it is served
+            and self.stage not in (self.Stage.PUBLISH, self.Stage.PROMOTE, self.Stage.LEXICAL)
         ):
             from almonium_studio.catalog.reader_copy import begin_work
 

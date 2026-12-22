@@ -1,0 +1,335 @@
+"""Ask a model once where a book's own text starts and ends, before anything is made from it.
+
+A source file brings more than the author's text: title pages, an editor's introduction, notes,
+advertisements, captions. Rules caught the kinds they had seen; the rest was levelled,
+translated and paid for with the book, and found by a reader (22 December 2026: a school
+edition's vocabulary in a Spanish novel, a friend's afterword in a German one).
+
+The model sees every chapter's title, length, opening and ending, never the whole book. What it
+is sure of is taken out in place (``text_cleanup``), what it doubts becomes a review item, and
+the chapters before and after the story are marked as the matter around it. A production waits
+for this before it reads or writes anything.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from almonium_studio.ai import gateway
+from almonium_studio.catalog.models import Chapter, Edition, PipelineRun, QAWarning, Work
+from almonium_studio.catalog.text_cleanup import Cleaning, clean
+
+VERSION = "source-check-v1"
+ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
+STALL = timedelta(minutes=30)
+WARNING_CODE = "source_not_the_authors"
+# What a model alone may take out of a book: more than this share of its words, or a longer
+# stretch than this inside the story, is for a person to decide.
+MAX_SHARE = 0.10
+MAX_INSIDE_WORDS = 80
+
+RULES = """You check the text of a public-domain book before people learning its language read \
+it. The text came from a digitised file. A splitter cut it into chapters; you see every \
+chapter's title, word count, and its opening and closing blocks, each block with its id. "…" \
+marks text left out.
+
+Find where the author's own text starts and ends, and what in the file is not the author's text.
+
+Answer:
+- story_start, story_end: the ids of the first and last block of the work itself (its narrative, \
+or in a collection the first story's title through the last story). A chapter title belongs to \
+the work, and so does the work's own title when it stands directly above its first line, and a \
+closing word such as "THE END". A preface, dedication or epigraph by the author stands before \
+the start, and is listed in author_matter.
+- author_matter: the author's own text around the work: preface, dedication, epigraph, \
+afterword, the author's own notes. Name the chapter and its first and last block.
+- foreign: everything that is not the author's text. Give the chapter, first and last block, and \
+one kind:
+  editor: an introduction, biography, note, footnotes, glossary or vocabulary, or afterword \
+written by someone else
+  publisher: title page, imprint, copyright, printer, price, dedication by a publisher, \
+advertisements, lists of the publisher's books
+  digitiser: transcriber's notes, credits, encoding or licence text
+  navigation: table of contents, list of illustrations, index
+  other_work: a text that belongs to another work
+  debris: page numbers, running heads, line numbers, captions, stray markup or scanning damage. \
+One item with the count you see is enough for a repeated pattern.
+  whole is true when every word of the blocks first to last is foreign and they can go as they \
+stand. It is false when they also hold words of the author, such as a story paragraph with an \
+editor's note or a caption inside it.
+- misplaced: a block that opens or closes a chapter but belongs to the neighbouring one (a \
+heading or "PART TWO" left at the end of the chapter before).
+Use what you know of the book: who wrote the preface, whether the notes are the author's. Name \
+the writer if you know. If you cannot tell whether a text is the author's, list it in foreign \
+with sure=false and say why in the note. Do not list ordinary story text, and do not comment on \
+spelling. A title page is publisher matter even when it carries only the title and the author's \
+name. If something is missing or out of order in the book, say it in problems, otherwise leave \
+problems empty. Keep notes under 20 words."""
+
+
+def _object(**properties) -> dict:
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": list(properties),
+        "properties": properties,
+    }
+
+
+_TEXT, _NUMBER, _YES_NO = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
+_SPAN = {"chapter": _NUMBER, "first": _TEXT, "last": _TEXT, "note": _TEXT}
+KINDS = ("editor", "publisher", "digitiser", "navigation", "other_work", "debris")
+SCHEMA = _object(
+    story_start=_TEXT,
+    story_end=_TEXT,
+    author_matter={"type": "array", "items": _object(**_SPAN)},
+    foreign={
+        "type": "array",
+        "items": _object(
+            **_SPAN, kind={"type": "string", "enum": list(KINDS)}, sure=_YES_NO, whole=_YES_NO
+        ),
+    },
+    misplaced={"type": "array", "items": _object(block=_TEXT, belongs_to_chapter=_NUMBER)},
+    problems={"type": "array", "items": _TEXT},
+)
+
+
+def _short(text: str, size: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= size else text[:size].rstrip() + "…"
+
+
+def outline(edition: Edition) -> str:
+    """The book as the model sees it. The first and last chapters show more of themselves."""
+
+    lines = [
+        f"BOOK: {edition.title} — {edition.author} — language: {edition.language} — "
+        f"first published: {edition.work.publication_year or 'unknown'}"
+    ]
+    chapters = list(edition.chapters.order_by("sequence").prefetch_related("blocks"))
+    for index, chapter in enumerate(chapters):
+        blocks = [
+            (block.block_id, block.text)
+            for block in sorted(chapter.blocks.all(), key=lambda block: block.sequence)
+            if block.text.strip()
+        ]
+        edge = index < 3 or index >= len(chapters) - 3
+        head, tail, size = (14, 8, 240) if edge else (4, 3, 110)
+        lines.append(
+            f"\n== chapter {chapter.sequence} | title: {chapter.title or '(none)'} | "
+            f"{sum(len(text.split()) for _, text in blocks)} words | {len(blocks)} blocks"
+        )
+        cut = len(blocks) > head + tail
+        for block_id, text in blocks[:head] if cut else blocks:
+            lines.append(f"[{block_id}] {_short(text, size)}")
+        if cut:
+            lines.append("…")
+            lines += [f"[{block_id}] {_short(text, size)}" for block_id, text in blocks[-tail:]]
+    return "\n".join(lines)
+
+
+def _request(edition: Edition) -> dict:
+    return {
+        "seat": settings.SOURCE_CHECK_SEAT,
+        "purpose": "source_check",
+        "caller": "source-check",
+        "instructions": RULES,
+        "input": outline(edition),
+        "schema": SCHEMA,
+    }
+
+
+class _Places:
+    """The original's blocks in reading order, to turn an answer's ids into blocks."""
+
+    def __init__(self, edition: Edition):
+        rows = list(
+            edition.blocks.order_by("chapter__sequence", "sequence").values_list(
+                "block_id", "chapter__sequence", "text"
+            )
+        )
+        self.ids = [row[0] for row in rows]
+        self.chapter = [row[1] for row in rows]
+        self.words = [len(row[2].split()) for row in rows]
+        self.index = {block_id: place for place, block_id in enumerate(self.ids)}
+
+    def span(self, item: dict) -> range | None:
+        first, last = self.index.get(item["first"]), self.index.get(item["last"])
+        return None if first is None or last is None or last < first else range(first, last + 1)
+
+    def count(self, span) -> int:
+        return sum(self.words[place] for place in span)
+
+
+def decide(edition: Edition, answer: dict) -> tuple[Cleaning, list[dict]]:
+    """What to do about an answer: the clean-up it is sure enough for, and what it leaves open."""
+
+    places = _Places(edition)
+    start, end = places.index.get(answer["story_start"]), places.index.get(answer["story_end"])
+    if start is None or end is None or end < start:
+        return Cleaning(reason="source_check"), [
+            {"note": "The check could not say where the story starts and ends.", "kind": "problem"}
+        ]
+    remove: set[int] = set()
+    unsure: list[dict] = []
+    protected = {place for item in answer["author_matter"] for place in places.span(item) or ()} | {
+        start,
+        end,
+    }
+    for item in answer["foreign"]:
+        span = places.span(item)
+        if span is None:
+            continue
+        inside = span[0] <= end and span[-1] >= start
+        if item["kind"] == "debris" and not item["whole"]:
+            continue  # a mark inside a paragraph: the rules of ingest.text_marks take those out
+        if (
+            item["sure"]
+            and item["whole"]
+            and not protected & set(span)
+            and not (inside and places.count(span) > MAX_INSIDE_WORDS)
+        ):
+            remove.update(span)
+        else:
+            unsure.append(item)
+    if places.count(remove) > MAX_SHARE * sum(places.words):
+        # an introduction as long as this may be the author's after all, or the start is wrong
+        unsure = [item for item in answer["foreign"] if places.span(item)]
+        remove = set()
+    unsure = [item for item in unsure if not set(places.span(item)) <= remove]
+    roles = {}
+    for sequence in set(places.chapter):
+        role = (
+            Chapter.AnalysisRole.FRONT
+            if sequence < places.chapter[start]
+            else Chapter.AnalysisRole.BACK
+            if sequence > places.chapter[end]
+            else Chapter.AnalysisRole.BODY
+        )
+        roles[sequence] = role
+    cleaning = Cleaning(
+        reason="source_check", remove={places.ids[place] for place in remove}, roles=roles
+    )
+    return cleaning, unsure
+
+
+def applies(edition: Edition) -> bool:
+    """Whether the check is for this edition, and this environment has the plan it asks."""
+
+    if (
+        edition.edition_type != Edition.EditionType.ORIGINAL
+        or edition.source_edition_id
+        or edition.work.visibility != Work.Visibility.PUBLIC
+        or not settings.SOURCE_CHECK_SEAT.strip()
+    ):
+        return False
+    seat = gateway.route(settings.SOURCE_CHECK_SEAT)
+    return seat.on_plan and not gateway.unavailable(seat)
+
+
+def latest(edition: Edition) -> PipelineRun | None:
+    """The check of the edition's text as it stands, or None if it has not been asked for.
+
+    A re-ingest brings a new text and is checked again; a clean-up moves the check along.
+    """
+
+    from almonium_studio.catalog.tasks import _edition_content_hash
+
+    return edition.pipeline_runs.filter(
+        stage=PipelineRun.Stage.SOURCE_CHECK, input_hash=_edition_content_hash(edition)
+    ).first()
+
+
+def queue_check(edition: Edition) -> PipelineRun:
+    """Queue the check, once per text; one that failed or went quiet starts over."""
+
+    from almonium_studio.catalog.tasks import _edition_content_hash, check_source_text
+
+    digest = _edition_content_hash(edition)
+    with transaction.atomic():
+        run, created = PipelineRun.objects.get_or_create(
+            idempotency_key=f"{edition.pk}:{digest}:source-check:{VERSION}",
+            defaults={
+                "edition": edition,
+                "stage": PipelineRun.Stage.SOURCE_CHECK,
+                "processor_version": VERSION,
+                "input_hash": digest,
+            },
+        )
+        if not created:
+            if run.status in ACTIVE and run.updated_at > timezone.now() - STALL:
+                return run
+            run.status, run.error = PipelineRun.Status.QUEUED, ""
+            run.save(update_fields=["status", "error", "updated_at"])
+        transaction.on_commit(lambda: check_source_text.delay(str(run.pk)))
+    return run
+
+
+def ask(run: PipelineRun) -> dict | None:
+    """The model's answer for the run's text, or None while the plan cannot be asked."""
+
+    from almonium_studio.catalog import outside_calls
+
+    if run.summary.get("answer"):
+        return run.summary["answer"]
+    said = outside_calls.ask(_request(run.edition), pipeline_run=run)
+    if said["status"] == "held":
+        return None
+    if said["status"] != "completed":
+        raise RuntimeError(said.get("error") or "The source check got no answer.")
+    answer = json.loads(said["text"])
+    run.summary = {**run.summary, "answer": answer}
+    run.save(update_fields=["summary", "updated_at"])
+    return answer
+
+
+@transaction.atomic
+def act(run: PipelineRun, answer: dict) -> None:
+    """Do what the answer says to the book, and leave what it doubts to a person."""
+
+    from almonium_studio.catalog.tasks import _edition_content_hash
+
+    edition = Edition.objects.select_related("work").get(pk=run.edition_id)
+    cleaning, unsure = decide(edition, answer)
+    clean(edition, cleaning, apply=True, but=run)
+    edition.refresh_from_db()
+    for item in unsure:
+        block = edition.blocks.filter(block_id=item.get("first")).first()
+        QAWarning.objects.create(
+            edition=edition,
+            pipeline_run=run,
+            block=block,
+            code=WARNING_CODE,
+            severity=QAWarning.Severity.WARNING,
+            message=(
+                f"Perhaps not the author's text ({item['kind']}): "
+                + (f"{item['first']} to {item['last']}. " if item.get("first") else "")
+                + item["note"]
+            )[:2000],
+        )
+    run.status, run.progress = PipelineRun.Status.SUCCEEDED, 100
+    run.finished_at = timezone.now()
+    run.input_hash = _edition_content_hash(edition)
+    run.idempotency_key = f"{edition.pk}:{run.input_hash}:source-check:{uuid.uuid4().hex[:8]}"
+    run.summary = {
+        **run.summary,
+        "removed": sorted(cleaning.remove),
+        "unsure": len(unsure),
+        "problems": answer["problems"],
+    }
+    run.save()
+    if unsure and edition.status == Edition.Status.READY:
+        Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.REVIEW)
+
+
+def open_question(edition: Edition) -> str:
+    """What the check left for a person, or an empty string once it is settled."""
+
+    items = edition.warnings.filter(code=WARNING_CODE, resolved_at=None)
+    return " ".join(items.values_list("message", flat=True))

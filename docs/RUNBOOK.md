@@ -472,6 +472,29 @@ alignment of every companion pair that had one. What does not:
 - **Publication and promotion**: both are stale after any correction.
   Republish, then promote; check the companions table first.
 
+## Text that is not the author's
+
+A new public book is checked once, by itself (stage "Whose text it is"; about a minute on a plan).
+What it is unsure of is the review item `source_not_the_authors`, and the book's production is held
+with that text as its reason. Read the blocks it names, then either resolve the item to keep them or
+take them out, and start the production again:
+
+```bash
+python manage.py clean_source <original> --remove c18.h1..c18.p40 c0.p3          # a preview
+python manage.py clean_source <original> --remove c18.h1..c18.p40 c0.p3 --apply
+python manage.py clean_source <original> --marks --apply    # _so_, #so#, broken hyphens
+python manage.py clean_source <original> --check            # ask the model (again)
+```
+
+`--remove` takes blocks or stretches by the original's block ids; levels and translations lose the
+same ones. No model is asked and nothing is paid for again. It refuses a book with a job in
+progress, and one where an edition would lose its status, a level or a chapter description: the
+message names the edition and the chapter, and nothing has been changed. It counts the words and
+publishes again by itself. What was removed is in the summary of the edition's newest `ingest` run.
+
+`SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
+is asked and productions do not wait.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every
