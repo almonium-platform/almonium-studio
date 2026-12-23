@@ -36,6 +36,7 @@ EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phr
             "a pronunciation that says in code what follows the word": "*six* /ˈsiz/ before Vowel, *the* /ði/",
             "a weak form that says so in code": "*and* /ənd/, *of* /əv/",
             "a form of a pronoun, determiner or auxiliary that says which form it is": "*them* of *they*, *sont* of *être*",
+            "a word with one form for both genders": "Spanish *inteligente*, Portuguese *feliz*",
             "two pronunciations in one variety, neither marked": "*direct* /dɪ.ˈɹɛkt/, /daɪ.ˈɹɛkt/",
             "the words a sense usually goes with": "*make a decision*", "a pattern whose open place has a case": "*warten auf + Akk*",
             "a pattern that opens a verb": "*afford to do sth*", "a pattern that opens a clause": "*aware that ...*",
@@ -158,7 +159,8 @@ def features(lang, entry):
             if cells.get("Case") == "Par":
                 note("a partitive", form.get("reading") or form.get("form"))
         if grammar.get("gender") == "Com":
-            note("a noun of either gender", lexeme.get("lemma"))
+            note("a noun of either gender" if lexeme.get("pos") in ("NOUN", "PROPN") else "a word with one form for both genders",
+                 lexeme.get("lemma"))
         if grammar.get("number") == "Plur":
             note("a noun used only in the plural", lexeme.get("lemma"))
         if "¨" in str(grammar.get("plural_class", "")):

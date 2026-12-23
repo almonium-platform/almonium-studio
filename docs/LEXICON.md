@@ -154,7 +154,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.16). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.17). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -1001,6 +1001,72 @@ was paid.
   prompt asked for.
 - **What a new fact needs from now on**: a key in the schema, a sentence in the prompt, and a pass that writes it
   into the entries that lack it. Not a table read at ingest.
+
+## Prompt v4.17: a note does not name a form (23 December 2026)
+
+Of the 40,314 word-level grammar notes counted that morning, almost half named another form of the word or said
+what its forms are: "feminine mexicana", "plural turolenses", "same form for masculine and feminine", "usually
+plural". Spanish alone had 8,614. A note is "anything the keys above cannot say, for a human reader", and these
+the keys can say. Two things had put them in the note:
+
+- The Romance writers are asked for a noun's or an adjective's forms only when they are irregular, and a regular
+  feminine or plural is still worth a word to a learner (*decorador*, *decoradora*; *régimen*, *regímenes*).
+- The Spanish and the Portuguese example entries shown to the writers said it in the note themselves (*enorme*:
+  "same form for masculine and feminine; plural enormes"). Spanish has ten times the notes of French or Italian,
+  whose examples do not.
+
+What changed:
+
+- **The prompt**: v4.17 is v4.16 with one sentence in the forms paragraph (the note never names a form and never
+  says what the forms are: the form is listed with its features, the unchanged plural as the headword again with
+  Number=Plur; one form for both genders is gender Com; mostly met in one number is number with mainly) and
+  gender Com explained for an adjective, a determiner or a pronoun. The Spanish and Portuguese examples say the
+  same in those fields (`gold/v4.17/es.json`, `pt.json`: *lunes*, *enorme*, *genial*, *café*, *global*).
+- **No schema change.** Every field was there: a form with `Gender` and `Number`, `grammar.gender` with the value
+  `Com`, `grammar.number` with `mainly`, `invariable`. `gender: Com` is new only on a word that is not a noun: there
+  it means one form for both genders (*inteligente*), as on a noun it means one form for a man and a woman
+  (*el/la estudiante*). The web and the mobile client word it "one form for both genders" on such a word.
+- **The entries there are** (`note_forms.py`, in ingest, free): each clause of a lexeme's note, and of its senses'
+  notes, that is one of these shapes and says nothing else is read into the field and taken out of the note.
+
+| the clause | becomes |
+|---|---|
+| "feminine X", "the feminine is X", "feminine X for a woman", "a woman is called X" | a form X with Gender=Fem, Number=Sing (French, Spanish, Italian, Portuguese; without the number on a numeral, a determiner, a pronoun or a plural-only noun) |
+| "plural X", "plural X or Y", "plural also X" | a form with Number=Plur (German: Case=Nom too); "plural X, Y" beside a feminine, or of a Romance adjective, is the masculine and the feminine plural |
+| "same form in the plural", "plural unchanged" | the lemma listed as its own plural; nothing where `invariable` says it |
+| "same form for masculine and feminine", "same form for both genders" | `gender: Com` |
+| "same form for masculine and feminine in the singular" | the lemma listed as its own feminine (Italian *ipocrita*, whose plurals differ) |
+| "same form for every gender and number" | `invariable: true` |
+| "usually plural", "mostly used in the singular", "plural rare", "plural X is rare" | `number` with `mainly: [number]`, on the lexeme or on the sense whose note it is; a plural the clause shows is listed |
+
+What ingest read on the entries of that day (`ingest_v4.py --dry-run`, "clauses of a note read into a field"):
+
+| | clauses read |
+|---|---|
+| Spanish | 10,474 |
+| Portuguese | 4,125 |
+| English | 1,180 |
+| French | 961 |
+| Italian | 906 |
+| German | 663 |
+
+18,309 clauses in 14,524 entries: 8,697 forms listed, 5,891 words given `gender: Com`, 1,579 nouns or senses
+given `number` with `mainly`. 13,435 notes went altogether; the others keep what no key says ("French loanword").
+No entry was kept out by the check that judges a clean entry, and 97% of the single-word forms listed are
+spellings the index of spellings already had under that word.
+
+- **What the rule will not read**, so that it moves a fact and never makes one: a clause that says more
+  ("feminine moustachue is rare", "plural usually tóneres"); a form that is another word (it must have as many
+  words as the lemma, each beginning as the lemma's does: "the feminine is mujer" stays under *hombre*); a plural
+  where the lexeme lists another one, unless the clause says "also"; a number the lexeme states otherwise; "often
+  in the plural" (often is not mainly: some 600 notes); a German feminine (*Französin* is a word of its own with a
+  `feminine_of` relation); a hedge ("usually the same form for masculine and feminine").
+- **A listed form is a second door**: *mexicana* now opens *mexicano* as well as its own entry where it has one.
+- **Not done**, the next kinds by size: a verb's respelling said with examples ("z becomes c before e: avecé,
+  avece", about 2,700 notes; the forms can be listed), what a word goes with ("takes the genitive", "usually with
+  the", "takes a singular verb": about 12,000, part of them a field), where an adjective stands ("placed after the
+  noun": 745), how a word is written ("usually written with a capital letter": 684), "conjugated like X" (about
+  350).
 
 ## What the six reviews say about the entries
 

@@ -25,7 +25,10 @@ whenever a rule changes, at no cost:
   form sounds the forms of a regular Italian verb that are stressed on the stem (àbiti, àbita, àbitano) are listed
               with their stress, built from the first person the entry lists (àbito; form_sounds.py)
   notes       a clause of a grammar note that a field now says ("no elision or liaison before it", with "initial")
-              is taken out of the note (told_twice.py)
+              is taken out of the note (told_twice.py), and one that names a form or says what the forms are
+              ("feminine mexicana", "plural turolenses", "same form for masculine and feminine", "usually plural")
+              is read into the field that says it: a form with its features, "gender": "Com", "number" with
+              "mainly" (note_forms.py)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -43,6 +46,7 @@ HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
 import initial  # noqa: E402
+import note_forms  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
@@ -865,7 +869,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
-    starts, coded, listed, twice, spoken = 0, 0, 0, 0, 0
+    starts, coded, listed, twice, spoken, fielded = 0, 0, 0, 0, 0, 0
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
@@ -924,6 +928,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         starts += bool(initial.settle(lang, lexeme))
         coded += said_when.settle(lang, lexeme)
         listed += form_sounds.settle(lang, lexeme)
+        fielded += note_forms.settle(lang, lexeme)
         twice += told_twice.strip(lexeme)
         spoken += told_twice.speaks_of_sound(lexeme)
         defaults += settle_defaults(lexeme)
@@ -958,6 +963,8 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         entry["forms_given_their_sound"] = listed
     if twice:
         entry["note_clauses_a_field_says"] = twice
+    if fielded:
+        entry["note_clauses_read_into_fields"] = fielded
     if spoken:
         entry["notes_on_sound"] = spoken
     if defaults:
@@ -1173,6 +1180,7 @@ def ingest(lang, dry_run=False, everything=False):
         own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
         own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
         own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
+        own["clauses of a note read into a field (a form, a gender, a number)"] += clean.get("note_clauses_read_into_fields", 0)
         own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
         own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)

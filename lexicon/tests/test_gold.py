@@ -67,6 +67,13 @@ PINNED = {
     # longer a reject, with a form_of relation that says which form it is. 23 December 2026
     ("en", "v4.16"): "4eced244796d", ("de", "v4.16"): "6f4aa30d5bdc", ("fr", "v4.16"): "3360a7b37be1", ("es", "v4.16"): "55e949e25a1e", ("it", "v4.16"): "888b396c49f4", ("pt", "v4.16"): "42c32f1bab45",
     ("ru", "v4.16"): "35e858c8f81c",
+    # v4.17 is v4.16 with one sentence in every language's prompt: the note never names a form or says what the forms
+    # are (a feminine, a plural, "same form in the plural" are listed forms; one form for both genders is gender Com;
+    # mostly met in one number is number with mainly), and gender Com explained for an adjective. The Spanish and the
+    # Portuguese examples, which taught the note ("same form for masculine and feminine; plural enormes"), say it in
+    # those fields (gold/v4.17). 23 December 2026
+    ("en", "v4.17"): "37c9c7be9dc5", ("de", "v4.17"): "7151c2947ee9", ("fr", "v4.17"): "c6d0588db879", ("es", "v4.17"): "1fd7875173b5", ("it", "v4.17"): "5443a2e77d8e", ("pt", "v4.17"): "8ec535507b27",
+    ("ru", "v4.17"): "7f37737ee54f",
 }
 ANSWER = """# Review
 
