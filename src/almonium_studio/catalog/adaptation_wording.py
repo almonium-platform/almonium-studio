@@ -52,6 +52,7 @@ from almonium_studio.catalog.pilot_difficulty import (
     judge_text,
     panel_readings,
     panel_verdict,
+    stricter_wording,
 )
 
 WORDING_VERSION = "adaptation-wording-v1"
@@ -67,6 +68,12 @@ def reads_wording(edition: Edition) -> bool:
     return edition.edition_type == Edition.EditionType.ADAPTATION
 
 
+def _target(edition: Edition) -> str | None:
+    from almonium_studio.catalog.adaptation_quality import adaptation_target
+
+    return adaptation_target(edition)
+
+
 def judge_verdicts(edition: Edition, chapter: Chapter, *, provider=None) -> list[dict] | None:
     """Each judge's reading of one chapter's current text; a text already read is not read again."""
 
@@ -77,6 +84,7 @@ def judge_verdicts(edition: Edition, chapter: Chapter, *, provider=None) -> list
     wording = reads_wording(edition)
     readings = judge_readings(wording=wording)
     specs = judge_specs(edition.language, wording=wording)
+    target = _target(edition)
     # readings carried over a small edit stand for this text; nobody reads it again
     carried = _readings(edition).get((str(chapter.id), digest), [])
     return panel_readings(
@@ -96,33 +104,53 @@ def judge_verdicts(edition: Edition, chapter: Chapter, *, provider=None) -> list
         ),
         specs,
         readings,
-        standing=lambda count: _standing(carried, specs, count),
+        standing=lambda count: _standing(carried, specs, count, target),
     )
 
 
-def _standing(seen: list, specs: list[dict], count: int) -> list[dict | None]:
-    """Each judge's finished verdict from ``count`` readings of a text, None where it has none."""
+def _standing(
+    seen: list, specs: list[dict], count: int, target: str | None = None
+) -> list[dict | None]:
+    """Each judge's finished verdict from ``count`` readings of a text, None where it has none.
 
-    return [
-        next(
-            (
-                a
-                for spec_read, made, a in seen
-                if spec_identity(spec_read) == spec_identity(spec) and made == count
-            ),
-            None,
-        )
-        for spec in specs
-    ]
+    A reading GPT made under its stricter note stands where it held the ``target``: the note it
+    reads with now never put a text higher (55 texts read under both), so asking again could only
+    repeat it, and every finished book would be paid for a second time. One above the target is
+    what the note was changed for, and is read again.
+    """
+
+    def verdict(spec: dict) -> dict | None:
+        now = spec_identity(spec)
+        before = stricter_wording(spec)
+        held = None
+        for spec_read, made, assessment in seen:
+            if made != count:
+                continue
+            read = spec_identity(spec_read)
+            if read == now:
+                return assessment
+            if (
+                held is None
+                and before is not None
+                and target in LEVELS
+                and read == spec_identity(before)
+                and LEVELS.index(assessment["max_level"]) <= LEVELS.index(target)
+            ):
+                held = assessment
+        return held
+
+    return [verdict(spec) for spec in specs]
 
 
-def _verdicts_that_stand(seen: list, specs: list[dict], readings: int) -> list[dict] | None:
+def _verdicts_that_stand(
+    seen: list, specs: list[dict], readings: int, target: str | None = None
+) -> list[dict] | None:
     """The verdicts a text already has: every judge's full reading, or first readings that agree."""
 
-    full = _standing(seen, specs, readings)
+    full = _standing(seen, specs, readings, target)
     if all(full):
         return full
-    first = _standing(seen, specs, 1)
+    first = _standing(seen, specs, 1, target)
     if readings > 1 and all(first) and agreed(first):
         return first
     return None
@@ -180,13 +208,14 @@ def wording_judges(edition: Edition) -> dict[str, list[tuple[str, str]]]:
     read = _readings(edition)
     if not read:
         return {}
+    target = _target(edition)
     judges = {}
     for chapter in edition.chapters.prefetch_related("blocks"):
         blocks = chapter_blocks(chapter)
         if not blocks:
             continue
         seen = read.get((str(chapter.id), text_hash(blocks)), [])
-        standing = _verdicts_that_stand(seen, specs, readings)
+        standing = _verdicts_that_stand(seen, specs, readings, target)
         if standing:
             judges[str(chapter.id)] = [
                 (spec["model"], verdict["max_level"])
@@ -222,10 +251,7 @@ def carry_wording_forward(edition: Edition, *, max_change: float = 0.02) -> list
     import difflib
     import re
 
-    from almonium_studio.catalog.adaptation_quality import adaptation_target
-
-    target = adaptation_target(edition)
-
+    target = _target(edition)
     runs: dict[str, dict[str, list[PipelineRun]]] = {}
     for run in edition.pipeline_runs.filter(
         processor_version=WORDING_VERSION, status=PipelineRun.Status.SUCCEEDED
@@ -242,8 +268,15 @@ def carry_wording_forward(edition: Edition, *, max_change: float = 0.02) -> list
         digest = text_hash(blocks)
         if digest in read:
             continue
-        # the readings of the text most recently read
+        # the readings of the text most recently read, without those GPT has made again since
+        # under its present note: one above the target is no longer what is said of the text
         previous = list(read.values())[-1]
+        again = [
+            spec_identity(earlier)
+            for run in previous
+            if (earlier := stricter_wording(run.summary["spec"])) is not None
+        ]
+        previous = [run for run in previous if spec_identity(run.summary["spec"]) not in again]
         if target in LEVELS and any(
             LEVELS.index(run.summary["assessment"]["max_level"]) > LEVELS.index(target)
             for run in previous

@@ -1807,3 +1807,48 @@ Captions were the other half: a line below a picture, in the middle of the book,
 The library was not asked again: what the outline had hidden outside the stories was read in full,
 and the captions were found by the words they repeat. All of it was removed with
 `clean_source --remove`, with every paid result kept.
+
+## A note of its own for GPT, and Gemini tried as a judge (23 December 2026)
+
+**What was wrong.** GPT read nearly every B1 text as B2. On 216 chapters written for B1 that
+Opus 5.6 and GPT-6.2-sol both read, they agreed on half, and GPT was the stricter one in all the
+others but one. The two list largely the same hard words and quote the same sentences, and GPT's
+own notes call the sentences easy. They drew the line in different places: the last sentence of the
+judges' note (`WORDING_NOTE`) says to raise the level "only for words a reader at that level would
+not know", and not how many. GPT raised it for having found some.
+
+**What was measured.** One chapter of ten English books at B1, at B2 and as the author wrote it, and
+all 17 windows of *The Jungle Book* B1; one reading each. "Right" is the level we wrote for, not a
+teacher's mark, and these judges helped to approve many of the texts.
+
+| Judge | B1 texts at B1 | B2 texts at B2 | *Jungle Book* windows above B1 |
+|---|---|---|---|
+| Opus 5.6, the note as it was | 10 of 10 | 10 of 10 | 0 of 17 |
+| GPT-6.2-sol, the note as it was | 2 of 10 | 10 of 10 | 7 of 17 |
+| Gemini 4 Neon, the note as it was | 7 of 7 | 8 of 8 | 0 of 13 |
+| Gemini 4 Carbon, the note as it was | 6 of 7 | 6 of 6 | 0 of 14 |
+| **GPT-6.2-sol, "how often, not how many"** | **9 of 10** | **10 of 10** | **0 of 17** |
+| Opus 5.6, "how often, not how many" | 10 of 10 | 6 of 10 | 0 of 17 |
+
+In the other languages it helps less. On thirteen German, French, Spanish, Italian and Portuguese
+books GPT called two of eight B1 chapters B1 under the old note and four under the new one, and all
+eleven B2 chapters B2. The four it still puts at B2 are *Michel Strogoff*, *La Dame aux camélias*,
+*El sombrero de tres picos* and *Quincas Borba*, one chapter each.
+
+**What changed.** The owner agreed the same day. GPT reads an adaptation with `FREQUENCY_NOTE`
+(prompt version 7, 8 in other languages): two or three new words in a hundred are within what a
+reader copes with, and the level rises when the reader would keep losing the story. Opus keeps
+`WORDING_NOTE` (5 and 6), because the new note makes it too mild. The note goes by the model's name
+(`gpt-`), in `pilot_difficulty.judge_specs`. Originals are read by the whole rubric, as before. The
+strictest judge still decides, and `ABOVE_CHAPTER_SHARE` (0.20) and `SPLIT_CHAPTER_SHARE` (0.10) did
+not move.
+
+**Nothing finished is read again.** In 55 texts read under both notes the new one never gave a higher
+level (34 the same, 21 lower). So a reading GPT made under the old note stands where it held the
+target (`adaptation_wording._standing`), and only a chapter it put above the target is asked for
+again. A level that was dropped after a probe is not tried again by itself: a probe records the
+first judge's prompt, which did not change.
+
+**Gemini is not one of the judges.** Neon tells B1 from B2 as well as Opus does, but called all seven
+originals it read B2, where Opus called some of them C1, so it would not notice a B2 text that is
+still too hard. Its allowance goes to the dictionary's entries.

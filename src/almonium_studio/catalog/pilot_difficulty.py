@@ -9,6 +9,9 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.chapter_analysis import (
+    FREQUENCY_NOTE,
+    FREQUENCY_PROMPT_VERSION,
+    LOCALIZED_FREQUENCY_PROMPT_VERSION,
     LOCALIZED_WORDING_PROMPT_VERSION,
     WORDING_NOTE,
     WORDING_PROMPT_VERSION,
@@ -39,19 +42,14 @@ def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
     """The blind judges of a text, each as the analysis spec it reads with.
 
     They read with the chapter-analysis rubric. The judges of an adaptation, and of a pilot
-    of one, are told to rate the wording alone (``wording``); the judges of an original read
-    by the whole rubric. With no seats configured the judge is the chapter-analysis model.
+    of one, are told to rate the wording alone (``wording``), GPT with a note of its own
+    (``FREQUENCY_NOTE``); the judges of an original read by the whole rubric. With no seats
+    configured the judge is the chapter-analysis model.
     """
 
-    base = analysis_spec(language)
+    rubric = base = analysis_spec(language)
     if wording:
-        base = {
-            **base,
-            "prompt_version": (
-                WORDING_PROMPT_VERSION if language == "en" else LOCALIZED_WORDING_PROMPT_VERSION
-            ),
-            "system_prompt": base["system_prompt"] + WORDING_NOTE,
-        }
+        base = _with_note(rubric, WORDING_NOTE, language)
     if not settings.DIFFICULTY_JUDGES:
         return [base]
     specs = []
@@ -59,9 +57,14 @@ def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
         seat = gateway.route(setting)
         if not has_price(seat.model):
             raise ValueError(f"No price is known for {seat.model}; add it to ai/pricing.py")
+        judged = (
+            _with_note(rubric, FREQUENCY_NOTE, language)
+            if wording and seat.model.startswith("gpt-")
+            else base
+        )
         specs.append(
             {
-                **base,
+                **judged,
                 "provider": seat.provider,
                 "model": seat.model,
                 "pricing_per_million": seat_prices(seat.provider, seat.model),
@@ -69,6 +72,31 @@ def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
             }
         )
     return specs
+
+
+def _with_note(rubric: dict, note: str, language: str) -> dict:
+    versions = {
+        WORDING_NOTE: (WORDING_PROMPT_VERSION, LOCALIZED_WORDING_PROMPT_VERSION),
+        FREQUENCY_NOTE: (FREQUENCY_PROMPT_VERSION, LOCALIZED_FREQUENCY_PROMPT_VERSION),
+    }[note]
+    return {
+        **rubric,
+        "prompt_version": versions[0] if language == "en" else versions[1],
+        "system_prompt": rubric["system_prompt"] + note,
+    }
+
+
+def stricter_wording(spec: dict) -> dict | None:
+    """The same judge under the note GPT read with before ``FREQUENCY_NOTE``, None for others."""
+
+    if not spec["system_prompt"].endswith(FREQUENCY_NOTE):
+        return None
+    english = spec["prompt_version"] == FREQUENCY_PROMPT_VERSION
+    return {
+        **spec,
+        "prompt_version": WORDING_PROMPT_VERSION if english else LOCALIZED_WORDING_PROMPT_VERSION,
+        "system_prompt": spec["system_prompt"].removesuffix(FREQUENCY_NOTE) + WORDING_NOTE,
+    }
 
 
 def judge_readings(*, wording: bool = True) -> int:

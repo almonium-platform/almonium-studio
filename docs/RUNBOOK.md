@@ -282,17 +282,20 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   `FIDELITY_AUDITORS` and `TRANSLATION_REVIEWERS`. The exception is
   translating itself, which the product's API orders by tier
   (`PRODUCTION_TRANSLATION_TIER` picks the tier a production uses).
-- `DIFFICULTY_JUDGES` and `FIDELITY_AUDITORS` name the pilot's blind judges
-  and fidelity auditors the same way, e.g.
+- `DIFFICULTY_JUDGES` and `FIDELITY_AUDITORS` name the pilot's blind judges and
+  fidelity auditors the same way, e.g.
   `claude-code:claude-opus-5-6,codex:gpt-6.2-sol` and
   `claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium`. Each judge reads
   `DIFFICULTY_READINGS` times (three) and its middle reading counts; the
-  strictest judge decides. Two auditors each read the whole pilot, and a
-  material finding only one raised holds the gate only if the other confirms
-  it. A plan seat in any of the three settings sends the adaptation tasks to
-  the `plans` queue. Left empty, the pilot is judged and audited by the API's
-  models as before. A probe records its generator, judges and auditors, so
-  changing any of them makes the level probeable again.
+  strictest judge decides. A `gpt-` judge reads an adaptation with a note of
+  its own, `FREQUENCY_NOTE` (prompt version 7, 8 in other languages), since 23
+  December 2026; every other judge reads with `WORDING_NOTE` (5 and 6). Two
+  auditors each read the whole pilot, and a material finding only one raised
+  holds the gate only if the other confirms it. A plan seat in any of the three
+  settings sends the adaptation tasks to the `plans` queue. Left empty, the
+  pilot is judged and audited by the API's models as before. A probe records
+  its generator, judges and auditors, so changing any of them makes the level
+  probeable again.
 - A Claude model is named in full, with its version: `claude-code:claude-opus-5-6`,
   never the CLI's `opus`, which follows the newest model and would change a
   judge under its own readings. Moving to a new version is a settings change,

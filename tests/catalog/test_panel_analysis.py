@@ -479,3 +479,71 @@ def test_a_stale_books_contents_read_its_text_once(edition):
     reads = [q["sql"] for q in queries if 'FROM "catalog_contentblock"' in q["sql"]]
     assert len(reads) == 1
     assert '"attributes"' not in reads[0] and '"sentences"' not in reads[0]
+
+
+def _under_the_stricter_note(monkeypatch):
+    """GPT reads as it did before it had a note of its own."""
+
+    from almonium_studio.ai.chapter_analysis import WORDING_NOTE
+    from almonium_studio.catalog import pilot_difficulty
+
+    with_note = pilot_difficulty._with_note
+    monkeypatch.setattr(
+        pilot_difficulty,
+        "_with_note",
+        lambda rubric, note, language: with_note(rubric, WORDING_NOTE, language),
+    )
+
+
+def test_gpt_reads_an_adaptation_with_a_note_of_its_own(edition):
+    from almonium_studio.catalog.pilot_difficulty import judge_specs, stricter_wording
+
+    for language, versions in (("en", [5, 7]), ("de", [6, 8])):
+        claude, gpt = judge_specs(language)
+        assert [claude["prompt_version"], gpt["prompt_version"]] == versions
+        assert "HOW OFTEN" in gpt["system_prompt"]
+        assert "Raise it only for words" not in gpt["system_prompt"]
+        assert "HOW OFTEN" not in claude["system_prompt"]
+        # what GPT read with before is Claude's note, and Claude's own never changed
+        assert stricter_wording(gpt)["system_prompt"] == claude["system_prompt"]
+        assert stricter_wording(gpt)["prompt_version"] == claude["prompt_version"]
+        assert stricter_wording(claude) is None
+    # an original is read by the whole rubric, by both alike
+    assert {spec["prompt_version"] for spec in judge_specs("en", wording=False)} == {3}
+
+
+def test_gpts_new_note_asks_only_for_the_chapters_its_old_one_put_above_the_target(
+    edition, monkeypatch
+):
+    from almonium_studio.catalog.adaptation_wording import (
+        carry_wording_forward,
+        check_edition,
+        wording_judges,
+    )
+
+    _adaptation_of(edition, 2)
+    first, second = edition.chapters.order_by("sequence")
+    before = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": {2}})
+    with monkeypatch.context() as past:
+        _under_the_stricter_note(past)
+        check_edition(edition, provider=before)
+        assert dict(wording_judges(edition)[str(second.id)])["gpt-6.1-sol"] == "B2"
+
+    # chapter 1 held the level and stands as it was read; chapter 2 is open again
+    assert set(wording_judges(edition)) == {str(first.id)}
+
+    now = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": set()})
+    check_edition(edition, provider=now)
+    assert [body["model"] for body in now.bodies] == ["gpt-6.1-sol"]
+    assert "HOW OFTEN" in now.bodies[0]["instructions"]
+    assert wording_judges(edition) == {
+        str(chapter.id): [("claude-opus-5-5", "B1"), ("gpt-6.1-sol", "B1")]
+        for chapter in (first, second)
+    }
+
+    # the reading it made void does not keep the chapter from being carried over a small edit
+    block = second.blocks.get()
+    ContentBlock.objects.filter(pk=block.pk).update(text=block.text + "\n")
+    assert [kept["sequence"] for kept in carry_wording_forward(edition)] == [2]
+    check_edition(edition, provider=now)
+    assert len(now.bodies) == 1

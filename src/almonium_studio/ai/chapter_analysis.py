@@ -121,3 +121,26 @@ philosophical point, or expresses strong feeling, when the sentences that carry 
 Raise it only for words a reader at that level would not know and the text does not explain,
 and for sentences whose structure the reader would have to untangle.
 """
+
+
+# GPT's own last sentence of the note above. Told to raise the level for words a reader would
+# not know, and not how many, GPT raised it for having found some: it called eight of ten B1
+# texts B2, the level it gave the B2 versions of the same chapters, while listing the same hard
+# words as Claude and calling the sentences easy. Claude reads the note as it was meant and turns
+# too mild under this one (four of ten B2 texts at B1), so each judge keeps the wording it
+# measures with (23 December 2026, docs/ALMONIUM_PIPELINE_DECISIONS.md).
+FREQUENCY_PROMPT_VERSION = 7
+LOCALIZED_FREQUENCY_PROMPT_VERSION = 8
+_HOW_OFTEN = """
+HOW OFTEN, NOT HOW MANY. Readers at every level read real books in which some words are new to
+them. A reader copes with about two or three new words in every hundred, above all the names of
+concrete things (animals, plants, tools, weapons, clothes, food, jobs, parts of a ship or a house)
+that the scene makes clear or that can be skipped without losing the story. So do not raise the
+level because you can list such words: a longer text always yields a longer list, and a list is not
+a level. Raise the level when new words or knotted sentences come so often, in most parts of the
+text, that a reader of the lower level would keep losing what happens or why. The level is the
+lowest one at which a reader follows nearly all of the text at an ordinary pace, looking up a word
+now and then. Hold the higher levels to the same test: a text that a B1 reader would keep losing is
+B2, and one that a B2 reader would keep losing is C1.
+"""
+FREQUENCY_NOTE = WORDING_NOTE[: WORDING_NOTE.index("Raise it only for words")] + _HOW_OFTEN

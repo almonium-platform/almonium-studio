@@ -615,7 +615,8 @@ def backfill_probe(source: Edition, target_level: str) -> PipelineRun:
     from almonium_studio.catalog.fidelity_audit import PROMPT_NAME as AUDIT_PROMPT
 
     spec = probe_spec(target_level, source.language)
-    judge = judge_specs(source.language)[0]
+    # the strictest judge signs a check, and the judges do not all read the same prompt
+    judged_with = {judge["prompt_version"] for judge in judge_specs(source.language)}
     pilots: dict[str, PipelineRun] = {}
     for pilot in source.pipeline_runs.filter(
         stage=PipelineRun.Stage.ADAPT,
@@ -631,7 +632,7 @@ def backfill_probe(source: Edition, target_level: str) -> PipelineRun:
             generation is None
             or generation.prompt_template.version != spec["generation_prompt_version"]
             or generation.model_configuration.model != spec["generation_model"]
-            or check.get("prompt_version") != judge["prompt_version"]
+            or check.get("prompt_version") not in judged_with
             or check.get("model") != judge_label(source.language)
         ):
             continue

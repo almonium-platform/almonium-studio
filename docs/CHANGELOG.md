@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- GPT judges a level with a note of its own: raise the level when new words come so often that the
+  reader loses the story, not because some can be listed. It had read eight of ten B1 texts as B2.
+  A chapter it had already read at the target is not read again. Measurements, with Gemini tried
+  as a judge, in the pipeline decisions.
 - The contents of a long book (`public/editions/{slug}/chapters/`) answer in half a second: *Os
   Maias* took 2.3 s, *Buddenbrooks* 1.3 s, now 0.5 s and 0.4 s, measured on the server. The
   request loaded the book's text twice, with columns nobody read, and wrote each analysis window
