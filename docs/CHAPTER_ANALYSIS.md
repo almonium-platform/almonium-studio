@@ -241,6 +241,13 @@ provider is contacted by these tests.
 
 ## Who’s Who
 
+The first block of each chapter carries its optional `character_cast` for Contents.
+Each row has the approved name, aliases and reminder from before this chapter.
+`mentioned` groups exact matched names in this chapter above the remaining cast.
+Parallel text includes both editions, with the companion cutoff at its first
+aligned chapter. The list travels with downloaded text.
+
+
 Open **Who’s Who** on an edition’s studio page. Generation uses the saved,
 complete summaries for that edition’s reading chapters. It sends the names,
 recaps and short source excerpts in one Codex call per edition. The gateway

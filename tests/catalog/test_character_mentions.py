@@ -88,6 +88,10 @@ def test_public_blocks_annotate_an_approved_cast_after_its_chapter(client):
     artifact.kind = EditionArtifact.Kind.CHARACTER_CAST
     artifact.save(update_fields=["kind"])
     first, second = client.get(url).json()
+    assert "character_cast" not in first
+    assert second["character_cast"] == [
+        {"name": "Viktor", "aliases": [], "reminder": "About Viktor.", "mentioned": True}
+    ]
     assert "character_mentions" not in first
     assert second["character_mentions"] == [
         {"start": 6, "end": 12, "name": "Viktor", "reminder": "About Viktor."}
@@ -138,3 +142,18 @@ def test_parallel_character_mentions_use_each_editions_chapter(client):
     companion_chapter.save(update_fields=["sequence"])
     row = client.get(url).json()["blocks"][0]
     assert row["secondary_character_mentions"][0]["name"] == "Віктор"
+    assert [entry["name"] for entry in row["character_cast"]] == ["Victor", "Віктор"]
+
+
+def test_contents_keeps_unlinked_people_and_uses_only_prior_updates():
+    characters = matcher(
+        (card_row(3, "The creature"),),
+        (card_row(1, "Victor", "Vic"), card_row(4, "Victor Frankenstein")),
+        (card_row(5, "Henry"),),
+    )
+    cast = characters.contents(4, characters.in_block("Vic", 4))
+    assert [(row["name"], row["mentioned"]) for row in cast] == [
+        ("Victor", True),
+        ("The creature", False),
+    ]
+    assert cast[0]["aliases"] == ["Vic"]

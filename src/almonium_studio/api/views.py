@@ -655,7 +655,31 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                 row["character_mentions"] = matches
             if row["block_id"] in spans:
                 row["sense_spans"] = spans[row["block_id"]]
+        self._attach_cast(payload, characters)
         return Response(payload)
+
+    @staticmethod
+    def _attach_cast(blocks, primary, secondary=None):
+        from itertools import groupby
+        from operator import itemgetter
+
+        for chapter, group in groupby(blocks, key=itemgetter("chapter")):
+            rows = list(group)
+            sides = [(primary, chapter, "primary_" if secondary else "")]
+            if secondary:
+                # A primary chapter can span several companion chapters. Never
+                # reveal a companion update beyond the first aligned passage.
+                sides.append(
+                    (secondary, min(row.pop("secondary_chapter") for row in rows), "secondary_")
+                )
+            cast = []
+            for source, sequence, prefix in sides:
+                mentions = (
+                    hit for row in rows for hit in row.get(f"{prefix}character_mentions", [])
+                )
+                cast.extend(source.contents(sequence, mentions))
+            if cast:
+                rows[0]["character_cast"] = cast
 
     @action(
         detail=True,
@@ -693,9 +717,10 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
             primary_notes, secondary_notes = public_notes(edition), public_notes(other)
             for row in inherited["blocks"]:
-                add_reader_spans(row, row.pop("secondary_chapter"))
+                add_reader_spans(row, row["secondary_chapter"])
                 row["primary_notes"] = primary_notes.get(row["primary_block_id"], [])
                 row["secondary_notes"] = secondary_notes.get(row["secondary_block_id"], [])
+            self._attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
 
         alignments = BlockAlignment.objects.filter(
@@ -740,7 +765,9 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                     "secondary_notes": secondary_notes.get(secondary.block_id, []),
                 }
             )
+            blocks[-1]["secondary_chapter"] = secondary.chapter.sequence
             add_reader_spans(blocks[-1], secondary.chapter.sequence)
+        self._attach_cast(blocks, primary_cast, secondary_cast)
         return Response(
             {
                 "primary_language": edition.language,

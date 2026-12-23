@@ -4,7 +4,7 @@ import re
 import unicodedata
 from collections import defaultdict
 
-from almonium_studio.catalog.character_cast import released_rows
+from almonium_studio.catalog.character_cast import released_rows, visible_cast
 
 NAME_PARTICLES = {"al", "bin", "da", "de", "del", "di", "du", "la", "le", "van", "von"}
 DESCRIPTIVE_PREFIXES = {"a", "an", "the", "my", "his", "her", "their", "your"}
@@ -65,7 +65,7 @@ def _joins_word(text, offset, direction):
 
 class CharacterMentions:
     def __init__(self, edition):
-        self.cards = released_rows(edition)
+        self.cards = sorted(released_rows(edition), key=lambda card: card["updates"][0]["chapter"])
         owners = defaultdict(set)
         labels = set()
         for index, card in enumerate(self.cards):
@@ -85,6 +85,14 @@ class CharacterMentions:
             else None
         )
         self.chapters = {}
+
+    def contents(self, chapter, mentions):
+        """Use the same cutoff as inline reminders, including people without linkable names."""
+        present = {(hit["name"], hit["reminder"]) for hit in mentions}
+        return [
+            {**row, "mentioned": (row["name"], row["reminder"]) in present}
+            for row in visible_cast(self.cards, chapter - 1)
+        ]
 
     def in_block(self, text, chapter):
         if self.pattern is None or not text:
