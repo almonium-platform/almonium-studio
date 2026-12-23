@@ -18,7 +18,9 @@ word names are among the things its clean entry is made from) and the note becom
 A clause is read only when it says that and nothing else:
 
   the phrase holds the word        every word of the lemma, or of one of its forms, is in the phrase, and the
-                                   phrase has more words: "mostly in the plural" names no phrase of the word
+                                   phrase has more words: "mostly in the plural" names no phrase of the word.
+                                   What the clause calls it is not part of it: "in the Latin phrase caveat
+                                   emptor", "in the bird name mistle thrush"
   nothing follows but a gloss      "mostly in the phrase im Endeffekt, meaning in the end" loses the gloss, which
                                    the phrase's entry gives; "usually in go bonzo, often as an order" says more
   the model is another verb        "conjugated like fare" under "fare la gavetta" is no link
@@ -38,7 +40,7 @@ from note_forms import MOSTLY, _plain  # noqa: E402
 
 LIST = "notephrases"
 WORD = r"[^\W\d_]+(?:[-'’·][^\W\d_]+)*"
-KIND = (r"(?:set |fixed |stock |idiomatic |adverbial |prepositional |verbal |adjectival |noun )?(?:phrases?|expressions?|idioms?|locutions?|compounds?|names?|terms?|combinations?|"
+KIND = (r"(?:[^\W\d_]+ )?(?:phrases?|expressions?|idioms?|locutions?|compounds?|names?|terms?|combinations?|"
         r"collocations?|sayings?)")
 ONLY = r"(?:(?:almost |nearly |practically )?(?:only|exclusively|solely)|always)"
 USED = r"(?:now |today )?(?:used |found |met |survives |occurs |heard )?"
@@ -52,7 +54,7 @@ OPEN = set("sb sth sb's one's somebody something jmd. jmdn. jmdm. jmds. etw. etw
 # words of a description, not of a phrase: "in fixed phrases such as petit jury", "une kyrielle de + plural noun"
 TELLS = set("noun nouns verb verbs adjective adjectives adverb adverbs plural singular participle subjunctive infinitive indicative "
             "clause clauses sentences phrases expressions idioms compounds construction constructions contexts title titles senses "
-            "form forms comparison such etc especially usually often mostly sometimes".split())
+            "form forms comparison names such etc especially usually often mostly sometimes".split())
 # and English words that join a description, where the phrase is not English: "nicht umhin können with a zu-infinitive"
 JOINS = set("with without after before like the of and when order adverbial".split())
 MOST_WORDS = 7
@@ -89,9 +91,18 @@ def phrases(clause, lexeme, lang):
     found = PHRASE.match(clause.strip().rstrip(".").strip())
     if not found:
         return None
-    names = [n.strip().strip(QUOTES).strip() for n in re.split(r"\s*(?:,| and | or )\s*", found["names"]) if n.strip()]
-    if not names or not all(_is_phrase(name, lexeme, lang) for name in names):
-        return None
+    # "zum Vorschein kommen and zum Vorschein bringen" names two phrases, "kith and kin" one. What stands between
+    # commas is cut at "and" and "or" when every piece is a phrase of the word, and left whole when none is; "a
+    # shedload of or shedloads of", where one is and one is not, says something this does not read
+    names = []
+    for part in re.split(r"\s*,\s*(?:or |and )?", found["names"]):
+        pieces = [p.strip().strip(QUOTES).strip() for p in re.split(r"\s+(?:and|or)\s+", part.strip().strip(QUOTES).strip())]
+        fit = [_is_phrase(piece, lexeme, lang) for piece in pieces]
+        if not part.strip() or (any(fit) and not all(fit)) or pieces[0].lower() in ("or", "and") or re.match(r"(?:or|and) ", part.strip(), re.I):
+            return None
+        names += pieces if all(fit) else [" ".join(part.split()).strip(QUOTES)]
+    if not all(_is_phrase(name, lexeme, lang) for name in names) or (found["kind"] and names[0].lower().startswith("of ")):
+        return None  # "in the name of God" names no phrase called "of God"
     how = (found["how"] or "").lower()
     return ("mainly_in" if how and re.fullmatch(MOSTLY, how) else "only_in"), names, bool(found["kind"]) or bool(found["how"])
 

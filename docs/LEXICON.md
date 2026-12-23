@@ -1232,6 +1232,15 @@ What changed:
   German 87): *on the fritz*, *in the grand scheme of things*, *den Garaus machen*, *bayer aux corneilles*,
   *a horcajadas*, *a bagnomaria*, *ao relento*.
 
+  Written the same evening on the laptop (Opus, four workers, 65 minutes, $2.08 of plan usage): 1,114 phrases
+  asked for in three rounds, 1,069 written and 45 refused, and the lists are empty again. The refusals showed two
+  faults of the first rule, both mended: what a clause calls the phrase is not part of it ("in the Latin phrase
+  caveat emptor", "in the bird name mistle thrush" were asked for under those whole names and refused), and
+  "and" or "or" between phrases cuts only when every piece is a phrase of the word ("zum Vorschein kommen and
+  zum Vorschein bringen" is two, "kith and kin" one, and "a shedload of or shedloads of", where one piece is
+  and one is not, is not read). A draft of the second mend that cut nowhere wrote 44 entries under joined names
+  ("en sus or en sus de"); their files were deleted within minutes, before the host took them.
+
 What ingest read on the entries of that day (`ingest_v4.py --dry-run`):
 
 | | clauses read into a field, all rules | of them by v4.19's |
