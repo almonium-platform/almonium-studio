@@ -186,6 +186,29 @@ word a call cost ten times as much as ten words a call. Use batches of ten or mo
 Reading every sentence of every book with its words' meanings would cost about $800
 for English; that is why the model only sees shortlists.
 
+### What the built run costs (production, 24 December 2026)
+
+The figures above are for our text alone. The built run goes through the plan workers'
+queue, where every call also carries the CLI's own 14,500 tokens. The first two calls on
+production (20 of the commonest words, 262 sentences, 212 placed):
+
+| | A call of ten words |
+|---|---|
+| Tokens in / out | about 22,000 / 1,500 |
+| At list prices | 5.6 to 6.3 cents, so 0.6 cents a word round |
+| As the plan ledger counts it (`AIRun.estimated_cost_usd`) | 0.44 to 0.50 cents |
+
+So the "$50 to $60 for English" above is too low for this route: it left the CLI's tokens
+out and counted only words with a good sentence. With every headword the dictionary knows
+(17,798 after 50 of 184 English editions) and about 1.6 rounds a word, English is several
+thousand calls: about $20 as the plan ledger counts, close to a whole week of the larger
+Codex plan, which the level judges also live on. The run is therefore taken in parts,
+commonest words first (`--words`), and not in one go.
+
+Two ways to make it cheaper, neither measured: more words a call (the CLI's tokens are
+two thirds of a call of ten), and no model call for a word whose entry has one meaning for
+its part of speech.
+
 ## Meanings the dictionary lacks
 
 Every `0` answer names a meaning a book uses and the entry does not have, for example
