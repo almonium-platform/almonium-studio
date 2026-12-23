@@ -68,8 +68,8 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def plan_recut(source: Edition) -> RecutPlan:
-    """Parse the stored file with the current rules and match the stored blocks to the cut."""
+def read_again(source: Edition) -> tuple[BookArtifact, str]:
+    """The stored file as today's rules read it, kept nowhere, and the file's hash."""
 
     suffix = Path(source.source_file.name).suffix.lower() or ".epub"
     digest = hashlib.sha256()
@@ -91,7 +91,13 @@ def plan_recut(source: Edition) -> RecutPlan:
         )
     finally:
         path.unlink(missing_ok=True)
-    return _match(source, artifact, digest.hexdigest())
+    return artifact, digest.hexdigest()
+
+
+def plan_recut(source: Edition) -> RecutPlan:
+    """Parse the stored file with the current rules and match the stored blocks to the cut."""
+
+    return _match(source, *read_again(source))
 
 
 def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPlan:

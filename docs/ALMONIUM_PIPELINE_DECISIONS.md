@@ -2238,3 +2238,100 @@ and the finding stood only if the editors happened to raise it a second time.
 
 Expected, not yet measured on production: about a quarter less for a reviewed translation,
 since the two calls for a changed chapter remain and carry a twentieth of the text.
+
+## Prose read as verse, and a book recut where it stands (24 December 2026)
+
+Os Maias B2 failed with "Protected block changed: c1.vs21". The block was no verse. Gutenberg's
+file of the novel (40409) has no paragraph element: two `<br>` part its paragraphs, and inside a
+paragraph every line of the 1888 print is a line of the file, with nothing but the newline
+between them. The import of 5 November read a newline as the end of a line, found the lines
+short and called 4,572 paragraphs stanzas: 86% of the book's words. An empty
+`<span class="x-ebookmaker-pageno">` on a line of its own between two lines left a blank line
+behind and cut 667 paragraphs in two. The songs the characters sing, which do end their lines
+with `<br>`, came in as paragraphs of one line each, because the `<br>` and the newline after
+it made a blank line too. Three translations were written, reviewed and linked from that text
+before a level was tried; a level may not rewrite verse, so none could be written.
+
+**How loose text is read now** (`ingest/common.py::loose_paragraphs`).
+
+- Where a container ends any of its lines with `<br>`, also inside a `<span>` or `<i>`, that is
+  how it ends all of them: a newline in its text is only how the file was typed. A container
+  with no `<br>` is read as before, a line to a newline, as a book born as plain text needs.
+- A paragraph ends at two line breaks in a row or at a blank line in the text, as before.
+- A page number between two lines ends neither a line nor a paragraph, whether it is a tag
+  (`is_page_mark`) or a bracketed number on a line of its own. A maker's own class name counts
+  when it ends in one of ours: `x-ebookmaker-pageno`, `wst-tpl-pagenum`
+  (`PAGE_MARKERS`, `ingest/page_markers.py`).
+- `VERSE_LINE_CHARS = 60` is unchanged: two lines or more, short on the median, are a stanza.
+
+Read both ways on production's stored files, in memory: of 110 EPUB originals, 103 read
+exactly as before. Os Maias reads as 5,691 paragraphs and 57 pieces of verse (4,581 "stanzas"
+before). The other six differ only in matter around the book or a line or two: a title page
+(Der Untertan, Der Prozess), a contents list (Contes du jour et de la nuit, Through the
+Looking-Glass), a publisher's list (Peter Schlemihl), a visiting card of three lines that is
+now one block (The Age of Innocence), and two single quoted lines the file had wrapped
+(Boule de Suif). Nothing stored changes by this; it is how the files would read if read again.
+
+**A novel that still comes out as verse is refused** (`catalog/source_shape.py`). Another
+file can end every printed line with `<br>`, and then lines are what its markup says. The
+shape of the whole tells: `unreadable` says so when at least `VERSE_PROSE_WORD_SHARE = 0.30`
+of the body's words stand in verse, there are `VERSE_PROSE_MIN_LINES = 200` lines or more,
+fewer than `VERSE_LINE_END_SHARE = 0.50` of them end on punctuation and more than
+`VERSE_LOWER_START_SHARE = 0.50` start in lower case. Measured on the library's originals
+with any verse to speak of:
+
+| original | words in verse | lines ending on punctuation | lines starting in lower case |
+|---|---|---|---|
+| Os Maias | 86% | 33% | 74% |
+| The Jungle Book | 5% | 84% | 8% |
+| Alice's Adventures in Wonderland | 5% | 71% | 0% |
+| Through the Looking-Glass | 3% | 84% | 1% |
+
+Both shares must fail: a poem of run-on lines keeps its capitals, and one set in lower case
+keeps its line ends. A download refuses such a file as it refuses one whose paragraphs are
+lines of print, and takes the next library's text (`tasks._unreadable`). A file that was
+handed in is stored, and the review item `source_unreadable` (`UNREADABLE_WARNING`) holds the
+book in review until someone has looked; it is written for both shapes.
+
+**A stored book is recut where it stands** (`catalog/paragraph_mend.py`,
+`manage.py mend_paragraphs`). Importing Os Maias again would have thrown away 159 translation
+calls, 564 review calls, 228 chapter readings and 535 sentence adjudications. The mend reads
+the stored file again with today's rules, in memory, and holds the stored blocks against it by
+their words alone (letters and digits, so earlier clean-ups do not matter). Where the two
+differ only in how the words are cut, the stored text follows the file, in the original and in
+every edition made from it, through `text_cleanup.clean`:
+
+- a paragraph stored as a stanza is a paragraph and its lines are joined (`Cleaning.kinds`,
+  and an edit per line end);
+- the pieces of a cut paragraph are one paragraph again, and the lines of a song one stanza
+  (`Cleaning.joins`): the first block takes the words, sentences and findings of the others,
+  which go. A translated piece that begins with its comma stands against the piece before it.
+
+No word changes and no model is asked. Readings, reviews, audits, findings and the sentence
+links of every block that was only retyped or had its lines joined are filed under the new
+text, as for any clean-up. Not carried are the sentence links of a joined paragraph, which
+were made for its pieces: the local sentence job makes them again once the mend is committed
+(`parallel_status.refresh_sentence_alignment`), at no cost, and hands the stretches it is
+unsure of to the adjudicator as for any new text. The mend refuses a file that no longer holds
+`MATERIAL_CHANGE_SHARE = 0.02` of the stored blocks, a book with a level in it (a level kept
+"verse" word for word and rewrote paragraphs, so one written while the two were mixed up must
+be written again), and any change after which an edition would stand otherwise than before.
+What the file reads otherwise in any other way is reported and left.
+
+Not done by the mend: the chapters stay as they were cut. Os Maias has 51 because a long
+document is cut by size at about 20,000 characters, which is the rule and no fault; a recut
+is `recut_source`'s work and loses the chapters' readings. At the seam of a joined paragraph
+the two halves of a sentence stay two sentence spans.
+
+**A translation's level is carried too** (`text_cleanup._carry_translation_level`). The two
+paid readings of a translated edition's level (`translation-cefr-v1`, same day) are filed
+under the whitespace-joined text of its body chapters. A clean-up that changed that text
+left the reading filed under the old one, to be paid for again when the level was next
+asked for. Where the same chapters stand after the clean-up, the reading and its run are
+filed under the cleaned text.
+
+Planned on production's text before release (read-only): of the 6,478 stored blocks of Os
+Maias, 1,566 stand as they are, 3,957 stanzas become paragraphs, 4,802 blocks have their lines
+joined, and 688 paragraphs and stanzas are put together from 1,433 pieces (660 paragraphs, 28
+songs; six of them reach over a chapter boundary). Nothing stored is missing from the file,
+and the 57 blocks the file has more are the front and back matter cut on 22 and 23 December.

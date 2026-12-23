@@ -10,6 +10,13 @@ Nothing is read, written or judged again by a model.
 A clean-up that would cost a book anything is refused: an edition that could be published must
 still be publishable, and what a reader sees of the chapters that stay must be what it was.
 Light reading copies are cleaned like the others: what they carry for the reader moves too.
+
+Two more things an import can get wrong are put right the same way. A paragraph it read as
+verse, or verse it read as paragraphs, is the other kind of block in every edition (``kinds``).
+A paragraph it cut in pieces is one paragraph again (``joins``): the pieces after the first go
+into it with their sentences and findings, in every edition. The sentence links of a joined
+paragraph are the one thing not carried: they were made for the pieces, and the local job that
+links sentences makes them again for the whole, at no cost.
 """
 
 from __future__ import annotations
@@ -74,6 +81,11 @@ class Cleaning:
     edits: dict = field(default_factory=dict)
     # which chapters are the story, by the chapter's number
     roles: dict[int, str] = field(default_factory=dict)
+    # blocks that are another kind of block than the import said, by block id
+    kinds: dict[str, str] = field(default_factory=dict)
+    # paragraphs the import cut in pieces: the block that stays, the blocks after it that go
+    # into it, and what stands between two pieces
+    joins: list[tuple[str, list[str], str]] = field(default_factory=list)
 
 
 def lineage(source: Edition) -> list[Edition]:
@@ -113,8 +125,34 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
     if busy(source.work_id, but=but):
         raise ValueError("The work has a queued or running job.")
     ours = dict(source.blocks.values_list("block_id", "chapter__sequence"))
-    if (cleaning.remove | cleaning.keep) - set(ours):
+    pieces = [block for head, tails, _ in cleaning.joins for block in (head, *tails)]
+    tails = {tail for _, found, _ in cleaning.joins for tail in found}
+    if (cleaning.remove | cleaning.keep | set(pieces) | set(cleaning.kinds)) - set(ours):
         raise ValueError(f"{source.slug} has no such block.")
+    if set(cleaning.kinds.values()) - set(ContentBlock.BlockType.values):
+        raise ValueError("No such kind of block.")
+    if len(pieces) != len(set(pieces)) or set(pieces) & (cleaning.remove | cleaning.keep):
+        raise ValueError("A block is joined twice, or joined and removed.")
+    if tails & set(cleaning.kinds):
+        raise ValueError("A piece that goes into a paragraph has no kind of its own.")
+    place = {
+        block: number
+        for number, block in enumerate(
+            source.blocks.exclude(text="")
+            .order_by("chapter__sequence", "sequence")
+            .values_list("block_id", flat=True)
+        )
+    }
+    for head, found, _ in cleaning.joins:
+        if not found or [place.get(block) for block in (head, *found)] != list(
+            range(place.get(head, -1), place.get(head, -1) + len(found) + 1)
+        ):
+            raise ValueError(f"The pieces of {head} do not follow one another.")
+    gone = cleaning.remove | cleaning.keep
+    if _emptied_chapters(source, gone | tails) - _emptied_chapters(source, gone):
+        raise ValueError("Joining would leave a chapter without text.")
+    if cleaning.joins and any(edition.reader_supplements is not None for edition in editions):
+        raise ValueError("A light copy cannot have its paragraphs joined.")
     leaving = Q(block_id__in=cleaning.remove) | Q(chapter__sequence__in=cleaning.chapters)
     if not source.blocks.exclude(text="").exclude(leaving).exists():
         raise ValueError(f"Nothing would be left of {source.slug}.")
@@ -126,9 +164,9 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
         if source.blocks.exclude(text="").exclude(block_id__in=theirs).exists():
             raise ValueError(f"{edition.slug} does not mirror the chapters of {source.slug}.")
     if GlossNote.objects.filter(
-        block__edition__in=editions, block__block_id__in=cleaning.remove
+        block__edition__in=editions, block__block_id__in=cleaning.remove | tails
     ).exists():
-        raise ValueError("A block to remove has an explicit gloss.")
+        raise ValueError("A block to remove or to join has an explicit gloss.")
 
 
 def _reader_view(edition: Edition) -> dict:
@@ -209,6 +247,7 @@ class _Edition:
         self.checks = {} if self.light else _checks(edition)
         self.senses = self._sense_maps()
         self.cast_key = self._cast_key()
+        self.level = self._translation_level()
 
     # -- before -----------------------------------------------------------------------------
 
@@ -225,6 +264,20 @@ class _Edition:
             == book_senses.fingerprint(chapter, book_senses.blocks(chapter))
         }
 
+    def _translation_level(self):
+        """The two readings of a translation's level, where they stand for its text."""
+
+        from almonium_studio.catalog import translation_cefr
+
+        saved = translation_cefr.current(self.edition)
+        judges = saved.pipeline_run.summary.get("judges") if saved and saved.pipeline_run else None
+        if not judges:
+            return None
+        rows = translation_cefr.chapters(self.edition)
+        if saved.input_hash != translation_cefr.fingerprint(rows, judges):
+            return None
+        return saved, judges, [number for number, _ in rows]
+
     def _cast_key(self) -> str | None:
         if not self.edition.artifacts.filter(
             kind__in=(KINDS.CHARACTER_CAST, KINDS.CHARACTER_CAST_DRAFT)
@@ -237,7 +290,9 @@ class _Edition:
 
     # -- the text ---------------------------------------------------------------------------
 
-    def change_text(self, cleaning: Cleaning, removed_chapters: set[int], edits: dict) -> None:
+    def change_text(
+        self, cleaning: Cleaning, removed_chapters: set[int], edits: dict, joined: dict
+    ) -> None:
         edition = self.edition
         self.archive = {
             "reason": cleaning.reason,
@@ -262,6 +317,8 @@ class _Edition:
             ),
             "blocks_kept": sorted(cleaning.keep),
             "blocks_edited": [],
+            "blocks_joined": [],
+            "blocks_retyped": [],
             "titles": [],
         }
         self._keep(removed_chapters, cleaning.keep)
@@ -307,6 +364,8 @@ class _Edition:
             if chapter.sequence != sequence:
                 Chapter.objects.filter(pk=chapter.pk).update(sequence=sequence)
         self._edit(edits)
+        self._join(cleaning.joins, joined)
+        self._retype(cleaning.kinds)
         after = dict(edition.chapters.values_list("pk", "sequence"))
         self.numbers = {number: after[pk] for pk, number in self.sequences.items() if pk in after}
 
@@ -355,6 +414,90 @@ class _Edition:
                 self._rename(block.chapter_id, self.moves[block.block_id][0], text)
         ContentBlock.objects.bulk_update(changed, ["text", "sentences", "updated_at"])
 
+    def _join(self, joins: list, joined: dict) -> None:
+        """Put the pieces of each cut paragraph into its first block, which ``_edit`` gave
+        their words: the sentences and the findings follow, and the pieces go."""
+
+        self.joined = {}  # a piece's block id -> the block it went into, and where it starts
+        self.rehomed = set()  # the findings that followed their piece, already where they are
+        if not joins:
+            return
+        names = [block for head, tails, _ in joins for block in (head, *tails)]
+        blocks = {block.block_id: block for block in self.edition.blocks.filter(block_id__in=names)}
+        heads, leaving = [], []
+        for head_id, tails, separator in joins:
+            head = blocks[head_id]
+            sentences, split = list(head.sentences), bool(head.sentences)
+            for tail_id in tails:
+                tail = blocks[tail_id]
+                shift = joined[tail.pk][1]
+                self.joined[tail_id] = (head_id, shift)
+                sentences += [
+                    {**sentence, "start": sentence["start"] + shift, "end": sentence["end"] + shift}
+                    for sentence in tail.sentences
+                ]
+                split = split and bool(tail.sentences)
+                self._rehome(tail, head, shift)
+                leaving.append(tail.pk)
+            # a piece that was never split leaves the whole to be split again
+            head.sentences = [
+                {**sentence, "id": f"{head_id}.s{number}"}
+                for number, sentence in enumerate(sentences if split else [], 1)
+            ]
+            head.updated_at = timezone.now()
+            heads.append(head)
+            self.archive["blocks_joined"].append(
+                [head_id, separator, [[tail, blocks[tail].text] for tail in tails]]
+            )
+        ContentBlock.objects.bulk_update(heads, ["sentences", "updated_at"])
+        self.edition.blocks.filter(pk__in=leaving).delete()
+
+    def _rehome(self, tail: ContentBlock, head: ContentBlock, shift: int) -> None:
+        """A finding about a piece is about the paragraph the piece went into."""
+
+        edits = self.moves[tail.block_id][2] if tail.block_id in self.moves else []
+        for finding in TextQualityFinding.objects.filter(block=tail):
+            self.rehomed.add(finding.pk)
+            finding.block, finding.stable_block_id = head, head.block_id
+            if finding.start_offset is not None:
+                finding.start_offset = moved(edits, finding.start_offset) + shift
+                finding.end_offset = moved(edits, finding.end_offset) + shift
+                if (
+                    finding.status == TextQualityFinding.Status.OPEN
+                    and head.text[finding.start_offset : finding.end_offset]
+                    != finding.original_text
+                ):
+                    finding.status = TextQualityFinding.Status.SUPERSEDED
+            finding.save(
+                update_fields=[
+                    "block",
+                    "stable_block_id",
+                    "start_offset",
+                    "end_offset",
+                    "status",
+                    "updated_at",
+                ]
+            )
+
+    def _retype(self, kinds: dict[str, str]) -> None:
+        self.retyped = 0
+        changed = []
+        for block in self.edition.blocks.filter(block_id__in=kinds):
+            kind = kinds[block.block_id]
+            if block.block_type == kind:
+                continue
+            self.archive["blocks_retyped"].append([block.block_id, block.block_type])
+            block.block_type, block.updated_at = kind, timezone.now()
+            if "line_count" in block.attributes:  # the import's count of a stanza's lines
+                block.attributes = {
+                    key: value for key, value in block.attributes.items() if key != "line_count"
+                }
+                if kind in ContentBlock.PROTECTED_VERSE:
+                    block.attributes["line_count"] = block.text.count("\n") + 1
+            changed.append(block)
+        ContentBlock.objects.bulk_update(changed, ["block_type", "attributes", "updated_at"])
+        self.retyped = len(changed)
+
     def _rename(self, chapter_id, old: str, new: str) -> None:
         """A chapter named after a heading is named after it still."""
 
@@ -375,9 +518,9 @@ class _Edition:
         counts["words removed"] += edition.word_count - words if edition.word_count else 0
         Edition.objects.filter(pk=edition.pk).update(word_count=words)
         edition.word_count = words
-        self.changed = after != self.text or bool(self.archive["titles"])
+        self.changed = after != self.text or bool(self.archive["titles"]) or bool(self.retyped)
         remarked = self.roles != dict(edition.chapters.values_list("pk", "analysis_role"))
-        if after != self.text:
+        if after != self.text or self.retyped:
             self._record(after)
             self._carry_source_check()
         if self.light:
@@ -401,6 +544,7 @@ class _Edition:
                 reason=self.archive["reason"],
             )
         self._carry_readings(counts)
+        self._carry_translation_level(counts)
         if remarked and not edition.is_parallel_translation:
             reckon_book(edition)
         self._carry_checks(counts)
@@ -506,6 +650,31 @@ class _Edition:
                     }
                     run.save(update_fields=["summary", "updated_at"])
 
+    def _carry_translation_level(self, counts: Counter) -> None:
+        """File the readings of a translation's level under the cleaned text of the same
+        chapters, so that they are not paid for again."""
+
+        if self.level is None:
+            return
+        from almonium_studio.catalog import translation_cefr
+
+        saved, judges, chapters = self.level
+        rows = translation_cefr.chapters(self.edition)
+        key = translation_cefr.fingerprint(rows, judges)
+        name = f"{self.edition.pk}:{translation_cefr.VERSION}:{key}"
+        if (
+            key == saved.input_hash
+            or [number for number, _ in rows] != chapters
+            or PipelineRun.objects.filter(idempotency_key=name).exists()
+        ):
+            return
+        now = timezone.now()
+        PipelineRun.objects.filter(pk=saved.pipeline_run_id, input_hash=saved.input_hash).update(
+            input_hash=key, idempotency_key=name, updated_at=now
+        )
+        EditionArtifact.objects.filter(pk=saved.pk).update(input_hash=key, updated_at=now)
+        counts["translation levels carried"] += 1
+
     def _carry_checks(self, counts: Counter) -> None:
         """File a finished review or audit, and each answer it was made of, under the new text."""
 
@@ -571,7 +740,9 @@ class _Edition:
         present = set(self.edition.blocks.values_list("block_id", flat=True))
         result = {}
         for block_id, units in blocks.items():
-            if block_id not in present:
+            # the words of a piece that went into a paragraph are that paragraph's words
+            home, shift = self.joined.get(block_id, (block_id, 0))
+            if home not in present:
                 continue
             if block_id in self.moves:
                 _, text, edits = self.moves[block_id]
@@ -583,7 +754,12 @@ class _Edition:
                     for unit in units
                 ]
                 units = [u for u in units if all(start < end for start, end in u["parts"])]
-            result[block_id] = units
+            if shift:
+                units = [
+                    {**unit, "parts": [[a + shift, b + shift] for a, b in unit["parts"]]}
+                    for unit in units
+                ]
+            result.setdefault(home, []).extend(units)
         return result
 
     def _renumbered_cast(self, rows: list[dict]) -> list[dict]:
@@ -657,12 +833,16 @@ class _Edition:
             note.save(
                 update_fields=["start_offset", "end_offset", "source_text_hash", "updated_at"]
             )
-        for finding in TextQualityFinding.objects.filter(
-            edition=self.edition,
-            status=TextQualityFinding.Status.OPEN,
-            block__block_id__in=list(self.moves),
-            start_offset__isnull=False,
-        ).select_related("block"):
+        for finding in (
+            TextQualityFinding.objects.filter(
+                edition=self.edition,
+                status=TextQualityFinding.Status.OPEN,
+                block__block_id__in=list(self.moves),
+                start_offset__isnull=False,
+            )
+            .exclude(pk__in=self.rehomed)
+            .select_related("block")
+        ):
             old, text, edits = self.moves[finding.block.block_id]
             start, end = moved(edits, finding.start_offset), moved(edits, finding.end_offset)
             if text[start:end] == finding.original_text:
@@ -810,6 +990,43 @@ def _carry_link_runs(runs) -> None:
         run.save(update_fields=["input_hash", "idempotency_key", "summary", "updated_at"])
 
 
+# What a piece of a cut paragraph may begin with to stand right against the piece before it.
+# No quotation mark: » opens a speech in German and closes one in French.
+_CLOSING = ",.;:!?…)]"
+
+
+def _joined(editions: list[Edition], joins: list, edits: dict) -> dict:
+    """Give each cut paragraph's first block the words of its pieces, as one more edit to it.
+
+    Returns, by the primary key of each piece, the block it goes into and where it starts
+    there. A translator who was handed half a sentence may have begun the next half with
+    its comma: such a piece stands against the one before it, with nothing between.
+    """
+
+    if not joins:
+        return {}
+    names = [block for head, tails, _ in joins for block in (head, *tails)]
+    joined = {}
+    for edition in editions:
+        blocks = {block.block_id: block for block in edition.blocks.filter(block_id__in=names)}
+        for head_id, tails, separator in joins:
+            head = blocks[head_id]
+            text = applied(head.text, edits.get(head.pk, []))
+            added = ""
+            for tail_id in tails:
+                tail = blocks[tail_id]
+                piece = applied(tail.text, edits.get(tail.pk, []))
+                tight = separator == " " and piece[:1] in _CLOSING
+                gap = "" if tight or not (text + added) or not piece else separator
+                joined[tail.pk] = (head.pk, len(text) + len(added) + len(gap))
+                added += gap + piece
+            edits[head.pk] = [
+                *edits.get(head.pk, []),
+                Edit(len(head.text), len(head.text), added),
+            ]
+    return joined
+
+
 def _emptied_chapters(source: Edition, remove: set[str]) -> set[int]:
     """The chapters that had text and are left with none."""
 
@@ -847,9 +1064,12 @@ def clean(
     states = [_Edition(edition) for edition in editions]
     runs = _link_runs(editions)
     edits = {pk: [Edit(*edit) for edit in found] for pk, found in cleaning.edits.items() if found}
+    joined = _joined(editions, cleaning.joins, edits)
+    pieces = {block for head, tails, _ in cleaning.joins for block in (head, *tails)}
+    # the links of a joined paragraph were made for its pieces: they are made again, not carried
     groups = set(
         ContentBlock.objects.filter(pk__in=edits)
-        .exclude(block_id__in=cleaning.remove)
+        .exclude(block_id__in=cleaning.remove | pieces)
         .exclude(align_group=None)
         .values_list("align_group", flat=True)
     )
@@ -865,9 +1085,12 @@ def clean(
         .count()
     )
     counts["paragraphs edited"] = len(edits)
+    if cleaning.joins:
+        counts["paragraphs joined"] = len(cleaning.joins)
 
     for state in states:
-        state.change_text(cleaning, removed_chapters, edits)
+        state.change_text(cleaning, removed_chapters, edits, joined)
+        counts["blocks of another kind"] += state.retyped
     _carry_links(
         editions,
         old_pairs,
@@ -886,7 +1109,22 @@ def clean(
     for state in states:
         if state.changed:
             _follow_up(state, counts)
+    if cleaning.joins:
+        transaction.on_commit(lambda: _link_again(source))
     return counts
+
+
+def _link_again(source: Edition) -> None:
+    """Have the sentences of the joined paragraphs linked again: the local job, nothing paid."""
+
+    import logging
+
+    from almonium_studio.catalog.parallel_status import refresh_sentence_alignment
+
+    try:
+        refresh_sentence_alignment(Edition.objects.get(pk=source.pk))
+    except Exception:
+        logging.getLogger(__name__).exception("Could not link %s again", source.slug)
 
 
 def _follow_up(state: _Edition, counts: Counter) -> None:

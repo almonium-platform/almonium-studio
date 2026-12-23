@@ -6,6 +6,20 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- Prose is no longer read as verse. Os Maias had come in as 4,572 "stanzas" (86% of the
+  novel) with 667 paragraphs cut in two at page numbers, which is why its B2 failed on a
+  protected block. Where a container of loose text ends a line with `<br>`, a newline is now
+  only layout, and a page number between two lines ends neither a line nor a paragraph
+  (`ingest/common.py::loose_paragraphs`, `is_page_mark`). Of 110 stored EPUB originals read
+  both ways, 103 read as before and six differ in a title page, a contents list or a line.
+- A novel that still comes out as verse is `unreadable` (`catalog/source_shape.py`,
+  `VERSE_PROSE_WORD_SHARE` and three more): a download takes the next library's text, and a
+  file handed in waits in review with `source_unreadable`.
+- `manage.py mend_paragraphs <original>` recuts a stored book and every edition made from it
+  as its file reads today, without changing a word or asking a model
+  (`catalog/paragraph_mend.py`; `text_cleanup.Cleaning` gained `kinds` and `joins`). A
+  clean-up now also carries the readings of a translation's level
+  (`_carry_translation_level`). Numbers in the pipeline decisions.
 - A minor finding both auditors stand behind is put right as a serious one is. Where its correction
   does not fit the text, was never given, or its words cannot be found as one piece, the adapter
   rewrites the paragraph with the auditors' wording beside it, and the chapter is read again

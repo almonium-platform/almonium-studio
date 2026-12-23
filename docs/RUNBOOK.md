@@ -513,6 +513,35 @@ publishes again by itself. What was removed is in the summary of the edition's n
 `SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
 is asked and productions do not wait.
 
+## A book whose paragraphs came in wrong (24 December 2026)
+
+A novel read as verse, paragraphs cut in two at a page number, a song read as paragraphs of one
+line: the review item `source_unreadable` says it of a file that was handed in, and a level
+that fails with "Protected block changed" on a block that is no verse says it of a book already
+in the library. A download never gets this far: it refuses such a file and takes the next
+library's text.
+
+For a fresh import, take the book from another source. Where the file itself holds the
+paragraphs and the reader of the file does not see them, teach `ingest/common.py` the markup
+first, with a test shaped like the file.
+
+For a book that already has translations, recut it where it stands, once the reader of the
+file reads it right:
+
+```bash
+python manage.py mend_paragraphs <original>            # a preview: does all of it, takes it back
+python manage.py mend_paragraphs <original> --apply
+```
+
+It reads the stored file again and recuts the stored text to match, in the original and in
+every edition made from it. No word changes, no model is asked, nothing is paid for again; it
+counts the words and publishes again by itself. The sentence links of the paragraphs it joined
+are made again by the local sentence job, which it queues. It refuses a book with a job queued
+or running, a book with a level (withdraw the level, mend, write it again), a file that is no
+longer the same text, and any change after which an edition would stand otherwise than before:
+the message says which, and nothing has been changed. What it changed is in the summary of
+each edition's newest `ingest` run (`blocks_retyped`, `blocks_joined`, `blocks_edited`).
+
 ## Chapters marked wrongly as front matter or story
 
 ```bash
