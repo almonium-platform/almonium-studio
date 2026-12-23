@@ -1749,7 +1749,8 @@ polish/refinement. but we should probably disclose that somehow.."
 The owner asked whether the spelling work carries over to other languages. Measured on
 production: of 130 German editions, the 89 machine translations into German are all in today's
 spelling, 19 of the 21 originals are in the spelling that was official from 1901 to 1996
-(`daß`; Heidi and In der Strafkolonie had been modernised by their source), and of the 20
+(`daß`; Heidi had been modernised by its source, and In der Strafkolonie came typed with no ß
+at all, see the end of this section), and of the 20
 levels 11 mixed the two in one text (Buddenbrooks B2: `daß` 1,171 times and `dass` 31) and 6
 were old all through. The owner: "start with german, update to modern de".
 
@@ -1758,7 +1759,8 @@ were old all through. The owner: "start with german, update to modern de".
   side: no German reader is taught `daß`, and the owner wants the text improved, not
   reconstructed. The reader is told with the same line as for an English original
   (`spellingUpdated`; "Spelling updated to today's German. No words were changed.").
-- **Spelling and nothing else.** The table (`processing/spelling_de.tsv`, 792 rows) holds what
+- **Spelling and nothing else.** The table (`processing/spelling_de.tsv`, 792 rows that day)
+  holds what
   the 1996 reform, as amended in 2006, changed in every sentence. The originals turned out to be
   in the 1901 spelling already (no `Thür`, no `seyn`), so nothing older had to be decided. A
   word form of the author's is not spelling and stays (`Türe`, `frug`, `Kopfe`), and so does
@@ -1800,6 +1802,39 @@ were old all through. The owner: "start with german, update to modern de".
 - **Not covered.** A German book imported later brings words the table was not made from; they
   are named in the edition's note and wait for a row. The prompts of the level and translation
   writers still do not name a spelling: the answer is respelled as it is taken in.
+
+**The run, and two things it found (the same day).** `mend_spelling --original` over the 21
+originals on production: 39 editions respelled, none refused, every status, sign-off and
+sentence link kept, no model asked, all 39 labelled `de-1996`.
+
+- **`um so` before a word that only looks like a comparative.** The preview of the
+  translations wanted `umso` in three places that are not one: `um so schwer geprüft zu werden`,
+  `Um so sicher manövriert zu werden`, `um so voller Sehnsucht zu sein`. Nothing of that was
+  applied, and all 147 places changed in the originals and levels were read again and are
+  comparatives. The rule now refuses the adjectives whose own form ends in -er and the small
+  words (`_NO_COMPARATIVE`, `_ENDS_IN_ER`; a second model was asked blind for such words, 248,
+  and the list was widened from its answer), a bare form before a noun, and a clause that ends
+  in an infinitive with `zu`. It still takes every one of the 61 different comparatives of the
+  originals and of the 207 that follow `umso` in the translations; of the 147 places it would
+  now leave one (`um so kleiner schien er zu werden`), which stays changed. An undo finds every
+  place a phrase could have been joined (`edits(..., loosely=True)`), so it does not depend on
+  which reading of the rule made the change.
+- **A text typed without ß.** In der Strafkolonie and its B2 level have no ß (`heisst`,
+  `schliesslich`, `Füsse`), about 115 places each: the source was typed the Swiss way, which is
+  not what a learner of German is taught. Its 57 such words are rows of the table now (kind
+  `ss`), each with the ß the translations write (`heißt` 949 times, `heisst` never); a second
+  model, given them among 49 words that are right as they are, agreed on all 57. They are a
+  kind of their own because the ß they get is written by both spellings: as `new` rows they
+  made `heißt` and `groß` signs of today's spelling and an old text half and half, which a test
+  caught before the release. They apply only to a text typed without ß (`_TYPED_MIN = 5`: at
+  least five such words, and more of them than words with ß): tried on production's text
+  first, the rows also changed `Weiss & Co.` and `Gross & Hankey's` in two Sherlock Holmes
+  translations, `Burgen-strasse 16` in Dracula and `die Sassen der Hasen` in Le Grand Meaulnes,
+  where such a word is a name, a quotation or another word. Words that are another word with ss
+  have no row (`Masse`, `Busse`, `floss`), and `Ass` the card is a `noun` row. Only this book's
+  words are covered. The second trial: 99 places in the original and 99 in its level, and in
+  the 89 translations 12 places in 9 books, all of them the reform's words (`Roheit` 8 times,
+  `statt dessen`, `daß`, `schneuzen`, `Zierat`).
 
 ## Which chapters are the story (23 December 2026)
 

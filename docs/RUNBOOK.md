@@ -672,14 +672,27 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
   The labels are `de-1996` (`spelling.TODAYS`) and `de-1901` (`spelling.BEFORE_1996`), the names
   BCP 47 gives the two, decided by the same two bars as English.
   - The table is `processing/spelling_de.tsv`, kept by hand: 792 rows `new` (the old word or
-    short phrase, and today's), 6 rows `noun` and 29 rows `same`. It goes one way only. It holds
+    short phrase, and today's), 57 rows `ss`, 7 rows `noun` and 29 rows `same`. It goes one way only. It holds
     what the reform changed in every sentence: ß to ss after a short vowel (`daß`, `Schloß`,
     `mißtrauisch`; 661 rows), the reform's other words as far as the library uses them (`rauh`,
     `Stengel`, `Roheit`, `Stilleben`), a word that is two today (`jedesmal` is `jedes Mal`,
     `zuviel` is `zu viel`), two that are one (`irgend etwas`, `statt dessen`), and a capital the
     reform gave a noun in a fixed phrase (`heute abend`, `im voraus`). `um so` is `umso` only
-    before a comparative (`processing/spelling.py::_FOLLOWED`). A word that is not in the table is
-    left as it is printed.
+    before a comparative (`processing/spelling.py::_FOLLOWED`, `_before_a_comparative`): the
+    next word is none of the words that only end like one (`schwer`, `sicher`, `unsere`;
+    `_NO_COMPARATIVE`, `_ENDS_IN_ER`), a bare one stands before no noun (`um so voller
+    Sehnsucht`), and the clause ends in no infinitive with `zu` (`um so länger zu leben`: there
+    `um` opens the clause). What is doubtful stays as printed. A word that is not in the table
+    is left as it is printed.
+  - The `ss` rows are words typed without ß (`heisst`, `schliesslich`, `Füsse`): one source,
+    In der Strafkolonie, came that way, as the Swiss write. They are read like the `new` rows
+    (`spelling._TYPED`) and counted as words that are not today's spelling, but the ß they get
+    is no sign of today's spelling: the one from before 1996 writes `heißt` too. They apply only
+    to a text typed without ß: at least `_TYPED_MIN = 5` of its words are such rows and they
+    outnumber its words with ß. In any other text such a word is a name or a quotation (`Weiss
+    & Co.`, `Burgen-strasse 16`) and is kept, with or without a capital (`spelling.names`). A
+    word that is another word with ss has no row (`Masse`, `Busse`, `floss`). A text typed that
+    way with other words needs their rows added first; nothing names them in the note.
   - Left out on purpose: what today's spelling still allows (`Photographie`, `selbständig`,
     `kennenlernen`, the `Geschoß` of an Austrian author), and what depends on the sentence
     (`im allgemeinen` takes a capital unless a noun follows, `soviel` is one word as a

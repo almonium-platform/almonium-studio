@@ -199,6 +199,66 @@ def test_german_goes_to_todays_spelling_and_never_back():
     )
 
 
+def test_um_so_is_joined_only_before_a_comparative_that_is_not_in_a_clause_with_zu():
+    joined = {
+        "Um so lauter bestellte er Hummern.": "Umso lauter bestellte er Hummern.",
+        "Sie war um so entsetzter, als er kam.": "Sie war umso entsetzter, als er kam.",
+        "Er fand um so wärmeren Beifall.": "Er fand umso wärmeren Beifall.",
+        "Er hatte um so mehr Zeit.": "Er hatte umso mehr Zeit.",
+        "Das wog um so schwerer.": "Das wog umso schwerer.",
+        "Um so neuer war es ihm.": "Umso neuer war es ihm.",
+    }
+    for old, today in joined.items():
+        assert spelling.respell(old, spelling.TODAYS) == today
+    left = [
+        # an adjective whose own form ends in -er, and its endings
+        "Was habe ich getan, um so schwer geprüft zu werden?",
+        "Um so sicher manövriert zu werden, brauchte es viele Leute.",
+        "Er tat es, um so schwere Lasten nicht tragen zu müssen.",
+        "Er kam, um so unsere Zukunft zu retten.",
+        # an adjective with its ending before a noun
+        "Ich habe lange gelebt, um so voller Sehnsucht zu sein wie du.",
+        "Er blieb um so guter Laune willen.",
+        # a noun, and a clause that um opens
+        "Er grub, um so Wasser zu finden.",
+        "Er aß wenig, um so länger zu leben.",
+        "Er sparte, um so mehr Geld zu verdienen.",
+        "Er ging, um so weitere Verluste abzuwenden.",
+    ]
+    for text in left:
+        assert spelling.respell(text, spelling.TODAYS) == text
+    # the clause ends at the comma: what follows it is another one
+    assert spelling.respell("Um so besser, er hat nichts zu tun.", spelling.TODAYS) == (
+        "Umso besser, er hat nichts zu tun."
+    )
+
+
+def test_a_german_text_typed_without_eszett_gets_it_where_the_table_knows_the_word():
+    typed = (
+        "Schliesslich heisst es, er liess die Füsse im Wasser, ausser wenn er ass. "
+        "Das Ass stach, die Masse floss, und er weiss, dass die Strasse gross ist."
+    )
+    assert spelling.respell(typed, spelling.TODAYS, spelling.names([typed], spelling.GERMAN)) == (
+        "Schließlich heißt es, er ließ die Füße im Wasser, außer wenn er aß. "
+        "Das Ass stach, die Masse floss, und er weiß, dass die Straße groß ist."
+    )
+    # in a text that writes ß such a word is a name or a quotation, and stays in either case
+    written = (
+        "Er ließ die Füße im Wasser und weiß, dass die Straße groß ist. Auf der Klinge stand "
+        "Weiss & Co., an der Tür Gross & Hankey, im Brief Burgen-strasse 16; die Sassen der "
+        "Hasen lagen im Gras, und im Lied hiess es: Da weiss ich den schönsten Ort."
+    )
+    kept = spelling.names([written], spelling.GERMAN)
+    assert spelling.respell(written, spelling.TODAYS, kept) == written
+    assert spelling.evidence([written] * 9, spelling.GERMAN).counts[spelling.BEFORE_1996] == 0
+    # such a word is not today's spelling, and the ß it gets is not a sign of today's
+    counted = spelling.evidence([typed] * 3, spelling.GERMAN)
+    assert counted.counts == {spelling.TODAYS: 6, spelling.BEFORE_1996: 27}
+    assert counted.spelling == spelling.MIXED
+    old = "Er wußte, daß es so heißt, und daß die Straße groß war, mußte er nicht wissen. "
+    assert spelling.evidence([old * 4], spelling.GERMAN).spelling == spelling.BEFORE_1996
+
+
 def test_a_german_name_and_a_word_that_is_another_with_a_capital_keep_their_spelling():
     text = (
         "Herr Stengel pflückte einen Stengel. Das Floß floß davon, und im Schoß der Nacht "
@@ -234,6 +294,13 @@ def test_a_german_respelling_is_taken_back_phrase_for_phrase():
     assert applied(later, spelling.put_back(later, was)) == (
         "Jedesmal sprach er, heute abend um so lauter, daß es im voraus klar war."
     )
+    # a phrase joined under an earlier reading of the rule goes back too, and one that was
+    # never joined is left alone
+    was = "Um so kleiner schien er zu werden, um so zu leben."
+    assert spelling.respell(was, spelling.TODAYS) == was
+    joined = "Umso kleiner schien er zu werden, um so zu leben."
+    assert applied(joined, spelling.put_back(joined, was)) == was
+    assert spelling.put_back(was, was) == []
 
 
 def test_a_german_text_says_which_spelling_it_is_in_and_which_words_the_table_has_not_seen():
@@ -265,7 +332,7 @@ def test_every_row_of_the_german_table_changes_a_spelling_once():
     known = spelling.tables(spelling.GERMAN)
     new = known["new"]
 
-    assert len(new) > 700 and set(known) == {"new", "noun", "same"}
+    assert len(new) > 700 and set(known) == {"new", "noun", "same", "ss"}
     for old, today in new.items():
         assert old == old.lower() and old != today, old
         # respelled once, it is not respelled again
@@ -274,7 +341,18 @@ def test_every_row_of_the_german_table_changes_a_spelling_once():
         for at, letter in enumerate(old):
             if letter == "ß" and old[max(0, at - 2) : at] in ("ei", "ai", "au", "äu", "eu", "ie"):
                 assert today[at] == "ß", old
+    # a word typed with ss gets a ß that today's spelling keeps, and nothing else changes
+    typed = known["ss"]
+    for old, today in typed.items():
+        assert "ß" not in old and old == today.replace("ß", "ss") and old not in new, old
+        assert spelling._settled(today) or today in known["same"], old
+        assert spelling.respell(today, spelling.TODAYS) == today, old
     # what stays as it is has no row that changes it
-    assert not set(known["same"]) & set(new)
-    assert set(known["noun"]) <= set(new)
+    assert not set(known["same"]) & (set(new) | set(typed))
+    assert set(known["noun"]) <= set(new) | set(typed)
+    # heißt is written by both spellings: it tells nothing about which one a text is in
+    assert (
+        not {today.lower() for today in typed.values()}
+        & (spelling._telling(spelling.GERMAN)[spelling.TODAYS])
+    )
     assert spelling.version(spelling.GERMAN) != spelling.version(spelling.ENGLISH)

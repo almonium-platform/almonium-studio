@@ -18,6 +18,16 @@
 # is not here is left as it is printed. Left out on purpose: what today's spelling still
 # allows (Photographie, selbständig, kennenlernen, Geschoß), and what depends on the
 # sentence (im allgemeinen, soviel, zur Zeit).
+#
+# A fourth kind, "ss": a word typed with ss where today's spelling has ß. One book came
+# with no ß at all, as the Swiss write (In der Strafkolonie: heisst, schliesslich, Füsse).
+# Its 57 such words are these rows, each with the ß that the machine translations write;
+# they were checked blind by a second model as well. They are read like the "new" rows, but
+# their ß does not count as today's spelling: the one from before 1996 writes heißt too,
+# and only in a text typed without ß: elsewhere such a word is a name or a quotation
+# (Weiss & Co.) and stays. A word that is another word with ss stays out (Masse, Busse,
+# floss), and Ass the card is a noun row. A text typed that way that uses other words needs
+# their rows added.
 new	abfluß	abfluss
 new	abgefaßt	abgefasst
 new	abgepaßt	abgepasst
@@ -810,6 +820,7 @@ new	überschwenglich	überschwänglich
 new	überschwenglichen	überschwänglichen
 new	überschwenglicher	überschwänglicher
 new	überschwenglichkeiten	überschwänglichkeiten
+noun	ass	Ass
 noun	floß	Floß
 noun	schoß	Schoß
 noun	spazierenfahren	Spazierenfahren
@@ -845,3 +856,60 @@ same	verloß	verloß
 same	voß	Voß
 same	weeß	weeß
 same	woaß	Woaß
+ss	abliessen	abließen
+ss	anschliessend	anschließend
+ss	anzuschliessen	anzuschließen
+ss	ass	aß
+ss	aufgespiessten	aufgespießten
+ss	aussen	außen
+ss	ausser	außer
+ss	ausserdem	außerdem
+ss	ausserordentlich	außerordentlich
+ss	ausserordentliche	außerordentliche
+ss	bloss	bloß
+ss	blösse	blöße
+ss	entschliessen	entschließen
+ss	fliesst	fließt
+ss	folgendermassen	folgendermaßen
+ss	fuss	fuß
+ss	fussspitzen	fußspitzen
+ss	füsse	füße
+ss	füssen	füßen
+ss	gemäss	gemäß
+ss	gewissermassen	gewissermaßen
+ss	gross	groß
+ss	grosse	große
+ss	grossem	großem
+ss	grossen	großen
+ss	grosser	großer
+ss	grösserer	größerer
+ss	heisse	heiße
+ss	heisst	heißt
+ss	kunstgemässer	kunstgemäßer
+ss	liess	ließ
+ss	liessen	ließen
+ss	massnahmen	maßnahmen
+ss	massregeln	maßregeln
+ss	parademässigen	parademäßigen
+ss	reissen	reißen
+ss	sass	saß
+ss	sassen	saßen
+ss	schliesslich	schließlich
+ss	spiesst	spießt
+ss	stiess	stieß
+ss	stossen	stoßen
+ss	strasse	straße
+ss	süssigkeiten	süßigkeiten
+ss	vergass	vergaß
+ss	verliess	verließ
+ss	verstossen	verstoßen
+ss	weiss	weiß
+ss	weissen	weißen
+ss	zerbeissen	zerbeißen
+ss	zerreisst	zerreißt
+ss	äusserlich	äußerlich
+ss	äussern	äußern
+ss	äusserst	äußerst
+ss	äussersten	äußersten
+ss	äusserster	äußerster
+ss	äusserungen	äußerungen

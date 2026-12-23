@@ -13,6 +13,10 @@ keeps only what is open. Cross-repository work names its repository.
   German original printed before 1996, and the model's German held to today's spelling as it is
   taken in. Almonium is told `de-1996` or `de-1901`. What depends on the sentence (`im
   allgemeinen`) stays as printed. Measurements in the pipeline decisions.
+- The German run on production found two things, both fixed: `um so` is joined only before a
+  real comparative (not in `um so schwer geprüft zu werden`), and the words of a text typed
+  without ß (`heisst`, `Füsse`; In der Strafkolonie) are in the table, 57 rows of a kind of
+  their own (`ss`).
 - GPT judges a level with a note of its own: raise the level when new words come so often that the
   reader loses the story, not because some can be listed. It had read eight of ten B1 texts as B2.
   A chapter it had already read at the target is not read again. Measurements, with Gemini tried

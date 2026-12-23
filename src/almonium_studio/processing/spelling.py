@@ -109,17 +109,57 @@ _NAMED = re.compile(
 _NAMED_TIMES = 2
 _LETTER = r"[^\W\d_]"
 # What must follow a phrase for it to be the one the table means: "um so besser" is "umso
-# besser" today and "um so zu leben" is as it was. A comparative, and none of the other
-# words that end the same way.
-_FOLLOWED = {
-    "um so": re.compile(
-        r" (?!(?:aber|aller|außer|bisher|daher|deiner|dieser|einer|euer|eurer|hier|hinter"
-        r"|ihrer|immer|jeder|jener|keiner|leider|mancher|meiner|nachher|oder|seiner|seither"
-        r"|solcher|über|unser|unserer|unter|vorher|weder|welcher|wieder)(?!" + _LETTER + r"))"
-        r"(?:mehr|weniger|lieber|eher|besser|" + _LETTER + r"{2,}er(?:e[mnrs]?)?)"
-        r"(?!" + _LETTER + ")"
-    ),
-}
+# besser" today, and "um so zu leben" and "um so schwer geprüft zu werden" are as they
+# were. A comparative follows, and that is none of the words below; a bare one stands
+# before no noun ("um so voller Sehnsucht"); and the clause ends in no infinitive with zu,
+# where um opens it and so belongs to the next word ("um so länger zu leben"). What is
+# doubtful stays as it is printed.
+# The small words that end like a comparative.
+_NO_COMPARATIVE = (
+    "aber|aller|allhier|anderer|außer|beider|deiner|derer|dieser|dreier|einer|einiger"
+    "|entweder|etlicher|euer|euerer|eurer|fürder|heuer|hier|hinwieder|ihrer|immer|irgendeiner"
+    "|irgendwelcher|jeder|jedweder|jeglicher|jener|keiner|leider|mancher|mehrerer|meiner"
+    "|nimmer|oder|sämtlicher|seiner|selber|solcher|sonder|unsereiner|unserer|unsrer|vieler"
+    "|vier|weder|weitere[mns]?|welcher|wider|wieder|zuwider|zweier"
+    "|(?:dar|dr|hier|hin|her|r|vor|vorn|kopf|tags|gegen|demgegen|wor)über"
+    "|(?:dar|dr|hier|hin|her|r|mit|wor)unter|(?:da|hier|wo)hinter"
+    "|(?:bis|da|dort|ein|hier|hinter|je|nach|neben|seit|um|vor|wo|anderswo|irgendwo"
+    "|nirgendwo|ringsum|bei|rund)her"
+)
+# The adjectives whose own form ends so, with their endings: schwer, schwere, schweren.
+# schwerer is the comparative. The first group also as the end of a longer word
+# (folgenschwer, todsicher, menschenleer, miteinander): no comparative ends that way.
+_ENDS_IN_ER = (
+    _LETTER + "*(?:wer|sicher|leer|bitter|sauber|munter|teuer|sauer|finster|d[uü]ster"
+    "|schwanger|quer|einander)"
+    "|ander|äußer|besonder|bieder|clever|geheuer|hager|heiser|heiter|hinter|illuster|inner"
+    "|integer|koscher|lecker|leger|locker|mager|makaber|mehrer|mittler|nieder|ober|ocker"
+    "|peripher|proper|queer|schier|schütter|sinister|super|tapfer|über|ungeheuer|unser|unter"
+    "|vorder|wacker"
+)
+_COMPARATIVE = re.compile(
+    r" (?!(?:" + _NO_COMPARATIVE + "|(?:" + _ENDS_IN_ER + ")(?:e[mns]?)?)(?!" + _LETTER + "))"
+    r"(?=[a-zäöüß])(?P<word>mehr|weniger|" + _LETTER + r"{2,}er(?P<ending>e[mnrs]?)?)"
+    r"(?!" + _LETTER + ")"
+)
+_NOUN_NEXT = re.compile(r" [A-ZÄÖÜ]")
+_CLAUSE_END = re.compile(r"[,;:.!?()\"„“”»«–—]")
+_INFINITIVE = re.compile(r"\bzu\s+[a-zäöüß]+n\b|\b[a-zäöüß]+zu[a-zäöüß]+n\b")
+
+
+def _before_a_comparative(text: str, at: int) -> bool:
+    found = _COMPARATIVE.match(text, at)
+    if found is None:
+        return False
+    bare = not found.group("ending") and found.group("word") not in ("mehr", "weniger")
+    if bare and _NOUN_NEXT.match(text, found.end()):
+        return False
+    ends = _CLAUSE_END.search(text, found.end())
+    clause = text[found.end() : ends.start() if ends else len(text)]
+    return _INFINITIVE.search(clause) is None
+
+
+_FOLLOWED = {"um so": _before_a_comparative}
 # The stems that keep their ß today, because the vowel before it is long. A German word
 # with ß that the table has not seen is unknown unless every ß in it is in one of these or
 # follows a diphthong, which is always long.
@@ -152,9 +192,10 @@ def _file(kind: str, language: str) -> Path:
 def tables(language: str = ENGLISH) -> dict[str, dict[str, str]]:
     """For each side, the words it does not write and how it writes them.
 
-    The German table has two more kinds of row: ``noun``, a word that is another word with
-    a capital, and ``same``, a word with ß that was looked at and stays as it is (a name, a
-    dialect form, a spelling that is still allowed).
+    The German table has three more kinds of row: ``noun``, a word that is another word
+    with a capital; ``same``, a word with ß that was looked at and stays as it is (a name, a
+    dialect form, a spelling that is still allowed); and ``ss``, a word typed with ss where
+    today's spelling has ß (``_TYPED``).
     """
 
     return _rows(_file("spelling", language))
@@ -167,10 +208,40 @@ def everyday_words(language: str = ENGLISH) -> dict[str, dict[str, str]]:
     return _rows(_file("everyday", language))
 
 
+# Rows a side reads like its own that are not the other spelling: a German word typed with
+# ss where today's spelling has ß (heisst, as the Swiss write) goes to today's spelling and
+# counts as a word that is not in it, but its ß says nothing about which spelling a text is
+# in: the one from before 1996 writes heißt too.
+_TYPED = {"new": "ss"}
+# A text is typed without ß where at least this many of its words are such rows and they
+# outnumber its words with ß. In any other text such a word is a name or a quotation
+# (Weiss & Co., Burgen-strasse 16) and is one of the text's names, in either case.
+_TYPED_MIN = 5
+
+
+@cache
+def _typed(language: str) -> frozenset[str]:
+    known = tables(language)
+    return frozenset(word for kind in _TYPED.values() for word in known.get(kind, {}))
+
+
+def _is_kept(token: str, word: str, kept: frozenset[str]) -> bool:
+    """Whether the text keeps this word as it is: a name with its capital, or a word typed
+    with ss in a text that writes ß. A row that is another word with a capital (Ass, the
+    card) is kept with its capital only."""
+
+    if word not in kept:
+        return False
+    return token[0].isupper() or (
+        word in _typed(GERMAN) and word not in tables(GERMAN).get("noun", {})
+    )
+
+
 @cache
 def _held(spelling: str, everyday: bool) -> dict[str, str]:
     language, side = _LANGUAGE[spelling], SIDES[spelling]
-    table = tables(language).get(side, {})
+    known = tables(language)
+    table = known.get(side, {}) | known.get(_TYPED.get(side, ""), {})
     return table | everyday_words(language).get(side, {}) if everyday else table
 
 
@@ -223,21 +294,29 @@ def names(texts: Iterable[str], language: str = ENGLISH) -> frozenset[str]:
 
     English: a word capitalised inside a sentence. German: a word that follows a title at
     least ``_NAMED_TIMES`` times, and the words the table lists as another word with a
-    capital.
+    capital; and, unless the text is typed without ß (``_TYPED_MIN``), the words the table
+    lists as typed with ss, which keep their spelling there in either case.
     """
 
     known = tables(language)
     if language == GERMAN:
-        held = _held(TODAYS, False)
+        held, typed = _held(TODAYS, False), _typed(language)
         after_title: Counter[str] = Counter()
+        with_ss = with_eszett = 0
         for text in texts:
             for match in _NAMED.finditer(text):
                 after_title.update(
                     word.lower() for word in match.group(1).split() if word.lower() in held
                 )
+            for match in WORD.finditer(text):
+                word = match.group(0).lower()
+                with_ss += word in typed
+                with_eszett += "ß" in word
         named = {word for word, times in after_title.items() if times >= _NAMED_TIMES}
         # the name's genitive is the name: Marcellus Stengels Aussprache
         named |= {word + "s" for word in named} | {word[:-1] for word in named if word[-1] == "s"}
+        if not (with_ss >= _TYPED_MIN and with_ss > with_eszett):
+            named |= typed
         return frozenset(named | set(known.get("noun", {})))
     found = set()
     for text in texts:
@@ -262,14 +341,20 @@ def _recased(token: str, target: str) -> str:
 
 
 def edits(
-    text: str, spelling: str, kept: frozenset[str] = frozenset(), *, everyday: bool = False
+    text: str,
+    spelling: str,
+    kept: frozenset[str] = frozenset(),
+    *,
+    everyday: bool = False,
+    loosely: bool = False,
 ) -> list[Edit]:
     """Each word of ``text`` that ``spelling`` writes another way, as an edit of the text.
 
     ``kept`` are the names of the text it belongs to; ``everyday`` holds a text we wrote to
     the side's everyday words as well. The places are what lets a stored text be respelled
     where it stands: its sentences and everything that points into a paragraph move by them
-    (``text_edits``).
+    (``text_edits``). ``loosely`` joins a phrase whatever follows it: every place an earlier
+    reading of the rules could have changed, for taking a change back.
     """
 
     table = _held(spelling, everyday)
@@ -278,7 +363,7 @@ def edits(
         for match in phrases.finditer(text):
             token = match.group(0)
             follows = _FOLLOWED.get(token.lower())
-            if follows is not None and not follows.match(text, match.end()):
+            if follows is not None and not loosely and not follows(text, match.end()):
                 continue
             written = _recased(token, table[token.lower()])
             if written != token:
@@ -290,7 +375,7 @@ def edits(
         token = match.group(0)
         word, ending = _key(token)
         target = table.get(word)
-        if target is None or (token[0].isupper() and word in kept):
+        if target is None or _is_kept(token, word, kept):
             continue
         written = _recased(token[: len(token) - len(ending)], target) + ending
         if written != token:
@@ -319,7 +404,7 @@ def put_back(text: str, was: str, kept: frozenset[str] = frozenset()) -> list[Ed
     words = [match.group(0) for match in now]
     found = []
     for spelling in SIDES:
-        forward = edits(was, spelling, kept, everyday=True)
+        forward = edits(was, spelling, kept, everyday=True, loosely=True)
         if not forward:
             continue
         # what holding the old paragraph to this spelling makes of it, and which of its
@@ -396,7 +481,7 @@ def _telling(language: str) -> dict[str, frozenset[str]]:
             word
             for other in sides.values()
             if other != side
-            for word in known.get(other, {})
+            for word in known.get(other, {}) | known.get(_TYPED.get(other, ""), {})
             if " " not in word
         }
         if not any(known.get(other) for other in sides.values() if other != side):
@@ -439,7 +524,7 @@ def evidence(texts: Iterable[str], language: str = ENGLISH, *, shown: int = 12) 
         for match in WORD.finditer(text):
             token = match.group(0)
             word, _ = _key(token)
-            if token[0].isupper() and word in kept:
+            if _is_kept(token, word, kept):
                 continue
             for label, words in telling.items():
                 if word in words:
