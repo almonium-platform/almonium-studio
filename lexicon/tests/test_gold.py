@@ -62,6 +62,11 @@ PINNED = {
     # 23 December 2026
     ("en", "v4.15"): "cdc16d0262ae", ("de", "v4.15"): "c0b7337e2348", ("fr", "v4.15"): "2818e3dc9743", ("es", "v4.15"): "6d418839b48e", ("it", "v4.15"): "8e281a8459c0", ("pt", "v4.15"): "99f6cc9a3d39",
     ("ru", "v4.15"): "6c7f68601f5e",
+    # v4.16 is v4.15 with one paragraph in every language's prompt: a form of a pronoun, a determiner or an auxiliary
+    # that the learner's dictionaries enter as a headword (them, is, ihm, les, sont) is a lexeme of its own and no
+    # longer a reject, with a form_of relation that says which form it is. 23 December 2026
+    ("en", "v4.16"): "4eced244796d", ("de", "v4.16"): "6f4aa30d5bdc", ("fr", "v4.16"): "3360a7b37be1", ("es", "v4.16"): "55e949e25a1e", ("it", "v4.16"): "888b396c49f4", ("pt", "v4.16"): "42c32f1bab45",
+    ("ru", "v4.16"): "35e858c8f81c",
 }
 ANSWER = """# Review
 

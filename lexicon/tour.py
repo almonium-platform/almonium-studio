@@ -35,6 +35,7 @@ EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phr
             "a weak form, without a stress mark": "*the* /ðə/, *we'll* /wɪl/",
             "a pronunciation that says in code what follows the word": "*six* /ˈsiz/ before Vowel, *the* /ði/",
             "a weak form that says so in code": "*and* /ənd/, *of* /əv/",
+            "a form of a pronoun, determiner or auxiliary that says which form it is": "*them* of *they*, *sont* of *être*",
             "two pronunciations in one variety, neither marked": "*direct* /dɪ.ˈɹɛkt/, /daɪ.ˈɹɛkt/",
             "the words a sense usually goes with": "*make a decision*", "a pattern whose open place has a case": "*warten auf + Akk*",
             "a pattern that opens a verb": "*afford to do sth*", "a pattern that opens a clause": "*aware that ...*",
@@ -43,7 +44,8 @@ EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phr
 ORDER = ["en", "ru", "de", "fr", "es", "it", "pt", "ja"]  # the owner reads the first two natively; Japanese is on trial
 RELATIONS = {"diminutive_of": "a diminutive", "augmentative_of": "an augmentative", "endearing_of": "an endearing form", "feminine_of": "a feminine",
              "agent_noun_of": "an agent noun", "verbal_noun_of": "a verbal noun", "abstract_noun_of": "an abstract noun", "adjective_of": "an adjective of a noun",
-             "adverb_of": "an adverb of an adjective", "derived_from": "a derived word", "aspect_partner": "an aspect partner", "confusable": "a word it is confused with"}
+             "adverb_of": "an adverb of an adjective", "derived_from": "a derived word", "aspect_partner": "an aspect partner", "confusable": "a word it is confused with",
+             "form_of": "the word it is a form of"}
 
 
 AFFIX_NOTE = re.compile(r"\b(suffix|prefix|auxiliary)\b", re.I)
@@ -259,6 +261,9 @@ def features(lang, entry):
         for relation in lexeme.get("relations") or []:
             if relation.get("senses"):
                 note("a link that belongs to some senses only", f"{relation.get('type')} {relation.get('lemma')}: senses {relation['senses']}")
+            if relation.get("features"):
+                note("a form of a pronoun, determiner or auxiliary that says which form it is",
+                     f"{relation.get('lemma')}: " + ", ".join(f"{key} {value}" for key, value in relation["features"].items()))
             if relation.get("type") in RELATIONS:
                 note(f"a link to the word it comes from or is mixed up with: {RELATIONS[relation['type']]}",
                      f"{relation.get('lemma')}" + (f" ({relation['why']})" if relation.get("why") else ""))

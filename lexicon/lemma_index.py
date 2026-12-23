@@ -258,9 +258,11 @@ def classify(lines, stress=None, facts=None):
 
 
 def with_own_words(lang, verdicts):
-    """The verdicts with OWN_WORDS marked as lemmas; they stay forms of their base words as well."""
+    """The verdicts with OWN_WORDS and the common forms of pronouns, determiners and auxiliaries (closed_forms.py: them,
+    ihm, les, sont) marked as lemmas; they stay forms of their base words as well."""
+    import closed_forms
     out = dict(verdicts)
-    for word in OWN_WORDS.get(lang, ()):
+    for word in sorted(set(OWN_WORDS.get(lang, ())) | set(closed_forms.listed(lang))):
         flags, aims, poses = out.get(word, ("", [], []))
         out[word] = ("".join(sorted(set(flags) - {"X"} | {"L"})), aims, poses)
     return out

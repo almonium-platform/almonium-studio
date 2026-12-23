@@ -1,6 +1,6 @@
 # A tour of the shape in real entries
 
-33 written entries that between them show all 115 things an entry can say, picked by
+35 written entries that between them show all 117 things an entry can say, picked by
 `lexicon/tour.py` from what the writers wrote: the fewest words, a common English one first.
 Type each into the app and check that the reader is shown what the right-hand column says.
 
@@ -22,29 +22,31 @@ is the UI contract of what real entries can show across the web and mobile clien
 | 5 | Ross | German | **a form that belongs to one sense**: Rösser<br>**a form used in one variety**: Rösser (de-AT)<br>**a form with a note on when it is used**: Rösser: regional, also in southern Germany<br>**a sense marked elevated**: edles, schönes Pferd, besonders eines, auf dem man reitet<br>**a spelling only older books use**: Roß<br>**grammar that differs in one variety**: {"de-AT": {"plural_class": "-¨er"}} |
 | 6 | scalawag | English | **a sense marked dated**: a person, often a child, who behaves badly or causes trouble<br>**a sense marked derogatory**: a white Southerner who supported the Republicans after the American Civil War<br>**a sense marked historical**: a white Southerner who supported the Republicans after the American Civil War<br>**a sense marked humorous**: a person, often a child, who behaves badly or causes trouble<br>**a spelling for each variety**: scalawag (en-US); scallywag (en-GB, en-AU, en-IN)<br>**a spelling that belongs to one sense**: scalawag: a white Southerner who supported the Republicans after the American Civil War |
 | 7 | übergeben | German | **a rare sense**: jemandem eine Decke oder ein Kleidungsstück um die Schultern legen<br>**a reflexive sense of a verb**: Essen oder Flüssigkeit aus dem Magen durch den Mund wieder ausspucken<br>**a separable verb**: übergeben (über)<br>**two words of one spelling, said differently**: /yː.bɐ.ˈɡeː.bən/ and /ˈyː.bɐ.ɡeː.bən/ |
-| 8 | circolare | Italian | **a link to the word it comes from or is mixed up with: an adjective of a noun**: cerchio<br>**a pattern that opens a clause**: circola voce che + ind = head: circola | word: voce | word: che | slot: clause, mood ind<br>**a verb with both auxiliaries**: circolare<br>**the stress and the open or close vowel marked on the word**: circolàre |
+| 8 | hanno | Italian | **a form of a pronoun, determiner or auxiliary that says which form it is**: avere: Mood Ind, Tense Pres, Number Plur, Person 3, VerbForm Fin<br>**a link to the word it comes from or is mixed up with: the word it is a form of**: avere<br>**a word in h, y, w or ou that the one before elides and links to**: hanno<br>**the stress and the open or close vowel marked on the word**: hànno |
 | 9 | amiguita | Spanish | **a link to the word it comes from or is mixed up with: a diminutive**: amiga<br>**a link to the word it comes from or is mixed up with: a feminine**: amiguito<br>**a sense marked endearing**: niña o mujer con la que se tiene una relación de cariño y confianza<br>**a sense marked euphemistic**: mujer con la que alguien mantiene una relación amorosa discreta o poco seria<br>**a sense marked ironic**: mujer con la que alguien mantiene una relación amorosa discreta o poco seria |
-| 10 | you're | English | **a contraction with the words it stands for**: you + be<br>**a weak form that says so in code**: /jɚ/<br>**a weak form, without a stress mark**: /jɚ/ (weak form, usual in running speech) |
-| 11 | vos | Spanish | **a sense marked familiar**: se usa para referirse a la persona a la que se habla con confianza<br>**a sense marked polite**: se usaba para dirigirse con respeto a una persona de rango superior<br>**a sense used only in one part of the language, a whole area**: es-013: se usa para referirse a la persona a la que se habla con confianza |
-| 12 | вид | Russian | **a form with its own stress**: ви́да<br>**a partitive**: ви́ду<br>**a second locative**: виду́<br>**the stress marked on the word**: вид |
-| 13 | really | English | **a link to the word it comes from or is mixed up with: an adverb of an adjective**: real<br>**a sense marked disapproving**: said to show that you are annoyed or disapprove of something |
-| 14 | corruption | English | **a link to the word it comes from or is mixed up with: a verbal noun**: corrupt<br>**a link to the word it comes from or is mixed up with: an abstract noun**: corrupt |
+| 10 | could | English | **a pattern that opens a clause**: if ..., could do sth = word: if | slot: clause | head: could | slot: verb, form inf<br>**a weak form that says so in code**: /kəd/<br>**a weak form, without a stress mark**: /kəd/ (weak form, usual in running speech) |
+| 11 | treiben | German | **a link to the word it comes from or is mixed up with: a verbal noun**: treiben<br>**a sense marked disapproving**: Handlungen einer Person, die man nicht gut findet<br>**a verb with both auxiliaries**: treiben |
+| 12 | vos | Spanish | **a sense marked familiar**: se usa para referirse a la persona a la que se habla con confianza<br>**a sense marked polite**: se usaba para dirigirse con respeto a una persona de rango superior<br>**a sense used only in one part of the language, a whole area**: es-013: se usa para referirse a la persona a la que se habla con confianza |
+| 13 | вид | Russian | **a form with its own stress**: ви́да<br>**a partitive**: ви́ду<br>**a second locative**: виду́<br>**the stress marked on the word**: вид |
+| 14 | natürlich | German | **a link to the word it comes from or is mixed up with: an adjective of a noun**: Natur<br>**a link to the word it comes from or is mixed up with: an adverb of an adjective**: natürlich |
 | 15 | Arschloch | German | **a compound with its parts**: Arsch + Loch<br>**a sense marked offensive**: Mensch, den man wegen seines gemeinen oder rücksichtslosen Verhaltens verachtet |
-| 16 | héritier | French | **a link to the word it comes from or is mixed up with: an agent noun**: hériter<br>**a word in h, y, w or ou that the one before elides and links to**: héritier |
-| 17 | is | English | **a headword that is an inflected form: the reader is sent to its word**: inflected form of be (third person singular present) |
+| 16 | is | English | **a headword that is an inflected form: the reader is sent to its word**: inflected form of be (third person singular present) |
+| 17 | don't | English | **a contraction with the words it stands for**: do + not |
 | 18 | be to | English | **a phrase other words can come between**: be to |
 | 19 | de | English | **a headword that is no word (an abbreviation, a name): nothing invented**: not an English word: a French, Spanish, Portuguese or Dutch preposition seen only in foreign names and phrases (de Gaulle, de facto); also t |
-| 20 | all right | English | **a headword that is another word's spelling: the reader is sent to that word**: spelling of alright (adjective, adverb and interjection), which are already written |
-| 21 | mid | English | **a sense marked poetic**: surrounded by or among other things or people |
-| 22 | daddy | English | **a link to the word it comes from or is mixed up with: an endearing form**: dad |
-| 23 | un | French | **a word the one before neither elides nor links to**: un |
-| 24 | en termes de | French | **a sense marked proscribed**: pour ce qui concerne un domaine ou un aspect particulier |
-| 25 | henry | French | **a word the one before may elide and link to, or not**: henry |
-| 26 | salón | Spanish | **a link to the word it comes from or is mixed up with: an augmentative**: sala |
-| 27 | home | Italian | **an Italian word that takes lo or an unelided la against its first sound**: home |
-| 28 | guruji | English | **a sense marked honorific**: a respected teacher or spiritual guide, spoken of or to with great respect |
-| 29 | брать | Russian | **a link to the word it comes from or is mixed up with: an aspect partner**: взять |
-| 30 | глаз | Russian | **a form used after numbers**: глаза |
-| 31 | 行く | Japanese | **a Japanese word given as a reading in kana, not a transcription**: 行く: いく<br>**a use of the word as a suffix, a prefix or an auxiliary**: 行く: 動作や変化が、これから先へ続くことを表す (used as an auxiliary after the te-form, usually written in kana)<br>**one word written in two scripts**: 行く (kanji); いく (hiragana)<br>**the class of a Japanese verb or adjective**: 行く: godan<br>**two readings of one Japanese word, one meaning**: いく, ゆく |
-| 32 | 電話 | Japanese | **a noun that makes a verb with する**: 電話<br>**the counter a Japanese noun is counted with**: 電話: 台<br>**the pitch accent of a Japanese word**: でんわ 0 |
-| 33 | 参る | Japanese | **a sense marked humble**: 「行く」「来る」をへりくだって丁寧に言う語 |
+| 20 | security | English | **a link to the word it comes from or is mixed up with: an abstract noun**: secure |
+| 21 | player | English | **a link to the word it comes from or is mixed up with: an agent noun**: play |
+| 22 | all right | English | **a headword that is another word's spelling: the reader is sent to that word**: spelling of alright (adjective, adverb and interjection), which are already written |
+| 23 | mid | English | **a sense marked poetic**: surrounded by or among other things or people |
+| 24 | daddy | English | **a link to the word it comes from or is mixed up with: an endearing form**: dad |
+| 25 | un | French | **a word the one before neither elides nor links to**: un |
+| 26 | en termes de | French | **a sense marked proscribed**: pour ce qui concerne un domaine ou un aspect particulier |
+| 27 | henry | French | **a word the one before may elide and link to, or not**: henry |
+| 28 | salón | Spanish | **a link to the word it comes from or is mixed up with: an augmentative**: sala |
+| 29 | home | Italian | **an Italian word that takes lo or an unelided la against its first sound**: home |
+| 30 | guruji | English | **a sense marked honorific**: a respected teacher or spiritual guide, spoken of or to with great respect |
+| 31 | брать | Russian | **a link to the word it comes from or is mixed up with: an aspect partner**: взять |
+| 32 | глаз | Russian | **a form used after numbers**: глаза |
+| 33 | 行く | Japanese | **a Japanese word given as a reading in kana, not a transcription**: 行く: いく<br>**a use of the word as a suffix, a prefix or an auxiliary**: 行く: 動作や変化が、これから先へ続くことを表す (used as an auxiliary after the te-form, usually written in kana)<br>**one word written in two scripts**: 行く (kanji); いく (hiragana)<br>**the class of a Japanese verb or adjective**: 行く: godan<br>**two readings of one Japanese word, one meaning**: いく, ゆく |
+| 34 | 電話 | Japanese | **a noun that makes a verb with する**: 電話<br>**the counter a Japanese noun is counted with**: 電話: 台<br>**the pitch accent of a Japanese word**: でんわ 0 |
+| 35 | 参る | Japanese | **a sense marked humble**: 「行く」「来る」をへりくだって丁寧に言う語 |

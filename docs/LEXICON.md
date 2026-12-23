@@ -154,7 +154,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.15). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.16). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -925,6 +925,40 @@ under *dio*). And a spelling that names a lexeme still hides the regular forms o
 the form. The index knows some 3,400 such spellings in French, 4,700 in Italian and 4,100 in
 English; part of them are not inflections (*number* under *numb*, *chèvre* under *bouc*), which is
 why the index is not asked there.
+
+## Prompt v4.16: the forms of pronouns, determiners and auxiliaries as entries (23 December 2026)
+
+A reader taps *them*, *is*, *ihm*, *les* or *sont* far more often than *they*, *be*, *er*, *le* or *être*. Until
+now such a word had no entry: the prompt called every inflection a reject ("inflected form (object case) of the
+pronoun they"), and the reader was shown the base word. A row among another word's forms holds one transcription
+a variety, so it could not say what an entry says of any word: that *them* is /ðəm/ in running speech, that *les*
+is /lez/ before a vowel, that *were* is /wəɹ/ before a vowel in British English.
+
+- **The prompt**: v4.16 is v4.15 with one paragraph after the rules for a headword that is also an inflected
+  form, and one more relation type in the list. A form of a pronoun, a determiner or an auxiliary that the
+  learner's dictionaries enter as a headword is a lexeme of its own: its own pronunciations (the weak ones and the
+  ones that depend on what follows, with `before` and `weak` as for any word), the senses that say when the form
+  is used, no forms, and none of the base word's senses.
+- **The shape**: a relation of the new type `form_of` names the base word, and its `features` say which form this
+  is, in the values a form carries (`$defs/features`, which a form and this relation now share): *them* is
+  `form_of` *they* with `Case: Acc, Number: Plur, Person: 3`. The first trial, without the relation, put that
+  into the note of every one of six entries ("object form of 'we'", "3rd person singular present of werden");
+  with it, twelve of twelve entries in six languages state it in the relation and the note holds only advice.
+  The base word still lists the form, so a lookup of *them* opens both.
+- **Which words**: not typed. `closed_forms.py` takes every form an entry of ours lists under a pronoun, a
+  determiner or an auxiliary, that no entry has as headword or lemma, and that is among the commonest words of
+  the language (Zipf 5 or more). A spelling that ends in an apostrophe (*l'*, *un'*) is left out. On 23 December
+  2026: 196 words (`headwords/closedforms-<lang>.json`: en 16, de 40, fr 37, es 35, it 30, pt 38). Once they are
+  written the script finds none, and the files are the record. `lemma_index.with_own_words` marks them as words
+  at the next build of the index, beside `OWN_WORDS`.
+- **Writing them**: the writer skips a word that has a file, and these have the older reject. The rejects of the
+  listed words are taken away first, and `claude_code_writer.py --headwords closedforms --no-gate` writes them
+  (the gate would stop the ones the index still calls a form only).
+- **The service and the backend**: `lexeme_relation.features` (jsonb), answered in `RelationView.features`.
+
+The same day `form_sounds.settle` was turned round: a verb's own first person, where its entry lists one, is the
+one the six forms are built from, and the file `present.it.tsv` only fills what an older entry lacks. Ingest counts
+the verbs whose own first person is not the file's (none on that day).
 
 ## What the six reviews say about the entries
 

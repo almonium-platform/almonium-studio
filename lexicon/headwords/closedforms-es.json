@@ -1,0 +1,177 @@
+[
+ {
+  "headword": "los",
+  "zipf": 7.18,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "las",
+  "zipf": 6.99,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "una",
+  "zipf": 6.95,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "esta",
+  "zipf": 6.36,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ha",
+  "zipf": 6.3,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "han",
+  "zipf": 5.93,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "esa",
+  "zipf": 5.89,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "otros",
+  "zipf": 5.87,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "otra",
+  "zipf": 5.86,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "estos",
+  "zipf": 5.77,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "estas",
+  "zipf": 5.75,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "mis",
+  "zipf": 5.7,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "otras",
+  "zipf": 5.67,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "algunos",
+  "zipf": 5.64,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "cualquier",
+  "zipf": 5.61,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "unos",
+  "zipf": 5.61,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "tus",
+  "zipf": 5.55,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "esos",
+  "zipf": 5.5,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "alguna",
+  "zipf": 5.49,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ti",
+  "zipf": 5.46,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "algunas",
+  "zipf": 5.45,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "algún",
+  "zipf": 5.41,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "esas",
+  "zipf": 5.39,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "hemos",
+  "zipf": 5.38,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "unas",
+  "zipf": 5.35,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ningún",
+  "zipf": 5.3,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ninguna",
+  "zipf": 5.29,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "quienes",
+  "zipf": 5.25,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "varias",
+  "zipf": 5.25,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "has",
+  "zipf": 5.17,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "cuales",
+  "zipf": 5.15,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ellas",
+  "zipf": 5.15,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "ustedes",
+  "zipf": 5.15,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "aquellos",
+  "zipf": 5.09,
+  "set": "closedforms-es"
+ },
+ {
+  "headword": "hubo",
+  "zipf": 5.05,
+  "set": "closedforms-es"
+ }
+]

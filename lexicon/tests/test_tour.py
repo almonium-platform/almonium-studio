@@ -35,7 +35,7 @@ ACCOUNTED_SCHEMA_KEYS = {
     "sense": {"definition", "example", "cefr", "frames", "collocations", "labels", "regions", "standard_alternative", "grammar", "antonyms", "from", "spellings"},
     "sense.grammar": {"countability", "valency", "number", "position", "reflexive", "auxiliary", "note", "comparable", "mainly", "suru"},
     "labels": {"formality", "attitude", "time", "style", "normativity", "domain", "figurative", "rare", "politeness"},
-    "relation": {"type", "lemma", "pos", "why", "senses"},
+    "relation": {"type", "lemma", "pos", "why", "senses", "features"},
 }
 
 

@@ -1,0 +1,82 @@
+[
+ {
+  "headword": "is",
+  "zipf": 7.07,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "was",
+  "zipf": 6.82,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "are",
+  "zipf": 6.74,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "me",
+  "zipf": 6.48,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "has",
+  "zipf": 6.37,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "were",
+  "zipf": 6.34,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "had",
+  "zipf": 6.33,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "been",
+  "zipf": 6.27,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "them",
+  "zipf": 6.19,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "him",
+  "zipf": 6.11,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "these",
+  "zipf": 6.04,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "us",
+  "zipf": 6.04,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "did",
+  "zipf": 5.96,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "those",
+  "zipf": 5.9,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "am",
+  "zipf": 5.78,
+  "set": "closedforms-en"
+ },
+ {
+  "headword": "does",
+  "zipf": 5.74,
+  "set": "closedforms-en"
+ }
+]

@@ -462,87 +462,7 @@
      "minLength": 1
     },
     "features": {
-     "type": "object",
-     "additionalProperties": false,
-     "properties": {
-      "Number": {
-       "type": "string",
-       "pattern": "^(Sing|Plur|Dual|Ptan|Coll|Count|Pauc)(,(Sing|Plur|Dual|Ptan|Coll|Count|Pauc))*$"
-      },
-      "Case": {
-       "type": "string",
-       "pattern": "^(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis)(,(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis))*$"
-      },
-      "Gender": {
-       "type": "string",
-       "pattern": "^(Masc|Fem|Neut|Com)(,(Masc|Fem|Neut|Com))*$"
-      },
-      "Tense": {
-       "type": "string",
-       "pattern": "^(Pres|Past|Imp|Fut|Pqp)(,(Pres|Past|Imp|Fut|Pqp))*$"
-      },
-      "Person": {
-       "type": [
-        "string",
-        "integer"
-       ],
-       "pattern": "^[123](,[123])*$",
-       "minimum": 1,
-       "maximum": 3
-      },
-      "Mood": {
-       "type": "string",
-       "pattern": "^(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot)(,(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot))*$"
-      },
-      "VerbForm": {
-       "type": "string",
-       "pattern": "^(Fin|Inf|Part|Ger|Conv)(,(Fin|Inf|Part|Ger|Conv))*$"
-      },
-      "Aspect": {
-       "type": "string",
-       "pattern": "^(Imp|Perf|Prog|Hab|Iter)(,(Imp|Perf|Prog|Hab|Iter))*$"
-      },
-      "Degree": {
-       "type": "string",
-       "pattern": "^(Pos|Cmp|Sup|Abs)(,(Pos|Cmp|Sup|Abs))*$"
-      },
-      "Animacy": {
-       "type": "string",
-       "pattern": "^(Anim|Inan)(,(Anim|Inan))*$"
-      },
-      "Polarity": {
-       "type": "string",
-       "pattern": "^(Neg|Pos)(,(Neg|Pos))*$"
-      },
-      "Definite": {
-       "type": "string",
-       "pattern": "^(Def|Ind|Cons|Spec)(,(Def|Ind|Cons|Spec))*$"
-      },
-      "PronType": {
-       "type": "string",
-       "pattern": "^(Prs|Dem|Int|Rel|Ind|Tot|Neg|Art)(,(Prs|Dem|Int|Rel|Ind|Tot|Neg|Art))*$"
-      },
-      "NumType": {
-       "type": "string",
-       "pattern": "^(Card|Ord|Frac|Mult)(,(Card|Ord|Frac|Mult))*$"
-      },
-      "Poss": {
-       "type": "string",
-       "pattern": "^(Yes)(,(Yes))*$"
-      },
-      "Reflex": {
-       "type": "string",
-       "pattern": "^(Yes)(,(Yes))*$"
-      },
-      "Voice": {
-       "type": "string",
-       "pattern": "^(Act|Pass|Mid|Cau|Rcp)(,(Act|Pass|Mid|Cau|Rcp))*$"
-      },
-      "Polite": {
-       "type": "string",
-       "pattern": "^(Infm|Form|Elev|Humb)(,(Infm|Form|Elev|Humb))*$"
-      }
-     }
+     "$ref": "#/$defs/features"
     },
     "varieties": {
      "type": "array",
@@ -970,7 +890,8 @@
       "adverb_of",
       "derived_from",
       "aspect_partner",
-      "confusable"
+      "confusable",
+      "form_of"
      ]
     },
     "lemma": {
@@ -1007,6 +928,93 @@
       "minimum": 1
      },
      "description": "The senses, counted from 1, that the relation holds for, when not all (port: derived from porter in the carrying senses only)."
+    },
+    "features": {
+     "$ref": "#/$defs/features",
+     "description": "Only with form_of: which form of the base word this word is, in the values a form of the base word would carry (them: form_of they, Case Acc, Number Plur, Person 3)."
+    }
+   }
+  },
+  "features": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "Number": {
+     "type": "string",
+     "pattern": "^(Sing|Plur|Dual|Ptan|Coll|Count|Pauc)(,(Sing|Plur|Dual|Ptan|Coll|Count|Pauc))*$"
+    },
+    "Case": {
+     "type": "string",
+     "pattern": "^(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis)(,(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis))*$"
+    },
+    "Gender": {
+     "type": "string",
+     "pattern": "^(Masc|Fem|Neut|Com)(,(Masc|Fem|Neut|Com))*$"
+    },
+    "Tense": {
+     "type": "string",
+     "pattern": "^(Pres|Past|Imp|Fut|Pqp)(,(Pres|Past|Imp|Fut|Pqp))*$"
+    },
+    "Person": {
+     "type": [
+      "string",
+      "integer"
+     ],
+     "pattern": "^[123](,[123])*$",
+     "minimum": 1,
+     "maximum": 3
+    },
+    "Mood": {
+     "type": "string",
+     "pattern": "^(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot)(,(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot))*$"
+    },
+    "VerbForm": {
+     "type": "string",
+     "pattern": "^(Fin|Inf|Part|Ger|Conv)(,(Fin|Inf|Part|Ger|Conv))*$"
+    },
+    "Aspect": {
+     "type": "string",
+     "pattern": "^(Imp|Perf|Prog|Hab|Iter)(,(Imp|Perf|Prog|Hab|Iter))*$"
+    },
+    "Degree": {
+     "type": "string",
+     "pattern": "^(Pos|Cmp|Sup|Abs)(,(Pos|Cmp|Sup|Abs))*$"
+    },
+    "Animacy": {
+     "type": "string",
+     "pattern": "^(Anim|Inan)(,(Anim|Inan))*$"
+    },
+    "Polarity": {
+     "type": "string",
+     "pattern": "^(Neg|Pos)(,(Neg|Pos))*$"
+    },
+    "Definite": {
+     "type": "string",
+     "pattern": "^(Def|Ind|Cons|Spec)(,(Def|Ind|Cons|Spec))*$"
+    },
+    "PronType": {
+     "type": "string",
+     "pattern": "^(Prs|Dem|Int|Rel|Ind|Tot|Neg|Art)(,(Prs|Dem|Int|Rel|Ind|Tot|Neg|Art))*$"
+    },
+    "NumType": {
+     "type": "string",
+     "pattern": "^(Card|Ord|Frac|Mult)(,(Card|Ord|Frac|Mult))*$"
+    },
+    "Poss": {
+     "type": "string",
+     "pattern": "^(Yes)(,(Yes))*$"
+    },
+    "Reflex": {
+     "type": "string",
+     "pattern": "^(Yes)(,(Yes))*$"
+    },
+    "Voice": {
+     "type": "string",
+     "pattern": "^(Act|Pass|Mid|Cau|Rcp)(,(Act|Pass|Mid|Cau|Rcp))*$"
+    },
+    "Polite": {
+     "type": "string",
+     "pattern": "^(Infm|Form|Elev|Humb)(,(Infm|Form|Elev|Humb))*$"
     }
    }
   }
