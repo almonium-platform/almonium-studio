@@ -26,6 +26,7 @@
     {% for filter in filters %}
       <a href="?{% if filter.key %}show={{ filter.key }}{% endif %}{% if work %}{% if filter.key %}&amp;{% endif %}book={{ work }}{% endif %}" {% if filter.on %}class="is-on" aria-current="true"{% endif %}>{{ filter.label }}</a>
     {% endfor %}
+    <a href="{% url 'catalog:demand' %}">Demand</a>
     {% if work %}<a class="ops-book-filter" href="?{% if chosen %}show={{ chosen }}{% endif %}">{{ book|default:"This book" }} ×</a>{% endif %}
   </nav>
 

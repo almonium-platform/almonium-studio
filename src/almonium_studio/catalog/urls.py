@@ -6,6 +6,7 @@ from almonium_studio.catalog.activity import (
     edition_activity,
     removed_activity_view,
 )
+from almonium_studio.catalog.demand import demand_view
 from almonium_studio.catalog.operations import operations_activity_view, operations_view
 from almonium_studio.catalog.sentence_preview_views import (
     queue_sentence_alignment,
@@ -133,6 +134,7 @@ urlpatterns = [
     path("activity/removed/", removed_activity_view, name="removed-activity"),
     path("editions/<uuid:edition_id>/activity/", edition_activity, name="edition-activity"),
     path("operations/", operations_view, name="operations"),
+    path("operations/demand/", demand_view, name="demand"),
     path("operations/activity/", operations_activity_view, name="operations-activity"),
     path("imports/private/", views.private_imports, name="private-imports"),
     path("removed/", views.removed_books, name="removed-books"),

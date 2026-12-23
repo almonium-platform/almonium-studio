@@ -1,0 +1,82 @@
+{% extends "catalog/base.html" %}
+{% load static tz l10n %}
+{% block title %}Dictionary demand · Almonium Studio{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/demand.css' %}">{% endblock %}
+{% block content %}
+<div class="demand">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow"><a href="{% url 'catalog:operations' %}">Operations</a> / <a href="{% url 'catalog:operations' %}?show=entries">Entries</a></p>
+      <h1>Dictionary demand</h1>
+    </div>
+    {% if not unavailable %}
+    <form class="dd-controls" method="get">
+      <label>Language<select name="language">
+        <option value="">All languages</option>
+        {% for code, name in languages %}<option value="{{ code }}" {% if filters.language == code %}selected{% endif %}>{{ name }}{% if name != code %} · {{ code }}{% endif %}</option>{% endfor %}
+      </select></label>
+      <label>Period<select name="days">{% for n, label in periods.items %}<option value="{{ n }}" {% if filters.days == n %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <input type="hidden" name="outcome" value="{{ filters.outcome }}">
+      {% if filters.repeated %}<input type="hidden" name="repeated" value="1">{% endif %}
+      <button class="button">Apply</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if unavailable %}
+    <section class="panel" role="alert"><h2>Demand is unavailable</h2><p>Studio couldn’t load the lookup report from the product API.</p><a href="" class="button">Try again</a></section>
+  {% else %}
+  <section class="panel dd-overview" aria-label="Lookup totals">
+    <dl>
+      <div><dt>Lookups</dt><dd>{{ total }}</dd></div>
+      <div><dt><i></i>Dictionary answers</dt><dd>{{ served }}</dd></div>
+      <div><dt><i class="dd-missed"></i>Misses</dt><dd>{{ misses }}</dd></div>
+      <div><dt>Miss rate</dt><dd>{{ rate }}</dd></div>
+    </dl>
+    {% if filters.days > 1 %}
+    <div class="dd-chart" aria-label="Daily lookups, UTC">
+      {% for bar in bars %}
+        <div class="dd-bar" tabindex="0" aria-label="{{ bar.date|date:'j M' }} · {{ bar.lookups }} lookups, {{ bar.misses }} misses">
+          <span class="dd-missed" style="height:{{ bar.miss_height|unlocalize }}%"></span><span style="height:{{ bar.served_height|unlocalize }}%"></span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="dd-axis"><span>{{ start|date:"j M Y" }}</span><span>Today · {{ today|date:"j M" }} UTC</span></div>
+    {% endif %}
+  </section>
+  <div class="dd-heading">
+    <h2>Most requested misses</h2>
+    <form method="get" class="dd-controls">
+      <input type="hidden" name="language" value="{{ filters.language }}">
+      <input type="hidden" name="days" value="{{ filters.days }}">
+      <label>Latest outcome<select name="outcome">{% for key, label in outcomes.items %}<option value="{{ key }}" {% if filters.outcome == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="dd-toggle"><input type="checkbox" name="repeated" value="1" {% if filters.repeated %}checked{% endif %}> 2+ requesters</label>
+      <button class="button button-secondary">Filter</button>
+    </form>
+  </div>
+  <p class="muted">Ranked by distinct requesters across the period, then misses. Guest counts are approximate. A translation without a dictionary entry counts as a miss.</p>
+  {% if rows %}
+  <div class="dd-scroll">
+    <table>
+      <thead><tr><th>Word or phrase</th><th>Language</th><th>Latest outcome</th><th>Requesters</th><th>Misses</th><th>Last miss · UTC</th></tr></thead>
+      <tbody>{% for row in rows %}
+        <tr>
+          <td><bdi>{{ row.query }}</bdi></td><td>{{ row.name }}</td>
+          <td><span class="dd-tag dd-{{ row.outcome }}">{{ row.label }}</span></td>
+          <td>{{ row.requesters }}</td><td>{{ row.misses }}</td><td>{{ row.last|utc|date:"j M · H:i" }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="panel">{% if total == "0" %}No lookups in this period.{% else %}No misses match these filters.{% endif %}</p>
+  {% endif %}
+  {% if filters.page > 1 or more %}
+    <nav class="dd-pages" aria-label="Results">
+      {% if filters.page > 1 %}<a href="?{{ query }}{{ filters.page|add:'-1' }}">← Previous</a>{% endif %}
+      Page {{ filters.page }}
+      {% if more %}<a href="?{{ query }}{{ filters.page|add:'1' }}">Next →</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -15,6 +15,15 @@ It is a Django application, not a CLI product. The operator UI is at `/`, the
 Django data admin is at `/admin/`, the REST API is under `/api/v1/`, and the
 OpenAPI document is available at `/api/schema/`.
 
+## Dictionary demand
+
+Staff can open **Operations → Demand** at `/operations/demand/` to see Discover lookups
+and misses for today or the last 7, 30 or 90 UTC days. Select **2+ requesters** to focus on
+queries missed by several people. Outcome filters affect the ranking only. “Later served”
+means a later lookup returned a dictionary entry. “Unexplained” includes older events without
+a recorded reason. The page reads the primary product API using Studio's existing signature.
+It never requests an entry, starts a writer or sends a query for AI review.
+
 ## Architecture
 
 - Django and server-rendered HTML provide the staff-only admin panel.
