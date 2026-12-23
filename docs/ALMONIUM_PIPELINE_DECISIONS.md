@@ -2117,9 +2117,35 @@ reader's trust, so the rule stays on the strict side.
 - A correction that holds a note to the editor, such as "(or: a pauper)" or a paragraph's number, is
   advice.
 
-The finding stays open in all these cases, so nothing is lost: `produce` gives the paragraph of a
-serious one to the adapter, and the page shows the rest to an editor. Translation reviews go through
-the same code.
+The finding stays open in all these cases, and `produce` gives the paragraph to the adapter (below).
+Translation reviews go through the same code.
+
+## Minor findings are put right too (24 December 2026)
+
+**What was wrong.** A correction that could not be written in went to the adapter only when the
+finding was serious. An agreed minor one stayed open "for an editor", and nobody edits by hand, so in
+practice it was dropped. On 24 December 187 of them were open in 72 editions, 156 of those in
+published ones: 57 with a correction that did not fit, the others with no wording or with words that
+could not be found as one piece. Another 1,231 held-back corrections were one auditor's word alone;
+those are not applied, whether they fit or not.
+
+**The owner's decision:** a correction both auditors agree on is fixed and applied, whatever its size.
+
+**The rule** (`production._settle`, `adaptation_wording.repair_chapter`):
+
+- The adapter is given the paragraph of every agreed serious or minor finding that could not be
+  written in, with the finding and the auditor's own wording or advice (`evidence.suggested_correction`,
+  `evidence.advice`). A finding marked uncertain is not sent.
+- A paragraph is rewritten once for its minor findings (`polished`) and once for its serious ones
+  (`repaired`). They are counted apart so that a rewrite for a detail that went wrong can still be put
+  right.
+- Minor findings alone do not start the last of the `SETTLE_ROUNDS` (5): what a round changes is read
+  again, and a serious finding from that reading must still have a round to be corrected in.
+- A rewrite is refused for its length (`SPOT_FIX_LENGTH`, 0.6 to 1.8) only when it strays from both
+  the original paragraph's and the paragraph's own. Measured against the original alone, a one-line
+  paragraph with an explained word was refused every time.
+
+Translations are unchanged: their editors report only serious findings.
 
 ## Reading levels for translated editions (24 December 2026)
 

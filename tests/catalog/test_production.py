@@ -818,6 +818,72 @@ def test_a_serious_agreed_finding_with_no_replacement_has_its_paragraph_rewritte
     assert chapter.edition.block_revisions.count() == 0  # the fake wrote nothing itself
 
 
+def settled_with(world, findings, **carried):
+    """The book's audit finds ``findings(chapter)``, and the production goes on to its end."""
+
+    world.audit = "running"
+    run = queue_production(world.source.id, ["B2"], carried=carried or None)
+    advance(run.id)  # the probe is running
+    advance(run.id)  # written, read, and now with the auditors
+    chapter = Chapter.objects.get(edition__slug="book-b2", sequence=1)
+    world.audit = "current"
+    world.findings = findings(SimpleNamespace(chapter_id=chapter.id))
+    return run_to_the_end(run)
+
+
+def test_a_minor_finding_both_stand_behind_that_cannot_be_written_in_is_rewritten_too(world):
+    run = settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, can_apply=False, code="fidelity_minor", block=block),
+            finding(2, backed_by_both=True, can_apply=False, block=block),
+            # one auditor's word, and a doubt, are left alone
+            finding(3, backed_by_both=False, can_apply=False, code="fidelity_minor", block=block),
+            finding(
+                4, backed_by_both=True, can_apply=False, code="fidelity_uncertain", block=block
+            ),
+        ],
+    )
+
+    assert [call for call in world.calls if call.startswith("repair")] == ["repair 1 [2, 1]"]
+    assert run.status == "succeeded"
+    # kept apart: a paragraph rewritten for a detail may still be rewritten for its meaning
+    assert run.summary["repaired"]["B2"] == ["c1.p2"]
+    assert run.summary["polished"]["B2"] == ["c1.p1"]
+
+
+def test_a_paragraph_rewritten_for_a_detail_can_still_be_rewritten_for_its_meaning(world):
+    carried = {"polished": {"B2": ["c1.p1", "c1.p2"]}, "repaired": {"B2": ["c1.p3"]}}
+    run = settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, can_apply=False, block=block),
+            finding(2, backed_by_both=True, can_apply=False, code="fidelity_minor", block=block),
+            finding(3, backed_by_both=True, can_apply=False, code="fidelity_minor", block=block),
+        ],
+        **carried,
+    )
+
+    assert [call for call in world.calls if call.startswith("repair")] == ["repair 1 [1]"]
+    assert run.summary["repaired"]["B2"] == ["c1.p3", "c1.p1"]
+
+
+@pytest.mark.parametrize(("serious", "repairs"), [(False, []), (True, ["repair 1 [2, 1]"])])
+def test_minor_findings_alone_do_not_use_the_last_round(world, serious, repairs):
+    from almonium_studio.catalog.production import SETTLE_ROUNDS
+
+    settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, can_apply=False, code="fidelity_minor", block=block),
+            *([finding(2, backed_by_both=True, can_apply=False, block=block)] if serious else []),
+        ],
+        settled={"B2": SETTLE_ROUNDS - 1},
+    )
+
+    assert [call for call in world.calls if call.startswith("repair")] == repairs
+
+
 def test_a_translation_is_made_beside_the_levels_not_after_them(translating):
     world = translating
     world.ladder["B2"] = "probing"
@@ -1010,6 +1076,7 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
             "sign_off": True,
             "mended": {"B2": {"2": ["paragraphs", "chapter"]}},
             "repaired": {"B2": [1, 2]},
+            "polished": {"B2": [3]},
             "settled": {"B2": 2},
         },
     )
@@ -1019,6 +1086,7 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
     assert again.id != held.id
     assert again.summary["mended"] == {"B2": {"2": ["paragraphs", "chapter"]}}
     assert again.summary["repaired"] == {"B2": [1, 2]}
+    assert again.summary["polished"] == {"B2": [3]}
     assert again.summary["settled"] == {"B2": 2}
 
 

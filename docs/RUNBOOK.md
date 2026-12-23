@@ -377,12 +377,14 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   a new sentence inside another, or leave "..." where words are missing, and
   `usable_suggestion` holds back a correction with a note to the editor in it
   ("(or: ...)", "Check whether ..."). `produce` gives the paragraph of such a
-  finding to the adapter instead when it is a serious one. A doubled word that is already in a finished
-  text is taken out in place with `text_cleanup.clean` and an `Edit`, which
-  keeps the paid readings; never by editing the block.
+  finding to the adapter instead, serious or minor, when both auditors stand
+  behind it (minor ones since 24 December 2026). A doubled word that is
+  already in a finished text is taken out in place with `text_cleanup.clean`
+  and an `Edit`, which keeps the paid readings; never by editing the block.
   Small findings do not run out: each audit pass raises new ones, and the two
-  auditors sometimes want opposite things. Settle the material ones; treat the
-  rest as optional reading, not as a queue to empty.
+  auditors sometimes want opposite things. `produce` settles the ones both
+  stand behind; what one auditor alone raised is optional reading, not a queue
+  to empty.
 - With `FIDELITY_AUDITORS` naming two auditors, the edition's fidelity audit
   (the page's button) is read by both, `FIDELITY_AUDIT_WORKERS` chapters at a
   time, and runs on the host worker.

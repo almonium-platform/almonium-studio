@@ -1008,8 +1008,8 @@ def misfits(text: str, start: int, end: int, suggestion: str) -> bool:
     Of the 12,808 corrections written in before 23 December 2026, some forty left a mark a
     reader could see: "But But she began to fear", "She had She had helped", "furiously, and
     Immediately he ducked", "heavily\u2026, and yesterday". No model reads the seam before the text
-    is changed, so such a correction is never written in as it stands: an editor sees it, or the
-    adapter is given its paragraph.
+    is changed, so such a correction is never written in as it stands: the adapter is given its
+    paragraph where both auditors stand behind it, and an editor sees it otherwise.
     """
 
     before, quoted, after = text[:start], text[start:end], text[end:]
@@ -1118,7 +1118,8 @@ def _record_findings(run: PipelineRun, edition: Edition, review: dict) -> None:
         located = (
             _locate(block.text, _bare(issue["adapted_quote"])) if issue["quote_verified"] else None
         )
-        suggested = usable_suggestion(issue["suggested_correction"])
+        advice = _bare(issue["suggested_correction"])
+        suggested = usable_suggestion(advice)
         if located and suggested:
             *located, suggested = replacement_span(block.text, located[0], located[1], suggested)
         start, end = located if located else (None, None)
@@ -1173,6 +1174,8 @@ def _record_findings(run: PipelineRun, edition: Edition, review: dict) -> None:
                     "source_quote": _bare(issue["source_quote"]),
                     "adapted_quote": _bare(issue["adapted_quote"]),
                     "suggested_correction": suggested,
+                    # what cannot be written in still tells the adapter what to do
+                    **({"advice": advice} if advice and not suggested else {}),
                     "quote_verified": issue["quote_verified"],
                     "audit_run_id": str(run.id),
                     **(issue.get("evidence") or {}),

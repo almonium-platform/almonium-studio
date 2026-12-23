@@ -1,11 +1,12 @@
 """A book's adaptations and translations made from start to verdict with nobody reading them.
 
-One production takes a source edition and the levels asked for, highest first, and carries
-each through the steps a person used to start by hand: the source's levels, the probe, the
-book, the judges' reading, the mending of chapters read above the target, the fidelity audit,
-the corrections both auditors stand behind, the audit again on what those changed, and a
-verdict. A level that passes both gates is signed off and, if asked, promoted; a level that
-does not is held with the reasons, and the levels below it are not attempted.
+One production takes a source edition and the levels asked for, highest first, and carries each
+through the steps a person used to start by hand: the source's levels, the probe, the book, the
+judges' reading, the mending of chapters read above the target, the fidelity audit, the
+corrections both auditors stand behind (written in, or the paragraph rewritten where one does
+not fit the text), the audit again on what those changed, and a verdict. A level that passes
+both gates is signed off and, if asked, promoted; a level that does not is held with the
+reasons, and the levels below it are not attempted.
 
 The languages asked for do not depend on the levels and are made beside them, on a track of
 their own that moves on every tick the levels' track does: each is translated, read by the
@@ -177,6 +178,7 @@ def queue_production(
                 "starts": {},
                 "mended": dict((carried or {}).get("mended") or {}),
                 "repaired": dict((carried or {}).get("repaired") or {}),
+                "polished": dict((carried or {}).get("polished") or {}),
                 "settled": dict((carried or {}).get("settled") or {}),
                 "outcomes": {},
                 "log": [],
@@ -1109,9 +1111,12 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
     land wrong, and with nobody reading the book the auditors are the ones to notice: the
     chapters a correction touched are read again, and only those.
 
-    A serious finding both auditors stand behind that names no replacement, or whose words
-    cannot be found as one piece, is given to the adapter to rewrite the paragraph for its
-    meaning, once per paragraph; the audit reads that again too.
+    A finding both auditors stand behind that names no replacement, whose words cannot be
+    found as one piece, or whose correction would break the sentence it goes into, is given to
+    the adapter to rewrite the paragraph for its meaning; the audit reads that again too. A
+    paragraph is rewritten once for its minor findings and once for its serious ones, so one
+    that a minor finding sent to the adapter can still be put right if that went wrong; and
+    minor findings alone never use the last round.
     """
 
     from almonium_studio.catalog.adaptation_wording import repair_chapter
@@ -1145,13 +1150,21 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
             "chapters go back to the judges and the auditors.",
         )
     repaired = state.setdefault("repaired", {}).setdefault(level, [])
-    stuck = [
+    polished = state.setdefault("polished", {}).setdefault(level, [])
+    agreed = [
         finding
         for finding in findings
-        if finding.code == "fidelity_material"
-        and backed(finding.evidence)
-        and finding.stable_block_id not in repaired
+        if backed(finding.evidence) and finding.stable_block_id not in repaired
     ]
+    stuck = [finding for finding in agreed if finding.code == "fidelity_material"]
+    if stuck or rounds + 1 < SETTLE_ROUNDS:
+        stuck += [
+            finding
+            for finding in agreed
+            if finding.code == "fidelity_minor"
+            and finding.block is not None
+            and finding.stable_block_id not in polished
+        ]
     if not stuck:
         return ("goto", "verdict", "No corrections left to apply.")
     by_chapter: dict = {}
@@ -1162,7 +1175,9 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
         chapter = edition.chapters.get(pk=chapter_id)
         outcome = repair_chapter(edition, chapter, chapter_findings)
         changed += outcome["changed"]
-        repaired.extend(sorted({f.stable_block_id for f in chapter_findings}))
+        serious = {f.stable_block_id for f in chapter_findings if f.code == "fidelity_material"}
+        repaired.extend(sorted(serious))
+        polished.extend(sorted({f.stable_block_id for f in chapter_findings} - serious))
     if not changed:
         return (
             "goto",

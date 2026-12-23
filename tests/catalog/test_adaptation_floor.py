@@ -1793,6 +1793,53 @@ def test_a_level_a_production_dropped_stays_not_reached_on_the_ladder(source):
     assert reached_levels(source.work) == []
 
 
+def test_a_paragraph_is_rewritten_with_the_auditors_wording_beside_the_finding(adaptation):
+    from types import SimpleNamespace
+
+    from almonium_studio.catalog.adaptation_wording import repair_chapter
+
+    fixer = SpotFixer("Before dawn, he had already gone.")
+    findings = [
+        SimpleNamespace(stable_block_id="c1.b1", evidence=evidence, message="It says more.")
+        for evidence in (
+            {"adapted_quote": "he left", "suggested_correction": "But he had gone already"},
+            {"adapted_quote": "he left", "advice": "Use 'gone'."},
+            {"adapted_quote": "he left", "suggested_correction": ""},
+        )
+    ]
+
+    repair_chapter(adaptation, adaptation.chapters.get(sequence=1), findings, provider=fixer)
+
+    assert fixer.asked[0]["paragraphs"][0]["notes"] == [
+        "“he left”: It says more. The auditor's wording: “But he had gone already”",
+        "“he left”: It says more. The auditor's wording: “Use 'gone'.”",
+        "“he left”: It says more.",
+    ]
+
+
+def test_a_rewrite_of_a_short_paragraph_may_stay_as_long_as_the_paragraph_was(adaptation):
+    from types import SimpleNamespace
+
+    from almonium_studio.catalog.adaptation_wording import repair_chapter
+
+    chapter = adaptation.chapters.get(sequence=1)
+    # an explained word makes a line of twenty-two letters twice as long as the original's
+    adaptation.blocks.filter(block_id="c1.b1").update(
+        text="Before dawn—the time just before the sun comes up—he left."
+    )
+    finding = SimpleNamespace(
+        stable_block_id="c1.b1", evidence={"adapted_quote": "he left"}, message="Say it outside."
+    )
+    fits = "Before dawn he left. Dawn is when the sun comes up."
+
+    long = repair_chapter(adaptation, chapter, [finding], provider=SpotFixer(fits * 3))
+    outcome = repair_chapter(adaptation, chapter, [finding, finding], provider=SpotFixer(fits))
+
+    assert long["changed"] == 0 and long["skipped"][0].startswith("c1.b1: length")
+    assert outcome["changed"] == 1
+    assert adaptation.blocks.get(block_id="c1.b1").text == fits
+
+
 def test_a_translated_paragraph_both_editors_fault_is_rewritten_for_its_meaning(adaptation):
     from types import SimpleNamespace
 

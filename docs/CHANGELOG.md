@@ -4,6 +4,16 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-24
+
+- A minor finding both auditors stand behind is put right as a serious one is. Where its correction
+  does not fit the text, was never given, or its words cannot be found as one piece, the adapter
+  rewrites the paragraph with the auditors' wording beside it, and the chapter is read again
+  (`production._settle`). Until now only serious ones were; 187 agreed minor findings in 72 finished
+  editions had stayed open for an editor who does not exist. A paragraph is rewritten once for its
+  minor findings and once for its serious ones, and minor findings alone never use the last of the
+  five rounds. Advice that is no text ("Use 'gone'") is kept with the finding (`evidence.advice`).
+
 ## 2026-12-23
 
 - Portuguese levels: only the turns of phrase a level wrote itself are counted; the ones its
