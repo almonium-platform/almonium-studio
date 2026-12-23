@@ -5,9 +5,10 @@ advertisements, captions. Rules caught the kinds they had seen; the rest was lev
 translated and paid for with the book, and found by a reader (22 December 2026: a school
 edition's vocabulary in a Spanish novel, a friend's afterword in a German one).
 
-The model sees every chapter's title, length, opening and ending, never the whole book. What it
-is sure of is taken out in place (``text_cleanup``), what it doubts becomes a review item, and
-the chapters before and after the story are marked as the matter around it. A production waits
+The model sees every chapter's title, length, opening and ending, every block of the first and
+last chapters and every short line below a picture, never the whole book. What it is sure of is
+taken out in place (``text_cleanup``), what it doubts becomes a review item, and the chapters
+before and after the story are marked as the matter around it. A production waits
 for this before it reads or writes anything.
 """
 
@@ -16,6 +17,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import timedelta
+from itertools import pairwise
 
 from django.conf import settings
 from django.db import transaction
@@ -23,7 +25,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.catalog.front_matter import Story
-from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, Work
+from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
 from almonium_studio.catalog.text_cleanup import Cleaning, clean
 
 VERSION = "source-check-v1"
@@ -38,7 +40,10 @@ MAX_INSIDE_WORDS = 80
 RULES = """You check the text of a public-domain book before people learning its language read \
 it. The text came from a digitised file. A splitter cut it into chapters; you see every \
 chapter's title, word count, and its opening and closing blocks, each block with its id. "…" \
-marks text left out.
+marks text left out. The first and last chapters show every block, those in their middle by \
+their first words only. A line marked "after a picture" stands directly below an illustration: \
+it is a caption, and so debris, if it names the picture or repeats a line of the story, and it \
+is the author's if the story runs on through it.
 
 Find where the author's own text starts and ends, and what in the file is not the author's text.
 
@@ -106,8 +111,20 @@ def _short(text: str, size: int) -> str:
     return text if len(text) <= size else text[:size].rstrip() + "…"
 
 
+# How much of a block each part of the outline shows, in characters.
+EDGE_SIZE, MIDDLE_SIZE, SIZE = 240, 60, 110
+# A line this short below a picture may be its caption.
+CAPTION_WORDS = 45
+
+
 def outline(edition: Edition) -> str:
-    """The book as the model sees it. The first and last chapters show more of themselves."""
+    """The book as the model sees it.
+
+    A contents list, an advertisement or a transcriber's list starts wherever it starts, so of
+    the first and last chapters every block is shown. Hiding their middle left the first half
+    of such lists in seven books, below answers that said they could not see it. A caption can
+    stand anywhere in the book, so every short line below a picture is shown too.
+    """
 
     lines = [
         f"BOOK: {edition.title} — {edition.author} — language: {edition.language} — "
@@ -115,23 +132,33 @@ def outline(edition: Edition) -> str:
     ]
     chapters = list(edition.chapters.order_by("sequence").prefetch_related("blocks"))
     for index, chapter in enumerate(chapters):
-        blocks = [
-            (block.block_id, block.text)
-            for block in sorted(chapter.blocks.all(), key=lambda block: block.sequence)
-            if block.text.strip()
-        ]
+        ordered = sorted(chapter.blocks.all(), key=lambda block: block.sequence)
+        captions = {
+            block.block_id
+            for before, block in pairwise(ordered)
+            if before.block_type == ContentBlock.BlockType.IMAGE
+            and 0 < len(block.text.split()) <= CAPTION_WORDS
+        }
+        blocks = [block for block in ordered if block.text.strip()]
         edge = index < 3 or index >= len(chapters) - 3
-        head, tail, size = (14, 8, 240) if edge else (4, 3, 110)
+        head, tail = (14, 8) if edge else (4, 3)
         lines.append(
             f"\n== chapter {chapter.sequence} | title: {chapter.title or '(none)'} | "
-            f"{sum(len(text.split()) for _, text in blocks)} words | {len(blocks)} blocks"
+            f"{sum(len(block.text.split()) for block in blocks)} words | {len(blocks)} blocks"
         )
-        cut = len(blocks) > head + tail
-        for block_id, text in blocks[:head] if cut else blocks:
-            lines.append(f"[{block_id}] {_short(text, size)}")
-        if cut:
-            lines.append("…")
-            lines += [f"[{block_id}] {_short(text, size)}" for block_id, text in blocks[-tail:]]
+        left_out = False
+        for place, block in enumerate(blocks):
+            caption = block.block_id in captions
+            middle = head <= place < len(blocks) - tail
+            if middle and not (edge or caption):
+                left_out = True
+                continue
+            if left_out:
+                lines.append("…")
+                left_out = False
+            size = (EDGE_SIZE if edge else SIZE) if caption or not middle else MIDDLE_SIZE
+            mark = " (after a picture)" if caption else ""
+            lines.append(f"[{block.block_id}]{mark} {_short(block.text, size)}")
     return "\n".join(lines)
 
 

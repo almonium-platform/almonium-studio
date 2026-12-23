@@ -233,3 +233,49 @@ def test_a_production_waits_for_the_check_and_is_held_by_what_it_doubts(source, 
 
     with pytest.raises(Held, match="Who wrote it"):
         _source(production, state, "B1")
+
+
+def _chapter(source, number, blocks):
+    chapter = Chapter.objects.create(edition=source, sequence=number, title=str(number))
+    for place, (block_id, kind, text) in enumerate(blocks, 1):
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=chapter,
+            block_id=block_id,
+            sequence=place,
+            block_type=kind,
+            text=text,
+        )
+
+
+def test_the_model_sees_every_block_of_the_first_and_last_chapters(source):
+    # Seven books kept the first half of an advertisement or a transcriber's list, because it
+    # began among the blocks the outline left out (23 December 2026).
+    advert = [(f"c9.p{n}", "paragraph", f"Novel {n}. " + "In cloth, 3s. " * 9) for n in range(60)]
+    _chapter(source, 9, [("c9.h", "heading", "IX"), *advert])
+
+    lines = source_check.outline(source).splitlines()
+
+    shown = {line.split("]")[0][1:] for line in lines if line.startswith("[c9.")}
+    assert shown == {"c9.h", *(block_id for block_id, _, _ in advert)}
+    middle = next(line for line in lines if line.startswith("[c9.p30]"))
+    assert "Novel 30." in middle and len(middle) < 90
+
+
+def test_a_line_below_a_picture_is_shown_wherever_it_stands(source):
+    for number in range(4, 12):
+        story = [(f"c{number}.p{n}", "paragraph", STORY) for n in range(30)]
+        if number == 7:
+            story[14:14] = [
+                ("c7.i1", "image", ""),
+                ("c7.p90", "paragraph", "The dog on the road"),
+                ("c7.i2", "image", ""),
+                ("c7.p91", "paragraph", STORY),
+            ]
+        _chapter(source, number, story)
+
+    seventh = source_check.outline(source).split("== chapter 7 ")[1].split("== chapter 8 ")[0]
+
+    assert "[c7.p90] (after a picture) The dog on the road" in seventh
+    assert "c7.p91" not in seventh and "c7.p13]" not in seventh
+    assert seventh.count("…\n") >= 2

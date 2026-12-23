@@ -1437,6 +1437,8 @@ words in all, and as much again in every level and translation made from them.
 
 - `SOURCE_CHECK_SEAT` (default `claude-code:claude-sonnet-5-6:low`) is asked once per text, on a
   plan only, with the outline: every chapter's title, length, opening and ending. Not the book.
+  (Since 23 December 2026 also every block of the first and last three chapters and every short
+  line below a picture; see "What the source check was not shown".)
 - It is asked for public originals, after an import has its text. A reader who waits for a book
   gets it first; the clean text replaces it a minute or two later. Private uploads are not checked.
 - A production waits for it before it reads or writes anything, so nothing foreign is levelled or
@@ -1768,3 +1770,28 @@ a run of *today's* judges, which a book read by earlier ones does not have; that
 closed the gate of a published level, and is why the marks were left alone the day before. A
 book is left as it was if any edition would change its status, its level, its gate, or what a
 reader is told of a chapter. In the library's 37 books none does.
+
+## What the source check was not shown (23 December 2026)
+
+**What went wrong.** The outline showed 14 blocks from the opening of a first or last chapter and
+8 from its end. A publisher's list or a transcriber's list of corrections is longer than that, so
+its first half was among the blocks left out. The models said so ("it may begin before p80, in
+unseen blocks"), and nothing read what they said. Of the 118 originals cleaned the day before,
+nine kept such matter: *Amok*, *Taugenichts*, *Der Golem*, *Professor Unrat*, *Peter Schlemihl*,
+*La barraca*, *Os Maias*, *Through the Looking-Glass*, and two notes of Beuchot's in *Candide*.
+
+Captions were the other half: a line below a picture, in the middle of the book, where only 4 and
+3 blocks of a chapter are shown. *Pinocchio* had 70, *The Jungle Book* 45, *A Pál utcai fiúk* 36,
+*Pride and Prejudice* 12, *Vingt mille lieues* 3, *A Christmas Carol* 2.
+
+**What it is shown now** (`source_check.outline`).
+
+- Every block of the first and last three chapters: the opening and ending as before
+  (`EDGE_SIZE` 240 characters a block), those between by their first `MIDDLE_SIZE` 60.
+- In every chapter, each line of up to `CAPTION_WORDS` 45 words that stands directly below a
+  picture, marked "after a picture". It is a caption if it names the picture or repeats a line
+  of the story, and the author's if the story runs on through it.
+
+The library was not asked again: what the outline had hidden outside the stories was read in full,
+and the captions were found by the words they repeat. All of it was removed with
+`clean_source --remove`, with every paid result kept.

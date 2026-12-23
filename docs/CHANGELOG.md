@@ -19,6 +19,9 @@ keeps only what is open. Cross-repository work names its repository.
   `manage.py chapter_roles` (a preview; `--apply`) changes the original and everything made
   from it, adds the book's estimate up again from the stored readings and asks no model. The
   guess from titles no longer takes a first chapter named after its book for a title page.
+- The source check at import is shown every block of a book's first and last chapters and every
+  short line below a picture. It had been shown only the edges of them, and nine cleaned books
+  kept the first half of a publisher's or transcriber's list, six kept picture captions.
 
 ## 2026-12-22
 
