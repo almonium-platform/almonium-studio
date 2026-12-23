@@ -21,7 +21,7 @@ import re
 import statistics
 from typing import Any
 
-from almonium_studio.catalog.front_matter import chapter_roles
+from almonium_studio.catalog.front_matter import chapter_roles, prose_words
 from almonium_studio.models import BlockType, BookArtifact
 
 # A book this long cut into this few pieces was not cut at its chapters.
@@ -109,7 +109,9 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
 
     chapters: dict[int, dict[str, Any]] = {}
     for block in artifact.blocks:
-        chapter = chapters.setdefault(block.chapter, {"title": "", "chars": 0, "cut": False})
+        chapter = chapters.setdefault(
+            block.chapter, {"title": "", "chars": 0, "cut": False, "prose": 0}
+        )
         if block.attributes.get("cut") == "size":
             chapter["cut"] = True
         if block.type == BlockType.HEADING and not chapter["title"]:
@@ -117,12 +119,14 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
                 chapter["title"] = block.text.strip()
         elif block.type not in (BlockType.IMAGE, BlockType.SEPARATOR):
             chapter["chars"] += len(block.text)
+            chapter["prose"] += prose_words([block.text])
     ordered = [chapters[sequence] for sequence in sorted(chapters)]
     roles = chapter_roles(
         [chapter["title"] for chapter in ordered],
         book_title=artifact.edition.title,
         author=artifact.edition.author,
         cut_by_size={index for index, chapter in enumerate(ordered) if chapter["cut"]},
+        prose=[chapter["prose"] for chapter in ordered],
     )
     for chapter, role in zip(ordered, roles, strict=True):
         chapter["role"] = role

@@ -495,6 +495,23 @@ publishes again by itself. What was removed is in the summary of the edition's n
 `SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
 is asked and productions do not wait.
 
+## Chapters marked wrongly as front matter or story
+
+```bash
+python manage.py chapter_roles                      # a preview: every original
+python manage.py chapter_roles --only <originals>   # a preview of these
+python manage.py chapter_roles --apply
+```
+
+In production's `plans` container, as user `app`. A checked book is marked by where the source
+check found its story (`summary["story"]` of its `source_check` run), any other by its chapter
+titles. It changes the original and everything made from it, and adds the book's estimate up again
+from the stored readings: no model is asked, nothing paid for is touched and nothing is published
+again. A book is left as it was, with the reason printed, when it has a job in progress or when an
+edition would change its status, its level, its gate or what a reader is told of a chapter. To
+overrule the check, change `start` and `end` in that summary (block ids of the original) and run
+the command; a mark set by hand on the edition page lasts until the next run.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every

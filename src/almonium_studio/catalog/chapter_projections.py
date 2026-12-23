@@ -207,6 +207,82 @@ def _cleanup_projections(run, plan, roles, key, cleanup):
     return chapters, {**_book_projection(plan, roles, chapters), key: provenance}
 
 
+def _stored(edition: Edition) -> dict:
+    """The reading that stands for each chapter, by chapter id: its difficulty artifact."""
+
+    return {
+        row.chapter_id: row
+        for row in edition.artifacts.filter(
+            kind=KINDS[0], chapter__isnull=False, is_current=True
+        ).order_by("created_at")
+    }
+
+
+def stored_readings(edition: Edition) -> list[dict]:
+    """Every chapter with the reading that stands for it, whichever judge made it."""
+
+    stored = _stored(edition)
+    return [
+        {"chapter": chapter, "difficulty": stored[chapter.pk].payload}
+        for chapter in edition.chapters.order_by("sequence")
+        if chapter.pk in stored
+    ]
+
+
+@transaction.atomic
+def reckon_book(edition: Edition) -> bool:
+    """Reckon the book's estimate again from its chapters' stored readings.
+
+    For a change of what counts as the story: the readings are the chapters' own and stand.
+    ``refresh_projections`` starts from a run of the judges that sit today, so a book read by
+    earlier ones was left without an estimate, and its level with a closed gate.
+    """
+
+    from almonium_studio.catalog.chapter_analysis import _hash
+
+    book = (
+        edition.artifacts.filter(kind=KINDS[0], chapter__isnull=True, is_current=True)
+        .order_by("-created_at")
+        .first()
+    )
+    stored = _stored(edition)
+    if book is None or not stored:
+        return False
+    chapters = [
+        {
+            "id": str(chapter.pk),
+            "role": chapter.analysis_role,
+            "difficulty": stored[chapter.pk].payload,
+            "difficulty_artifact_id": str(stored[chapter.pk].pk),
+        }
+        for chapter in edition.chapters.order_by("sequence")
+        if chapter.pk in stored
+    ]
+    plan = {"hash": book.payload["analysis_input_hash"]}
+    payload = {
+        **book.payload,
+        **_book_projection(plan, dict(_roles(edition)), chapters),
+        "chapter_artifacts": [
+            {key: row[key] for key in ("id", "role", "difficulty_artifact_id")} for row in chapters
+        ],
+    }
+    if payload == book.payload:
+        return False
+    reckoned, _ = EditionArtifact.objects.get_or_create(
+        edition=edition,
+        kind=KINDS[0],
+        input_hash=_hash([KINDS[0], None, book.processor_version, payload]),
+        processor_version=book.processor_version,
+        defaults={"pipeline_run": book.pipeline_run, "payload": payload, "is_current": False},
+    )
+    edition.artifacts.filter(kind=KINDS[0], chapter__isnull=True, is_current=True).update(
+        is_current=False
+    )
+    EditionArtifact.objects.filter(pk=reckoned.pk).update(is_current=True)
+    apply_analysis_level(edition, payload)
+    return True
+
+
 def refresh_projections(run_id: str, *, token: str | None = None) -> None:
     from almonium_studio.catalog.chapter_analysis import (
         StaleAnalysis,

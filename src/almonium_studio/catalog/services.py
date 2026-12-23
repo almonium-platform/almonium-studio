@@ -14,7 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError, Q
 from django.utils import timezone
 
-from almonium_studio.catalog.front_matter import chapter_roles
+from almonium_studio.catalog.front_matter import chapter_roles, prose_words
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
     BlockAlignment,
@@ -459,11 +459,16 @@ def persist_artifact(edition: Edition, artifact: BookArtifact, run: PipelineRun)
     cut_by_size = {
         block.chapter for block in artifact.blocks if block.attributes.get("cut") == "size"
     }
+    prose: dict[int, list[str]] = {number: [] for number in chapter_numbers}
+    for block in artifact.blocks:
+        if block.type.value != "heading":
+            prose[block.chapter].append(block.text)
     roles = chapter_roles(
         [chapters[number].title for number in chapter_numbers],
         book_title=edition.title,
         author=edition.author,
         cut_by_size={chapter_numbers.index(n) for n in cut_by_size if n in chapter_numbers},
+        prose=[prose_words(prose[number]) for number in chapter_numbers],
     )
     for number, role in zip(chapter_numbers, roles, strict=True):
         chapters[number].analysis_role = role

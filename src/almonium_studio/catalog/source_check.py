@@ -22,7 +22,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
-from almonium_studio.catalog.models import Chapter, Edition, PipelineRun, QAWarning, Work
+from almonium_studio.catalog.front_matter import Story
+from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, Work
 from almonium_studio.catalog.text_cleanup import Cleaning, clean
 
 VERSION = "source-check-v1"
@@ -203,16 +204,8 @@ def decide(edition: Edition, answer: dict) -> tuple[Cleaning, list[dict]]:
         unsure = [item for item in answer["foreign"] if places.span(item)]
         remove = set()
     unsure = [item for item in unsure if not set(places.span(item)) <= remove]
-    roles = {}
-    for sequence in set(places.chapter):
-        role = (
-            Chapter.AnalysisRole.FRONT
-            if sequence < places.chapter[start]
-            else Chapter.AnalysisRole.BACK
-            if sequence > places.chapter[end]
-            else Chapter.AnalysisRole.BODY
-        )
-        roles[sequence] = role
+    story = Story(answer["story_start"], answer["story_end"])
+    roles = story.roles(dict(zip(places.ids, places.chapter, strict=True)), set(places.chapter))
     cleaning = Cleaning(
         reason="source_check", remove={places.ids[place] for place in remove}, roles=roles
     )
@@ -320,6 +313,12 @@ def act(run: PipelineRun, answer: dict) -> None:
     run.summary = {
         **run.summary,
         "removed": sorted(cleaning.remove),
+        # by paragraph, so that it holds when the chapters are numbered or cut anew
+        **(
+            {"story": {"start": answer["story_start"], "end": answer["story_end"]}}
+            if cleaning.roles
+            else {}
+        ),
         "unsure": len(unsure),
         "problems": answer["problems"],
     }

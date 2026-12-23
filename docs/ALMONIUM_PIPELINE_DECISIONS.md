@@ -625,7 +625,8 @@ ones it had.
   chapter with a story title, numbered or at least not a word for the matter
   around a book; untitled chapters and prefaces before it are front matter,
   notes after it back matter. Editions made from a source copy its roles;
-  `manage.py chapter_roles` retags what exists.
+  `manage.py chapter_roles` retags what exists. (Since 23 December 2026 a public
+  book is marked by where the source check found its story, not by its titles.)
   The uk translation by sol was signed off in twelve minutes with 19 agreed
   corrections; the whole production cost USD 0.47.
 
@@ -1603,3 +1604,42 @@ ready/published status". 37 texts of ours spelled both ways: 18 levels and 19 tr
 - **Not covered.** A paragraph with an approved gloss on a respelled word stops the book (the
   clean-up refuses an edit inside a glossed phrase); none of the 37 has a gloss. The laptop's
   copies are not mended and must not be sent to production.
+
+## Which chapters are the story (23 December 2026)
+
+Every chapter is marked front matter, story or back matter. The level gate, the book's own
+estimate, the probe, the character cards and the check for untranslated paragraphs read the
+story only. In 37 of the library's 118 books at least one mark was wrong, 55 chapters in all.
+29 of them were story that nothing counted, the first chapters of *Ethan Frome*, *Anne of
+Green Gables*, *Madame Bovary* and *Emma* among them; 26 were prefaces and notes counted as
+story.
+
+**Why.** The marks were a guess from the chapters' titles, made once at import.
+
+- A chapter takes its title from its first heading, and over a first chapter that is often the
+  book's own title or "PREMIÈRE PARTIE". The rule of 24 October that took title pages out of
+  the story looked for exactly that, a leading chapter named after the book, and never at
+  what the chapter held. The rule itself was wrong about 31 of the 55.
+- The other 24, in 13 books, the rule had right by now. It was corrected several times that
+  month, and a correction reached only the books imported after it: the ones before kept their
+  marks until somebody ran `manage.py chapter_roles` over them.
+- Words it did not know: "FIM", "Footnotes.", an author's letter with a title of its own.
+
+**What decides now.** The source check reads each new public book once for where its own story
+starts and ends. That answer is kept by paragraph (`summary["story"]` of the `source_check`
+run), so it holds when chapters are renumbered or cut anew, and it stands over the titles
+everywhere: at import, in `recut_source` and in `chapter_roles`. The titles remain the first
+guess, and the only one for private uploads, which are not checked. Against the 118 books read
+by two models the guess was wrong for 79 chapters in 35 books; it now also weighs how much prose
+a chapter holds (`PROSE_WORDS` 150 words, in paragraphs of `PARAGRAPH_WORDS` 25 or more) and is
+wrong for 29 in 13.
+
+**Correcting a finished book costs nothing.** A judge's reading belongs to its chapter and does
+not name the mark; only sums made from the readings do. `front_matter.remark` changes the marks
+of an original and of everything made from it in one transaction, through the clean-up of
+finished books, and `chapter_projections.reckon_book` adds the book up again from the stored
+readings, whichever judge made them. The old way retired the estimate and queued a new one from
+a run of *today's* judges, which a book read by earlier ones does not have; that would have
+closed the gate of a published level, and is why the marks were left alone the day before. A
+book is left as it was if any edition would change its status, its level, its gate, or what a
+reader is told of a chapter. In the library's 37 books none does.

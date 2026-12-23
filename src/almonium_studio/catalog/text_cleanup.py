@@ -24,6 +24,7 @@ from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
 from almonium_studio.catalog import book_senses, character_cast
+from almonium_studio.catalog.chapter_projections import reckon_book
 from almonium_studio.catalog.front_matter import _same_title
 from almonium_studio.catalog.image_cleanup import (
     _alignment_runs,
@@ -204,6 +205,7 @@ class _Edition:
         self.plan = _analysis_plan(edition, self.analysis) if self.analysis else None
         self.hashes = _hashes(edition)
         self.sequences = dict(edition.chapters.values_list("pk", "sequence"))
+        self.roles = dict(edition.chapters.values_list("pk", "analysis_role"))
         self.checks = {} if self.light else _checks(edition)
         self.senses = self._sense_maps()
         self.cast_key = self._cast_key()
@@ -374,11 +376,14 @@ class _Edition:
         Edition.objects.filter(pk=edition.pk).update(word_count=words)
         edition.word_count = words
         self.changed = after != self.text or bool(self.archive["titles"])
+        remarked = self.roles != dict(edition.chapters.values_list("pk", "analysis_role"))
         if after != self.text:
             self._record(after)
             self._carry_source_check()
         if self.light:
             # its readings and reviews are the original's own business; it carries their results
+            if remarked:
+                reckon_book(edition)
             self._carry_senses(counts)
             self._carry_notes()
             return
@@ -396,6 +401,8 @@ class _Edition:
                 reason=self.archive["reason"],
             )
         self._carry_readings(counts)
+        if remarked and not edition.is_parallel_translation:
+            reckon_book(edition)
         self._carry_checks(counts)
         self._carry_senses(counts)
         self._carry_cast()

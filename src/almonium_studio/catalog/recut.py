@@ -23,7 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
-from almonium_studio.catalog.front_matter import chapter_roles
+from almonium_studio.catalog.front_matter import chapter_roles, prose_words, story_of
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.models import BlockType, BookArtifact
@@ -159,7 +159,20 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
         book_title=source.title,
         author=source.author,
         cut_by_size=cut_by_size,
+        prose=[
+            prose_words(
+                block.text
+                for block in artifact.blocks
+                if block.chapter == number and block.type != BlockType.HEADING
+            )
+            for number in numbers
+        ],
     )
+    # a checked book was read for where its story starts and ends; the titles only guess
+    story = story_of(source)
+    told = story.roles(plan.chapter_of_block, numbers) if story else None
+    if told:
+        roles = [told[number] for number in numbers]
     plan.chapters = [
         (number, titles.get(number, ""), role) for number, role in zip(numbers, roles, strict=True)
     ]

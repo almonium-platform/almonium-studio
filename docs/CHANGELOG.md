@@ -4,6 +4,14 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-23
+
+- A chapter is marked front matter, story or back matter by where the source check found the
+  story, not by its title, and the mark of a finished book can be corrected in place:
+  `manage.py chapter_roles` (a preview; `--apply`) changes the original and everything made
+  from it, adds the book's estimate up again from the stored readings and asks no model. The
+  guess from titles no longer takes a first chapter named after its book for a title page.
+
 ## 2026-12-22
 
 - The lexical step counts every headword of an edition with its frequency rank and says how large

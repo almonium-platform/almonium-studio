@@ -6,8 +6,21 @@ import uuid
 
 import pytest
 
-from almonium_studio.catalog.front_matter import chapter_roles, retag
-from almonium_studio.catalog.models import Chapter, Edition, PipelineRun, Work
+from almonium_studio.catalog.chapter_projections import (
+    BOOK_VERSION,
+    DIFFICULTY_VERSION,
+    _book_projection,
+)
+from almonium_studio.catalog.front_matter import Story, chapter_roles, prose_words, remark
+from almonium_studio.catalog.models import (
+    AIRun,
+    Chapter,
+    ContentBlock,
+    Edition,
+    EditionArtifact,
+    PipelineRun,
+    Work,
+)
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.models import (
     BlockType,
@@ -136,11 +149,15 @@ def test_ingest_tags_the_chapters_from_their_titles():
     assert roles == ["front", "front", "body", "back"]
 
 
-def test_retagging_reads_an_original_and_copies_a_source_to_its_editions():
+def _finished(ends=("c0.p1", "c2.p1"), marks=("front", "body", "back")):
+    """A published original with a level and a translation, marked by its titles alone.
+
+    Its first chapter is headed with the book's title, as Ethan Frome's is, and was taken for
+    a title page; its last, "FIM", was taken for the story.
+    """
+
     source = _edition("source")
-    for sequence, title in enumerate(["", "CHAPTER I.", "CHAPTER II."]):
-        Chapter.objects.create(edition=source, sequence=sequence, title=title)
-    adaptation = Edition.objects.create(
+    level = Edition.objects.create(
         slug="source-b1",
         work=source.work,
         title="Book",
@@ -148,16 +165,197 @@ def test_retagging_reads_an_original_and_copies_a_source_to_its_editions():
         language="en",
         edition_type="adaptation",
         source_edition=source,
-        status=Edition.Status.READY,
+        cefr_level="B1",
     )
-    for sequence in range(3):
-        Chapter.objects.create(edition=adaptation, sequence=sequence, title="")
+    translation = Edition.objects.create(
+        slug="source-de",
+        work=source.work,
+        title="Buch",
+        author="Ada",
+        language="de",
+        edition_type="machine_translation",
+        parallel_role="parallel",
+        source_edition=source,
+    )
+    for edition in (source, level, translation):
+        for number, title in enumerate(["BOOK", "II", "FIM"]):
+            chapter = Chapter.objects.create(
+                edition=edition, sequence=number, title=title, analysis_role=marks[number]
+            )
+            ContentBlock.objects.create(
+                edition=edition,
+                chapter=chapter,
+                block_id=f"c{number}.p1",
+                sequence=1,
+                block_type="paragraph",
+                text=f"{edition.slug} says something in chapter {number}.",
+            )
+        Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.PUBLISHED)
+    if ends:
+        PipelineRun.objects.create(
+            edition=source,
+            stage=PipelineRun.Stage.SOURCE_CHECK,
+            status=PipelineRun.Status.SUCCEEDED,
+            processor_version="test",
+            input_hash="b" * 64,
+            idempotency_key=f"check-{uuid.uuid4()}",
+            summary={"story": {"start": ends[0], "end": ends[1]}},
+        )
+    return [Edition.objects.get(pk=edition.pk) for edition in (source, level, translation)]
 
-    assert retag(source) == 1
-    assert retag(adaptation) == 1
-    assert retag(adaptation) == 0
-    assert adaptation.chapters.get(sequence=0).analysis_role == "front"
-    assert adaptation.chapters.get(sequence=2).analysis_role == "body"
+
+def _read(edition, levels):
+    """The readings of an earlier judge: no run of today's judges stands behind them."""
+
+    run = PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.CHAPTER_ANALYSIS,
+        status=PipelineRun.Status.SUCCEEDED,
+        processor_version="an earlier judge",
+        input_hash="c" * 64,
+        idempotency_key=f"read-{uuid.uuid4()}",
+        summary={"spec": {}},
+    )
+    chapters = []
+    for chapter, level in zip(edition.chapters.order_by("sequence"), levels, strict=True):
+        payload = {
+            "chapter_hash": str(chapter.pk),
+            "complete": True,
+            "cefr_estimate": level,
+            "max_level": level,
+            "whitespace_tokens_total": 10,
+            "whitespace_tokens_analyzed": 10,
+            "confidence_min": 0.9,
+            "confidence_max": 0.9,
+        }
+        row = _artifact_row(edition, run, payload, DIFFICULTY_VERSION, chapter)
+        chapters.append(
+            {
+                "id": str(chapter.pk),
+                "role": chapter.analysis_role,
+                "difficulty": payload,
+                "difficulty_artifact_id": str(row.pk),
+            }
+        )
+    roles = {row["id"]: row["role"] for row in chapters}
+    book = _book_projection({"hash": "c" * 64}, roles, chapters)
+    book["chapter_artifacts"] = [
+        {key: row[key] for key in ("id", "role", "difficulty_artifact_id")} for row in chapters
+    ]
+    _artifact_row(edition, run, book, BOOK_VERSION, None)
+    for one in (edition, *edition.derived_editions.filter(parallel_role="parallel")):
+        Edition.objects.filter(pk=one.pk).update(
+            cefr_level=book["cefr_estimate"], cefr_level_source="analysis"
+        )
+    return run
+
+
+def _artifact_row(edition, run, payload, version, chapter):
+    return EditionArtifact.objects.create(
+        edition=edition,
+        chapter=chapter,
+        kind=EditionArtifact.Kind.DIFFICULTY,
+        pipeline_run=run,
+        input_hash=uuid.uuid4().hex,
+        processor_version=version,
+        payload=payload,
+        is_current=True,
+    )
+
+
+def _marks(edition):
+    return list(edition.chapters.order_by("sequence").values_list("analysis_role", flat=True))
+
+
+def _book(edition):
+    return edition.artifacts.get(chapter=None, is_current=True).payload
+
+
+def test_a_finished_book_is_marked_by_where_its_story_was_found():
+    source, level, translation = _finished(ends=("c0.p1", "c1.p1"), marks=("front", "body", "body"))
+    _read(source, ["C1", "C1", "A2"])
+    source.refresh_from_db()
+    readings = set(source.artifacts.exclude(chapter=None).values_list("pk", "payload__max_level"))
+
+    assert remark(source) == {0: ("front", "body"), 2: ("body", "back")}
+    assert _marks(source) == ["front", "body", "body"]  # that was a preview
+
+    remark(source, apply=True)
+
+    for edition in (source, level, translation):
+        assert _marks(edition) == ["body", "body", "back"]
+        edition.refresh_from_db()
+        assert edition.status == Edition.Status.PUBLISHED
+    # the readings are the chapters' own; the book is reckoned again from the same ones
+    assert (
+        set(
+            source.artifacts.exclude(chapter=None)
+            .filter(is_current=True)
+            .values_list("pk", "payload__max_level")
+        )
+        == readings
+    )
+    book = _book(source)
+    assert (book["cefr_estimate"], book["complete"], book["chapters_total"]) == ("C1", True, 2)
+    assert [row["role"] for row in book["chapter_artifacts"]] == ["body", "body", "back"]
+    assert not AIRun.objects.exists()
+    assert remark(source, apply=True) == {}
+
+
+def test_a_mark_that_would_move_a_books_level_is_not_made():
+    source, level, _ = _finished(ends=("c0.p1", "c1.p1"), marks=("front", "body", "body"))
+    _read(source, ["C1", "B2", "B2"])
+    source.refresh_from_db()
+    assert source.cefr_level == "B2"
+
+    with pytest.raises(ValueError, match="source: level would go from 'B2' to 'C1'"):
+        remark(source, apply=True)
+
+    assert _marks(source) == _marks(level) == ["front", "body", "body"]
+    assert _book(source)["cefr_estimate"] == "B2"
+
+
+def test_a_book_nobody_checked_is_marked_by_its_titles():
+    source, *_ = _finished(ends=None, marks=("front", "body", "body"))
+
+    assert remark(source, apply=True) == {2: ("body", "back")}
+
+
+def test_the_ends_of_the_story_hold_when_the_chapters_are_cut_anew():
+    story = Story("c1.p1", "c9.p4")
+
+    assert story.roles({"c1.p1": 3, "c9.p4": 4}, [1, 2, 3, 4, 5]) == {
+        1: "front",
+        2: "front",
+        3: "body",
+        4: "body",
+        5: "back",
+    }
+    assert story.roles({"c1.p1": 3}, [1, 2, 3]) is None
+
+
+def test_a_first_chapter_headed_with_the_books_title_or_a_part_is_the_story():
+    frome = ["ETHAN FROME", "I", "II"]
+    bovary = ["", "PREMIÈRE PARTIE", "II", "III"]
+    preface = ["AL LECTOR", "LA BARRACA", "II", "III"]
+    contents = ["ETHAN FROME", "I", "II"]
+
+    assert chapter_roles(frome, book_title="Ethan Frome", prose=[4259, 5000, 5000]) == ["body"] * 3
+    assert chapter_roles(bovary, prose=[0, 3121, 900, 900]) == ["front", "body", "body", "body"]
+    assert chapter_roles(preface, book_title="La barraca", prose=[1338, 3800, 900, 900]) == [
+        "front",
+        "body",
+        "body",
+        "body",
+    ]
+    # the same title over a title page, which holds no prose
+    assert chapter_roles(contents, book_title="Ethan Frome", prose=[0, 5000, 5000])[0] == "front"
+    assert prose_words(["A NOVEL", "BY THE AUTHOR", "word " * 30]) == 30
+
+
+def test_the_portuguese_end_and_footnotes_close_a_book():
+    assert chapter_roles(["I", "II", "FIM", "Footnotes."]) == ["body", "body", "back", "back"]
+    assert chapter_roles(["O CORTICO", "I"], book_title="O Cortiço")[0] == "front"
 
 
 def test_matter_pages_are_known_in_every_library_language():
