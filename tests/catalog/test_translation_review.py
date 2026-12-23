@@ -335,3 +335,103 @@ def test_the_two_editors_are_named_as_seats_and_must_be_from_different_vendors(s
     settings.TRANSLATION_REVIEWERS = "codex:gpt-6.1-sol,codex:gpt-6-astra"
     with pytest.raises(ValueError, match="different providers"):
         reviewers()
+
+
+CORRECTED = "Похмурої листопадової ночі я побачив здійснення своїх трудів і зрадів."
+
+
+def rewrite(edition, block_id, text):
+    """A correction written in or a paragraph rewritten: the block's text is another now."""
+
+    edition.blocks.filter(block_id=block_id).update(text=text)
+
+
+def read_blocks(reviewer, call=-1):
+    """The paragraphs one of a reviewer's calls carried."""
+
+    return [pair["block_id"] for pair in json.loads(reviewer.bodies[call]["input"])["blocks"]]
+
+
+def test_a_chapter_read_before_sends_the_editors_only_the_paragraphs_that_changed():
+    from almonium_studio.catalog.models import AIRun
+    from almonium_studio.catalog.translation_review import CHANGED_ONLY_NOTE
+
+    edition = translated_edition()
+    opus, outside = FakeReviewer([]), FakeReviewer([])
+    providers = {"claude-code": opus, "codex": outside}
+    first = review_translation(str(edition.id), providers=providers)
+    # the first reading is of the whole chapter and says nothing of a selection
+    assert read_blocks(opus) == read_blocks(outside) == ["c1.h1", "c1.p2"]
+    assert "note" not in json.loads(opus.bodies[0]["input"])
+    assert first.summary["review"]["paragraphs"] == {"read": 2, "of": 2}
+
+    rewrite(edition, "c1.p2", CORRECTED)
+    second = review_translation(str(edition.id), providers=providers)
+
+    assert second.pk != first.pk and second.status == PipelineRun.Status.SUCCEEDED
+    # one call each, carrying the changed paragraph alone, with the text as it stands now
+    assert len(opus.bodies) == len(outside.bodies) == 2
+    assert read_blocks(opus) == read_blocks(outside) == ["c1.p2"]
+    sent = json.loads(outside.bodies[-1]["input"])
+    assert sent["blocks"][0]["adapted"] == CORRECTED
+    assert sent["note"] == CHANGED_ONLY_NOTE
+    assert second.summary["review"]["paragraphs"] == {"read": 1, "of": 2}
+    # the ledger says the reading left a paragraph out
+    reread = AIRun.objects.filter(pipeline_run=second)
+    assert [call.request_payload["read_before"] for call in reread] == [1, 1]
+
+    # the same text reviewed once more finds both readings and pays nothing
+    PipelineRun.objects.filter(pk=second.pk).update(status=PipelineRun.Status.FAILED)
+    again = review_translation(str(edition.id), providers=providers)
+    assert again.pk == second.pk and again.status == PipelineRun.Status.SUCCEEDED
+    assert len(opus.bodies) == len(outside.bodies) == 2
+    assert again.summary["review"]["paragraphs"] == {"read": 1, "of": 2}
+
+
+def test_findings_in_paragraphs_that_did_not_change_are_kept_and_the_others_read_afresh():
+    edition = translated_edition()
+    # one editor's finding the other refuses: it stays open for a person, with no replacement
+    opus = FakeReviewer([], agrees=False)
+    outside = FakeReviewer([issue("завершення своїх трудів", "здійснення своїх трудів")])
+    providers = {"claude-code": opus, "codex": outside}
+    review_translation(str(edition.id), providers=providers)
+    finding = edition.text_quality_findings.get()
+    assert finding.status == TextQualityFinding.Status.OPEN
+
+    # the heading changes; the paragraph with the finding is not sent again
+    rewrite(edition, "c1.h1", "Розділ перший")
+    outside.issues = []
+    second = review_translation(str(edition.id), providers=providers)
+
+    assert read_blocks(outside) == ["c1.h1"]
+    finding.refresh_from_db()
+    assert finding.status == TextQualityFinding.Status.OPEN
+    assert finding.input_hash == second.input_hash
+    assert second.summary["review"]["kept_findings"] == 1
+    assert audit_context(edition)["fidelity_open_total"] == 1
+
+    # now its own paragraph changes: the editors read it again, raise nothing, and the old
+    # finding, which was about words that are gone, is superseded
+    rewrite(edition, "c1.p2", CORRECTED)
+    third = review_translation(str(edition.id), providers=providers)
+
+    assert read_blocks(outside) == ["c1.p2"]
+    finding.refresh_from_db()
+    assert finding.status == TextQualityFinding.Status.SUPERSEDED
+    assert third.summary["review"]["kept_findings"] == 0
+
+
+def test_another_model_in_an_editors_seat_reads_the_whole_chapter(settings):
+    edition = translated_edition()
+    opus, outside = FakeReviewer([]), FakeReviewer([])
+    providers = {"claude-code": opus, "codex": outside}
+    review_translation(str(edition.id), providers=providers)
+
+    # a reading counts for the model that made it: the new editor has read nothing, and a
+    # paragraph is left out only when both have read it
+    settings.TRANSLATION_REVIEWERS = "claude-code:claude-opus-5-6,codex:gpt-6.2-astra:medium"
+    rewrite(edition, "c1.p2", CORRECTED)
+    review_translation(str(edition.id), providers=providers)
+
+    assert read_blocks(opus) == read_blocks(outside) == ["c1.h1", "c1.p2"]
+    assert "note" not in json.loads(outside.bodies[-1]["input"])

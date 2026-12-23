@@ -1,10 +1,10 @@
 """Translation review: two editors read a machine translation beside its source, independently.
 
-Writing a translation is the expensive step and reading one is cheap, so every chapter is read
-twice: by a Claude model in a fresh session and by a model from another vendor. What both
-raise stands. What one raises alone goes to the other for a second opinion: a yes confirms it,
-with a better correction if the second editor has one; a no leaves it for a person and takes
-its replacement away, so that nothing one model alone believes can be applied with a click.
+Every chapter is read twice: by a Claude model in a fresh session and by a model from another
+vendor. What both raise stands. What one raises alone goes to the other for a second opinion:
+a yes confirms it, with a better correction if the second editor has one; a no leaves it for
+a person and takes its replacement away, so that nothing one model alone believes can be
+applied with a click.
 
 The editors report only what misleads or stops a reader: a changed, lost or added sense, a
 misread period sense, an error of grammar. The first shape of this review asked for
@@ -16,6 +16,13 @@ no stylistic findings there is nothing left for a final wording or a ruling to d
 
 Findings land in the fidelity findings queue the admin already has, with the same apply and
 dismiss actions. The kind and the reviewers are kept in each finding's evidence.
+
+The reading is the larger bill: each editor reads the original and the translation, and both
+cost more a token than the model that translates. So a paragraph is read once as it stands.
+When a chapter changes after its reading (a correction written in, a paragraph rewritten), the
+editors are sent the paragraphs that changed and no others, and what they found in the rest
+is kept (``read_by_both``, ``_keep_findings``). Until 24 December 2026 they were sent the whole
+chapter again, which was about a quarter of all readings.
 """
 
 from __future__ import annotations
@@ -38,6 +45,7 @@ from almonium_studio.ai.pricing import call_cost, has_price, plan_priced
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.ai_translation import language_name
 from almonium_studio.catalog.fidelity_audit import (
+    FINDING_PREFIX,
     SEVERITIES,
     TRANSLATION_REVIEW_VERSION,
     _hash,
@@ -53,6 +61,7 @@ from almonium_studio.catalog.models import (
     ModelConfiguration,
     PipelineRun,
     PromptTemplate,
+    TextQualityFinding,
 )
 from almonium_studio.catalog.spend import record_failed_call
 
@@ -95,6 +104,13 @@ SYSTEM_PROMPT = (
 
 # A review window is one call per reviewer; a run silent this long was left by a dead worker.
 REVIEW_STALL = timedelta(minutes=45)
+# Sent with the paragraphs of a chapter that was read before, so that a gap between two of them
+# is not taken for text the translation left out. It is part of the request, not of the prompt:
+# a whole chapter's reading is found by the same key as before.
+CHANGED_ONLY_NOTE = (
+    "These are the paragraphs of this chapter that changed since it was last read. The "
+    "paragraphs between them are sound and are not shown."
+)
 
 
 class Issue(BaseModel):
@@ -222,6 +238,36 @@ def review_plan(edition: Edition, chapters: list[int] | None = None) -> dict:
     }
 
 
+def _pair_key(pair: dict) -> str:
+    """A paragraph as an editor reads it: its place, the original and the translation."""
+
+    return _hash([pair["block_id"], pair["source"], pair["adapted"]])
+
+
+def read_by_both(edition: Edition, panel: list[dict]) -> set[str]:
+    """The paragraphs both editors have read as they stand, by ``_pair_key``.
+
+    A reading counts for the editor, effort and prompt version that made it, as a window's
+    cached answer does: another model or a new prompt has read nothing yet.
+    """
+
+    read: set[str] | None = None
+    for reviewer in panel:
+        configuration, prompt = _configuration(reviewer)
+        seen = {
+            _pair_key(pair)
+            for payload in AIRun.objects.filter(
+                edition=edition,
+                status=AIRun.Status.SUCCEEDED,
+                prompt_template=prompt,
+                model_configuration=configuration,
+            ).values_list("request_payload", flat=True)
+            for pair in (payload.get("window") or {}).get("blocks") or []
+        }
+        read = seen if read is None else read & seen
+    return read or set()
+
+
 def _configuration(reviewer: dict) -> tuple[ModelConfiguration, PromptTemplate]:
     configuration, _ = ModelConfiguration.objects.get_or_create(
         # the effort is part of the name: a review at another effort is not the same reading
@@ -277,8 +323,16 @@ def _usage(reviewer: dict, response: dict) -> dict:
     }
 
 
-def _review_window(run, edition, window: dict, reviewer: dict, system: str, provider) -> list[dict]:
-    """One reviewer's reading of one window; a validated answer is reused verbatim."""
+def _review_window(
+    run, edition, window: dict, unread: list[dict], reviewer: dict, system: str, provider
+) -> tuple[list[dict], list[str]]:
+    """One reviewer's reading of one window: its findings, and the paragraphs it was sent.
+
+    A validated answer is reused verbatim. ``unread`` are the window's paragraphs the editors
+    have not both read as they stand: all of them the first time, and after a change only the
+    ones that changed. The reading is kept under the whole window's key either way, so it is
+    found again by the text of the chapter and paid once.
+    """
 
     configuration, prompt = _configuration(reviewer)
     cached = AIRun.objects.filter(
@@ -289,11 +343,19 @@ def _review_window(run, edition, window: dict, reviewer: dict, system: str, prov
         model_configuration=configuration,
     ).first()
     if cached:
-        return cached.response_payload["review"]["issues"]
+        pairs = (cached.request_payload.get("window") or {}).get("blocks") or []
+        return cached.response_payload["review"]["issues"], [pair["block_id"] for pair in pairs]
+    if not unread:
+        # every paragraph was read as it stands (one was removed, or the chapter moved)
+        return [], []
+    sent = window["data"]
+    read_before = len(sent["blocks"]) - len(unread)
+    if read_before:
+        sent = {**sent, "blocks": unread, "note": CHANGED_ONLY_NOTE}
     body = {
         "model": reviewer["model"],
         "instructions": system,
-        "input": _json(window["data"]),
+        "input": _json(sent),
         "reasoning": {"effort": _effort(reviewer)},
         "store": False,
         "text": {
@@ -314,7 +376,12 @@ def _review_window(run, edition, window: dict, reviewer: dict, system: str, prov
         idempotency_key=f"translation-review:{uuid.uuid4()}",
         status=AIRun.Status.SUBMITTED,
         started_at=timezone.now(),
-        request_payload={"window": window["data"], "reviewer": reviewer["name"]},
+        request_payload={
+            "window": sent,
+            "reviewer": reviewer["name"],
+            # paragraphs of the window left out because both editors had read them as they stand
+            **({"read_before": read_before} if read_before else {}),
+        },
     )
     try:
         response = (provider or _provider(reviewer)).respond(body)
@@ -322,7 +389,7 @@ def _review_window(run, edition, window: dict, reviewer: dict, system: str, prov
         ai.add_attempt_usage(**_usage(reviewer, response))
         ai.save(update_fields=[*AIRun.USAGE_FIELDS, "updated_at"])
         review = Review.model_validate_json(response_output_text(response))
-        by_id = {pair["block_id"]: pair for pair in window["data"]["blocks"]}
+        by_id = {pair["block_id"]: pair for pair in sent["blocks"]}
         issues = []
         for issue in review.issues:
             pair = by_id.get(issue.block_id)
@@ -338,7 +405,7 @@ def _review_window(run, edition, window: dict, reviewer: dict, system: str, prov
         ai.status = AIRun.Status.SUCCEEDED
         ai.finished_at = timezone.now()
         ai.save()
-        return issues
+        return issues, [pair["block_id"] for pair in sent["blocks"]]
     except Exception as error:
         record_failed_call(ai.id, error, provider=reviewer["provider"], model=reviewer["model"])
         AIRun.objects.filter(pk=ai.id).update(
@@ -581,6 +648,41 @@ def second_opinions(run, edition, pairs: dict, findings: list[dict], panel, name
     findings.sort(key=lambda f: -f["confidence"])
 
 
+def _keep_findings(run, edition, plan: dict, read: set[str], covered: set[str]) -> int:
+    """File what was found in paragraphs this review did not send under this review.
+
+    A paragraph both editors had read as it stands is not sent again, so its findings are
+    still the editors' word on the text: the open ones stay to be applied or decided, the
+    dismissed ones stay dismissed. Without this the review would supersede them as it does
+    the findings of a paragraph that was read again, and nothing would raise them a second
+    time. A paragraph that changed is always sent, so its older findings are never kept.
+    """
+
+    unsent = {
+        pair["block_id"]
+        for window in plan["windows"]
+        for pair in window["data"]["blocks"]
+        if pair["block_id"] not in read and _pair_key(pair) in covered
+    }
+    if not unsent:
+        return 0
+    findings = edition.text_quality_findings.filter(
+        code__startswith=FINDING_PREFIX,
+        status__in=[TextQualityFinding.Status.OPEN, TextQualityFinding.Status.DISMISSED],
+        stable_block_id__in=unsent,
+    )
+    # one finding a fingerprint under one review: the newest stands for its older copies
+    filed = set(findings.filter(input_hash=run.input_hash).values_list("fingerprint", flat=True))
+    keep = []
+    for finding in findings.exclude(input_hash=run.input_hash).order_by("-created_at"):
+        if finding.fingerprint not in filed:
+            filed.add(finding.fingerprint)
+            keep.append(finding.id)
+    return TextQualityFinding.objects.filter(id__in=keep).update(
+        input_hash=run.input_hash, updated_at=timezone.now()
+    )
+
+
 def review_translation(
     edition_id,
     *,
@@ -644,22 +746,32 @@ def review_translation(
         return run
     run.refresh_from_db()
     try:
-        issues = []
+        issues, read = [], set()
+        # what both editors have read as it stands, before this review reads anything
+        covered = read_by_both(edition, panel)
 
-        def window_findings(window: dict) -> list[dict]:
-            texts = {pair["block_id"]: pair["adapted"] for pair in window["data"]["blocks"]}
-            per_reviewer = {
-                reviewer["name"]: _review_window(
-                    run, edition, window, reviewer, system, (providers or {}).get(reviewer["name"])
+        def window_findings(window: dict) -> tuple[list[dict], set[str]]:
+            blocks = window["data"]["blocks"]
+            unread = [pair for pair in blocks if _pair_key(pair) not in covered]
+            texts = {pair["block_id"]: pair["adapted"] for pair in blocks}
+            per_reviewer, sent = {}, set()
+            for reviewer in panel:
+                per_reviewer[reviewer["name"]], block_ids = _review_window(
+                    run,
+                    edition,
+                    window,
+                    unread,
+                    reviewer,
+                    system,
+                    (providers or {}).get(reviewer["name"]),
                 )
-                for reviewer in panel
-            }
+                sent.update(block_ids)
             found = merge(per_reviewer, texts, author)
-            pairs = {pair["block_id"]: pair for pair in window["data"]["blocks"]}
+            pairs = {pair["block_id"]: pair for pair in blocks}
             second_opinions(run, edition, pairs, found, panel, names, providers)
-            return found
+            return found, sent
 
-        def in_thread(window: dict) -> list[dict]:
+        def in_thread(window: dict) -> tuple[list[dict], set[str]]:
             try:
                 return window_findings(window)
             finally:
@@ -672,8 +784,9 @@ def review_translation(
                 if workers > 1
                 else map(window_findings, plan["windows"])
             )
-            for done, found in enumerate(results, 1):
+            for done, (found, sent) in enumerate(results, 1):
                 issues.extend(found)
+                read.update(sent)
                 run.progress = int(95 * done / len(plan["windows"]))
                 run.save(update_fields=["progress", "updated_at"])
         # The page names the models, which is what a reader recognises.
@@ -692,8 +805,13 @@ def review_translation(
             },
             "author": author,
         }
+        total = sum(len(window["data"]["blocks"]) for window in plan["windows"])
         with transaction.atomic():
+            kept = _keep_findings(run, edition, plan, read, covered)
             _record_findings(run, edition, review)
+            # how much of the text this review read, and what it kept from earlier readings
+            review["paragraphs"] = {"read": len(read), "of": total}
+            review["kept_findings"] = kept
             run.summary = {**run.summary, "review": review}
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100

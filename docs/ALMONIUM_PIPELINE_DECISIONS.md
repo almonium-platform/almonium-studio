@@ -2180,3 +2180,61 @@ The job uses the chapter analysis stage with processor version
 job using saved calls. To queue a collection, pass `dispatch=False` for each
 edition, then call `translation_cefr.dispatch_due()` once. The factory tick
 recovers interrupted deliveries. Bulk work runs on three books at a time.
+
+## A translation's paragraph is read once (24 December 2026)
+
+The owner asked why reviewing a translation costs 3.34 times what writing it does. Most of that
+is price and stays. The translation is written by the cheap model (list price USD 2 in and 10
+out a million tokens). Each of the two editors reads the original and the translation, twice the
+text, and costs more a token (USD 8 and 40, USD 4 and 20). For one chapter that is about two
+and a half times the translation before anything else. A dearer translator would cost more
+than the whole review and would still need it.
+
+What it buys, in the laptop's ledger of 25 November to 3 December (274 reviewed translations,
+USD 187 at plan prices): 4,912 corrections both editors stand behind, about 18 a book, four in
+five of them a changed or lost meaning. Only 735 were raised by both on their own. The GPT
+editor raised 3,989 of them and Opus 1,658, so neither reading is spare: without Opus's
+reading 19% of the corrections go, without GPT's 66%.
+
+One part was waste. When a chapter changed after its reading, both editors were sent the whole
+chapter again. Of the GPT editor's 10,330 readings 2,755 were of a chapter it had read before,
+USD 36.83 of its USD 121.00. In half of those readings 4% of the chapter's text or less had
+changed, in nine of ten 14% or less, and of all the text sent again 5.3% was new.
+
+**The rule** (`catalog/translation_review.py`):
+
+- A paragraph is its place, the original and the translation (`_pair_key`). Both editors have
+  read it when a finished reading of each carried it as it stands now (`read_by_both`). A
+  reading counts for the model, effort and prompt version that made it, as a window's cached
+  answer does.
+- A chapter with no such paragraphs is sent whole, as before. Otherwise the editors are sent the
+  paragraphs not yet read by both, with one line saying the rest is not shown
+  (`CHANGED_ONLY_NOTE`), so a gap is not taken for a passage left out. The line is in the
+  request, not in the prompt: `PROMPT_VERSION` and `TRANSLATION_REVIEW_VERSION` did not move and
+  no finished reading is asked again.
+- The reading is kept under the whole chapter's key, so the same text finds it again and pays
+  nothing. Its ledger row says how many paragraphs it left out (`request_payload.read_before`),
+  and the review says how much it read (`summary.review.paragraphs`).
+- What the editors found in a paragraph that was not sent is still their word on it. Those
+  findings, open and dismissed, are filed under the new review (`_keep_findings`,
+  `summary.review.kept_findings`) instead of being superseded. A paragraph that changed is
+  always sent, and its older findings are superseded as before.
+
+**What changes for a book.** A paragraph with a serious finding both editors stand behind that
+the rewrite left as it was (the same words came back, the length strayed, it is a heading) is
+not read again. Its finding stays and holds the translation. Before, the chapter was read again
+and the finding stood only if the editors happened to raise it a second time.
+
+**Not covered.**
+
+- A changed paragraph is read without its neighbours. A fault that shows only across two
+  paragraphs (who "she" is, du or Sie) is the first reading's to find.
+- The clean-up (`text_cleanup`) carries a review over its own changes without a reading. The
+  paragraphs it changed count as unread, and are sent the next time their chapter changes.
+- Another model in an editor's seat, or a new prompt version, has read nothing: both editors
+  read whole chapters then.
+- A level's fidelity audit (`FIDELITY_AUDITORS`) is as it was. Its chapters go back to the
+  judges as well, and a judge needs the whole chapter to say its level.
+
+Expected, not yet measured on production: about a quarter less for a reviewed translation,
+since the two calls for a changed chapter remain and carry a twentieth of the text.

@@ -13,6 +13,13 @@ keeps only what is open. Cross-repository work names its repository.
   editions had stayed open for an editor who does not exist. A paragraph is rewritten once for its
   minor findings and once for its serious ones, and minor findings alone never use the last of the
   five rounds. Advice that is no text ("Use 'gone'") is kept with the finding (`evidence.advice`).
+- Translation review: a paragraph is read once as it stands. A chapter that changed after its
+  reading sends both editors the changed paragraphs only, and their findings in the others are
+  kept (`translation_review.read_by_both`, `_keep_findings`). The whole chapter went back
+  before: 2,755 of the GPT editor's 10,330 readings in the laptop's ledger, USD 36.83 of
+  USD 121.00, for text of which 5.3% was new. No prompt or review version moved, so nothing
+  read is read again. Why the review costs what it does, and what was left alone, in the
+  pipeline decisions.
 
 ## 2026-12-23
 

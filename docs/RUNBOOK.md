@@ -336,7 +336,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   (`adaptation_wording.repair_translation_chapter`, once per paragraph, kept
   in the production's `repaired` across restarts) and read again by the
   editors; only what they still both stand behind holds it. A language that already has a
-  translation in the same register is reviewed, not translated again. How
+  translation in the same register is reviewed, not translated again. Since
+  24 December 2026 a chapter that changed after its reading (a correction
+  written in, a paragraph rewritten) sends the editors its changed paragraphs
+  only, and what they found in the others is kept
+  (`translation_review.read_by_both`, `_keep_findings`); a paragraph the
+  rewrite left as it was keeps its finding and holds the translation. How
   many chapters each step takes at once is `ADAPTATION_WRITE_WORKERS`,
   `DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS` and
   `TRANSLATION_REVIEW_WORKERS`; the plans took sixteen calls at once.
