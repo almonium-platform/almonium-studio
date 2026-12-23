@@ -631,16 +631,17 @@ def test_reader_notes_are_queued_even_when_metadata_is_current(
     assert estimates.metadata_translation(ukrainian).usd > 0
     provider = ReaderProvider()
     reader_translation.translate(reader.pk, provider=provider)
-    assert len(provider.inputs) == 2
-    first = provider.inputs[0]
+    assert len(provider.inputs) == 3
+    first_cast, first, _ = provider.inputs
+    assert not first_cast["notes"] and not first["characters"]
     assert [n["quote"] for n in first["notes"]] == ["Geneva", "coach"]
-    assert "Victor" not in str(first)
-    assert "Віктор" not in str(first)
+    assert "Victor" not in str(first_cast)
+    assert "Віктор" not in str(first_cast)
     assert first["notes"][0]["target"] == "Волтон їхав із Женеви."
     assert estimates.metadata_translation(ukrainian).usd == 0
     assert queue_metadata_translation(ukrainian.pk, dispatch=False).id == run.id
     reader_translation.translate(reader.pk, provider=provider)
-    assert len(provider.inputs) == 2
+    assert len(provider.inputs) == 3
     cast = character_cast.released_rows(ukrainian)
     assert [row["chapter"] for row in cast[0]["updates"]] == [1, 2]
     assert cast[0]["updates"][0]["aliases"] == []
@@ -675,8 +676,9 @@ def test_reader_notes_are_queued_even_when_metadata_is_current(
     assert queue_metadata_translation(ukrainian.pk, dispatch=False).id == run.id
     retry = ukrainian.pipeline_runs.get(stage=stage, status="queued")
     reader_translation.translate(retry.pk, provider=provider)
-    assert len(provider.inputs) == 3
+    assert len(provider.inputs) == 4
     assert len(provider.inputs[-1]["notes"]) == 1
+    assert not provider.inputs[-1]["characters"]
     reader_material[0].delete()
     assert character_cast.released_rows(ukrainian) == []
 
@@ -817,5 +819,28 @@ def test_plan_price_includes_cli_instructions(settings, ukrainian, reader_materi
 
     settings.AI_PLANS = "codex"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
-    # Two small requests. Each also pays a share of the CLI's cached instructions.
+    # Each small request also pays a share of the CLI's cached instructions.
     assert estimates.metadata_translation(ukrainian).usd > 0.002
+
+
+def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, reader_material):
+    from almonium_studio.catalog import character_cast, glosses, reader_translation
+
+    source.glosses.update(scope="")
+    provider = ReaderProvider()
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    stage = PipelineRun.Stage.TRANSLATE_READER
+    run = ukrainian.pipeline_runs.get(stage=stage)
+    reader_translation.translate(run.id, provider=provider)
+    assert len(provider.inputs) == 2
+    cards = character_cast.released_rows(ukrainian)
+    assert cards and not glosses.public_notes(ukrainian)
+
+    source.glosses.filter(quote="Geneva").update(scope="REFERENCE")
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    refresh = ukrainian.pipeline_runs.get(stage=stage, status="queued")
+    reader_translation.translate(refresh.id, provider=provider)
+    assert len(provider.inputs) == 3
+    assert not provider.inputs[-1]["characters"]
+    assert character_cast.released_rows(ukrainian) == cards
+    assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"

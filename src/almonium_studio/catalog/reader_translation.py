@@ -162,6 +162,13 @@ def _passage_key(block):
     return digest([block.chapter.sequence, str(block.align_group), block.text])
 
 
+def _chapter_batches(cards, notes):
+    for start in range(0, len(cards), 8):
+        yield cards[start : start + 8], []
+    for start in range(0, len(notes), 8):
+        yield [], notes[start : start + 8]
+
+
 def plan(edition):
     if not _eligible(edition):
         return Plan("", [])
@@ -223,9 +230,9 @@ def plan(edition):
 
     batches = []
     for seq in sorted(set(cards) | set(by_chapter)):
-        for offset in range(0, max(len(cards[seq]), len(by_chapter[seq])), 8):
-            people = cards[seq][offset : offset + 8]
-            refs = by_chapter[seq][offset : offset + 8]
+        # Gloss approvals come later than cast publication. Keep their requests
+        # independent so one never rebills or rewrites the other.
+        for people, refs in _chapter_batches(cards[seq], by_chapter[seq]):
             data = {
                 "source_language": source.language,
                 "target_language": edition.language,

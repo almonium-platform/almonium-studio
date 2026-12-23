@@ -53,7 +53,9 @@ The metadata queue starts a separate reader note job for a public, generated
 translation with eligible material. It runs after translation and when chapter
 analysis finishes. After later editorial approvals, use **Translate** on the
 target edition. Approving a single source note never starts paid work across
-the catalogue. The estimate includes uncached reader requests. A chapter batch
+the catalogue. The estimate includes uncached reader requests. Glosses and
+character reminders are translated in separate batches so that approving a new
+gloss leaves the existing character translations untouched. A chapter batch
 is reused when its model, prompt, schema, languages, items and excerpts match.
 There is no additional literary fidelity or difficulty review.
 
