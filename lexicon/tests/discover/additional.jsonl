@@ -29,3 +29,5 @@
 {"word": "decimotercero", "api": {"lexemes.0.forms.0.features.NumType": "Ord"}, "ui": [["words.0", "decimotercer>masculine singular ordinal"]]}
 {"word": "tu", "api": {"lexemes.0.forms.0.features.Poss": "Yes"}, "ui": [["words.0", "tus>2nd person plural possessive"]]}
 {"word": "yourself", "api": {"lexemes.0.forms.0.features.Reflex": "Yes"}, "ui": [["words.0", "yourselves>2nd person plural reflexive pronoun"]]}
+{"feature": "a root", "word": "كتاب", "api": {"lexemes.0.grammar.root": "ك ت ب"}, "ui": [["words.0", "root ك ت ب"]]}
+{"feature": "a noun class", "word": "kitabu", "api": {"lexemes.0.grammar.noun_class": "7/8"}, "ui": [["words.0", "noun class 7/8"]]}

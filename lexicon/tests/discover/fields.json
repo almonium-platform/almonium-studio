@@ -74,12 +74,14 @@
     "lexeme.grammar.irregular": "treiben / lexemes.0.grammar.irregular",
     "lexeme.grammar.mainly": "gosse / lexemes.1.grammar.mainly",
     "lexeme.grammar.note": "au-dessus de / lexemes.0.grammar.note",
+    "lexeme.grammar.noun_class": "kitabu / lexemes.0.grammar.noun_class",
     "lexeme.grammar.number": "gosse / lexemes.1.grammar.number",
     "lexeme.grammar.often": "base on / lexemes.0.grammar.often",
     "lexeme.grammar.placement": "su / lexemes.0.grammar.placement",
     "lexeme.grammar.plural_class": "Kraft / lexemes.1.grammar.plural_class",
     "lexeme.grammar.position": "southwest / lexemes.0.grammar.position",
     "lexeme.grammar.reflexive": "absent / lexemes.2.grammar.reflexive",
+    "lexeme.grammar.root": "كتاب / lexemes.0.grammar.root",
     "lexeme.grammar.separable": "übergeben / lexemes.1.grammar.separable",
     "lexeme.grammar.separable_prefix": "übergeben / lexemes.1.grammar.separable_prefix",
     "lexeme.grammar.suru": "安心 / lexemes.1.grammar.suru",
@@ -109,6 +111,7 @@
     "relation.why": "au-dessus de / lexemes.0.relations.0.why",
     "sense.antonyms": "awful / senses.0.antonyms",
     "sense.antonyms.lemma": "awful / senses.0.antonyms.0",
+    "sense.antonyms.pos": "awful / senses.0.antonymPartsOfSpeech.0",
     "sense.cefr": "awful / senses.0.cefr",
     "sense.collocations": "awful / senses.0.collocations.0",
     "sense.definition": "awful / senses.0.definition",
@@ -142,9 +145,5 @@
     "spelling.text": "au-dessus de / lexemes.0.spellings.0.text",
     "spelling.varieties": "southwest / lexemes.2.spellings.0.varieties"
   },
-  "unsupported": {
-    "lexeme.grammar.noun_class": "Discover has no noun class label.",
-    "lexeme.grammar.root": "Discover has no root label for Arabic or Hebrew.",
-    "sense.antonyms.pos": "Discover returns antonym lemmas without parts of speech."
-  }
+  "unsupported": {}
 }
