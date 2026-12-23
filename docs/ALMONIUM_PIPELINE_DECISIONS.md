@@ -2136,6 +2136,9 @@ those are not applied, whether they fit or not.
 - The adapter is given the paragraph of every agreed serious or minor finding that could not be
   written in, with the finding and the auditor's own wording or advice (`evidence.suggested_correction`,
   `evidence.advice`). A finding marked uncertain is not sent.
+- A lost dialect comes back as a touch of it, a greeting or a word the reader can guess. In a trial on
+  *Buddenbrooks* B2 the adapter otherwise put whole speeches back into Low German, which both auditors
+  liked and no B2 reader could read.
 - A paragraph is rewritten once for its minor findings (`polished`) and once for its serious ones
   (`repaired`). They are counted apart so that a rewrite for a detail that went wrong can still be put
   right.
