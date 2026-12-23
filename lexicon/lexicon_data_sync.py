@@ -77,7 +77,12 @@ def entry_dirs():
 
 
 def git(*args, check=True):
-    return subprocess.run(["git", f"--git-dir={DATA}", f"--work-tree={OUT}", *args], check=check, capture_output=True, text=True)
+    """Git on the data repository. Its clean-up (every version of a changed file is a file of its own until git
+    packs them) runs before the command returns: by default it goes on in the background, and systemd ends
+    whatever a finished job leaves running. On the server no clean-up had finished since 3 December 2026, and
+    the repository was 11 GB there against 1 GB on the laptop."""
+    return subprocess.run(["git", "-c", "gc.autoDetach=false", f"--git-dir={DATA}", f"--work-tree={OUT}", *args],
+                          check=check, capture_output=True, text=True)
 
 
 def take_in(ref):

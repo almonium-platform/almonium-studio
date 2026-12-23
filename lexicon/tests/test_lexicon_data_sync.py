@@ -122,3 +122,20 @@ def test_a_merge_git_would_refuse_is_left_to_the_next_run(tmp_path, monkeypatch,
     git("commit", "-q", "-m", "ours again")
     assert lexicon_data_sync.take_in("main") is True
     assert (here / "repair" / "_summary.json").read_text() == "ours, after the commit\n"  # written on both sides: ours
+
+
+def test_git_has_packed_its_loose_files_when_the_command_returns(tmp_path, monkeypatch):
+    """The sync is a short systemd job, and what it leaves running is ended with it."""
+    import subprocess
+
+    subprocess.run(["git", "init", "-q", "-b", "main", str(tmp_path)], check=True)
+    monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
+    monkeypatch.setattr(lexicon_data_sync, "DATA", tmp_path / ".git")
+    git = lexicon_data_sync.git
+    for key, value in (("user.email", "t@t"), ("user.name", "t"), ("gc.auto", "100")):
+        git("config", key, value)
+    for i in range(2000):
+        (tmp_path / f"{i}.json").write_text(f"entry {i}\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "entries")
+    assert git("count-objects").stdout.startswith("0 objects")

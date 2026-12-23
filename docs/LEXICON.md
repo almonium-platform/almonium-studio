@@ -98,6 +98,10 @@ of its exact text are in each entry's `.meta.json`. A prompt change never starts
   studio's image, so a push changes nothing running until the host pulls.
 - Entries: the private repository `almonium-lexicon-data`, whose work tree is `out/` itself
   (`lexicon_data_sync.py`, every five minutes). The written text is paid for and never edited.
+  Its history is a safety net: it brings back an entry a job overwrote, and it is how git merges what
+  two machines wrote. Git keeps each version of a changed file whole until its own clean-up packs
+  them; the sync runs that clean-up in the foreground (since 23 December 2026), because systemd ends
+  whatever a finished job leaves in the background.
 - The owner's machine is not the only writer: a cloud session writes with the same writer into its
   own clone, and another machine or account may. Every run of the sync first takes in what the
   data repository holds, its own branch and every branch `claude/*`, then pushes; a word written
