@@ -201,3 +201,73 @@ def refresh_published(*, budget_seconds=0, work_slug=None):
             if stamps.get((first.id, second.id)) != _stamp(first, second, revisions):
                 refreshed += rebuild_pair(first, second, read=read, revisions=revisions)
     return refreshed
+
+
+def available_companions(editions):
+    """Index the same two kinds of paragraph pairs as the public parallel reader."""
+    from almonium_studio.catalog.models import BlockAlignment
+
+    published = {
+        edition.id: edition
+        for edition in editions.select_related(None)
+        .select_related("source_edition__source_edition")
+        .only(
+            "id",
+            "work_id",
+            "slug",
+            "parallel_role",
+            "source_edition__source_edition__id",
+        )
+    }
+    result = defaultdict(set)
+
+    def link(first, second):
+        if first.work_id == second.work_id and first != second:
+            result[first.slug].add(second.slug)
+            result[second.slug].add(first.slug)
+
+    for left, right in (
+        BlockAlignment.objects.filter(
+            source_edition_id__in=published, target_edition_id__in=published
+        )
+        .order_by()
+        .values_list("source_edition_id", "target_edition_id")
+        .distinct()
+    ):
+        link(published[left], published[right])
+
+    # A current reader projection proves complete inherited groups even if none
+    # of the sentences within those paragraphs could be paired confidently.
+    revisions = _revisions(published)
+    current = {
+        (row.first_id, row.second_id)
+        for row in ReaderAlignmentPair.objects.filter(
+            first_id__in=published, second_id__in=published
+        )
+        if row.first_revision == revisions.get(row.first_id, 0)
+        and row.second_revision == revisions.get(row.second_id, 0)
+    }
+    families = defaultdict(list)
+    for edition in published.values():
+        if edition.supports_parallel_reading:
+            try:
+                root = canonical_root(edition)
+            except ValueError:
+                continue
+            families[root].append(edition)
+    for family in families.values():
+        read = {}
+        for first, second in combinations(family, 2):
+            key = tuple(sorted((first.id, second.id)))
+            if key not in current:
+                # A newly published pair may not have its projection yet. Check
+                # the actual groups, without reading sentences or running a model.
+                for edition in (first, second):
+                    if edition.id not in read:
+                        read[edition.id] = list(
+                            edition.blocks.only("edition_id", "align_group", "text").order_by()
+                        )
+                if not inherited_pairs(first, second, read):
+                    continue
+            link(first, second)
+    return {slug: sorted(others) for slug, others in result.items()}

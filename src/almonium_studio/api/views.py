@@ -604,6 +604,12 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             raise NotFound("Chapter not found.")
         return Response(visible_cast(released_rows(edition), through))
 
+    @action(detail=False, methods=["get"], url_path="aligned-editions")
+    def aligned_editions(self, request):
+        from almonium_studio.catalog.reader_alignment import available_companions
+
+        return Response(available_companions(self.get_queryset()))
+
     @action(detail=False, methods=["get"], url_path="chapter-sequences")
     def chapter_sequences(self, request):
         """Published chapter sequences in one query, optionally for one edition.

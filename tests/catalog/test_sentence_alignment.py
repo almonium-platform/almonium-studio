@@ -209,3 +209,51 @@ def test_each_sentence_group_is_one_row_and_weak_ones_are_marked():
     unaligned = {**block, "sentence_alignment": [], "alignment_provenance": None}
     (only,) = block_rows(unaligned, edition, edition)["groups"]
     assert only["paragraph"] and only["primary"] == "Один. Два. Три."
+
+
+def test_public_companions_require_actual_groups_or_an_explicit_pair(
+    client, pair, django_assert_max_num_queries
+):
+    from almonium_studio.catalog.models import BlockAlignment
+    from almonium_studio.catalog.reader_alignment import rebuild_pair
+
+    original, adapted = pair
+    url = "/api/v1/public/editions/aligned-editions/"
+    human = Edition.objects.create(
+        work=original.work,
+        slug="human",
+        language="fr",
+        edition_type=Edition.EditionType.HUMAN_TRANSLATION,
+        status="published",
+    )
+    expected = {"original": ["adapted"], "adapted": ["original"]}
+    with django_assert_max_num_queries(6):
+        assert client.get(url).json() == expected
+    assert rebuild_pair(original, adapted)
+    assert client.get(url).json() == expected
+    adapted.blocks.update(align_group=uuid.uuid4())
+    assert client.get(url).json() == {}
+    block = ContentBlock.objects.create(
+        edition=human,
+        chapter=Chapter.objects.create(edition=human, sequence=1),
+        block_id="c1.p1",
+        sequence=1,
+        text="Bonjour.",
+    )
+    BlockAlignment.objects.create(
+        source_edition=original,
+        target_edition=human,
+        source_block=original.blocks.get(),
+        target_block=block,
+        confidence=1,
+        strategy="test",
+    )
+    assert client.get(url).json() == {"original": ["human"], "human": ["original"]}
+    human.status = "review"
+    human.save()
+    assert client.get(url).json() == {}
+    human.status = "published"
+    human.save()
+    original.work.visibility = "private"
+    original.work.save()
+    assert client.get(url).json() == {}
