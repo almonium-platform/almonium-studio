@@ -1896,3 +1896,113 @@ class PreparedBookQueue(TimestampedModel):
     @property
     def member_count(self):
         return len(self.edition_ids) + len(self.book_references)
+
+
+class ExampleCandidate(models.Model):
+    """A sentence of a published edition that could show how a word is used.
+
+    Chosen without a model by ``processing/example_sentences`` (``docs/BOOK_EXAMPLES.md``): the
+    best few of an edition for every headword the dictionary knows. Rebuilt whole when the
+    edition's text changes.
+    """
+
+    edition = models.ForeignKey(
+        Edition, related_name="example_candidates", on_delete=models.CASCADE
+    )
+    language = models.CharField(max_length=35)
+    # the headword in small letters: what a lookup is asked for
+    word = models.CharField(max_length=120)
+    lemma = models.CharField(max_length=120)
+    pos = models.CharField(max_length=8)
+    score = models.FloatField()
+    chapter = models.PositiveIntegerField()
+    block_id = models.CharField(max_length=80)
+    # the sentence in the block's text, the word in the sentence: code points, end excluded
+    start = models.PositiveIntegerField()
+    end = models.PositiveIntegerField()
+    word_start = models.PositiveIntegerField()
+    word_end = models.PositiveIntegerField()
+    text = models.TextField()
+    # the nearest words on either side: one pattern of use is shortlisted once
+    before = models.CharField(max_length=80, blank=True)
+    after = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["language", "word"], name="catalog_excand_word_idx")]
+
+
+class BookExample(TimestampedModel):
+    """A book sentence the model was asked about for a word, and what it answered.
+
+    ``placed`` rows are what readers see under a meaning. ``none`` rows are the list of
+    meanings the books use and the dictionary lacks: a list to read, never a queue for the
+    writers (owner, 23 December 2026). A sentence is asked about once.
+    """
+
+    class Verdict(models.TextChoices):
+        PLACED = "placed", "Shows a meaning of the entry"
+        NONE = "none", "No meaning of the entry fits"
+        UNSURE = "unsure", "The sentence alone does not decide"
+
+    edition = models.ForeignKey(Edition, related_name="book_examples", on_delete=models.CASCADE)
+    language = models.CharField(max_length=35)
+    word = models.CharField(max_length=120)
+    verdict = models.CharField(max_length=8, choices=Verdict.choices)
+    sense_key = models.UUIDField(null=True, blank=True)
+    # whether a learner can follow the sentence without the text around it
+    clear = models.BooleanField(default=True)
+    # for ``none``: the meaning the book uses, in the model's words
+    gloss = models.CharField(max_length=300, blank=True)
+    round = models.PositiveSmallIntegerField(default=1)
+    pos = models.CharField(max_length=8)
+    score = models.FloatField()
+    chapter = models.PositiveIntegerField()
+    block_id = models.CharField(max_length=80)
+    start = models.PositiveIntegerField()
+    end = models.PositiveIntegerField()
+    word_start = models.PositiveIntegerField()
+    word_end = models.PositiveIntegerField()
+    text = models.TextField()
+    before = models.CharField(max_length=80, blank=True)
+    after = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["language", "word", "edition", "block_id", "start"],
+                name="catalog_bookexample_sentence_unique",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["language", "word", "verdict"], name="catalog_bookex_word_idx"),
+            # what a lookup reads: the sentences placed under the meanings of an entry
+            models.Index(fields=["sense_key"], name="catalog_bookex_sense_idx"),
+        ]
+
+
+class ExampleWord(TimestampedModel):
+    """How far the search for a word's examples has come, for the entry as it then stood."""
+
+    language = models.CharField(max_length=35)
+    word = models.CharField(max_length=120)
+    # the entry's meanings when they were last asked about; a changed entry is asked again
+    senses = models.CharField(max_length=64, blank=True)
+    rounds = models.PositiveSmallIntegerField(default=0)
+    done = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["language", "word"], name="catalog_exampleword_word_unique"
+            )
+        ]
+
+
+class ExampleBuild(models.Model):
+    """Which text of an edition its example candidates were chosen from."""
+
+    edition = models.OneToOneField(Edition, related_name="example_build", on_delete=models.CASCADE)
+    # the rules' version and every block of the story, in order
+    input_hash = models.CharField(max_length=64)
+    candidates = models.PositiveIntegerField(default=0)
+    built_at = models.DateTimeField(auto_now=True)

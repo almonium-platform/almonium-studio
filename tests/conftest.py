@@ -34,3 +34,63 @@ def no_budget_check_without_a_database(request, monkeypatch):
     from almonium_studio.catalog import budgets
 
     monkeypatch.setattr(budgets, "check", lambda *args, **kwargs: None)
+
+
+class _FakeToken:
+    def __init__(self, text, idx, pos, lemma, tag):
+        self.text, self.idx, self.pos_, self.lemma_, self.tag_ = text, idx, pos, lemma, tag
+        self.is_alpha = text.isalpha()
+
+
+class _FakeSentence:
+    def __init__(self, text, start, tokens):
+        self.text, self.start_char, self._tokens = text, start, tokens
+
+    def __iter__(self):
+        return iter(self._tokens)
+
+
+class _FakeDocument:
+    def __init__(self, sents):
+        self.sents = sents
+
+
+class FakeSentencePipeline:
+    """Stands in for a spaCy pipeline: a sentence ends at . ! ?, words are tagged from a table.
+
+    ``tags`` gives a written form (small letters) its part of speech, headword and fine tag; a
+    word not in the table is no noun, verb, adjective or adverb. ``read`` counts the texts.
+    """
+
+    def __init__(self, tags=None):
+        self.tags = tags or {}
+        self.read = 0
+
+    def pipe(self, texts, batch_size=64):
+        import re
+
+        for text in texts:
+            self.read += 1
+            sents = []
+            for found in re.finditer(r"\S[^.!?]*[.!?]+[”\"’“]*", text):
+                tokens = []
+                for part in re.finditer(r"\w+|[^\w\s]", found.group()):
+                    word = part.group()
+                    pos, lemma, tag = self.tags.get(word.lower(), ("X", word.lower(), ""))
+                    tokens.append(_FakeToken(word, found.start() + part.start(), pos, lemma, tag))
+                sents.append(_FakeSentence(found.group(), found.start(), tokens))
+            yield _FakeDocument(sents)
+
+
+@pytest.fixture
+def sentence_pipeline():
+    return FakeSentencePipeline
+
+
+@pytest.fixture(autouse=True)
+def no_example_sentences_queued(monkeypatch):
+    """A publication in a test must not hand work to whatever broker this machine runs."""
+
+    from almonium_studio.catalog import tasks
+
+    monkeypatch.setattr(tasks.build_book_examples, "delay", lambda *args: None)

@@ -1,0 +1,456 @@
+import json
+import re
+from collections import Counter
+from io import StringIO
+from uuid import UUID
+
+import pytest
+from django.core.management import call_command
+
+from almonium_studio.catalog import book_examples, tasks
+from almonium_studio.catalog.models import (
+    BookExample,
+    Chapter,
+    ContentBlock,
+    Edition,
+    ExampleBuild,
+    ExampleCandidate,
+    ExampleWord,
+    Work,
+)
+
+RIVER = "11111111-1111-1111-1111-111111111111"
+MONEY = "22222222-2222-2222-2222-222222222222"
+ENTRY = [(RIVER, "bank", "NOUN", "land beside a river"), (MONEY, "bank", "NOUN", "a money house")]
+TAGS = {
+    "bank": ("NOUN", "bank", "NN"),
+    "banks": ("NOUN", "bank", "NNS"),
+    "zebra": ("NOUN", "zebra", "NN"),
+}
+
+
+def common(word):
+    return 5.0
+
+
+@pytest.fixture
+def dictionary(monkeypatch):
+    """The dictionary knows "bank" (also asked for as "banks") and nothing else."""
+
+    entries = {"bank": list(ENTRY), "banks": list(ENTRY)}
+
+    def lookup(language, words, **_):
+        return {word: entries[word] for word in words if word in entries}
+
+    monkeypatch.setattr(book_examples.sense_candidates, "lookup", lookup)
+    return entries
+
+
+def book(slug, author, *paragraphs, edition_type="original", level="B1", language="en"):
+    work = Work.objects.create(slug=slug, title=slug.title(), author=author, original_language="en")
+    edition = Edition.objects.create(
+        work=work,
+        slug=f"{slug}-{language}",
+        title=slug.title(),
+        author=author,
+        language=language,
+        edition_type=edition_type,
+        cefr_level=level,
+        status=Edition.Status.PUBLISHED,
+    )
+    chapter = Chapter.objects.create(edition=edition, sequence=1)
+    for number, text in enumerate(paragraphs, 1):
+        ContentBlock.objects.create(
+            edition=edition,
+            chapter=chapter,
+            block_id=f"p{number}",
+            sequence=number,
+            block_type=ContentBlock.BlockType.PARAGRAPH,
+            text=text,
+        )
+    return edition
+
+
+def build(edition, sentence_pipeline, **more):
+    pipeline = sentence_pipeline(TAGS)
+    kept = book_examples.build(edition, pipeline=pipeline, frequency=common, **more)
+    return kept, pipeline
+
+
+def verdict_of(sentence):
+    """What the stand-in model says: 1 river, 2 money, 0 a meaning the entry lacks, -1 unsure."""
+
+    if "river" in sentence:
+        return 1
+    if "money" in sentence:
+        return 2
+    return 0 if "sat on" in sentence else -1
+
+
+class Model:
+    def __init__(self):
+        self.requests = []
+
+    def __call__(self, requests):
+        self.requests.extend(requests)
+        return [self.answer(request) for request in requests]
+
+    def sentences(self, request):
+        return re.findall(r"^\d+\. \[\w+\] (.+)$", request["input"], flags=re.M)
+
+    def answer(self, request):
+        sentences = self.sentences(request)
+        answers = [verdict_of(sentence) for sentence in sentences]
+        return json.dumps(
+            {
+                "words": [
+                    {
+                        "word": "bank",
+                        "answers": answers,
+                        "unclear": [i for i, s in enumerate(sentences, 1) if s.startswith("He ")],
+                        "missing": [
+                            {"sentence": i, "meaning": "A long seat."}
+                            for i, answer in enumerate(answers, 1)
+                            if answer == 0
+                        ],
+                    }
+                ]
+            }
+        )
+
+
+def tag(model, **more):
+    return book_examples.tag("en", ask=model, frequency=common, **more)
+
+
+@pytest.fixture
+def library(dictionary, sentence_pipeline):
+    editions = [
+        book(
+            "one",
+            "Ann Author",
+            "The old man walked slowly along the bank of the river.",
+            "The tired children sat on the bank and waited for him.",
+        ),
+        book("two", "Ben Writer", "She kept all her money in the bank near the square."),
+        book("three", "Cy Penman", "The bank stood at the corner of the long street."),
+    ]
+    for edition in editions:
+        build(edition, sentence_pipeline)
+    return editions
+
+
+@pytest.mark.django_db
+def test_candidates_come_from_the_story_and_only_for_words_the_dictionary_has(
+    dictionary, sentence_pipeline
+):
+    edition = book(
+        "one",
+        "Ann Author",
+        "The old man walked slowly along the bank of the river.",
+        "The striped zebra walked slowly along the wide dusty road.",
+    )
+    front = Chapter.objects.create(
+        edition=edition, sequence=2, analysis_role=Chapter.AnalysisRole.FRONT
+    )
+    ContentBlock.objects.create(
+        edition=edition,
+        chapter=front,
+        block_id="f1",
+        sequence=1,
+        block_type=ContentBlock.BlockType.PARAGRAPH,
+        text="This edition of the bank story was printed for schools.",
+    )
+    ContentBlock.objects.create(
+        edition=edition,
+        chapter=edition.chapters.get(sequence=1),
+        block_id="h1",
+        sequence=9,
+        block_type=ContentBlock.BlockType.HEADING,
+        text="The old bank of the river was near the town.",
+    )
+
+    kept, pipeline = build(edition, sentence_pipeline)
+
+    row = ExampleCandidate.objects.get()
+    assert kept == 1 and pipeline.read == 2
+    assert (row.word, row.pos, row.chapter, row.block_id) == ("bank", "NOUN", 1, "p1")
+    assert ExampleWord.objects.get().word == "bank"
+
+    # the same text again: nothing is read
+    kept, pipeline = build(edition, sentence_pipeline)
+    assert kept == 1 and pipeline.read == 0
+
+
+@pytest.mark.django_db
+def test_a_book_that_is_no_longer_open_to_all_is_forgotten(library, sentence_pipeline):
+    tag(Model())
+    edition = library[0]
+    edition.work.visibility = Work.Visibility.PRIVATE
+    edition.work.save()
+
+    assert build(edition, sentence_pipeline)[0] == 0
+    assert not ExampleCandidate.objects.filter(edition=edition).exists()
+    assert not BookExample.objects.filter(edition=edition).exists()
+    assert not ExampleBuild.objects.filter(edition=edition).exists()
+
+
+@pytest.mark.django_db
+def test_a_changed_text_drops_what_was_said_about_sentences_that_are_gone(
+    library, sentence_pipeline
+):
+    tag(Model())
+    edition = library[1]
+    assert BookExample.objects.filter(edition=edition).count() == 1
+    ContentBlock.objects.filter(edition=edition).update(
+        text="She kept all her money in the old bank near the square."
+    )
+
+    build(edition, sentence_pipeline)
+
+    assert not BookExample.objects.filter(edition=edition).exists()
+    assert not ExampleWord.objects.get(word="bank").done
+
+
+@pytest.mark.django_db
+def test_one_round_asks_about_one_sentence_a_book_and_keeps_every_answer(library):
+    model = Model()
+
+    told = tag(model)
+
+    assert told == {"words": 1, "asked": 3, "placed": 2, "closed": 0, "unanswered": 0}
+    (request,) = model.requests
+    assert request["seat"] == book_examples.SEAT and request["purpose"] == "book_examples"
+    assert "1. (NOUN) land beside a river\n2. (NOUN) a money house" in request["input"]
+    rows = {row.text: row for row in BookExample.objects.all()}
+    assert Counter(row.edition_id for row in rows.values()) == {e.id: 1 for e in library}
+    senses = sorted(ENTRY)
+    for text, row in rows.items():
+        said = verdict_of(text)
+        if said > 0:
+            assert row.verdict == "placed" and str(row.sense_key) == senses[said - 1][0]
+        else:
+            assert row.verdict == ("none" if said == 0 else "unsure") and row.sense_key is None
+        assert row.round == 1 and row.clear
+    state = ExampleWord.objects.get()
+    assert (state.rounds, state.done) == (1, True)
+
+    # every meaning has its sentence: nothing more is asked
+    assert tag(model)["words"] == 0 and len(model.requests) == 1
+
+
+@pytest.mark.django_db
+def test_a_sentence_is_asked_about_once_and_a_later_round_looks_for_the_empty_meaning(
+    dictionary, sentence_pipeline
+):
+    books = [
+        ("Ann Author", "green", "of", "big", "near"),
+        ("Ben Writer", "steep", "beside", "small", "behind"),
+        ("Cy Penman", "muddy", "above", "grand", "beyond"),
+    ]
+    for number, (author, shore, by, house, at) in enumerate(books):
+        build(
+            book(
+                f"book{number}",
+                author,
+                f"The old man walked slowly along the {shore} bank {by} the river.",
+                # opens with a joining word: the free rules rate it lower, so it waits
+                f"And she kept all her money in the {house} bank {at} the square.",
+            ),
+            sentence_pipeline,
+        )
+    model = Model()
+
+    tag(model)
+    state = ExampleWord.objects.get()
+    first = set(model.sentences(model.requests[0]))
+    assert (state.rounds, state.done) == (1, False)
+    assert all("river" in sentence for sentence in first)
+
+    tag(model)
+    second = model.sentences(model.requests[1])
+    assert not first & set(second)
+    # "money" stands in the empty meaning's definition: those sentences come first
+    assert all("money" in sentence for sentence in second)
+    state.refresh_from_db()
+    assert (state.rounds, state.done) == (2, True)
+    assert set(BookExample.objects.filter(round=2).values_list("sense_key", flat=True)) == {
+        UUID(MONEY)
+    }
+
+
+@pytest.mark.django_db
+def test_an_unanswered_call_leaves_its_words_open_and_unasked(library):
+    told = book_examples.tag("en", ask=lambda requests: [None], frequency=common)
+
+    assert told["unanswered"] == 1 and told["words"] == 0
+    assert not BookExample.objects.exists()
+    state = ExampleWord.objects.get()
+    assert (state.rounds, state.done) == (0, False)
+
+
+@pytest.mark.django_db
+def test_an_answer_of_the_wrong_length_places_nothing(library):
+    def short(requests):
+        return [json.dumps({"words": [{"word": "bank", "answers": [1], "unclear": []}]})]
+
+    told = book_examples.tag("en", ask=short, frequency=common)
+
+    assert told["placed"] == 0 and not BookExample.objects.exists()
+
+
+@pytest.mark.django_db
+def test_a_rewritten_entry_is_asked_about_afresh(library, dictionary):
+    model = Model()
+    tag(model)
+    dictionary["bank"] = [(RIVER, "bank", "NOUN", "the ground beside a river")]
+    ExampleWord.objects.update(done=False)
+
+    tag(model)
+
+    assert len(model.requests) == 2
+    assert set(model.sentences(model.requests[0])) == set(model.sentences(model.requests[1]))
+    assert set(BookExample.objects.values_list("round", flat=True)) == {1}
+
+
+@pytest.mark.django_db
+def test_a_sentence_from_a_translation_or_a_harder_book_ranks_lower(dictionary):
+    def rank(edition_type, level):
+        return book_examples._rank(
+            {"score": 1.0, "edition__edition_type": edition_type, "edition__cefr_level": level}
+        )
+
+    assert rank("original", "B1") == 1.0
+    assert rank("machine_translation", "B1") == book_examples.TRANSLATED
+    assert rank("human_translation", "B1") == book_examples.TRANSLATED
+    assert rank("adaptation", "A2") == 0.9
+    assert rank("original", "B2") == 0.8
+    assert rank("original", "C1") == 0.55
+    assert rank("original", "") == 0.55
+
+
+def row(work, author, pos="NOUN", before="the", after="of", form="bank", score=1.0):
+    text = f"A sentence of {work} by {author} with {before} {form} {after} it."
+    start = text.index(form)
+    return {
+        "edition__work_id": work,
+        "edition__work__author": author,
+        "pos": pos,
+        "score": score,
+        "before": before,
+        "after": after,
+        "text": text,
+        "word_start": start,
+        "word_end": start + len(form),
+    }
+
+
+def test_a_shortlist_takes_one_sentence_a_book_two_an_author_and_one_pattern_once():
+    rows = [
+        row("w1", "a", before="river", after="was"),
+        row("w1", "a", before="steep", after="fell"),
+        row("w2", "a", before="green", after="lay"),
+        row("w3", "a", before="muddy", after="rose"),
+        row("w4", "b", before="river", after="was"),
+        row("w5", "c", before="far", after="stood"),
+    ]
+
+    chosen = book_examples.shortlist(rows, Counter({"NOUN": 2}))
+
+    assert [r["edition__work_id"] for r in chosen] == ["w1", "w2", "w5"]
+
+
+def test_a_shortlist_shares_its_places_between_the_parts_of_speech():
+    nouns = [
+        row(f"n{i}", f"a{i}", before=f"b{i}", after=f"c{i}", form=("bank", "banks")[i % 2])
+        for i in range(20)
+    ]
+    verbs = [row(f"v{i}", f"d{i}", "VERB", f"e{i}", f"f{i}", "banked", 0.5) for i in range(20)]
+
+    chosen = book_examples.shortlist(nouns + verbs, Counter({"NOUN": 2, "VERB": 1}))
+
+    assert Counter(r["pos"] for r in chosen) == {"NOUN": 10, "VERB": 5}
+    # one written form fills nine places at most
+    assert len(book_examples.shortlist(nouns[::2] * 2, Counter({"NOUN": 1}))) == 9
+    # a part of speech the entry does not have gets a place only when others leave one free
+    assert not book_examples.shortlist(verbs[:1], Counter({"NOUN": 2}))[1:]
+
+
+@pytest.mark.django_db
+def test_readers_are_shown_only_placed_sentences_that_still_stand_in_open_books(
+    library, client, sentence_pipeline
+):
+    tag(Model())
+
+    answer = client.get("/api/v1/public/examples/", {"language": "EN", "word": "Banks"})
+
+    assert answer.status_code == 200
+    body = answer.json()
+    assert (body["language"], body["word"]) == ("en", "banks")
+    shown = {example["text"]: example for example in body["examples"]}
+    assert set(shown) == {
+        "The old man walked slowly along the bank of the river.",
+        "She kept all her money in the bank near the square.",
+    }
+    river = shown["The old man walked slowly along the bank of the river."]
+    assert river["senseKey"] == RIVER
+    assert (river["editionSlug"], river["chapterSequence"], river["blockId"]) == ("one-en", 1, "p1")
+    assert river["text"][river["wordStart"] : river["wordEnd"]] == "bank"
+    assert river["clear"] is True
+
+    # an edited paragraph: the sentence is no longer what the book says
+    ContentBlock.objects.filter(edition=library[0], block_id="p1").update(text="Rewritten.")
+    # an edition taken back from the shelf
+    Edition.objects.filter(pk=library[1].pk).update(status=Edition.Status.DRAFT)
+    assert book_examples.public_examples("en", "bank")["examples"] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("query", [{}, {"language": "en"}, {"word": "bank"}, {"language": "xx"}])
+def test_the_public_route_refuses_a_request_without_its_language_or_word(client, query):
+    query = {"word": "bank", **query} if query.get("language") == "xx" else query
+    assert client.get("/api/v1/public/examples/", query).status_code == 400
+
+
+@pytest.mark.django_db
+def test_meanings_the_entry_lacks_are_listed_most_attested_first(dictionary, sentence_pipeline):
+    build(
+        book("one", "Ann Author", "The tired children sat on the bank and waited for him."),
+        sentence_pipeline,
+    )
+    build(
+        book("two", "Ben Writer", "A small boy sat on a bank until the evening came."),
+        sentence_pipeline,
+    )
+    tag(Model())
+
+    listed = book_examples.missing_meanings("en")
+
+    assert [(row["word"], row["meaning"], row["books"], row["sentences"]) for row in listed] == [
+        ("bank", "a long seat", 2, 2)
+    ]
+    call_command("book_examples", "--missing", "--language", "en")
+    assert not BookExample.objects.filter(verdict="placed").exists()
+
+
+@pytest.mark.django_db
+def test_the_command_says_where_the_examples_stand(library):
+    tag(Model())
+    out = StringIO()
+
+    call_command("book_examples", stdout=out)
+
+    assert (
+        "en: 3 editions chosen from, 0 waiting; 4 candidate sentences; 1 words, 0 still open; "
+        "2 sentences placed under 2 meanings." in out.getvalue()
+    )
+
+
+@pytest.mark.django_db
+def test_a_publication_survives_a_queue_that_cannot_take_the_examples(library, monkeypatch):
+    def refuse(*args):
+        raise RuntimeError("broker down")
+
+    monkeypatch.setattr(tasks.build_book_examples, "delay", refuse)
+
+    tasks.queue_book_examples(library[0])

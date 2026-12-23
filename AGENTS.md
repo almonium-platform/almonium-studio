@@ -106,6 +106,11 @@ Cross-service integration uses an explicit HTTP or messaging contract.
 - Offline sentence splitting and multilingual embedding alignment are book
   worker responsibilities. The separately discussed low-latency NLP HTTP
   service is not required for the initial admin application.
+- Book sentences shown as dictionary examples are chosen and kept here and
+  read by the backend through `public/examples/`. Read
+  `docs/BOOK_EXAMPLES.md` before changing the rules, a constant or the route.
+  The meanings it finds missing from entries are a list to read: never queue
+  them for the writers without the owner's yes.
 - Editions move between environments as promotion bundles, never by
   reprocessing (see `docs/PROMOTION.md`). Production holds the one library;
   the laptop's copy is for trying migrations and its sync is off since

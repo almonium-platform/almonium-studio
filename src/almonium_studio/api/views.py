@@ -568,6 +568,30 @@ def _private_import_payload(edition):
     }
 
 
+class PublicExamplesView(APIView):
+    """Book sentences that show a looked-up word, under the meanings of its entry.
+
+    ``GET public/examples/?language=en&word=bank``. Only sentences a model placed under a
+    meaning, from published public editions, while they still stand in the text
+    (``docs/BOOK_EXAMPLES.md``). It reads what is stored: no model call, no tokenizing.
+    """
+
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from almonium_studio.catalog.book_examples import public_examples
+
+        word = (request.query_params.get("word") or "").strip()
+        language = (request.query_params.get("language") or "").strip()
+        if not word or len(word) > 120 or not language:
+            raise ValidationError("A request names its language and its word")
+        try:
+            return Response(public_examples(language, word))
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
+
+
 class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Edition.objects.filter(
         status=Edition.Status.PUBLISHED,

@@ -966,6 +966,29 @@ def resolve_book_chapter(self, run_id):
 
 
 @shared_task(acks_late=True)
+def build_book_examples(edition_id: str) -> int:
+    """Choose the edition's candidate example sentences: free rules, no model call."""
+
+    from almonium_studio.catalog import book_examples
+
+    edition = Edition.objects.select_related("work").get(id=edition_id)
+    return book_examples.build(edition)
+
+
+def queue_book_examples(edition: Edition) -> None:
+    """A published book's sentences become candidates for the dictionary's examples.
+
+    Which meaning each one shows is asked later, by ``manage.py book_examples --tag``
+    (``docs/BOOK_EXAMPLES.md``). Queuing must never fail the publication it follows.
+    """
+
+    try:
+        build_book_examples.delay(str(edition.id))
+    except Exception:  # noqa: BLE001 - the book is published either way
+        logger.exception("Could not queue the example sentences of %s", edition.slug)
+
+
+@shared_task(acks_late=True)
 def publish_edition(edition_id: str) -> None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     blocked = publication_blocker(edition)
@@ -1020,6 +1043,7 @@ def publish_edition(edition_id: str) -> None:
         }
         run.save(update_fields=["status", "progress", "finished_at", "summary", "updated_at"])
         queue_cover_choice(edition)
+        queue_book_examples(edition)
     except Exception as error:
         run.status = PipelineRun.Status.FAILED
         run.finished_at = timezone.now()

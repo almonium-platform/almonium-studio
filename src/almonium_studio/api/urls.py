@@ -22,6 +22,7 @@ from almonium_studio.api.views import (
     PromotionExportView,
     PromotionImportView,
     PromotionRemovalView,
+    PublicExamplesView,
     PublishedEditionViewSet,
     SourceIngestDetailView,
     SourceIngestView,
@@ -37,6 +38,7 @@ router.register("runs", PipelineRunViewSet, basename="pipeline-run")
 router.register("public/editions", PublishedEditionViewSet, basename="published-edition")
 
 urlpatterns = [
+    path("public/examples/", PublicExamplesView.as_view(), name="public-examples"),
     path("internal/resolve/cached/", PassageResolutionView.as_view(cache_only=True)),
     path("internal/resolve/", PassageResolutionView.as_view()),
     path("internal/book-enrichment/", BookEnrichmentView.as_view()),

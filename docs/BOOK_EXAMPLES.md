@@ -1,8 +1,9 @@
 # Book sentences as dictionary examples
 
-Status on 23 December 2026: **measured for English and German, not built.** Nothing in Studio, the backend or
-the clients reads this yet. The scripts and the results of the two trials are in
-`calibration/book_examples/`.
+Status on 24 December 2026: **built.** The rules were measured for English and German on
+23 December (the scripts and results of the trials are in `calibration/book_examples/`);
+the build is described in "How it is built" below. French, Spanish, Italian and
+Portuguese run on the English rules with their own small words and are not measured.
 
 ## What it is for
 
@@ -39,8 +40,10 @@ A sentence is dropped for a word when:
 - it is speech written as it sounds (`goin'`, `'em`, `a-spinning`, `tha'`, `'tis`):
   scored at a fifth, which in practice removes it.
 
-Not yet possible outside Studio, to add in the build: leave out front matter and back
-matter by the chapter marks (a dedication showed up as an example for "kind").
+The build reads only the story: chapters marked as body (`Chapter.analysis_role`), and in
+them paragraphs, dialogue, letters and block quotations (`PROSE` in
+`catalog/book_examples.py`). Front and back matter, headings, verse, notes and captions
+are left out (in the trial a dedication showed up as an example for "kind").
 
 ### 2. A shortlist of 15, chosen for variety
 
@@ -202,10 +205,85 @@ Some rows are too fine a distinction ("strike: to deliver a blow" beside "to hit
 someone or something hard"); a count across books is what separates those from real
 gaps.
 
+## How it is built
+
+One copy of the data, in Studio. The backend keeps nothing: it asks Studio when a word is
+looked up.
+
+| Step | Where | When |
+|---|---|---|
+| Free rules | `processing/example_sentences.py` (`VERSION`, `KEEP = 5`, `RULES` for each language) | — |
+| Candidates of one edition | `book_examples.build`, rows in `ExampleCandidate`, one `ExampleBuild` an edition | queued after every publication (`tasks.queue_book_examples`); skipped when the text did not change |
+| Which meaning | `book_examples.tag`, answers in `BookExample`, a word's progress in `ExampleWord` | by hand: `manage.py book_examples --tag` |
+| What readers get | `book_examples.public_examples`, `GET /api/v1/public/examples/?language=en&word=bank` | on every lookup, no model call |
+
+Only headwords the dictionary has an entry for become candidates. `BookExample` keeps
+every answer, also "no meaning fits" and "cannot tell", so that a sentence is asked about
+once; only `placed` rows are ever shown.
+
+The constants, all in `catalog/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"`,
+`SHORTLIST = 15`, `BATCH = 10` words a call, `ROUNDS = 3`, `FLOOR = 0.6`,
+`TRANSLATED = 0.85`, `PER_MEANING = 12` (the most the public route returns for one
+meaning; the product shows three). A shortlist ranks a sentence by its free score times
+how well the book's level suits a learner around B1 (B1 and unlabelled easier books 1.0
+and 0.9, B2 0.8, C1 0.55, C2 0.4; `_fit`) times `TRANSLATED` for a translation.
+
+What keeps it right over time:
+
+- **A book's text changes** (a correction, a re-cut): the next publication builds its
+  candidates again, answers about sentences that no longer stand in the text are deleted,
+  and the public route checks each sentence against the paragraph before returning it.
+- **An entry is rewritten**: a word's answers are kept with a fingerprint of its
+  meanings (`ExampleWord.senses`); when it differs, the answers are dropped and the word
+  starts again at round one.
+- **A new book**: its words are opened again. A word that already had its three rounds is
+  only asked about new sentences that share a word with an empty meaning's definition.
+- **A book leaves the shelf** (unpublished, made private): its sentences are no longer
+  returned at once, and its rows are removed at the next build of that edition.
+- **A call fails or the plan's allowance is used up**: nothing is recorded for its words
+  and they stay open; `--tag` stops and can be started again.
+
+### Translations
+
+Decided 23 December 2026 (owner: "yes allow translations, labelled, ranked below"):
+sentences from our translations are shown, the product labels them as translated, and
+they rank below sentences from originals and levels — in the shortlist by `TRANSLATED`,
+in the product strictly after them.
+
+### Running it
+
+Library jobs run on production's Studio, not on the laptop.
+
+```
+manage.py book_examples                         # where it stands, by language
+manage.py book_examples --build --language en   # editions not built yet; no model call
+manage.py book_examples --build --only <slug>,<slug> [--force]
+manage.py book_examples --tag --language en --words 2000
+manage.py book_examples --missing --language en > missing.tsv
+```
+
+`--build` took about 45 seconds an edition on the laptop for the first few; most of it is
+asking the dictionary which headwords it knows, which a run remembers between editions.
+`--tag` asks one round for the commonest open words first, ten words a call, through the
+plan workers' queue (`outside_calls`), and goes on to the next round of the same words
+before taking new ones; `--words` is how many word rounds it may ask. This is the step
+that costs (see "Cost").
+
+Tagging is not scheduled. A newly published book gets its candidates by itself, and its
+sentences are asked about the next time `--tag` is run.
+
+### What the product does with it
+
+The backend's `GET /public/discover/examples/{language}?entry=` asks the route above,
+drops sentences from books the reader's country may not open, takes each book's title,
+author, level and kind from its own record, and returns at most three sentences a
+meaning, one a book: clear ones first, originals and levels before translations, then by
+score (`docs/ACCESS_MATRIX.md` there: free for everyone). The web reader opens the
+chapter and finds the sentence by its text; the paragraphs carry no ids there.
+
 ## Not decided yet
 
-- Where the chosen sentences are kept and how Discover asks for them.
-- Whether sentences from our levels are labelled differently from the author's own.
-- Whether sentences from our translations may be shown as examples at all. In German
-  they are four fifths of what there is.
+- Whether `--tag` should run by itself after a publication, and with what weekly limit.
 - French, Spanish, Italian and Portuguese: not measured.
+- The 9-of-15 limit on one written form caps a word with a single form (an adverb) at
+  nine sentences a round. Measured that way; not revisited.
