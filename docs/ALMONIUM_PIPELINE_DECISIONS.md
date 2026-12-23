@@ -1874,11 +1874,11 @@ for currently pending?").
   `spelling.TOLD_APART`: a text is counted by the progressive with the verb estar, the one
   turn of phrase that is frequent and belongs to one side. With any verb ("continuou a
   andar") it is said on both sides. Same bars (`MIN_EVIDENCE = 15`, `CLEAR_SHARE = 0.90`).
-- **Measured on production before the release**, European and Brazilian turns: Huckleberry
-  Finn 0 and 231, Jenny 81 and 2, White Fang 4 and 46; the levels Dom Casmurro B1 1 and 61,
-  Quincas Borba B1 0 and 91, Dom Casmurro B2 4 and 38, O Cortiço B2 9 and 31, Iracema B2 0
-  and 1. So Jenny is European all through, O Cortiço B2 goes both ways and says nothing, and
-  Iracema B2 is too short on such sentences to say.
+- **Measured on production**, European and Brazilian turns, as the released rule counts
+  them: Huckleberry Finn 0 and 223, Jenny 79 and 0, White Fang 4 and 45; the levels Dom
+  Casmurro B1 1 and 59, Quincas Borba B1 0 and 90, Dom Casmurro B2 4 and 36, O Cortiço B2 8
+  and 31, Iracema B2 0 and 1. So Jenny was European all through, O Cortiço B2 goes both ways
+  and says nothing, and Iracema B2 is too short on such sentences to say.
 - **An original is not counted.** Machado de Assis and Aluísio Azevedo write "está a fazer"
   beside "está fazendo", as Brazil did in their century, so the count would call a Brazilian
   novel mixed. An original tells Almonium the Portuguese its author wrote (the work's tag,
@@ -1910,6 +1910,37 @@ for currently pending?").
     of the story, the European text says `a menina` and `você` where it is formal, and a
     rewrite to `você` would fold the two together. Quotation marks: the Brazilian levels of
     Machado de Assis print «» as well. A paragraph a level kept as its author wrote it.
+- **The run on production** (the same evening). The five Portuguese originals were asked
+  about (`ask_original_variety`, five small calls, $0.001): Machado de Assis, José de Alencar
+  and Aluísio Azevedo `pt-BR`, Eça de Queirós `pt-PT`. Jenny: 58 stretches and one second ask,
+  59 calls on the plan (1.23 million tokens in, most of them the command line's own, 182,000
+  out; $0.88 of the plan's share, no dollars), about twenty minutes three at a time. All 2,858
+  paragraphs came back and none was refused; 1,890 changed, in 5,804 places. The most
+  frequent: `a olhar` to `olhando` (43), `menina` to `senhorita` (42), `riu-se` to `riu` (34),
+  `rapariga` to `moça` (28 and 13 in the plural), `em baixo` to `embaixo` (26), `própria` to
+  `mesma` (26), `mamã` to `mamãe` (24), `elétrico` to `bonde` (20), `comboio` to `trem` (12).
+  Formal `si` and `consigo` became `você` (18 places); tu stays (128 places before, 136
+  after, te 292 and 287); every « » and — is where it was. The seven editions of the book stand as they stood,
+  the 17 open findings of the translation are open on the new words, 2,337 sentence links
+  were carried, and the text counts 79 Brazilian turns and no European one (79 European and
+  no Brazilian one before). The preview had been released on three stretches first.
+- **What the first pass left.** Each stretch is edited by itself. `menina Winge` and
+  `senhorita Winge` stood side by side in the translation as it was written (36 and 8) and
+  did after the first pass (21 and 23), because the brief said that forms of address stay.
+  Counted on the stored text after it: `menina` as a title before a name in 46 places of 44
+  paragraphs (Winge 21, Jahrmann 19, Eck 3, three other names once) beside `senhorita`
+  before a name in 55, and `um bocado` once. Nothing else of Portugal was found: `menina`
+  for a girl (49 places), `sítio` for a small farm, `camisola` for a nightdress and
+  `continuar a` are Brazil's too and stay. The brief now names `senhorita` as a word
+  (`EDITORS`), and `rewrite_variety --matching <pattern>` sends only the paragraphs that
+  still have such a word: for this book `'\b[Mm]eninas? [A-ZÀ-Ý]|\bum bocado\b'`, one
+  stretch of 8,300 characters, run once this was released. In a few places where Portugal
+  joins two pronouns (`meteu-lhos na boca`, `ansiava por lho entregar`) the Brazilian
+  sentence names one of them only.
+- **The labels after it**: Huckleberry Finn, White Fang and Jenny `pt-BR`; Dom Casmurro B1
+  and B2 and Quincas Borba B1 `pt-BR`; the four Brazilian originals `pt-BR`, Os Maias
+  `pt-PT`; O Cortiço B2 (31 Brazilian turns and 8 European) and Iracema B2 (one turn) say
+  nothing. Eleven editions were published again with their label.
 - **Not covered.** A text of ours that goes both ways (O Cortiço B2) says nothing and has no
   item; nobody has asked for it to be evened out. An unattended production whose translation
   came out in the other Portuguese is held at sign-off by the item and waits for the command;

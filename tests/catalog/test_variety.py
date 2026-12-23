@@ -483,6 +483,25 @@ def test_a_run_that_was_stopped_goes_on_from_the_answers_it_has(portuguese, sett
     assert _texts(level) == REWRITTEN
 
 
+def test_a_second_look_sends_only_the_paragraphs_that_still_have_the_word(
+    portuguese, settings, monkeypatch
+):
+    _, level = portuguese
+    # the first editor took everything but one word
+    asked = editor(
+        monkeypatch, settings, lambda block_id, text: brazilian(text).replace("fato", "facto")
+    )
+    rewrite(level, apply=True)
+    assert "contando o facto" in _texts(level)[2]
+    asked.answer = lambda block_id, text: text.replace("facto", "fato")
+
+    said = rewrite(level, apply=True, matching=r"\bfacto\b")
+
+    assert asked.asked == [["c1.p1", "c2.p1"], ["c2.p1"]]
+    assert (len(said.edits), said.words) == (1, 1)
+    assert _texts(level) == REWRITTEN
+
+
 def test_an_open_finding_keeps_its_place_in_the_rewritten_words(portuguese, settings, monkeypatch):
     _, level = portuguese
     editor(monkeypatch, settings)

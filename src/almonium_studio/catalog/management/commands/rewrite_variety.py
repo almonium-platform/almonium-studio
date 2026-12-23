@@ -38,8 +38,18 @@ class Command(BaseCommand):
             action="store_true",
             help="also a text that was rewritten before or reads as it should already",
         )
+        parser.add_argument(
+            "--matching",
+            default="",
+            help=(
+                "a second look at a text that was rewritten: only the paragraphs this "
+                "pattern is found in are sent (a word of the other side that was left)"
+            ),
+        )
 
-    def handle(self, *args, only, apply=False, limit=0, workers=1, again=False, **options):
+    def handle(
+        self, *args, only, apply=False, limit=0, workers=1, again=False, matching="", **options
+    ):
         slugs = [slug.strip() for slug in only.split(",") if slug.strip()]
         editions = {
             edition.slug: edition
@@ -54,7 +64,14 @@ class Command(BaseCommand):
             measure(edition)
             before = label(edition)
             try:
-                said = rewrite(edition, apply=apply, limit=limit, workers=workers, again=again)
+                said = rewrite(
+                    edition,
+                    apply=apply,
+                    limit=limit,
+                    workers=workers,
+                    again=again,
+                    matching=matching,
+                )
             except ValueError as error:
                 self.stdout.write(f"{slug}: left as it is. {error}")
                 continue

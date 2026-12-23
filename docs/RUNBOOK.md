@@ -800,6 +800,17 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     how people address each other (tu, você, o senhor), quotation marks, and in a level the
     paragraphs it kept as the author wrote them. A text that reads as it should, or was
     rewritten before, is refused unless `--again`.
+  - Each stretch is edited by itself, so a word can be changed in one chapter and left in
+    another (`menina Winge` beside `senhorita Winge`). For a second look at such a word:
+
+    ```bash
+    python manage.py rewrite_variety --only <slug> --matching '\bmenina [A-ZÀ-Ý]'           # a preview
+    python manage.py rewrite_variety --only <slug> --matching '\bmenina [A-ZÀ-Ý]' --apply
+    ```
+
+    Only the paragraphs the pattern is found in are sent, a few stretches. If the word is one
+    the editor's brief does not name, add it to `variety_rewrite.EDITORS` first: the brief is
+    part of what an answer is kept by, so a changed brief asks again about whatever is sent.
 
 ## Paid jobs, where they start, what they cost
 

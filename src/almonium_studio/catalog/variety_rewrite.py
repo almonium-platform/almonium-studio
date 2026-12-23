@@ -14,7 +14,9 @@ preview's answers are the ones the real run uses.
 
 What comes back is not trusted as a text. Each paragraph is held against the one it stands
 for and taken only where it kept every sentence, every punctuation mark and about its
-length (``refused``); one that did not is asked once more and then left as it is. What is
+length (``refused``); one that did not is asked once more and then left as it is. Each
+stretch is edited by itself, so a word may be changed in one and left in another: a second
+look (``matching``) sends only the paragraphs that still have it. What is
 taken becomes small edits inside the paragraph (``edits``), made with the clean-up as a
 spelling mend is (``spelling_mend.carried_out``): every reading, audit, review and link
 that was paid for is filed again under the new text, an open finding keeps its place, and
@@ -113,7 +115,9 @@ EDITORS = {
         'pronouns stand where Brazil puts them ("me disse", "para me ver"), and '
         '"dir-lhe-ia" becomes "lhe diria".\n'
         "- Words: trem for comboio, ônibus for autocarro, café da manhã for pequeno-almoço, "
-        "banheiro for casa de banho, moça for rapariga, calçada for passeio, and the like.\n"
+        "banheiro for casa de banho, moça for rapariga, calçada for passeio, and the like; "
+        'senhorita for menina where it is a title or the way a young woman is spoken to ("a '
+        'senhorita Winge").\n'
         "- Spelling: fato, econômico, bebê, úmido, conosco, dezesseis.",
     ),
     spelling.EUROPEAN: (
@@ -121,7 +125,9 @@ EDITORS = {
         '- Grammar: what is going on is "está a fazer", not "está fazendo"; the small '
         'pronouns stand where Portugal puts them ("disse-me", "para me ver").\n'
         "- Words: comboio for trem, autocarro for ônibus, pequeno-almoço for café da manhã, "
-        "casa de banho for banheiro, rapariga for moça, passeio for calçada, and the like.\n"
+        "casa de banho for banheiro, rapariga for moça, passeio for calçada, and the like; "
+        'menina for senhorita where it is a title or the way a young woman is spoken to ("a '
+        'menina Winge").\n'
         "- Spelling: facto, económico, bebé, húmido, connosco, dezasseis.",
     ),
 }
@@ -498,22 +504,28 @@ def rewrite(
     limit: int = 0,
     workers: int = 1,
     again: bool = False,
+    matching: str = "",
 ) -> Rewriting:
     """Put this edition into the form of its language it was to be written in. A preview
     asks the writer, keeps the answers, does all of it and takes it back.
 
     ``limit`` asks about the first stretches only, for a look before the whole book; it is a
-    preview's. Raises ``ValueError`` with the reason where there is nothing to do or the
-    book cannot be changed without a loss; no text has been changed then.
+    preview's. ``matching`` is a second look: only the paragraphs this pattern is found in
+    are sent, of a text that was rewritten already and still has a word of the other side.
+    Raises ``ValueError`` with the reason where there is nothing to do or the book cannot be
+    changed without a loss; no text has been changed then.
     """
 
     edition = Edition.objects.select_related("work", "source_edition").get(pk=edition.pk)
     if why := gateway.unavailable(seat()):
         raise ValueError(why)
-    target = target_of(edition, again=again)
+    target = target_of(edition, again=again or bool(matching))
     if apply and limit:
         raise ValueError("A part of a book is not put into another Portuguese: preview it.")
     blocks = written(edition)
+    if matching:
+        found = re.compile(matching)
+        blocks = [block for block in blocks if found.search(block.text)]
     rows = [(block.block_id, block.text) for block in blocks]
     found = stretches(rows)
     asked = found[:limit] if limit else found

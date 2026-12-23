@@ -18,6 +18,11 @@ keeps only what is open. Cross-repository work names its repository.
   it stands: the translation writer edits it paragraph by paragraph, every paragraph must keep
   its sentences and punctuation, and the change goes through the clean-up, so nothing of the
   book is paid for again. Measurements and the trial of two models in the pipeline decisions.
+- Run on production the same evening: the Portuguese translation of Jenny is Brazilian (1,890
+  of 2,858 paragraphs changed in 5,804 places, none refused, 59 calls on the plan), the five
+  Portuguese originals say what their author wrote, and eleven Portuguese editions were
+  published again with their label. `rewrite_variety --matching <pattern>` takes a second look
+  at the paragraphs that still have a word of the other side (`menina Winge`).
 - A correction that would break its sentence is no longer written in. Auditors quote a few words
   and write their correction for more or fewer than those, which left "But But she began to
   fear" or an editor's note in the text of some forty paragraphs. The correction now takes the
