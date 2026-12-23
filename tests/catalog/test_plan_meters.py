@@ -37,8 +37,10 @@ def test_the_last_reading_of_each_account_is_shown_codex_first():
         ("claude-code", ".claude", 45),
     ]
     codex = meters[0]
-    # a point of the week is a share of the plan's price: $100 a month, 12 months, 52 weeks
-    assert codex.week_usd == Decimal(100) * 12 / 52
+    # a point of the week is a share of the plan's price: familsubs' Codex is Plus, $20 a
+    # month over 12 months and 52 weeks; the second login is Pro 100
+    assert codex.week_usd == Decimal(20) * 12 / 52
+    assert meters[1].week_usd == Decimal(100) * 12 / 52
     assert codex.spent_usd == codex.week_usd * 35 / 100
     assert not codex.stale
     assert meters[2].week_usd == Decimal(200) * 12 / 52

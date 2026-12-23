@@ -46,10 +46,26 @@ LIST_PRICES = {
 
 # Default weekly allocation in USD: twelve monthly payments over fifty-two weeks.
 PLAN_WEEK_USD = {
+    # kuzanoleg's ChatGPT Pro 100 (`.codex-2` on the laptop, `codex-home` on the server)
     "codex": Decimal(100) * 12 / 52,
+    # almonium's Claude Max $100 (`.claude-2` / `claude-almo`), since 26 October 2026
     "claude-code": Decimal(100) * 12 / 52,
     # Google AI Ultra, the 20x tier, from 20 November 2026
     "antigravity": Decimal(200) * 12 / 52,
+}
+
+# Accounts whose plan differs from their provider's default above, as the invoices of
+# 23 December 2026 show them. familsubs is mounted under different directory names locally
+# and on the server. Only the current price is kept: the meter readings store percent, and a
+# call's stored cost is its list price times the plan's share, so neither depends on it.
+ACCOUNT_PLAN_MONTH_USD = {
+    # familsubs Claude: $200 since 30 August 2026 (only November 2026 was $100); Verified
+    # Ultra since 1 December 2026
+    ("claude-code", "claude-family"): Decimal(200),
+    ("claude-code", ".claude"): Decimal(200),
+    # familsubs ChatGPT: Pro 100 from 4 October 2026, down to Plus on 4 December 2026
+    ("codex", "codex-family"): Decimal(20),
+    ("codex", ".codex"): Decimal(20),
 }
 
 # Plan dollars consumed per list-price dollar of tokens, measured on 2026-10-04.
@@ -91,9 +107,9 @@ def plan_week_usd(provider: str, account: str) -> Decimal | None:
     """Current weekly allocation for the worker account that served the call."""
     if account.startswith(KEY_ACCOUNT_PREFIX):
         return None
-    # familsubs is mounted under different directory names locally and on the server.
-    if provider == "claude-code" and account in {"claude-family", ".claude"}:
-        return Decimal(200) * 12 / 52
+    month = ACCOUNT_PLAN_MONTH_USD.get((provider, account))
+    if month is not None:
+        return month * 12 / 52
     return PLAN_WEEK_USD.get(provider)
 
 
