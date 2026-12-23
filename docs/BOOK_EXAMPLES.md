@@ -1,6 +1,6 @@
 # Book sentences as dictionary examples
 
-Status on 24 December 2026: **measured for English and German, not built.** Nothing in Studio, the backend or
+Status on 23 December 2026: **measured for English and German, not built.** Nothing in Studio, the backend or
 the clients reads this yet. The scripts and the results of the two trials are in
 `calibration/book_examples/`.
 
@@ -144,7 +144,7 @@ Thirty German words, 149 meanings (`de-words.json`, `de-result.json`):
 | Originals and levels, round 1 | 77 |
 | after round 2 | 87 |
 | after round 3 | 90 |
-| The same with our translations included, three rounds | 94 |
+| With our translations included, three rounds (run before the separable-verb rule, where the figure without them was 91) | 94 |
 
 Read by hand, one sentence for each of the meanings found: none under a wrong
 meaning. The meanings left empty are again mostly ones these books cannot have (a goal
@@ -157,7 +157,7 @@ What differs from English:
   speech (the noun `Zögern` for the verb `zögern`: a lookup joins both spellings) and
   real gaps ("gut aufgehoben sein"). Its list is `de-missing-meanings.tsv`; rows that
   name a separable verb or the other part of speech are not gaps in the dictionary.
-- The translations add little for the meanings of common words (94 against 90) and a
+- The translations add little for the meanings of common words (94 against 91) and a
   great deal for how many words have a sentence at all: 27,698 with them, 12,415
   without.
 - The language model misreads some forms: `schloss`, the past of `schließen`, is filed
