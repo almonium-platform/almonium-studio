@@ -74,6 +74,11 @@ PINNED = {
     # those fields (gold/v4.17). 23 December 2026
     ("en", "v4.17"): "37c9c7be9dc5", ("de", "v4.17"): "7151c2947ee9", ("fr", "v4.17"): "c6d0588db879", ("es", "v4.17"): "1fd7875173b5", ("it", "v4.17"): "5443a2e77d8e", ("pt", "v4.17"): "8ec535507b27",
     ("ru", "v4.17"): "7f37737ee54f",
+    # v4.18 is v4.17 with five grammar keys for what the notes said of how a word is used (article, agreement,
+    # placement, used_in, and "often" beside "mainly"), position Attr for a noun used before another noun, and the
+    # rule that a note never says what a key, a frame or a second spelling says. 23 December 2026
+    ("en", "v4.18"): "50d41d5ff987", ("de", "v4.18"): "db0b62f38ca2", ("fr", "v4.18"): "f566e813c665", ("es", "v4.18"): "dd17050c9ea7", ("it", "v4.18"): "d67f13b947ea", ("pt", "v4.18"): "2bf9249b600a",
+    ("ru", "v4.18"): "a18166a86dc9",
 }
 ANSWER = """# Review
 

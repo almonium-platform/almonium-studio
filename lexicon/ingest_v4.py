@@ -28,7 +28,10 @@ whenever a rule changes, at no cost:
               is taken out of the note (told_twice.py), and one that names a form or says what the forms are
               ("feminine mexicana", "plural turolenses", "same form for masculine and feminine", "usually plural")
               is read into the field that says it: a form with its features, "gender": "Com", "number" with
-              "mainly" (note_forms.py)
+              "mainly" (note_forms.py); so is one that says how the word is used ("usually with the", "often
+              passive", "takes a singular verb", "placed after the noun", "also written with a capital letter":
+              "article", "used_in", "agreement", "placement", "spellings", with "mainly" or "often";
+              note_fields.py)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -46,6 +49,7 @@ HERE = Path("lexicon")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import book_additions  # noqa: E402
 import initial  # noqa: E402
+import note_fields  # noqa: E402
 import note_forms  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
@@ -398,20 +402,21 @@ def settle_defaults(lexeme):
     already allows both (Both, both, true), which the senses only narrow, stays. Says how many values moved."""
     whole, senses = lexeme.get("grammar") or {}, lexeme.get("senses") or []
     moved = 0
-    for key in [k for k in whole if k not in ("note", "by_variety", "mainly") and whole[k] not in ("Both", "both", True)]:
+    for key in [k for k in whole if k not in ("note", "by_variety", "mainly", "often") and whole[k] not in ("Both", "both", True)]:
         stated = [(s.get("grammar") or {}).get(key) for s in senses]
         if any(v is not None and v != whole[key] for v in stated):
-            hedged = key in (whole.get("mainly") or [])  # "mainly" goes with the value it qualifies
+            # "mainly" or "often" goes with the value it qualifies
+            hedged = next((level for level in ("mainly", "often") if key in (whole.get(level) or [])), None)
             for sense, own in zip(senses, stated):
                 if own is None:
                     sense["grammar"] = {key: whole[key], **(sense.get("grammar") or {})}
                     if hedged:
-                        sense["grammar"]["mainly"] = sorted(set(sense["grammar"].get("mainly") or []) | {key})
+                        sense["grammar"][hedged] = sorted(set(sense["grammar"].get(hedged) or []) | {key})
             del whole[key]
             if hedged:
-                whole["mainly"] = [k for k in whole["mainly"] if k != key]
-                if not whole["mainly"]:
-                    del whole["mainly"]
+                whole[hedged] = [k for k in whole[hedged] if k != key]
+                if not whole[hedged]:
+                    del whole[hedged]
             moved += 1
     if "grammar" in lexeme and not whole:
         del lexeme["grammar"]
@@ -928,7 +933,9 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         starts += bool(initial.settle(lang, lexeme))
         coded += said_when.settle(lang, lexeme)
         listed += form_sounds.settle(lang, lexeme)
+        note_fields.split(lexeme)
         fielded += note_forms.settle(lang, lexeme)
+        fielded += note_fields.settle(lang, lexeme)
         twice += told_twice.strip(lexeme)
         spoken += told_twice.speaks_of_sound(lexeme)
         defaults += settle_defaults(lexeme)
@@ -1180,7 +1187,7 @@ def ingest(lang, dry_run=False, everything=False):
         own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
         own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
         own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
-        own["clauses of a note read into a field (a form, a gender, a number)"] += clean.get("note_clauses_read_into_fields", 0)
+        own["clauses of a note read into a field (a form, a gender, a number, how the word is used)"] += clean.get("note_clauses_read_into_fields", 0)
         own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
         own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)

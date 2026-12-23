@@ -379,11 +379,11 @@ def test_the_ll_of_spain_is_written_as_most_of_spain_says_it():
 def test_a_value_stated_for_the_word_that_one_sense_overrides_is_moved_to_the_other_senses():
     noun = lexeme("unidade", grammar={"gender": "Fem", "countability": "Count"},
                   senses=[sense("uma coisa só, considerada à parte das outras"), sense("o que faz de várias partes um todo", grammar={"countability": "Mass"}),
-                          sense("parte de uma organização com função própria", grammar={"note": "often plural"})])
+                          sense("parte de uma organização com função própria", grammar={"note": "often part of a name"})])
     clean = ingest_v4.clean_entry("pt", entry("unidade", noun, lang="pt"), META)
     got = clean["lexemes"][0]
     assert got["grammar"] == {"gender": "Fem"} and clean["word_grammar_moved_to_senses"] == 1
-    assert [s.get("grammar") for s in got["senses"]] == [{"countability": "Count"}, {"countability": "Mass"}, {"countability": "Count", "note": "often plural"}]
+    assert [s.get("grammar") for s in got["senses"]] == [{"countability": "Count"}, {"countability": "Mass"}, {"countability": "Count", "note": "often part of a name"}]
     assert noun["grammar"] == {"gender": "Fem", "countability": "Count"}  # the written entry is left as it was
     agreed = lexeme("lake", grammar={"countability": "Count"}, senses=[sense("a large area of water with land around it", grammar={"countability": "Count"})])
     assert "word_grammar_moved_to_senses" not in ingest_v4.clean_entry("en", entry("lake", agreed), META)

@@ -154,7 +154,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.17). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.18). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -1067,6 +1067,88 @@ spellings the index of spellings already had under that word.
   the", "takes a singular verb": about 12,000, part of them a field), where an adjective stands ("placed after the
   noun": 745), how a word is written ("usually written with a capital letter": 684), "conjugated like X" (about
   350).
+
+## Prompt v4.18: how a word is used is a key, and "often" stands beside "mainly" (23 December 2026)
+
+The owner, the same day: "Free text has only usage when it's presented to the end user. We cannot do anything with
+it at all", and of a note that explains a rule: "if it's deterministic we can generate this sentence as a rule on
+demand from the schema". A count of the 53,338 note clauses left after v4.17 put four in five into a few heaps by
+their wording, and the largest say how the word is used: with or without an article, in the passive, with a
+singular verb, after its noun. No key could say those, so they were notes. Now five keys can.
+
+What changed:
+
+- **The schema** (`entry.schema.v4.json`, on a lexeme's grammar and on a sense's):
+
+| key | values | says |
+|---|---|---|
+| `article` | `Def`, `Ind`, `No` | how a noun or a name stands with an article where a learner could not tell: *der Sudan*, *the Hague* (Def), *a must* (Ind), *Malta* (No) |
+| `used_in` | a list of features, as a form carries them | the form or the kind of sentence the word is met in: Voice Pass (*encumber*), Polarity Neg (*exact science*), Mood Int (questions), Mood Imp (*come on over*), Person 3 (*gelingen*), VerbForm Part or Inf, Aspect Prog. Several items are alternatives |
+| `agreement` | `Sing`, `Plur`, `Both` | the number of the verb a noun takes where its form does not show it: *obstetrics* (Sing), *police* (Plur), *waitstaff* (Both) |
+| `placement` | `Pre`, `Post` | the side of its noun a modifier stands on: *à retardement* (Post), *difunto* (Pre) |
+| `often` | a list of keys, like `mainly` | the value holds for many uses but not for most: `number: Plur` with `often: [number]` is "often in the plural". A key stands under `mainly` or `often`, not both |
+
+  `mainly` may name the four new keys too. `Mood` takes the value `Int` (a question), which a form never needed.
+  `position: Attr` is now also said of a noun used before another noun (*barroom brawl*), with `often` or `mainly`.
+  The dictionary service's copy of the schema is derived from this one (`published_schema.py`) and was released
+  first; the backend passes a grammar through as it is; the web and the mobile client word each key.
+- **The prompt**: v4.18 is v4.17 with the four keys and `often` in the grammar paragraph, and the note's sentence
+  turned round: a note is for what no key can say, and never says what `article`, `used_in`, `agreement`,
+  `placement`, `position` or `number` say, nor "pronominal" beside valency Refl, nor the case or mood a frame shows,
+  nor "also written with a capital letter", which is a second spelling. No example entry said any of it in a note,
+  so the example sets are v4.17's.
+- **The entries there are** (`note_fields.py`, in ingest, free), by the same rule as v4.17: a clause is read only
+  when it is one of the shapes and says nothing else, and the field does not say otherwise.
+
+| the clause | becomes |
+|---|---|
+| "usually with the", "used with the definite article: der Sudan, im Sudan", "takes the article" | `article: Def` (a noun or a name) |
+| "usually with a", "with the indefinite article" | `article: Ind` (English) |
+| "used without an article", "no article" | `article: No` |
+| "often in the plural", "often used in the plural: ondas electromagnéticas" | `number: Plur`, `often: [number]` |
+| "usually passive", "often in the passive", "mostly in negative sentences", "in questions and negative sentences", "usually in the imperative", "only in the third person", "mostly as the participle", "usually in the progressive" | `used_in` with the features of each |
+| "takes a singular verb", "plural in form but takes a singular verb", "used with a singular or plural verb" | `agreement` |
+| "placed after the noun", "usually before the noun", "follows the noun" | `placement` (before the noun: French, Spanish, Italian, Portuguese only; in English that is `position: Attr`) |
+| "often used before another noun", "only before a noun" (English) | `position: Attr`, on a noun too |
+| "not used before a noun", "used after être" | `position: Pred` |
+| "also written with a capital E", "often written with a small r" | the other spelling under `spellings`; "written with a capital in this sense" under that sense's `spellings` as well, and the other senses keep the spellings the word had |
+| "always capitalized" beside a headword with a capital; "pronominal", "used as elevarse" beside valency Refl; "takes the genitive" beside a frame that shows it; "with avoir or être" beside `auxiliary: both`; "not inflected" beside `invariable` | nothing: it was told twice |
+
+  The first word says how far the value holds: none, "always" or "only" for the plain value; "usually", "mostly",
+  "almost always" for `mainly`; "often", "frequently" for `often`. "sometimes", "also" and "rarely" are none of
+  these, and the clause stays. "usually singular, with the" is two clauses, each with the first's "usually".
+  An example after the clause is dropped when it only shows the word in use (the lemma or a form of it and at
+  most three more words); "used without an article, mostly in avoir sommeil" names the phrase the word lives in,
+  which is more, and stays.
+
+What ingest read on the entries of that day (`ingest_v4.py --dry-run`):
+
+| | clauses read into a field, all rules | of them by v4.18's |
+|---|---|---|
+| English | 6,757 | 5,577 |
+| Spanish | 11,728 | 1,254 |
+| French | 2,009 | 1,048 |
+| Italian | 1,854 | 948 |
+| German | 1,477 | 814 |
+| Portuguese | 4,749 | 624 |
+
+10,265 more clauses than v4.17's rule read, in some 9,400 lexemes, and no entry kept out by the check that judges
+a clean entry. By key, on the laptop's clean entries: `article` 3,365 (Def 2,491, No 686, Ind 188), `used_in` 1,660
+(the passive 890, negative sentences 357), `placement` 855, `number` with `often` 817, `position` 730 (563 of them a
+noun often used before another noun), `agreement` 536, a second spelling 738, and 908 clauses a field already
+said. 43,700 clauses are left in notes.
+
+- **What the rule will not read**: "usually written with a capital letter" (which spelling is the usual one is
+  not something a list of spellings says: some 540 notes); a capital named on the plural ("written with a capital:
+  gli Esteri"); "usually with estar" (which verb "be" is not `position`); "also used reflexively as poncharse"
+  beside a verb not marked reflexive (a sense would have to be written); "takes a dative object" where the frame
+  shows no case ("etw. beiwohnen": 115 German notes are the only place that says it); a value the grammar already
+  states otherwise or at another level.
+- **Not done**: the heaps that need a link to another entry ("almost only in the phrase den Garaus machen",
+  "conjugated like fare"), with a queue for the phrases that have no entry; a second gender ("also neuter"); where
+  a word comes from ("English loanword", "a trademark"); a verb's respelling, which follows from the headword and
+  can be generated ("z becomes c before e"); where a word stands in its sentence ("usually at the start of a
+  sentence"); and one model pass over what no rule reads, once those keys exist.
 
 ## What the six reviews say about the entries
 

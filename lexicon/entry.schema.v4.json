@@ -288,14 +288,69 @@
          "valency",
          "position",
          "number",
-         "comparable"
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
       },
+      "often": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "countability",
+         "valency",
+         "position",
+         "number",
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement"
+        ]
+       },
+       "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
+      },
       "suru": {
        "type": "boolean",
        "description": "Japanese: a noun that makes a verb with する (勉強, 勉強する), in every sense or in the sense that says so."
+      },
+      "article": {
+       "enum": [
+        "Def",
+        "Ind",
+        "No"
+       ],
+       "description": "How a noun or a name stands with an article where a learner could not tell: Def with the definite article (the Hague, der Sudan, la Mafia), Ind with the indefinite one (a must), No without one (Malta, Twitter). Left out for a noun that takes articles as nouns of the language ordinarily do."
+      },
+      "used_in": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "#/$defs/features"
+       },
+       "description": "The form or the kind of sentence the word is met in, each as the features a form would carry: Voice Pass (usually passive), Polarity Neg (in negative sentences), Mood Int (in questions), Mood Imp (as an order), Person 3 (third person only), VerbForm Part (as the participle). Several items are alternatives: negative sentences or questions."
+      },
+      "agreement": {
+       "enum": [
+        "Sing",
+        "Plur",
+        "Both"
+       ],
+       "description": "The number of the verb a noun takes, where the noun's own form or number does not show it: Sing (news, obstetrics), Plur (police, wildfowl), Both (the team is, the team are)."
+      },
+      "placement": {
+       "enum": [
+        "Pre",
+        "Post"
+       ],
+       "description": "On which side of its noun a modifier stands in a language that allows both: Pre before the noun (French \"petit\"), Post after it (\"à retardement\")."
       }
      }
     },
@@ -685,14 +740,69 @@
          "valency",
          "position",
          "number",
-         "comparable"
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
       },
+      "often": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "countability",
+         "valency",
+         "position",
+         "number",
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement"
+        ]
+       },
+       "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
+      },
       "suru": {
        "type": "boolean",
        "description": "Japanese: a noun that makes a verb with する (勉強, 勉強する), in every sense or in the sense that says so."
+      },
+      "article": {
+       "enum": [
+        "Def",
+        "Ind",
+        "No"
+       ],
+       "description": "How a noun or a name stands with an article where a learner could not tell: Def with the definite article (the Hague, der Sudan, la Mafia), Ind with the indefinite one (a must), No without one (Malta, Twitter). Left out for a noun that takes articles as nouns of the language ordinarily do."
+      },
+      "used_in": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "#/$defs/features"
+       },
+       "description": "The form or the kind of sentence the word is met in, each as the features a form would carry: Voice Pass (usually passive), Polarity Neg (in negative sentences), Mood Int (in questions), Mood Imp (as an order), Person 3 (third person only), VerbForm Part (as the participle). Several items are alternatives: negative sentences or questions."
+      },
+      "agreement": {
+       "enum": [
+        "Sing",
+        "Plur",
+        "Both"
+       ],
+       "description": "The number of the verb a noun takes, where the noun's own form or number does not show it: Sing (news, obstetrics), Plur (police, wildfowl), Both (the team is, the team are)."
+      },
+      "placement": {
+       "enum": [
+        "Pre",
+        "Post"
+       ],
+       "description": "On which side of its noun a modifier stands in a language that allows both: Pre before the noun (French \"petit\"), Post after it (\"à retardement\")."
       }
      }
     },
@@ -966,7 +1076,7 @@
     },
     "Mood": {
      "type": "string",
-     "pattern": "^(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot)(,(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot))*$"
+     "pattern": "^(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot|Int)(,(Ind|Sub|Imp|Cnd|Jus|Opt|Nec|Pot|Int))*$"
     },
     "VerbForm": {
      "type": "string",

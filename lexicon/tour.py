@@ -37,6 +37,11 @@ EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phr
             "a weak form that says so in code": "*and* /ənd/, *of* /əv/",
             "a form of a pronoun, determiner or auxiliary that says which form it is": "*them* of *they*, *sont* of *être*",
             "a word with one form for both genders": "Spanish *inteligente*, Portuguese *feliz*",
+            "a noun or a name that says how it stands with an article": "*the Hague* Def, *Malta* No, *a must* Ind",
+            "the form or the kind of sentence a word is met in": "*encumber* Voice Pass, *exact science* Polarity Neg",
+            "the number of the verb a noun takes": "*news* Sing, *police* Plur",
+            "the side of its noun a modifier stands on": "French *à retardement* Post",
+            "a grammar value that holds often, not mostly": "*often in the plural*, *often passive*",
             "two pronunciations in one variety, neither marked": "*direct* /dɪ.ˈɹɛkt/, /daɪ.ˈɹɛkt/",
             "the words a sense usually goes with": "*make a decision*", "a pattern whose open place has a case": "*warten auf + Akk*",
             "a pattern that opens a verb": "*afford to do sth*", "a pattern that opens a clause": "*aware that ...*",
@@ -55,6 +60,17 @@ SCRIPTS = {"Hira": "hiragana", "Kana": "katakana", "Jpan": "kanji"}
 
 def said(lexeme, variety=None):
     return [p.get("ipa") or p.get("reading") for p in lexeme.get("pronunciations") or [] if variety in (None, p.get("variety"))]
+
+
+USES = {"article": "a noun or a name that says how it stands with an article", "used_in": "the form or the kind of sentence a word is met in",
+        "agreement": "the number of the verb a noun takes", "placement": "the side of its noun a modifier stands on"}
+
+
+def uses(grammar):
+    """What a grammar says of how the word is used, by the keys of prompt v4.18: (the feature's name, what it shows)."""
+    found = [(name, f"{key} {json.dumps(grammar[key], ensure_ascii=False) if key == 'used_in' else grammar[key]}")
+             for key, name in USES.items() if grammar.get(key)]
+    return found + [("a grammar value that holds often, not mostly", f"{key} {grammar.get(key)}") for key in grammar.get("often") or []]
 
 
 def features(lang, entry):
@@ -193,6 +209,8 @@ def features(lang, entry):
             note("a note on the word's grammar", grammar["note"])
         for key in grammar.get("mainly") or []:
             note("a grammar value that holds mainly, not always", f"{key} {grammar.get(key)}")
+        for name, shown in uses(grammar):
+            note(name, f"{lexeme.get('lemma')}: {shown}")
         counts = set()
         for sense in lexeme.get("senses") or []:
             own = sense.get("grammar") or {}
@@ -235,6 +253,8 @@ def features(lang, entry):
                 note("a note on one sense's grammar", own["note"])
             for key in own.get("mainly") or []:
                 note("a grammar value that holds mainly, not always", f"{key} {own.get(key)}: {sense.get('definition')}")
+            for name, shown in uses(own):
+                note(name, f"{lexeme.get('lemma')}, {shown}: {sense.get('definition')}")
             for axis in ("formality", "time", "normativity", "politeness"):
                 if labels.get(axis):
                     note(f"a sense marked {labels[axis]}", sense.get("definition"))

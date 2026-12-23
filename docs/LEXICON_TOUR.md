@@ -1,6 +1,6 @@
 # A tour of the shape in real entries
 
-34 written entries that between them show all 118 things an entry can say, picked by
+36 written entries that between them show all 123 things an entry can say, picked by
 `lexicon/tour.py` from what the writers wrote: the fewest words, a common English one first.
 Type each into the app and check that the reader is shown what the right-hand column says.
 
@@ -23,29 +23,31 @@ is the UI contract of what real entries can show across the web and mobile clien
 | 6 | las | Spanish | **a form of a pronoun, determiner or auxiliary that says which form it is**: el: Definite Def, Gender Fem, Number Plur, PronType Art<br>**a link to the word it comes from or is mixed up with: the word it is a form of**: el<br>**a pattern that opens a clause**: las que + ind = head: las | word: que | slot: clause, mood ind<br>**a sense marked proscribed**: se usa como complemento indirecto para referirse a personas femeninas en plural<br>**a weak form that says so in code**: /las/<br>**a weak form, without a stress mark**: /las/ (weak form, usual in running speech) |
 | 7 | scalawag | English | **a sense marked dated**: a person, often a child, who behaves badly or causes trouble<br>**a sense marked derogatory**: a white Southerner who supported the Republicans after the American Civil War<br>**a sense marked historical**: a white Southerner who supported the Republicans after the American Civil War<br>**a sense marked humorous**: a person, often a child, who behaves badly or causes trouble<br>**a spelling for each variety**: scalawag (en-US); scallywag (en-GB, en-AU, en-IN)<br>**a spelling that belongs to one sense**: scalawag: a white Southerner who supported the Republicans after the American Civil War |
 | 8 | übergeben | German | **a rare sense**: jemandem eine Decke oder ein Kleidungsstück um die Schultern legen<br>**a reflexive sense of a verb**: Essen oder Flüssigkeit aus dem Magen durch den Mund wieder ausspucken<br>**a separable verb**: übergeben (über)<br>**two words of one spelling, said differently**: /yː.bɐ.ˈɡeː.bən/ and /ˈyː.bɐ.ɡeː.bən/ |
-| 9 | amiguita | Spanish | **a link to the word it comes from or is mixed up with: a diminutive**: amiga<br>**a link to the word it comes from or is mixed up with: a feminine**: amiguito<br>**a sense marked endearing**: niña o mujer con la que se tiene una relación de cariño y confianza<br>**a sense marked euphemistic**: mujer con la que alguien mantiene una relación amorosa discreta o poco seria<br>**a sense marked ironic**: mujer con la que alguien mantiene una relación amorosa discreta o poco seria |
-| 10 | treiben | German | **a link to the word it comes from or is mixed up with: a verbal noun**: treiben<br>**a sense marked disapproving**: Handlungen einer Person, die man nicht gut findet<br>**a verb with both auxiliaries**: treiben |
-| 11 | vos | Spanish | **a sense marked familiar**: se usa para referirse a la persona a la que se habla con confianza<br>**a sense marked polite**: se usaba para dirigirse con respeto a una persona de rango superior<br>**a sense used only in one part of the language, a whole area**: es-013: se usa para referirse a la persona a la que se habla con confianza |
-| 12 | nazionale | Italian | **a link to the word it comes from or is mixed up with: an adjective of a noun**: nazione<br>**a word with one form for both genders**: nazionale<br>**the stress and the open or close vowel marked on the word**: nazionàle |
+| 9 | cosiddetto | Italian | **a sense marked euphemistic**: i testicoli, nominati senza usare la parola diretta<br>**a sense marked ironic**: chiamato con un nome che si ritiene non meritato o sbagliato<br>**the side of its noun a modifier stands on**: cosiddetto: placement Pre<br>**the stress and the open or close vowel marked on the word**: cosiddétto |
+| 10 | waste | English | **a grammar value that holds often, not mostly**: waste, article Ind: a bad or careless use of money, time or effort on something not worth it<br>**a noun or a name that says how it stands with an article**: waste, article Ind: a bad or careless use of money, time or effort on something not worth it<br>**the form or the kind of sentence a word is met in**: waste, used_in [{"Voice": "Pass"}]: to give something good to someone who cannot value or understand it |
+| 11 | treiben | German | **a link to the word it comes from or is mixed up with: a verbal noun**: treiben<br>**a sense marked disapproving**: Handlungen einer Person, die man nicht gut findet<br>**a verb with both auxiliaries**: treiben |
+| 12 | vos | Spanish | **a sense marked familiar**: se usa para referirse a la persona a la que se habla con confianza<br>**a sense marked polite**: se usaba para dirigirse con respeto a una persona de rango superior<br>**a sense used only in one part of the language, a whole area**: es-013: se usa para referirse a la persona a la que se habla con confianza |
 | 13 | вид | Russian | **a form with its own stress**: ви́да<br>**a partitive**: ви́ду<br>**a second locative**: виду́<br>**the stress marked on the word**: вид |
-| 14 | Arschloch | German | **a compound with its parts**: Arsch + Loch<br>**a sense marked offensive**: Mensch, den man wegen seines gemeinen oder rücksichtslosen Verhaltens verachtet |
-| 15 | heureusement | French | **a link to the word it comes from or is mixed up with: an adverb of an adjective**: heureux<br>**a word in h, y, w or ou that the one before elides and links to**: heureusement |
-| 16 | don't | English | **a contraction with the words it stands for**: do + not |
-| 17 | years | English | **a headword that is an inflected form: the reader is sent to its word**: inflected form (plural) of year |
-| 18 | be to | English | **a phrase other words can come between**: be to |
-| 19 | de | English | **a headword that is no word (an abbreviation, a name): nothing invented**: not an English word: a French, Spanish, Portuguese or Dutch preposition seen only in foreign names and phrases (de Gaulle, de facto); also t |
-| 20 | security | English | **a link to the word it comes from or is mixed up with: an abstract noun**: secure |
-| 21 | player | English | **a link to the word it comes from or is mixed up with: an agent noun**: play |
-| 22 | all right | English | **a headword that is another word's spelling: the reader is sent to that word**: spelling of alright (adjective, adverb and interjection), which are already written |
-| 23 | mid | English | **a sense marked poetic**: surrounded by or among other things or people |
-| 24 | daddy | English | **a link to the word it comes from or is mixed up with: an endearing form**: dad |
-| 25 | un | French | **a word the one before neither elides nor links to**: un |
-| 26 | henry | French | **a word the one before may elide and link to, or not**: henry |
-| 27 | salón | Spanish | **a link to the word it comes from or is mixed up with: an augmentative**: sala |
-| 28 | home | Italian | **an Italian word that takes lo or an unelided la against its first sound**: home |
-| 29 | guruji | English | **a sense marked honorific**: a respected teacher or spiritual guide, spoken of or to with great respect |
-| 30 | брать | Russian | **a link to the word it comes from or is mixed up with: an aspect partner**: взять |
-| 31 | глаз | Russian | **a form used after numbers**: глаза |
-| 32 | 行く | Japanese | **a Japanese word given as a reading in kana, not a transcription**: 行く: いく<br>**a use of the word as a suffix, a prefix or an auxiliary**: 行く: 動作や変化が、これから先へ続くことを表す (used as an auxiliary after the te-form, usually written in kana)<br>**one word written in two scripts**: 行く (kanji); いく (hiragana)<br>**the class of a Japanese verb or adjective**: 行く: godan<br>**two readings of one Japanese word, one meaning**: いく, ゆく |
-| 33 | 電話 | Japanese | **a noun that makes a verb with する**: 電話<br>**the counter a Japanese noun is counted with**: 電話: 台<br>**the pitch accent of a Japanese word**: でんわ 0 |
-| 34 | 参る | Japanese | **a sense marked humble**: 「行く」「来る」をへりくだって丁寧に言う語 |
+| 14 | bichinha | Portuguese | **a link to the word it comes from or is mixed up with: a diminutive**: bicha<br>**a link to the word it comes from or is mixed up with: a feminine**: bichinho<br>**a sense marked endearing**: mulher ou menina tratada com carinho, ternura ou pena<br>**a sense marked offensive**: homem homossexual ou de modos considerados femininos |
+| 15 | natürlich | German | **a link to the word it comes from or is mixed up with: an adjective of a noun**: Natur<br>**a link to the word it comes from or is mixed up with: an adverb of an adjective**: natürlich |
+| 16 | humanité | French | **a link to the word it comes from or is mixed up with: an abstract noun**: humain<br>**a word in h, y, w or ou that the one before elides and links to**: humanité |
+| 17 | asistente | Spanish | **a link to the word it comes from or is mixed up with: an agent noun**: asistir<br>**a word with one form for both genders**: asistente |
+| 18 | don't | English | **a contraction with the words it stands for**: do + not |
+| 19 | years | English | **a headword that is an inflected form: the reader is sent to its word**: inflected form (plural) of year |
+| 20 | be to | English | **a phrase other words can come between**: be to |
+| 21 | media | English | **the number of the verb a noun takes**: media: agreement Both |
+| 22 | de | English | **a headword that is no word (an abbreviation, a name): nothing invented**: not an English word: a French, Spanish, Portuguese or Dutch preposition seen only in foreign names and phrases (de Gaulle, de facto); also t |
+| 23 | all right | English | **a headword that is another word's spelling: the reader is sent to that word**: spelling of alright (adjective, adverb and interjection), which are already written |
+| 24 | mid | English | **a sense marked poetic**: surrounded by or among other things or people |
+| 25 | chairman | English | **a compound with its parts**: chair + man |
+| 26 | daddy | English | **a link to the word it comes from or is mixed up with: an endearing form**: dad |
+| 27 | un | French | **a word the one before neither elides nor links to**: un |
+| 28 | henry | French | **a word the one before may elide and link to, or not**: henry |
+| 29 | salón | Spanish | **a link to the word it comes from or is mixed up with: an augmentative**: sala |
+| 30 | home | Italian | **an Italian word that takes lo or an unelided la against its first sound**: home |
+| 31 | guruji | English | **a sense marked honorific**: a respected teacher or spiritual guide, spoken of or to with great respect |
+| 32 | брать | Russian | **a link to the word it comes from or is mixed up with: an aspect partner**: взять |
+| 33 | глаз | Russian | **a form used after numbers**: глаза |
+| 34 | 行く | Japanese | **a Japanese word given as a reading in kana, not a transcription**: 行く: いく<br>**a use of the word as a suffix, a prefix or an auxiliary**: 行く: 動作や変化が、これから先へ続くことを表す (used as an auxiliary after the te-form, usually written in kana)<br>**one word written in two scripts**: 行く (kanji); いく (hiragana)<br>**the class of a Japanese verb or adjective**: 行く: godan<br>**two readings of one Japanese word, one meaning**: いく, ゆく |
+| 35 | 電話 | Japanese | **a noun that makes a verb with する**: 電話<br>**the counter a Japanese noun is counted with**: 電話: 台<br>**the pitch accent of a Japanese word**: でんわ 0 |
+| 36 | 参る | Japanese | **a sense marked humble**: 「行く」「来る」をへりくだって丁寧に言う語 |
