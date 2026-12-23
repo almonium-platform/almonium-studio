@@ -80,8 +80,9 @@ def git(*args, check=True):
     """Git on the data repository. Its clean-up (every version of a changed file is a file of its own until git
     packs them) runs before the command returns: by default it goes on in the background, and systemd ends
     whatever a finished job leaves running. On the server no clean-up had finished since 3 December 2026, and
-    the repository was 11 GB there against 1 GB on the laptop."""
-    return subprocess.run(["git", "-c", "gc.autoDetach=false", f"--git-dir={DATA}", f"--work-tree={OUT}", *args],
+    the repository was 11 GB there against 1 GB on the laptop. The way of cleaning up is named because git
+    2.56 has another by default, which does not go by gc.auto; so every machine does the same."""
+    return subprocess.run(["git", "-c", "gc.autoDetach=false", "-c", "maintenance.strategy=gc", f"--git-dir={DATA}", f"--work-tree={OUT}", *args],
                           check=check, capture_output=True, text=True)
 
 
