@@ -1,6 +1,12 @@
 from django.urls import path
 
-from almonium_studio.catalog import book_queue_views, character_cast_views, gloss_views, views
+from almonium_studio.catalog import (
+    book_queue_views,
+    character_cast_views,
+    demand_list_views,
+    gloss_views,
+    views,
+)
 from almonium_studio.catalog.activity import (
     catalogue_activity_view,
     edition_activity,
@@ -134,6 +140,16 @@ urlpatterns = [
     path("activity/removed/", removed_activity_view, name="removed-activity"),
     path("editions/<uuid:edition_id>/activity/", edition_activity, name="edition-activity"),
     path("operations/", operations_view, name="operations"),
+    path("operations/demand/approve/", demand_list_views.approve_miss, name="demand-approve"),
+    path("operations/demand/lists/", demand_list_views.lists, name="demand-lists"),
+    path(
+        "operations/demand/lists/<int:pk>/remove/", demand_list_views.remove, name="demand-remove"
+    ),
+    path(
+        "operations/demand/lists/<str:language>/download/",
+        demand_list_views.download,
+        name="demand-download",
+    ),
     path("operations/demand/", demand_view, name="demand"),
     path("operations/activity/", operations_activity_view, name="operations-activity"),
     path("imports/private/", views.private_imports, name="private-imports"),

@@ -273,10 +273,14 @@ def main():
         lemma_gate.require(a.langs.split(","))
     for lang in a.langs.split(","):
         name = f"{a.headwords}-{lang}.json" if a.headwords else f"{lang}.json"
-        if not (HERE / "headwords" / name).exists():
-            print(f"no list headwords/{name}: nothing written for {lang}", flush=True)
-            continue
-        rows = json.loads((HERE / "headwords" / name).read_text())
+        if a.headwords == "demand":
+            from demand_list import read_demand
+            rows = read_demand(lang)
+        else:
+            if not (HERE / "headwords" / name).exists():
+                print(f"no list headwords/{name}: nothing written for {lang}", flush=True)
+                continue
+            rows = json.loads((HERE / "headwords" / name).read_text())
         # a row short of a field used to stop the run after its call was paid: the list is read whole before any call
         if short := [str(r.get("headword")) for r in rows if not {"headword", "zipf", "set"} <= set(r)]:
             sys.exit(f"headwords/{name}: rows without headword, zipf or set ({', '.join(short[:5])}); nothing written")

@@ -8,6 +8,7 @@
     <div>
       <p class="eyebrow"><a href="{% url 'catalog:operations' %}">Operations</a> / <a href="{% url 'catalog:operations' %}?show=entries">Entries</a></p>
       <h1>Dictionary demand</h1>
+      <a class="dd-list-link" href="{% url 'catalog:demand-lists' %}">Approved generation lists →</a>
     </div>
     {% if not unavailable %}
     <form class="dd-controls" method="get">
@@ -57,12 +58,32 @@
   {% if rows %}
   <div class="dd-scroll">
     <table>
-      <thead><tr><th>Word or phrase</th><th>Language</th><th>Latest outcome</th><th>Requesters</th><th>Misses</th><th>Last miss · UTC</th></tr></thead>
+      <thead><tr><th>Word or phrase</th><th>Language</th><th>Latest outcome</th><th>Requesters</th><th>Misses</th><th>Last miss · UTC</th><th>Generation list</th></tr></thead>
       <tbody>{% for row in rows %}
         <tr>
           <td><bdi>{{ row.query }}</bdi></td><td>{{ row.name }}</td>
           <td><span class="dd-tag dd-{{ row.outcome }}">{{ row.label }}</span></td>
           <td>{{ row.requesters }}</td><td>{{ row.misses }}</td><td>{{ row.last|utc|date:"j M · H:i" }}</td>
+          <td class="dd-decision">
+            {% if row.listed %}
+              <a class="dd-tag dd-APPROVED" href="{% url 'catalog:demand-lists' %}?language={{ row.language }}">Listed · <bdi>{{ row.listed }}</bdi></a>
+            {% elif row.token %}
+              <details>
+                <summary>Review</summary>
+                <form method="post" action="{% url 'catalog:demand-approve' %}?{{ request.GET.urlencode }}">
+                  {% csrf_token %}
+                  <input type="hidden" name="token" value="{{ row.token }}">
+                  <label>Headword · {{ row.name }}
+                    <input name="headword" value="{{ row.query }}" dir="auto" maxlength="100" required>
+                  </label>
+                  <small>Check spelling and capitalization. Saves to demand-{{ row.language|lower }} without starting a writer.</small>
+                  <button class="button">Approve &amp; add</button>
+                </form>
+              </details>
+            {% else %}
+              <span class="muted">{% if row.outcome == "SERVED" %}Written{% else %}Already approved{% endif %}</span>
+            {% endif %}
+          </td>
         </tr>
       {% endfor %}</tbody>
     </table>

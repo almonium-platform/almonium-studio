@@ -22,7 +22,11 @@ and misses for today or the last 7, 30 or 90 UTC days. Select **2+ requesters** 
 queries missed by several people. Outcome filters affect the ranking only. “Later served”
 means a later lookup returned a dictionary entry. “Unexplained” includes older events without
 a recorded reason. The page reads the primary product API using Studio's existing signature.
-It never requests an entry, starts a writer or sends a query for AI review.
+Choose **Review** to correct a spelling or supply a canonical phrase, then **Approve & add**.
+Studio keeps a separate demand list per language. **Approved generation lists** shows the
+original query and editor, offers JSON downloads by language and lets staff remove mistakes.
+This works even for languages where writing is still in pilot or unavailable. Approval never
+requests an entry, starts a writer, changes Discover availability or sends a query for AI review.
 
 ## Architecture
 

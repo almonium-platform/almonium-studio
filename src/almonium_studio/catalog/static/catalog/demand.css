@@ -54,10 +54,22 @@
   .demand tbody td:nth-child(4) { text-align: left; }
   .demand td:nth-child(4)::before { content: "Requesters  "; color: var(--muted); }
   .demand td:nth-child(5)::before { content: "Misses  "; color: var(--muted); }
-  .demand tbody td:last-child { grid-column: span 2; text-align: left; color: var(--muted); }
-  .demand td:last-child::before { content: "Last miss · "; }
-  .demand td:last-child::after { content: " UTC"; }
+  .demand tbody td:nth-child(6) { grid-column: span 2; text-align: left; color: var(--muted); }
+  .demand td:nth-child(6)::before { content: "Last miss · "; }
+  .demand td:nth-child(6)::after { content: " UTC"; }
   .dd-chart { position: relative; }
   .dd-chart .dd-bar { position: static; }
   .dd-chart .dd-bar::before { left: 0; right: auto; }
+}
+.dd-list-link, .dd-decision summary { color: var(--accent); font-weight: 600; font-size: .87rem; cursor: pointer; }
+.demand .dd-decision { white-space: normal; overflow-wrap: anywhere; max-width: 17rem; }
+.dd-decision form { text-align: left; display: grid; gap: .65rem; margin-top: .65rem; min-width: 13rem; }
+.dd-decision input { display: block; width: 100%; margin-top: .35rem; padding: .5rem; border: 1px solid var(--line); border-radius: .4rem; }
+.dd-decision small, .dd-saved small { color: var(--muted); display: block; line-height: 1.5; }
+.dd-saved { display: grid; grid-template-columns: 1fr auto 14rem; align-items: center; gap: 1rem; padding: 1rem; background: var(--card); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.dd-saved summary { text-align: right; }
+@media(max-width:700px) {
+  .demand tbody tr .dd-decision { grid-column: span 2; text-align: left; max-width: none; }
+  .dd-saved { grid-template-columns: 1fr; gap: .5rem; }
+  .dd-saved summary { text-align: left; }
 }

@@ -1,0 +1,53 @@
+{% extends "catalog/base.html" %}
+{% load static tz %}
+{% block title %}Approved generation lists · Almonium Studio{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/demand.css' %}">{% endblock %}
+{% block content %}
+<div class="demand">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow"><a href="{% url 'catalog:operations' %}?show=entries">Entries</a> / <a href="{% url 'catalog:demand' %}">Demand</a></p>
+      <h1>Approved generation lists</h1>
+    </div>
+    <a href="{% url 'catalog:demand' %}" class="button button-secondary">Review misses</a>
+  </div>
+  <p class="muted">Each language has a separate <strong>demand</strong> list. A writer reads it only when explicitly run on that list. Approving a word leaves live Discover availability unchanged.</p>
+  {% if languages %}
+    <nav class="ops-filters" aria-label="Generation lists">
+      <a href="?" {% if not selected %}class="is-on"{% endif %}>All languages</a>
+      {% for code, name, count in languages %}
+        <a href="?language={{ code }}" {% if selected == code %}class="is-on"{% endif %}>{{ name }} · {{ count }}</a>
+      {% endfor %}
+    </nav>
+    {% if selected and page %}
+      <p><a class="dd-list-link" href="{% url 'catalog:demand-download' selected %}">Download demand-{{ selected|lower }}.json</a></p>
+    {% endif %}
+    {% for word in page %}
+      <div class="dd-saved">
+        <div><strong><bdi>{{ word.headword }}</bdi></strong> <span class="dd-tag">{{ word.language }}</span>
+          {% if word.headword != word.query %}<small>From “<bdi>{{ word.query }}</bdi>”</small>{% endif %}
+        </div>
+        <small>{{ word.approved_by }} · {{ word.approved_at|utc|date:"j M Y · H:i" }} UTC</small>
+        <details class="dd-decision">
+          <summary>Remove</summary>
+          <form method="post" action="{% url 'catalog:demand-remove' word.pk %}?language={{ selected }}&amp;page={{ page.number }}">
+            {% csrf_token %}
+            <button class="button">Confirm removal</button>
+          </form>
+        </details>
+      </div>
+    {% empty %}
+      <p class="panel">No approvals for this language.</p>
+    {% endfor %}
+    {% if page.has_other_pages %}
+      <nav class="dd-pages" aria-label="Results">
+        {% if page.has_previous %}<a href="?language={{ selected }}&amp;page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+        Page {{ page.number }}
+        {% if page.has_next %}<a href="?language={{ selected }}&amp;page={{ page.next_page_number }}">Next →</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="panel"><h2>No approved words yet</h2><p>Open a miss in Demand, check its headword and choose <strong>Approve &amp; add</strong>.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

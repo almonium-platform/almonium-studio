@@ -108,7 +108,11 @@ def main():
     review_v4.MAX_TOKENS = a.max_tokens
     only, got = set(filter(None, a.words.split(","))), []
     for lang in a.langs.split(","):
-        rows = json.loads((HERE / "headwords" / f"{a.headwords}-{lang}.json").read_text(encoding="utf-8"))
+        if a.headwords == "demand":
+            from demand_list import read_demand
+            rows = read_demand(lang)
+        else:
+            rows = json.loads((HERE / "headwords" / f"{a.headwords}-{lang}.json").read_text(encoding="utf-8"))
         rows = [row for row in rows if not only or row["headword"] in only][:a.limit or None]
         if any(not {"headword", "zipf"} <= set(row) for row in rows):
             sys.exit(f"{a.headwords}-{lang}.json: a row without its headword or zipf")

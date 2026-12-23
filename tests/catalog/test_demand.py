@@ -75,3 +75,72 @@ def test_empty_and_unavailable(admin_client, api):
     response = admin_client.get(reverse("catalog:demand"))
     assert response.status_code == 503
     assert "private error" not in response.content.decode()
+
+
+def test_staff_approval_is_a_list_only(admin_client, api, monkeypatch, client):
+    from almonium_studio.catalog import demand_lists
+    from almonium_studio.catalog.models import DemandHeadword, LexiconWriter
+
+    check = Mock(return_value=Mock(json=lambda: []))
+    monkeypatch.setattr(demand_lists.requests, "get", check)
+    row = admin_client.get(reverse("catalog:demand")).context["rows"][0]
+    url = reverse("catalog:demand-approve") + "?language=EN&days=30"
+    payload = {"token": row["token"], "headword": " Look  UP "}
+    assert client.post(url, payload).status_code == 302
+    assert not DemandHeadword.objects.exists()
+    assert admin_client.get(url).status_code == 405
+    assert admin_client.post(url, payload).status_code == 302
+    assert admin_client.post(url, payload).status_code == 302
+    check.assert_called_once()
+    saved = DemandHeadword.objects.get()
+    assert (saved.headword, saved.language, saved.query) == ("Look UP", "EN", "look <up>")
+    assert saved.approved_by
+    assert not LexiconWriter.objects.exists()
+    assert admin_client.get(reverse("catalog:demand")).context["rows"][0]["listed"] == "Look UP"
+    assert b"Look UP" in admin_client.get(reverse("catalog:demand-lists")).content
+    file = admin_client.get(reverse("catalog:demand-download", args=["EN"]))
+    assert file.json() == [
+        {"headword": "Look UP", "set": "demand-en", "source": "discover-demand", "zipf": None}
+    ]
+    assert "demand-en.json" in file["Content-Disposition"]
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "fixture")
+    endpoint = "/api/v1/internal/demand/en/"
+    assert client.get(endpoint).status_code == 403
+    assert client.get(endpoint, HTTP_X_ALMONIUM_STUDIO_SECRET="fixture").json() == file.json()
+    assert admin_client.post(reverse("catalog:demand-remove", args=[saved.pk])).status_code == 302
+    assert not DemandHeadword.objects.exists()
+
+
+def test_approval_checks_miss_and_current_status(admin_client, api, monkeypatch):
+    from almonium_studio.catalog import demand_lists
+    from almonium_studio.catalog.models import DemandHeadword
+
+    check = Mock(
+        return_value=Mock(json=lambda: [{"headword": "shoe", "availability": "SERVED_BY_LEXICON"}])
+    )
+    monkeypatch.setattr(demand_lists.requests, "get", check)
+    token = admin_client.get(reverse("catalog:demand")).context["rows"][0]["token"]
+    url = reverse("catalog:demand-approve")
+    for word in ["../bad", "a.meta", "a\\b", "--", "a" * 101, "shoe"]:
+        admin_client.post(url, {"token": token, "headword": word})
+    admin_client.post(url, {"token": "tampered", "headword": "safe"})
+    check.assert_called_once()
+    assert not DemandHeadword.objects.exists()
+    for status in ["APPROVED", "SERVED"]:
+        api.return_value["rows"][0]["outcome"] = status
+        assert "token" not in admin_client.get(reverse("catalog:demand")).context["rows"][0]
+
+
+def test_demand_list_deduplicates_canonically_per_language(monkeypatch):
+    from almonium_studio.catalog import demand_lists
+
+    monkeypatch.setattr(demand_lists, "_check_index", Mock())
+    for language, query, word, added in [
+        ("FR", "cafe", "Cafe\u0301", True),
+        ("FR", "cafés", "CAFÉ", False),
+        ("EN", "café", "café", True),
+    ]:
+        row = {"language": language, "query": query, "outcome": "UNKNOWN"}
+        demand_lists.annotate([row])
+        assert demand_lists.approve(row["token"], word, "editor")[1] is added
+    assert demand_lists.generation_list("fr")[0]["headword"] == "Café"

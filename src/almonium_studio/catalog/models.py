@@ -2006,3 +2006,20 @@ class ExampleBuild(models.Model):
     input_hash = models.CharField(max_length=64)
     candidates = models.PositiveIntegerField(default=0)
     built_at = models.DateTimeField(auto_now=True)
+
+
+class DemandHeadword(models.Model):
+    """A staff-selected headword for the language's demand generation list."""
+
+    language = models.CharField(max_length=3)
+    query = models.CharField(max_length=100)
+    headword = models.CharField(max_length=100)
+    normalized = models.CharField(max_length=300)
+    approved_by = models.CharField(max_length=150)
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["language", "normalized"], name="demand_unique_word"),
+            models.UniqueConstraint(fields=["language", "query"], name="demand_unique_miss"),
+        ]

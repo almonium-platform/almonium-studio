@@ -84,11 +84,13 @@ def build(queue):
     languages, writers = [], defaultdict(lambda: {"entries": 0, "rejected": 0, "costs": [], "out": [], "models": Counter(),
                                                    "efforts": Counter(), "prompts": Counter(), "schemas": Counter(),
                                                    "first": None, "last": None})
-    for lang in TARGET_LANGUAGES:
+    # Reporting follows the files. This must never expand the set of active writers.
+    for lang in dict.fromkeys((*TARGET_LANGUAGES, *sorted(VARIETIES))):
         row = {"lang": lang, "entries": 0, "rejected": 0, "by_writer": Counter(), "by_machine": Counter(), "faults": Counter(), "with_faults": 0,
                "last_day": 0, "senses": []}
         written = set()
-        for folder in dictionary_folders(lang, OUT):
+        folders = dictionary_folders(lang, OUT)
+        for folder in folders:
             writer = folder.parent.name
             for path in folder.glob("*.json"):
                 if path.name.endswith(".meta.json"):
@@ -136,11 +138,19 @@ def build(queue):
         row["by_writer"] = dict(row["by_writer"].most_common())
         row["by_machine"] = dict(row["by_machine"].most_common())
         row["faults"] = dict(row["faults"].most_common())
-        languages.append(row)
+        pilot = HERE / "headwords" / f"pilot-{lang}.json"
+        if pilot.is_file():
+            trial = {p.stem for p in OUT.glob(f"review-*/{lang}/*.json")
+                     if not p.name.endswith(".meta.json") and p.parent not in folders}
+            words = {r["headword"] for r in json.loads(pilot.read_text())}
+            row["pilot"] = len(words)
+            row["pilot_done"] = len(words & (trial | written))
+        if lang in TARGET_LANGUAGES or written or row["failed"] or row["queue"] or row.get("pilot"):
+            languages.append(row)
     stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat() if t else None
     top = lambda c: c.most_common(1)[0][0] if c else None
     lists = {lang: sorted(f.name[: -len(f"-{lang}.json")] for f in (HERE / "headwords").glob(f"*-{lang}.json"))
-             for lang in TARGET_LANGUAGES}
+             for lang in (row["lang"] for row in languages)}
     status = {
         "built_at": now.isoformat(),
         "queue": queue,

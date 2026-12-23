@@ -56,7 +56,7 @@
       {% csrf_token %}<input type="hidden" name="action" value="add"><input type="hidden" name="back" value="{{ back }}">
       <label>Language <select name="language">{% for code in writer_choices.languages %}<option>{{ code }}</option>{% endfor %}</select></label>
       <label>List <input name="word_list" list="lexicon-lists" placeholder="healthy" required size="12"></label>
-      <datalist id="lexicon-lists">{% for name in entries.list_names %}<option value="{{ name }}">{% endfor %}</datalist>
+      <datalist id="lexicon-lists"><option value="demand">{% for name in entries.list_names %}<option value="{{ name }}">{% endfor %}</datalist>
       <label>Account <select name="account">{% for a in writer_choices.accounts %}<option>{{ a }}</option>{% endfor %}</select></label>
       <label>Model <select name="model">{% for m in writer_choices.models %}<option>{{ m }}</option>{% endfor %}</select></label>
       <label>Effort <select name="effort">{% for e in writer_choices.efforts %}<option {% if e == "high" %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>

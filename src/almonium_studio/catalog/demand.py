@@ -1,4 +1,4 @@
-"""Read-only Discover demand from the primary product API."""
+"""Discover demand from the primary product API."""
 
 from datetime import date, timedelta
 from urllib.parse import urlencode
@@ -10,6 +10,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from almonium_studio.catalog.demand_lists import annotate
 from almonium_studio.catalog.discover_languages import DISCOVER_LANGUAGES
 from almonium_studio.catalog.publication import PublicationError, _signed_post
 
@@ -80,6 +81,7 @@ def _report(filters):
         }
         for row in data["rows"]
     ]
+    annotate(rows)
     return {
         "languages": sorted(
             ((code, DISCOVER_LANGUAGES.get(code, code)) for code in languages), key=lambda x: x[1]

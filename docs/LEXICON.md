@@ -15,6 +15,27 @@ Where this page names a file under `measure/` or an old list, look there. "The b
 history below often means that old folder; `docs/…` paths other than the `LEXICON*` pages are
 the backend's.
 
+## Manually approved demand
+
+**Operations → Demand** saves reviewed misses as `DemandHeadword` in Studio. The editor
+can supply the canonical spelling and capitalization. Both the original miss and the
+normalized headword are unique per language. The dashboard excludes misses last marked
+served or approved. Before adding a headword, Studio also checks for an exact match in
+Discover suggestions up to that endpoint's limit of 64 UTF-16 units. Longer expressions
+depend on editorial review. A new approval does not publish anything to Discover.
+
+The named list `demand` belongs to Studio, separate from the checked-in `all` lists.
+Only an explicit selection of that list makes either dashboard writer read a snapshot
+from Studio's authenticated `/api/v1/internal/demand/<language>/` at startup. Existing
+language, pilot and skipped-word rules still apply. The snapshot contains no requester,
+editor or original query. JSON downloads have a null Zipf value. The host reader fills it
+from wordfreq where available. Removing a word affects future snapshots.
+
+**Operations → Entries** counts dictionary files for all configured pronunciation
+languages with output, failures or lists, including Ukrainian and Russian. Pilot progress
+counts distinct listed words with output, including review folders. Unmarked trial folders
+do not contribute to dictionary totals. This report does not change writer permissions.
+
 ## English multiword headwords
 
 The English writer reads phrasal verbs, idioms and other multiword expressions from

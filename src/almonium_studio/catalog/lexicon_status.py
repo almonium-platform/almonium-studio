@@ -17,16 +17,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio.ai.seats import versioned
+from almonium_studio.catalog.discover_languages import DISCOVER_LANGUAGES
 
-LANGUAGE_NAMES = {
-    "en": "English",
-    "de": "German",
-    "fr": "French",
-    "es": "Spanish",
-    "it": "Italian",
-    "pt": "Portuguese",
-    "uk": "Ukrainian",
-}
 # A status older than this is shown as stale: the timer that writes it has stopped.
 STALE = timedelta(hours=1)
 # check_v4.py's names for its faults, as a reader of the page understands them
@@ -59,7 +51,7 @@ def lexicon_status() -> dict | None:
         languages.append(
             {
                 **row,
-                "name": LANGUAGE_NAMES.get(row["lang"], row["lang"]),
+                "name": DISCOVER_LANGUAGES.get(row["lang"].upper(), row["lang"]),
                 "by_writer": [
                     {"writer": writer_label(name), "count": count}
                     for name, count in (row.get("by_writer") or {}).items()

@@ -32,18 +32,19 @@
 
   {% if chosen == "entries" %}
   <section class="ops-entries">
+    <p><a href="{% url 'catalog:demand-lists' %}">Approved demand lists</a></p>
     <h2 class="ops-day">Writers</h2>
     {% include "catalog/_entry_writers.html" with back="operations" %}
 
     {% if not entries %}
       <p class="muted ops-empty">No dictionary status here. The machine that writes entries sums them with <code>lexicon/lexicon_status.py</code> (the timer <code>almonium-lexicon-status.timer</code> runs it) and this page reads the file named in <code>LEXICON_STATUS_FILE</code>.</p>
     {% else %}
-      <p class="muted">Prompt v4 entries, summed {{ entries.built_at|date:"j F H:i" }}{% if entries.stale %} <strong class="ops-error">— stale: the timer that writes this has stopped</strong>{% endif %}. Faults are the free checks of <code>check_v4.py</code>; an entry can have several. "Queue left" counts words of the {{ entries.queue }} lists no writer has tried; "to mend" counts words with only a v3 entry.</p>
+      <p class="muted">Prompt v4 entries, summed {{ entries.built_at|date:"j F H:i" }}{% if entries.stale %} <strong class="ops-error">— stale: the timer that writes this has stopped</strong>{% endif %}. Faults are the free checks of <code>check_v4.py</code>; an entry can have several. Queue left counts untried words on the {{ entries.queue }} lists. Pilot progress includes trial files, which are excluded from dictionary totals.</p>
       <p class="ops-now"><strong>{{ entries.totals.entries }} entries</strong><span>{{ entries.totals.last_day }} in the last day</span><span>{{ entries.totals.rejected }} rejected</span><span>{{ entries.totals.queue_left }} queued words left</span>{% if entries.totals.failed %}<span class="ops-error">{{ entries.totals.failed }} unusable answers in out/failed</span>{% endif %}</p>
 
       <h2 class="ops-day">By language</h2>
       <table class="ops-table">
-        <thead><tr><th>Language</th><th>Entries</th><th>Last day</th><th>Rejected</th><th>Senses per lexeme</th><th>Written by</th><th>With a fault</th><th>Queue left</th><th>To mend</th></tr></thead>
+        <thead><tr><th>Language</th><th>Entries</th><th>Last day</th><th>Rejected</th><th>Senses per lexeme</th><th>Written by</th><th>With a fault</th><th>Queue left</th><th>Pilot progress</th></tr></thead>
         <tbody>
           {% for row in entries.languages %}
             <tr>
@@ -54,7 +55,8 @@
               <td>{{ row.senses_per_lexeme|default:"–" }}</td>
               <td>{% for w in row.by_writer %}{{ w.writer }} {{ w.count }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
               <td title="{% for f in row.faults %}{{ f.name }}: {{ f.count }}{% if not forloop.last %}; {% endif %}{% endfor %}">{{ row.fault_share }}{% for f in row.faults|slice:":2" %}<br><small>{{ f.name }} {{ f.share }}</small>{% endfor %}</td>
-              <td>{{ row.queue_left }} <small>of {{ row.queue }} ({{ row.queue_done }} done)</small></td>
+              <td>{% if row.queue %}{{ row.queue_left }} <small>of {{ row.queue }} ({{ row.queue_done }} done)</small>{% else %}–{% endif %}</td>
+              <td>{% if row.pilot %}{{ row.pilot_done }} of {{ row.pilot }}{% else %}–{% endif %}</td>
             </tr>
           {% endfor %}
         </tbody>
