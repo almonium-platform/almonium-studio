@@ -8,26 +8,16 @@ ouistiti both begin with /w/), or for the few that begin with a vowel and are tr
 
 Prompt v4.12 asks the writer for the value. The entries written before it said it three ways: "h_aspire" for a word in
 h, the note for the others (in more than one wording, and not always), or nowhere. settle() gives each such lexeme its
-value from what is already there, in this order, and leaves it without one when none of them speaks:
+value from what the entry itself holds, in this order, and leaves it without one when none of them speaks:
 
-  the writer's "initial"       an entry of v4.12 or later
-  LISTED                       the words below, ours, after the grammars named there
+  the writer's "initial"       an entry of v4.12 or later, and every older one a look was needed for (below)
   "h_aspire"                   what an older entry said of its h: true is Cons, false is Vowel
   the entry's own examples     "l'habitude" in an example is Vowel, "le hibou" is Cons; two that disagree say nothing
-  initial.fr.tsv               the words in h that none of the above decided, looked at once, on 22 December 2026:
-                               lemma, part of speech, value and what it rests on. "wiktionary" is a word whose writer
-                               flagged no h_aspire and whose h the English Wiktionary lists as mute (313); "second
-                               look" is a model's reading (Claude Fable 5.2) of the rest, word by word (210). It left
-                               30 without a value: every interjection, and the words it was not sure of.
-                               "cross-check" is one of the five where a second model, asked blind (GPT-6.3 Astra),
-                               said otherwise and the dictionaries it cited bore it out
   the spelling                 a word that begins with a consonant letter (w, y, j) is Cons, one in oi- or in i
                                before a vowel is Vowel
 
 A lexeme left without a value is one a reader of entries must not guess about. "h_aspire" is never published: it is
 read here and dropped.
-
-The file is not added to: a word written from v4.12 on states its own value.
 
 Italian (prompt v4.13) decides by the start of the next word which article and which form of a few words is used:
 l', un, gli before a vowel (l'amico), lo, uno, gli before s and a consonant, z, gn, ps, x and the sound of y (lo
@@ -44,45 +34,23 @@ given a value:
 The values are the French ones and "Impure": the word before takes the form it has before s and a consonant (lo, uno,
 gli; la, una without elision). "Both" is a word before which speakers elide or do not (l'haiku, lo haiku). The order:
 
-  the writer's "initial"       an entry of v4.13 or later
-  initial.it.tsv               the 114 such lexemes there were on 22 December 2026, each looked at (Claude Fable 5.2)
-                               and judged blind by a second model with Treccani open (GPT-6.3 Astra). "agreed" is a
-                               value both gave (93), "cross-check" one of the 18 where they differed and the second
-                               model's reference settled it, "second look" one of the 3 where the first reading stands
-                               (la holding and la home, il whisky: Treccani calls the other form far rarer)
+  the writer's "initial"       an entry of v4.13 or later, and every older one a look was needed for
   the entry's own examples     "camera d'hotel" is Vowel, "sul web" is Cons, "lo username" is Impure, "nella hall" is
                                no elision: Cons for a word in w, Impure otherwise
   the spelling                 w- is Cons, uo- is Vowel, sw- is Impure
+
+Nothing here names a word. Until 23 December 2026 a word list in this module (le onze, le oui, le ouistiti, after
+Grevisse and Goosse, Le Bon Usage, §§ 47-50) and two files beside it (initial.fr.tsv, 523 words in h; initial.it.tsv,
+114 lexemes) held the values of the older entries that none of the rules above could tell. Each value was written into
+its entry's own "initial" that day (656 lexemes), and the list and the files were deleted: an entry that needs a value
+the rules cannot give states it, whoever wrote it. How those values were arrived at is in docs/LEXICON.md.
 """
 import re
 import unicodedata
-from pathlib import Path
 
 VOWEL, CONS, BOTH, IMPURE = "Vowel", "Cons", "Both", "Impure"
 GLIDES = "jwɥ"
 VOWELS = "aeiouyɑɐɒæɛəɘɜɞɤɨɪɔɵœøʊʌʏɶɯɚ"
-
-# Words whose value neither their sound nor their spelling gives. After Grevisse and Goosse, Le Bon Usage, §§ 47-50
-# ("la disjonction"), and the Office québécois de la langue française, Banque de dépannage linguistique, "Élision
-# interdite". A part of speech of None is every lexeme of the lemma.
-LISTED = {
-    # begin with a vowel and are treated as a consonant: le onze, le onzième, le uhlan, le un (the figure)
-    ("onze", None): CONS, ("onzième", None): CONS, ("uhlan", None): CONS, ("un", "NOUN"): CONS,
-    # ou- before a vowel is /w/, and the spelling says nothing: le oui, que oui, le ouistiti; l'ouest, l'ouïe, l'oued
-    ("oui", None): CONS, ("ouistiti", None): CONS,
-    ("ouest", None): VOWEL, ("ouïe", None): VOWEL, ("oued", None): VOWEL, ("ouïr", None): VOWEL, ("ouailles", None): VOWEL,
-    # speakers do either: l'ouate, la ouate; l'hyène, la hyène
-    ("ouate", None): BOTH, ("hyène", None): BOTH,
-    # y- is a consonant except in these: l'yeuse, l'yèble, l'Yonne; le duc d'York and de York
-    ("yeuse", None): VOWEL, ("yèble", None): VOWEL, ("yonne", None): VOWEL, ("york", None): BOTH,
-    # i before a vowel elides except in these two verbs
-    ("iodler", None): CONS, ("iouler", None): CONS,
-}
-
-DECIDED_FILES = {lang: Path(__file__).resolve().parent / f"initial.{lang}.tsv" for lang in ("fr", "it")}
-DECIDED = {lang: {(lemma, pos): value for lemma, pos, value, _ in
-                  (line.split("\t") for line in path.read_text(encoding="utf-8").splitlines() if line)}
-           for lang, path in DECIDED_FILES.items()}
 
 ELIDED = r"(?:[ldjmtsnc]|qu|jusqu|lorsqu|puisqu|quoiqu|presqu)['’]"
 # the forms these words keep before a consonant, and the ones they take before a vowel
@@ -175,9 +143,7 @@ def settle_it(lexeme, grammar):
     lemma = lexeme["lemma"]
     if not needs_it(lexeme):
         return None
-    value, source = DECIDED["it"].get((lemma, lexeme.get("pos"))), "decided"
-    if value is None and (value := from_examples_it(lexeme)):
-        source = "example"
+    value, source = from_examples_it(lexeme), "example"
     if value is None and (value := from_spelling_it(lemma)):
         source = "spelling"
     if value is None:
@@ -188,7 +154,7 @@ def settle_it(lexeme, grammar):
 
 def settle(lang, lexeme):
     """Give a French or Italian lexeme its "initial" where the first sound does not decide it, and drop "h_aspire"
-    in any language. Says where the value came from ("listed", "h_aspire", "example", "decided", "spelling"), or
+    in any language. Says where the value came from ("h_aspire", "example", "spelling"), or
     None when the lexeme needs none, already states one, or nothing here could tell."""
     grammar = lexeme.get("grammar") or {}
     flag = grammar.pop("h_aspire", None)
@@ -198,17 +164,14 @@ def settle(lang, lexeme):
     if lang == "it":
         return settle_it(lexeme, grammar)
     sounds = first_sounds(lexeme)
-    listed = LISTED.get((lemma.lower(), lexeme.get("pos")), LISTED.get((lemma.lower(), None)))
     in_h = plain(lemma[0]) == "h" and sounds != {"consonant"}
-    if not (listed or in_h or "glide" in sounds or isinstance(flag, bool)):
+    if not (in_h or "glide" in sounds or isinstance(flag, bool)):
         return None
-    value, source = listed, "listed"
-    if value is None and isinstance(flag, bool):
+    value, source = None, None
+    if isinstance(flag, bool):
         value, source = (CONS if flag else VOWEL), "h_aspire"
     if value is None and (value := from_examples(lexeme)):
         source = "example"
-    if value is None and (value := DECIDED["fr"].get((lemma, lexeme.get("pos")))):
-        source = "decided"
     if value is None and not in_h and (value := from_spelling(lemma)):
         source = "spelling"
     if value is None:

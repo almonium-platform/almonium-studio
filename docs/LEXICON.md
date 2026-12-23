@@ -687,7 +687,8 @@ reads. The owner's rule: free text is the last resort, and a fact a program acts
   *oui*, *ouistiti*, *uhlan*, the figure *un*; *ouate* and *hyène* as Both), the entry's
   `h_aspire`, its own examples (*l'habitude* is Vowel, *le hibou* Cons, two that disagree nothing),
   `initial.fr.tsv`, and for a glide the spelling (w-, y- and other consonant letters are Cons, oi-
-  and i before a vowel are Vowel; ou- says nothing).
+  and i before a vowel are Vowel; ou- says nothing). Since 23 December 2026 the list and `initial.fr.tsv` are gone: the values are in the entries themselves (see "The fill tables were
+  written into the entries" below).
 
 What the French entries of 22 December (51,266 lexemes) get, by `ingest_v4.py --langs fr --dry-run`:
 
@@ -720,7 +721,7 @@ How far each can be trusted, measured the same day:
   ("cross-check"): *hilaire* (of a hilum) is Cons with the Académie and Larousse; *haïtien* is Both
   (Larousse marks the h aspirated and notes that elision prevails); *henry* is Both (*l'henry* in
   the Académie, *le henry* in the TLFi); *happy hour* is Both (*l'happy hour* in the Robert).
-  It is not added to: a word written from v4.12 on states its own value.
+  It was not added to, and was deleted on 23 December 2026 with its values written into the entries.
 
 A reader of entries (the backend's `FrenchNounLiaison`) takes the value where it is stated, the
 first sound where it is a plain vowel or consonant, and otherwise does not guess. A form that begins
@@ -748,7 +749,8 @@ does not decide for four kinds of word, 115 lexemes of 44,652 on 22 December 202
   decides states nothing, as in French.
 - **The prompt**: v4.13 is v4.12 with the key asked of an Italian writer for these four kinds. The
   other languages' prompts are those of v4.12 to the letter (`tests/test_gold.py`).
-- **The entries there are** (`initial.py`): `initial.it.tsv` first, then the entry's own examples
+- **The entries there are** (`initial.py`; `initial.it.tsv` was deleted on 23 December 2026 with its values
+  written into the entries, and the order since is the examples, then the spelling): `initial.it.tsv` first, then the entry's own examples
   and collocations (*camera d'hotel* is Vowel, *sul web* Cons, *lo username* Impure, *nella hall*
   no elision; *un* and *gli* say nothing), then the spelling (w- is Cons, uo- Vowel, sw- Impure).
   The file holds all 114 pairs of lemma and part of speech: 62 Vowel, 29 Cons, 7 Impure, 16 Both.
@@ -794,7 +796,8 @@ with no word on when each is said, *and* had /ˈænd/ and a note.
   *bon*, *très*, *dans*, *quand*) and `said_when.en.tsv` (41 lexemes, 104 readings: the English
   weak forms, *the*, *a*, *and*, *of*, *to*, *for*, *can*, *have*). A row adds a reading after its
   variety's last, or gives its code to the reading the entry has; the first reading of a variety,
-  the one a clip says, is never moved.
+  the one a clip says, is never moved. Since 23 December 2026 both tables are gone: the values are in the entries themselves (see "The fill tables were
+  written into the entries" below).
 - **Who checked the tables**: one model wrote them (Claude Fable 5.2) and a second judged every
   word without seeing them, with web search and control words mixed in (GPT-6.3 Astra at high
   effort). French: 20 controls of 20 right, and it gave the same linking form as obligatory or
@@ -854,13 +857,15 @@ was missing is the forms.
   stressed on the stem: the present indicative 1sg, 2sg, 3sg and 3pl and the present subjunctive
   singular and 3pl (*àbito*, *àbiti*, *àbita*, *àbitano*, *àbiti*, *àbitino*), with the spelling
   rules of every regular verb (*diméntichi*, *stùdi*, *invìi*, *finìscono*). A verb written from
-  v4.15 on lists its first person and has the others built the same way. 20,395 forms.
+  v4.15 on lists its first person and has the others built the same way. 20,395 forms. Since 23 December 2026 `present.it.tsv` is gone and every such verb lists its own first person: the values are in the entries themselves (see "The fill tables were
+  written into the entries" below).
 - **French**: `form_sounds.fr.tsv` holds 68 forms of regular verbs, each with its transcription:
   18 third persons plural in *-ent* beside a noun or an adjective in /ɑ̃/ (*couvent*, *président*,
   *parent*, *content*, *violent*, *excellent*, *négligent*) and 50 first persons plural in
   *-tions* beside a noun's plural (*portions*, *éditions*, *options*, *relations*). Three verbs
   nobody means were left out (*commer* for *comment*, *taler* for *talent*, *fluer* for *fluent*).
-  An irregular verb already listed such a form (*équivalent*, *prévalent*).
+  An irregular verb already listed such a form (*équivalent*, *prévalent*). Since 23 December 2026 `form_sounds.fr.tsv` is gone: the values are in the entries themselves (see "The fill tables were
+  written into the entries" below).
 - **Who checked the tables**: one model wrote the Italian forms (Claude Fable 5.2, from its own
   knowledge) and Wiktionary's headword line was held against each: 3,368 of 3,390 are the same
   ("agreed"). The 21 where they differed or Wiktionary had nothing went to a second model, blind,
@@ -959,6 +964,43 @@ is /lez/ before a vowel, that *were* is /wəɹ/ before a vowel in British Englis
 The same day `form_sounds.settle` was turned round: a verb's own first person, where its entry lists one, is the
 one the six forms are built from, and the file `present.it.tsv` only fills what an older entry lacks. Ingest counts
 the verbs whose own first person is not the file's (none on that day).
+
+## The fill tables were written into the entries (23 December 2026)
+
+Prompts v4.12 to v4.15 each asked the writer for a fact the older entries did not state, and each came with a
+table beside the scripts that gave the older entries the fact in ingest: six files and a word list in `initial.py`,
+4,300 rows. The owner's objection was that this is a second place where a word's facts live: writers write an entry
+and know nothing of a table, a table row can outlive or contradict the entry it fills, and somebody has to keep the
+two in step. So the tables are gone, and what they held is in the entries.
+
+| table | rows | what was written into the entries |
+|---|---|---|
+| `present.it.tsv` | 3,390 | the stressed first person of the present on 3,379 Italian verbs (`reading` on the form: *àbito*); the 11 verbs that have only a third person were given all four of their forms (*piòve*, *piòvono*, *piòva*, *piòvano*). 3,388 entries |
+| `form_sounds.fr.tsv` | 118 (68 forms) | the form with its transcription on 68 French verbs (*couvent* /ˈkuv/), a form in *-tions* once as the imperfect and once as the subjunctive |
+| `initial.fr.tsv` and the list in `initial.py` | 523 and 18 | `grammar.initial` on 541 French lexemes (468 entries) |
+| `initial.it.tsv` | 114 | `grammar.initial` on 115 Italian lexemes (94 entries) |
+| `said_when.fr.tsv` | 51 | 49 readings added and 4 given their `before` (45 entries) |
+| `said_when.en.tsv` | 104 | 92 readings added, 6 `before`, 12 `weak` and 12 clauses (33 entries) |
+
+4,093 written files were changed: 3,481 Italian, 579 French, 33 English. Nothing was asked of a model and nothing
+was paid.
+
+- **How**: a script ran ingest over every written entry with the tables on, noted for each lexeme what a table (and
+  not a rule that reads the entry) gave it, wrote exactly that into a copy of the written entry, and kept the copy
+  only if it cleaned, with the tables empty, to the same entry as before. All 4,093 did. The files were then
+  written in their own layout, and ingest was run over all three languages twice more, once with the tables empty
+  and once with them on (what the host ran until it had the new scripts): 196,649 entries, none cleaned
+  differently either way. So no published entry changed.
+- **What stays in the scripts** reads only the entry: `initial.py` still reads an old `h_aspire`, the entry's
+  examples and the spelling of a glide; `said_when.py` reads a reading's clause into its code; `form_sounds.py`
+  builds an Italian verb's other five forms from the first person the entry lists. None of them names a word, and
+  `tests/test_form_sounds.py` fails if a `.tsv` stands beside the scripts again.
+- **The rule this broke, once**: a written file is never edited (repair keeps a record beside it). These 4,093
+  were edited in place, on the owner's word, because the other way to be rid of the tables was to pay for the
+  entries again. Their `.meta.json` still names the prompt the writer was given; the entry holds more than that
+  prompt asked for.
+- **What a new fact needs from now on**: a key in the schema, a sentence in the prompt, and a pass that writes it
+  into the entries that lack it. Not a table read at ingest.
 
 ## What the six reviews say about the entries
 
@@ -2837,7 +2879,8 @@ machine that writes sums its own entries: a timer runs `lexicon_status.py` on th
 unit) and, since 4 December 2026, on the Oracle host (the infra repository's
 `almonium-lexicon-status.timer`), where production's books dashboard reads the file.
 
-The written file is never touched. The outcome is a record,
+The written file is never touched (once it was: on 23 December 2026 the fill tables were written into 4,093
+files, see "The fill tables were written into the entries"). The outcome is a record,
 `out/repair/<writer>/<lang>/<headword>.json`: what was wrong, what a rule did, each paid step with
 its cost, and the mended entry. Ingest takes that entry in place of the written one
 (`repair_v4.apply_records`), and keeps a word that is waiting or given up out of the clean

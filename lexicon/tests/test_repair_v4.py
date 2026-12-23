@@ -214,7 +214,7 @@ def test_a_program_that_does_not_load_is_not_a_fault_of_the_entry(monkeypatch):
     """What ingest cannot read is the entry's fault, and the word is kept out and mended. A missing file of the
     program is not: the scan stops, or every sound entry would be recorded as broken and paid for again."""
     def missing(lang, entry, meta=None):
-        raise FileNotFoundError(2, "No such file or directory", "lexicon/initial.it.tsv")
+        raise FileNotFoundError(2, "No such file or directory", "lexicon/wiktionary/it.tsv")
 
     def unreadable(lang, entry, meta=None):
         raise KeyError("lemma")

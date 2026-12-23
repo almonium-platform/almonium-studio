@@ -273,13 +273,13 @@ def test_a_french_word_is_told_how_the_word_before_treats_its_start():
     value, clean = initial_of(french("héros", "/e.ˈʁo/", grammar={"gender": "Masc", "h_aspire": True}))
     assert value == "Cons" and "h_aspire" not in clean["lexemes"][0]["grammar"] and clean["initials_set"] == 1
     assert initial_of(french("héroïne", "/e.ʁɔ.ˈin/", grammar={"h_aspire": False}))[0] == "Vowel"
-    # the listed words: a vowel treated as a consonant, ou- either way, and the two that speakers say both ways
-    assert initial_of(french("onze", "/ˈɔ̃z/", "NUM"))[0] == "Cons"
-    assert initial_of(french("ouistiti", "/wis.ti.ˈti/"))[0] == "Cons"
-    assert initial_of(french("ouest", "/ˈwɛst/"))[0] == "Vowel"
-    assert initial_of(french("hyène", "/ˈjɛn/", example="La hyène rit dans la nuit."))[0] == "Both"  # not what one example shows
-    assert initial_of(french("un", "/ˈœ̃/", example="Le un est sorti deux fois."))[0] == "Cons"
-    assert initial_of(french("un", "/ˈœ̃/", "DET"))[0] is None  # the article is not the figure
+    # no word is named here: a vowel treated as a consonant (le onze) and ou- (le ouistiti, l'ouest) are told by
+    # nothing but the entry, which states them
+    assert initial_of(french("onze", "/ˈɔ̃z/", "NUM"))[0] is None
+    assert initial_of(french("onze", "/ˈɔ̃z/", "NUM", grammar={"initial": "Cons"}))[0] == "Cons"
+    assert initial_of(french("ouistiti", "/wis.ti.ˈti/"))[0] is None
+    assert initial_of(french("ouistiti", "/wis.ti.ˈti/", grammar={"gender": "Masc", "initial": "Cons"}))[0] == "Cons"
+    assert initial_of(french("hyène", "/ˈjɛn/", grammar={"initial": "Both"}, example="La hyène rit dans la nuit."))[0] == "Both"  # not what one example shows
     # the entry's own examples, by the word before the lemma or one of its forms
     assert initial_of(french("habitude", "/a.bi.ˈtyd/", example="J'ai l'habitude de lire le soir."))[0] == "Vowel"
     assert initial_of(french("hibou", "/i.ˈbu/", example="Le hibou chasse la nuit."))[0] == "Cons"
@@ -298,10 +298,9 @@ def test_a_french_word_is_told_how_the_word_before_treats_its_start():
     assert initial_of(french("iode", "/ˈjɔd/"))[0] == "Vowel"
     assert initial_of(french("ouaille", "/ˈwaj/"))[0] is None  # ou- says nothing, and the word is not listed
     assert initial_of(french("y avoir", "/ja.ˈvwaʁ/", "VERB"))[0] is None  # il n'y a: the pronoun is not a word in y-
-    # a word in h that none of these decided was looked at once (initial.fr.tsv), as that part of speech
-    assert initial_of(french("habile", "/a.ˈbil/", "ADJ"))[0] == "Vowel"
-    assert initial_of(french("hashtag", "/aʃ.ˈtaɡ/"))[0] == "Cons"
-    assert initial_of(french("hiéroglyphe", "/je.ʁɔ.ˈɡlif/"))[0] == "Both"
+    # a word in h that none of these decides has no value unless its entry states one
+    assert initial_of(french("habile", "/a.ˈbil/", "ADJ"))[0] is None
+    assert initial_of(french("hashtag", "/aʃ.ˈtaɡ/", grammar={"initial": "Cons"}))[0] == "Cons"
     # nothing is said where the first sound decides, where nothing tells, or of another language
     assert initial_of(french("ami", "/a.ˈmi/"))[0] is None and initial_of(french("livre", "/ˈlivʁ/"))[0] is None
     value, clean = initial_of(french("hetman", "/ɛt.ˈmɑ̃/"))
@@ -323,16 +322,14 @@ def test_an_italian_word_is_told_how_the_word_before_treats_its_start():
     def value(word):
         return initial_of(word, lang="it")[0]
 
-    # each such word there was on 22 December 2026 was looked at (initial.it.tsv), as that part of speech
-    assert value(italian("hotel", "/o.ˈtɛl/")) == "Vowel"
-    assert value(italian("hall", "/ˈɔl/", grammar={"gender": "Fem"})) == "Impure"
-    assert value(italian("haiku", "/ˈaj.ku/")) == "Both"
-    assert value(italian("hot dog", "/ˈɔt ˈdɔɡ/", example="Ho mangiato l’hot dog in piedi.")) == "Both"  # not what one example shows
-    assert value(italian("username", "/ˈju.zer.neim/")) == "Impure"
-    assert value(italian("whisky", "/ˈwis.ki/")) == "Cons"
-    assert value(italian("uomo", "/ˈwɔ.mo/")) == "Vowel"
-    assert value(italian("swahili", "/swa.ˈi.li/", "ADJ")) == "Impure"
-    # a word that is not in the file: its own examples and collocations, by the word before the lemma
+    # what a writer states is kept: no example and no spelling tells l'hotel from la hall, or that speakers say
+    # both l'haiku and lo haiku
+    assert value(italian("hotel", "/o.ˈtɛl/")) is None
+    assert value(italian("hotel", "/o.ˈtɛl/", grammar={"gender": "Masc", "initial": "Vowel"})) == "Vowel"
+    assert value(italian("hall", "/ˈɔl/", grammar={"gender": "Fem", "initial": "Impure"})) == "Impure"
+    assert value(italian("hot dog", "/ˈɔt ˈdɔɡ/", example="Ho mangiato l’hot dog in piedi.", grammar={"initial": "Both"})) == "Both"  # not what one example shows
+    assert value(italian("username", "/ˈju.zer.neim/")) is None
+    # its own examples and collocations, by the word before the lemma
     assert value(italian("hummus", "/ˈum.mus/", example="Ho preparato l’hummus con i ceci.")) == "Vowel"
     assert value(italian("husky", "/ˈas.ki/", collocations=["cucciolo di husky", "slitta trainata dagli husky", "addestrare un husky"])) is None  # un, gli say nothing
     assert value(italian("hacienda", "/a.ˈsjɛn.da/", collocations=["vivere nella hacienda"], grammar={"gender": "Fem"})) == "Impure"

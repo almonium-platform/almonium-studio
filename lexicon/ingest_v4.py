@@ -16,17 +16,14 @@ whenever a rule changes, at no cost:
               /ə.ˈlaʊ/): the prompt asks for a dot at every syllable boundary, and a quarter of the
               transcriptions left that one out
   initial     a French word whose first sound does not say how the word before treats it (one in h, le ouistiti
-              beside l'oiseau, le onze) is given its "initial" from what the entry already says: the "h_aspire" of
-              an entry written before prompt v4.12, which is never published, the words listed in initial.py, its
-              own examples, the words in h decided once in initial.fr.tsv, its spelling
-              (an Italian word in h, with the sound of w, with that of y written u, or in sw-: from
-              initial.it.tsv, its examples, its spelling)
+              beside l'oiseau, le onze) and does not state its "initial" is given it from what the entry already
+              says: the "h_aspire" of an entry written before prompt v4.12, which is never published, its own
+              examples, its spelling (an Italian word in h, with the sound of w, with that of y written u, or in
+              sw-: from its examples, its spelling)
   readings    a way of saying the word that is the one said before a vowel sound, before a consonant sound, at the
-              end of a phrase or as a weak form says so in code ("before", "weak"), from its clause, and the words
-              whose entry lacked such a reading are given it from said_when.fr.tsv and said_when.en.tsv
-  form sounds a form whose sound the headword does not give is listed with it (form_sounds.py): the forms of a
-              regular Italian verb that are stressed on the stem (àbito, àbitano), from present.it.tsv, and a French
-              verb form written like another word and said differently (ils couvent), from form_sounds.fr.tsv
+              end of a phrase or as a weak form says so in code ("before", "weak"), from its clause
+  form sounds the forms of a regular Italian verb that are stressed on the stem (àbiti, àbita, àbitano) are listed
+              with their stress, built from the first person the entry lists (àbito; form_sounds.py)
   notes       a clause of a grammar note that a field now says ("no elision or liaison before it", with "initial")
               is taken out of the note (told_twice.py)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
@@ -868,7 +865,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
-    starts, coded, listed, twice, spoken, apart = 0, 0, 0, 0, 0, 0
+    starts, coded, listed, twice, spoken = 0, 0, 0, 0, 0
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
@@ -925,9 +922,8 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         sounds += settle_sounds(lang, lexeme)
         auxiliaries += pronominal_auxiliary(lang, lexeme)
         starts += bool(initial.settle(lang, lexeme))
-        coded += said_when.settle(lang, lexeme, homograph)
-        apart += form_sounds.overtaken(lang, lexeme, homograph)
-        listed += form_sounds.settle(lang, lexeme, homograph)
+        coded += said_when.settle(lang, lexeme)
+        listed += form_sounds.settle(lang, lexeme)
         twice += told_twice.strip(lexeme)
         spoken += told_twice.speaks_of_sound(lexeme)
         defaults += settle_defaults(lexeme)
@@ -960,8 +956,6 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         entry["readings_coded"] = coded
     if listed:
         entry["forms_given_their_sound"] = listed
-    if apart:
-        entry["first_persons_unlike_the_file"] = apart
     if twice:
         entry["note_clauses_a_field_says"] = twice
     if spoken:
@@ -1108,8 +1102,7 @@ def file_mark(path):
 def code_mark():
     """Changes whenever any script here does: a rule of ingest may have, so every entry is derived again."""
     digest = hashlib.sha256()
-    for script in sorted(Path(__file__).resolve().parent.glob("*.py")) + sorted(initial.DECIDED_FILES.values()) + sorted(said_when.LISTED_FILES.values()) \
-            + sorted(form_sounds.LISTED_FILES.values()):
+    for script in sorted(Path(__file__).resolve().parent.glob("*.py")):
         digest.update(script.read_bytes())
     return digest.hexdigest()[:16]
 
@@ -1179,7 +1172,6 @@ def ingest(lang, dry_run=False, everything=False):
         own["words told how the word before treats their start"] += clean.get("initials_set", 0)
         own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
         own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
-        own["verbs whose own first person is not the one the file holds (the entry's is used)"] += clean.get("first_persons_unlike_the_file", 0)
         own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
         own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
