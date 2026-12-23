@@ -75,6 +75,25 @@ def test_a_changed_text_is_counted_again_and_the_old_count_retired():
     assert edition.warnings.filter(code="spelling").count() == 1
 
 
+def test_a_text_counted_by_two_steps_at_once_is_counted_once(monkeypatch):
+    edition = _edition("at-once", [BRITISH] * 3)
+    first = measure(edition)
+    looked = []
+
+    def counted(results, input_hash):
+        # the other step keeps its count between this one's look and its insert
+        looked.append(input_hash)
+        return None if len(looked) == 1 else results.filter(input_hash=input_hash).first()
+
+    monkeypatch.setattr("almonium_studio.catalog.spelling._counted", counted)
+
+    assert measure(edition) == first
+    assert len(looked) == 2
+    assert edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING).count() == 1
+    assert recorded(edition) == first
+    assert edition.warnings.filter(code="spelling").count() == 1
+
+
 def test_another_language_is_not_measured():
     assert measure(_edition("french", ["La couleur grise."] * 3, language="fr")) is None
 

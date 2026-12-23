@@ -47,7 +47,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from almonium_studio.catalog.models import Edition, EditionArtifact, QAWarning
 from almonium_studio.processing import spelling
@@ -92,25 +92,40 @@ def measure(edition: Edition) -> dict | None:
         return None
     input_hash = hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
     results = edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING)
-    found = results.filter(input_hash=input_hash, processor_version=spelling.version()).first()
+    found = _counted(results, input_hash)
+    try:
+        with transaction.atomic():
+            if not (found and found.is_current):
+                results.filter(is_current=True).update(is_current=False)
+                if found:
+                    found.is_current = True
+                    found.save(update_fields=["is_current", "updated_at"])
+                else:
+                    found = EditionArtifact.objects.create(
+                        edition=edition,
+                        kind=EditionArtifact.Kind.SPELLING,
+                        schema_version=SPELLING_SCHEMA_VERSION,
+                        input_hash=input_hash,
+                        processor_version=spelling.version(),
+                        payload=spelling.evidence(text for _, text in rows).payload(),
+                    )
+    except IntegrityError:
+        # Two steps counted the same text at the same moment: a mend counts an edition as
+        # soon as it has changed it, and so does the lexical job the change queued. The
+        # count that was kept first is this one.
+        found = _counted(results, input_hash)
+        if found is None:
+            raise
     with transaction.atomic():
-        if not (found and found.is_current):
-            results.filter(is_current=True).update(is_current=False)
-            if found:
-                found.is_current = True
-                found.save(update_fields=["is_current", "updated_at"])
-            else:
-                found = EditionArtifact.objects.create(
-                    edition=edition,
-                    kind=EditionArtifact.Kind.SPELLING,
-                    schema_version=SPELLING_SCHEMA_VERSION,
-                    input_hash=input_hash,
-                    processor_version=spelling.version(),
-                    payload=spelling.evidence(text for _, text in rows).payload(),
-                )
         _note(edition, found.payload)
         check_source(edition, found.payload)
     return found.payload
+
+
+def _counted(results, input_hash: str) -> EditionArtifact | None:
+    """The count of this very text with this table, where it was made already."""
+
+    return results.filter(input_hash=input_hash, processor_version=spelling.version()).first()
 
 
 def _note(edition: Edition, payload: dict) -> None:

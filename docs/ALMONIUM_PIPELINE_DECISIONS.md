@@ -1728,6 +1728,18 @@ polish/refinement. but we should probably disclose that somehow.."
   thin for it. Black Beauty stays as it is and its item is resolved: its American printing
   changed words, not only letters (`check-rein` 17 times and `bearing rein` once; Sewell's
   word is the bearing rein), and words are not ours to guess back.
+- **Run on production the same day**, each after a preview that refused nothing, with no model
+  asked. The undo gave Bleak House B2 back 738 words in 605 paragraphs, The Lost World B2 98
+  and The Shadow Line B2 71. The Scarlet Letter went to American (281 words in the original,
+  329 in its B2) and The Jungle Book to British (72 and 55 in its B1). The four originals put
+  back that morning were flagged by hand, once, and announced with `measure_spelling`; with
+  the two of the afternoon, six originals carry `spellingUpdated`. Black Beauty's item was
+  resolved. The pass over everything else had 44 texts and 775 words to change: the six
+  levels above, and 38 texts that keep their side and lose stray words.
+- **Two steps counted one text at once.** A mend counts an edition's spelling as soon as it
+  has changed it, and so does the lexical job the change queued; with an idle worker both
+  inserted the same count and the command died after the book was saved, twice in six books.
+  `catalog/spelling.py::measure` now takes the count that was kept first.
 - **Not covered.** The flag does not travel in a bundle. A spot fix to a level's wording is
   still stored as the model wrote it, so a stray spelling can come back until the next pass.
   Nothing compares a respelled original with a copy of the right edition.
