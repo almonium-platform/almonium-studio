@@ -34,6 +34,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
 
@@ -177,6 +178,38 @@ def respell(
     """``text`` as ``spelling`` writes it; ``kept`` are the names of the text it belongs to."""
 
     return applied(text, edits(text, spelling, kept, everyday=everyday))
+
+
+def _respelling(was: str, now: str) -> bool:
+    """Whether ``now`` is what holding a text to one side makes of the word ``was``."""
+
+    return any(respell(was, side, everyday=True) == now for side in SIDES)
+
+
+def put_back(text: str, was: str) -> list[Edit]:
+    """The edits that give ``text`` the words ``was`` had, where it has their other spelling.
+
+    For taking a respelling back where the text stands. Only a word that is the respelling
+    of the word that stood in its place is put back: whatever else was done to the
+    paragraph since, a sentence rewritten or a footnote mark taken out, stays as it is.
+    """
+
+    now, then = list(WORD.finditer(text)), list(WORD.finditer(was))
+    if len(now) == len(then):
+        pairs = list(zip(now, then, strict=True))
+    else:
+        pairs = []
+        matcher = SequenceMatcher(
+            None, [m.group(0) for m in now], [m.group(0) for m in then], autojunk=False
+        )
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == "replace" and i2 - i1 == j2 - j1:
+                pairs += zip(now[i1:i2], then[j1:j2], strict=True)
+    return [
+        Edit(here.start(), here.end(), there.group(0))
+        for here, there in pairs
+        if here.group(0) != there.group(0) and _respelling(there.group(0), here.group(0))
+    ]
 
 
 @dataclass(frozen=True, slots=True)

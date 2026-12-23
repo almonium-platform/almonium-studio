@@ -99,11 +99,27 @@ def test_a_book_taken_in_may_be_mixed_and_a_text_of_ours_may_not():
     assert publication_payload(original)["spelling"] == spelling.MIXED
 
 
-def test_what_we_write_follows_its_source_and_is_american_where_the_source_cannot_say():
+def test_what_we_write_follows_its_source_then_its_author_and_is_american_where_nobody_knows():
     assert written_in(_edition("gb", [BRITISH] * 3), "en") == spelling.BRITISH
     assert written_in(_edition("us", [AMERICAN] * 3), "en") == spelling.AMERICAN
-    assert written_in(_edition("both", [BRITISH, BRITISH, AMERICAN, AMERICAN]), "en") == "en-US"
-    assert written_in(_edition("short", ["A grey day."]), "en") == spelling.AMERICAN
+    # a book that spells both ways: the English its author wrote, where Studio knows it
+    both = _edition("both", [BRITISH, BRITISH, AMERICAN, AMERICAN])
+    assert written_in(both, "en") == spelling.AMERICAN
+    both.work.original_variety = "en-GB"
+    assert written_in(both, "en") == spelling.BRITISH
+    both.work.original_variety = "en-US"
+    assert written_in(both, "en") == spelling.AMERICAN
+    # Canada writes both, so a Canadian book says nothing
+    both.work.original_variety = "en-CA"
+    assert written_in(both, "en") == spelling.AMERICAN
+    # a book that is one spelling is followed as it stands, whoever wrote it
+    printing = _edition("printing", [BRITISH] * 3)
+    printing.work.original_variety = "en-US"
+    assert written_in(printing, "en") == spelling.BRITISH
+    short = _edition("short", ["A grey day."])
+    assert written_in(short, "en") == spelling.AMERICAN
+    short.work.original_variety = "en-IE"
+    assert written_in(short, "en") == spelling.BRITISH
     french = _edition("fr", ["La couleur grise."], language="fr")
     assert written_in(french, "en") == spelling.AMERICAN
     assert written_in(french, "de") is None
@@ -222,6 +238,59 @@ def test_a_level_of_a_book_that_writes_both_is_american_and_keeps_the_authors_bl
         "The gray color of the parlor pleased them while they went toward it."
     )
     assert blocks["b2"]["text"] == BRITISH and blocks["b2"]["decision"] == "kept"
+
+
+def test_a_level_of_a_british_authors_book_that_writes_both_is_british(settings, monkeypatch):
+    source = _edition("bleak-house", [BRITISH, BRITISH, AMERICAN, AMERICAN])
+    source.work.original_variety = "en-GB"
+    source.work.save(update_fields=["original_variety"])
+    blocks, _ = _pilot(
+        source,
+        {"b1": "The gray color of the parlor pleased them afterward, while they went toward it."},
+        settings,
+        monkeypatch,
+    )
+
+    assert blocks["b1"]["text"] == (
+        "The grey colour of the parlour pleased them afterwards, while they went toward it."
+    )
+    # the author's own paragraph, American spelling and all, is the author's
+    assert blocks["b3"]["text"] == AMERICAN and blocks["b3"]["decision"] == "kept"
+
+
+def test_an_original_we_respelled_says_so_and_is_published_again():
+    original = _edition("printing", [AMERICAN] * 3)
+    level = _edition(
+        "printing-b1",
+        [AMERICAN + " Indeed."] * 3,
+        work=original.work,
+        edition_type=Edition.EditionType.ADAPTATION,
+        source_edition=original,
+    )
+    for book in (original, level):
+        measure(book)
+        book.status = Edition.Status.PUBLISHED
+        book.save(update_fields=["status"])
+        PipelineRun.objects.create(
+            edition=book,
+            stage=PipelineRun.Stage.PUBLISH,
+            status=PipelineRun.Status.SUCCEEDED,
+            idempotency_key=f"{book.id}:publish",
+            input_hash=publication_input_hash(book),
+        )
+        assert not publication_stale(book)
+        assert "spellingUpdated" not in publication_payload(book)
+
+    Edition.objects.filter(pk__in=[original.pk, level.pk]).update(spelling_updated=True)
+    original.refresh_from_db()
+    level.refresh_from_db()
+
+    # Almonium is told, so the reader can be
+    assert publication_stale(original)
+    assert publication_payload(original)["spellingUpdated"] is True
+    # only a text we took in can say it: a level is our own writing
+    assert not publication_stale(level)
+    assert "spellingUpdated" not in publication_payload(level)
 
 
 def test_a_translation_into_english_is_american_and_a_carried_poem_is_left(monkeypatch):

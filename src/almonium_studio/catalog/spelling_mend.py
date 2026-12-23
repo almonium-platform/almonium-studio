@@ -9,8 +9,9 @@ change that would cost an edition its status, a level or a chapter description i
 No model is asked.
 
 Which English a finished text of ours is held to (``held_to``): a level follows an original
-that is one spelling; any other text keeps the spelling it is in, and one that spells both
-ways goes where a new one would (``catalog/spelling.py``). A text that is British all
+that is one spelling, and where the original spells both ways it follows the English the
+book's author wrote. Any other text keeps the spelling it is in, and one that spells both
+ways goes where a new one would (``catalog/spelling.py``). A translation that is British all
 through stays British: its words are British too, so American spelling alone would only
 make it read both ways.
 
@@ -18,23 +19,31 @@ Only what we wrote is touched: a paragraph a level kept as the author wrote it i
 author's, and a name keeps its spelling. An original is respelled in one case, asked for by
 name (``printing``): a printing from the other side of the ocean, already made into levels
 and translations, is put back into the spelling its author wrote. Its spelling changes and
-none of its words, and the levels made from it follow.
+none of its words, the levels made from it follow, and the edition says that its spelling
+was updated (``Edition.spelling_updated``), which the reader is told.
+
+Every mend can be taken back (``undo``). The clean-up keeps each paragraph as it read before
+it was changed, so an edition is given back the words it had before its first mend, letter
+for letter, by the same path and with the same checks. The rule changed once already: three
+levels of British authors were held to American words on the morning of 23 December 2026.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.db import transaction
 
-from almonium_studio.catalog.models import Edition, TextQualityFinding
-from almonium_studio.catalog.spelling import measure, other_printing, recorded
+from almonium_studio.catalog.models import Edition, PipelineRun, TextQualityFinding
+from almonium_studio.catalog.spelling import authors, measure, other_printing, recorded
 from almonium_studio.catalog.text_cleanup import Cleaning, clean, lineage
 from almonium_studio.processing import spelling
-from almonium_studio.processing.text_edits import Edit
+from almonium_studio.processing.text_edits import Edit, applied
 
 REASON = "spelling"
+# The reason of a mend taken back: what the clean-up kept before it is spent.
+UNDONE = "spelling undone"
 OURS = (Edition.EditionType.ADAPTATION, Edition.EditionType.MACHINE_TRANSLATION)
 # What an open finding says of the text in the text's own words.
 _QUOTES = ("adapted_quote", "suggested_correction")
@@ -61,6 +70,29 @@ class Mend:
         """Words quoted from one of the edition's paragraphs, as the paragraph now has them."""
 
         return spelling.respell(text, self.spelling, self.kept, everyday=block_pk in self.ours)
+
+
+@dataclass(frozen=True)
+class Undo(Mend):
+    """One edition given back the words it had before its mends; it is held to no spelling."""
+
+    # the changed paragraphs as they stand, for what quotes them
+    texts: dict[int, str] = field(default_factory=dict)
+
+    def respell(self, text: str, block_pk: int) -> str:
+        """Words quoted from one of the paragraphs, with the words the paragraph gets back."""
+
+        at = self.texts.get(block_pk, "").find(text) if text else -1
+        if at < 0:
+            return text
+        return applied(
+            text,
+            [
+                Edit(start - at, end - at, new)
+                for start, end, new in self.edits.get(block_pk, [])
+                if at <= start and end <= at + len(text)
+            ],
+        )
 
 
 def original_of(edition: Edition) -> Edition:
@@ -101,6 +133,10 @@ def held_to(edition: Edition, following: Mend | None = None) -> str | None:
         theirs = (measure(source) or {}).get("spelling")
         if theirs in spelling.SIDES:
             return theirs
+        # a source that spells both ways: the English its author wrote, whatever the level
+        # is spelled like now
+        if wrote := authors(source):
+            return wrote
     own = (measure(edition) or {}).get("spelling")
     return own if own in spelling.SIDES else spelling.AMERICAN
 
@@ -169,6 +205,55 @@ def plan_printing(original: Edition) -> Mend:
     return Mend(original, target, kept, edits)
 
 
+def archived(edition: Edition) -> dict[str, str]:
+    """Each paragraph the spelling mends changed, as it read before the first of them.
+
+    The clean-up keeps a paragraph's old text with the run that changed it. A mend that was
+    taken back is spent: an undo starts from the mends made after the last one.
+    """
+
+    was: dict[str, str] = {}
+    kept = edition.pipeline_runs.filter(
+        stage=PipelineRun.Stage.INGEST,
+        status=PipelineRun.Status.SUCCEEDED,
+        summary__reason__in=(REASON, UNDONE),
+    ).order_by("created_at")
+    for summary in kept.values_list("summary", flat=True):
+        if summary["reason"] == UNDONE:
+            was = {}
+            continue
+        for block_id, text in summary.get("blocks_edited", []):
+            was.setdefault(block_id, text)
+    return was
+
+
+def plan_undo(edition: Edition) -> Undo:
+    """An edition given back the words its mends changed; no edits where there were none."""
+
+    was = archived(edition)
+    edits, texts = {}, {}
+    for block in edition.blocks.filter(block_id__in=list(was)):
+        if found := spelling.put_back(block.text, was[block.block_id]):
+            edits[block.pk], texts[block.pk] = found, block.text
+    return Undo(edition, "", frozenset(), edits, texts=texts)
+
+
+def _undone(editions: list[Edition], original: Edition, family: list[Edition]) -> list[Undo]:
+    """The undo of these editions; of the whole book where its original was respelled.
+
+    A level follows a respelled original paragraph for paragraph, so one of the two cannot
+    go back without the other.
+    """
+
+    if archived(original):
+        if original.pk not in {edition.pk for edition in editions}:
+            raise ValueError(
+                f"The original was respelled and its levels followed: undo {original.slug}."
+            )
+        editions = [edition for edition in family if edition.language == spelling.LANGUAGE]
+    return [found for edition in editions if (found := plan_undo(edition)).edits]
+
+
 def _keep_findings(mend: Mend) -> int:
     """Respell what the open findings of the changed paragraphs quote, so that they stay.
 
@@ -196,20 +281,18 @@ def _keep_source_quotes(printing: Mend, family: list[Edition]) -> None:
     """What the open findings of the book's other editions quote of the original, as the
     original now has it."""
 
-    changed = set(
-        printing.edition.blocks.filter(pk__in=list(printing.edits)).values_list(
-            "block_id", flat=True
-        )
+    changed = dict(
+        printing.edition.blocks.filter(pk__in=list(printing.edits)).values_list("block_id", "pk")
     )
     for finding in TextQualityFinding.objects.filter(
         edition__in=[edition for edition in family if edition.pk != printing.edition.pk],
         status=TextQualityFinding.Status.OPEN,
-        block__block_id__in=changed,
-    ):
+        block__block_id__in=list(changed),
+    ).select_related("block"):
         quote = (finding.evidence or {}).get(_SOURCE_QUOTE)
         if not quote:
             continue
-        respelled = spelling.respell(quote, printing.spelling, printing.kept)
+        respelled = printing.respell(quote, changed[finding.block.block_id])
         if respelled != quote:
             finding.evidence = {**finding.evidence, _SOURCE_QUOTE: respelled}
             finding.save(update_fields=["evidence", "updated_at"])
@@ -244,13 +327,14 @@ def _standing(edition: Edition) -> dict:
 
 
 def mend(
-    editions: list[Edition], *, apply: bool = False, printing: bool = False
+    editions: list[Edition], *, apply: bool = False, printing: bool = False, undo: bool = False
 ) -> tuple[list[Mend], Counter]:
     """Hold these editions of one book to their English. A preview does all of it and takes
     it back.
 
     ``printing`` puts the book's original back into the spelling its author wrote first, and
     every English edition we made from it follows; ``editions`` then only names the book.
+    ``undo`` gives the editions back the words they had before they were mended instead.
 
     Raises ``ValueError`` with the reason where the book cannot be changed without a loss;
     nothing has been changed then. The clean-up refuses what would cost a published edition
@@ -264,11 +348,18 @@ def mend(
     original = original_of(editions[0])
     with transaction.atomic():
         family = lineage(original)
-        first = plan_printing(original) if printing else None
-        if printing:
-            editions = family[1:]
-        mends = [first] if first and first.edits else []
-        mends += [found for edition in editions if (found := plan(edition, first)) and found.edits]
+        first = plan_printing(original) if printing and not undo else None
+        if undo:
+            mends = _undone(editions, original, family)
+            # what the book's other editions quote of an original that goes back
+            first = next((one for one in mends if one.edition.pk == original.pk), None)
+        else:
+            if printing:
+                editions = family[1:]
+            mends = [first] if first and first.edits else []
+            mends += [
+                found for edition in editions if (found := plan(edition, first)) and found.edits
+            ]
         counts = Counter()
         if not mends:
             return [], counts
@@ -281,7 +372,11 @@ def mend(
             _keep_source_quotes(first, family)
         # the clean-up as a part of this transaction: a preview is taken back here, with
         # the findings, and so is a mend that the check below refuses
-        counts.update(clean(original, Cleaning(reason=REASON, edits=edits), apply=True))
+        reason = UNDONE if undo else REASON
+        counts.update(clean(original, Cleaning(reason=reason, edits=edits), apply=True))
+        if first is not None:
+            # the reader is told of an original we respelled, and no longer of one put back
+            Edition.objects.filter(pk=original.pk).update(spelling_updated=not undo)
         for edition in family:
             after = _standing(edition)
             lost = {

@@ -56,7 +56,7 @@ from almonium_studio.catalog.publication import (
 from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.catalog.source_shape import record_shape
-from almonium_studio.catalog.spelling import learn_variety, published_spelling
+from almonium_studio.catalog.spelling import learn_variety, published_spelling, spelling_updated
 from almonium_studio.catalog.spelling import measure as measure_spelling
 from almonium_studio.catalog.translation_jobs import continue_after_translation
 from almonium_studio.ingest.source import ingest_source, source_format
@@ -819,6 +819,8 @@ def publication_input_hash(edition: Edition) -> str:
         parts.append(json.dumps(vocabulary, sort_keys=True))
     if spelling:
         parts.append(f"spelling:{spelling}")
+    if spelling_updated(edition):
+        parts.append("spelling-updated")
     return described if len(parts) == 1 else _text_hash(*parts)
 
 

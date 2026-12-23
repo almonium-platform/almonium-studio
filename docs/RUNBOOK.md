@@ -570,8 +570,13 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
     there.
 - A text Studio writes is held to one spelling as the model's answer is taken in
   (`catalog/spelling.py::respell_written`, called for a level's chapter in `run_pilot` and for a
-  translated chapter in `_materialize_chapter`): a level follows its original, American where the
-  original is mixed or says nothing; a translation into English is American. A paragraph the
+  translated chapter in `_materialize_chapter`). Which spelling is `written_in`: a level follows
+  an original that is one spelling; where the original spells both ways or is too short to say,
+  it takes the English the book's author wrote (`Work.original_variety` read through
+  `catalog/spelling.py::WRITES`: `en-US` American; `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA`,
+  `en-IN` British), and American where that is not known (a Canadian book, a work nobody was
+  asked about); a translation into English is American. Until 23 December 2026 every level of
+  a mixed original was American. A paragraph the
   model handed back unchanged is the author's and is left alone, and names keep their spelling
   (Dorian Gray, Lupin). No prompt was changed, so nothing already paid for is asked again.
 - With the spelling go that side's everyday words (`processing/everyday_en.tsv`, 15 rows:
@@ -589,9 +594,11 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
   ```
 
   In production's `plans` container. Which English (`spelling_mend.held_to`): a level follows an
-  original that is one spelling; any other text of ours keeps the spelling it is in; one that
-  spells both ways goes where a new one would (`written_in`). So a translation that is British
-  all through stays British and only has a stray `afterward` put right. It changes the words
+  original that is one spelling; a level of an original that spells both ways goes to the
+  English its author wrote, whatever the level is spelled like now (a level of Bleak House to
+  British, one of Ethan Frome to American); any other text of ours keeps the spelling it is in;
+  one that spells both ways goes where a new one would (`written_in`). So a translation that is
+  British all through stays British and only has a stray `afterward` put right. It changes the words
   the two tables know, in the paragraphs we wrote; the author's paragraphs, names and originals
   are left alone. It goes through `text_cleanup.clean`, so every reading, audit, review and
   sentence link is filed under the new text and no model is asked. A book is left as it was,
@@ -618,6 +625,29 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
   (or British) spelling, not the first edition letter for letter: the 1878 Boston Scarlet
   Letter itself prints `centre` and `marvellous`. The item goes when the label is counted
   again, which the command does.
+  - The reader is told. The mend sets `Edition.spelling_updated` on the original (migration
+    0087), the publication carries `spellingUpdated: true` for it and for no other book
+    (`catalog/spelling.py::spelling_updated`: an original, flagged, still one spelling), and
+    the web and mobile book pages say under the spelling label "Spelling updated to modern
+    American. No words were changed." The flag is part of the publication key only when
+    it is true, so no other book is published again. It does not travel in a bundle.
+- **Take a mend back**, where a text should read as it did before its spelling was touched:
+
+  ```bash
+  python manage.py mend_spelling --undo <slugs>           # a preview
+  python manage.py mend_spelling --undo <slugs> --apply
+  ```
+
+  Each edition named gets back, letter for letter, the words it had before its first mend
+  (`spelling_mend.archived`: the `blocks_edited` of its `ingest` runs with reason `spelling`).
+  Only a word that is the respelling of the word that stood there is put back
+  (`processing/spelling.py::put_back`), so a sentence a spot fix rewrote since stays as it is.
+  It runs through the same clean-up with the same refusals, asks no model, and keeps what it
+  took back under the reason `spelling undone`; mends made before an undo are spent, so a
+  second undo goes back only as far as the mends made after it. `--undo` runs alone: mend the
+  editions again in a second run. To take back a printing that was respelled, name the
+  original: its English levels followed it paragraph for paragraph and go back with it, a level
+  of such a book cannot go back alone, and the original stops saying its spelling was updated.
 - Label what has no label, and announce it: `python manage.py measure_spelling`, in production's
   `plans` container. `--dry-run` prints the labels and keeps nothing; `--only <slugs>` limits it.
   It asks no model, and a text already counted is not counted again.

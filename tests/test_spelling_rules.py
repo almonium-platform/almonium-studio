@@ -1,4 +1,5 @@
 from almonium_studio.processing import spelling, spelling_table
+from almonium_studio.processing.text_edits import applied
 
 VARCON = """\
 # color <verified> (level 10)
@@ -104,6 +105,27 @@ def test_a_text_is_respelled_word_for_word_and_keeps_its_case_and_possessives():
     assert spelling.respell(spelling.respell(british, spelling.AMERICAN), spelling.AMERICAN) == (
         spelling.respell(british, spelling.AMERICAN)
     )
+
+
+def test_a_respelling_is_taken_back_and_whatever_else_was_done_to_the_text_stays():
+    was = "The grey colour of the harbor pleased them whilst they went towards Mr. Gray."
+    now = spelling.respell(was, spelling.AMERICAN, everyday=True)
+    assert now == "The gray color of the harbor pleased them while they went toward Mr. Gray."
+
+    assert applied(now, spelling.put_back(now, was)) == was
+    # a sentence written since, and words put in, are not the respelling's to take back
+    later = (
+        now.replace("pleased them", "pleased the three of them") + " It rained on the gray pier."
+    )
+    assert applied(later, spelling.put_back(later, was)) == (
+        "The grey colour of the harbor pleased the three of them whilst they went towards "
+        "Mr. Gray. It rained on the gray pier."
+    )
+    # nor is a word that was changed for another: paint is not how anyone spells colour
+    assert applied("The gray paint.", spelling.put_back("The gray paint.", "The grey colour.")) == (
+        "The grey paint."
+    )
+    assert spelling.put_back(was, was) == []
 
 
 def test_a_name_keeps_its_spelling_and_the_common_word_does_not():

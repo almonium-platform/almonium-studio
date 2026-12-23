@@ -15,7 +15,7 @@ from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 
 from almonium_studio.catalog.adaptation_floor import reached_levels
 from almonium_studio.catalog.models import Edition, EditionArtifact
-from almonium_studio.catalog.spelling import published_spelling
+from almonium_studio.catalog.spelling import published_spelling, spelling_updated
 
 # A product API that is up answers a publication in well under a second, so a
 # connection that cannot even be opened quickly is a dead or unreachable host,
@@ -246,6 +246,10 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         "editionId": str(edition.id),
         "externalJobId": str(edition.external_job_id) if edition.external_job_id else None,
     }
+    # an original whose spelling we brought to today's, in its author's English: the reader
+    # is told that the letters are not the printing's. Absent for every other book.
+    if spelling_updated(edition):
+        payload["spellingUpdated"] = True
     return payload
 
 

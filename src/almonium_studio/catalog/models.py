@@ -209,6 +209,13 @@ class Edition(TimestampedModel):
     # automatic publication of ready editions (release_state.publish_ready_automatically)
     # leaves it alone. This environment's own; it does not travel.
     keep_unpublished = models.BooleanField(default=False)
+    # An original we respelled where it stood: a printing from the other side of the ocean
+    # put back into the English its author wrote (catalog/spelling_mend.py). Almonium is told,
+    # and tells the reader, because the text is then no printing's letter for letter. Set and
+    # cleared by the mend; this environment's own, it does not travel in a bundle. Nullable
+    # like the two below: a column that is not would rebuild the table on SQLite, which the
+    # tests run on, and a rebuilt table loses its change-note triggers (migration 0066).
+    spelling_updated = models.BooleanField(null=True, editable=False)
     reader_supplements = models.JSONField(null=True, blank=True, editable=False)
     working_copy = models.BooleanField(null=True, editable=False)
     # Withdrawing a published edition is a request Almonium has to confirm

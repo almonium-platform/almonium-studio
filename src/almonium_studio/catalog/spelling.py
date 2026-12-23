@@ -8,9 +8,13 @@ Decided with the owner on 22 and 23 December 2026:
   ``centre``. It is not respelled, with one exception the owner asks for book
   by book (below).
 - A text we write (a level, an abridgement, a machine translation) is held to
-  one spelling: the one its source is written in, and American where the
-  source is in another language or is mixed. Mixed is a fault there, so such
-  an edition tells Almonium nothing until it is one spelling.
+  one spelling: the one its source is written in. Where the source spells both
+  ways it is the English the book's author wrote (the work's
+  ``original_variety``), so a level of Bleak House is British and a level of
+  Ethan Frome American; and it is American where nobody knows that, and where
+  the source is in another language. (American for every mixed source on 22
+  December; the author's English since the 23rd.) Mixed is a fault there, so
+  such an edition tells Almonium nothing until it is one spelling.
 - Spelling is not the whole of it. A model that writes ``colour`` writes
   ``towards`` and ``whilst`` as well, so what we write is held to the side's
   everyday words with its spelling (``processing/spelling.py``,
@@ -31,6 +35,11 @@ Decided with the owner on 22 and 23 December 2026:
   resolves the item once. Where levels and translations were already made from
   such a printing, the owner may have it put back into its author's spelling
   where it stands instead of importing it again (``spelling_mend``).
+- That is today's spelling of the author's side and not the letters of the
+  first edition: the owner wants the text improved, not reconstructed. The
+  reader is told. An original we respelled says so (``Edition.spelling_updated``),
+  Almonium is sent ``spellingUpdated``, and the book's page says in one line
+  that the spelling was updated and no words were changed.
 """
 
 from __future__ import annotations
@@ -139,7 +148,7 @@ def expected(edition: Edition) -> str | None:
         or edition.language != spelling.LANGUAGE
     ):
         return None
-    return WRITES.get(edition.work.original_variety)
+    return authors(edition)
 
 
 def other_printing(edition: Edition, payload: dict | None = None) -> tuple[str, str] | None:
@@ -221,13 +230,37 @@ def published_spelling(edition: Edition) -> str | None:
     return label
 
 
+def spelling_updated(edition: Edition) -> bool:
+    """Whether Almonium is told that we changed this original's spelling: it is one we put
+    back into its author's English, and it is still one spelling."""
+
+    return (
+        bool(edition.spelling_updated)
+        and edition.edition_type == Edition.EditionType.ORIGINAL
+        and (recorded(edition) or {}).get("spelling") in spelling.SIDES
+    )
+
+
+def authors(edition: Edition) -> str | None:
+    """The spelling the author of the edition's book wrote, where Studio knows it."""
+
+    return WRITES.get(edition.work.original_variety)
+
+
 def written_in(source: Edition, language: str) -> str | None:
-    """The spelling a text we write from ``source`` is held to; None for another language."""
+    """The spelling a text we write from ``source`` is held to; None for another language.
+
+    The source's own where it is one spelling. Where it spells both ways, or is too short to
+    say, the English its author wrote; American where nobody knows, and for a source in
+    another language.
+    """
 
     if language != spelling.LANGUAGE:
         return None
     label = (measure(source) or {}).get("spelling")
-    return label if label in spelling.SIDES else spelling.AMERICAN
+    if label in spelling.SIDES:
+        return label
+    return authors(source) or spelling.AMERICAN
 
 
 def respell_written(blocks, originals: dict[str, str], source: Edition, language: str) -> int:

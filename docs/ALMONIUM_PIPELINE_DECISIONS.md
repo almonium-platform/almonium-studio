@@ -1674,6 +1674,62 @@ inconsistent".
   still rides with the next change to those prompts. A printing is put back by the table, not
   against a copy of the right edition.
 
+### The author's English for a book that spells both ways, a way back, and telling the reader (23 December 2026)
+
+The owner, on the rule of the day before: "yesterday's 'American when the original is mixed'
+rule / maybe let's rethink it / if mixed, let's do that variety (Am/Br) what author originally
+wrote?" And on what a respelled original is: "i prefer improvement, not author's exact. i like
+polish/refinement. but we should probably disclose that somehow.."
+
+- **The rule** (`catalog/spelling.py::written_in` for new writing, `spelling_mend.held_to` for
+  finished text). A level follows an original that is one spelling, as before. Where the
+  original spells both ways, or is too short to say, the level is written in the English the
+  book's author wrote: `WRITES[work.original_variety]`, the tag asked for on 22 December for the
+  import warning. American only where that is not known (three works nobody could place, and a
+  Canadian one), and for a translation into English. It replaces "American where the original
+  is mixed". Why: every change to a text should go toward its author, and of the nine originals
+  that spell both ways six are American books and three are British (Bleak House, The Lost
+  World, The Shadow Line), whose levels the old rule turned American.
+- **For a finished level the author's English overrides the spelling the level is in.** The
+  day before, a level that was one spelling kept it whatever its book was; that stays true
+  where the original says nothing about its author, and for translations. Six levels stood
+  against their author when the rule changed: Bleak House B2, The Lost World B2 and The Shadow
+  Line B2 (British authors, American since that morning's passes), and Ethan Frome B1, The Call
+  of the Wild B1 and The Legend of Sleepy Hollow B1 (American authors, British as the model
+  wrote them).
+- **A way back** (`mend_spelling --undo`, `spelling_mend.plan_undo`, `processing/spelling.py::
+  put_back`). The morning's words pass turned `towards` into `toward` in those three British
+  levels (241 words in Bleak House B2), and the table cannot turn them back: of the everyday
+  words only `afterward` goes the British way, by the blind check's refusals. The clean-up
+  keeps every paragraph as it read before it was changed, so an edition gets back the words it
+  had before its first mend, letter for letter, through the same clean-up and the same
+  refusals, and is then held to British. Only a word that is the respelling of the word that
+  stood there is put back: a sentence a spot fix wrote since is not the mend's. What an undo
+  took back is kept under the reason `spelling undone`, and the mends before it are spent.
+- **Improved, not reconstructed.** A printing put back into its author's English gets today's
+  spelling of that side, not the first edition's letters (the table restores 88 words of
+  Gatsby and modernises 19 the 1925 edition itself spelled the British way). The owner prefers
+  that to the exact text, on condition that the reader is told.
+- **Telling the reader** (`Edition.spelling_updated`, migration 0087; `spellingUpdated` in the
+  publication; `catalog/spelling.py::spelling_updated`). The mend of a printing sets the flag
+  on the original, and an undo of it clears it. Almonium is sent `spellingUpdated: true` for an
+  original that is flagged and still one spelling, and nothing for any other book; the key is
+  added to `publication_input_hash` only when true, so only those originals are published
+  again. The web and mobile book pages say, under the spelling label: "Spelling updated to
+  modern American. No words were changed." Levels and translations never say it: they are
+  our own writing. The line says what we did and not whose the words are: The Jungle Book's
+  American printing may have changed `towards` to `toward`, and we cannot tell. A stored fact and not a rule in the clients, because code reads it.
+- **The remaining printings.** The Scarlet Letter (a British printing of Hawthorne; its level
+  followed it) goes to American, and The Jungle Book (an American printing of Kipling) to
+  British: every word the label counts as one side's is in the other side's table, so both
+  come out one spelling. That corrects the entry above, which called the British table too
+  thin for it. Black Beauty stays as it is and its item is resolved: its American printing
+  changed words, not only letters (`check-rein` 17 times and `bearing rein` once; Sewell's
+  word is the bearing rein), and words are not ours to guess back.
+- **Not covered.** The flag does not travel in a bundle. A spot fix to a level's wording is
+  still stored as the model wrote it, so a stray spelling can come back until the next pass.
+  Nothing compares a respelled original with a copy of the right edition.
+
 ## Which chapters are the story (23 December 2026)
 
 Every chapter is marked front matter, story or back matter. The level gate, the book's own

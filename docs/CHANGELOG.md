@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- A level of a book that spells both ways is written in the English its author wrote (the
+  work's `original_variety`), American only where nobody knows; until today it was always
+  American. `mend_spelling` holds finished levels to the same rule, and `--undo <slugs>` gives an
+  edition back, letter for letter, the words it had before its spelling was mended, from what
+  the clean-up kept.
+- An original whose spelling we changed says so (`Edition.spelling_updated`, migration 0087):
+  Almonium is told as `spellingUpdated`, and the web and mobile book pages say that the spelling
+  was updated and no words were changed. Backend `3a6f9cf5`.
 - A chapter is marked front matter, story or back matter by where the source check found the
   story, not by its title, and the mark of a finished book can be corrected in place:
   `manage.py chapter_roles` (a preview; `--apply`) changes the original and everything made

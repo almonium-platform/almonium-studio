@@ -25,8 +25,9 @@ from almonium_studio.catalog.models import (
 from almonium_studio.catalog.offline_sentence_alignment import _digest, processor_version
 from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.public_chapters import public_chapters
+from almonium_studio.catalog.publication import publication_payload
 from almonium_studio.catalog.spelling import measure
-from almonium_studio.catalog.spelling_mend import held_to, mend, ours, plan
+from almonium_studio.catalog.spelling_mend import held_to, mend, ours, plan, plan_undo
 from almonium_studio.processing.sentence_correspondence import VERSION
 from tests.catalog.test_panel_analysis import ByChapter, Judges, edition  # noqa: F401
 from tests.catalog.test_spelling import AMERICAN, BRITISH, _edition
@@ -369,8 +370,8 @@ def test_a_text_that_is_one_spelling_keeps_it():
     # one that spells both ways goes where a new translation would
     assert held_to(both) == "en-US"
 
-    # a British level of a book that spells both ways stays British, and a level of a book
-    # that is one spelling follows the book
+    # a British level of a book that spells both ways stays British where nobody knows what
+    # its author wrote, and a level of a book that is one spelling follows the book
     mixed_book = _edition("bleak", [BRITISH, BRITISH, AMERICAN, AMERICAN])
     level_of = {"edition_type": Edition.EditionType.ADAPTATION}
     assert (
@@ -398,6 +399,179 @@ def test_a_text_that_is_one_spelling_keeps_it():
         )
         == "en-US"
     )
+
+
+def test_a_level_of_a_book_that_spells_both_ways_follows_the_english_its_author_wrote():
+    level_of = {"edition_type": Edition.EditionType.ADAPTATION}
+
+    def level(slug, wrote, texts):
+        book = _edition(slug, [BRITISH, BRITISH, AMERICAN, AMERICAN])
+        book.work.original_variety = wrote
+        book.work.save(update_fields=["original_variety"])
+        assert measure(book)["spelling"] == "mixed"
+        return _edition(f"{slug}-b2", texts, work=book.work, source_edition=book, **level_of)
+
+    # Dickens wrote British English: a level that is American all through goes back to it
+    bleak = level("bleak", "en-GB", [AMERICAN + " Afterward they went toward it."] * 4)
+    assert measure(bleak)["spelling"] == "en-US"
+    assert held_to(bleak) == "en-GB"
+    found = plan(bleak)
+    assert (found.spelling, found.words) == ("en-GB", 28)
+    assert spelling_of(found, bleak.blocks.get(block_id="b1")) == (
+        "The grey colour of my neighbour's parlour was a favourite of the travellers. "
+        "Afterwards they went toward it."
+    )
+    # Wharton wrote American English: a British level of her book becomes American, words
+    # and all
+    ethan = level("ethan", "en-US", [BRITISH + " They went towards it."] * 4)
+    assert measure(ethan)["spelling"] == "en-GB"
+    assert held_to(ethan) == "en-US"
+    assert (plan(ethan).spelling, plan(ethan).words) == ("en-US", 28)
+    # nobody can say what a Canadian wrote, so the level keeps the spelling it is in
+    anne = level("anne", "en-CA", [BRITISH + " Indeed."] * 4)
+    assert held_to(anne) == "en-GB"
+
+
+def spelling_of(found, block) -> str:
+    from almonium_studio.processing.text_edits import applied
+
+    return applied(block.text, found.edits[block.pk])
+
+
+def test_a_mend_is_taken_back_letter_for_letter_and_the_level_stands(book):
+    original, level = book
+    written = _texts(level)
+    said = [row["descriptions"] for row in public_chapters(level)]
+    paid = AIRun.objects.count()
+    mend([level], apply=True)
+    assert _texts(level) == MENDED
+
+    mends, counts = mend([level], apply=True, undo=True)
+
+    assert [(one.edition.slug, one.words, len(one.edits)) for one in mends] == [(level.slug, 9, 3)]
+    assert counts["paragraphs edited"] == 3
+    level.refresh_from_db()
+    assert _texts(level) == written
+    first = level.blocks.get(block_id="c1.p1")
+    assert _read(first) == [
+        "Ere dawn, the colour of the harbor was nice.",
+        "The traveller liked the neighbour's labor, and the grey theater was honored.",
+    ]
+    # it stands as it stood, on what was paid for
+    assert level.status == Edition.Status.PUBLISHED
+    assert judged_as_it_stands(level)
+    assert adaptation_blocker(level) == ""
+    assert [row["descriptions"] for row in public_chapters(level)] == said
+    assert AIRun.objects.count() == paid
+    assert measure(level)["spelling"] == "mixed"
+    # what was taken back is kept too, under its own reason
+    reasons = level.pipeline_runs.filter(summary__has_key="blocks_edited").order_by("created_at")
+    assert [run.summary["reason"] for run in reasons] == ["spelling", "spelling undone"]
+    # the mend is spent: there is nothing left to take back until the text is mended again
+    assert mend([level], apply=True, undo=True)[0] == []
+    mend([level], apply=True)
+    assert _texts(level) == MENDED
+    mend([level], apply=True, undo=True)
+    assert _texts(level) == written
+
+
+def test_an_undo_leaves_what_was_done_to_a_paragraph_since(book):
+    original, level = book
+    block = level.blocks.get(block_id="c1.p1")
+    start = block.text.index("the grey theater")
+    finding = TextQualityFinding.objects.create(
+        edition=level,
+        block=block,
+        stable_block_id=block.block_id,
+        code="fidelity_minor",
+        input_hash="a" * 64,
+        fingerprint="f" * 64,
+        message="The theatre was red in the original.",
+        start_offset=start,
+        end_offset=start + len("the grey theater"),
+        original_text="the grey theater",
+        suggested_text="",
+        confidence=0.9,
+        evidence={"adapted_quote": "the grey theater"},
+    )
+    mend([level], apply=True)
+    finding.refresh_from_db()
+    assert finding.evidence == {"adapted_quote": "the gray theater"}
+    # a judge's fix since the mend: words put into a paragraph, as a model chose them
+    ContentBlock.objects.filter(edition=level, block_id="c1.p2").update(
+        text="Mr. Gray, a gray man, did not honor a rumor."
+    )
+
+    found = plan_undo(level)
+
+    fixed = level.blocks.get(block_id="c1.p2")
+    assert [(edit.start, edit.end, edit.new) for edit in found.edits[fixed.pk]] == [
+        (30, 35, "honour")
+    ]
+    mend([level], apply=True, undo=True)
+    assert _texts(level)[1] == "Mr. Gray, a gray man, did not honour a rumor."
+    # an open finding quotes the paragraph as it reads again
+    finding.refresh_from_db()
+    block.refresh_from_db()
+    assert finding.status == TextQualityFinding.Status.OPEN
+    assert finding.evidence == {"adapted_quote": "the grey theater"}
+    assert block.text[finding.start_offset : finding.end_offset] == "the grey theater"
+
+
+def test_a_printing_put_back_says_so_and_goes_back_with_its_level(printing):
+    original, level = printing
+    printed, followed = _texts(original), _texts(level)
+    assert not original.spelling_updated
+
+    mend([original], apply=True, printing=True)
+
+    original.refresh_from_db()
+    # the reader is told that the letters are not the printing's
+    assert original.spelling_updated
+    assert publication_payload(original)["spellingUpdated"] is True
+    assert "spellingUpdated" not in publication_payload(level)
+    # the level followed the original paragraph for paragraph: it does not go back alone
+    with pytest.raises(ValueError, match="undo judged-en"):
+        mend([level], apply=True, undo=True)
+    assert _texts(level) != followed
+
+    mends, _ = mend([original], apply=True, undo=True)
+
+    assert [(one.edition.slug, one.words) for one in mends] == [
+        (original.slug, 19),
+        (level.slug, 20),
+    ]
+    original.refresh_from_db()
+    assert (_texts(original), _texts(level)) == (printed, followed)
+    assert measure(original)["spelling"] == measure(level)["spelling"] == "en-GB"
+    # it is a printing from the other side again, and says nothing of an updated spelling
+    assert not original.spelling_updated
+    assert "spellingUpdated" not in publication_payload(original)
+    assert original.warnings.filter(code="spelling_source", resolved_at=None).exists()
+    assert (original.status, level.status) == (Edition.Status.PUBLISHED,) * 2
+
+
+def test_the_command_takes_a_mend_back_and_does_nothing_else_in_that_run(book, capsys):
+    original, level = book
+    written = _texts(level)
+    call_command("mend_spelling", "--apply")
+    capsys.readouterr()
+
+    call_command("mend_spelling", "--undo", level.slug)
+
+    out = capsys.readouterr().out
+    assert "judged-en-b1: as it was, 9 words in 3 paragraphs" in out
+    assert "1 editions would be put back, 0 books left as they were" in out
+    assert _texts(level) == MENDED
+
+    call_command("mend_spelling", "--undo", level.slug, "--apply")
+
+    assert "1 editions put back, 0 books left as they were" in capsys.readouterr().out
+    assert _texts(level) == written
+    with pytest.raises(CommandError, match="--undo runs alone"):
+        call_command("mend_spelling", "--undo", level.slug, "--only", level.slug)
+    with pytest.raises(CommandError, match="There is no edition nowhere"):
+        call_command("mend_spelling", "--undo", "nowhere")
 
 
 def test_an_open_finding_keeps_its_place_in_the_new_words(book):
