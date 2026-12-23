@@ -181,6 +181,13 @@ def analyze_edition_chapters(self, run_id: str) -> None:
 
 
 @shared_task(acks_late=True)
+def queue_approved_gloss(note_id: str) -> None:
+    from almonium_studio.catalog.reader_translation import queue_for_approval
+
+    queue_for_approval(note_id)
+
+
+@shared_task(acks_late=True)
 def translate_reader_notes(run_id: str) -> None:
     from almonium_studio.catalog.reader_translation import translate
 

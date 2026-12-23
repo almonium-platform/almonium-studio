@@ -27,6 +27,7 @@
 
 <section class="panel">
   <h2>Review notes · {{ notes|length }}</h2>
+  {% if auto_translate %}<p class="muted">Approving or editing a Reference or Mixed note automatically queues translation for aligned AI editions. Approvals close together share a chapter batch.</p>{% endif %}
   {% for note in notes %}
   <article class="gloss-note{% if not note.is_current %} gloss-note-stale{% endif %}">
     <header>
@@ -36,9 +37,9 @@
     </header>
     <blockquote class="gloss-context">{% if note.is_current %}{{ note.before }}<mark>{{ note.quote }}</mark>{{ note.after }}{% else %}{{ note.block.text|truncatechars:360 }}{% endif %}</blockquote>
     <form class="gloss-form" method="post" action="{% url 'catalog:review-gloss' edition.id note.id %}">{% csrf_token %}
-      <label>Reader note <textarea name="body" rows="2" maxlength="500"{% if not note.is_current %} readonly{% endif %}>{{ note.body }}</textarea></label>
-      {% if note.is_current %}<label>Reuse in translations <select name="scope"><option value="">Unclassified · keep on source</option>{% for value, label in scopes %}<option value="{{ value }}"{% if note.scope == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <div class="button-row"><button class="button button-small" name="action" value="approve" type="submit">{% if note.status == 'approved' %}Save wording{% else %}Approve wording{% endif %}</button>{% if note.status != 'rejected' %}<button class="button button-small button-secondary" name="action" value="reject" type="submit">Reject</button>{% endif %}</div>{% endif %}
+      <label>Reader note <textarea id="wording-{{ note.pk }}" name="body" rows="2" maxlength="500"{% if not note.is_current %} readonly{% endif %}>{{ note.body }}</textarea></label>
+      {% if note.is_current %}<label>Reuse in translations <select id="scope-{{ note.pk }}" name="scope"><option value="">Unclassified · keep on source</option>{% for value, label in scopes %}<option value="{{ value }}"{% if note.scope == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="button-row"><button class="button button-small" name="action" value="approve" type="submit"{% cost_attrs note.approval_estimate note.approval_prices note.approval_fields %}>{% if note.status == 'approved' %}Save wording{% else %}Approve wording{% endif %}{% cost note.approval_estimate %}</button>{% if note.status != 'rejected' %}<button class="button button-small button-secondary" name="action" value="reject" type="submit">Reject</button>{% endif %}</div>{% endif %}
     </form>
   </article>
   {% empty %}<p class="muted">No notes for this chapter yet. Generate candidates or write one below.</p>{% endfor %}

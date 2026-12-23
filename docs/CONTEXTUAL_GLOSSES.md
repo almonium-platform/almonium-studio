@@ -51,12 +51,19 @@ billable again.
 
 The metadata queue starts a separate reader note job for a public, generated
 translation with eligible material. It runs after translation and when chapter
-analysis finishes. After later editorial approvals, use **Translate** on the
-target edition. Approving a single source note never starts paid work across
-the catalogue. The estimate includes uncached reader requests. Glosses and
-character reminders are translated in separate batches so that approving a new
-gloss leaves the existing character translations untouched. A chapter batch
-is reused when its model, prompt, schema, languages, items and excerpts match.
+analysis finishes. For a cast published later, use **Translate** on the target
+edition.
+
+Approving a Reference or Mixed gloss, or changing its wording or reuse setting
+to an eligible one, schedules translation after the review commits. The worker
+waits 45 seconds so nearby approvals can share a batch. It checks the current
+approval and alignment for each generated edition in review, ready or published.
+The approval button estimates uncached work across those editions. The job
+refreshes only that chapter’s glosses, leaving character reminders, other
+chapters and publication status intact. Rejecting a gloss, keeping it on the
+source or saving it unchanged starts no work.
+
+A chapter batch is reused when its model, prompt, schema, languages, items and excerpts match.
 There is no additional literary fidelity or difficulty review.
 
 Only approved, current glosses and the published Who’s Who enter the job.

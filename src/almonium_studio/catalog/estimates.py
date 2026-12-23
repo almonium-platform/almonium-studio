@@ -414,7 +414,7 @@ def translation(edition: Edition, tier: str, mode: str, usage: dict | None = Non
 
 
 def metadata_translation(edition: Edition) -> Estimate:
-    from almonium_studio.catalog import outside_calls, reader_copy, reader_translation
+    from almonium_studio.catalog import reader_copy, reader_translation
     from almonium_studio.catalog.adaptation import digest
     from almonium_studio.catalog.metadata_translation import (
         chapter_inputs,
@@ -449,27 +449,80 @@ def metadata_translation(edition: Edition) -> Estimate:
         ).exists()
     ):
         batches.clear()
-    cached = AIRun.objects.filter(
-        input_hash__in=batches.keys(),
-        status=AIRun.Status.SUCCEEDED,
-        prompt_template__name=outside_calls.PROMPT_NAME,
-        response_payload__has_key="text",
-    ).values_list("input_hash", flat=True)
+    cached = _cached_reader_batches(batches)
     for key in cached:
         batches.pop(key, None)
-    for batch in batches.values():
-        size = tokens(
-            len(batch.request["input"]) + len(batch.request["instructions"])
-        ) + _json_tokens(batch.request["schema"])
-        if gateway.route(batch.request["seat"]).provider == "codex":
-            # The first 20 production reader requests averaged 16k input tokens,
-            # about 9.5k cached. Include the CLI's instructions around our prompt.
-            size += 5_000
-            usd += Decimal(pricing["cached_input"]) * 9_500 / 1_000_000
-        usd += call_cost(pricing, size, GLOSS_OUTPUT_TOKENS * (len(batch.cards) + len(batch.notes)))
+    usd += sum(_reader_batch_cost(batch, pricing) for batch in batches.values())
     return Estimate(
         usd, f"{len(items)} metadata calls and {len(batches)} reader note calls remaining."
     )
+
+
+def _cached_reader_batches(batches):
+    from almonium_studio.catalog import outside_calls
+
+    return set(
+        AIRun.objects.filter(
+            input_hash__in=batches.keys(),
+            status=AIRun.Status.SUCCEEDED,
+            prompt_template__name=outside_calls.PROMPT_NAME,
+            response_payload__has_key="text",
+        ).values_list("input_hash", flat=True)
+    )
+
+
+def _reader_batch_cost(batch, pricing):
+    usd = Decimal(0)
+    size = tokens(len(batch.request["input"]) + len(batch.request["instructions"])) + _json_tokens(
+        batch.request["schema"]
+    )
+    if gateway.route(batch.request["seat"]).provider == "codex":
+        # The first 20 production reader requests averaged 16k input tokens,
+        # about 9.5k cached. Include the CLI's instructions around our prompt.
+        size += 5_000
+        usd += Decimal(pricing["cached_input"]) * 9_500 / 1_000_000
+    usd += call_cost(pricing, size, GLOSS_OUTPUT_TOKENS * (len(batch.cards) + len(batch.notes)))
+    return usd
+
+
+def gloss_approvals(chapter, notes):
+    """Attach a price for each scope, including the case where staff edit the wording."""
+    from almonium_studio.catalog import reader_translation
+    from almonium_studio.catalog.models import GlossNote
+
+    options = {}
+    batches = {}
+    for note, scope, group in reader_translation.approval_batches(chapter, notes):
+        choices = options.setdefault(note, {})
+        for batch in group:
+            key = batch.key
+            batches[key] = batch
+            choices.setdefault(scope, {})[key] = any(n == note for n, _ in batch.notes)
+    if not batches:
+        return False
+    pricing = _quality_prices()
+    prices = {key: _reader_batch_cost(batch, pricing) for key, batch in batches.items()}
+    cached = _cached_reader_batches(batches)
+    for note, choices in options.items():
+        note.approval_prices = {}
+        for scope in ["", *GlossNote.Scope.values]:
+            for edit in ["", "edited"]:
+                changed = edit or note.status != GlossNote.Status.APPROVED or scope != note.scope
+                pending = [
+                    prices[key]
+                    for key, includes_note in choices.get(scope, {}).items()
+                    if changed and (key not in cached or (edit and includes_note))
+                ]
+                note.approval_prices[f"{scope}|{edit}"] = Estimate(
+                    sum(pending, Decimal(0)),
+                    "Translate eligible glosses in this chapter across generated editions."
+                    if pending
+                    else "No new translation charges.",
+                    "Approve and translate",
+                )
+        note.approval_estimate = note.approval_prices[f"{note.scope}|"]
+        note.approval_fields = f"scope-{note.pk} wording-{note.pk}"
+    return True
 
 
 def alignment_review(edition: Edition) -> Estimate:

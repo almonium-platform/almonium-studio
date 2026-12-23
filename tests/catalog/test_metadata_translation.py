@@ -844,3 +844,145 @@ def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, r
     assert not provider.inputs[-1]["characters"]
     assert character_cast.released_rows(ukrainian) == cards
     assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"
+
+
+def test_approval_queues_only_changed_reusable_notes_after_commit(
+    reader_material, django_capture_on_commit_callbacks, monkeypatch
+):
+    from almonium_studio.catalog import glosses, tasks
+
+    queued = []
+    monkeypatch.setattr(
+        tasks.queue_approved_gloss,
+        "apply_async",
+        lambda *, args, countdown: queued.append((args[0], countdown)),
+    )
+    note = reader_material[1]["Walton"]
+    with django_capture_on_commit_callbacks(execute=True):
+        glosses.review(note.pk, actor=None, approve=True)
+        assert not queued
+    assert queued == [(str(note.pk), 45)]
+    with django_capture_on_commit_callbacks(execute=True):
+        glosses.review(note.pk, actor=None, approve=True)
+        glosses.review(note.pk, actor=None, approve=True, scope="LANGUAGE")
+        glosses.review(note.pk, actor=None, approve=True, scope="")
+        glosses.review(note.pk, actor=None, approve=False)
+    assert len(queued) == 1
+    with django_capture_on_commit_callbacks(execute=True):
+        glosses.review(note.pk, actor=None, approve=True, scope="MIXED")
+        glosses.review(note.pk, actor=None, approve=True, body="New explanation.")
+    assert len(queued) == 3
+
+
+def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
+    source, ukrainian, reader_material, django_capture_on_commit_callbacks, monkeypatch
+):
+    from almonium_studio.catalog import character_cast, glosses, reader_translation, tasks
+
+    stage = PipelineRun.Stage.TRANSLATE_READER
+    provider = ReaderProvider()
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    reader_translation.translate(ukrainian.pipeline_runs.get(stage=stage).pk, provider=provider)
+    cast = character_cast.released_rows(ukrainian)
+    first = glosses.public_notes(ukrainian)
+    assert cast and first
+    chapter = source.chapters.get(sequence=2)
+    ukrainian.blocks.filter(block_id="c2.p1").update(text="Волтон зустрів Віктора із Женеви.")
+    cast = character_cast.released_rows(ukrainian)
+    for quote in ["met", "Victor"]:
+        note = glosses.add_manual(
+            chapter, block_id="c2.p1", quote=quote, body="A fact.", scope="REFERENCE"
+        )
+        glosses.review(note.pk, actor=None, approve=True)
+    dispatched = []
+    monkeypatch.setattr(tasks.translate_reader_notes, "delay", dispatched.append)
+    with django_capture_on_commit_callbacks(execute=True):
+        for n in chapter.glosses.all():
+            tasks.queue_approved_gloss(str(n.pk))
+    assert len(dispatched) == 1
+    assert ukrainian.pipeline_runs.count() == 3
+    assert ukrainian.pipeline_runs.get(pk=dispatched[0]).summary["gloss_chapter"] == 2
+    provider.inputs.clear()
+    reader_translation.translate(dispatched[0], provider=provider)
+    assert len(provider.inputs) == 1 and not provider.inputs[0]["characters"]
+    assert [r["quote"] for r in provider.inputs[0]["notes"]] == ["met", "Victor"]
+    assert glosses.public_notes(ukrainian)["c1.p1"] == first["c1.p1"]
+    assert glosses.public_notes(ukrainian)["c2.p1"][0]["quote"] == "Женеви"
+    assert character_cast.released_rows(ukrainian) == cast
+    with django_capture_on_commit_callbacks(execute=True):
+        tasks.queue_approved_gloss(str(note.pk))
+    assert len(dispatched) == 1
+
+
+def test_approval_skips_ineligible_editions_and_revocations(source, ukrainian, reader_material):
+    from almonium_studio.catalog import glosses, tasks
+
+    note = reader_material[1]["Geneva"]
+    ukrainian.edition_type = Edition.EditionType.HUMAN_TRANSLATION
+    ukrainian.save()
+    tasks.queue_approved_gloss(str(note.pk))
+    ukrainian.edition_type = Edition.EditionType.MACHINE_TRANSLATION
+    ukrainian.save()
+    block = ukrainian.blocks.get(block_id="c1.p1")
+    ukrainian.blocks.filter(pk=block.pk).update(align_group=None)
+    tasks.queue_approved_gloss(str(note.pk))
+    block.save()
+    glosses.review(note.pk, actor=None, approve=False)
+    tasks.queue_approved_gloss(str(note.pk))
+    assert not ukrainian.pipeline_runs.exists()
+
+
+def test_gloss_review_prices_only_approvals_that_can_trigger_translation(
+    client, source, ukrainian, reader_material
+):
+    client.force_login(get_user_model().objects.create_user(username="editor", is_staff=True))
+    page = client.get(reverse("catalog:gloss-review", args=[source.pk]))
+    assert page.status_code == 200
+    assert "automatically queues translation" in page.content.decode()
+    notes = {n.quote: n for n in page.context["notes"]}
+    assert notes["Geneva"].approval_estimate.usd == 0
+    assert notes["Geneva"].approval_prices["REFERENCE|edited"].usd > 0
+    assert notes["Walton"].approval_estimate.usd > 0
+    assert notes["Walton"].approval_prices["LANGUAGE|"].usd == 0
+    assert notes["came"].approval_estimate.usd == 0
+    assert notes["came"].approval_prices["MIXED|"].usd > 0
+
+
+def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batches(
+    source, ukrainian, reader_material
+):
+    from almonium_studio.catalog import glosses, reader_translation, tasks
+
+    other = Edition.objects.get(pk=ukrainian.pk)
+    other.pk = uuid.uuid4()
+    other.slug = "another-uk"
+    other.status = Edition.Status.REVIEW
+    other.save(force_insert=True)
+    _chapters(other, {b.chapter.sequence: b.align_group for b in source.blocks.all()})
+    other.blocks.filter(block_id="c1.p1").update(text="Волтон їхав із Женеви.")
+    tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
+    provider = ReaderProvider()
+    for edition in [ukrainian, other]:
+        run = edition.pipeline_runs.get()
+        assert run.stage == PipelineRun.Stage.TRANSLATE_READER
+        reader_translation.translate(run.pk, provider=provider)
+        assert glosses.public_notes(edition)["c1.p1"][0]["quote"] == "Женеви"
+    assert len(provider.inputs) == 1 and not provider.inputs[0]["characters"]
+    other.refresh_from_db()
+    assert other.status == Edition.Status.REVIEW
+
+
+def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_material):
+    from almonium_studio.catalog import glosses, reader_translation, tasks
+
+    tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
+    first = ukrainian.pipeline_runs.get()
+    glosses.review(reader_material[1]["coach"].pk, actor=None, approve=False)
+    provider = ReaderProvider()
+    reader_translation.translate(first.pk, provider=provider)
+    first.refresh_from_db()
+    assert first.status == PipelineRun.Status.CANCELLED and not provider.inputs
+    latest = ukrainian.pipeline_runs.get(status=PipelineRun.Status.QUEUED)
+    reader_translation.translate(latest.pk, provider=provider)
+    assert [n["quote"] for n in provider.inputs[0]["notes"]] == ["Geneva"]
+    assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"

@@ -36,6 +36,7 @@ from almonium_studio.catalog.models import (
 VERSION = "contextual-glosses-v3"
 PROMPT_VERSION = 3
 MAX_NOTES_PER_WINDOW = 8
+TRANSLATABLE_SCOPES = (GlossNote.Scope.REFERENCE, GlossNote.Scope.MIXED)
 WINDOW_CHARS = 12000
 GLOSSABLE_BLOCK_TYPES = [
     ContentBlock.BlockType.PARAGRAPH,
@@ -508,6 +509,7 @@ def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None =
     note = GlossNote.objects.select_for_update().select_related("block").get(pk=note_id)
     if not current(note):
         raise ValueError("The passage changed; generate or write a new note.")
+    previous = (note.status, note.body, note.scope)
     if approve:
         clean = body.strip() or note.body
         if not clean or len(clean) > 500:
@@ -533,6 +535,18 @@ def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None =
     note.reviewed_by = actor
     note.reviewed_at = timezone.now()
     note.save(update_fields=["scope", "body", "status", "reviewed_by", "reviewed_at", "updated_at"])
+    if (
+        approve
+        and note.scope in TRANSLATABLE_SCOPES
+        and previous != (note.status, note.body, note.scope)
+    ):
+        from .tasks import queue_approved_gloss
+
+        # Give a reviewer time to approve neighbouring notes in one chapter batch.
+        transaction.on_commit(
+            lambda: queue_approved_gloss.apply_async(args=[str(note.pk)], countdown=45),
+            robust=True,
+        )
     return note
 
 

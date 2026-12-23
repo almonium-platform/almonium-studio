@@ -14,11 +14,15 @@
     try { costs = JSON.parse(button.dataset.costs || "{}"); } catch (error) { return; }
     var key = button.dataset.costFrom.split(" ").map(function (id) {
       var field = document.getElementById(id);
+      if (field && field.tagName === "TEXTAREA") {
+        return field.value.trim() && field.value.trim() !== field.defaultValue.trim() ? "edited" : "";
+      }
       return field ? field.value : "";
     }).join("|");
     var cost = costs[key];
     var label = button.querySelector(".cost-value");
     if (!cost || !label) return;
+    if (button.value === "approve") label.closest(".cost").hidden = cost.label === "$0";
     label.textContent = cost.label;
     button.title = cost.note;
     if (cost.confirm) button.dataset.confirm = cost.confirm;
@@ -28,6 +32,12 @@
   function priceAll() {
     document.querySelectorAll("button[data-cost-from]").forEach(price);
   }
+
+  document.addEventListener("input", function (event) {
+    if (!event.target.matches("textarea[id]")) return;
+    var button = event.target.form && event.target.form.querySelector("button[data-cost-from]");
+    if (button) price(button);
+  });
 
   document.addEventListener("change", function (event) {
     if (!event.target.id) return;

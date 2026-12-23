@@ -70,6 +70,7 @@ def gloss_review(request: HttpRequest, edition_id) -> HttpResponse:
         .order_by("block__sequence", "start_offset", "created_at")
     )
     for note in notes:
+        note.approval_estimate = None
         note.is_current = current(note)
         if note.is_current:
             note.before, note.after = _context(note)
@@ -99,6 +100,7 @@ def gloss_review(request: HttpRequest, edition_id) -> HttpResponse:
             "chapter": selected,
             "notes": notes,
             "scopes": GlossNote.Scope.choices,
+            "auto_translate": estimates.gloss_approvals(selected, notes),
             "run": run,
             "run_cost": format_usd(run.cost_usd) if run and run.cost_usd is not None else "",
             "regenerate": regenerate,

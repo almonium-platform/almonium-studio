@@ -74,15 +74,17 @@ def _eligible(edition):
     )
 
 
-def _source_notes(source):
+def _source_notes(source, chapter=None):
     notes = (
         source.glosses.filter(
             status=GlossNote.Status.APPROVED,
-            scope__in=[GlossNote.Scope.REFERENCE, GlossNote.Scope.MIXED],
+            scope__in=glosses.TRANSLATABLE_SCOPES,
         )
         .select_related("block", "chapter")
         .order_by("chapter__sequence", "block__sequence", "start_offset")
     )
+    if chapter is not None:
+        notes = notes.filter(chapter__sequence=chapter)
     return [note for note in notes if glosses.current(note)]
 
 
@@ -169,14 +171,30 @@ def _chapter_batches(cards, notes):
         yield [], notes[start : start + 8]
 
 
-def plan(edition):
+def approval_targets(source):
+    return source.derived_editions.filter(
+        work_id=source.work_id,
+        work__visibility=Work.Visibility.PUBLIC,
+        source_edition__parallel_role=Edition.ParallelRole.CANONICAL,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        parallel_role=Edition.ParallelRole.PARALLEL,
+        status__in=[Edition.Status.REVIEW, Edition.Status.READY, Edition.Status.PUBLISHED],
+        withdrawal_requested_at=None,
+    ).exclude(language=source.language)
+
+
+def plan(edition, *, gloss_chapter=None):
     if not _eligible(edition):
         return Plan("", [])
     source = edition.source_edition
+    if gloss_chapter is not None and not approval_targets(source).filter(pk=edition.pk).exists():
+        return Plan("", [])
     cast = (
-        [] if character_cast.own_cast(edition) is not None else character_cast.released_rows(source)
+        []
+        if gloss_chapter is not None or character_cast.own_cast(edition) is not None
+        else character_cast.released_rows(source)
     )
-    notes = _source_notes(source)
+    notes = _source_notes(source, gloss_chapter)
     if not cast and not notes:
         return Plan("", [])
 
@@ -228,14 +246,18 @@ def plan(edition):
                         )
                     )
 
+    return Plan(digest(cast), _batches(source.language, edition.language, cards, by_chapter))
+
+
+def _batches(source_language, target_language, cards, by_chapter):
     batches = []
     for seq in sorted(set(cards) | set(by_chapter)):
         # Gloss approvals come later than cast publication. Keep their requests
         # independent so one never rebills or rewrites the other.
-        for people, refs in _chapter_batches(cards[seq], by_chapter[seq]):
+        for people, refs in _chapter_batches(cards.get(seq, []), by_chapter.get(seq, [])):
             data = {
-                "source_language": source.language,
-                "target_language": edition.language,
+                "source_language": source_language,
+                "target_language": target_language,
                 "characters": [{"index": i, **item} for i, (_, item, _) in enumerate(people)],
                 "notes": [
                     {
@@ -264,7 +286,46 @@ def plan(edition):
                     },
                 )
             )
-    return Plan(digest(cast), batches)
+    return batches
+
+
+def approval_batches(chapter, notes):
+    """Preview one approval at a time using the same chapter batches as the worker."""
+    from copy import copy
+
+    current = [n for n in notes if n.block.align_group and glosses.current(n)]
+    if not current:
+        return
+    source = chapter.edition
+    for target in approval_targets(source):
+        blocks = {
+            (b.block_id, b.align_group): b
+            for b in target.blocks.filter(chapter__sequence=chapter.sequence)
+            if b.text.strip()
+        }
+        pairs = [
+            (n, blocks[n.block.block_id, n.block.align_group])
+            for n in current
+            if (n.block.block_id, n.block.align_group) in blocks
+        ]
+        for note, _ in pairs:
+            for scope in glosses.TRANSLATABLE_SCOPES:
+                proposed = copy(note)
+                proposed.scope = scope
+                refs = [
+                    (proposed if n == note else n, b)
+                    for n, b in pairs
+                    if n == note
+                    or (
+                        n.status == GlossNote.Status.APPROVED
+                        and n.scope in glosses.TRANSLATABLE_SCOPES
+                    )
+                ]
+                yield (
+                    note,
+                    scope,
+                    _batches(source.language, target.language, {}, {chapter.sequence: refs}),
+                )
 
 
 def _unique(rows, items):
@@ -330,26 +391,60 @@ def _collect(edition, batch, answer, cards, notes):
         )
 
 
-def queue_reader_notes(edition, *, dispatch):
-    """Called while the metadata queue holds the edition lock."""
+def queue_for_approval(note_id):
+    """Re-read the approval after the delay. A revoked or stale note costs nothing."""
+    note = (
+        GlossNote.objects.select_related("edition", "chapter", "block")
+        .filter(pk=note_id, status=GlossNote.Status.APPROVED, scope__in=glosses.TRANSLATABLE_SCOPES)
+        .first()
+    )
+    if not note or not glosses.current(note) or not note.block.align_group:
+        return
+    targets = approval_targets(note.edition)
+    for pk in targets.values_list("pk", flat=True):
+        with transaction.atomic():
+            edition = targets.select_for_update(of=("self",)).filter(pk=pk).first()
+            if edition:
+                queue_reader_notes(edition, dispatch=True, approval=note)
+
+
+def queue_reader_notes(edition, *, dispatch, approval=None):
+    """Called under the target edition lock by metadata and gloss review."""
     from .tasks import translate_reader_notes
 
-    work = plan(edition)
-    if not work.batches:
+    chapter = approval.chapter.sequence if approval else None
+    work = plan(edition, gloss_chapter=chapter)
+    if not work.batches or (
+        approval and not any(n.pk == approval.pk for batch in work.batches for n, _ in batch.notes)
+    ):
         return
     key = work.key
-    current = edition.artifacts.filter(kind=KIND, is_current=True, input_hash=key).first()
-    if current:
-        return current.pipeline_run
-    run, _ = edition.pipeline_runs.get_or_create(
-        idempotency_key=f"{edition.id}:{VERSION}:{key}",
+    if not approval:
+        current = edition.artifacts.filter(kind=KIND, is_current=True, input_hash=key).first()
+        if current:
+            return current.pipeline_run
+    # Chapter and whole-book plans can contain identical requests, but the
+    # former merges a single chapter and must never overwrite the entire book.
+    scope = f"glosses:{chapter}:" if approval else ""
+    run, created = edition.pipeline_runs.get_or_create(
+        idempotency_key=f"{edition.id}:{VERSION}:{scope}{key}",
         defaults={
             "input_hash": key,
             "processor_version": VERSION,
             "stage": PipelineRun.Stage.TRANSLATE_READER,
+            "summary": {"gloss_chapter": chapter} if approval else {},
         },
     )
     if run.status == PipelineRun.Status.RUNNING:
+        return run
+    if (
+        approval
+        and not created
+        and (
+            run.status == PipelineRun.Status.QUEUED
+            or edition.artifacts.filter(kind=KIND, is_current=True, pipeline_run=run).exists()
+        )
+    ):
         return run
     run.status = PipelineRun.Status.QUEUED
     run.error = ""
@@ -358,6 +453,36 @@ def queue_reader_notes(edition, *, dispatch):
     if dispatch:
         transaction.on_commit(lambda: translate_reader_notes.delay(str(run.id)))
     return run
+
+
+def _merge_chapter(edition, chapter, notes):
+    # Another chapter may have finished while this one was being translated.
+    # Merge into the latest release under the lock, keeping all other aids.
+    previous = character_cast.get_artifact(edition, KIND)
+    saved = previous.payload if previous else {"cast_hash": digest([]), "cast": [], "notes": []}
+    blocks = set(
+        edition.blocks.filter(chapter__sequence=chapter).values_list("block_id", flat=True)
+    )
+    kept = [row for row in saved["notes"] if row["block"] not in blocks]
+    return {**saved, "notes": kept + notes}
+
+
+def _superseded(run, work):
+    """More edits during the wait or the call. Only the latest approval set can go live."""
+    chapter = run.summary.get("gloss_chapter")
+    if chapter is None or work.key == run.input_hash:
+        return False
+    PipelineRun.objects.filter(pk=run.pk).update(
+        status=PipelineRun.Status.CANCELLED,
+        error="Chapter glosses changed.",
+        finished_at=timezone.now(),
+    )
+    if work.batches:
+        # A rejection doesn't itself schedule a job, but mustn't lose another approval.
+        with transaction.atomic():
+            edition = Edition.objects.select_for_update().get(pk=run.edition_id)
+            queue_reader_notes(edition, dispatch=True, approval=work.batches[0].notes[0][0])
+    return True
 
 
 def translate(run_id, *, provider=None):
@@ -369,7 +494,10 @@ def translate(run_id, *, provider=None):
     run = runs.select_related("edition").get()
     try:
         edition = run.edition
-        work = plan(edition)
+        chapter = run.summary.get("gloss_chapter")
+        work = plan(edition, gloss_chapter=chapter)
+        if _superseded(run, work):
+            return
         if work.key != run.input_hash:
             raise ValueError("Reader notes changed. Run Translate again.")
         cards = defaultdict(list)
@@ -389,27 +517,36 @@ def translate(run_id, *, provider=None):
             runs.update(progress=99 * i // len(work.batches), updated_at=timezone.now())
         with transaction.atomic():
             edition = Edition.objects.select_for_update().get(pk=edition.pk)
-            if plan(edition).key != run.input_hash:
+            latest = plan(edition, gloss_chapter=chapter)
+            if _superseded(run, latest):
+                return
+            if latest.key != run.input_hash:
                 raise ValueError("Reader notes changed during translation. Run Translate again.")
+            if chapter is not None:
+                payload = _merge_chapter(edition, chapter, notes)
+                key = digest([run.input_hash, payload])
+            else:
+                payload = {
+                    "cast_hash": work.cast_hash,
+                    "cast": [{"updates": cards[k]} for k in sorted(cards)],
+                    "notes": notes,
+                }
+                key = run.input_hash
             edition.artifacts.filter(kind=KIND, is_current=True).update(is_current=False)
             edition.artifacts.update_or_create(
                 kind=KIND,
-                input_hash=run.input_hash,
+                input_hash=key,
                 processor_version=VERSION,
-                defaults={
-                    "pipeline_run": run,
-                    "is_current": True,
-                    "payload": {
-                        "cast_hash": work.cast_hash,
-                        "cast": [{"updates": cards[k]} for k in sorted(cards)],
-                        "notes": notes,
-                    },
-                },
+                defaults={"pipeline_run": run, "is_current": True, "payload": payload},
             )
             runs.update(
                 status=PipelineRun.Status.SUCCEEDED,
                 progress=100,
-                summary={"characters": len(cards), "glosses": len(notes)},
+                summary={
+                    **run.summary,
+                    "characters": len(payload["cast"]),
+                    "glosses": len(payload["notes"]),
+                },
                 finished_at=timezone.now(),
                 updated_at=timezone.now(),
             )
