@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- Dictionary checker: `repair_v4.BACKEND_VARIETIES` has `ar-EG` and `sw-KE`, which the
+  dictionary service has accepted since its `b8d492a` of the same day; until now the checker
+  called such a variety a fault and its rule took it out of the entry. The test that holds the
+  two lists together looked for the service one folder too high and was skipped on every
+  checkout; it reads the repository beside this one now and runs.
 - Every level and translation writer is told which form of the language to write: British or
   American English, today's German, Brazilian or European Portuguese (`spelling.writer_note`).
   The line is added to each request as it is sent and is not part of the saved prompt, so no

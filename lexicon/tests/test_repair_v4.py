@@ -236,7 +236,7 @@ def test_the_varieties_and_areas_are_the_dictionary_services_own():
 
     import pytest
 
-    java = Path(__file__).resolve().parents[4] / "almonium-lexicon" / "src" / "main" / "java" / "com" / "almonium" / "lexicon"
+    java = Path(__file__).resolve().parents[3] / "almonium-lexicon" / "src" / "main" / "java" / "com" / "almonium" / "lexicon"
     if not java.is_dir():
         pytest.skip("almonium-lexicon is not checked out beside this repository")
     catalogue = (java / "model" / "enums" / "LanguageVariety.java").read_text()
