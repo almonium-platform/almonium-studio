@@ -85,7 +85,7 @@ def test_what_we_write_is_held_to_everyday_words_that_no_label_counts():
     assert spelling.respell(kept, spelling.AMERICAN, everyday=True) == kept
     # they are not spelling: twenty such sentences say nothing of how a text is spelled
     found = spelling.evidence(["Towards evening he went homewards, whilst she learnt."] * 20)
-    assert (found.british, found.american, found.spelling) == (0, 0, "")
+    assert (found.counts, found.spelling) == ({spelling.BRITISH: 0, spelling.AMERICAN: 0}, "")
     words = spelling.everyday_words()
     assert words["us"]["towards"] == "toward" and "toward" not in words["gb"]
     for side in ("us", "gb"):
@@ -151,7 +151,8 @@ def test_a_name_keeps_its_spelling_and_the_common_word_does_not():
 
 def test_a_label_needs_evidence_and_one_side_nine_times_in_ten():
     british = spelling.evidence(["The grey colour of my neighbour's parlour."] * 5)
-    assert (british.british, british.american, british.spelling) == (20, 0, spelling.BRITISH)
+    assert british.counts == {spelling.BRITISH: 20, spelling.AMERICAN: 0}
+    assert british.spelling == spelling.BRITISH
 
     american = spelling.evidence(["A gray color in the center."] * 6)
     assert american.spelling == spelling.AMERICAN
@@ -161,7 +162,119 @@ def test_a_label_needs_evidence_and_one_side_nine_times_in_ten():
     assert spelling.evidence(["grey colour " * 9 + "gray color"]).spelling == spelling.BRITISH
     mixed = spelling.evidence(["grey colour " * 8 + "gray color gray color"])
     assert mixed.spelling == spelling.MIXED
-    assert mixed.payload()["american_words"] == [["gray", 2], ["color", 2]]
+    assert mixed.payload()["words"][spelling.AMERICAN] == [["gray", 2], ["color", 2]]
 
     named = spelling.evidence(["We met Mr. Grey. " * 20 + "A gray color in the center. " * 6])
-    assert named.names == ("grey",) and named.british == 0 and named.spelling == spelling.AMERICAN
+    assert named.names == ("grey",) and named.counts[spelling.BRITISH] == 0
+    assert named.spelling == spelling.AMERICAN
+
+
+def test_german_goes_to_todays_spelling_and_never_back():
+    old = (
+        "Er wußte, daß sie jedesmal irgend etwas vergaß; heute abend muß er um so mehr "
+        "aufpassen, um so zu leben. Statt dessen floß der Fluß am Schloß vorbei."
+    )
+    today = (
+        "Er wusste, dass sie jedes Mal irgendetwas vergaß; heute Abend muss er umso mehr "
+        "aufpassen, um so zu leben. Stattdessen floss der Fluss am Schloss vorbei."
+    )
+    assert spelling.respell(old, spelling.TODAYS) == today
+    assert spelling.respell(today, spelling.TODAYS) == today
+    # there is no table back to the old spelling: nothing we write is put into it
+    assert spelling.respell(today, spelling.BEFORE_1996) == today
+    # a capital at the head of a sentence, and a word that became two
+    assert spelling.respell("Jedesmal! Wieviel? Daß es so ist.", spelling.TODAYS) == (
+        "Jedes Mal! Wie viel? Dass es so ist."
+    )
+    # a long vowel keeps its ß, and so does what today's spelling still allows
+    kept = (
+        "Die Straße war groß, er aß und grüßte im Erdgeschoß; die Photographie blieb selbständig."
+    )
+    assert spelling.respell(kept, spelling.TODAYS) == kept
+    # what depends on the sentence is left as it is printed
+    left = "Im allgemeinen weiß er soviel, und zur Zeit auf deutsch-französische Art."
+    assert spelling.respell(left, spelling.TODAYS) == left
+    assert spelling.respell("auf deutsch gesagt, im voraus", spelling.TODAYS) == (
+        "auf Deutsch gesagt, im Voraus"
+    )
+
+
+def test_a_german_name_and_a_word_that_is_another_with_a_capital_keep_their_spelling():
+    text = (
+        "Herr Stengel pflückte einen Stengel. Das Floß floß davon, und im Schoß der Nacht "
+        "schoß Herr Marcellus Stengel. Stengels Zuviel ist zuviel."
+    )
+    kept = spelling.names([text], spelling.GERMAN)
+
+    # Stengel follows a title twice, and his genitive is his name; the raft and the lap are
+    # listed in the table
+    assert {"stengel", "stengels", "floß", "schoß", "zuviel"} <= kept
+    assert spelling.respell(text, spelling.TODAYS, kept) == (
+        "Herr Stengel pflückte einen Stengel. Das Floß floss davon, und im Schoß der Nacht "
+        "schoss Herr Marcellus Stengel. Stengels Zuviel ist zu viel."
+    )
+    # once is a sentence that happens to read that way
+    once = "Er gab dem Fräulein Kuß um Kuß."
+    assert "kuß" not in spelling.names([once], spelling.GERMAN)
+    assert spelling.respell(once, spelling.TODAYS, spelling.names([once], spelling.GERMAN)) == (
+        "Er gab dem Fräulein Kuss um Kuss."
+    )
+
+
+def test_a_german_respelling_is_taken_back_phrase_for_phrase():
+    was = "Jedesmal sagte er irgend etwas, heute abend um so lauter, daß es im voraus klar war."
+    now = spelling.respell(was, spelling.TODAYS)
+
+    assert now == (
+        "Jedes Mal sagte er irgendetwas, heute Abend umso lauter, dass es im Voraus klar war."
+    )
+    assert applied(now, spelling.put_back(now, was)) == was
+    # a sentence rewritten since stays as it was rewritten; the rest goes back
+    later = now.replace("sagte er irgendetwas", "sprach er")
+    assert applied(later, spelling.put_back(later, was)) == (
+        "Jedesmal sprach er, heute abend um so lauter, daß es im voraus klar war."
+    )
+
+
+def test_a_german_text_says_which_spelling_it_is_in_and_which_words_the_table_has_not_seen():
+    old = spelling.evidence(["Er wußte, daß er es mußte."] * 6, spelling.GERMAN)
+    assert old.counts == {spelling.TODAYS: 0, spelling.BEFORE_1996: 18}
+    assert old.spelling == spelling.BEFORE_1996
+
+    today = spelling.evidence(["Er wusste, dass er es musste."] * 6, spelling.GERMAN)
+    assert today.spelling == spelling.TODAYS
+
+    half = spelling.evidence(
+        ["Er wußte, daß er es mußte."] * 3 + ["Er wusste, dass er es musste."] * 3, spelling.GERMAN
+    )
+    assert half.spelling == spelling.MIXED
+    # a word that is two today tells of the old spelling and of nothing in today's
+    assert spelling.evidence(["jedesmal"] * 20, spelling.GERMAN).spelling == spelling.BEFORE_1996
+    assert spelling.evidence(["jedes Mal"] * 20, spelling.GERMAN).spelling == ""
+
+    # Fuß and Straße keep their ß and weiß follows a diphthong; a name the table lists is
+    # looked at; the walnut cake is new to it
+    found = spelling.evidence(
+        ["Törleß ging zu Fuß über die Straße und weiß nichts vom Walnußkuchen."], spelling.GERMAN
+    )
+    assert found.unseen == (("walnußkuchen", 1),)
+    assert spelling.evidence(["The colour."]).unseen == ()
+
+
+def test_every_row_of_the_german_table_changes_a_spelling_once():
+    known = spelling.tables(spelling.GERMAN)
+    new = known["new"]
+
+    assert len(new) > 700 and set(known) == {"new", "noun", "same"}
+    for old, today in new.items():
+        assert old == old.lower() and old != today, old
+        # respelled once, it is not respelled again
+        assert spelling.respell(today, spelling.TODAYS) == today, old
+        # a ß after a diphthong is never ss
+        for at, letter in enumerate(old):
+            if letter == "ß" and old[max(0, at - 2) : at] in ("ei", "ai", "au", "äu", "eu", "ie"):
+                assert today[at] == "ß", old
+    # what stays as it is has no row that changes it
+    assert not set(known["same"]) & set(new)
+    assert set(known["noun"]) <= set(new)
+    assert spelling.version(spelling.GERMAN) != spelling.version(spelling.ENGLISH)

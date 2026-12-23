@@ -1,6 +1,6 @@
-"""Which spelling an English edition is written in, and holding our own writing to one.
+"""Which spelling an edition is written in, and holding our own writing to one.
 
-Decided with the owner on 22 and 23 December 2026:
+English, decided with the owner on 22 and 23 December 2026:
 
 - A text we take in (an original, a human translation) is measured and says
   what it is: American, British or mixed. Mixed is a label of its own there,
@@ -40,6 +40,23 @@ Decided with the owner on 22 and 23 December 2026:
   reader is told. An original we respelled says so (``Edition.spelling_updated``),
   Almonium is sent ``spellingUpdated``, and the book's page says in one line
   that the spelling was updated and no words were changed.
+
+German, decided with the owner on 23 December 2026 ("update to modern de"): every German
+text is in today's spelling, the one in use since the reform of 1996. The public-domain
+texts we take in are printed in the spelling from before it (``daß``, ``mußte``), and a
+level made from one mixed the two: the model wrote ``dass`` and kept the author's ``daß``
+where it kept his sentence.
+
+- A German original that is not in today's spelling is a review item from the moment it
+  is imported, like a printing from the other side of the ocean: it is put into today's
+  spelling where it stands (``spelling_mend``, by name) before levels are made from it,
+  and then says that its spelling was updated, as an English one does.
+- What we write in German is held to today's spelling as the model's answer is taken in,
+  the paragraphs it kept as well: there the author's spelling is not kept, because the
+  original's is not either.
+- Only spelling changes (``processing/spelling.py`` says what counts as that): no word and
+  no word form of the author's is touched, and a word the table has not seen is left as it
+  is printed and named in the edition's note.
 """
 
 from __future__ import annotations
@@ -55,7 +72,20 @@ from almonium_studio.processing import spelling
 SPELLING_SCHEMA_VERSION = 1
 NOTE_CODE = "spelling"
 TAKEN_IN = frozenset({Edition.EditionType.ORIGINAL, Edition.EditionType.HUMAN_TRANSLATION})
-NAMES = {spelling.AMERICAN: "American", spelling.BRITISH: "British", spelling.MIXED: "Mixed"}
+NAMES = {
+    spelling.AMERICAN: "American",
+    spelling.BRITISH: "British",
+    spelling.MIXED: "Mixed",
+    spelling.TODAYS: "today's German",
+    spelling.BEFORE_1996: "German before 1996",
+}
+# How a note says how many words of each spelling a text has.
+_COUNTED = {
+    spelling.BRITISH: "British spellings",
+    spelling.AMERICAN: "American",
+    spelling.TODAYS: "words as they are spelled today",
+    spelling.BEFORE_1996: "as they were spelled before 1996",
+}
 SOURCE_CODE = "spelling_source"
 # The spelling an author of each English wrote; Canada writes both ("colour", "tire"), so a
 # Canadian book expects neither.
@@ -79,20 +109,22 @@ def _rows(edition: Edition) -> list[tuple[str, str]]:
 
 
 def measure(edition: Edition) -> dict | None:
-    """Count the edition's British and American spellings; None where there is nothing to count.
+    """Count the words of each spelling the edition's language has; None where there is
+    nothing to count.
 
     Local work with no model call, kept by the text it was counted on and the table it was
     counted with, so the same text is counted once.
     """
 
-    if edition.language != spelling.LANGUAGE:
+    if edition.language not in spelling.LANGUAGES:
         return None
     rows = _rows(edition)
     if not rows:
         return None
     input_hash = hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
     results = edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING)
-    found = _counted(results, input_hash)
+    version = spelling.version(edition.language)
+    found = _counted(results, input_hash, version)
     try:
         with transaction.atomic():
             if not (found and found.is_current):
@@ -106,14 +138,16 @@ def measure(edition: Edition) -> dict | None:
                         kind=EditionArtifact.Kind.SPELLING,
                         schema_version=SPELLING_SCHEMA_VERSION,
                         input_hash=input_hash,
-                        processor_version=spelling.version(),
-                        payload=spelling.evidence(text for _, text in rows).payload(),
+                        processor_version=version,
+                        payload=spelling.evidence(
+                            (text for _, text in rows), edition.language
+                        ).payload(),
                     )
     except IntegrityError:
         # Two steps counted the same text at the same moment: a mend counts an edition as
         # soon as it has changed it, and so does the lexical job the change queued. The
         # count that was kept first is this one.
-        found = _counted(results, input_hash)
+        found = _counted(results, input_hash, version)
         if found is None:
             raise
     with transaction.atomic():
@@ -122,10 +156,16 @@ def measure(edition: Edition) -> dict | None:
     return found.payload
 
 
-def _counted(results, input_hash: str) -> EditionArtifact | None:
+def _counted(results, input_hash: str, version: str) -> EditionArtifact | None:
     """The count of this very text with this table, where it was made already."""
 
-    return results.filter(input_hash=input_hash, processor_version=spelling.version()).first()
+    return results.filter(input_hash=input_hash, processor_version=version).first()
+
+
+def counts(payload: dict) -> str:
+    """How many words of each spelling a count found, in words."""
+
+    return ", ".join(f"{count} {_COUNTED[label]}" for label, count in payload["counts"].items())
 
 
 def _note(edition: Edition, payload: dict) -> None:
@@ -135,16 +175,22 @@ def _note(edition: Edition, payload: dict) -> None:
     if edition.edition_type not in TAKEN_IN:
         notes.delete()
         return
-    counts = f"{payload['british']} British spellings, {payload['american']} American"
+    counted = counts(payload)
     label = payload["spelling"]
     if not label:
-        message = f"Spelling: too few words to say ({counts})."
+        message = f"Spelling: too few words to say ({counted})."
     elif label == spelling.MIXED:
-        words = payload["american_words"] + payload["british_words"]
+        words = [pair for found in payload["words"].values() for pair in found]
         examples = ", ".join(word for word, _ in sorted(words, key=lambda pair: -pair[1])[:8])
-        message = f"Spelling: mixed ({counts}; {examples})."
+        message = f"Spelling: mixed ({counted}; {examples})."
     else:
-        message = f"Spelling: {NAMES[label]} ({counts})."
+        message = f"Spelling: {NAMES[label]} ({counted})."
+    if unseen := payload.get("unseen"):
+        # the next German book brings words the table was not made from
+        message += (
+            " Words with ß that the spelling table has not seen and that are left as they"
+            f" are: {', '.join(word for word, _ in unseen)}."
+        )
     # a re-ingest clears the edition's notes and keeps its count, so the note is put back
     if list(notes.values_list("message", flat=True)) == [message]:
         return
@@ -155,25 +201,32 @@ def _note(edition: Edition, payload: dict) -> None:
 
 
 def expected(edition: Edition) -> str | None:
-    """The spelling the author's own text had, where Studio knows it; None for anything but
-    an English original."""
+    """The spelling an original is to have, where Studio knows it; None for anything else.
 
-    if (
-        edition.edition_type != Edition.EditionType.ORIGINAL
-        or edition.language != spelling.LANGUAGE
-    ):
+    An English original: the spelling its author's own text had. A German one: today's.
+    """
+
+    if edition.edition_type != Edition.EditionType.ORIGINAL:
         return None
-    return authors(edition)
+    if edition.language == spelling.GERMAN:
+        return spelling.TODAYS
+    return authors(edition) if edition.language == spelling.ENGLISH else None
 
 
 def other_printing(edition: Edition, payload: dict | None = None) -> tuple[str, str] | None:
-    """How an original is spelled and how its author wrote, where the two are clearly not
-    the same; None for a text that is mixed, too short to say, or as it was written."""
+    """How an original is spelled and how it is to be, where the two are clearly not the
+    same; None for a text that is too short to say or as it is to be.
+
+    An English book that spells both ways is what it is, and None as well. A German one that
+    does is half in the spelling from before 1996, and no author wrote it so.
+    """
 
     payload = payload if payload is not None else recorded(edition)
     label = (payload or {}).get("spelling")
     wanted = expected(edition)
-    if not wanted or label not in spelling.SIDES or label == wanted:
+    if not wanted or not label or label == wanted:
+        return None
+    if label == spelling.MIXED and edition.language != spelling.GERMAN:
         return None
     return label, wanted
 
@@ -193,12 +246,19 @@ def check_source(edition: Edition, payload: dict | None = None) -> None:
         items.filter(resolved_at=None).delete()
         return
     label, wanted = found
-    message = (
-        f"This text is spelled the {NAMES[label]} way, but its author wrote "
-        f"{NAMES[wanted]} English ({edition.work.original_variety}): it is probably a "
-        f"{NAMES[label]} printing. Look for {_a(NAMES[wanted])} source before levels are "
-        "made from it, or resolve this item to keep the text."
-    )
+    if edition.language == spelling.GERMAN:
+        message = (
+            "This text is in the German spelling from before 1996. Put it into today's "
+            "spelling before levels are made from it (manage.py mend_spelling --original "
+            f"{edition.slug} --apply), or resolve this item to keep the text."
+        )
+    else:
+        message = (
+            f"This text is spelled the {NAMES[label]} way, but its author wrote "
+            f"{NAMES[wanted]} English ({edition.work.original_variety}): it is probably a "
+            f"{NAMES[label]} printing. Look for {_a(NAMES[wanted])} source before levels are "
+            "made from it, or resolve this item to keep the text."
+        )
     # open already, or answered by an editor
     if items.filter(message=message).exists():
         return
@@ -214,7 +274,7 @@ def learn_variety(edition: Edition):
 
     from almonium_studio.catalog import original_variety
 
-    if edition.language != spelling.LANGUAGE or not original_variety.wanted(edition):
+    if edition.language != spelling.ENGLISH or not original_variety.wanted(edition):
         return None
     run = original_variety.ask(edition)
     check_source(edition)
@@ -236,18 +296,26 @@ def recorded(edition: Edition) -> dict | None:
 
 
 def published_spelling(edition: Edition) -> str | None:
-    """What Almonium is told: American, British, mixed for a text we took in, else nothing."""
+    """What Almonium is told: the spelling the text is in, else nothing.
+
+    Mixed is told of an English text we took in, where it is a fact about the book. It says
+    British and American to a reader, so it is never told of a German text.
+    """
 
     payload = recorded(edition)
     label = (payload or {}).get("spelling")
-    if not label or (label == spelling.MIXED and edition.edition_type not in TAKEN_IN):
+    if not label:
+        return None
+    if label == spelling.MIXED and (
+        edition.edition_type not in TAKEN_IN or edition.language != spelling.ENGLISH
+    ):
         return None
     return label
 
 
 def spelling_updated(edition: Edition) -> bool:
     """Whether Almonium is told that we changed this original's spelling: it is one we put
-    back into its author's English, and it is still one spelling."""
+    back into its author's English or into today's German, and it is still one spelling."""
 
     return (
         bool(edition.spelling_updated)
@@ -265,12 +333,14 @@ def authors(edition: Edition) -> str | None:
 def written_in(source: Edition, language: str) -> str | None:
     """The spelling a text we write from ``source`` is held to; None for another language.
 
-    The source's own where it is one spelling. Where it spells both ways, or is too short to
-    say, the English its author wrote; American where nobody knows, and for a source in
-    another language.
+    German: today's. English: the source's own where it is one spelling. Where it spells
+    both ways, or is too short to say, the English its author wrote; American where nobody
+    knows, and for a source in another language.
     """
 
-    if language != spelling.LANGUAGE:
+    if language == spelling.GERMAN:
+        return spelling.TODAYS
+    if language != spelling.ENGLISH:
         return None
     label = (measure(source) or {}).get("spelling")
     if label in spelling.SIDES:
@@ -282,17 +352,21 @@ def respell_written(blocks, originals: dict[str, str], source: Edition, language
     """Hold what a model wrote from ``source`` to its spelling and that side's everyday words;
     the number of blocks changed.
 
-    ``blocks`` carry ``block_id`` and ``text``; ``originals`` is the source text by block. A
-    block that came back as it went in is not ours to respell.
+    ``blocks`` carry ``block_id`` and ``text``; ``originals`` is the source text by block. An
+    English block that came back as it went in is not ours to respell. A German one is
+    respelled with the rest: every German text is in today's spelling.
     """
 
     target = written_in(source, language)
     if target is None:
         return 0
     ours = [
-        block for block in blocks if block.text.strip() != originals.get(block.block_id, "").strip()
+        block
+        for block in blocks
+        if language == spelling.GERMAN
+        or block.text.strip() != originals.get(block.block_id, "").strip()
     ]
-    kept = spelling.names(block.text for block in ours) | frozenset(
+    kept = spelling.names((block.text for block in ours), language) | frozenset(
         (recorded(source) or {}).get("names", [])
     )
     changed = 0

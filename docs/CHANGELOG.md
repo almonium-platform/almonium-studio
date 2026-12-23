@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- German texts go to today's spelling (`dass`, not `daß`; `jedes Mal`, `irgendetwas`, `heute
+  Abend`): a table of 792 words and phrases made from the library's own German books and checked
+  blind by a second model, the same in-place mend as for English (`mend_spelling --original` for
+  an original, `--language de` for the rest, `--undo` to take it back), a review item on a
+  German original printed before 1996, and the model's German held to today's spelling as it is
+  taken in. Almonium is told `de-1996` or `de-1901`. What depends on the sentence (`im
+  allgemeinen`) stays as printed. Measurements in the pipeline decisions.
 - GPT judges a level with a note of its own: raise the level when new words come so often that the
   reader loses the story, not because some can be listed. It had read eight of ten B1 texts as B2.
   A chapter it had already read at the target is not read again. Measurements, with Gemini tried

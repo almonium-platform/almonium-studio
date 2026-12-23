@@ -1,4 +1,4 @@
-"""Hold a finished text to one English, where it stands.
+"""Hold a finished text to one spelling, where it stands.
 
 A level or a translation written before the model's answer was respelled as it came in
 (22 December 2026) may write "colour" in one paragraph and "color" in the next, and one
@@ -21,6 +21,11 @@ name (``printing``): a printing from the other side of the ocean, already made i
 and translations, is put back into the spelling its author wrote. Its spelling changes and
 none of its words, the levels made from it follow, and the edition says that its spelling
 was updated (``Edition.spelling_updated``), which the reader is told.
+
+German (23 December 2026) has one spelling to be held to, today's: the same mend puts an
+original printed in the spelling from before 1996 into it, by name as a printing is, and
+its German levels follow, the author's paragraphs in them as well. A level or a translation
+into German whose original is not touched is held to today's spelling by itself.
 
 Every mend can be taken back (``undo``). The clean-up keeps each paragraph as it read before
 it was changed, so an edition is given back the words it had before its first mend, letter
@@ -103,11 +108,12 @@ def original_of(edition: Edition) -> Edition:
     return edition
 
 
-def ours(only: list[str] | None = None) -> list[Edition]:
-    """The English editions we wrote: every one of them, or the ones named."""
+def ours(only: list[str] | None = None, language: str | None = None) -> list[Edition]:
+    """The editions we wrote in a language whose spelling is held: every one of them, the
+    ones in one language, or the ones named."""
 
     editions = Edition.objects.filter(
-        language=spelling.LANGUAGE,
+        language__in=[language] if language else sorted(spelling.LANGUAGES),
         edition_type__in=OURS,
         source_edition__isnull=False,
         withdrawal_requested_at=None,
@@ -125,10 +131,16 @@ def held_to(edition: Edition, following: Mend | None = None) -> str | None:
     """
 
     source = edition.source_edition
-    if source is None or edition.edition_type not in OURS or edition.language != spelling.LANGUAGE:
+    if (
+        source is None
+        or edition.edition_type not in OURS
+        or edition.language not in spelling.LANGUAGES
+    ):
         return None
     if following is not None:
         return following.spelling
+    if edition.language == spelling.GERMAN:
+        return spelling.TODAYS
     if source.language == edition.language:
         theirs = (measure(source) or {}).get("spelling")
         if theirs in spelling.SIDES:
@@ -146,7 +158,8 @@ def plan(edition: Edition, following: Mend | None = None) -> Mend | None:
 
     A paragraph that came back from the model as it went in is the author's and is left as
     it is, unless the source itself is respelled in this pass (``following``): then it
-    changes as the source's paragraph does, in spelling and in nothing else.
+    changes as the source's paragraph does, in spelling and in nothing else. In German it
+    changes in every pass: no German text keeps the spelling from before 1996.
     """
 
     target = held_to(edition, following)
@@ -161,7 +174,7 @@ def plan(edition: Edition, following: Mend | None = None) -> Mend | None:
         block for block in blocks if block.text.strip() != originals.get(block.block_id, "").strip()
     ]
     written = frozenset(block.pk for block in ours)
-    kept = spelling.names(block.text for block in ours) | frozenset(
+    kept = spelling.names((block.text for block in ours), edition.language) | frozenset(
         (recorded(source) or {}).get("names", [])
     )
     if following is not None:
@@ -172,6 +185,8 @@ def plan(edition: Edition, following: Mend | None = None) -> Mend | None:
             found = spelling.edits(block.text, target, kept, everyday=True)
         elif following is not None:
             found = spelling.edits(block.text, target, following.kept)
+        elif edition.language == spelling.GERMAN:
+            found = spelling.edits(block.text, target, kept)
         else:
             continue
         if found:
@@ -180,24 +195,30 @@ def plan(edition: Edition, following: Mend | None = None) -> Mend | None:
 
 
 def plan_printing(original: Edition) -> Mend:
-    """An original put back into the spelling its author wrote.
+    """An original put back into the spelling its author wrote, or into today's German.
 
-    For a printing from the other side of the ocean and nothing else: the text must be
-    clearly one spelling and its author must have written the other (the import warning,
-    ``other_printing``). A book that spells both ways is what it is.
+    For a printing from the other side of the ocean: the text must be clearly one spelling
+    and its author must have written the other (the import warning, ``other_printing``). An
+    English book that spells both ways is what it is. And for a German original, which goes
+    to today's spelling: one printed before 1996 carries the same warning, and one that is
+    in today's spelling but for a few words may be named as well.
     """
 
     if original.edition_type != Edition.EditionType.ORIGINAL:
         raise ValueError(f"{original.slug} is not an original.")
     measure(original)
     found = other_printing(original)
-    if found is None:
+    if original.language == spelling.GERMAN:
+        # also one that is in today's spelling but for a few words: no German text keeps any
+        target = spelling.TODAYS
+    elif found is None:
         raise ValueError(
             f"{original.slug} is not clearly spelled the other way than its author wrote."
         )
-    _, target = found
+    else:
+        _, target = found
     blocks = list(original.blocks.exclude(text="").order_by("chapter__sequence", "sequence"))
-    kept = spelling.names(block.text for block in blocks)
+    kept = spelling.names((block.text for block in blocks), original.language)
     edits = {}
     for block in blocks:
         if changed := spelling.edits(block.text, target, kept):
@@ -231,9 +252,11 @@ def plan_undo(edition: Edition) -> Undo:
     """An edition given back the words its mends changed; no edits where there were none."""
 
     was = archived(edition)
+    # the names the paragraphs had before they were mended: they were never respelled
+    kept = spelling.names(was.values(), edition.language) if was else frozenset()
     edits, texts = {}, {}
     for block in edition.blocks.filter(block_id__in=list(was)):
-        if found := spelling.put_back(block.text, was[block.block_id]):
+        if found := spelling.put_back(block.text, was[block.block_id], kept):
             edits[block.pk], texts[block.pk] = found, block.text
     return Undo(edition, "", frozenset(), edits, texts=texts)
 
@@ -250,7 +273,7 @@ def _undone(editions: list[Edition], original: Edition, family: list[Edition]) -
             raise ValueError(
                 f"The original was respelled and its levels followed: undo {original.slug}."
             )
-        editions = [edition for edition in family if edition.language == spelling.LANGUAGE]
+        editions = [edition for edition in family if edition.language == original.language]
     return [found for edition in editions if (found := plan_undo(edition)).edits]
 
 
@@ -329,11 +352,12 @@ def _standing(edition: Edition) -> dict:
 def mend(
     editions: list[Edition], *, apply: bool = False, printing: bool = False, undo: bool = False
 ) -> tuple[list[Mend], Counter]:
-    """Hold these editions of one book to their English. A preview does all of it and takes
+    """Hold these editions of one book to their spelling. A preview does all of it and takes
     it back.
 
-    ``printing`` puts the book's original back into the spelling its author wrote first, and
-    every English edition we made from it follows; ``editions`` then only names the book.
+    ``printing`` puts the book's original back into the spelling its author wrote, or into
+    today's German, first, and every edition we made from it in its language follows;
+    ``editions`` then only names the book.
     ``undo`` gives the editions back the words they had before they were mended instead.
 
     Raises ``ValueError`` with the reason where the book cannot be changed without a loss;
@@ -355,7 +379,8 @@ def mend(
             first = next((one for one in mends if one.edition.pk == original.pk), None)
         else:
             if printing:
-                editions = family[1:]
+                # a translation of the book into another language is not its spelling's
+                editions = [one for one in family[1:] if one.language == original.language]
             mends = [first] if first and first.edits else []
             mends += [
                 found for edition in editions if (found := plan(edition, first)) and found.edits

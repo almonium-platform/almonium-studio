@@ -55,7 +55,7 @@ def test_a_text_is_counted_once_and_says_on_its_page_what_it_is():
     payload = measure(edition)
     measure(edition)
 
-    assert (payload["spelling"], payload["british"], payload["american"]) == ("en-GB", 18, 0)
+    assert (payload["spelling"], payload["counts"]) == ("en-GB", {"en-GB": 18, "en-US": 0})
     assert edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING).count() == 1
     assert published_spelling(edition) == "en-GB"
     note = edition.warnings.get(code="spelling")
@@ -69,7 +69,7 @@ def test_a_changed_text_is_counted_again_and_the_old_count_retired():
     edition.blocks.exclude(block_id="b0").update(text=AMERICAN)
 
     assert measure(edition)["spelling"] == "en-US"
-    assert recorded(edition)["american"] == 18
+    assert recorded(edition)["counts"]["en-US"] == 18
     counts = edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING)
     assert sorted(counts.values_list("is_current", flat=True)) == [False, True]
     assert edition.warnings.filter(code="spelling").count() == 1
@@ -80,7 +80,7 @@ def test_a_text_counted_by_two_steps_at_once_is_counted_once(monkeypatch):
     first = measure(edition)
     looked = []
 
-    def counted(results, input_hash):
+    def counted(results, input_hash, version):
         # the other step keeps its count between this one's look and its insert
         looked.append(input_hash)
         return None if len(looked) == 1 else results.filter(input_hash=input_hash).first()
@@ -141,7 +141,8 @@ def test_what_we_write_follows_its_source_then_its_author_and_is_american_where_
     assert written_in(short, "en") == spelling.BRITISH
     french = _edition("fr", ["La couleur grise."], language="fr")
     assert written_in(french, "en") == spelling.AMERICAN
-    assert written_in(french, "de") is None
+    assert written_in(french, "de") == spelling.TODAYS
+    assert written_in(french, "es") is None
 
 
 def test_a_published_edition_keeps_its_key_until_its_spelling_says_something():
@@ -371,11 +372,77 @@ def test_the_command_counts_every_english_edition_and_a_dry_run_keeps_nothing():
 
     out = StringIO()
     call_command("measure_spelling", "--dry-run", stdout=out)
-    assert "one: en-GB (18 British, 0 American)" in out.getvalue()
+    assert "one: en-GB (18 British spellings, 0 American)" in out.getvalue()
     assert "trois" not in out.getvalue()
     assert not EditionArtifact.objects.exists()
 
     out = StringIO()
     call_command("measure_spelling", "--only", "two", stdout=out)
-    assert "two: en-US (0 British, 18 American) -> Almonium: en-US" in out.getvalue()
+    assert "two: en-US (0 British spellings, 18 American) -> Almonium: en-US" in out.getvalue()
     assert EditionArtifact.objects.get().edition.slug == "two"
+
+
+OLD_GERMAN = "Er wußte, daß der Fluß naß war, und mußte gewiß lachen."
+TODAYS_GERMAN = "Er wusste, dass der Fluss nass war, und musste gewiss lachen."
+
+
+def test_a_german_original_printed_before_1996_says_so_and_waits_for_todays_spelling():
+    original = _edition("alt-de-original", [OLD_GERMAN] * 3, language="de")
+    original.work.original_variety = ""
+
+    payload = measure(original)
+
+    assert payload["spelling"] == spelling.BEFORE_1996
+    assert payload["counts"] == {spelling.TODAYS: 0, spelling.BEFORE_1996: 18}
+    assert original.warnings.get(code="spelling").message == (
+        "Spelling: German before 1996 (0 words as they are spelled today, 18 as they were "
+        "spelled before 1996)."
+    )
+    item = original.warnings.get(code="spelling_source")
+    assert item.severity == QAWarning.Severity.WARNING
+    assert "mend_spelling --original alt-de-original --apply" in item.message
+    assert published_spelling(original) == spelling.BEFORE_1996
+
+    # a text in today's spelling raises nothing, whoever wrote it
+    today = _edition("neu-de-original", [TODAYS_GERMAN] * 3, language="de")
+    assert measure(today)["spelling"] == spelling.TODAYS
+    assert not today.warnings.filter(code="spelling_source").exists()
+    assert published_spelling(today) == spelling.TODAYS
+
+    # half and half is no book's own spelling in German: the item is there, and the reader,
+    # who would be told British and American, is told nothing
+    half = _edition("halb-de-original", [OLD_GERMAN, TODAYS_GERMAN] * 2, language="de")
+    assert measure(half)["spelling"] == spelling.MIXED
+    assert half.warnings.filter(code="spelling_source", resolved_at=None).exists()
+    assert published_spelling(half) is None
+
+
+def test_a_word_the_german_table_has_not_seen_is_named_in_the_note():
+    original = _edition(
+        "kuchen-de-original", [TODAYS_GERMAN + " Der Walnußkuchen war gut."] * 3, language="de"
+    )
+
+    measure(original)
+
+    assert original.warnings.get(code="spelling").message.endswith(
+        "Words with ß that the spelling table has not seen and that are left as they are: "
+        "walnußkuchen."
+    )
+
+
+def test_what_a_model_writes_in_german_is_put_into_todays_spelling_kept_blocks_too():
+    from types import SimpleNamespace
+
+    from almonium_studio.catalog.spelling import respell_written
+
+    source = _edition("quelle-de-original", [OLD_GERMAN] * 3, language="de")
+    blocks = [
+        SimpleNamespace(block_id="b1", text="Er wusste, daß es naß war."),
+        # handed back as the author wrote it
+        SimpleNamespace(block_id="b2", text=OLD_GERMAN),
+    ]
+
+    changed = respell_written(blocks, {"b1": OLD_GERMAN, "b2": OLD_GERMAN}, source, "de")
+
+    assert changed == 2
+    assert [block.text for block in blocks] == ["Er wusste, dass es nass war.", TODAYS_GERMAN]

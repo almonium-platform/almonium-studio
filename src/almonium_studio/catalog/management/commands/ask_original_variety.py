@@ -27,7 +27,7 @@ class Command(BaseCommand):
         editions = (
             Edition.objects.filter(
                 edition_type=Edition.EditionType.ORIGINAL,
-                language=spelling.LANGUAGE,
+                language=spelling.ENGLISH,
                 work__visibility=Work.Visibility.PUBLIC,
             )
             .select_related("work")

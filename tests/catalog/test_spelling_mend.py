@@ -26,7 +26,7 @@ from almonium_studio.catalog.offline_sentence_alignment import _digest, processo
 from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.public_chapters import public_chapters
 from almonium_studio.catalog.publication import publication_payload
-from almonium_studio.catalog.spelling import measure
+from almonium_studio.catalog.spelling import measure, spelling_updated
 from almonium_studio.catalog.spelling_mend import held_to, mend, ours, plan, plan_undo
 from almonium_studio.processing.sentence_correspondence import VERSION
 from tests.catalog.test_panel_analysis import ByChapter, Judges, edition  # noqa: F401
@@ -139,8 +139,12 @@ def _texts(one) -> list[str]:
     return list(one.blocks.order_by("chapter__sequence", "sequence").values_list("text", flat=True))
 
 
-def _book(edition, settings, monkeypatch, original, written):  # noqa: F811
-    """An original and its published B1, read by the judges and linked to it."""
+def _book(edition, settings, monkeypatch, original, written, language=""):  # noqa: F811
+    """An original and its published B1, read by the judges and linked to it.
+
+    The judges of these tests answer in English, so a book in another ``language`` is
+    called that after they have read it.
+    """
 
     for task in ("align_edition_sentences", "analyze_edition_lexicon"):
         monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
@@ -187,6 +191,10 @@ def _book(edition, settings, monkeypatch, original, written):  # noqa: F811
         str(queue_analysis(str(edition.pk)).pk),
         provider=Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "B2"}),
     )
+    if language:
+        Edition.objects.filter(pk__in=[edition.pk, level.pk]).update(language=language)
+        edition.refresh_from_db()
+        level.refresh_from_db()
     rows = inherited_pairs(edition, level)
     links = PipelineRun.objects.create(
         edition=edition,
@@ -789,3 +797,152 @@ def test_the_command_names_a_printing_and_touches_no_other_book(printing, capsys
     assert "2 editions would be respelled, 0 books left as they were" in out
     assert _texts(original) == before
     assert original.warnings.filter(code="spelling_source", resolved_at=None).exists()
+
+
+GERMAN = (
+    (
+        "I",
+        [
+            "Ere wußte, daß der Fluß naß war. Jedesmal muß er irgend etwas sagen, und sie mußte "
+            "lachen, weil er gewiß nicht wußte, daß sie es wußte.",
+            "Das Schloß war groß, und der Kuß war süß.",
+        ],
+    ),
+    (
+        "II",
+        [
+            "Ere schwieg. Heute abend floß das Wasser um so schneller. Das Floß blieb an der "
+            "Straße, bis man den Paß und das Faß fand.",
+            "Das Ende kam im voraus, und er vergaß den Haß.",
+        ],
+    ),
+)
+# what a model made of it: its own sentences half in today's spelling, the author's kept
+GERMAN_LEVEL = (
+    (
+        "I",
+        [
+            "Ere wusste, daß der Fluß nass war. Er muß jedesmal etwas sagen, und sie mußte "
+            "lachen, weil er gewiß nichts wußte.",
+            GERMAN[0][1][1],
+        ],
+    ),
+    (
+        "II",
+        [
+            "Ere schwieg. Heute abend floß das Wasser schneller. Das Floß blieb an der Straße, "
+            "bis man den Paß und das Faß fand, wie sie wußte.",
+            GERMAN[1][1][1],
+        ],
+    ),
+)
+GERMAN_TODAY = [
+    "Ere wusste, dass der Fluss nass war. Jedes Mal muss er irgendetwas sagen, und sie musste "
+    "lachen, weil er gewiss nicht wusste, dass sie es wusste.",
+    "Das Schloss war groß, und der Kuss war süß.",
+    "Ere schwieg. Heute Abend floss das Wasser umso schneller. Das Floß blieb an der Straße, "
+    "bis man den Pass und das Fass fand.",
+    "Das Ende kam im Voraus, und er vergaß den Hass.",
+]
+
+
+@pytest.fixture
+def german(edition, settings, monkeypatch):  # noqa: F811
+    """A German book printed before 1996 and a level of it that mixes the two spellings.
+
+    Ere is somebody's name there: the judges of these tests quote the word."""
+
+    original, level = _book(edition, settings, monkeypatch, GERMAN, GERMAN_LEVEL, "de")
+    assert measure(original)["spelling"] == "de-1901"
+    assert measure(level)["spelling"] == "mixed"
+    assert original.warnings.filter(code="spelling_source", resolved_at=None).exists()
+    return original, level
+
+
+def test_a_german_original_goes_to_todays_spelling_and_its_level_follows(german):
+    original, level = german
+    paid = AIRun.objects.count()
+
+    mends, counts = mend([original], apply=True, printing=True)
+
+    assert [(one.edition.slug, one.spelling, one.words) for one in mends] == [
+        (original.slug, "de-1996", 21),
+        (level.slug, "de-1996", 16),
+    ]
+    original.refresh_from_db()
+    level.refresh_from_db()
+    # spelling and nothing else: a word that is two today, two that are one, a capital the
+    # reform gave a noun; the raft keeps its ß and so does every long vowel
+    assert _texts(original) == GERMAN_TODAY
+    # the paragraphs the level kept as the author wrote them follow the author's
+    assert _texts(level) == [
+        "Ere wusste, dass der Fluss nass war. Er muss jedes Mal etwas sagen, und sie musste "
+        "lachen, weil er gewiss nichts wusste.",
+        GERMAN_TODAY[1],
+        "Ere schwieg. Heute Abend floss das Wasser schneller. Das Floß blieb an der Straße, bis "
+        "man den Pass und das Fass fand, wie sie wusste.",
+        GERMAN_TODAY[3],
+    ]
+    assert measure(original)["spelling"] == measure(level)["spelling"] == "de-1996"
+    # the import warning is answered, and the reader is told of the original and not of
+    # the level
+    assert not original.warnings.filter(code="spelling_source").exists()
+    assert spelling_updated(original) and not spelling_updated(level)
+    # both stand as they stood (the mend refuses anything else), on what was paid for
+    assert (original.status, level.status) == (Edition.Status.PUBLISHED,) * 2
+    assert AIRun.objects.count() == paid
+    assert counts["sentence links carried"] == len(inherited_pairs(original, level))
+    # the sentences moved with the words that grew and shrank
+    assert _read(original.blocks.get(block_id="c1.p1"))[1].startswith("Jedes Mal muss er")
+
+    back, _ = mend([original], apply=True, undo=True)
+
+    assert {one.edition.slug for one in back} == {original.slug, level.slug}
+    assert _texts(original) == [text for _, texts in GERMAN for text in texts]
+    assert _texts(level) == [text for _, texts in GERMAN_LEVEL for text in texts]
+    original.refresh_from_db()
+    assert not spelling_updated(original)
+
+
+def test_a_german_text_of_ours_is_held_to_todays_spelling_by_itself(german):
+    original, level = german
+
+    assert held_to(level) == "de-1996"
+    mends, _ = mend([level], apply=True)
+
+    # without its original: the author's paragraphs in it are respelled as well, and the
+    # original is as it was printed until it is named
+    assert [(one.edition.slug, one.words) for one in mends] == [(level.slug, 16)]
+    assert _texts(level)[1] == GERMAN_TODAY[1]
+    assert _texts(original) == [text for _, texts in GERMAN for text in texts]
+    assert original.warnings.filter(code="spelling_source", resolved_at=None).exists()
+
+
+def test_a_translation_of_a_german_book_is_not_its_spellings(german):
+    original, _ = german
+    english = Edition.objects.create(
+        work=original.work,
+        slug="judged-en-parallel",
+        language="en",
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        source_edition=original,
+        source_sha256="c" * 64,
+    )
+    # it spells both ways, which a pass over the English texts would mend
+    for block in original.blocks.select_related("chapter"):
+        chapter, _ = Chapter.objects.get_or_create(
+            edition=english, sequence=block.chapter.sequence, title=block.chapter.title
+        )
+        ContentBlock.objects.create(
+            edition=english,
+            chapter=chapter,
+            block_id=block.block_id,
+            sequence=block.sequence,
+            block_type="paragraph",
+            text="He knew the colour of the river and the color of the harbour.",
+            align_group=block.align_group,
+        )
+
+    mends, _ = mend([original], apply=False, printing=True)
+
+    assert {one.edition.slug for one in mends} == {original.slug, "judged-en-b1"}

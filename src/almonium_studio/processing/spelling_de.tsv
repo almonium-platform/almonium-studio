@@ -1,0 +1,847 @@
+# German words and short phrases that are spelled another way since the reform of
+# 1996, one a line as in spelling_en.tsv: the side that reads the word (new, today's
+# spelling), the word as it was spelled from 1901 until then, the word as it is spelled
+# today. A phrase may be one word today (irgend etwas, irgendetwas) and a word may be two
+# (jedesmal, jedes Mal).
+#
+# Two more kinds of row. "noun": a word that is another word with a capital and keeps its
+# spelling there (Floß the raft; floß the verb is floss). "same": a word with ß that was
+# looked at and stays as it is, so that it is not reported as unseen: a name (Törleß), a
+# dialect form (weeß), a spelling today's rules still allow (Geschoß, in Austria).
+#
+# Kept by hand; processing/spelling.py reads it. Made on 23 December 2026 from every word
+# of the German originals and levels in the library (21 books): a word with ß goes to ss
+# where the machine translations into German, which are all in today's spelling, write it
+# so and never with ß; the rarer words were decided from those (Walnußbaum from Nuß) and
+# one by one; the words without ß are the reform's own list (rauh, Stengel, Schiffahrt) as
+# far as these books use them. Every row was checked blind by a second model. A word that
+# is not here is left as it is printed. Left out on purpose: what today's spelling still
+# allows (Photographie, selbständig, kennenlernen, Geschoß), and what depends on the
+# sentence (im allgemeinen, soviel, zur Zeit).
+new	abfluß	abfluss
+new	abgefaßt	abgefasst
+new	abgepaßt	abgepasst
+new	abgepreßt	abgepresst
+new	abriß	abriss
+new	abschloß	abschloss
+new	abschluß	abschluss
+new	abschlußprüfung	abschlussprüfung
+new	alkoholgenuß	alkoholgenuss
+new	allzubald	allzu bald
+new	allzugroße	allzu große
+new	allzugroßem	allzu großem
+new	allzugroßen	allzu großen
+new	allzukurze	allzu kurze
+new	allzulang	allzu lang
+new	allzulange	allzu lange
+new	allzuleicht	allzu leicht
+new	allzuoft	allzu oft
+new	allzuplumpe	allzu plumpe
+new	allzurein	allzu rein
+new	allzusehr	allzu sehr
+new	allzustark	allzu stark
+new	allzuviel	allzu viel
+new	allzuweit	allzu weit
+new	allzuwenig	allzu wenig
+new	anfaßt	anfasst
+new	anfaßte	anfasste
+new	angefaßt	angefasst
+new	angepaßt	angepasst
+new	anlaß	anlass
+new	anläßlich	anlässlich
+new	anpaßt	anpasst
+new	anpaßte	anpasste
+new	anpaßten	anpassten
+new	anschloß	anschloss
+new	anschluß	anschluss
+new	anschoß	anschoss
+new	auf deutsch	auf Deutsch
+new	auffrißt	auffrisst
+new	aufgefaßt	aufgefasst
+new	aufgepaßt	aufgepasst
+new	aufpaßt	aufpasst
+new	aufpaßten	aufpassten
+new	aufriß	aufriss
+new	aufschloß	aufschloss
+new	aufschluß	aufschluss
+new	auseinanderriß	auseinanderriss
+new	ausfluß	ausfluss
+new	ausfrißt	ausfrisst
+new	ausgepreßt	ausgepresst
+new	ausgepreßten	ausgepressten
+new	ausgeschoßner	ausgeschossner
+new	ausgoß	ausgoss
+new	ausläßt	auslässt
+new	ausriß	ausriss
+new	ausschloß	ausschloss
+new	ausschluß	ausschluss
+new	ausschuß	ausschuss
+new	baß	bass
+new	baßläufe	bassläufe
+new	baßstimme	bassstimme
+new	baßton	basston
+new	baßtrompete	basstrompete
+new	baßtönen	basstönen
+new	beeinflußbaren	beeinflussbaren
+new	beeinflußt	beeinflusst
+new	beeinflußte	beeinflusste
+new	beeinflußten	beeinflussten
+new	befaßt	befasst
+new	befaßte	befasste
+new	begoß	begoss
+new	behend	behänd
+new	behende	behände
+new	behenden	behänden
+new	behendes	behändes
+new	behendigkeit	behändigkeit
+new	bergschloß	bergschloss
+new	beschloß	beschloss
+new	beschluß	beschluss
+new	betreßten	betressten
+new	bettuch	betttuch
+new	bewußt	bewusst
+new	bewußte	bewusste
+new	bewußten	bewussten
+new	bewußter	bewusster
+new	bewußtheit	bewusstheit
+new	bewußtlos	bewusstlos
+new	bewußtlose	bewusstlose
+new	bewußtlosen	bewusstlosen
+new	bewußtlosigkeit	bewusstlosigkeit
+new	bewußtsein	bewusstsein
+new	bewußtseins	bewusstseins
+new	beßren	bessren
+new	bierverschiß	bierverschiss
+new	biß	biss
+new	bißchen	bisschen
+new	blaß	blass
+new	blaßblaue	blassblaue
+new	blaßblauen	blassblauen
+new	blaßblauer	blassblauer
+new	blaßgelbe	blassgelbe
+new	blaßgelben	blassgelben
+new	blaßgelber	blassgelber
+new	blaßgoldenen	blassgoldenen
+new	blaßgrauer	blassgrauer
+new	blaßgrün	blassgrün
+new	blaßgrüne	blassgrüne
+new	bleigefaßten	bleigefassten
+new	dazuschloß	dazuschloss
+new	daß	dass
+new	deplaziert	deplatziert
+new	derbydreß	derbydress
+new	dornriß	dornriss
+new	drittenmal	dritten Mal
+new	durchlaß	durchlass
+new	durchnäßt	durchnässt
+new	durchnäßtem	durchnässtem
+new	durchriß	durchriss
+new	ebensogern	ebenso gern
+new	ebensogut	ebenso gut
+new	ebensolange	ebenso lange
+new	ebensoviel	ebenso viel
+new	ebensoweit	ebenso weit
+new	ebensowenig	ebenso wenig
+new	einbiß	einbiss
+new	einemmal	einem Mal
+new	einfluß	einfluss
+new	einflußlosen	einflusslosen
+new	einflußreich	einflussreich
+new	einflußreiche	einflussreiche
+new	einflußreichen	einflussreichen
+new	einflußreicher	einflussreicher
+new	einflußreichsten	einflussreichsten
+new	eingefaßt	eingefasst
+new	eingepreßt	eingepresst
+new	eingoß	eingoss
+new	einigemal	einige Mal
+new	einlaß	einlass
+new	einläßt	einlässt
+new	einschloß	einschloss
+new	einzelnemal	einzelne Mal
+new	einzigesmal	einziges Mal
+new	engpaß	engpass
+new	entläßt	entlässt
+new	entriß	entriss
+new	entschloß	entschloss
+new	entschluß	entschluss
+new	entschlußkraft	entschlusskraft
+new	entzweiriß	entzweiriss
+new	erblaßt	erblasst
+new	erblaßte	erblasste
+new	erfaßt	erfasst
+new	erfaßte	erfasste
+new	erfaßten	erfassten
+new	ergoß	ergoss
+new	erlaßt	erlasst
+new	erläßt	erlässt
+new	erpreßt	erpresst
+new	erpreßten	erpressten
+new	erpreßtes	erpresstes
+new	erschloß	erschloss
+new	erschoß	erschoss
+new	erstarrungsprozeß	erstarrungsprozess
+new	erstemal	erste Mal
+new	erstenmal	ersten Mal
+new	erzkoloß	erzkoloss
+new	eßbarem	essbarem
+new	eßbares	essbares
+new	eßgeschirr	essgeschirr
+new	eßgeschirrs	essgeschirrs
+new	eßlust	esslust
+new	eßlöffel	esslöffel
+new	eßsaal	esssaal
+new	eßsaale	esssaale
+new	eßsaales	esssaales
+new	eßt	esst
+new	eßtisch	esstisch
+new	eßwaren	esswaren
+new	eßzimmer	esszimmer
+new	eßzimmers	esszimmers
+new	faß	fass
+new	faßbare	fassbare
+new	faßbares	fassbares
+new	faßlich	fasslich
+new	faßlicher	fasslicher
+new	faßreifen	fassreifen
+new	faßt	fasst
+new	faßte	fasste
+new	faßten	fassten
+new	fideikommiß	fideikommiss
+new	floß	floss
+new	fluß	fluss
+new	flußaufwärts	flussaufwärts
+new	flußbett	flussbett
+new	flußeis	flusseis
+new	flüßchen	flüsschen
+new	flüßchens	flüsschens
+new	fortriß	fortriss
+new	freßsack	fresssack
+new	friß	friss
+new	frißt	frisst
+new	fürbaß	fürbass
+new	gebiß	gebiss
+new	gefaßt	gefasst
+new	gefaßte	gefasste
+new	gefaßtem	gefasstem
+new	gefaßten	gefassten
+new	gefaßter	gefasster
+new	gefaßtes	gefasstes
+new	gehaßt	gehasst
+new	gehaßten	gehassten
+new	gehißt	gehisst
+new	geisterblaß	geisterblass
+new	geküßt	geküsst
+new	gelaß	gelass
+new	gemütsroheit	gemütsrohheit
+new	genoß	genoss
+new	genuß	genuss
+new	genußfrohe	genussfrohe
+new	genußgier	genussgier
+new	genußlebens	genusslebens
+new	genußmensch	genussmensch
+new	genußregeln	genussregeln
+new	genußreiche	genussreiche
+new	genußreicher	genussreicher
+new	genußreiches	genussreiches
+new	genußsüchtig	genusssüchtig
+new	gepaßt	gepasst
+new	gepreßt	gepresst
+new	gepreßte	gepresste
+new	gepreßtem	gepresstem
+new	gepreßten	gepressten
+new	gepreßter	gepresster
+new	gepreßtes	gepresstes
+new	gerichtsbeschluß	gerichtsbeschluss
+new	geschäftsabschluß	geschäftsabschluss
+new	geschäftsschluß	geschäftsschluss
+new	gestern abend	gestern Abend
+new	gestern mittag	gestern Mittag
+new	gestern morgen	gestern Morgen
+new	gestern nachmittag	gestern Nachmittag
+new	gestern nacht	gestern Nacht
+new	gestern vormittag	gestern Vormittag
+new	gewissensbiß	gewissensbiss
+new	gewiß	gewiss
+new	gewißheit	gewissheit
+new	gewußt	gewusst
+new	goß	goss
+new	greuel	gräuel
+new	greulich	gräulich
+new	greuliche	gräuliche
+new	greulichen	gräulichen
+new	greulicher	gräulicher
+new	greuliches	gräuliches
+new	greulichstem	gräulichstem
+new	gräßlich	grässlich
+new	gräßliche	grässliche
+new	gräßlichen	grässlichen
+new	gräßlicher	grässlicher
+new	gräßlicheres	grässlicheres
+new	gräßliches	grässliches
+new	gräßlichste	grässlichste
+new	gräßlichsten	grässlichsten
+new	guß	guss
+new	gußeiserne	gusseiserne
+new	gußeisernen	gusseisernen
+new	gäßchen	gässchen
+new	halbbewußten	halbbewussten
+new	halbbewußtes	halbbewusstes
+new	halbdurchnäßt	halbdurchnässt
+new	halsverschluß	halsverschluss
+new	handkuß	handkuss
+new	handküßchen	handküsschen
+new	haselnußhecke	haselnusshecke
+new	haselnußsträuchern	haselnusssträuchern
+new	haß	hass
+new	haßerfüllt	hasserfüllt
+new	haßerfüllten	hasserfüllten
+new	haßgefühl	hassgefühl
+new	haßt	hasst
+new	haßte	hasste
+new	haßten	hassten
+new	haßvoll	hassvoll
+new	herabschoß	herabschoss
+new	herausschoß	herausschoss
+new	herbeiläßt	herbeilässt
+new	hereinfloß	hereinfloss
+new	herunterfloß	herunterfloss
+new	heute abend	heute Abend
+new	heute mittag	heute Mittag
+new	heute morgen	heute Morgen
+new	heute nachmittag	heute Nachmittag
+new	heute nacht	heute Nacht
+new	heute vormittag	heute Vormittag
+new	hierhergepaßt	hierhergepasst
+new	hinabfloß	hinabfloss
+new	hinabgoß	hinabgoss
+new	hindurchgemußt	hindurchgemusst
+new	hineinbiß	hineinbiss
+new	hineingepaßt	hineingepasst
+new	hineingepreßt	hineingepresst
+new	hineinriß	hineinriss
+new	hineinschoß	hineinschoss
+new	hingemußt	hingemusst
+new	hingepaßt	hingepasst
+new	hinterläßt	hinterlässt
+new	hinuntergoß	hinuntergoss
+new	honigfäßchen	honigfässchen
+new	häßlich	hässlich
+new	häßliche	hässliche
+new	häßlichen	hässlichen
+new	häßlicher	hässlicher
+new	häßliches	hässliches
+new	häßlichkeit	hässlichkeit
+new	häßlichsten	hässlichsten
+new	hünengrabprozeß	hünengrabprozess
+new	im nachhinein	im Nachhinein
+new	im voraus	im Voraus
+new	im vorhinein	im Vorhinein
+new	imbiß	imbiss
+new	in bezug auf	in Bezug auf
+new	indeß	indes
+new	ineinandergepreßt	ineinandergepresst
+new	irgend etwas	irgendetwas
+new	irgend jemand	irgendjemand
+new	irgend jemandem	irgendjemandem
+new	irgend jemanden	irgendjemanden
+new	irgend jemandes	irgendjemandes
+new	iß	iss
+new	ißt	isst
+new	jedesmal	jedes Mal
+new	kapitalzufluß	kapitalzufluss
+new	kindesmißhandlung	kindesmisshandlung
+new	kindsmißhandlung	kindsmisshandlung
+new	kirchenschluß	kirchenschluss
+new	kokosnuß	kokosnuss
+new	koloßweib	kolossweib
+new	kommißköpfe	kommissköpfe
+new	kompreßchen	kompresschen
+new	kompromiß	kompromiss
+new	kontrabaßorgan	kontrabassorgan
+new	kontrabaßstimme	kontrabassstimme
+new	kraßblauen	krassblauen
+new	kriminalprozeß	kriminalprozess
+new	kunstgenuß	kunstgenuss
+new	kuß	kuss
+new	kußhände	kusshände
+new	küßchen	küsschen
+new	küßt	küsst
+new	küßte	küsste
+new	küßten	küssten
+new	küßtest	küsstest
+new	laß	lass
+new	laßheit	lassheit
+new	laßt	lasst
+new	laßwerden	lasswerden
+new	lebensüberdruß	lebensüberdruss
+new	leichenblaß	leichenblass
+new	letztemal	letzte Mal
+new	letztenmal	letzten Mal
+new	loslaß	loslass
+new	losläßt	loslässt
+new	losriß	losriss
+new	lustschloß	lustschloss
+new	läßt	lässt
+new	maiblumenstengel	maiblumenstängel
+new	majestätsbeleidigungsprozeß	majestätsbeleidigungsprozess
+new	manchesmal	manches Mal
+new	menschenhaß	menschenhass
+new	metalltintenfaß	metalltintenfass
+new	meßapparate	messapparate
+new	meßbare	messbare
+new	meßgeräten	messgeräten
+new	meßgewänder	messgewänder
+new	meßstab	messstab
+new	meßt	messt
+new	militärpaß	militärpass
+new	mitriß	mitriss
+new	miß	miss
+new	mißachten	missachten
+new	mißachtest	missachtest
+new	mißachtet	missachtet
+new	mißachtete	missachtete
+new	mißachteten	missachteten
+new	mißachtung	missachtung
+new	mißbehagen	missbehagen
+new	mißbillige	missbillige
+new	mißbilligend	missbilligend
+new	mißbilligende	missbilligende
+new	mißbilligenden	missbilligenden
+new	mißbilligendes	missbilligendes
+new	mißbilligt	missbilligt
+new	mißbilligte	missbilligte
+new	mißbilligung	missbilligung
+new	mißbrauche	missbrauche
+new	mißbrauchen	missbrauchen
+new	mißbrauchs	missbrauchs
+new	mißbraucht	missbraucht
+new	mißbrauchte	missbrauchte
+new	mißbrauchten	missbrauchten
+new	mißbräuche	missbräuche
+new	mißdeute	missdeute
+new	mißdeutet	missdeutet
+new	mißerfolg	misserfolg
+new	mißerfolge	misserfolge
+new	mißernte	missernte
+new	mißfallen	missfallen
+new	mißfarbene	missfarbene
+new	mißfarbige	missfarbige
+new	mißfarbigen	missfarbigen
+new	mißfiel	missfiel
+new	mißfällt	missfällt
+new	mißgelaunt	missgelaunt
+new	mißgeschick	missgeschick
+new	mißglücken	missglücken
+new	mißglückt	missglückt
+new	mißglückte	missglückte
+new	mißglückter	missglückter
+new	mißgriff	missgriff
+new	mißgriffe	missgriffe
+new	mißgriffen	missgriffen
+new	mißgriffes	missgriffes
+new	mißgunst	missgunst
+new	mißhandelt	misshandelt
+new	mißhandelten	misshandelten
+new	mißhandlung	misshandlung
+new	mißheirat	missheirat
+new	mißhelligkeiten	misshelligkeiten
+new	mißklänge	missklänge
+new	mißkredit	misskredit
+new	mißlang	misslang
+new	mißlangen	misslangen
+new	mißliebige	missliebige
+new	mißliebigen	missliebigen
+new	mißlingen	misslingen
+new	mißlungen	misslungen
+new	mißlungenen	misslungenen
+new	mißlungener	misslungener
+new	mißmut	missmut
+new	mißmutes	missmutes
+new	mißmutig	missmutig
+new	mißmutiges	missmutiges
+new	mißratene	missratene
+new	mißratenen	missratenen
+new	mißstandes	missstandes
+new	mißstimmung	missstimmung
+new	mißt	misst
+new	mißton	misston
+new	mißtraue	misstraue
+new	mißtrauen	misstrauen
+new	mißtrauisch	misstrauisch
+new	mißtrauische	misstrauische
+new	mißtrauischen	misstrauischen
+new	mißtrauischer	misstrauischer
+new	mißtraut	misstraut
+new	mißtraute	misstraute
+new	mißtrauten	misstrauten
+new	mißtönender	misstönender
+new	mißverhältnis	missverhältnis
+new	mißverstand	missverstand
+new	mißverstanden	missverstanden
+new	mißversteh	missversteh
+new	mißverstehe	missverstehe
+new	mißverstehen	missverstehen
+new	mißverstehn	missverstehn
+new	mißverstehst	missverstehst
+new	mißverständlich	missverständlich
+new	mißverständliche	missverständliche
+new	mißverständlichen	missverständlichen
+new	mißverständliches	missverständliches
+new	mißverständnis	missverständnis
+new	mißverständnismöglichkeit	missverständnismöglichkeit
+new	mißverständnisse	missverständnisse
+new	mißverständnissen	missverständnissen
+new	mißverständnisses	missverständnisses
+new	mißzuverstehen	misszuverstehen
+new	mißzuverstehn	misszuverstehn
+new	morgen abend	morgen Abend
+new	morgen mittag	morgen Mittag
+new	morgen nachmittag	morgen Nachmittag
+new	morgen nacht	morgen Nacht
+new	morgen vormittag	morgen Vormittag
+new	muß	muss
+new	mußt	musst
+new	mußte	musste
+new	mußten	mussten
+new	mußtest	musstest
+new	mußtet	musstet
+new	mädchengelaß	mädchengelass
+new	müßt	müsst
+new	müßte	müsste
+new	müßten	müssten
+new	müßtest	müsstest
+new	nachlaß	nachlass
+new	narziß	narziss
+new	naß	nass
+new	naßglänzendem	nassglänzendem
+new	naßkalten	nasskalten
+new	niederfloß	niederfloss
+new	niederhißten	niederhissten
+new	niederläßt	niederlässt
+new	numeriert	nummeriert
+new	nuß	nuss
+new	nußbaumkommode	nussbaumkommode
+new	nußeis	nusseis
+new	nußholzplatte	nussholzplatte
+new	nußholzrahmen	nussholzrahmen
+new	nußholzschreibtisch	nussholzschreibtisch
+new	nußholzstühle	nussholzstühle
+new	nußhäherfeder	nusshäherfeder
+new	nußtorte	nusstorte
+new	obergebiß	obergebiss
+new	patrizierselbstbewußtsein	patrizierselbstbewusstsein
+new	paß	pass
+new	paßt	passt
+new	paßte	passte
+new	paßten	passten
+new	pfeffernußsauce	pfeffernusssauce
+new	pflichtbewußter	pflichtbewusster
+new	placierung	platzierung
+new	postabschluß	postabschluss
+new	preßkopf	presskopf
+new	preßte	presste
+new	preßten	pressten
+new	prinzeß	prinzess
+new	programmäßig	programmmäßig
+new	prozeß	prozess
+new	prozeßakten	prozessakten
+new	prozeßschriften	prozessschriften
+new	prozeßstadien	prozessstadien
+new	prozeßstadium	prozessstadium
+new	quentchen	quäntchen
+new	ratschluß	ratschluss
+new	rauh	rau
+new	rauhbein	raubein
+new	rauhbeine	raubeine
+new	rauhbärtigem	raubärtigem
+new	rauhe	raue
+new	rauhem	rauem
+new	rauhen	rauen
+new	rauher	rauer
+new	rauhes	raues
+new	rauhhaarig	rauhaarig
+new	redaktionsschluß	redaktionsschluss
+new	redefluß	redefluss
+new	regenguß	regenguss
+new	revolverschuß	revolverschuss
+new	riß	riss
+new	roheit	rohheit
+new	roheiten	rohheiten
+new	rolladen	rollladen
+new	rollverschluß	rollverschluss
+new	rosablaßgelbe	rosablassgelbe
+new	roß	ross
+new	roßhaare	rosshaare
+new	roßschweife	rossschweife
+new	rußland	russland
+new	salzfäßchen	salzfässchen
+new	scheidungsprozeß	scheidungsprozess
+new	schiffahrtsgesellschaft	schifffahrtsgesellschaft
+new	schlagfluß	schlagfluss
+new	schlangenbiß	schlangenbiss
+new	schloß	schloss
+new	schloßberg	schlossberg
+new	schloßberge	schlossberge
+new	schloßen	schlossen
+new	schloßgarten	schlossgarten
+new	schloßgartens	schlossgartens
+new	schloßhof	schlosshof
+new	schloßhofe	schlosshofe
+new	schloßhunde	schlosshunde
+new	schloßparks	schlossparks
+new	schloßstiege	schlossstiege
+new	schloßtor	schlosstor
+new	schloßtore	schlosstore
+new	schloßturm	schlossturm
+new	schloßverwalter	schlossverwalter
+new	schluß	schluss
+new	schlußabrechnung	schlussabrechnung
+new	schlußfolgerungen	schlussfolgerungen
+new	schlußmarsch	schlussmarsch
+new	schlußrede	schlussrede
+new	schlußreden	schlussreden
+new	schlußsatz	schlusssatz
+new	schlußwendung	schlusswendung
+new	schlößchen	schlösschen
+new	schmiß	schmiss
+new	schneuzen	schnäuzen
+new	schneuzte	schnäuzte
+new	schoß	schoss
+new	schuldbewußt	schuldbewusst
+new	schuldbewußtsein	schuldbewusstsein
+new	schuldbewußtseins	schuldbewusstseins
+new	schulschluß	schulschluss
+new	schuß	schuss
+new	schußvorrichtungen	schussvorrichtungen
+new	seitengäßchen	seitengässchen
+new	selbstbewußt	selbstbewusst
+new	selbstbewußte	selbstbewusste
+new	selbstbewußtem	selbstbewusstem
+new	selbstbewußten	selbstbewussten
+new	selbstbewußtsein	selbstbewusstsein
+new	selbstbewußtseins	selbstbewusstseins
+new	sevrestintenfaß	sevrestintenfass
+new	seßhaft	sesshaft
+new	seßhaften	sesshaften
+new	seßhaftigkeit	sesshaftigkeit
+new	siegesbewußt	siegesbewusst
+new	siegesgewiß	siegesgewiss
+new	siegesgewißheit	siegesgewissheit
+new	spazierenfahren	spazieren fahren
+new	spazierengegangen	spazieren gegangen
+new	spazierengehe	spazieren gehe
+new	spazierengehen	spazieren gehen
+new	spazierengeritten	spazieren geritten
+new	spazierengingen	spazieren gingen
+new	spazierenzugehen	spazieren zu gehen
+new	sportdreß	sportdress
+new	sproß	spross
+new	sproßt	sprosst
+new	statt dessen	stattdessen
+new	stengel	stängel
+new	stengeln	stängeln
+new	stengels	stängels
+new	stickfluß	stickfluss
+new	stilleben	stillleben
+new	stilliegen	stillliegen
+new	strafprozeß	strafprozess
+new	strafprozeßordnung	strafprozessordnung
+new	streitroß	streitross
+new	streusandfaß	streusandfass
+new	stuß	stuss
+new	säbelraßler	säbelrassler
+new	tintenfaß	tintenfass
+new	totenblaß	totenblass
+new	traumbewußt	traumbewusst
+new	traumbewußtsein	traumbewusstsein
+new	täßchen	tässchen
+new	türschloß	türschloss
+new	um so	umso
+new	umfaßt	umfasst
+new	umfaßte	umfasste
+new	umfaßten	umfassten
+new	umfloß	umfloss
+new	umgoß	umgoss
+new	umriß	umriss
+new	umschloß	umschloss
+new	unbeeinflußt	unbeeinflusst
+new	unbewußt	unbewusst
+new	unbewußte	unbewusste
+new	unbewußten	unbewussten
+new	unbewußter	unbewusster
+new	unbewußtes	unbewusstes
+new	unerläßlich	unerlässlich
+new	unermeßlich	unermesslich
+new	unermeßliche	unermessliche
+new	unermeßlichen	unermesslichen
+new	unermeßlicher	unermesslicher
+new	unfaßbar	unfassbar
+new	unfaßbare	unfassbare
+new	unfaßbaren	unfassbaren
+new	unfaßbarer	unfassbarer
+new	unfaßbares	unfassbares
+new	unfaßlich	unfasslich
+new	unfaßlichen	unfasslichen
+new	unfaßliches	unfassliches
+new	ungewiß	ungewiss
+new	ungewißheit	ungewissheit
+new	unmeßbar	unmessbar
+new	unpäßlich	unpässlich
+new	unterbewußt	unterbewusst
+new	unterbewußte	unterbewusste
+new	unterfaßten	unterfassten
+new	untergefaßt	untergefasst
+new	unterlaß	unterlass
+new	unvergeßlichen	unvergesslichen
+new	unzähligemal	unzählige Mal
+new	veranlaßt	veranlasst
+new	veranlaßte	veranlasste
+new	verbiß	verbiss
+new	verblaßt	verblasst
+new	verblaßte	verblasste
+new	verblaßten	verblassten
+new	verblaßter	verblasster
+new	verdroß	verdross
+new	verdruß	verdruss
+new	verfaßte	verfasste
+new	verfloß	verfloss
+new	vergeß	vergess
+new	vergeßlich	vergesslich
+new	vergeßlichkeit	vergesslichkeit
+new	vergeßt	vergesst
+new	vergiß	vergiss
+new	vergißmeinnicht	vergissmeinnicht
+new	vergißt	vergisst
+new	vergoß	vergoss
+new	vergoßnen	vergossnen
+new	verhaßt	verhasst
+new	verhaßte	verhasste
+new	verhaßter	verhasster
+new	verhäßlicht	verhässlicht
+new	verlaß	verlass
+new	verlaßt	verlasst
+new	verläßt	verlässt
+new	vermißt	vermisst
+new	vermißte	vermisste
+new	vermißten	vermissten
+new	verpaßt	verpasst
+new	verpreßte	verpresste
+new	verschloß	verschloss
+new	verschluß	verschluss
+new	vollgepreßt	vollgepresst
+new	vollgepreßten	vollgepressten
+new	vorbewußt	vorbewusst
+new	vorgefaßt	vorgefasst
+new	vorgefaßten	vorgefassten
+new	vorgestern abend	vorgestern Abend
+new	vorgestern mittag	vorgestern Mittag
+new	vorgestern morgen	vorgestern Morgen
+new	vorgestern nachmittag	vorgestern Nachmittag
+new	vorgestern nacht	vorgestern Nacht
+new	vorgestern vormittag	vorgestern Vormittag
+new	vorhängeschloß	vorhängeschloss
+new	vorschuß	vorschuss
+new	walnußbaum	walnussbaum
+new	walnußbaumes	walnussbaumes
+new	wegfrißt	wegfrisst
+new	weinfaß	weinfass
+new	weiterwußte	weiterwusste
+new	weltprozeß	weltprozess
+new	wieviel	wie viel
+new	wißbegieriger	wissbegieriger
+new	wißt	wisst
+new	wohlangepaßten	wohlangepassten
+new	wohngelaß	wohngelass
+new	wußt	wusst
+new	wußte	wusste
+new	wußten	wussten
+new	wußtest	wusstest
+new	wüßt	wüsst
+new	wüßte	wüsste
+new	wüßten	wüssten
+new	wüßtest	wüsstest
+new	wüßtet	wüsstet
+new	zerbiß	zerbiss
+new	zerfloß	zerfloss
+new	zerfrißt	zerfrisst
+new	zerpreßte	zerpresste
+new	zerriß	zerriss
+new	zielbewußt	zielbewusst
+new	zielbewußtem	zielbewusstem
+new	zielbewußter	zielbewusster
+new	zierat	zierrat
+new	zieraten	zierraten
+new	zuläßt	zulässt
+new	zupaß	zupass
+new	zurückläßt	zurücklässt
+new	zusammenbiß	zusammenbiss
+new	zusammenfaßte	zusammenfasste
+new	zusammenfloß	zusammenfloss
+new	zusammengefaßt	zusammengefasst
+new	zusammengefaßter	zusammengefasster
+new	zusammengepreßt	zusammengepresst
+new	zusammengepreßte	zusammengepresste
+new	zusammengepreßten	zusammengepressten
+new	zusammengepreßtes	zusammengepresstes
+new	zusammenpreßt	zusammenpresst
+new	zusammenpreßte	zusammenpresste
+new	zusammenpreßten	zusammenpressten
+new	zusammenschluß	zusammenschluss
+new	zuschloß	zuschloss
+new	zuviel	zu viel
+new	zuwenig	zu wenig
+new	zweitemal	zweite Mal
+new	zweitenmal	zweiten Mal
+new	zweitesmal	zweites Mal
+new	überdruß	überdruss
+new	überfluß	überfluss
+new	überlaßt	überlasst
+new	überlegenheitsbewußtsein	überlegenheitsbewusstsein
+new	überläßt	überlässt
+new	übermorgen abend	übermorgen Abend
+new	übermorgen mittag	übermorgen Mittag
+new	übermorgen morgen	übermorgen Morgen
+new	übermorgen nachmittag	übermorgen Nachmittag
+new	übermorgen nacht	übermorgen Nacht
+new	übermorgen vormittag	übermorgen Vormittag
+new	überschuß	überschuss
+new	überschwenglich	überschwänglich
+new	überschwenglichen	überschwänglichen
+new	überschwenglicher	überschwänglicher
+new	überschwenglichkeiten	überschwänglichkeiten
+noun	floß	Floß
+noun	schoß	Schoß
+noun	spazierenfahren	Spazierenfahren
+noun	spazierengehen	Spazierengehen
+noun	zuviel	Zuviel
+noun	zuwenig	Zuwenig
+same	aß	aß
+same	bißken	bißken
+same	g'faßt	g'faßt
+same	graßmarkte	Graßmarkte
+same	gußmann	Gußmann
+same	hahnpaßgasse	Hahnpaßgasse
+same	hahnpaßgassä	Hahnpaßgassä
+same	heeßen	heeßen
+same	heeßes	Heeßes
+same	heßling	Heßling
+same	heßlings	Heßlings
+same	heßlingsche	Heßlingsche
+same	heßlingschen	Heßlingschen
+same	jeß	Jeß
+same	kaßbaum	Kaßbaum
+same	kaßbaums	Kaßbaums
+same	kwáßnitschka	Kwáßnitschka
+same	mettwuß	Mettwuß
+same	niß	Niß
+same	offßiere	Offßiere
+same	preßcolleeh	Preßcolleeh
+same	sbaß	Sbaß
+same	törleß	Törleß
+same	verdrüßlich	verdrüßlich
+same	vergreßern	vergreßern
+same	verloß	verloß
+same	voß	Voß
+same	weeß	weeß
+same	woaß	Woaß

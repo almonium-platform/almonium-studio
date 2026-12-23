@@ -547,7 +547,8 @@ The lexical step (free, no model) also stores each English edition's `spelling` 
 words it spells the British way and how many the American way, from the table
 `processing/spelling_en.tsv` ("colour" and "color"; never a choice of word, "petrol" and "gas").
 The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publication
-(`spelling`). Other languages say nothing.
+(`spelling`). German editions are counted the same way since 23 December 2026 and say `de-1996`
+or `de-1901` (the last bullets of this section). Other languages say nothing.
 
 - A text taken in (an original, a human translation) is labelled and never respelled. Its label is
   on the edition page among the import notes ("Spelling: British (18 British spellings, 0
@@ -656,12 +657,61 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
   It asks no model, and a text already counted is not counted again.
 - The bars are `MIN_EVIDENCE = 15` (fewer such words and the text says nothing) and
   `CLEAR_SHARE = 0.90` (less one-sided than that and it is mixed), in `processing/spelling.py`.
-  Changing either, or the table, changes `spelling.version()` and every edition is counted again
-  the next time it is measured.
+  Changing either, or a language's table, changes `spelling.version(language)` and every edition
+  in that language is counted again the next time it is measured. A count is kept as `counts`
+  and `words`, each by label (`{"en-GB": 18, "en-US": 0}`), with `names` and, for German,
+  `unseen`.
 - The table is made from VarCon (`python -m almonium_studio.processing.spelling_table varcon.txt`,
   the file from github.com/en-wl/wordlist, `varcon/varcon.txt`); its copyright notice is the
   table's first lines and has to stay there. `KEPT_LEVEL = 60` and the list `DROPPED` in
   `processing/spelling_table.py` say which of VarCon's words are taken.
+- **German: every text is in today's spelling** (the owner, 23 December 2026: "update to modern
+  de"). The public-domain German texts are printed in the spelling that was official from 1901
+  until the reform of 1996 (`daß`, `mußte`, `rauh`, `jedesmal`); a level made from one mixed the
+  two, because the model wrote `dass` and kept the author's `daß` where it kept his sentence.
+  The labels are `de-1996` (`spelling.TODAYS`) and `de-1901` (`spelling.BEFORE_1996`), the names
+  BCP 47 gives the two, decided by the same two bars as English.
+  - The table is `processing/spelling_de.tsv`, kept by hand: 792 rows `new` (the old word or
+    short phrase, and today's), 6 rows `noun` and 29 rows `same`. It goes one way only. It holds
+    what the reform changed in every sentence: ß to ss after a short vowel (`daß`, `Schloß`,
+    `mißtrauisch`; 661 rows), the reform's other words as far as the library uses them (`rauh`,
+    `Stengel`, `Roheit`, `Stilleben`), a word that is two today (`jedesmal` is `jedes Mal`,
+    `zuviel` is `zu viel`), two that are one (`irgend etwas`, `statt dessen`), and a capital the
+    reform gave a noun in a fixed phrase (`heute abend`, `im voraus`). `um so` is `umso` only
+    before a comparative (`processing/spelling.py::_FOLLOWED`). A word that is not in the table is
+    left as it is printed.
+  - Left out on purpose: what today's spelling still allows (`Photographie`, `selbständig`,
+    `kennenlernen`, the `Geschoß` of an Austrian author), and what depends on the sentence
+    (`im allgemeinen` takes a capital unless a noun follows, `soviel` is one word as a
+    conjunction, `zur Zeit` Goethes is not `zurzeit`). Those stay as printed.
+  - A name keeps its spelling. German writes every noun with a capital, so a name there is a
+    table word that follows `Herr`, `Frau` or another title at least twice in the text
+    (`_NAMED`, `_NAMED_TIMES = 2`): the teacher Stengel in Buddenbrooks is not a `Stängel`. A
+    `noun` row is a word that is another word with a capital (`Floß` the raft keeps its ß,
+    `floß` the verb is `floss`). A `same` row is a word with ß that was looked at and stays (a
+    name such as `Törleß`, a dialect form).
+  - **A German original that is not in today's spelling is a review item** (`spelling_source`),
+    from the moment it is imported, and its note names the words with ß that the table has not
+    seen (`unseen`: neither in the table nor one of the stems that keep their ß, `_LONG`). Add a
+    row for each of them first (`new`, or `same` for a name), then put the book into today's
+    spelling where it stands, before levels are made from it:
+
+    ```bash
+    python manage.py mend_spelling --original <slugs>           # a preview
+    python manage.py mend_spelling --original <slugs> --apply
+    ```
+
+    The same command as for a printing from the other side of the ocean, by the same path: no
+    model is asked, the old paragraphs are kept with the run (`blocks_edited`), the German
+    levels follow with the author's paragraphs in them, a translation into another language is
+    not touched, the original says that its spelling was updated (`Edition.spelling_updated`,
+    `spellingUpdated`), and `--undo <slug>` takes it back. A German original that is in today's
+    spelling but for a few words may be named too.
+  - What we write in German is held to today's spelling as the model's answer is taken in
+    (`written_in` answers `de-1996` for German; `respell_written`), the paragraphs the model
+    handed back unchanged as well. `python manage.py mend_spelling --language de` is the pass
+    over the German levels and translations that are already there; `--language en` leaves the
+    German ones alone.
 
 ## Paid jobs, where they start, what they cost
 

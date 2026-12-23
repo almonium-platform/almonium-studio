@@ -1,4 +1,8 @@
-"""Which English a text is spelled in, and the same text in the other spelling.
+"""Which spelling a text is written in, and the same text in another spelling.
+
+Two languages have more than one: English is spelled the British way or the American, and
+German was spelled one way from 1901 until the reform of 1996 and is spelled another way
+since. English first.
 
 Spelling only: ``colour`` and ``color``, never ``petrol`` and ``gas``. The words
 come from ``spelling_en.tsv`` (see ``spelling_table``), and a word is touched
@@ -25,6 +29,27 @@ Three things the table cannot know are decided here:
   Sense and Sensibility (350 British words, 29 American) and The Memoirs of
   Sherlock Holmes (176 and 18) were mixed; at 0.90 the mixed originals are the
   ones that read half and half, Bleak House and Poe's Tales among them.
+
+German goes one way only: a text in the spelling from before 1996 (``daß``, ``mußte``,
+``rauh``, ``jedesmal``, ``irgend etwas``) is put into today's, never the reverse. Its table
+is ``spelling_de.tsv`` and holds the words of the books in the library, each one looked at:
+a word that is not in it is left as it is printed. What differs from English:
+
+- One old word may be two today (``jedesmal``, ``jedes Mal``) and two may be one
+  (``irgend etwas``, ``irgendetwas``), so the table holds short phrases as well, and a
+  phrase may ask for what follows it (``um so`` is ``umso`` only before a comparative).
+- German writes every noun with a capital, so a capital says nothing about a name. A name
+  there is a table word that a text puts after ``Herr``, ``Frau`` or another title: the
+  teacher Stengel in Buddenbrooks is not a ``Stängel``. A few words are another word with a
+  capital (``Floß`` the raft keeps its ß, ``floß`` the verb is ``floss``); the table lists
+  them (``noun``).
+- Only what the reform changed in every sentence is in the table. Whether ``im allgemeinen``
+  takes a capital today depends on what follows it, so it stays as printed; and a form that
+  today's spelling still allows (``Photographie``, ``selbständig``, the ``Geschoß`` of an
+  Austrian author) is not touched.
+- A word with ß that the table has not seen and that is not one of the stems which keep
+  their ß (``Fuß``, ``groß``, ``Straße``) is reported (``unseen``): the next book brings
+  words these did not have.
 """
 
 from __future__ import annotations
@@ -42,16 +67,26 @@ from almonium_studio.processing.text_edits import Edit, applied
 
 AMERICAN = "en-US"
 BRITISH = "en-GB"
+# German as it is spelled since the reform of 1996, and as it was spelled from 1901 until
+# then. The names are the ones BCP 47 gives the two.
+TODAYS = "de-1996"
+BEFORE_1996 = "de-1901"
 MIXED = "mixed"
-LANGUAGE = "en"
-# The spellings a learner may pick that a text here can be written in.
-SIDES = {AMERICAN: "us", BRITISH: "gb"}
+ENGLISH = "en"
+GERMAN = "de"
+# For each language whose spelling is measured, the spellings a text in it can be written
+# in, and what its table calls the side that reads each.
+SPELLINGS = {
+    ENGLISH: {BRITISH: "gb", AMERICAN: "us"},
+    GERMAN: {TODAYS: "new", BEFORE_1996: "old"},
+}
+LANGUAGES = frozenset(SPELLINGS)
+SIDES = {label: side for sides in SPELLINGS.values() for label, side in sides.items()}
+_LANGUAGE = {label: language for language, sides in SPELLINGS.items() for label in sides}
 
 MIN_EVIDENCE = 15
 CLEAR_SHARE = 0.90
 
-TABLE = Path(__file__).with_name("spelling_en.tsv")
-EVERYDAY = Path(__file__).with_name("everyday_en.tsv")
 WORD = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*")
 # What may stand between the end of one sentence and the first word of the next.
 _OPENING = " \t\r\n\"'\u201c\u2018\u00ab([\u2014\u2013-"
@@ -62,42 +97,104 @@ _TITLE = re.compile(
     r"|\b[B-HJ-NP-Z])\.$"
 )
 _CLOSING = "\"'\u201d\u2019\u00bb)]"
+# A German name is a table word that follows one of these, with a first name between or
+# without: Herr Stengel, Herr Marcellus Stengel.
+_NAMED = re.compile(
+    r"\b(?:Herrn?|Frau|Fräulein|Frl\.|Doktor|Dr\.|Professor|Prof\.|Pastor|Konsul|Konsulin"
+    r"|Senator|Direktor|Lehrer|Kandidat|Onkel|Tante|Baron|Baronin|Graf|Gräfin|Major|Leutnant"
+    r"|Hauptmann|Oberst|Madame|Mademoiselle|Monsieur|Mister|Mr\.|Mrs\.|Miß|Miss)"
+    r" ((?:(?:von|van|de) )?[A-ZÄÖÜ][^\W\d_]+(?: [A-ZÄÖÜ][^\W\d_]+)?)"
+)
+# Once is a sentence that happens to read that way ("gab dem Fräulein Kuß um Kuß").
+_NAMED_TIMES = 2
+_LETTER = r"[^\W\d_]"
+# What must follow a phrase for it to be the one the table means: "um so besser" is "umso
+# besser" today and "um so zu leben" is as it was. A comparative, and none of the other
+# words that end the same way.
+_FOLLOWED = {
+    "um so": re.compile(
+        r" (?!(?:aber|aller|außer|bisher|daher|deiner|dieser|einer|euer|eurer|hier|hinter"
+        r"|ihrer|immer|jeder|jener|keiner|leider|mancher|meiner|nachher|oder|seiner|seither"
+        r"|solcher|über|unser|unserer|unter|vorher|weder|welcher|wieder)(?!" + _LETTER + r"))"
+        r"(?:mehr|weniger|lieber|eher|besser|" + _LETTER + r"{2,}er(?:e[mnrs]?)?)"
+        r"(?!" + _LETTER + ")"
+    ),
+}
+# The stems that keep their ß today, because the vowel before it is long. A German word
+# with ß that the table has not seen is unknown unless every ß in it is in one of these or
+# follows a diphthong, which is always long.
+_LONG = (
+    "fuß", "füß", "gruß", "grüß", "buß", "büß", "muße", "müßig", "ruß", "süß", "maß", "mäß",
+    "spaß", "späß", "fraß", "fräß", "saß", "säß", "gaß", "gäß", "groß", "größ", "bloß",
+    "blöß", "stoß", "stöß", "schoß", "schöß", "floß", "flöß", "kloß", "klöß", "soße",
+    "gefäß", "gesäß", "straß", "sträß", "aßen",
+)  # fmt: skip
+_DIPHTHONGS = ("ei", "ai", "au", "äu", "eu", "ie")
+_UNSEEN_SHOWN = 20
 
 
 def _rows(path: Path) -> dict[str, dict[str, str]]:
-    found: dict[str, dict[str, str]] = {"us": {}, "gb": {}}
+    found: dict[str, dict[str, str]] = {}
+    if not path.exists():
+        return found
     for line in path.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             side, word, target = line.split("\t")
-            found[side][word] = target
+            found.setdefault(side, {})[word] = target
     return found
 
 
-@cache
-def tables() -> dict[str, dict[str, str]]:
-    """For each side, the words it does not write and how it writes them."""
-
-    return _rows(TABLE)
+def _file(kind: str, language: str) -> Path:
+    return Path(__file__).with_name(f"{kind}_{language}.tsv")
 
 
 @cache
-def everyday_words() -> dict[str, dict[str, str]]:
+def tables(language: str = ENGLISH) -> dict[str, dict[str, str]]:
+    """For each side, the words it does not write and how it writes them.
+
+    The German table has two more kinds of row: ``noun``, a word that is another word with
+    a capital, and ``same``, a word with ß that was looked at and stays as it is (a name, a
+    dialect form, a spelling that is still allowed).
+    """
+
+    return _rows(_file("spelling", language))
+
+
+@cache
+def everyday_words(language: str = ENGLISH) -> dict[str, dict[str, str]]:
     """For each side, the everyday words a text we write there has in another form."""
 
-    return _rows(EVERYDAY)
+    return _rows(_file("everyday", language))
 
 
 @cache
-def _held(side: str, everyday: bool) -> dict[str, str]:
-    return tables()[side] | everyday_words()[side] if everyday else tables()[side]
+def _held(spelling: str, everyday: bool) -> dict[str, str]:
+    language, side = _LANGUAGE[spelling], SIDES[spelling]
+    table = tables(language).get(side, {})
+    return table | everyday_words(language).get(side, {}) if everyday else table
 
 
 @cache
-def version() -> str:
-    """Moves with the table and with the numbers a label is decided by."""
+def _phrases(spelling: str, everyday: bool) -> re.Pattern | None:
+    """The table's entries of more than one word, as one pattern; None where it has none."""
+
+    keys = sorted((key for key in _held(spelling, everyday) if " " in key), key=len, reverse=True)
+    if not keys:
+        return None
+    # not a part of a longer or a hyphenated word: "auf deutsch-französisch"
+    return re.compile(
+        rf"(?<!{_LETTER})(?<!-)(?:" + "|".join(map(re.escape, keys)) + rf")(?!{_LETTER}|-)",
+        re.IGNORECASE,
+    )
+
+
+@cache
+def version(language: str = ENGLISH) -> str:
+    """Moves with the language's table and with the numbers a label is decided by."""
 
     rules = f"{MIN_EVIDENCE}:{CLEAR_SHARE}:".encode()
-    return "spelling-" + hashlib.sha256(rules + TABLE.read_bytes()).hexdigest()[:12]
+    table = hashlib.sha256(rules + _file("spelling", language).read_bytes()).hexdigest()[:12]
+    return f"spelling-{language}-{table}"
 
 
 def _key(token: str) -> tuple[str, str]:
@@ -121,10 +218,27 @@ def _starts_sentence(text: str, start: int) -> bool:
     return before.rstrip(_CLOSING)[-1:] in _SENTENCE_END
 
 
-def names(texts: Iterable[str]) -> frozenset[str]:
-    """The table's words these texts use as names: capitalised inside a sentence."""
+def names(texts: Iterable[str], language: str = ENGLISH) -> frozenset[str]:
+    """The table's words these texts use as names, which keep their spelling with a capital.
 
-    known = tables()
+    English: a word capitalised inside a sentence. German: a word that follows a title at
+    least ``_NAMED_TIMES`` times, and the words the table lists as another word with a
+    capital.
+    """
+
+    known = tables(language)
+    if language == GERMAN:
+        held = _held(TODAYS, False)
+        after_title: Counter[str] = Counter()
+        for text in texts:
+            for match in _NAMED.finditer(text):
+                after_title.update(
+                    word.lower() for word in match.group(1).split() if word.lower() in held
+                )
+        named = {word for word, times in after_title.items() if times >= _NAMED_TIMES}
+        # the name's genitive is the name: Marcellus Stengels Aussprache
+        named |= {word + "s" for word in named} | {word[:-1] for word in named if word[-1] == "s"}
+        return frozenset(named | set(known.get("noun", {})))
     found = set()
     for text in texts:
         for match in WORD.finditer(text):
@@ -158,9 +272,21 @@ def edits(
     (``text_edits``).
     """
 
-    table = _held(SIDES[spelling], everyday)
+    table = _held(spelling, everyday)
     found = []
+    if (phrases := _phrases(spelling, everyday)) is not None:
+        for match in phrases.finditer(text):
+            token = match.group(0)
+            follows = _FOLLOWED.get(token.lower())
+            if follows is not None and not follows.match(text, match.end()):
+                continue
+            written = _recased(token, table[token.lower()])
+            if written != token:
+                found.append(Edit(match.start(), match.end(), written))
+    phrased = [(start, end) for start, end, _ in found]
     for match in WORD.finditer(text):
+        if any(start < match.end() and match.start() < end for start, end in phrased):
+            continue
         token = match.group(0)
         word, ending = _key(token)
         target = table.get(word)
@@ -169,7 +295,7 @@ def edits(
         written = _recased(token[: len(token) - len(ending)], target) + ending
         if written != token:
             found.append(Edit(match.start(), match.end(), written))
-    return found
+    return sorted(found)
 
 
 def respell(
@@ -180,93 +306,151 @@ def respell(
     return applied(text, edits(text, spelling, kept, everyday=everyday))
 
 
-def _respelling(was: str, now: str) -> bool:
-    """Whether ``now`` is what holding a text to one side makes of the word ``was``."""
-
-    return any(respell(was, side, everyday=True) == now for side in SIDES)
-
-
-def put_back(text: str, was: str) -> list[Edit]:
+def put_back(text: str, was: str, kept: frozenset[str] = frozenset()) -> list[Edit]:
     """The edits that give ``text`` the words ``was`` had, where it has their other spelling.
 
-    For taking a respelling back where the text stands. Only a word that is the respelling
-    of the word that stood in its place is put back: whatever else was done to the
-    paragraph since, a sentence rewritten or a footnote mark taken out, stays as it is.
+    For taking a respelling back where the text stands; ``kept`` are the names of the text
+    it belongs to. Only what is the respelling of what stood in its place is put back, a
+    word or a phrase: whatever else was done to the paragraph since, a sentence rewritten or
+    a footnote mark taken out, stays as it is.
     """
 
-    now, then = list(WORD.finditer(text)), list(WORD.finditer(was))
-    if len(now) == len(then):
-        pairs = list(zip(now, then, strict=True))
-    else:
-        pairs = []
-        matcher = SequenceMatcher(
-            None, [m.group(0) for m in now], [m.group(0) for m in then], autojunk=False
-        )
-        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
-            if tag == "replace" and i2 - i1 == j2 - j1:
-                pairs += zip(now[i1:i2], then[j1:j2], strict=True)
-    return [
-        Edit(here.start(), here.end(), there.group(0))
-        for here, there in pairs
-        if here.group(0) != there.group(0) and _respelling(there.group(0), here.group(0))
-    ]
+    now = list(WORD.finditer(text))
+    words = [match.group(0) for match in now]
+    found = []
+    for spelling in SIDES:
+        forward = edits(was, spelling, kept, everyday=True)
+        if not forward:
+            continue
+        # what holding the old paragraph to this spelling makes of it, and which of its
+        # words stand in the paragraph as it is
+        made = applied(was, forward)
+        then = list(WORD.finditer(made))
+        matcher = SequenceMatcher(None, [match.group(0) for match in then], words, autojunk=False)
+        stands = {
+            a + step: b + step
+            for a, b, size in matcher.get_matching_blocks()
+            for step in range(size)
+        }
+        starts = {match.start(): index for index, match in enumerate(then)}
+        ends = {match.end(): index for index, match in enumerate(then)}
+        shift = 0
+        for start, end, new in forward:
+            first = starts.get(start + shift)
+            last = ends.get(start + shift + len(new))
+            shift += len(new) - (end - start)
+            if first is None or last is None:
+                continue
+            here = [stands.get(index) for index in range(first, last + 1)]
+            # every word of the respelling, side by side as it was written
+            if None in here or here != list(range(here[0], here[0] + len(here))):
+                continue
+            found.append(Edit(now[here[0]].start(), now[here[-1]].end(), was[start:end]))
+    return sorted(found)
 
 
 @dataclass(frozen=True, slots=True)
 class Evidence:
-    british: int
-    american: int
-    british_words: tuple[tuple[str, int], ...]
-    american_words: tuple[tuple[str, int], ...]
+    """How many words of each spelling a text has, and which."""
+
+    counts: dict[str, int]
+    words: dict[str, tuple[tuple[str, int], ...]]
     names: tuple[str, ...]
+    # German: the words with ß that the table has not seen
+    unseen: tuple[tuple[str, int], ...] = ()
 
     @property
     def spelling(self) -> str:
-        """American, British, mixed, or empty where the text is too short to say."""
+        """One of the language's spellings, mixed, or empty where the text is too short to say."""
 
-        total = self.british + self.american
+        total = sum(self.counts.values())
         if total < MIN_EVIDENCE:
             return ""
-        if self.british >= CLEAR_SHARE * total:
-            return BRITISH
-        if self.american >= CLEAR_SHARE * total:
-            return AMERICAN
+        for label, count in self.counts.items():
+            if count >= CLEAR_SHARE * total:
+                return label
         return MIXED
 
     def payload(self) -> dict:
         return {
             "spelling": self.spelling,
-            "british": self.british,
-            "american": self.american,
-            "british_words": [list(pair) for pair in self.british_words],
-            "american_words": [list(pair) for pair in self.american_words],
+            "counts": dict(self.counts),
+            "words": {label: [list(pair) for pair in found] for label, found in self.words.items()},
             "names": list(self.names),
+            "unseen": [list(pair) for pair in self.unseen],
         }
 
 
-def evidence(texts: Iterable[str], *, shown: int = 12) -> Evidence:
-    """Count the words only one side writes, leaving the text's names out."""
+@cache
+def _telling(language: str) -> dict[str, frozenset[str]]:
+    """For each spelling of a language, the words only it writes.
+
+    They are the words the other side's table reads. German has one table, from the old
+    spelling to today's, so today's words are the ones that table writes.
+    """
+
+    known, sides = tables(language), SPELLINGS[language]
+    found = {}
+    for label, side in sides.items():
+        read = {
+            word
+            for other in sides.values()
+            if other != side
+            for word in known.get(other, {})
+            if " " not in word
+        }
+        if not any(known.get(other) for other in sides.values() if other != side):
+            mine = known.get(side, {})
+            read = {target.lower() for target in mine.values() if " " not in target} - set(mine)
+        found[label] = frozenset(read)
+    return found
+
+
+@cache
+def _settled(word: str) -> bool:
+    """Whether every ß of a German word stands where today's spelling keeps it."""
+
+    kept = {
+        at + stem.index("ß")
+        for stem in _LONG
+        for at in range(len(word))
+        if word.startswith(stem, at)
+    }
+    return all(
+        at in kept or word[max(0, at - 2) : at] in _DIPHTHONGS
+        for at, letter in enumerate(word)
+        if letter == "ß"
+    )
+
+
+def evidence(texts: Iterable[str], language: str = ENGLISH, *, shown: int = 12) -> Evidence:
+    """Count the words only one spelling writes, leaving the text's names out."""
 
     texts = list(texts)
-    known = tables()
-    kept = names(texts)
-    british: Counter[str] = Counter()
-    american: Counter[str] = Counter()
+    telling = _telling(language)
+    kept = names(texts, language)
+    looked_at = set()
+    if language == GERMAN:
+        known = tables(language)
+        looked_at = set(known.get("new", {})) | set(known.get("same", {}))
+    found: dict[str, Counter[str]] = {label: Counter() for label in telling}
+    unseen: Counter[str] = Counter()
     for text in texts:
         for match in WORD.finditer(text):
             token = match.group(0)
             word, _ = _key(token)
             if token[0].isupper() and word in kept:
                 continue
-            # a word the American side does not write is a British spelling, and the reverse
-            if word in known["us"]:
-                british[word] += 1
-            elif word in known["gb"]:
-                american[word] += 1
+            for label, words in telling.items():
+                if word in words:
+                    found[label][word] += 1
+                    break
+            else:
+                if language == GERMAN and "ß" in word and not (word in looked_at or _settled(word)):
+                    unseen[word] += 1
     return Evidence(
-        british=sum(british.values()),
-        american=sum(american.values()),
-        british_words=tuple(british.most_common(shown)),
-        american_words=tuple(american.most_common(shown)),
+        counts={label: sum(counted.values()) for label, counted in found.items()},
+        words={label: tuple(counted.most_common(shown)) for label, counted in found.items()},
         names=tuple(sorted(kept)),
+        unseen=tuple(unseen.most_common(_UNSEEN_SHOWN)),
     )

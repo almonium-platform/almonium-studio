@@ -1744,6 +1744,63 @@ polish/refinement. but we should probably disclose that somehow.."
   still stored as the model wrote it, so a stray spelling can come back until the next pass.
   Nothing compares a respelled original with a copy of the right edition.
 
+### German in today's spelling (23 December 2026)
+
+The owner asked whether the spelling work carries over to other languages. Measured on
+production: of 130 German editions, the 89 machine translations into German are all in today's
+spelling, 19 of the 21 originals are in the spelling that was official from 1901 to 1996
+(`daß`; Heidi and In der Strafkolonie had been modernised by their source), and of the 20
+levels 11 mixed the two in one text (Buddenbrooks B2: `daß` 1,171 times and `dass` 31) and 6
+were old all through. The owner: "start with german, update to modern de".
+
+- **Every German text is in today's spelling**, originals included. That is the difference
+  from English, where an original keeps its spelling unless it is a printing from the other
+  side: no German reader is taught `daß`, and the owner wants the text improved, not
+  reconstructed. The reader is told with the same line as for an English original
+  (`spellingUpdated`; "Spelling updated to today's German. No words were changed.").
+- **Spelling and nothing else.** The table (`processing/spelling_de.tsv`, 792 rows) holds what
+  the 1996 reform, as amended in 2006, changed in every sentence. The originals turned out to be
+  in the 1901 spelling already (no `Thür`, no `seyn`), so nothing older had to be decided. A
+  word form of the author's is not spelling and stays (`Türe`, `frug`, `Kopfe`), and so does
+  what today's rules still allow (`Photographie`, `selbständig`, `kennenlernen`, `Geschoß`).
+- **Where the table comes from.** Every word with ß in the German originals and levels (2,275
+  with the phrases) was sorted by what the library's own German translations write: 448 old
+  forms they never write and whose ss form they do; 865 they write as they are; the remaining
+  815, mostly compounds and names, were decided from those (`Walnußbaum` from `Nuß`,
+  `Mengstraße` from `Straße`) and one by one. The other words are the reform's list as far as
+  the 21 books use them, with the splits and the fixed phrases counted in the text first
+  (`jedesmal` 178 times, `irgend etwas` 178, `um so` before a comparative 147, `heute abend`
+  and the like 197).
+- **Checked blind.** `gpt-6.3-astra` was given the 2,275 words without the table's answers and
+  asked for today's spelling of each: 2,245 the same. The 30 others: 4 Geschoß words it puts
+  into Germany's spelling and the table leaves (Austria writes them so, and four of the authors
+  are Austrian); 12 it splits or hyphenates under rules the table does not take on
+  (`schwarzweißrot`, `blendendweißen`); 4 names, typos and dialect forms it changed against its
+  brief; `ausgeschoßner`, which the table had missed and now has; `bißken`, `g'faßt` and
+  `geradesogut`, which were taken out of the table; `ebensogut`, `ebensowenig` and
+  `Gemütsroheit`, which stay in it because the same model changed `ebensoviel` and `Roheit` and
+  the library's translations never write the joined forms.
+- **Names.** A capital says nothing in German, so a name is a table word that follows a title
+  at least twice in a text (`_NAMED_TIMES = 2`). Tried on production's text before anything was
+  changed, it finds one, the teacher Stengel in Buddenbrooks; his genitive (`Marcellus
+  Stengels`) had slipped through the first trial and is kept now.
+- **What stays as printed, and how much.** Phrases whose capital depends on the sentence:
+  `im übrigen` 71 times, `aufs neue` 106, `im allgemeinen` 37, `im stillen` 24 among them,
+  about 300 places in the 19 books. A rule that capitalises `im allgemeinen` also capitalises
+  the adjective in `im allgemeinen Interesse`; a model could read each place, and nobody has
+  asked for that.
+- **Counted with the same bars** (`MIN_EVIDENCE = 15`, `CLEAR_SHARE = 0.90`). A German text
+  says `de-1996` or `de-1901`; half and half is never told to a reader. The count's shape
+  changed with it (`counts` and `words` by label), so `spelling.version` now carries the
+  language and every English edition is counted again the next time it is measured, to the same
+  label.
+- **The trial.** The new rules run over production's 41 German originals and levels, changing
+  nothing: 24,955 words and phrases would change (Buddenbrooks 3,058 and its B2 2,834, Der
+  Untertan 1,848), 847 different ones, and no word with ß is left that the table has not seen.
+- **Not covered.** A German book imported later brings words the table was not made from; they
+  are named in the edition's note and wait for a row. The prompts of the level and translation
+  writers still do not name a spelling: the answer is respelled as it is taken in.
+
 ## Which chapters are the story (23 December 2026)
 
 Every chapter is marked front matter, story or back matter. The level gate, the book's own
