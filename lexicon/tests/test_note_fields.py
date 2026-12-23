@@ -110,7 +110,7 @@ def test_a_second_spelling_with_a_capital_is_a_spelling():
     dollar = lexeme("eurodollar", "NOUN", "also written with a capital E")
     assert settle("en", dollar) == 1
     assert dollar["spellings"] == [{"text": "eurodollar"}, {"text": "Eurodollar"}] and "grammar" not in dollar
-    brand = lexeme("Rizla", "NOUN", "a trademark, often written with a small r")
+    brand = lexeme("Rizla", "NOUN", "a trademark, sometimes written with a small r")
     assert settle("en", brand) == 1
     assert brand["spellings"] == [{"text": "Rizla"}, {"text": "rizla"}] and brand["grammar"] == {"note": "a trademark"}
     eden = lexeme("eden", "NOUN", senses=[sense(), sense("written with a capital letter: Eden")])
@@ -122,9 +122,55 @@ def test_a_second_spelling_with_a_capital_is_a_spelling():
     assert not valid(dollar) and not valid(eden)
 
 
-def test_which_spelling_is_the_usual_one_and_a_plural_named_stay_a_note():
-    for lang, word in [("en", lexeme("kumbaya", "NOUN", "usually written with a capital K")),
-                       ("it", lexeme("estero", "NOUN", senses=[sense(), sense("written with a capital: gli Esteri")])),
+def test_how_far_a_word_is_written_one_way_is_said_on_the_spelling():
+    sphynx = lexeme("sphynx", "NOUN", "usually written with a capital letter")
+    assert settle("en", sphynx) == 1 and "grammar" not in sphynx
+    assert sphynx["spellings"] == [{"text": "sphynx"}, {"text": "Sphynx", "frequency": "mainly"}]
+    wine = lexeme("pinotage", "NOUN", "often written with a capital P")
+    assert settle("en", wine) == 1 and wine["spellings"] == [{"text": "pinotage"}, {"text": "Pinotage", "frequency": "often"}]
+    # beside a headword that is written so already, the headword is the usual one and the other spelling is added
+    brand = lexeme("Vaseline", "NOUN", "a trademark, usually written with a capital letter")
+    assert settle("en", brand) == 1 and brand["grammar"] == {"note": "a trademark"}
+    assert brand["spellings"] == [{"text": "Vaseline", "frequency": "mainly"}, {"text": "vaseline"}]
+    # a spelling the entry lists already takes the mark
+    listed = {**lexeme("Victrola", "NOUN", "usually written with a capital letter"), "spellings": [{"text": "Victrola"}, {"text": "victrola"}]}
+    assert settle("en", listed) == 1 and listed["spellings"] == [{"text": "Victrola", "frequency": "mainly"}, {"text": "victrola"}]
+    assert not valid(sphynx) and not valid(wine) and not valid(brand) and not valid(listed)
+
+
+def test_a_spelling_one_sense_is_mostly_written_in_is_carried_by_that_sense_alone():
+    digest = lexeme("digesto", "NOUN", senses=[sense("usually written with a capital letter: il Digesto"), sense()])
+    assert settle("it", digest) == 1
+    assert digest["spellings"] == [{"text": "digesto"}, {"text": "Digesto", "frequency": "mainly"}]
+    assert [s.get("spellings") for s in digest["senses"]] == [["digesto", "Digesto"], ["digesto"]]
+    war = lexeme("Kulturkampf", "NOUN", senses=[sense("usually capitalized"), sense()])
+    assert settle("en", war) == 1
+    assert war["spellings"] == [{"text": "Kulturkampf", "frequency": "mainly"}, {"text": "kulturkampf"}]
+    assert [s.get("spellings") for s in war["senses"]] == [["Kulturkampf", "kulturkampf"], ["Kulturkampf"]]
+    assert not valid(digest) and not valid(war)
+
+
+def test_a_mark_that_would_hold_in_another_sense_too_or_against_another_mark_stays_a_note():
+    # the first sense's "usually" marks Alpine; the second sense's "often" would say otherwise of the same spelling
+    two = lexeme("alpine", "ADJ", senses=[sense("usually written with a capital A"), sense("often written with a capital A"), sense()])
+    assert settle("en", two) == 1
+    assert two["spellings"] == [{"text": "alpine"}, {"text": "Alpine", "frequency": "mainly"}]
+    assert two["senses"][1]["grammar"] == {"note": "often written with a capital A"}
+    # a word whose other sense is written both ways already: the mark on the headword would hold there too
+    both = {**lexeme("Gothic", "ADJ", senses=[sense("usually capitalized"), sense()]), "spellings": [{"text": "Gothic"}, {"text": "Gothick"}]}
+    before = copy.deepcopy(both)
+    assert settle("en", both) == 0 and both == before
+
+
+def test_what_declension_says_is_not_said_again():
+    boss = lexeme("Vorgesetzte", "NOUN", "declined like an adjective: der Vorgesetzte, ein Vorgesetzter", declension="adjectival")
+    assert settle("de", boss) == 1 and boss["grammar"] == {"declension": "adjectival"}
+    number = lexeme("fünfzehnte", "ADJ", "declined like an adjective")
+    assert settle("de", number) == 0
+
+
+def test_a_plural_named_and_a_capital_of_several_words_stay_a_note():
+    for lang, word in [("it", lexeme("estero", "NOUN", senses=[sense(), sense("written with a capital: gli Esteri")])),
                        ("en", lexeme("boat race", "NOUN", "often written with a capital letter")),
                        ("en", lexeme("hall", "NOUN", "always written with a capital letter"))]:
         before = copy.deepcopy(word)

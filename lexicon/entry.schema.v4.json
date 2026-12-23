@@ -418,6 +418,13 @@
      "type": "string",
      "pattern": "^[A-Z][a-z]{3}$",
      "description": "The ISO 15924 script of this spelling, for a language written in more than one: Hans and Hant (Chinese), Jpan, Hira and Kana (Japanese), Cyrl and Latn (Serbian). Left out where the language has one script."
+    },
+    "frequency": {
+     "enum": [
+      "mainly",
+      "often"
+     ],
+     "description": "How far the word is written so, where it can be written another way too: \"mainly\" for the spelling that is the usual one (Earth for the planet, beside earth), \"often\" for one met often. It holds in the senses that carry the spelling. Left out for a spelling that is simply one of the ways."
     }
    }
   },
@@ -1001,8 +1008,12 @@
       "derived_from",
       "aspect_partner",
       "confusable",
-      "form_of"
-     ]
+      "form_of",
+      "only_in",
+      "mainly_in",
+      "inflects_like"
+     ],
+     "description": "only_in and mainly_in point from a word to the phrase it lives in, which is a headword of its own (Garaus only_in den Garaus machen; beck mainly_in at someone's beck and call). inflects_like points from a verb to the verb whose forms show how its own are made (entreprendre inflects_like prendre)."
     },
     "lemma": {
      "type": "string",

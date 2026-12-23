@@ -28,7 +28,7 @@ ACCOUNTED_SCHEMA_KEYS = {
         "position", "comparable", "note", "initial", "h_aspire", "by_variety", "classifier", "root", "noun_class",
         "mainly", "often", "suru", "article", "used_in", "agreement", "placement",
     },
-    "spelling": {"text", "varieties", "pre_reform", "script"},
+    "spelling": {"text", "varieties", "pre_reform", "script", "frequency"},
     "pronunciation": {"variety", "ipa", "reading", "notation", "note", "context", "before", "weak", "spelling", "accent"},
     "form": {"form", "features", "varieties", "senses", "ipa", "reading", "notation", "note"},
     "component": {"text", "lemma", "inflects"},

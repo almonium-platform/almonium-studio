@@ -79,6 +79,11 @@ PINNED = {
     # rule that a note never says what a key, a frame or a second spelling says. 23 December 2026
     ("en", "v4.18"): "50d41d5ff987", ("de", "v4.18"): "db0b62f38ca2", ("fr", "v4.18"): "f566e813c665", ("es", "v4.18"): "dd17050c9ea7", ("it", "v4.18"): "d67f13b947ea", ("pt", "v4.18"): "2bf9249b600a",
     ("ru", "v4.18"): "a18166a86dc9",
+    # v4.19 is v4.18 with a spelling's "frequency" (mainly, often), the relations only_in and mainly_in to the phrase
+    # a word lives in and inflects_like to the verb a verb is conjugated like, and the note told never to say any of
+    # them, nor "declined like an adjective" beside declension adjectival. 23 December 2026
+    ("en", "v4.19"): "f9e7935e7bb5", ("de", "v4.19"): "d3d5df20ea59", ("fr", "v4.19"): "307ec01c3551", ("es", "v4.19"): "5f8911d362df", ("it", "v4.19"): "f699c0203976", ("pt", "v4.19"): "48ff1b8289a1",
+    ("ru", "v4.19"): "db7260230dc3",
 }
 ANSWER = """# Review
 

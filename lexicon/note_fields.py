@@ -14,20 +14,23 @@ made for, and the writers said it in words because no key could say it or the pr
                                                   "position": "Attr", of a noun used before another noun too
   "used after être"                               "position": "Pred"
   "also written with a capital letter"            the other spelling under "spellings" (eurodollar, Eurodollar);
-  "often written with a small m"                  on a sense, under that sense's own "spellings" as well, and the
-  "written with a capital in this sense"          senses not spoken of keep the spellings the word had
+  "written with a capital in this sense"          on a sense, under that sense's own "spellings" as well, and the
+                                                  senses not spoken of keep the spellings the word had
+  "usually written with a capital letter",        that spelling with "frequency": "mainly" or "often" (earth,
+  "often written with a small m"                  Earth mainly); beside a headword that is written so already, the
+                                                  headword is the one marked and the other spelling is added
   "always capitalized" beside a capital,          nothing: the headword, "valency": "Refl", a frame that shows the
-  "pronominal", "used as elevarse", "takes the    case or the mood, "auxiliary" or "invariable" says it already
-  genitive", "with sein", "not inflected"
+  "pronominal", "used as elevarse", "takes the    case or the mood, "auxiliary", "invariable" or "declension":
+  genitive", "with sein", "not inflected",        "adjectival" says it already
+  "declined like an adjective"
 
 The first word of a clause on use says how far it holds: none, "always" or "only" for the plain value; "usually",
 "mostly", "almost always" for "mainly"; "often", "frequently" for "often". "sometimes" and "rarely" are neither.
 
 settle() takes a clause out of the note only when the clause says that and nothing else, and the field can take it:
 
-  the clause is one of the shapes   "usually written with a capital" says which spelling is the usual one, which a
-                                    list of spellings cannot, and stays; so do "often used reflexively as X"
-                                    beside a verb that is not marked reflexive and "usually with estar"
+  the clause is one of the shapes   "often used reflexively as X" beside a verb that is not marked reflexive
+                                    stays, and so does "usually with estar"
   what follows only shows the word  "used with the article: le Vatican, au Vatican" shows the lemma in use and
                                     is dropped; "without an article, mostly in avoir sommeil" names the phrase
                                     the word lives in, and the clause stays whole
@@ -35,6 +38,9 @@ settle() takes a clause out of the note only when the clause says that and nothi
                                     with a capital: gli Esteri" beside "estero" names the plural, and stays
   the field does not say otherwise  a headword in small letters keeps "always written with a capital"; a noun
                                     whose number is "mainly" Plur keeps "often in the plural"
+  a mark holds where it is put      a spelling's "frequency" holds in every sense that carries the spelling, so
+                                    "usually with a capital" under one sense is read only when no other sense is
+                                    written both ways, and a spelling marked "mainly" keeps a sense's "often"
 
 "a trademark, often written with a capital J" loses its second half and keeps "a trademark". split() makes two
 clauses of "usually singular, with the", each with the first's "usually", so that each key's rule reads its half.
@@ -47,7 +53,8 @@ import re
 from note_forms import ARTICLES, MOSTLY, _plain
 
 WORD = r"[^\W\d_]+(?:[-'’·][^\W\d_]+)*"
-ALSO = r"(?:also|sometimes|often|occasionally|frequently|commonly)"
+ALSO = r"(?:also|sometimes|occasionally)"
+OFTEN_SO = r"(?:often|frequently|commonly)"
 ALWAYS = r"(?:always|normally)"
 EXAMPLES = r"(?:\s*[:(,]\s*(?:as |written )?(?P<examples>[^();]*?)\)?)?"
 HERE = r"(?: in this sense| in this meaning| here| when used in this sense)?"
@@ -79,14 +86,16 @@ def shape(pattern):
 
 
 SHAPES = [
-    ("capital", shape(rf"(?:{TRADEMARK})?(?P<how>{ALSO}|{ALWAYS}|{MOSTLY})? ?{CAPITAL}{HERE}{EXAMPLES}")),
-    ("small", shape(rf"(?:{TRADEMARK})?(?P<how>{ALSO}|{ALWAYS}|{MOSTLY})? ?{SMALL}{HERE}{EXAMPLES}")),
+    ("capital", shape(rf"(?:{TRADEMARK})?(?P<how>{ALSO}|{OFTEN_SO}|{ALWAYS}|{MOSTLY})? ?{CAPITAL}{HERE}{EXAMPLES}")),
+    ("small", shape(rf"(?:{TRADEMARK})?(?P<how>{ALSO}|{OFTEN_SO}|{ALWAYS}|{MOSTLY})? ?{SMALL}{HERE}{EXAMPLES}")),
     ("pronominal", shape(rf"(?P<how>{ALWAYS}|only|almost always|nearly always|{MOSTLY})? ?(?:used )?(?:{PRONOMINAL}|{AS})")),
     ("pronominal", shape(rf"(?P<how>{ALWAYS}|only|almost always|nearly always|{MOSTLY})? ?(?:used )?{PRONOMINAL}[:,]? \(?(?P<as>{WORD}(?: {WORD})*)\)?")),
     ("takes", shape(rf"(?P<how>{ALWAYS} )?{TAKES} (?:the |an? )?(?P<what>{'|'.join([*CASES, *MOODS])})(?: case| mood| object| complement)?")),
     ("auxiliary", shape(rf"(?P<how>also |sometimes )?(?:conjugated |used )?(?:with|takes) (?:the auxiliary )?(?P<aux>{AUX})"
                         rf"(?: (?:or|and) (?P<other>{AUX}))?(?: as (?:its |the )?auxiliary)?")),
     ("invariable", shape(r"(?:invariable|indeclinable|not inflected|not declined|uninflected|does not inflect|does not decline)")),
+    ("adjectival", shape(rf"(?:(?:declined|declines|inflected|inflects) like an adjective|adjectival declension|"
+                         rf"takes adjective endings){EXAMPLES}")),
 ]
 
 
@@ -145,8 +154,8 @@ def _frames(lexeme, sense):
 
 def read(clause, lexeme, lang, holder, sense=None):
     """What a clause of a note says, as steps that put it in the fields: [] when a field says it already, None when
-    the clause is none of the shapes or the field cannot take it. A step is ("spelling", text), ("frame", text) or
-    ("keep", what stays of the clause)."""
+    the clause is none of the shapes or the field cannot take it. A step is ("spelling", text, whether the sense is
+    written only so), ("frequency", text, "mainly" or "often") or ("keep", what stays of the clause)."""
     text = clause.strip().rstrip(".").strip()
     lemma = lexeme.get("lemma") or ""
     for kind, pattern in SHAPES:
@@ -172,6 +181,10 @@ def read(clause, lexeme, lang, holder, sense=None):
             named = {AUXILIARY[said["aux"].lower()]} | ({AUXILIARY[said["other"].lower()]} if said.get("other") else set())
             if (field == "both" and (how or len(named) == 2)) or (not how and named == {field}):
                 steps = []
+        elif kind == "adjectival":
+            told = "adjectival" in ((holder.get("grammar") or {}).get("declension"), (lexeme.get("grammar") or {}).get("declension"))
+            if told and (not said.get("examples") or _shows_the_word(said["examples"], lexeme)):
+                steps = []
         elif (holder.get("grammar") or {}).get("invariable") is True or (lexeme.get("grammar") or {}).get("invariable") is True:
             steps = []
         if steps is not None:
@@ -184,26 +197,56 @@ def _spelling(upper, how, said, lexeme, lemma, sense):
         return None
     keep = [("keep", said["mark"])] if said.get("mark") else []
     named = said.get("examples")
+    level = "mainly" if re.fullmatch(MOSTLY, how or "") else "often" if re.fullmatch(OFTEN_SO, how or "") else None
     has = lemma[:1].isupper() if not said.get("letter") else None
     if said.get("letter"):
         word = next((w for w in lemma.split(" ") if w[:1].lower() == said["letter"].lower()), None)
         if word is None:
             return None
         has = word[:1].isupper()
+    if " " in lemma and not said.get("letter") and not (named and has != upper):
+        if has == upper and not level and (not how or re.fullmatch(ALWAYS, how)) and (not named or _names(named, lemma)):
+            return keep
+        return None  # of several words, which one?
+    other = _capital(lemma, said.get("letter"), not has)  # the word written the other way
     if has == upper:  # the headword is written so
         if (not how or re.fullmatch(ALWAYS, how)) and (not named or _names(named, lemma)):
             return keep
-        return None  # "often capitalized" beside a capital: the other spelling is not named, and which is usual is
-    if " " in lemma and not said.get("letter") and not said.get("examples"):
-        return None  # of several words, which one?
-    other = _capital(lemma, said.get("letter"), upper)
+        if level and other and (not named or _names(named, lemma)) and _marks(lexeme, sense, lemma, other, level):
+            return [("spelling", other, False), ("frequency", lemma, level), *keep]  # and the other way less often
+        return None
     if other is None or (named and not _names(named, other)):
         return None  # "written with a capital: gli Esteri" names the plural, not this word with a capital
     if re.fullmatch(ALSO, how or ""):
         return [("spelling", other, False), *keep]
-    if sense is not None and (not how or re.fullmatch(ALWAYS, how)):
+    if level:
+        return [("spelling", other, False), ("frequency", other, level), *keep] if _marks(lexeme, sense, other, other, level) else None
+    if sense is not None:
         return [("spelling", other, True), *keep]  # this sense is written so, and only so
-    return None  # "usually": which spelling is the usual one is not something a list of spellings says
+    return None  # "written with a capital" of a whole word that is not: the headword says otherwise
+
+
+def _marks(lexeme, sense, text, added, level):
+    """Whether a spelling can be marked with how often the word is written so. The mark holds in every sense that
+    carries the spelling beside another, so one sense's note marks it only when no other sense will be written
+    both ways; and a spelling that has a mark keeps it."""
+    listed = lexeme.get("spellings") or []
+    stands = next((s.get("frequency") for s in listed if s["text"] == text), None)
+    if stands:
+        return stands == level
+    if any(s.get("frequency") for s in listed):
+        return False  # another spelling is the one marked
+    senses = lexeme.get("senses") or []
+    if sense is None or len(senses) < 2:
+        return True
+    before = [s["text"] for s in listed] or [lexeme["lemma"]]
+    for other in senses:
+        if other is sense:
+            continue
+        carried = other.get("spellings") or [s for s in before if s != added] or before
+        if text in carried and len(carried) > 1:
+            return False
+    return True
 
 
 def _takes(what, lexeme, sense):
@@ -219,6 +262,8 @@ def _apply(steps, lexeme, sense):
     """Put the steps in the fields."""
     senses = lexeme.get("senses") or []
     for step in steps:
+        if step[0] == "frequency":
+            next(s for s in lexeme["spellings"] if s["text"] == step[1])["frequency"] = step[2]
         if step[0] != "spelling":
             continue
         _, text, only = step

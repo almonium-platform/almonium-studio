@@ -21,13 +21,18 @@ import jsonschema
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_v4  # noqa: E402
+import note_links  # noqa: E402
 from prompting import HERE, LANG_NAME, PILOT_LANGUAGES  # noqa: E402
 
 VALID = jsonschema.Draft202012Validator(json.loads((HERE / "entry.schema.v4.json").read_text()))
 
 DOC = Path("docs/LEXICON_TOUR.md")
 # What the shape can say and an entry might not happen to: named here so that the tour says when no entry shows it.
-EXPECTED = {"a contraction with the words it stands for": "German *zum*", "a phrase other words can come between": "*give it up*",
+EXPECTED = {"a spelling that is the usual one": "*Earth* beside *earth*", "a spelling met often, beside another": "*Pinotage* beside *pinotage*",
+            "a link to the phrase a word is met in and nowhere else": "German *Garaus*: *den Garaus machen*",
+            "a link to the phrase a word is mostly met in": "French *çà*: *çà et là*",
+            "a link to the verb a verb is conjugated like": "French *entreprendre*: *prendre*",
+            "a contraction with the words it stands for": "German *zum*", "a phrase other words can come between": "*give it up*",
             "a sense marked familiar": "*du*", "a sense marked polite": "*Sie*", "a form used after numbers": "*два часа́*",
             "a grammar value that holds mainly, not always": "*usually before a noun*", "a compound with its parts": "*Arbeitszimmer*",
             "a pronunciation that belongs to one spelling": "*período*, *periodo*",
@@ -51,7 +56,9 @@ ORDER = ["en", "ru", "de", "fr", "es", "it", "pt", "ja"]  # the owner reads the 
 RELATIONS = {"diminutive_of": "a diminutive", "augmentative_of": "an augmentative", "endearing_of": "an endearing form", "feminine_of": "a feminine",
              "agent_noun_of": "an agent noun", "verbal_noun_of": "a verbal noun", "abstract_noun_of": "an abstract noun", "adjective_of": "an adjective of a noun",
              "adverb_of": "an adverb of an adjective", "derived_from": "a derived word", "aspect_partner": "an aspect partner", "confusable": "a word it is confused with",
-             "form_of": "the word it is a form of"}
+             "form_of": "the word it is a form of", "only_in": "the phrase a word is met in and nowhere else",
+             "mainly_in": "the phrase a word is mostly met in", "inflects_like": "the verb a verb is conjugated like"}
+ELSEWHERE = ("only_in", "mainly_in", "inflects_like")  # links to where a word lives or how it inflects, not to its origin
 
 
 AFFIX_NOTE = re.compile(r"\b(suffix|prefix|auxiliary)\b", re.I)
@@ -139,6 +146,10 @@ def features(lang, entry):
             if len(set(unmarked)) > 1:
                 note("two pronunciations in one variety, neither marked", f"{variety} " + ", ".join(dict.fromkeys(unmarked)))
         spellings = lexeme.get("spellings") or []
+        for spelling in spellings:
+            if spelling.get("frequency"):
+                note("a spelling that is the usual one" if spelling["frequency"] == "mainly" else "a spelling met often, beside another",
+                     f"{spelling['text']}, of {', '.join(s['text'] for s in spellings)}")
         if any(s.get("pre_reform") for s in spellings):
             note("a spelling only older books use", ", ".join(s["text"] for s in spellings if s.get("pre_reform")))
         if len({tuple(s.get("varieties") or ()) for s in spellings if s.get("varieties")}) > 1:
@@ -286,7 +297,9 @@ def features(lang, entry):
             if relation.get("features"):
                 note("a form of a pronoun, determiner or auxiliary that says which form it is",
                      f"{relation.get('lemma')}: " + ", ".join(f"{key} {value}" for key, value in relation["features"].items()))
-            if relation.get("type") in RELATIONS:
+            if relation.get("type") in ELSEWHERE:
+                note(f"a link to {RELATIONS[relation['type']]}", f"{lexeme.get('lemma')}: {relation.get('lemma')}")
+            elif relation.get("type") in RELATIONS:
                 note(f"a link to the word it comes from or is mixed up with: {RELATIONS[relation['type']]}",
                      f"{relation.get('lemma')}" + (f" ({relation['why']})" if relation.get("why") else ""))
     return found
@@ -323,10 +336,11 @@ def select(langs, extra=()):
         for folder in extra:
             for headword, pair in load_extra(folder, lang).items():
                 raw_entries.setdefault(headword, pair)
+        written = note_links.known((headword, raw) for headword, (raw, _) in raw_entries.items())
         for headword, (raw, meta) in raw_entries.items():
             if not VALID.is_valid(raw):
                 continue  # an entry that breaks the shape shows nothing of it
-            clean = ingest_v4.clean_entry(lang, raw, meta)
+            clean = ingest_v4.clean_entry(lang, raw, meta, phrases=note_links.linked(raw, lang, written))
             got = features(lang, clean)
             if got and headword.replace(" ", "").replace("'", "").replace("-", "").isalpha():
                 pool.append((lang, headword, zipf.get(headword.lower(), 0), got, clean))

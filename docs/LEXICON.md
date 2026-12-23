@@ -154,7 +154,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.18). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.19). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -1149,6 +1149,105 @@ said. 43,700 clauses are left in notes.
   a word comes from ("English loanword", "a trademark"); a verb's respelling, which follows from the headword and
   can be generated ("z becomes c before e"); where a word stands in its sentence ("usually at the start of a
   sentence"); and one model pass over what no rule reads, once those keys exist.
+
+## Prompt v4.19: how far a word is written one way, and the phrase a word lives in (23 December 2026)
+
+Two heaps v4.18 left in the notes. "Usually written with a capital letter" stayed because a list of spellings
+could not say which one is the usual one; the owner: "maybe add a frequency qualifier enum there too?" And the
+notes that name another entry ("used almost only in the phrase den Garaus machen", "conjugated like prendre")
+needed a link, and the phrase an entry: "we should create a queue and fill it".
+
+What changed:
+
+- **The schema** (`entry.schema.v4.json`):
+
+| where | new | says |
+|---|---|---|
+| a spelling of a lexeme | `frequency`: `mainly`, `often` | how far the word is written so beside another way: `[{text: sphynx}, {text: Sphynx, frequency: mainly}]`; `[{text: Vaseline, frequency: mainly}, {text: vaseline}]`; `[{text: pinotage}, {text: Pinotage, frequency: often}]`. The same two words as the grammar's `mainly` and `often`. A spelling without it is simply one of the ways |
+| a relation's `type` | `only_in`, `mainly_in` | from a word to the phrase it lives in, which is a headword of its own: *Garaus* only_in *den Garaus machen*; *çà* mainly_in *çà et là* |
+| a relation's `type` | `inflects_like` | from a verb to the verb whose forms show how its own are made: *entreprendre* inflects_like *prendre* |
+
+  A spelling's `frequency` holds in the senses that carry the spelling. So "usually with a capital" said of one
+  sense is the capital spelling with `frequency: mainly`, that sense's own `spellings` listing both, and the
+  other senses' `spellings` listing the ones they are written in (*digesto*: `Digesto` mainly; sense 1
+  `[digesto, Digesto]`, sense 2 `[digesto]`). One spelling of a word carries a mark at most.
+- **The dictionary service** types a spelling, unlike a grammar, so it took a code change besides its derived
+  schema (`SpellingDocument.frequency`, almonium-lexicon `fc3b749`, released first). A relation's type is a
+  string there and needed none; the verb a verb is conjugated like is no longer ruled out as its homophone. The
+  backend passes both through as they are; the web and the mobile client word them ("usually", "often" beside the
+  spelling; "only in", "mostly in", "conjugated like" before the linked word).
+- **The prompt**: v4.19 is v4.18 with `frequency` in the spellings paragraph, the three types in the relations
+  paragraph (a writer names the phrase whether or not it is a headword yet), and four more things a note never
+  says: "usually" or "often written with a capital letter", the phrase a word lives in, "conjugated like", and
+  "declined like an adjective" beside `declension: adjectival`. No example entry said any of it, so the example
+  sets are v4.18's.
+- **The entries there are** (in ingest, free), by the same rule as before: a clause is read only when it is one
+  of the shapes and says nothing else.
+
+| the clause | becomes | by |
+|---|---|---|
+| "usually written with a capital letter", "usually capitalized", "often written with a capital P" | the other spelling with `frequency` | `note_fields.py` |
+| the same beside a headword that is written so already ("usually written with a capital letter" under *Vaseline*) | the headword's spelling with `frequency`, and the other spelling added | `note_fields.py` |
+| "declined like an adjective: der Vorgesetzte, ein Vorgesetzter" beside `declension: adjectival` | nothing: it was told twice | `note_fields.py` |
+| "used only in the phrase den Garaus machen", "now only in beyond the pale" | `only_in` to the phrase's entry | `note_links.py` |
+| "mostly in the expression çà et là, meaning here and there", "usually in X" | `mainly_in` (the gloss goes: the phrase's entry gives it) | `note_links.py` |
+| "conjugated like prendre" | `inflects_like` to that verb | `note_links.py` |
+
+  A mark is put on a spelling only where it holds: not when another sense would be written both ways and so
+  take the mark too, and not against a mark the spelling has ("usually" under one sense and "often" under
+  another keeps the second as a note). "also" and "sometimes written with a capital" add the spelling without
+  a mark, as before; "often" used to, and now marks it.
+
+  A link to a phrase needs the part of speech of the phrase, which only the phrase's own entry says. So the
+  clause is read only when every phrase it names has a written entry with one part of speech; until then the
+  note stays. The phrases a word's notes name are among the things its clean entry is made from (the mark in
+  `out/ingest-state`), so the entry is derived again when the phrase is written, with no step to remember. A
+  relation read from a sense's note names that sense. What a clause names counts as a phrase when it is words
+  and nothing else, holds the word itself among more words, has no open place ("jmdn.", "sb") and no word of a
+  description ("such", "plural", "with" outside English): "only in fixed legal phrases such as petit jury" and
+  "mostly in une kyrielle de + plural noun" stay notes.
+- **The queue** (`note_links.py`, run from the repository root): every phrase a note calls a phrase or says
+  the word lives in, and every phrase an `only_in` or `mainly_in` relation of a writer points to, that no
+  written entry has as its headword and no entry covers as a spelling, goes to
+  `headwords/notephrases-<lang>.json`, the phrase named most often first. The writers take it like any list:
+
+  ```
+  .venv/bin/python lexicon/note_links.py
+  .venv/bin/python lexicon/claude_code_writer.py --model claude-opus-5-5 --headwords notephrases --no-gate
+  ```
+
+  A phrase a writer refused has a file and is not asked for twice. Run `note_links.py` again when v4.19's
+  entries have named new phrases; it rewrites the lists from what is written.
+
+  The first lists, 23 December 2026: 1,091 phrases (English 383, French 273, Italian 129, Spanish 120, Portuguese 99,
+  German 87): *on the fritz*, *in the grand scheme of things*, *den Garaus machen*, *bayer aux corneilles*,
+  *a horcajadas*, *a bagnomaria*, *ao relento*.
+
+What ingest read on the entries of that day (`ingest_v4.py --dry-run`):
+
+| | clauses read into a field, all rules | of them by v4.19's |
+|---|---|---|
+| English | 7,083 | 326 |
+| French | 2,197 | 188 |
+| German | 1,663 | 186 |
+| Italian | 1,998 | 144 |
+| Spanish | 11,838 | 110 |
+| Portuguese | 4,849 | 100 |
+
+1,054 more clauses than v4.18's rules read, and no entry kept out by the check that judges a clean entry. On the
+laptop's clean entries 977 lexemes carry a spelling with `frequency` (579 `often`, which v4.18 had added as a
+spelling without a mark, and 398 `mainly`, which it had left in the note), 149 lose "declined like an adjective",
+271 verbs get `inflects_like`, and 221 words get a link to a phrase that has an entry (`mainly_in` 143, `only_in`
+78). The other phrases wait in the queue, and their notes with them.
+
+- **What the rule will not read**: a capital in a word of several words where the clause names no letter
+  ("harvest moon: sometimes written with capital letters"); a capital with a condition ("usually capitalized
+  as a title before a man's name", "written with a capital, after Sa or Votre"); a phrase with an open place
+  ("einen Rochus auf jmdn. haben"), whose headword the writers would spell their own way; "conjugated like"
+  under a phrase whose verb is the model ("fare la gavetta": conjugated like fare).
+- **Not done**: a second gender ("also neuter"); where a word comes from ("English loanword", "a trademark");
+  a verb's respelling, which follows from the headword and can be generated; where a word stands in its
+  sentence; "usually with estar"; "also used reflexively as X"; and one model pass over what no rule reads.
 
 ## What the six reviews say about the entries
 

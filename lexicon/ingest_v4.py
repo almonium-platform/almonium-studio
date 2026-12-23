@@ -29,9 +29,11 @@ whenever a rule changes, at no cost:
               ("feminine mexicana", "plural turolenses", "same form for masculine and feminine", "usually plural")
               is read into the field that says it: a form with its features, "gender": "Com", "number" with
               "mainly" (note_forms.py); so is one that says how the word is used ("usually with the", "often
-              passive", "takes a singular verb", "placed after the noun", "also written with a capital letter":
-              "article", "used_in", "agreement", "placement", "spellings", with "mainly" or "often";
-              note_fields.py)
+              passive", "takes a singular verb", "placed after the noun", "usually written with a capital
+              letter": "article", "used_in", "agreement", "placement" with "mainly" or "often", a spelling with
+              its "frequency"; note_fields.py), and one that names the phrase the word lives in or the verb it
+              is conjugated like, which is a relation to that entry once the phrase has one ("only in the
+              phrase den Garaus machen": only_in; "conjugated like prendre": inflects_like; note_links.py)
   forms       a headword the writer rejected as an inflected form ("signed": inflected form of sign)
               becomes an alias of its lemma's entry, so the reader who taps it is shown that entry
   source      which writer, model, effort and prompt wrote it (prompt_sha: the exact system prompt)
@@ -51,6 +53,7 @@ import book_additions  # noqa: E402
 import initial  # noqa: E402
 import note_fields  # noqa: E402
 import note_forms  # noqa: E402
+import note_links  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
@@ -864,7 +867,7 @@ def before_definition_edits(lexemes, outcomes, raw_sha):
     return prior
 
 
-def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None):
+def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None, phrases=None):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
     duplicates maps the index of a lexeme to the headword that already has it."""
     headword = raw["headword"]
@@ -936,6 +939,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         note_fields.split(lexeme)
         fielded += note_forms.settle(lang, lexeme)
         fielded += note_fields.settle(lang, lexeme)
+        fielded += note_links.settle(lang, lexeme, phrases)
         twice += told_twice.strip(lexeme)
         spoken += told_twice.speaks_of_sound(lexeme)
         defaults += settle_defaults(lexeme)
@@ -1131,8 +1135,8 @@ CODE_MARK = code_mark()
 def ingest(lang, dry_run=False, everything=False):
     """Derive the clean entries of a language. An entry is derived again only when something it is made from
     has changed: the written entry or its meta, a spelling it shares or covers, a decision of the second look or
-    the review loop about it, any script of this folder, or its clean file (another machine's, come in by the
-    sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
+    the review loop about it, a phrase its notes name that has an entry now (note_links.py), any script of this
+    folder, or its clean file (another machine's, come in by the sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
     everything=True, or a lost file, derives them all. The whole language is still read each time, since which
     words are one word under two spellings is a question about all of them."""
     import repair_v4  # here, since it reads clean_entry from this module
@@ -1148,14 +1152,17 @@ def ingest(lang, dry_run=False, everything=False):
     state_path = OUT / "ingest-state" / f"{lang}.json"
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() and not (dry_run or everything) else {}
     code, decided, outcomes, made, skipped = CODE_MARK, settled(lang), reviewed(lang), {}, 0
+    written = note_links.known((headword, entry) for headword, (entry, _) in raw.items())  # the phrases a note can link to
     target = CLEAN / lang
     if not dry_run:
         target.mkdir(parents=True, exist_ok=True)
     for headword, (entry, meta) in raw.items():
         path = target / f"{headword}.json"
         additions = book_additions.read(OUT, lang, headword)
+        phrases = note_links.linked(entry, lang, written)
         mark = hashlib.sha256(json.dumps(
-            [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword), outcomes.get(headword)],
+            [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword), outcomes.get(headword),
+             phrases],
             ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
         known = state.get(headword)
         if known and known["mark"] == mark and path.exists() and file_mark(path) == known["file"]:
@@ -1167,7 +1174,8 @@ def ingest(lang, dry_run=False, everything=False):
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         conflict = False
         try:
-            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions)
+            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions,
+                                phrases=phrases)
         except PatchError as error:
             # Keep the last good publication and retry on the next run. Withheld entries are deleted.
             print(f"{lang}/{headword}: {error}", file=sys.stderr)
@@ -1187,7 +1195,7 @@ def ingest(lang, dry_run=False, everything=False):
         own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
         own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
         own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
-        own["clauses of a note read into a field (a form, a gender, a number, how the word is used)"] += clean.get("note_clauses_read_into_fields", 0)
+        own["clauses of a note read into a field (a form, a gender, a number, how the word is used, a spelling, a link)"] += clean.get("note_clauses_read_into_fields", 0)
         own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
         own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
         own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)

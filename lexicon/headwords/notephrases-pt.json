@@ -1,0 +1,596 @@
+[
+ {
+  "headword": "Sua Senhoria",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "Vossa Senhoria",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "a jusante",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "a montante",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ao dispor de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ao invés",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ao relento",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ao rés de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "apesar disso",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "azeite de oliva",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "açúcar mascavo",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "caso vertente",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "com mão de ferro",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "com punho de ferro",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "dar trela",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "dar um basta",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de bordo",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de capa dura",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de cócoras",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de esguelha",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de estimação",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de lambuja",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de mau grado",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de permeio",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "de roldão",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em banho-maria",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em barda",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em capa dura",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em contrarrelógio",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em câmara lenta",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em desfavor de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em detrimento de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em diante",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em fila indiana",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em juliana",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em polvorosa",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em riste",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "em surdina",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "esfera armilar",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "fazer impressão",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "febre tifoide",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ficar todo prosa",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "folha almaço",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ironic phrase boa bisca",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "lei de talião",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "maré vazante",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "na calada da noite",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "na corda bamba",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "na maciota",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "na pindaíba",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "na pior das hipóteses",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "nadica de nada",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "nesse ínterim",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "neste ínterim",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "no atacado",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "no bojo de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "no escurinho",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "no meio do nada",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "no nascedouro",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "num triz",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "o pouco",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "osso hioide",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "papel almaço",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "para jusante",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "pela calada da noite",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "pena de talião",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "por atacado",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "por desencargo de consciência",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "retículo endoplasmático",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ser um alho",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ser um tesão",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ser uma negação",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ser uma pintura",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "sob o tacão de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ter telhado de vidro",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "terra da promissão",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "tirar de letra",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "tomar tenência",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "transitar em julgado",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "trompa de Falópio",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "tábula rasa",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "um pouco",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "um pouquinho",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "valor venal",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "vinho clarete",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "à disposição",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "à guisa de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "à míngua",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "à revelia de",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "à socapa",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido cianídrico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido clorídrico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido fluorídrico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido fórmico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido hialurônico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido linoleico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido málico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido oleico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ },
+ {
+  "headword": "ácido oxálico",
+  "zipf": 0.0,
+  "set": "notephrases-pt",
+  "named": 1
+ }
+]
