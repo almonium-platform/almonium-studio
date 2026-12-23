@@ -411,12 +411,17 @@ def visible_cast(rows, through):
     ]
 
 
-def released_rows(edition):
+def own_cast(edition):
+    """An imported or editorial cast always takes priority over derived cards."""
     if edition.reader_supplements is not None:
-        return edition.reader_supplements.get("character_cast", [])
+        return edition.reader_supplements.get("character_cast")
     release = get_artifact(edition, RELEASE)
-    if release:
-        return release.payload["cast"]
+    return release.payload["cast"] if release else None
+
+
+def released_rows(edition):
+    if (cast := own_cast(edition)) is not None:
+        return cast
     from .reader_translation import translated_cast
 
     return translated_cast(edition)

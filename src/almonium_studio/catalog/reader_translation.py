@@ -167,9 +167,7 @@ def plan(edition):
         return Plan("", [])
     source = edition.source_edition
     cast = (
-        []
-        if character_cast.get_artifact(edition, character_cast.RELEASE)
-        else character_cast.released_rows(source)
+        [] if character_cast.own_cast(edition) is not None else character_cast.released_rows(source)
     )
     notes = _source_notes(source)
     if not cast and not notes:
@@ -333,8 +331,9 @@ def queue_reader_notes(edition, *, dispatch):
     if not work.batches:
         return
     key = work.key
-    if edition.artifacts.filter(kind=KIND, is_current=True, input_hash=key).exists():
-        return
+    current = edition.artifacts.filter(kind=KIND, is_current=True, input_hash=key).first()
+    if current:
+        return current.pipeline_run
     run, _ = edition.pipeline_runs.get_or_create(
         idempotency_key=f"{edition.id}:{VERSION}:{key}",
         defaults={
@@ -344,13 +343,14 @@ def queue_reader_notes(edition, *, dispatch):
         },
     )
     if run.status == PipelineRun.Status.RUNNING:
-        return
+        return run
     run.status = PipelineRun.Status.QUEUED
     run.error = ""
     run.finished_at = None
     run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     if dispatch:
         transaction.on_commit(lambda: translate_reader_notes.delay(str(run.id)))
+    return run
 
 
 def translate(run_id, *, provider=None):

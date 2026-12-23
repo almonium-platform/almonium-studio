@@ -693,8 +693,15 @@ class PipelineRun(TimestampedModel):
         if (
             self._state.adding
             and self.edition_id
-            # a light reading copy is published, and its words are counted where it is served
-            and self.stage not in (self.Stage.PUBLISH, self.Stage.PROMOTE, self.Stage.LEXICAL)
+            # These jobs can run on a reading copy. They leave its text, title
+            # page and imported reader supplements intact.
+            and self.stage
+            not in (
+                self.Stage.PUBLISH,
+                self.Stage.PROMOTE,
+                self.Stage.LEXICAL,
+                self.Stage.TRANSLATE_READER,
+            )
         ):
             from almonium_studio.catalog.reader_copy import begin_work
 
@@ -1255,7 +1262,15 @@ class AIRun(TimestampedModel):
     )
 
     def save(self, *args, **kwargs):
-        if self._state.adding and self.edition_id:
+        if (
+            self._state.adding
+            and self.edition_id
+            and not (
+                self.pipeline_run_id
+                and self.pipeline_run.edition_id == self.edition_id
+                and self.pipeline_run.stage == PipelineRun.Stage.TRANSLATE_READER
+            )
+        ):
             from almonium_studio.catalog.reader_copy import begin_work
 
             begin_work(self.edition)

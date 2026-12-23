@@ -112,8 +112,12 @@ def export_artifacts(queryset, edition):
     )
 
 
+def needs_working_copy(edition):
+    return edition.reader_supplements is not None and not edition.working_copy
+
+
 def can_work(edition):
-    if edition.reader_supplements is not None and not edition.working_copy:
+    if needs_working_copy(edition):
         raise ValueError("Import the working copy before running AI jobs for this edition.")
 
 

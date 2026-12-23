@@ -691,6 +691,9 @@ def queue_metadata_translation_view(request: HttpRequest, edition_id: str) -> Ht
     except ValueError as error:
         messages.error(request, str(error))
     else:
+        if run.stage == PipelineRun.Stage.TRANSLATE_READER:
+            messages.success(request, f"Reader notes · {run.get_status_display()}")
+            return redirect("catalog:edition-detail", edition_id=edition.id)
         messages.success(
             request,
             "The title page and chapter descriptions are already translated from the "

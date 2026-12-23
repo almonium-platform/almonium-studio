@@ -771,3 +771,51 @@ def test_plan_translation_button_needs_no_api_key(settings, client, ukrainian):
     client.force_login(get_user_model().objects.create_user(username="plan-staff", is_staff=True))
     page = client.get(reverse("catalog:edition-detail", args=[ukrainian.id])).content.decode()
     assert reverse("catalog:queue-metadata-translation", args=[ukrainian.id]) in page
+
+
+def test_reader_copy_can_add_notes_without_replacing_its_supplements(ukrainian, reader_material):
+    from almonium_studio.catalog import (
+        character_cast,
+        estimates,
+        glosses,
+        reader_copy,
+        reader_translation,
+    )
+
+    supplements = {"provisional_level": True, "chapters": [], "book_senses": {"kept": []}}
+    ukrainian.reader_supplements = supplements
+    ukrainian.working_copy = False
+    ukrainian.save()
+    with pytest.raises(ValueError, match="working copy"):
+        reader_copy.can_work(ukrainian)
+    assert estimates.metadata_translation(ukrainian).note.startswith("0 metadata calls")
+    run = queue_metadata_translation(ukrainian.pk, dispatch=False)
+    assert run.stage == PipelineRun.Stage.TRANSLATE_READER
+    assert not ukrainian.pipeline_runs.filter(stage=PipelineRun.Stage.TRANSLATE_METADATA).exists()
+    reader_translation.translate(run.pk, provider=ReaderProvider())
+    ukrainian.refresh_from_db()
+    assert ukrainian.reader_supplements == supplements
+    assert character_cast.released_rows(ukrainian)[0]["updates"][0]["name"] == "Волтон"
+    assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"
+    assert estimates.metadata_translation(ukrainian).usd == 0
+    assert queue_metadata_translation(ukrainian.pk, dispatch=False).pk == run.pk
+    with pytest.raises(ValueError, match="working copy"):
+        reader_copy.can_work(ukrainian)
+
+
+def test_reader_copy_keeps_its_own_cast(ukrainian, reader_material):
+    from almonium_studio.catalog import character_cast, reader_translation
+
+    cast = [{"updates": [{"chapter": 1, "name": "Волтон", "aliases": [], "reminder": "Моряк."}]}]
+    ukrainian.reader_supplements = {"character_cast": cast}
+    assert character_cast.released_rows(ukrainian) == cast
+    assert all(not b.cards for b in reader_translation.plan(ukrainian).batches)
+
+
+def test_plan_price_includes_cli_instructions(settings, ukrainian, reader_material):
+    from almonium_studio.catalog import estimates
+
+    settings.AI_PLANS = "codex"
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
+    # Two small requests. Each also pays a share of the CLI's cached instructions.
+    assert estimates.metadata_translation(ukrainian).usd > 0.002

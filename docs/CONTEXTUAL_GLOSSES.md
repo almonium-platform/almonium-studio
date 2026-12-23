@@ -69,3 +69,8 @@ A locally approved cast or overlapping gloss takes priority. Changed evidence
 hides the affected items. Withdrawing or replacing the source cast invalidates
 its translation, and revoking a source gloss removes its translated counterpart.
 The standalone and parallel readers use their existing note and cast fields.
+
+On a reading copy with no working copy, **Translate** runs only the reader
+note job. It writes its own artifact and usage ledger while keeping the
+imported text, title, chapter descriptions and supplements intact. The price
+includes the plan CLI’s instructions and an allowance for cached input.

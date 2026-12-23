@@ -560,8 +560,13 @@
     {% if is_parallel_translation %}
     <div class="action-row" id="metadata-translation">
       <div>
+        {% if edition.reader_supplements != None and not edition.working_copy %}
+        <strong>Translate reader notes</strong>
+        <p class="muted">Add published Who’s Who reminders and approved references to this reading copy. The title and contents stay as imported.</p>
+        {% else %}
         <strong>Translate the title page, contents and reader notes</strong>
         <p class="muted">Names this edition as {{ edition.get_language_display }} readers know it — title, author and blurb — and translates the source's chapter descriptions for its contents. Generated editions also reuse published Who’s Who reminders and approved references that still fit the translated passage. Runs by itself after translation and after the source is analysed; finished calls are reused.</p>
+        {% endif %}
         {% if reader_translation_run %}<p class="muted">Reader notes · {{ reader_translation_run.get_status_display }}{% if reader_translation_run.status == "succeeded" %} · {{ reader_translation_run.summary.characters }} characters · {{ reader_translation_run.summary.glosses }} glosses{% endif %}{% if reader_translation_run.error %} · {{ reader_translation_run.error }}{% endif %}</p>{% endif %}
         {% if metadata_translation_run %}<p class="muted">Last run: <span class="status status-{{ metadata_translation_run.status }}">{{ metadata_translation_run.get_status_display }}</span> · {{ metadata_translation_run.summary.chapters|default:0 }} / {{ metadata_translation_run.summary.chapters_available|default:0 }} chapters{% if metadata_translation_run.summary.note %} · {{ metadata_translation_run.summary.note }}{% endif %}{% if metadata_translation_run.error %} · {{ metadata_translation_run.error }}{% endif %}</p>{% endif %}
       </div>

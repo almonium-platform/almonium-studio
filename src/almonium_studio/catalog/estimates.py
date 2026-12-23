@@ -414,7 +414,7 @@ def translation(edition: Edition, tier: str, mode: str, usage: dict | None = Non
 
 
 def metadata_translation(edition: Edition) -> Estimate:
-    from almonium_studio.catalog import outside_calls, reader_translation
+    from almonium_studio.catalog import outside_calls, reader_copy, reader_translation
     from almonium_studio.catalog.adaptation import digest
     from almonium_studio.catalog.metadata_translation import (
         chapter_inputs,
@@ -426,14 +426,16 @@ def metadata_translation(edition: Edition) -> Estimate:
     if not edition.source_edition_id:
         return unavailable("this edition has no source.")
     pricing = _quality_prices()
-    saved = translated_summaries(edition, include_inactive=True)
-    items = [
-        row["descriptions"]
-        for row in chapter_inputs(edition)
-        if (row["source_chapter_id"], digest(row["descriptions"])) not in saved
-    ]
-    if not title_page_current(edition):
-        items.append(title_page_inputs(edition))
+    items = []
+    if not reader_copy.needs_working_copy(edition):
+        saved = translated_summaries(edition, include_inactive=True)
+        items = [
+            row["descriptions"]
+            for row in chapter_inputs(edition)
+            if (row["source_chapter_id"], digest(row["descriptions"])) not in saved
+        ]
+        if not title_page_current(edition):
+            items.append(title_page_inputs(edition))
     usd = Decimal(0)
     for item in items:
         text = _json_tokens(item)
@@ -459,6 +461,11 @@ def metadata_translation(edition: Edition) -> Estimate:
         size = tokens(
             len(batch.request["input"]) + len(batch.request["instructions"])
         ) + _json_tokens(batch.request["schema"])
+        if gateway.route(batch.request["seat"]).provider == "codex":
+            # The first 20 production reader requests averaged 16k input tokens,
+            # about 9.5k cached. Include the CLI's instructions around our prompt.
+            size += 5_000
+            usd += Decimal(pricing["cached_input"]) * 9_500 / 1_000_000
         usd += call_cost(pricing, size, GLOSS_OUTPUT_TOKENS * (len(batch.cards) + len(batch.notes)))
     return Estimate(
         usd, f"{len(items)} metadata calls and {len(batches)} reader note calls remaining."
