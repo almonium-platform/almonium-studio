@@ -1,6 +1,6 @@
 # Book sentences as dictionary examples
 
-Status on 23 December 2026: **measured, not built.** Nothing in Studio, the backend or
+Status on 24 December 2026: **measured for English and German, not built.** Nothing in Studio, the backend or
 the clients reads this yet. The scripts and the results of the two trials are in
 `calibration/book_examples/`.
 
@@ -110,8 +110,60 @@ his dress tie") and loosely ("a fine family" as "very good quality"). The `-1` r
 two possible meanings was added for that.
 
 The hint rule of round two pulled poor sentences up in this trial (a long business
-letter for "charge", a sentence with `'em`); the 0.6 floor was added afterwards and has
-not been measured.
+letter for "charge", a sentence with `'em`), so the 0.6 floor was added and rounds two
+and three were asked again from the same first-round answers
+(`result-with-floor.json`). With the floor, 139 meanings have a sentence instead of
+146, and the share of later-round sentences the free rules score below 0.6 falls from
+17% to 6%. The floor stays: seven meanings fewer, for sentences worth showing.
+
+## German
+
+Measured the same day on the public German shelf: 124 editions, 606,833 sentences,
+1,441,744 kept rows. Only 39 of the editions are German originals (21) and levels (18);
+the other 85 are our translations into German, and they hold 487,126 of the sentences.
+
+What German needs beside the English rules (`SETTINGS["de"]` in `index.py`):
+
+- its own quotation marks („ “ and » «) and capitals (Ä Ö Ü) for the checks on a
+  complete sentence;
+- the headword keeps its capital (`Bank`, not `bank`);
+- rare words weigh less (`rare = 3.0`, an unknown word costs a fifth and not a half): a
+  compound is rare without being hard;
+- its own marks of speech written as it sounds (`hab'`, `'ne`, `nich`, `det`);
+- **separable verbs.** "Sehr schnell zog es Schuhe und Strümpfe aus" is `ausziehen`,
+  not `ziehen`. The particle (tag `PTKVZ`) goes back to the nearest finite verb before
+  it and the sentence counts for the joined verb; a pair no frequency list knows is left
+  out. Before this rule 100 of 270 verb sentences came back "no meaning fits" (37%),
+  nearly all of them a separable verb offered for its base verb; after it 80 of 284
+  (28%). `ziehen` went from 24 such sentences to 12, `halten` from 19 to 9.
+
+Thirty German words, 149 meanings (`de-words.json`, `de-result.json`):
+
+| | Meanings with a clear sentence |
+|---|---|
+| Originals and levels, round 1 | 77 |
+| after round 2 | 87 |
+| after round 3 | 90 |
+| The same with our translations included, three rounds | 94 |
+
+Read by hand, one sentence for each of the meanings found: none under a wrong
+meaning. The meanings left empty are again mostly ones these books cannot have (a goal
+in football, a set in tennis, `scharf` for spicy).
+
+What differs from English:
+
+- "No meaning fits" is more common: 143 of 843 sentences (17%) against 11%. Beside the
+  separable verbs still missed, it is a word offered for an entry of another part of
+  speech (the noun `Zögern` for the verb `zögern`: a lookup joins both spellings) and
+  real gaps ("gut aufgehoben sein"). Its list is `de-missing-meanings.tsv`; rows that
+  name a separable verb or the other part of speech are not gaps in the dictionary.
+- The translations add little for the meanings of common words (94 against 90) and a
+  great deal for how many words have a sentence at all: 27,698 with them, 12,415
+  without.
+- The language model misreads some forms: `schloss`, the past of `schließen`, is filed
+  under `Schloss`. The meaning call still places those sentences correctly, under the
+  verb.
+- One round for one word costs the same as in English, 0.27 cents.
 
 ## Cost
 
@@ -154,4 +206,6 @@ gaps.
 
 - Where the chosen sentences are kept and how Discover asks for them.
 - Whether sentences from our levels are labelled differently from the author's own.
-- Other languages: only English was measured.
+- Whether sentences from our translations may be shown as examples at all. In German
+  they are four fifths of what there is.
+- French, Spanish, Italian and Portuguese: not measured.

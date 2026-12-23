@@ -1,6 +1,6 @@
 """Throwaway: score every sentence of the downloaded editions as a dictionary example.
 
-Usage: python -I index.py <data dir> <out sqlite>
+Usage: python -I index.py <data dir> <out sqlite> [language, en by default]
 Keeps the best KEEP sentences per (edition, headword, part of speech). No model call.
 """
 
@@ -15,19 +15,42 @@ from pathlib import Path
 
 KEEP = 5
 CONTENT = {"NOUN", "VERB", "ADJ", "ADV"}
-JOINERS = {"and", "but", "so", "then", "or", "for", "yet", "nor"}
-POINTERS = {"he", "she", "it", "they", "this", "that", "these", "those", "him", "her", "them"}
+LANG = "en"
+SETTINGS = {
+    "en": dict(
+        model="en_core_web_sm",
+        joiners={"and", "but", "so", "then", "or", "for", "yet", "nor"},
+        pointers={"he", "she", "it", "they", "this", "that", "these", "those", "him", "her", "them"},
+        quotes=[("“", "”")],
+        rare=3.5, unknown=0.5, very=0.8, lower=True,
+        # Speech written as it sounds: goin', 'em, a-spinning, tha', 'tis, warn't.
+        dialect=re.compile(
+            r"\b\w+in[’'](?!\w)|(?<!\w)[’']em\b|\ba-\w+ing\b|\b(?:tha|wi|o|th)[’'](?!\w)|"
+            r"(?<!\w)[’']t(?:is|was)\b|\b(?:ain|warn|hain)[’']t\b|"
+            r"\b(?:yer|ye|thee|thou|thy|hath|doth)\b",
+            re.I,
+        ),
+    ),
+    "de": dict(
+        model="de_core_news_sm",
+        joiners={"und", "aber", "oder", "denn", "doch", "sondern", "dann", "so", "da", "also"},
+        pointers={"er", "sie", "es", "das", "dies", "dieser", "diese", "dieses", "ihm", "ihn",
+                  "ihr", "ihnen"},
+        quotes=[("„", "“"), ("»", "«")],
+        # a compound is rare without being hard, so rare words weigh less than in English
+        rare=3.0, unknown=0.8, very=0.9, lower=False,
+        # hab', is', 'ne, 's; Berlin speech
+        dialect=re.compile(
+            r"\b[a-zäöüß]+[’'](?!\w)|(?<!\w)[’'](?:s|n|ne|nen|nem|ner)\b|"
+            r"\b(?:ick|icke|det|nich|nischt|wat|dat|jut|ooch|uff|biste|haste|kannste|willste)\b"
+        ),
+    ),
+}
 SECTION = re.compile(r'<section class="chapter"[^>]*>(.*?)</section>', re.S)
 PARA = re.compile(r"<p[^>]*>(.*?)</p>", re.S)
 TAG = re.compile(r"<[^>]+>")
-END = re.compile(r"[.!?][\"”’')]*$")
-START = re.compile(r"^[\"“‘'(]*[A-Z]")
-# Speech written as it sounds: goin', 'em, a-spinning, tha', 'tis, warn't.
-DIALECT = re.compile(
-    r"\b\w+in[’'](?!\w)|(?<!\w)[’']em\b|\ba-\w+ing\b|\b(?:tha|wi|o|th)[’'](?!\w)|"
-    r"(?<!\w)[’']t(?:is|was)\b|\b(?:ain|warn|hain)[’']t\b|\b(?:yer|ye|thee|thou|thy|hath|doth)\b",
-    re.I,
-)
+END = re.compile(r"[.!?][\"”’')“«‹]*$")
+START = re.compile(r"^[\"“‘'(„»›‚]*[A-ZÄÖÜ]")
 
 _nlp = None
 _zipf = {}
@@ -38,7 +61,7 @@ def nlp():
     if _nlp is None:
         import spacy
 
-        _nlp = spacy.load("en_core_web_sm", exclude=["ner", "parser"])
+        _nlp = spacy.load(SETTINGS[LANG]["model"], exclude=["ner", "parser"])
         _nlp.enable_pipe("senter")
         _nlp.max_length = 5_000_000
     return _nlp
@@ -49,7 +72,7 @@ def zipf(word):
     if value is None:
         from wordfreq import zipf_frequency
 
-        value = _zipf[word] = zipf_frequency(word, "en")
+        value = _zipf[word] = zipf_frequency(word, LANG)
     return value
 
 
@@ -81,18 +104,19 @@ def sentence_score(sent, text, position):
         return 0.0, n
     if not START.match(text) or not END.search(text):
         score *= 0.3
-    if text.count("“") != text.count("”") or text.count('"') % 2:
+    cfg = SETTINGS[LANG]
+    if any(text.count(a) != text.count(b) for a, b in cfg["quotes"]) or text.count('"') % 2:
         score *= 0.5
     if text[0] == "‘" and not text.rstrip(".!?,").endswith("’"):
         score *= 0.5
-    if DIALECT.search(text):
+    if cfg["dialect"].search(text):
         score *= 0.2
     names = sum(t.pos_ == "PROPN" for t in words)
     score *= (1.0, 0.92, 0.7)[names] if names < 3 else 0.4
     first = words[0].lower_
-    if first in JOINERS:
+    if first in cfg["joiners"]:
         score *= 0.8
-    elif first in POINTERS:
+    elif first in cfg["pointers"]:
         score *= 0.92
     score *= 0.9 ** sum(text.count(mark) for mark in (";", ":", "—", "--", "("))
     score *= 1.0 - 0.15 * position
@@ -123,15 +147,31 @@ def index_edition(args):
                 base, n = sentence_score(sent, text, c / total)
                 sentences += 1
                 words = [t for t in sent if t.is_alpha]
-                rare = [t for t in words if t.pos_ != "PROPN" and zipf(t.lower_) < 3.5]
+                cfg = SETTINGS[LANG]
+                rare = [t for t in words if t.pos_ != "PROPN" and zipf(t.lower_) < cfg["rare"]]
                 unknown = sum(1 for t in rare if zipf(t.lower_) == 0)
-                base *= 0.5**unknown
-                lemmas = [t.lemma_.lower() for t in words]
+                base *= cfg["unknown"] ** unknown
+                lemmas = [t.lemma_.lower() if cfg["lower"] else t.lemma_ for t in words]
+                # German: "zog ... aus" is ausziehen, not ziehen. The particle goes back to the
+                # nearest finite verb before it; a pair no frequency list knows is left out.
+                joined = {}
+                if LANG == "de":
+                    verb = None
+                    for t in sent:
+                        if t.tag_ in ("VVFIN", "VVIMP"):
+                            verb = t
+                        elif t.tag_ == "PTKVZ" and verb is not None:
+                            joined[verb.i] = t.lower_ + verb.lemma_
+                            verb = None
                 seen = set()
                 for t in words:
                     if t.pos_ not in CONTENT:
                         continue
-                    lemma = t.lemma_.lower()
+                    lemma = t.lemma_.lower() if cfg["lower"] else t.lemma_
+                    if t.i in joined:
+                        lemma = joined[t.i]
+                        if zipf(lemma) == 0:
+                            continue
                     key = (lemma, t.pos_)
                     counts[key] += 1
                     if not base or key in seen:
@@ -144,7 +184,7 @@ def index_edition(args):
                         continue
                     others = sum(1 for r in rare if r.i != t.i)
                     very = sum(1 for r in rare if r.i != t.i and zipf(r.lower_) < 2.5)
-                    score = base * max(0.1, 1.0 - 3.0 * others / n) * 0.8**very
+                    score = base * max(0.1, 1.0 - 3.0 * others / n) * cfg["very"] ** very
                     rows = best[key]
                     if any(row[3] == text for row in rows):
                         continue
@@ -165,7 +205,9 @@ def index_edition(args):
 
 
 def main():
+    global LANG
     data, target = Path(sys.argv[1]), sys.argv[2]
+    LANG = sys.argv[3] if len(sys.argv) > 3 else "en"
     listing = {x["editionSlug"]: x for x in json.loads((data / "list.json").read_text())}
     jobs = sorted(
         ((p, p.stem) for p in (data / "text").glob("*.html")),

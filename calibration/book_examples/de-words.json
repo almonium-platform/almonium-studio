@@ -1,0 +1,897 @@
+[
+ {
+  "word": "Bank",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "langes Möbel zum Sitzen, auf dem mehrere Personen nebeneinander Platz haben",
+    "key": "3b46c5c0-1ffb-5d65-b198-5b60f471b606"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Unternehmen, bei dem man Geld sparen, leihen und überweisen kann",
+    "key": "ef778efb-561f-53ec-84fb-4dc571ad24d8"
+   }
+  ]
+ },
+ {
+  "word": "Schloss",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "großes, prächtiges Gebäude, in dem früher Könige oder Adlige wohnten",
+    "key": "b1e92e1d-6bcd-5b9b-a339-81d329ea6eef"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Vorrichtung an Türen, Taschen oder Fahrrädern, mit der man sie zusperrt",
+    "key": "d0002a07-7706-57fd-9018-f51f4ade2273"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas so bewegen oder verändern, dass es nicht mehr offen ist",
+    "key": "969217e3-3675-556f-b584-9deec0a27ab0"
+   },
+   {
+    "pos": "VERB",
+    "definition": "mit jemandem eine feste Vereinbarung oder Beziehung eingehen",
+    "key": "a2631e0e-b788-5044-95df-e7544f8516ad"
+   },
+   {
+    "pos": "VERB",
+    "definition": "am Ende der Öffnungszeit die Arbeit für Kunden beenden",
+    "key": "57a8955d-6160-5a3b-a0e2-e110813debc4"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine Firma oder Einrichtung für immer aufgeben und nicht weiterführen",
+    "key": "9d7e13d5-0859-55f2-95ea-898c9a04fa9b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "aus bestimmten Tatsachen eine Meinung oder ein Ergebnis ableiten",
+    "key": "0ff4f556-c67f-56d9-ac9e-38931d5d117a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas, das gerade stattfindet, offiziell oder mit bestimmten Worten beenden",
+    "key": "2bbaa7c0-aa45-5f80-9ae0-8ed2cafd7f66"
+   }
+  ]
+ },
+ {
+  "word": "Zug",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Fahrzeug aus Lokomotive und mehreren Wagen, das auf Schienen fährt",
+    "key": "0d2fc3f0-4cde-5d80-83d1-4f9698f2783f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "das Bewegen einer Figur bei einem Brettspiel wie Schach",
+    "key": "e722f4c0-1203-5faf-92a7-59b04a1127a2"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "kalte, unangenehme Luft, die durch einen Raum strömt",
+    "key": "165d7506-9799-5b6e-8bce-ac5568f9c798"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "einmaliges Einatmen von Rauch oder ein großer Schluck beim Trinken",
+    "key": "1bbc2ef8-9f0e-5b4c-8ec5-928d6489a386"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "typische Eigenschaft im Charakter oder typische Linie im Gesicht",
+    "key": "30e77f9f-32a1-5c78-be54-eea67a036f57"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "lange Reihe von Menschen oder Tieren, die gemeinsam irgendwohin gehen",
+    "key": "537efbd5-6c12-58b4-9851-201661283649"
+   }
+  ]
+ },
+ {
+  "word": "Gericht",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "staatliche Stelle, die nach dem Gesetz über Streitfälle und Straftaten entscheidet",
+    "key": "3fb0440d-16d2-58fd-a511-3f60e968eb66"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "zubereitetes Essen, das man als Teil einer Mahlzeit isst",
+    "key": "ef4989f4-80b1-5939-9480-925402df76f5"
+   }
+  ]
+ },
+ {
+  "word": "Leiter",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Person, die eine Gruppe, Firma oder Abteilung führt und dafür verantwortlich ist",
+    "key": "3516e858-51ee-5ff1-a795-aeeb21234e70"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Stoff, durch den elektrischer Strom oder Wärme gut fließen kann",
+    "key": "c4252a2b-bb3e-558c-896d-404a2ff3e246"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Gerät aus zwei langen Stangen mit Stufen dazwischen, auf dem man nach oben steigt",
+    "key": "67ed49d6-c6ae-5d23-a408-9065462c2407"
+   }
+  ]
+ },
+ {
+  "word": "Decke",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "großes Stück Stoff, das Wärme gibt oder als Überzug dient",
+    "key": "57507259-d746-5d0a-95cd-b87a9b564c49"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "oberer Abschluss eines Raumes oder tragende Fläche zwischen zwei Stockwerken",
+    "key": "cc1dd52d-6f0e-5c30-9548-945ca8cf4e56"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "zusammenhängende Schicht aus einem Material auf einer Fläche",
+    "key": "e783f069-d3c5-5de9-bea4-fce696f4bffb"
+   }
+  ]
+ },
+ {
+  "word": "Feder",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "leichtes, weiches Teil, von dem viele zusammen den Körper eines Vogels bedecken",
+    "key": "73b216af-09b0-5e38-a0ad-f4c814087ae6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "elastisches Teil aus Metall, das nach Druck oder Zug wieder seine Form annimmt",
+    "key": "c207bf7c-8d14-5172-baa9-f2a3ef966e3e"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "spitzes Teil zum Schreiben mit Tinte, heute meist am Füller",
+    "key": "a240bb2d-a173-5f8a-95ec-737f8395d209"
+   }
+  ]
+ },
+ {
+  "word": "Ton",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Klang, den man hört, besonders mit einer bestimmten Höhe",
+    "key": "b9093b7c-3478-5de3-8a91-e475e57165f9"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Art und Weise, wie jemand mit anderen spricht oder schreibt",
+    "key": "9c16c933-8b90-59f4-941f-8ea2e3fdd8c9"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "das, was man bei einem Film oder einer Sendung hört",
+    "key": "faaa70b0-94df-5e21-8475-16b5e0297039"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Farbe in einer bestimmten Abstufung, heller oder dunkler",
+    "key": "d9cb5a8c-24c8-57d9-b32d-dd0d380c9da6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "weiche, feuchte Erde, aus der man Gefäße und Ziegel formt und brennt",
+    "key": "033b9f16-1a31-50f4-aadf-205bf0d4cc8a"
+   }
+  ]
+ },
+ {
+  "word": "Tor",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "große Tür in einer Mauer, einem Zaun oder Gebäude",
+    "key": "0240e8ac-ea95-5736-875d-892f2626c1be"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Treffer, bei dem der Ball ins Ziel geht und zählt",
+    "key": "a05a7f32-8a7c-5237-bc8a-1642a1b50f6f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Gestell mit Netz, in das man beim Fußball den Ball schießen muss",
+    "key": "88cc740d-22d7-511d-8b89-d090ebd8d186"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Zugang oder Weg in einen neuen, größeren Bereich",
+    "key": "c68bc4d6-cdd0-5020-b234-a9b6496ff910"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "dummer, naiver Mensch, der nicht klug handelt",
+    "key": "852f14f6-69df-576a-bffd-e2581b5d818e"
+   }
+  ]
+ },
+ {
+  "word": "Satz",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Gruppe von Wörtern mit Verb, die eine abgeschlossene Aussage bildet",
+    "key": "2b1131e2-2690-5bb7-939e-d386f1342c86"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Abschnitt eines Spiels, besonders im Tennis oder Volleyball",
+    "key": "7ada6967-0b4e-54c3-a6d9-9c2064144794"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "großer, schneller Sprung",
+    "key": "d33ec514-a7ca-5500-bf8c-9add7cda3b3b"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "fester Betrag oder Prozentwert, nach dem etwas berechnet wird",
+    "key": "fa04e399-76b4-5142-bb36-f8f4bfd3ba34"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "mehrere zusammengehörige Dinge der gleichen Art",
+    "key": "8c9d726c-bd1f-5f25-bb57-bcce06db5330"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "einzelner, abgeschlossener Teil eines längeren Musikstücks",
+    "key": "60a51d1d-ab17-58ba-ba7a-65b46758e4d0"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "wissenschaftliche Aussage, die bewiesen ist und als Regel gilt",
+    "key": "5a5b127e-8372-5055-84a3-3c36b7a2c56e"
+   }
+  ]
+ },
+ {
+  "word": "Stimme",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Töne, die ein Mensch beim Sprechen oder Singen erzeugt",
+    "key": "7e1152dc-8ecc-53e7-b46d-3fa5bb866619"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Entscheidung für eine Person oder Partei bei einer Wahl",
+    "key": "84c6415a-9343-528c-9829-36cb5bbb1502"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "öffentlich geäußerte Meinung einer Person oder Gruppe",
+    "key": "b67fa517-0a41-500d-a6c6-fb19477c6b65"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Melodie für einen Sänger oder ein Instrument in einem Musikstück",
+    "key": "5bfff1e4-88f6-59ec-8653-c2602983269a"
+   }
+  ]
+ },
+ {
+  "word": "Blatt",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "flacher, meist grüner Teil einer Pflanze, der am Stiel oder Zweig wächst",
+    "key": "cea7e83d-b90d-5bcc-8355-50864f0b4cee"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "einzelnes flaches, meist rechteckiges Stück Papier",
+    "key": "bccd53f6-da54-5e38-b0a9-1bcdebe7b20f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Zeitung oder Zeitschrift, die regelmäßig erscheint",
+    "key": "839903f5-69ec-5f49-b661-3eee41255ff0"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "die Spielkarten, die ein Spieler bei einem Spiel in der Hand hält",
+    "key": "f7ded6a7-d209-5622-a34e-33a17544a5ae"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "flacher, breiter Teil eines Werkzeugs, einer Säge oder eines Ruders",
+    "key": "fbb7aeeb-b5dc-5646-a151-2091f3823ba4"
+   }
+  ]
+ },
+ {
+  "word": "Grund",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Ursache oder Motiv, warum etwas geschieht oder jemand etwas tut",
+    "key": "dbc56431-85dd-512a-9c22-fc32556738d5"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "unterste Fläche eines Gewässers oder eines Gefäßes",
+    "key": "03c36b35-b544-51bc-aa68-bf34e2082d43"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Erdboden, besonders als Land, das jemandem gehört",
+    "key": "411187a9-6180-52a6-843f-a2920e3f6c37"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "das Innerste und Eigentliche einer Sache oder eines Menschen",
+    "key": "de88fdaa-d569-56cb-8b97-dd16f227ad04"
+   }
+  ]
+ },
+ {
+  "word": "Stelle",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "ein bestimmter Ort oder Punkt, an dem etwas ist oder geschieht",
+    "key": "9aa366f9-d430-53b8-ae8f-4c0dfab1b55b"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Arbeitsplatz, den man in einer Firma oder Organisation hat",
+    "key": "3aac0d68-69ac-590d-979d-0f6aae7f2f6a"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "kurzer Abschnitt in einem Text, Film oder Musikstück",
+    "key": "19ce9b56-765c-546b-86da-e7202ecbf90c"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Platz in einer Reihenfolge oder Rangordnung",
+    "key": "48d4d203-97b7-5cc0-aa71-6a9efe98571a"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Amt oder Büro, das für bestimmte Aufgaben zuständig ist",
+    "key": "68b4476b-58af-555c-9c29-53b940e85afc"
+   }
+  ]
+ },
+ {
+  "word": "Schein",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Stück Papiergeld mit einem bestimmten Wert",
+    "key": "90ad2cfa-9d9c-52ef-a253-007559005e77"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "äußerer Eindruck, der oft nicht der Wirklichkeit entspricht",
+    "key": "c6151fe3-5fb0-5f56-b787-f21d63724eb5"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Licht, das von einer Quelle ausgeht und die Umgebung hell macht",
+    "key": "6eaf86cd-8484-5c46-a7a3-7a3aabb110d5"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Papier, auf dem eine Stelle offiziell etwas bestätigt oder erlaubt",
+    "key": "d7fd0c87-59ca-5f58-88c1-a926b4d01d9a"
+   }
+  ]
+ },
+ {
+  "word": "Fall",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "eine bestimmte Situation, die eintreten kann oder schon eingetreten ist",
+    "key": "cb05c207-3fe4-5d62-8e69-77274ad69c4f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "eine Sache, mit der sich Polizei oder Gericht beschäftigen",
+    "key": "6d4a6f7c-5427-5029-b10f-69edb83c829f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "schnelle Bewegung nach unten, weil nichts mehr den Körper hält",
+    "key": "5c8f6a48-4735-5d0d-bd15-27ada10725b1"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Verlust von Macht, Ansehen oder Bedeutung; Niedergang einer Person oder Regierung",
+    "key": "02005f15-d7b1-5b21-bbd6-6631a52c49c7"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "grammatische Form eines Nomens, Pronomens oder Adjektivs im Satz, Kasus",
+    "key": "de5bf4e2-197a-56fc-a083-3845093f9672"
+   }
+  ]
+ },
+ {
+  "word": "ziehen",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "etwas mit Kraft zu sich hin oder hinter sich her bewegen",
+    "key": "b77c071c-78a2-53ab-bd96-8d9dd2cefc46"
+   },
+   {
+    "pos": "VERB",
+    "definition": "an einen anderen Ort gehen, um dort zu wohnen",
+    "key": "353477f0-e7aa-510c-81ca-eedd9cb75eb7"
+   },
+   {
+    "pos": "VERB",
+    "definition": "sich langsam oder in einer Gruppe irgendwohin bewegen",
+    "key": "c0c37414-3163-5889-8e35-628a01721be4"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas aus etwas herausnehmen oder herausholen",
+    "key": "d1ef2225-5070-5e7e-b6bc-72d646b34f7b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "als kalter Luftstrom unangenehm in einem Raum spürbar sein",
+    "key": "7aafe802-da05-5839-b72c-f9e5582b544f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "in heißem Wasser liegen und dabei Geschmack und Farbe abgeben",
+    "key": "f0d577da-75cb-587b-bc6d-e781930fcb69"
+   },
+   {
+    "pos": "VERB",
+    "definition": "länger dauern als erwartet und dabei langweilig werden",
+    "key": "d17159c2-b55f-51b9-b2a1-b19cefe9c06a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "aus etwas ein Ergebnis, eine Lehre oder eine Folgerung gewinnen",
+    "key": "a6f00d6d-9260-55bd-9473-ad3fad553e2c"
+   }
+  ]
+ },
+ {
+  "word": "halten",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "etwas mit der Hand fassen und nicht loslassen",
+    "key": "231ee402-7d80-53a8-9826-6e4a401afb4e"
+   },
+   {
+    "pos": "VERB",
+    "definition": "glauben, dass jemand oder etwas eine bestimmte Eigenschaft hat",
+    "key": "f300987f-c997-506a-ae72-7f0619fc2c3f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "stehen bleiben, besonders von Fahrzeugen wie Bus oder Zug",
+    "key": "70b74d6b-6a0d-599b-b9d4-4dca5cd1d038"
+   },
+   {
+    "pos": "VERB",
+    "definition": "dafür sorgen, dass etwas in einem bestimmten Zustand bleibt",
+    "key": "d86ef8eb-9c04-530d-b1f2-4d162779155f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "das tun, was eine Regel oder Abmachung verlangt",
+    "key": "d1a0bda9-4a48-5ebf-9f67-f3cc2190be4c"
+   },
+   {
+    "pos": "VERB",
+    "definition": "ein Versprechen oder eine Abmachung erfüllen",
+    "key": "7aa2bc47-9f9b-5786-837c-50680459ff38"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine bestimmte Meinung über jemanden oder etwas haben",
+    "key": "4657344d-2588-5ad6-b2d1-dc8d83ae445d"
+   },
+   {
+    "pos": "VERB",
+    "definition": "vor Publikum eine Rede oder einen Vortrag präsentieren",
+    "key": "502996d7-33c6-526a-a75e-d398474b3c16"
+   },
+   {
+    "pos": "VERB",
+    "definition": "lange benutzbar bleiben und nicht kaputtgehen",
+    "key": "aad42990-90d0-5eeb-8022-22426fd1e9de"
+   },
+   {
+    "pos": "VERB",
+    "definition": "Tiere besitzen und regelmäßig für sie sorgen",
+    "key": "99eb3840-0f0d-5ef7-be21-e6b5f47358b2"
+   }
+  ]
+ },
+ {
+  "word": "tragen",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "etwas in der Hand oder am Körper halten und mitnehmen",
+    "key": "68598a43-195e-5175-a86b-03a80f2db4de"
+   },
+   {
+    "pos": "VERB",
+    "definition": "Kleidung, Schmuck oder eine Brille am Körper haben",
+    "key": "81ee61b5-2b2d-5ed6-b153-f11088b318b7"
+   },
+   {
+    "pos": "VERB",
+    "definition": "das Gewicht von etwas halten, ohne zu brechen",
+    "key": "e8452508-cb43-54df-a205-2b33efc90b45"
+   },
+   {
+    "pos": "VERB",
+    "definition": "für etwas verantwortlich sein oder die Kosten dafür bezahlen",
+    "key": "b7ebfab0-3b72-5977-a32f-9713a5532267"
+   },
+   {
+    "pos": "VERB",
+    "definition": "einen bestimmten Namen oder Titel haben",
+    "key": "559ab78e-e30e-5cad-ba51-ff0ad576c9e8"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Gerät mit einer Liegefläche, auf dem verletzte oder kranke Menschen transportiert werden",
+    "key": "6951a0ca-187c-5adf-bd02-f22ce57b828f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Vorrichtung, mit der man Kinder oder Lasten am Körper befördert",
+    "key": "15a14a56-c298-5519-bc0e-f4b0d1481478"
+   }
+  ]
+ },
+ {
+  "word": "schlagen",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "jemanden oder etwas mit der Hand oder einem Gegenstand kräftig treffen",
+    "key": "9fe92cc0-0019-581f-820b-23430aee282d"
+   },
+   {
+    "pos": "VERB",
+    "definition": "jemanden in einem Spiel, Wettkampf oder Krieg besiegen",
+    "key": "b85d190e-30d8-5ff2-9fc2-e90aadfc7e11"
+   },
+   {
+    "pos": "VERB",
+    "definition": "sich regelmäßig zusammenziehen und so Blut durch den Körper pumpen",
+    "key": "d747654c-dcc4-5ba1-8d69-11a8daf7dbe2"
+   },
+   {
+    "pos": "VERB",
+    "definition": "die Uhrzeit durch eine Folge von Tönen anzeigen",
+    "key": "9f2f6689-8eb7-5592-bc25-e8fb27ad7d69"
+   },
+   {
+    "pos": "VERB",
+    "definition": "mit jemandem mit Händen und Fäusten kämpfen",
+    "key": "d43461f4-0868-558b-a400-09ea099a002a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas mit kräftigen Stößen in etwas hineintreiben",
+    "key": "4cdc4fe7-62af-5de8-9d29-a954d43eca6a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine Flüssigkeit schnell rühren, bis sie fest und schaumig wird",
+    "key": "206fd140-8089-5c00-a779-7b0f3ef230b2"
+   },
+   {
+    "pos": "VERB",
+    "definition": "mit Kraft und Geräusch immer wieder gegen etwas prallen",
+    "key": "7d6d8027-f864-5a86-b2d6-ba8faeaa78ed"
+   },
+   {
+    "pos": "VERB",
+    "definition": "sich in einer schwierigen Lage oder einem Wettkampf gut behaupten",
+    "key": "8ee644e6-c92a-5a30-a273-24b623b59527"
+   }
+  ]
+ },
+ {
+  "word": "treten",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "mit einem oder wenigen Schritten an einen bestimmten Ort gehen",
+    "key": "52fb6669-2c50-5d0c-9edf-fc28aa84a053"
+   },
+   {
+    "pos": "VERB",
+    "definition": "in einen neuen Zustand oder eine neue Situation kommen",
+    "key": "a4b15858-c802-5e5b-99be-62f96103ca97"
+   },
+   {
+    "pos": "VERB",
+    "definition": "mit dem Fuß kräftig gegen jemanden oder etwas stoßen",
+    "key": "e7109fac-b042-5e96-805a-add7c703ebbd"
+   },
+   {
+    "pos": "VERB",
+    "definition": "den Fuß auf oder in etwas setzen",
+    "key": "5ad39eca-3448-5767-9594-3aa6b4b3d08b"
+   }
+  ]
+ },
+ {
+  "word": "bestehen",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "existieren, vorhanden sein oder für eine gewisse Zeit da sein",
+    "key": "1969f47b-afea-5b94-9f0c-404a2933b2b8"
+   },
+   {
+    "pos": "VERB",
+    "definition": "aus bestimmten Teilen oder Stoffen zusammengesetzt sein",
+    "key": "cc68a3ec-6069-5407-8a3a-0c7f80f2fa9e"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine Prüfung oder einen Test mit Erfolg abschließen",
+    "key": "bad70051-47f0-579c-97fe-823009ea1094"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas immer wieder fordern und dabei nicht nachgeben",
+    "key": "0300dc3f-f52b-5922-9103-223eb7bb0284"
+   },
+   {
+    "pos": "VERB",
+    "definition": "den wesentlichen Inhalt oder Kern von etwas ausmachen",
+    "key": "ca875b01-8387-51d0-9686-f9aabad13918"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "Existenz einer Firma, eines Vereins oder einer Einrichtung",
+    "key": "8f27608a-cd16-5eee-85f7-87a045fab78f"
+   }
+  ]
+ },
+ {
+  "word": "aufheben",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "etwas, das auf dem Boden liegt, mit der Hand nehmen",
+    "key": "7a0d5851-d501-504a-8857-29b2d43d367f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "etwas nicht wegwerfen, sondern für später behalten",
+    "key": "a866e0d4-3b94-5dc8-baf5-a29cc88a8e8c"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine Regel oder Anordnung offiziell nicht mehr gelten lassen",
+    "key": "86bb697b-142b-504c-bf84-ee402c0c454a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "einander in der Wirkung ausgleichen, sodass insgesamt nichts übrig bleibt",
+    "key": "bad226a5-53f4-5322-a389-a1cde59d66d5"
+   },
+   {
+    "pos": "VERB",
+    "definition": "eine Versammlung oder Sitzung offiziell für beendet erklären",
+    "key": "1366847e-155e-5332-8f5c-9233aa31386c"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "übertriebene Aufregung und Beachtung, die man einer Sache schenkt",
+    "key": "2283035b-21f8-537e-9b1c-0903e149488f"
+   }
+  ]
+ },
+ {
+  "word": "schwer",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "mit großem Gewicht, nur mit viel Kraft zu heben oder zu tragen",
+    "key": "1ab52136-aef2-5bfd-b72c-acc6d16c5c61"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "nicht einfach, nur mit viel Mühe oder Anstrengung zu schaffen",
+    "key": "e3491ac1-7359-5222-b04f-ffe7f7c6b770"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "sehr ernst und gefährlich, mit schlimmen Folgen",
+    "key": "d509d536-b599-5a09-98ca-a468cdca606d"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "in hohem Maße, sehr stark",
+    "key": "798000b0-a2d4-5595-9d9a-f9273893fa08"
+   }
+  ]
+ },
+ {
+  "word": "leicht",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "von geringem Gewicht, ohne viel Kraft zu tragen",
+    "key": "cc9a1f84-c66d-5486-b736-c431c2f7c3be"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "ohne große Mühe zu machen oder zu verstehen",
+    "key": "732fb787-c60b-5de8-aedd-41659a9b4875"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "nur in geringem Maß, nicht stark",
+    "key": "cbe00cbc-e274-56d0-919c-f783affd1675"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "gut zu verdauen, mit wenig Fett und Kalorien",
+    "key": "ee78c0bd-b352-57e1-93ab-f5688bc6e16b"
+   }
+  ]
+ },
+ {
+  "word": "fest",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "hart und nicht flüssig oder gasförmig",
+    "key": "1825ec59-e3d1-5fb2-a820-0ffd156bf4ce"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "stark und stabil, nicht locker oder leicht zu bewegen",
+    "key": "b5ed1c5e-cbcf-5a9b-bc43-7c9c0c149f76"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "dauerhaft und regelmäßig, nicht nur für kurze Zeit",
+    "key": "29ed1503-5a01-55a8-b4e9-f16e9adbde8f"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "ganz sicher und entschieden, ohne jeden Zweifel",
+    "key": "3b0b9275-565b-571e-a4b1-bdc982ad34ea"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "größere Feier, bei der viele Menschen zusammen essen, trinken und tanzen",
+    "key": "f3d9a68d-4062-556a-967a-cc18ba273ff8"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "religiöser Feiertag wie Weihnachten oder Ostern",
+    "key": "f70bb748-b0f3-56cb-8b9b-97cca1aa5ee4"
+   }
+  ]
+ },
+ {
+  "word": "scharf",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "mit einer dünnen Kante oder Spitze, die gut schneidet oder sticht",
+    "key": "1e22c556-34ca-5267-a70e-0450cc193ca5"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "mit einem Geschmack, der im Mund stark brennt",
+    "key": "c7d4dbd3-3287-57b0-9e8a-b35a86712c6e"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "mit klaren, genauen Umrissen und deshalb gut zu erkennen",
+    "key": "a8281884-1e75-5891-8fc8-f759f13c5ecb"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "sehr deutlich, heftig und streng, oft ohne Rücksicht auf andere",
+    "key": "12292025-da7e-5991-89fe-73b2507c7854"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "sehr genau und fein im Wahrnehmen oder im Denken",
+    "key": "b28185a1-7fa7-50bd-8166-0366b326460f"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "mit einer plötzlichen, starken Änderung der Richtung oder Bewegung",
+    "key": "0ae6a7cc-20c1-517e-8bd5-d34737ac97d1"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "stark und unangenehm in Nase, Augen oder auf der Haut wirkend",
+    "key": "f75643ca-2b68-5db1-b908-4a673098f989"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "voller Verlangen, etwas Bestimmtes zu bekommen oder zu tun",
+    "key": "a3870ce2-c569-510a-868e-873f2ba666c6"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "sexuell sehr anziehend oder erregt",
+    "key": "fac77af5-119a-5dcc-8eac-dc0310207b27"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "bereit zu explodieren oder mit echten Geschossen zu feuern",
+    "key": "c04103a8-19d5-535d-af9e-4df661612735"
+   }
+  ]
+ },
+ {
+  "word": "Treppe",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "Reihe von Stufen, auf denen man zu Fuß nach oben oder unten geht",
+    "key": "f11fa66c-09b7-5180-8497-34f0cf85d538"
+   }
+  ]
+ },
+ {
+  "word": "zögern",
+  "senses": [
+   {
+    "pos": "VERB",
+    "definition": "etwas nicht sofort tun, weil man unsicher ist oder Bedenken hat",
+    "key": "b1833ecd-3be6-5b18-b920-a3280b87fe2e"
+   }
+  ]
+ },
+ {
+  "word": "Antlitz",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "vorderer Teil des menschlichen Kopfes mit Augen, Nase und Mund",
+    "key": "182d3ce5-b038-55cf-b4b1-d4e346b6aff6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "äußere Erscheinung einer Sache oder eines Ortes",
+    "key": "4e7a4015-d855-5b89-beea-eac67d50febb"
+   }
+  ]
+ }
+]
