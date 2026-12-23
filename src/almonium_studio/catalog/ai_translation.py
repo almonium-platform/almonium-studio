@@ -48,7 +48,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     QAWarning,
 )
-from almonium_studio.catalog.spelling import respell_written
+from almonium_studio.catalog.spelling import respell_written, writer_note
 from almonium_studio.languages import LANGUAGES
 
 PROMPT_NAME = "literary-block-translation"
@@ -321,6 +321,9 @@ def _prepare_translation_run(
         year_clause=f", published {year}" if year else "",
         register=register,
     )
+    if note := writer_note(source, edition.language):
+        # which English, German or Portuguese to write; no part of the saved prompt
+        system_prompt += "\n\n" + note
 
     requests = []
     manifest = {}

@@ -84,6 +84,46 @@ LANGUAGES = frozenset(SPELLINGS)
 SIDES = {label: side for sides in SPELLINGS.values() for label, side in sides.items()}
 _LANGUAGE = {label: language for language, sides in SPELLINGS.items() for label in sides}
 
+# Portuguese is told apart and not respelled. Brazil and Portugal differ in grammar and in
+# words more than in letters, so no table puts one into the other. What tells a text of
+# ours apart is how it says that something is going on: "está fazendo" in Brazil, "está a
+# fazer" in Portugal. Only with the verb estar: "continuou a andar" is said in both. A
+# novel of the nineteenth century says "está a fazer" in Brazil too, so this is no measure
+# of an original.
+PORTUGUESE = "pt"
+BRAZILIAN = "pt-BR"
+EUROPEAN = "pt-PT"
+_ESTAR = (
+    r"\best(?:ou|ás|á|amos|ais|ão|ava|avas|ávamos|avam|ive|iveste|eve|ivemos|iveram|ivesse"
+    r"|ivessem|iver|iverem|arei|ará|arão|aria|ariam|eja|ejam|ar|arem|ando|ado)"
+)
+TOLD_APART = {
+    PORTUGUESE: {
+        # not "estava quando" or "está lindo"
+        BRAZILIAN: re.compile(
+            _ESTAR + r"\s+(?!(?:quando|lindo|brando|horrendo|estupendo)\b)"
+            r"[^\W\d_]+[aeio]ndo\b",
+            re.IGNORECASE,
+        ),
+        # not "estava a mulher" or "está a par"
+        EUROPEAN: re.compile(
+            _ESTAR + r"\s+a\s+(?!(?:mulher|par|lugar|mar|ar|lar|bar|colher|altar|luar)\b)"
+            r"[^\W\d_]+[aei]r\b",
+            re.IGNORECASE,
+        ),
+    }
+}
+# Every language a text's spelling or variety is counted in.
+MEASURED = LANGUAGES | frozenset(TOLD_APART)
+
+
+def forms(language: str) -> frozenset[str]:
+    """The labels a text in this language can have, mixed aside: en-GB and en-US, pt-BR and
+    pt-PT; none for a language that is not counted."""
+
+    return frozenset(SPELLINGS.get(language) or TOLD_APART.get(language) or ())
+
+
 MIN_EVIDENCE = 15
 CLEAR_SHARE = 0.90
 
@@ -264,8 +304,11 @@ def version(language: str = ENGLISH) -> str:
     """Moves with the language's table and with the numbers a label is decided by."""
 
     rules = f"{MIN_EVIDENCE}:{CLEAR_SHARE}:".encode()
-    table = hashlib.sha256(rules + _file("spelling", language).read_bytes()).hexdigest()[:12]
-    return f"spelling-{language}-{table}"
+    if language in TOLD_APART:
+        counted = "".join(pattern.pattern for pattern in TOLD_APART[language].values()).encode()
+    else:
+        counted = _file("spelling", language).read_bytes()
+    return f"spelling-{language}-{hashlib.sha256(rules + counted).hexdigest()[:12]}"
 
 
 def _key(token: str) -> tuple[str, str]:
@@ -509,9 +552,22 @@ def _settled(word: str) -> bool:
 
 
 def evidence(texts: Iterable[str], language: str = ENGLISH, *, shown: int = 12) -> Evidence:
-    """Count the words only one spelling writes, leaving the text's names out."""
+    """Count the words only one spelling writes, leaving the text's names out. In a language
+    that is told apart (Portuguese), count the turns of phrase only one side uses."""
 
     texts = list(texts)
+    if language in TOLD_APART:
+        turns = {label: Counter() for label in TOLD_APART[language]}
+        for text in texts:
+            for label, pattern in TOLD_APART[language].items():
+                turns[label].update(
+                    " ".join(match.group(0).lower().split()) for match in pattern.finditer(text)
+                )
+        return Evidence(
+            counts={label: sum(counted.values()) for label, counted in turns.items()},
+            words={label: tuple(counted.most_common(shown)) for label, counted in turns.items()},
+            names=(),
+        )
     telling = _telling(language)
     kept = names(texts, language)
     looked_at = set()

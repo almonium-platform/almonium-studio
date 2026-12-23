@@ -12,6 +12,7 @@ CHAPTER_REPLACED_CODE = "adaptation_chapter_replaced"
 DIFFICULTY_CODE = "adaptation_difficulty_gate"
 TITLE_PAGE_CODE = "translation_title_page"
 SPELLING_SOURCE_CODE = "spelling_source"
+SPELLING_WRITTEN_CODE = "spelling_written"
 
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -40,6 +41,12 @@ GUIDANCE = {
         "of the ocean is copied into every level made from it. The counts are among the "
         "import notices. Resolve this item if this is the text to keep, or import the "
         "book again from another source."
+    ),
+    SPELLING_WRITTEN_CODE: (
+        "What we write in Portuguese is Brazilian, and a level follows the Portuguese of "
+        "its author. The command in the message puts the text right where it stands, "
+        "paragraph by paragraph, without translating or adapting the book again. Resolve "
+        "this item if the text is to stay as it is."
     ),
 }
 

@@ -33,7 +33,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.catalog.spelling import respell_written
+from almonium_studio.catalog.spelling import respell_written, writer_note
 
 # Full-book generation retains its B2 default and immutable identity.
 TARGET_LEVEL = "B2"
@@ -216,6 +216,9 @@ def queue_pilot(
             "Generate from the supplied original, not from a previous adaptation.\n"
             + editorial_feedback
         )
+    if note := writer_note(edition, edition.language):
+        # which English, German or Portuguese to write: the book's, not the prompt's
+        body["instructions"] += "\n" + note
     input_hash = digest({"request": body, "processor": processor_version, "prompt": prompt.version})
     run, created = PipelineRun.objects.get_or_create(
         idempotency_key=f"{owner.id}:adapt-pilot:{input_hash}",

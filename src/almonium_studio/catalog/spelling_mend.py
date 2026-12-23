@@ -349,6 +349,29 @@ def _standing(edition: Edition) -> dict:
     return said
 
 
+def carried_out(original: Edition, family: list[Edition], edits: dict, reason: str) -> Counter:
+    """Change these paragraphs of a book through the clean-up, inside the caller's
+    transaction, and refuse the change where an edition of the book would stand otherwise
+    after it: status, level, sign-off, audit and whether it can be published.
+
+    Raises ``ValueError`` with the reason; the caller's transaction is then to be given up.
+    """
+
+    before = {edition.pk: _standing(edition) for edition in family}
+    # the clean-up as a part of the caller's transaction: a preview is taken back there,
+    # with the findings, and so is a change that the check below refuses
+    counts = clean(original, Cleaning(reason=reason, edits=edits), apply=True)
+    for edition in family:
+        after = _standing(edition)
+        lost = {
+            key: (was, after[key]) for key, was in before[edition.pk].items() if was != after[key]
+        }
+        if lost:
+            key, (was, now) = next(iter(lost.items()))
+            raise ValueError(f"{edition.slug} would lose its standing ({key}: {was!r} to {now!r}).")
+    return counts
+
+
 def mend(
     editions: list[Edition], *, apply: bool = False, printing: bool = False, undo: bool = False
 ) -> tuple[list[Mend], Counter]:
@@ -388,32 +411,16 @@ def mend(
         counts = Counter()
         if not mends:
             return [], counts
-        before = {edition.pk: _standing(edition) for edition in family}
         edits = {}
         for one in mends:
             counts["open findings kept"] += _keep_findings(one)
             edits.update(one.edits)
         if first is not None:
             _keep_source_quotes(first, family)
-        # the clean-up as a part of this transaction: a preview is taken back here, with
-        # the findings, and so is a mend that the check below refuses
-        reason = UNDONE if undo else REASON
-        counts.update(clean(original, Cleaning(reason=reason, edits=edits), apply=True))
+        counts.update(carried_out(original, family, edits, UNDONE if undo else REASON))
         if first is not None:
             # the reader is told of an original we respelled, and no longer of one put back
             Edition.objects.filter(pk=original.pk).update(spelling_updated=not undo)
-        for edition in family:
-            after = _standing(edition)
-            lost = {
-                key: (was, after[key])
-                for key, was in before[edition.pk].items()
-                if was != after[key]
-            }
-            if lost:
-                key, (was, now) = next(iter(lost.items()))
-                raise ValueError(
-                    f"{edition.slug} would lose its standing ({key}: {was!r} to {now!r})."
-                )
         if not apply:
             transaction.set_rollback(True)
     if apply:

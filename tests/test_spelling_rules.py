@@ -356,3 +356,26 @@ def test_every_row_of_the_german_table_changes_a_spelling_once():
         & (spelling._telling(spelling.GERMAN)[spelling.TODAYS])
     )
     assert spelling.version(spelling.GERMAN) != spelling.version(spelling.ENGLISH)
+
+
+def test_portuguese_is_told_apart_by_how_it_says_that_something_is_going_on():
+    brazilian = "Ela está fazendo o jantar, e ele estava lendo. " * 8
+    european = "Ela está a fazer o jantar, e ele estava a ler. " * 8
+
+    found = spelling.evidence([brazilian], "pt")
+    assert (found.spelling, found.counts) == ("pt-BR", {"pt-BR": 16, "pt-PT": 0})
+    assert found.words["pt-BR"] == (("está fazendo", 8), ("estava lendo", 8))
+    assert spelling.evidence([european], "pt").spelling == "pt-PT"
+    assert spelling.evidence([brazilian, european], "pt").spelling == spelling.MIXED
+    # said on both sides of the ocean, or no verb after it at all
+    neither = (
+        "Continuou a andar. Estava quando ela chegou. Está a par de tudo. Estava a mulher à "
+        "porta. Está lindo."
+    )
+    assert spelling.evidence([neither] * 20, "pt").counts == {"pt-BR": 0, "pt-PT": 0}
+    assert spelling.evidence([neither] * 20, "pt").spelling == ""
+    # it is counted and never respelled: no table puts one Portuguese into the other
+    assert "pt" in spelling.MEASURED and "pt" not in spelling.LANGUAGES
+    assert spelling.forms("pt") == {"pt-BR", "pt-PT"}
+    assert spelling.forms("en") == {"en-GB", "en-US"} and spelling.forms("fr") == frozenset()
+    assert spelling.version("pt").startswith("spelling-pt-")

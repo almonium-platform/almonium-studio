@@ -6,15 +6,22 @@ from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
 from almonium_studio.catalog.models import ContentBlock, Edition
-from almonium_studio.catalog.spelling import _rows, counts, measure, published_spelling
+from almonium_studio.catalog.spelling import (
+    _rows,
+    counted_at_all,
+    counts,
+    measure,
+    published_spelling,
+)
 from almonium_studio.catalog.tasks import _announce_word_counts
 from almonium_studio.processing import spelling
 
 
 class Command(BaseCommand):
     help = (
-        "Count the British and American spellings of every English edition with text, and "
-        "the words in today's spelling and in the one from before 1996 of every German one: "
+        "Count the British and American spellings of every English edition with text, the "
+        "words in today's spelling and in the one from before 1996 of every German one, and "
+        "the Brazilian and European turns of phrase of every Portuguese text we wrote: "
         "local work, no model call, and a text already counted is not counted again. Published "
         "editions are announced to Almonium again with their spelling. No text is changed. "
         "--dry-run counts and prints without keeping or announcing anything."
@@ -25,7 +32,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--language",
             default="",
-            choices=["", *sorted(spelling.LANGUAGES)],
+            choices=["", *sorted(spelling.MEASURED)],
             help="only the editions in this language",
         )
         parser.add_argument("--dry-run", action="store_true")
@@ -33,12 +40,19 @@ class Command(BaseCommand):
     def handle(self, *args, only="", dry_run=False, language="", **options):
         editions = Edition.objects.filter(
             Exists(ContentBlock.objects.filter(edition=OuterRef("pk")).exclude(text="")),
-            language__in=[language] if language else sorted(spelling.LANGUAGES),
+            language__in=[language] if language else sorted(spelling.MEASURED),
         ).order_by("slug")
         if slugs := [slug.strip() for slug in only.split(",") if slug.strip()]:
             editions = editions.filter(slug__in=slugs)
         found: Counter[tuple[str, str]] = Counter()
         for edition in editions:
+            if not counted_at_all(edition):
+                # a Portuguese text we took in: it says what its author wrote
+                if not dry_run:
+                    _announce_word_counts(edition)
+                told = published_spelling(edition) or "nothing"
+                self.stdout.write(f"{edition.slug}: not counted -> Almonium: {told}")
+                continue
             if dry_run:
                 payload = spelling.evidence(
                     (text for _, text in _rows(edition)), edition.language

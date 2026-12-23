@@ -1836,6 +1836,85 @@ sentence link kept, no model asked, all 39 labelled `de-1996`.
   the 89 translations 12 places in 9 books, all of them the reform's words (`Roheit` 8 times,
   `statt dessen`, `daß`, `schneuzen`, `Zierat`).
 
+### Which form of the language a writer is told, and Portuguese (23 December 2026)
+
+The owner chose for Portuguese ("brazilian") and asked, before anything was built, how much
+work was in progress and whether a changed writer prompt throws it away ("can we avoid that
+for currently pending?").
+
+- **What was in progress.** Nothing queued or running that depends on a writer prompt.
+  Thirteen books had a passed probe and no level yet (six English B1, Der Prozess B2, Os Maias
+  B2, Trafalgar B1, three French, one Hungarian).
+- **What a new prompt version costs.** A level half made stops ("Generation configuration
+  changed", `book_adaptation.run_book`) and starts again; a passed probe keeps its verdict
+  (`adaptation_floor.ladder`) and its three chapters are written again
+  (`book_adaptation.probe_chapters` takes them only when the probe's generation is today's);
+  finished levels and translations are not touched. (The section of 23 December on words
+  with the spelling says the line "rides with the next change to those prompts" because a new
+  version would pay for the probes again. It would not: the verdict is kept.)
+- **The line is added to the request, not to the prompt** (`catalog/spelling.py::writer_note`,
+  `WRITER_NOTES`). It goes in where a reviewer's corrections go, after the saved prompt:
+  `adaptation.queue_pilot` for a level's chapter, `ai_translation._prepare_translation_run` for
+  a translation. No prompt version moved (level `PROMPT_VERSION = 7`, `B1_PROMPT_VERSION = 5`,
+  `LOCALIZED_PROMPT_VERSION = 8`, `LOCALIZED_B1_PROMPT_VERSION = 6`; translation
+  `PROMPT_VERSION = 1`), so `generation_spec` and `probe_spec` are what they were, a paid
+  chapter is still found by `text_identity` (text, level, language, processor, prompt version,
+  feedback), and a translation's run key is the one it had. A chapter asked for again makes a
+  new pilot run, whose request differs by the line, and takes the paid answer. A chapter that
+  was paid for before the line keeps the form it came in; its spelling is held as before.
+- **What a writer is told** is what `written_in` answers: British or American English as
+  decided on 22 and 23 December, today's German, and for Portuguese the rule below. One
+  sentence each, naming the form and three or four words that show it.
+- **Portuguese.** A translation is Brazilian. A level follows the Portuguese of its author
+  (`Work.original_variety`: `pt-BR`, `pt-PT`), the same direction as English, so a level of Eça
+  de Queirós is European. Where the work has no tag the writer is told nothing.
+- **No table.** Brazil and Portugal differ in grammar and words ("está fazendo" and "está a
+  fazer", `trem` and `comboio`, `me disse` and `disse-me`) more than in letters, so nothing
+  respells one into the other and Portuguese is not in `spelling.LANGUAGES`. It is in
+  `spelling.TOLD_APART`: a text is counted by the progressive with the verb estar, the one
+  turn of phrase that is frequent and belongs to one side. With any verb ("continuou a
+  andar") it is said on both sides. Same bars (`MIN_EVIDENCE = 15`, `CLEAR_SHARE = 0.90`).
+- **Measured on production before the release**, European and Brazilian turns: Huckleberry
+  Finn 0 and 231, Jenny 81 and 2, White Fang 4 and 46; the levels Dom Casmurro B1 1 and 61,
+  Quincas Borba B1 0 and 91, Dom Casmurro B2 4 and 38, O Cortiço B2 9 and 31, Iracema B2 0
+  and 1. So Jenny is European all through, O Cortiço B2 goes both ways and says nothing, and
+  Iracema B2 is too short on such sentences to say.
+- **An original is not counted.** Machado de Assis and Aluísio Azevedo write "está a fazer"
+  beside "está fazendo", as Brazil did in their century, so the count would call a Brazilian
+  novel mixed. An original tells Almonium the Portuguese its author wrote (the work's tag,
+  asked once a work like an English one, `ASKED`), and nothing where there is no tag.
+- **A text of ours in the other Portuguese** is a review item (`spelling_written`). It is
+  told to the reader as what it is (`pt-PT`), not as what it should be.
+- **Putting it right where it stands** (`catalog/variety_rewrite.py`, `manage.py
+  rewrite_variety`). The owner had asked for "small chunks, super cheaply": the text is not
+  translated again, a model edits it in stretches of `BATCH_CHARS = 10_000` characters, and the
+  result goes through the clean-up, so no reading, audit or link is paid for again.
+  - **Tried first on three stretches of Jenny** (61 paragraphs, 16,890 characters, read-only,
+    nothing kept), with the small tier (`gpt-5.6-luna`) and the translation writer
+    (`gpt-6.2-astra`), both at low effort. Both returned every paragraph under its id with its
+    punctuation untouched; nothing was refused. The small model changed 32 paragraphs in 79
+    places and left what the label counts where it stood ("estás a falar", "estás a pensar"),
+    and once changed who is spoken to ("Estás a ver" to "Está vendo"). The translation writer
+    changed 48 paragraphs in 142 places, took those phrases, kept tu, and made the changes
+    an editor would: `guitarra` to `violão` with its article, `candeeiro` to `lamparina`,
+    `rapariga` to `moça`, `connosco` to `conosco`, `apetecia-lhe` to `tinha vontade de`. So the
+    writer is the translation writer (`variety_rewrite.seat`). On the plan it costs no dollars;
+    a call is about 19,000 tokens in, most of them the command line's own, and 1,500 to 2,000
+    out, 35 to 40 seconds.
+  - **What is checked of each paragraph** (`refused`): it is not empty; its sentence ends,
+    dashes and quotation marks are the ones it had, in the same order; its length moved by no
+    more than a quarter (`LENGTH_SHARE = 0.25`), or 20 characters where it is short
+    (`LENGTH_FLOOR = 20`). The sentences must stay because the links to the original are by
+    sentence. One that fails is asked once more, then left and printed.
+  - **Left on purpose.** How people address each other: in Jenny who says tu to whom is part
+    of the story, the European text says `a menina` and `você` where it is formal, and a
+    rewrite to `você` would fold the two together. Quotation marks: the Brazilian levels of
+    Machado de Assis print «» as well. A paragraph a level kept as its author wrote it.
+- **Not covered.** A text of ours that goes both ways (O Cortiço B2) says nothing and has no
+  item; nobody has asked for it to be evened out. An unattended production whose translation
+  came out in the other Portuguese is held at sign-off by the item and waits for the command;
+  the pipeline does not run it by itself.
+
 ## Which chapters are the story (23 December 2026)
 
 Every chapter is marked front matter, story or back matter. The level gate, the book's own

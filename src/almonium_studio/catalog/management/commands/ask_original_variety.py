@@ -1,21 +1,26 @@
-"""Ask which English each English original was written in, and hold its text against that."""
+"""Ask which English or Portuguese each original was written in, and hold its text against that."""
 
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 
 from almonium_studio.catalog.models import AIRun, Edition, Work
-from almonium_studio.catalog.spelling import SOURCE_CODE, check_source, learn_variety, recorded
-from almonium_studio.processing import spelling
+from almonium_studio.catalog.spelling import (
+    ASKED,
+    SOURCE_CODE,
+    check_source,
+    learn_variety,
+    recorded,
+)
 
 
 class Command(BaseCommand):
     help = (
-        "For every public English original whose work does not say which English it was "
-        "written in: one small paid question (the metadata tier, a fraction of a cent), "
-        "kept on the work and never asked twice. Then every such original whose text is "
-        "spelled the other way gets a review item. --dry-run asks nothing and lists what "
-        "would be asked."
+        "For every public English or Portuguese original whose work does not say which "
+        "English or Portuguese it was written in: one small paid question (the metadata "
+        "tier, a fraction of a cent), kept on the work and never asked twice. Then every "
+        "English original whose text is spelled the other way gets a review item. "
+        "--dry-run asks nothing and lists what would be asked."
     )
 
     def add_arguments(self, parser):
@@ -27,7 +32,7 @@ class Command(BaseCommand):
         editions = (
             Edition.objects.filter(
                 edition_type=Edition.EditionType.ORIGINAL,
-                language=spelling.ENGLISH,
+                language__in=sorted(ASKED),
                 work__visibility=Work.Visibility.PUBLIC,
             )
             .select_related("work")

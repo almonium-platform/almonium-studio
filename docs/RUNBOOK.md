@@ -733,6 +733,73 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     handed back unchanged as well. `python manage.py mend_spelling --language de` is the pass
     over the German levels and translations that are already there; `--language en` leaves the
     German ones alone.
+- **Every writer is told which form of the language to write** (23 December 2026). One line is
+  added to the request of a level's chapter (`adaptation.queue_pilot`) and of a translation
+  (`ai_translation._prepare_translation_run`) as it is sent: `catalog/spelling.py::writer_note`,
+  from `WRITER_NOTES`, by what `written_in` answers for the book. "Write British English, in
+  spelling and in words: colour, centre, towards.", and the like for American English, today's
+  German, Brazilian and European Portuguese; nothing for a language nothing is decided for. The
+  line is not part of the saved prompt (`PromptTemplate.system_prompt`), so no prompt version
+  moved (`PROMPT_VERSION = 7`, `B1_PROMPT_VERSION = 5`, `LOCALIZED_PROMPT_VERSION = 8`,
+  `LOCALIZED_B1_PROMPT_VERSION = 6`, the translation's `PROMPT_VERSION = 1`) and nothing that
+  waits is made again: a passed probe keeps its chapters (`generation_spec`, `probe_spec`), a
+  chapter that was paid for is found by its text, level and prompt version (`text_identity`),
+  and a translation's run keeps its key. Put a new rule for a writer there, not into the
+  prompt, unless the prompt itself must change. What comes back is still held to its spelling
+  as it is taken in (`respell_written`): the line is for the words a table cannot hold.
+- **Portuguese: Brazilian, and a level follows its author** (the owner, 23 December 2026:
+  "brazilian"). The labels are `pt-BR` (`spelling.BRAZILIAN`) and `pt-PT` (`spelling.EUROPEAN`).
+  - `written_in` for Portuguese: a translation is Brazilian; a level of a Portuguese original
+    is in the Portuguese its author wrote (`Work.original_variety`, `pt-BR` or `pt-PT`, read
+    through `WRITES`), and nothing is said to its writer where the work has no tag; a text made
+    from a text of ours follows what that one says, and is Brazilian where it says nothing.
+  - Nothing respells one Portuguese into the other, so Portuguese is in
+    `processing/spelling.py::TOLD_APART` and not in `LANGUAGES`: no table, no `mend_spelling`.
+    A text is told apart by how it says that something is going on, with the verb estar only:
+    "está fazendo" counts as Brazilian, "está a fazer" as European ("continuou a andar" is said
+    in both). The same two bars decide (`MIN_EVIDENCE = 15`, `CLEAR_SHARE = 0.90`).
+  - **Only what we wrote is counted** (`catalog/spelling.py::counted_at_all`). A novel of the
+    nineteenth century says "está a fazer" in Brazil too, so an original is not counted and
+    tells Almonium what its author wrote, where the work has a tag. A translation somebody else
+    made says nothing. A level or a translation of ours says `pt-BR` or `pt-PT` where it is
+    clearly one, and nothing where it goes both ways.
+  - Ask the Portuguese originals that have no tag, and tell Almonium:
+    `python manage.py ask_original_variety` (it asks English and Portuguese originals,
+    `catalog/spelling.py::ASKED`; one small question a work, as the `plans` container's own
+    user), then `python manage.py measure_spelling --language pt`, which counts the texts we
+    wrote and publishes every Portuguese edition whose label is new.
+  - **A text of ours in the other Portuguese is a review item** (`spelling_written`,
+    `catalog/spelling.py::WRITTEN_CODE`, a warning): it reads clearly as the Portuguese it was
+    not to be written in. Like any item of another kind it holds an unattended sign-off. It
+    goes by itself when the text is counted again and is what it should be. Put the text
+    right where it stands:
+
+    ```bash
+    python manage.py rewrite_variety --only <slug> --limit 3     # a look at the first stretches
+    python manage.py rewrite_variety --only <slug>               # a preview of the whole book
+    python manage.py rewrite_variety --only <slug> --apply --workers 3
+    ```
+
+    In production's `plans` container as its own user (it asks a model). The translation
+    writer (`PRODUCTION_TRANSLATION_TIER`, effort `variety_rewrite.EFFORT = "low"`, prompt
+    `variety-rewrite` v1) is asked as an editor, in stretches of `BATCH_CHARS = 10_000`
+    characters of whole paragraphs: it changes grammar, words and spelling that differ between
+    the two and nothing else. The book is not translated again. A preview asks the writer too
+    and takes the change back; every answer is kept by the paragraphs it was asked of (an
+    `AIRun` with no edition, purpose `variety_rewrite`), so `--apply` after a preview, or a run
+    after one that a release stopped, asks only about what has no answer. A paragraph is taken
+    only where it comes back with the same sentence ends, dashes and quotation marks in the
+    same order and within a quarter of its length (`variety_rewrite.refused`, `LENGTH_SHARE =
+    0.25`, `LENGTH_FLOOR = 20`); one that does not is asked once more and then left as it is
+    and printed. What is taken is made into edits inside the paragraph and goes through
+    `text_cleanup.clean` like a spelling mend (`spelling_mend.carried_out`): readings, audits,
+    reviews and links are filed under the new text, an open finding keeps its place and
+    quotes the new words, the old paragraphs are in the edition's newest `ingest` run
+    (`blocks_edited`, reason `variety`), a published edition is published again, and a book
+    whose editions would stand otherwise afterwards is refused. Left as they are on purpose:
+    how people address each other (tu, você, o senhor), quotation marks, and in a level the
+    paragraphs it kept as the author wrote them. A text that reads as it should, or was
+    rewritten before, is refused unless `--again`.
 
 ## Paid jobs, where they start, what they cost
 

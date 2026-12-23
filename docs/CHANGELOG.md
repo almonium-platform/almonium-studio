@@ -6,6 +6,18 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- Every level and translation writer is told which form of the language to write: British or
+  American English, today's German, Brazilian or European Portuguese (`spelling.writer_note`).
+  The line is added to each request as it is sent and is not part of the saved prompt, so no
+  prompt version moved and nothing that waited is made again: the thirteen books with a passed
+  probe keep it, and a paid chapter is found as before.
+- Portuguese: what we write is Brazilian and a level follows its author (the owner's
+  decision). A Portuguese text of ours says `pt-BR` or `pt-PT`, counted by "está fazendo" and
+  "está a fazer"; an original says what its author wrote and is not counted. A text of ours in
+  the other Portuguese is a review item, and `manage.py rewrite_variety` puts it right where
+  it stands: the translation writer edits it paragraph by paragraph, every paragraph must keep
+  its sentences and punctuation, and the change goes through the clean-up, so nothing of the
+  book is paid for again. Measurements and the trial of two models in the pipeline decisions.
 - A correction that would break its sentence is no longer written in. Auditors quote a few words
   and write their correction for more or fewer than those, which left "But But she began to
   fear" or an editor's note in the text of some forty paragraphs. The correction now takes the

@@ -57,6 +57,25 @@ where it kept his sentence.
 - Only spelling changes (``processing/spelling.py`` says what counts as that): no word and
   no word form of the author's is touched, and a word the table has not seen is left as it
   is printed and named in the edition's note.
+
+Portuguese, decided with the owner on 23 December 2026 ("brazilian"): what we write in
+Portuguese is Brazilian, and a level follows its author, so a level of Eça de Queirós is
+European. Brazil and Portugal differ in grammar and in words more than in letters ("está
+fazendo", "está a fazer"), so nothing respells one into the other.
+
+- A Portuguese original says which Portuguese its author wrote (the work's
+  ``original_variety``); its text is not counted, because a novel of the nineteenth century
+  says "está a fazer" in Brazil too.
+- A text we wrote is counted by that turn of phrase and says Brazilian or European where it
+  is clearly one. One that is clearly not what it was to be written in is a review item
+  (``WRITTEN_CODE``); ``manage.py rewrite_variety`` puts it right where it stands, asking a
+  model paragraph by paragraph.
+
+Every writer is told which form of the language to write (``writer_note``): one line added
+to the request of a level or a translation as it is sent, the way a reviewer's corrections
+are. It is not part of the saved prompt, so the prompt's version stays what it was and
+nothing that waits is written again: a passed probe keeps its chapters, and a chapter
+already paid for is found by its text and level as before.
 """
 
 from __future__ import annotations
@@ -78,6 +97,8 @@ NAMES = {
     spelling.MIXED: "Mixed",
     spelling.TODAYS: "today's German",
     spelling.BEFORE_1996: "German before 1996",
+    spelling.BRAZILIAN: "Brazilian Portuguese",
+    spelling.EUROPEAN: "European Portuguese",
 }
 # How a note says how many words of each spelling a text has.
 _COUNTED = {
@@ -85,8 +106,14 @@ _COUNTED = {
     spelling.AMERICAN: "American",
     spelling.TODAYS: "words as they are spelled today",
     spelling.BEFORE_1996: "as they were spelled before 1996",
+    spelling.BRAZILIAN: "times the Brazilian way (está fazendo)",
+    spelling.EUROPEAN: "the European way (está a fazer)",
 }
+# The languages whose works are asked which form of the language their author wrote.
+ASKED = frozenset({spelling.ENGLISH, spelling.PORTUGUESE})
 SOURCE_CODE = "spelling_source"
+# A text of ours that is clearly not in the form of its language it was to be written in.
+WRITTEN_CODE = "spelling_written"
 # The spelling an author of each English wrote; Canada writes both ("colour", "tire"), so a
 # Canadian book expects neither.
 WRITES = {
@@ -97,6 +124,25 @@ WRITES = {
     "en-NZ": spelling.BRITISH,
     "en-ZA": spelling.BRITISH,
     "en-IN": spelling.BRITISH,
+    "pt-BR": spelling.BRAZILIAN,
+    "pt-PT": spelling.EUROPEAN,
+}
+# What a writer is told, by the form of the language its text is to be in.
+WRITER_NOTES = {
+    spelling.AMERICAN: "Write American English, in spelling and in words: color, center, toward.",
+    spelling.BRITISH: "Write British English, in spelling and in words: colour, centre, towards.",
+    spelling.TODAYS: (
+        "Write German in today's spelling, the one in use since the reform of 1996: dass, "
+        "muss, jedes Mal, heute Abend."
+    ),
+    spelling.BRAZILIAN: (
+        "Write Brazilian Portuguese, in grammar, words and spelling: está fazendo and not "
+        "está a fazer; você, trem, ônibus, fato."
+    ),
+    spelling.EUROPEAN: (
+        "Write European Portuguese, as it is written in Portugal, in grammar, words and "
+        "spelling: está a fazer and not está fazendo; comboio, autocarro, facto."
+    ),
 }
 
 
@@ -116,7 +162,7 @@ def measure(edition: Edition) -> dict | None:
     counted with, so the same text is counted once.
     """
 
-    if edition.language not in spelling.LANGUAGES:
+    if not counted_at_all(edition):
         return None
     rows = _rows(edition)
     if not rows:
@@ -153,7 +199,18 @@ def measure(edition: Edition) -> dict | None:
     with transaction.atomic():
         _note(edition, found.payload)
         check_source(edition, found.payload)
+        check_written(edition, found.payload)
     return found.payload
+
+
+def counted_at_all(edition: Edition) -> bool:
+    """Whether this text's spelling or variety is counted: any text in a language with a
+    table, and a text we wrote in one that is only told apart. A Portuguese original says
+    what its author wrote instead (``published_spelling``)."""
+
+    if edition.language in spelling.LANGUAGES:
+        return True
+    return edition.language in spelling.TOLD_APART and edition.edition_type not in TAKEN_IN
 
 
 def _counted(results, input_hash: str, version: str) -> EditionArtifact | None:
@@ -268,13 +325,50 @@ def check_source(edition: Edition, payload: dict | None = None) -> None:
     )
 
 
+def check_written(edition: Edition, payload: dict | None = None) -> None:
+    """Open a review item on a text of ours that is clearly in the other form of its language
+    than it was to be written in.
+
+    Only where nothing respells one form into the other (Portuguese): an English or German
+    text of ours is held to its spelling as it is taken in, and mended where it stands.
+    """
+
+    items = edition.warnings.filter(code=WRITTEN_CODE)
+    source = edition.source_edition
+    wanted = label = None
+    if (
+        source is not None
+        and edition.language in spelling.TOLD_APART
+        and edition.edition_type not in TAKEN_IN
+    ):
+        payload = payload if payload is not None else recorded(edition)
+        label = (payload or {}).get("spelling")
+        wanted = written_in(source, edition.language)
+    if not wanted or label not in spelling.TOLD_APART.get(edition.language, {}) or label == wanted:
+        items.filter(resolved_at=None).delete()
+        return
+    message = (
+        f"This text reads as {NAMES[label]} ({counts(payload)}), and it was to be written in "
+        f"{NAMES[wanted]}. Put it into {NAMES[wanted]} where it stands (manage.py "
+        f"rewrite_variety --only {edition.slug} --apply), or resolve this item to keep the text."
+    )
+    # open already, or answered by an editor
+    if items.filter(message=message).exists():
+        return
+    items.filter(resolved_at=None).delete()
+    QAWarning.objects.create(
+        edition=edition, code=WRITTEN_CODE, severity=QAWarning.Severity.WARNING, message=message
+    )
+
+
 def learn_variety(edition: Edition):
-    """Ask what English the edition's work was written in, where nobody has said, and hold
-    the text against the answer. The paid run, or None where nothing was asked."""
+    """Ask what English or Portuguese the edition's work was written in, where nobody has
+    said, and hold the text against the answer. The paid run, or None where nothing was
+    asked."""
 
     from almonium_studio.catalog import original_variety
 
-    if edition.language != spelling.ENGLISH or not original_variety.wanted(edition):
+    if edition.language not in ASKED or not original_variety.wanted(edition):
         return None
     run = original_variety.ask(edition)
     check_source(edition)
@@ -299,9 +393,14 @@ def published_spelling(edition: Edition) -> str | None:
     """What Almonium is told: the spelling the text is in, else nothing.
 
     Mixed is told of an English text we took in, where it is a fact about the book. It says
-    British and American to a reader, so it is never told of a German text.
+    British and American to a reader, so it is never told of a German or Portuguese text.
     """
 
+    if edition.language in spelling.TOLD_APART and edition.edition_type in TAKEN_IN:
+        # a Portuguese text we took in is not counted: an original is what its author
+        # wrote, and of a translation somebody else made nothing is known
+        original = edition.edition_type == Edition.EditionType.ORIGINAL
+        return authors(edition) if original else None
     payload = recorded(edition)
     label = (payload or {}).get("spelling")
     if not label:
@@ -324,28 +423,53 @@ def spelling_updated(edition: Edition) -> bool:
     )
 
 
-def authors(edition: Edition) -> str | None:
-    """The spelling the author of the edition's book wrote, where Studio knows it."""
+def authors(edition: Edition, language: str = "") -> str | None:
+    """The form of ``language`` (the edition's own, unless said) that the author of the
+    edition's book wrote, where Studio knows it. None for a book written in another
+    language: Machado de Assis wrote no English."""
 
-    return WRITES.get(edition.work.original_variety)
+    label = WRITES.get(edition.work.original_variety)
+    return label if label in spelling.forms(language or edition.language) else None
 
 
 def written_in(source: Edition, language: str) -> str | None:
-    """The spelling a text we write from ``source`` is held to; None for another language.
+    """The form of ``language`` a text we write from ``source`` is to be in; None where
+    nothing is decided.
 
-    German: today's. English: the source's own where it is one spelling. Where it spells
-    both ways, or is too short to say, the English its author wrote; American where nobody
-    knows, and for a source in another language.
+    German: today's spelling. English: the source's own where it is one spelling. Where it
+    spells both ways, or is too short to say, the English its author wrote; American where
+    nobody knows, and for a source in another language. Portuguese: a translation is
+    Brazilian; a level follows the Portuguese its author wrote, where Studio knows it, and
+    nothing is said where it does not.
     """
 
     if language == spelling.GERMAN:
         return spelling.TODAYS
+    if language == spelling.PORTUGUESE:
+        if source.language != language:
+            return spelling.BRAZILIAN
+        if source.edition_type in TAKEN_IN:
+            return published_spelling(source)
+        # made from a text of ours: what that one is in, and Brazilian where it does not say
+        return published_spelling(source) or spelling.BRAZILIAN
     if language != spelling.ENGLISH:
         return None
     label = (measure(source) or {}).get("spelling")
     if label in spelling.SIDES:
         return label
-    return authors(source) or spelling.AMERICAN
+    return authors(source, language) or spelling.AMERICAN
+
+
+def writer_note(source: Edition, language: str) -> str:
+    """The line that tells a level or translation writer which form of ``language`` to write
+    from ``source``; empty where nothing is decided.
+
+    It is added to the request as it is sent and is no part of the saved prompt, so no
+    prompt version changes with it and nothing written before it is asked for again.
+    """
+
+    note = WRITER_NOTES.get(written_in(source, language))
+    return f"FORM OF THE LANGUAGE\n{note}" if note else ""
 
 
 def respell_written(blocks, originals: dict[str, str], source: Edition, language: str) -> int:
@@ -358,7 +482,8 @@ def respell_written(blocks, originals: dict[str, str], source: Edition, language
     """
 
     target = written_in(source, language)
-    if target is None:
+    # nothing respells one Portuguese into the other: the writer is told which to write
+    if target not in spelling.SIDES:
         return 0
     ours = [
         block
