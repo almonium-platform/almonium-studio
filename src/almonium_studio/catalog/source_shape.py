@@ -13,6 +13,12 @@ as 2,460 paragraphs of 69 characters, one in twenty of them ending a sentence. I
 so, and a level probe was paid for on fragments no writer could restructure. Nothing downstream
 can mend it, so ``unreadable`` says it in a sentence and the download refuses the file, taking
 the next library's text where the request named one.
+
+The same lines can come in as verse. Gutenberg's Os Maias (40409) has no paragraph element:
+two line breaks part its paragraphs, and inside one every line of the 1888 print is a line of
+the file. It was read as 4,572 stanzas, 86% of the novel, and published so; a level may not
+rewrite verse, so none could be written. The reader of the file was taught that markup, and a
+novel that still comes out as verse is ``unreadable`` too.
 """
 
 from __future__ import annotations
@@ -40,6 +46,19 @@ WRAPPED_MIN_PARAGRAPHS = 200
 WRAPPED_LONG_PARAGRAPH_CHARS = 100
 WRAPPED_SENTENCE_END_SHARE = 0.25
 _SENTENCE_END = re.compile(r"[.!?…:][\s\"'“”‘’»«›‹)\]*_]*$")
+# Prose set as verse: this share of the body's words in verse, enough lines to tell, and the
+# lines broken where the print ran out, not where a poet ended them. Of the verse the library
+# holds, 71% to 84% of the lines end on punctuation and at most 8% start in lower case (The
+# Jungle Book, both Alice books); of Os Maias 33% and 74%. A poem of run-on lines keeps its
+# capitals, one in lower case keeps its line ends, so both must fail before a book is refused.
+VERSE_PROSE_WORD_SHARE = 0.30
+VERSE_PROSE_MIN_LINES = 200
+VERSE_LINE_END_SHARE = 0.50
+VERSE_LOWER_START_SHARE = 0.50
+_LINE_END = re.compile(r"[.,;:!?…—–-][\s\"'“”‘’»«›‹)\]*_]*$")
+_FIRST_LETTER = re.compile(r"[^\W\d_]")
+_VERSE = (BlockType.VERSE_LINE, BlockType.VERSE_STANZA)
+UNREADABLE_WARNING = "source_unreadable"
 # Titles of pages that are matter around a book and never the story; ingest should see them.
 MATTER_TITLES = re.compile(
     r"^\s*(contents|table of contents|illustrations|list of illustrations|inhalt(sverzeichnis)?|"
@@ -66,8 +85,35 @@ def paragraph_shape(texts: list[str]) -> dict[str, Any]:
     }
 
 
+def verse_shape(verse: list[str], words: int) -> dict[str, Any]:
+    """How the verse runs: its share of the words, and how its lines end and begin."""
+
+    lines = [line.strip() for text in verse for line in text.split("\n") if line.strip()]
+    if not lines or not words:
+        return {
+            "verse_word_share": 0.0 if words else None,
+            "verse_lines": 0,
+            "verse_line_end_share": None,
+            "verse_lower_start_share": None,
+        }
+    lower = sum(
+        1 for line in lines if (first := _FIRST_LETTER.search(line)) and first.group().islower()
+    )
+    return {
+        "verse_word_share": round(sum(len(text.split()) for text in verse) / words, 3),
+        "verse_lines": len(lines),
+        "verse_line_end_share": round(
+            sum(1 for line in lines if _LINE_END.search(line)) / len(lines), 3
+        ),
+        "verse_lower_start_share": round(lower / len(lines), 3),
+    }
+
+
 def unreadable(metrics: dict[str, Any]) -> str | None:
-    """Why this text cannot be a book as it stands, or None: its paragraphs are lines of print."""
+    """Why this text cannot be a book as it stands, or None.
+
+    Its paragraphs are lines of print, or its prose is set as verse, a printed line to a line.
+    """
 
     paragraphs = metrics.get("paragraphs") or 0
     long_chars = metrics.get("long_paragraph_chars")
@@ -82,6 +128,25 @@ def unreadable(metrics: dict[str, Any]) -> str | None:
         return (
             f"The file has no paragraphs: each of its {paragraphs:,} is a line of the print, "
             f"hardly one over {long_chars} characters and {ending:.0%} of them ending a sentence."
+        )
+    share, ends, lower = (
+        metrics.get("verse_word_share"),
+        metrics.get("verse_line_end_share"),
+        metrics.get("verse_lower_start_share"),
+    )
+    if (
+        share is not None
+        and share >= VERSE_PROSE_WORD_SHARE
+        and (metrics.get("verse_lines") or 0) >= VERSE_PROSE_MIN_LINES
+        and ends is not None
+        and ends < VERSE_LINE_END_SHARE
+        and lower is not None
+        and lower > VERSE_LOWER_START_SHARE
+    ):
+        return (
+            f"The file sets its prose as verse: {share:.0%} of the words stand in "
+            f"{metrics['verse_lines']:,} short lines, {ends:.0%} of them ending on punctuation "
+            f"and {lower:.0%} starting in lower case."
         )
     return None
 
@@ -135,13 +200,17 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
     body_numbers = {
         sequence for sequence in sorted(chapters) if chapters[sequence]["role"] == "body"
     }
+    in_body = [
+        block
+        for block in artifact.blocks
+        if block.chapter in body_numbers
+        and block.type not in (BlockType.HEADING, BlockType.IMAGE, BlockType.SEPARATOR)
+    ]
     return {
-        **paragraph_shape(
-            [
-                block.text
-                for block in artifact.blocks
-                if block.type == BlockType.PARAGRAPH and block.chapter in body_numbers
-            ]
+        **paragraph_shape([block.text for block in in_body if block.type == BlockType.PARAGRAPH]),
+        **verse_shape(
+            [block.text for block in in_body if block.type in _VERSE],
+            sum(len(block.text.split()) for block in in_body),
         ),
         "chapters": len(ordered),
         "body_chapters": len(body),
@@ -185,8 +254,12 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
     tiny = metrics["tiny_body_chapters"]
     if body and tiny / body > TINY_CHAPTER_SHARE:
         reasons.append(f"{tiny} of {body} body chapters under {TINY_CHAPTER_CHARS} characters")
-    if unreadable(metrics):
-        reasons.append(f"{metrics['paragraphs']:,} paragraphs that are lines of print")
+    if said := unreadable(metrics):
+        reasons.append(
+            f"{metrics['verse_lines']:,} lines of prose set as verse"
+            if "as verse" in said
+            else f"{metrics['paragraphs']:,} paragraphs that are lines of print"
+        )
     return ("suspect" if reasons else "ok"), reasons
 
 
@@ -196,7 +269,9 @@ def record_shape(edition, artifact: BookArtifact, file_sha256: str, run=None):
     Every real ingest is measured the way the shake-down measures a book it never keeps, so
     the catalogue knows the shape of what it stores and a source's record can be ranked on
     it. The verdict and its reasons also go on the edition as a note (never a review item: a
-    collection of short tales is "suspect" by shape and nobody has to read it for that).
+    collection of short tales is "suspect" by shape and nobody has to read it for that). A
+    text that is ``unreadable`` is another matter: a download refuses such a file, so this one
+    was handed in, and it waits for someone before anything is made from it.
     """
 
     from almonium_studio import ingest_processor_version
@@ -232,6 +307,18 @@ def record_shape(edition, artifact: BookArtifact, file_sha256: str, run=None):
             + ("; " + "; ".join(reasons) if reasons else "")
         ),
     )
+    if said := unreadable(metrics):
+        QAWarning.objects.create(
+            edition=edition,
+            pipeline_run=run,
+            code=UNREADABLE_WARNING,
+            severity=QAWarning.Severity.WARNING,
+            message=(
+                f"{said} Nothing made from this text would be right. Take the book from "
+                "another source; or, where the file itself holds the paragraphs, teach the "
+                "reader of the file its markup and run mend_paragraphs."
+            ),
+        )
     return verdict, reasons
 
 

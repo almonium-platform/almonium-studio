@@ -2,9 +2,9 @@
 
 import re
 
-from bs4 import Tag
+from bs4 import NavigableString, Tag
 
-from almonium_studio.ingest.common import PAGE_MARKERS, marker_values
+from almonium_studio.ingest.common import PAGE_MARKERS, is_page_mark
 
 _MARKERS = PAGE_MARKERS | {"tei-pb", "pagebreak", "doc-pagebreak"}
 _LABEL = re.compile(
@@ -20,7 +20,7 @@ MARKUP_HINT = re.compile(
 def page_markers(root: Tag) -> list[Tag]:
     marks = []
     for tag in root.find_all(True):
-        if not (marker_values(tag) & _MARKERS or tag.get("id", "").startswith("Page_")):
+        if not is_page_mark(tag, _MARKERS):
             continue
         label = tag.get_text().strip()
         if not label or _LABEL.fullmatch(label):
@@ -30,4 +30,14 @@ def page_markers(root: Tag) -> list[Tag]:
 
 def remove_page_markers(root: Tag) -> None:
     for tag in reversed(page_markers(root)):
+        before, after = tag.previous_sibling, tag.next_sibling
         tag.decompose()
+        # a mark on a line of its own in the file: the line ends on either side of it would
+        # stand as a blank line, which text set without <p> reads as the end of a paragraph
+        if (
+            type(before) is NavigableString
+            and type(after) is NavigableString
+            and re.search(r"\n[ \t\r\f\v]*$", before)
+            and re.match(r"[ \t\r\f\v]*\n", after)
+        ):
+            after.replace_with(NavigableString(re.sub(r"^[ \t\r\f\v]*\n", "", after, count=1)))

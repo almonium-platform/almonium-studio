@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, CData, NavigableString, Tag
 
 from almonium_studio.models import BlockType, ContentBlock, IngestionWarning
 
@@ -114,6 +114,21 @@ def has_marker(tag: Tag, markers: set[str]) -> bool:
     values = marker_values(tag)
     return bool(values & markers) or any(
         any(marker in value for marker in markers) for value in values
+    )
+
+
+def is_page_mark(tag: Tag, markers: set[str] | None = None) -> bool:
+    """Whether the markup says this is a printed page or line number.
+
+    The name itself, `pagenum`, or a maker's own name ending in it: Gutenberg's newer EPUBs
+    write `x-ebookmaker-pageno` on an empty span (Os Maias, 990 of them).
+    """
+
+    markers = PAGE_MARKERS if markers is None else markers
+    return tag.get("id", "").startswith("Page_") or any(
+        value == marker or value.endswith(f"-{marker}")
+        for value in marker_values(tag)
+        for marker in markers
     )
 
 
@@ -343,7 +358,7 @@ def extract_blocks(
             return
 
         if tag.name in TEXT_TAGS:
-            if markers & PAGE_MARKERS or PAGE_NUMBER_LINE.match(normalize_text(tag)):
+            if is_page_mark(tag) or PAGE_NUMBER_LINE.match(normalize_text(tag)):
                 return  # a printed page number set as its own paragraph
             images = tag.find_all("img")
             if images:
@@ -383,24 +398,31 @@ def extract_blocks(
         # words straight into a <div>, lines parted by <br> and paragraphs by a blank line,
         # with no <p> anywhere (Os Lusíadas: 2,656 <br> and not one paragraph element)
         loose: list = []
+        # where the container ends any line with a <br>, that is how it ends all of them, and
+        # a newline in its text is only how the file was typed (Os Maias: every printed line
+        # of 1888 on a line of the file, and <br><br> between the paragraphs)
+        breaks_marked = any(
+            isinstance(child, Tag)
+            and (child.name == "br" or (child.name in INLINE_TAGS and child.find("br")))
+            for child in tag.children
+        )
         for child in tag.children:
-            if isinstance(child, Tag) and (
-                marker_values(child) & PAGE_MARKERS or child.get("id", "").startswith("Page_")
-            ):
-                continue  # a page number of the printed book, not its words
+            if isinstance(child, Tag) and is_page_mark(child):
+                loose.append(PAGE_MARK)  # a page number of the printed book, not its words
+                continue
             if isinstance(child, NavigableString) or (
                 isinstance(child, Tag) and (child.name == "br" or child.name in INLINE_TAGS)
             ):
                 loose.append(child)
                 continue
-            emit_loose(loose, tag)
+            emit_loose(loose, tag, breaks_marked)
             loose = []
             if isinstance(child, Tag):
                 visit(child)
-        emit_loose(loose, tag)
+        emit_loose(loose, tag, breaks_marked)
 
-    def emit_loose(nodes: list, parent: Tag) -> None:
-        for lines in loose_paragraphs(nodes):
+    def emit_loose(nodes: list, parent: Tag, breaks_marked: bool) -> None:
+        for lines in loose_paragraphs(nodes, breaks_marked=breaks_marked):
             if not lines:
                 continue
             if looks_like_verse(lines):
@@ -449,22 +471,61 @@ PAGE_NUMBER_LINE = re.compile(
 )
 
 
-def loose_paragraphs(nodes: list) -> list[list[str]]:
+# What stands in a run of loose text for a page number taken out of it, and for a <br>.
+PAGE_MARK = "\x00"
+_LINE_BREAK = "\x01"
+_GAP = r"[ \t\r\f\v]"
+
+
+def _inline_text(tag: Tag) -> str:
+    """The words of an inline tag, its own line breaks kept: a quoted song is often one <span>
+    with a <br> after each line (Boule de Suif, the Marseillaise)."""
+
+    parts: list[str] = []
+    for node in tag.descendants:
+        if isinstance(node, Tag):
+            if node.name == "br":
+                parts.append(_LINE_BREAK)
+        elif type(node) in (NavigableString, CData):
+            parts.append(str(node))
+    return " ".join(parts)
+
+
+def loose_paragraphs(nodes: list, *, breaks_marked: bool | None = None) -> list[list[str]]:
     """The paragraphs in a run of text nodes, <br> and inline tags: lists of lines.
 
-    A paragraph ends at two line breaks in a row or at a blank line in the text itself; a
-    line ends at a <br> or at a newline. Comments and whitespace-only runs give nothing.
+    A paragraph ends at two line breaks in a row or at a blank line in the text itself. A
+    line ends at a <br>; where the text marks no line with a <br> (`breaks_marked`, by
+    default whether this run has one), a line ends at a newline instead, as in a book born
+    as plain text. A page number between two lines ends neither a line nor a paragraph.
+    Comments and whitespace-only runs give nothing.
     """
 
     pieces: list[str] = []
     for node in nodes:
-        if isinstance(node, Tag):
-            pieces.append("\n" if node.name == "br" else node.get_text(" "))
+        if node is PAGE_MARK:
+            pieces.append(PAGE_MARK)
+        elif isinstance(node, Tag):
+            pieces.append(_LINE_BREAK if node.name == "br" else _inline_text(node))
         elif type(node) is NavigableString:
             pieces.append(str(node))
     text = "".join(pieces)
+    if breaks_marked is None:
+        breaks_marked = _LINE_BREAK in text
+    ends = f"[\n{_LINE_BREAK}]"
+    # a page number on a line of its own goes with one of the two line ends around it, so
+    # that no blank line stands where it was: Os Maias came in with 567 paragraphs cut there
+    text = "".join(
+        PAGE_MARK if PAGE_NUMBER_LINE.match(re.sub(r"\s+", " ", part).strip()) else part
+        for part in re.split(f"({ends})", text)
+    )
+    text = re.sub(f"(?<={ends}){_GAP}+(?={PAGE_MARK})", "", text)
+    text = re.sub(f"(?<={ends}){PAGE_MARK}{_GAP}*{ends}", "", text).replace(PAGE_MARK, "")
+    if breaks_marked:
+        text = re.sub(rf"\n{_GAP}*\n", _LINE_BREAK * 2, text).replace("\n", " ")
+    text = text.replace(_LINE_BREAK, "\n")
     paragraphs: list[list[str]] = []
-    for chunk in re.split(r"\n[ \t\r\f\v]*\n", text):
+    for chunk in re.split(rf"\n{_GAP}*\n", text):
         lines = [re.sub(r"\s+", " ", line).strip() for line in chunk.split("\n")]
         lines = [line for line in lines if line and not PAGE_NUMBER_LINE.match(line)]
         if lines:

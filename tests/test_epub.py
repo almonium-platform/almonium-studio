@@ -1108,6 +1108,126 @@ def test_plain_text_born_prose_with_blank_lines_is_read_as_paragraphs(tmp_path) 
     assert artifact.blocks[1].text == f"{long.strip()} {long.strip()}"
 
 
+def test_prose_typed_a_printed_line_to_a_line_is_not_read_as_verse(tmp_path) -> None:
+    # Os Maias on Gutenberg: no <p>, <br><br> between the paragraphs, and inside a paragraph
+    # every printed line of 1888 on a line of the file. It came in as 4,572 "stanzas", 86% of
+    # the book, which no level may rewrite; an empty page span on a line of its own cut 567
+    # paragraphs in two
+    source = _book(
+        tmp_path,
+        [
+            "<div><h3>II\n</h3>\n<br/>\n<br/>\n"
+            "Pedro e Maria, no entanto, n'uma felicidade de novella,\n"
+            "iam descendo a Italia, a pequenas jornadas, só para ir ver\n"
+            "<em>lazzaroni</em> engolir\nfios de macarrão. Além\nd'isso,\n"
+            '<span class="x-ebookmaker-pageno" title="[40]" id="pgepubid00047"></span>\n'
+            "Paris estava seguro.<br/>\n<br/>\n"
+            "—Então, Villaça, o Saldanha lá foi\ndemittido do\nPaço?...<br/>\n<br/>\n"
+            "E não se fallou mais de Pedro da Maia.<br/>\n</div>"
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="maias-pt", work_slug="maias")
+
+    assert [(block.type, block.text) for block in artifact.blocks] == [
+        (BlockType.HEADING, "II"),
+        (
+            BlockType.PARAGRAPH,
+            "Pedro e Maria, no entanto, n'uma felicidade de novella, iam descendo a Italia, a "
+            "pequenas jornadas, só para ir ver lazzaroni engolir fios de macarrão. Além d'isso, "
+            "Paris estava seguro.",
+        ),
+        (BlockType.PARAGRAPH, "—Então, Villaça, o Saldanha lá foi demittido do Paço?..."),
+        (BlockType.PARAGRAPH, "E não se fallou mais de Pedro da Maia."),
+    ]
+
+
+def test_verse_typed_with_line_breaks_keeps_its_lines_whatever_the_file_wraps(tmp_path) -> None:
+    source = _book(
+        tmp_path,
+        [
+            "<div><h3>Canto</h3>\nJá se viam chegados junto à terra,<br/>\n"
+            "Que desejada já\nde tantos fora,<br/>\n<br/>\n"
+            "A vós, ó geração de Luso, digo,<br/>\nQue tão pequena parte sois no mundo;<br/>\n"
+            "</div>"
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="lus-pt", work_slug="lus")
+
+    assert [block.text for block in artifact.blocks if block.type == BlockType.VERSE_STANZA] == [
+        "Já se viam chegados junto à terra,\nQue desejada já de tantos fora,",
+        "A vós, ó geração de Luso, digo,\nQue tão pequena parte sois no mundo;",
+    ]
+
+
+def test_a_song_quoted_in_one_span_keeps_its_lines(tmp_path) -> None:
+    # Boule de Suif: the Marseillaise inside a <span>, a <br> after each line and the last
+    # one outside it; a line the file wraps is still one line
+    source = _book(
+        tmp_path,
+        [
+            "<h2>I</h2><p>Parfois même il fredonnait les paroles:</p>"
+            '<div style="margin-left: 120px;"><span class="xhtml_big">Amour sacré\n'
+            "de la patrie,<br/>\nConduis, soutiens, nos bras vengeurs,<br/>\n"
+            "Liberté, liberté chérie,<br/>\nCombats avec tes défenseurs!</span><br/>\n</div>"
+            "<p>On fuyait plus vite.</p>"
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="bds-fr", work_slug="bds")
+
+    assert [(block.type, block.text) for block in artifact.blocks][2] == (
+        BlockType.VERSE_STANZA,
+        "Amour sacré de la patrie,\nConduis, soutiens, nos bras vengeurs,\n"
+        "Liberté, liberté chérie,\nCombats avec tes défenseurs!",
+    )
+
+
+def test_a_page_number_between_two_lines_does_not_end_the_paragraph(tmp_path) -> None:
+    long = "Toto je dlouhý řádek prózy, který se láme na konci řádku jako v textovém souboru."
+    source = _book(
+        tmp_path,
+        [
+            f'<div><h2>I</h2>\n{long}\n<span class="pagenum">[pg 5]</span>\n{long}\n\n'
+            f'{long}\n<a id="Page_6"></a>\n{long}\n[7]\n{long}\n\n'
+            f'<span class="pageno"></span>\n{long}\n</div>'
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="rur-cs", work_slug="rur")
+
+    assert [block.text for block in artifact.blocks] == [
+        "I",
+        f"{long} {long}",
+        f"{long} {long} {long}",
+        long,
+    ]
+
+
+def test_a_novel_that_still_comes_out_as_verse_is_called_unreadable(tmp_path) -> None:
+    # a transcription that ends every printed line with <br>: the markup says lines, so lines
+    # they are, and the shape of the whole says they are not a poet's
+    from almonium_studio.catalog.source_shape import measure, unreadable
+
+    printed = (
+        "A casa que os Maias vieram habitar em Lisboa, no<br/>"
+        "outono de 1875, era conhecida na visinhança da<br/>"
+        "rua de S. Francisco de Paula, e em todo o bairro<br/>"
+        "das Janellas Verdes, pela casa do Ramalhete."
+    )
+    source = _book(tmp_path, ["<div><h2>I</h2>" + "<br/><br/>".join([printed] * 80) + "</div>"])
+
+    artifact = ingest_epub(source, edition_slug="maias-pt", work_slug="maias")
+    metrics = measure(artifact)
+
+    assert metrics["verse_word_share"] == 1.0 and metrics["verse_lines"] == 320
+    assert unreadable(metrics) == (
+        "The file sets its prose as verse: 100% of the words stand in 320 short lines, 25% of "
+        "them ending on punctuation and 75% starting in lower case."
+    )
+
+
 def test_a_play_is_not_cut_at_every_speaker(tmp_path) -> None:
     # Palvelusväkeä: 307 chapters called PEKKA and HANNA
     speeches = "".join(f"<h3>{name}</h3><p>{_prose(40)}</p>" for name in ["PEKKA", "HANNA"] * 40)

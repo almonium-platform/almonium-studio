@@ -1,4 +1,6 @@
-from almonium_studio.catalog.source_shape import judge, paragraph_shape, unreadable
+import pytest
+
+from almonium_studio.catalog.source_shape import judge, paragraph_shape, unreadable, verse_shape
 
 
 def metrics(**overrides):
@@ -153,3 +155,106 @@ def test_real_paragraphs_and_a_short_text_are_left_alone():
     assert unreadable(metrics(**paragraph_shape([LINE] * 150))) is None
     # an ingest measured before paragraphs were counted has nothing to say
     assert unreadable(metrics()) is None
+
+
+PRINT = [
+    "A casa que os Maias vieram habitar em Lisboa, no",
+    "outono de 1875, era conhecida na visinhança da",
+    "rua de S. Francisco de Paula, e em todo o bairro",
+    "das Janellas Verdes, pela casa do Ramalhete.",
+]
+
+
+def test_a_novel_whose_printed_lines_came_in_as_verse_cannot_be_read():
+    # Os Maias from Gutenberg 40409: 86% of its words in 25,853 "verse" lines, a third of them
+    # ending on punctuation and three in four starting in lower case
+    shape = verse_shape(["\n".join(PRINT)] * 100, words=len(" ".join(PRINT).split()) * 110)
+    assert shape == {
+        "verse_word_share": 0.909,
+        "verse_lines": 400,
+        "verse_line_end_share": 0.25,
+        "verse_lower_start_share": 0.75,
+    }
+
+    reason = unreadable(metrics(**shape))
+
+    assert reason == (
+        "The file sets its prose as verse: 91% of the words stand in 400 short lines, 25% of "
+        "them ending on punctuation and 75% starting in lower case."
+    )
+    assert judge(metrics(**shape)) == ("suspect", ["400 lines of prose set as verse"])
+
+
+def test_a_poem_is_not_prose_set_as_verse():
+    def of(lines):
+        return verse_shape(["\n".join(lines)] * 100, words=len(" ".join(lines).split()) * 100)
+
+    # an epic in stanzas: a capital at the head of every line, punctuation at the end of most
+    lusiads = of(
+        [
+            "Já se viam chegados junto à terra,",
+            "Que desejada já de tantos fora,",
+            "Que entre as correntes Indicas se encerra,",
+            "E o Ganges, que no céu terreno mora.",
+        ]
+    )
+    assert lusiads["verse_word_share"] == 1.0 and unreadable(metrics(**lusiads)) is None
+    # run-on lines keep their capitals
+    milton = of(
+        [
+            "Of Mans First Disobedience, and the Fruit",
+            "Of that Forbidden Tree, whose mortal tast",
+            "Brought Death into the World, and all our woe,",
+            "With loss of Eden, till one greater Man",
+        ]
+    )
+    assert milton["verse_line_end_share"] < 0.5 and unreadable(metrics(**milton)) is None
+    # lines in lower case keep their line ends
+    dante = of(
+        [
+            "Nel mezzo del cammin di nostra vita",
+            "mi ritrovai per una selva oscura,",
+            "ché la diritta via era smarrita.",
+        ]
+    )
+    assert dante["verse_lower_start_share"] > 0.5 and unreadable(metrics(**dante)) is None
+
+
+def test_songs_in_a_novel_and_a_handful_of_lines_say_nothing():
+    # too small a share of the book, however the lines run
+    songs = verse_shape(["\n".join(PRINT)] * 100, words=len(" ".join(PRINT).split()) * 400)
+    assert songs["verse_word_share"] == 0.25 and unreadable(metrics(**songs)) is None
+    # too few lines to tell
+    few = verse_shape(["\n".join(PRINT)] * 40, words=len(" ".join(PRINT).split()) * 40)
+    assert few["verse_lines"] == 160 and unreadable(metrics(**few)) is None
+    assert verse_shape([], words=1000)["verse_word_share"] == 0.0
+
+
+@pytest.mark.django_db
+def test_a_file_handed_in_that_cannot_be_read_waits_for_someone(tmp_path):
+    # a download refuses such a file and takes the next library's; one handed in is stored,
+    # and nothing is made from it until someone has looked
+    from almonium_studio.catalog.models import Edition, QAWarning, Work
+    from almonium_studio.catalog.source_shape import UNREADABLE_WARNING, record_shape
+    from almonium_studio.ingest.epub import ingest_epub
+    from tests.test_epub import _book
+
+    printed = "<br/>".join(PRINT)
+    source = _book(tmp_path, ["<div><h2>I</h2>" + "<br/><br/>".join([printed] * 80) + "</div>"])
+    artifact = ingest_epub(source, edition_slug="maias-pt", work_slug="maias")
+    work = Work.objects.create(slug="maias", title="Os Maias", author="Eça de Queirós")
+    edition = Edition.objects.create(work=work, slug="maias-pt", title="Os Maias", language="pt")
+
+    verdict, reasons = record_shape(edition, artifact, "a" * 64)
+
+    assert (verdict, reasons[-1]) == ("suspect", "320 lines of prose set as verse")
+    held = edition.warnings.get(code=UNREADABLE_WARNING)
+    assert held.severity == QAWarning.Severity.WARNING and held.resolved_at is None
+    assert held.message.startswith("The file sets its prose as verse: 100% of the words")
+    assert "another source" in held.message
+    # a book of real paragraphs gets its note and nothing to wait for
+    (tmp_path / "plain").mkdir()
+    plain = _book(tmp_path / "plain", ["<h2>I</h2>" + "<p>Words enough. More words.</p>" * 40])
+    other = Edition.objects.create(work=work, slug="plain-pt", title="Plain", language="pt")
+    record_shape(other, ingest_epub(plain, edition_slug="plain-pt", work_slug="maias"), "b" * 64)
+    assert list(other.warnings.values_list("code", flat=True)) == ["source_shape"]
