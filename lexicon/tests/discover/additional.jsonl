@@ -25,3 +25,7 @@
 {"word": "good", "api": {"lexemes.0.forms.0.features.Degree": "Cmp", "lexemes.0.forms.1.features.Degree": "Sup"}, "ui": [["words.0", "better>comparative>best>superlative"]]}
 {"word": "look forward to", "api": {"senses.0.grammar.used_in.0.Aspect": "Prog"}, "ui": [["senses.0", "often in the progressive"]]}
 {"word": "spell", "api": {"lexemes.1.grammar.irregular": true, "lexemes.1.grammar.by_variety.en-US.irregular": false}, "ui": [["words.1", "irregular>American: regular"]]}
+{"word": "три", "api": {"lexemes.0.forms.3.features.Animacy": "Anim", "lexemes.0.forms.0.features.Case": "Gen,Loc"}, "ui": [["words.0", "трёх>genitive / prepositional>трёх>accusative animate"]]}
+{"word": "decimotercero", "api": {"lexemes.0.forms.0.features.NumType": "Ord"}, "ui": [["words.0", "decimotercer>masculine singular ordinal"]]}
+{"word": "tu", "api": {"lexemes.0.forms.0.features.Poss": "Yes"}, "ui": [["words.0", "tus>2nd person plural possessive"]]}
+{"word": "yourself", "api": {"lexemes.0.forms.0.features.Reflex": "Yes"}, "ui": [["words.0", "yourselves>2nd person plural reflexive pronoun"]]}
