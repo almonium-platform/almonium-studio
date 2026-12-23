@@ -217,6 +217,11 @@ looked up.
 | Which meaning | `book_examples.tag`, answers in `BookExample`, a word's progress in `ExampleWord` | by hand: `manage.py book_examples --tag` |
 | What readers get | `book_examples.public_examples`, `GET /api/v1/public/examples/?language=en&word=bank` | on every lookup, no model call |
 
+The public route answers a headword from the stored rows alone (measured on production,
+24 December: about 0.02 s); only another form of a word ("kinds", "ran") costs a call to
+the dictionary to find its entry (0.2 to 0.3 s). The backend waits three seconds for the
+answer and shows nothing after that.
+
 Only headwords the dictionary has an entry for become candidates. `BookExample` keeps
 every answer, also "no meaning fits" and "cannot tell", so that a sentence is asked about
 once; only `placed` rows are ever shown.

@@ -378,7 +378,7 @@ def test_a_shortlist_shares_its_places_between_the_parts_of_speech():
 
 @pytest.mark.django_db
 def test_readers_are_shown_only_placed_sentences_that_still_stand_in_open_books(
-    library, client, sentence_pipeline
+    library, client, monkeypatch
 ):
     tag(Model())
 
@@ -397,6 +397,10 @@ def test_readers_are_shown_only_placed_sentences_that_still_stand_in_open_books(
     assert (river["editionSlug"], river["chapterSequence"], river["blockId"]) == ("one-en", 1, "p1")
     assert river["text"][river["wordStart"] : river["wordEnd"]] == "bank"
     assert river["clear"] is True
+
+    # the headword itself is answered without asking the dictionary
+    monkeypatch.setattr(book_examples.sense_candidates, "lookup", None)
+    assert len(book_examples.public_examples("en", "Bank")["examples"]) == 2
 
     # an edited paragraph: the sentence is no longer what the book says
     ContentBlock.objects.filter(edition=library[0], block_id="p1").update(text="Rewritten.")

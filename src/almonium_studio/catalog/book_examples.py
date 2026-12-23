@@ -624,20 +624,22 @@ def tag(
 def public_examples(language: str, word: str) -> dict[str, Any]:
     """The sentences readers may be shown for a looked-up word, under the meanings it has.
 
-    The word may be any form the dictionary knows ("ran", "Schloss"): its entry's meanings are
-    found first, and the sentences by meaning.
+    A headword is answered from what is stored alone. Any other form the dictionary knows
+    ("ran", "kinds") is answered through its entry's meanings, which costs a call to the
+    dictionary: a reader's open sheet waits three seconds for this answer and no longer.
     """
 
     language = normalize_language_code(language)
     word = word.strip().lower()
-    keys = [key for key, _, _ in meanings(language, [word]).get(word, [])] if word else []
+    placed = BookExample.objects.filter(
+        language=language, verdict=BookExample.Verdict.PLACED, edition__in=open_editions()
+    )
+    found = placed.filter(word=word)
+    if word and not found.exists():
+        keys = [key for key, _, _ in meanings(language, [word]).get(word, [])]
+        found = placed.filter(sense_key__in=keys)
     rows = list(
-        BookExample.objects.filter(
-            language=language,
-            verdict=BookExample.Verdict.PLACED,
-            sense_key__in=keys,
-            edition__in=open_editions(),
-        ).values(
+        found.values(
             "sense_key",
             "edition_id",
             "edition__slug",
@@ -662,7 +664,10 @@ def public_examples(language: str, word: str) -> dict[str, Any]:
         for edition, block_id, text in ContentBlock.objects.filter(
             edition_id__in={row["edition_id"] for row in rows},
             block_id__in={row["block_id"] for row in rows},
-        ).values_list("edition_id", "block_id", "text")
+        )
+        # the model's own order joins the work and the chapter in, for nothing here
+        .order_by()
+        .values_list("edition_id", "block_id", "text")
     }
     examples, shown = [], defaultdict(int)
     for row in rows:
