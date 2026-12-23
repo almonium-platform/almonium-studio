@@ -226,3 +226,32 @@ def test_passage_resolution_preserves_the_edition_punctuation(edition):
     edition.blocks.filter(chapter__sequence=4).update(text=source)
     draft = generate(edition, source=source)
     assert draft.payload["cast"][0]["updates"][0]["evidence"] == [{"chapter": 4, "quote": source}]
+
+
+def test_publish_schedules_only_new_reader_content_after_commit(
+    edition, staff, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog.tasks import queue_published_cast
+
+    draft = generate(edition)
+    with patch.object(queue_published_cast, "delay") as send:
+        with django_capture_on_commit_callbacks(execute=True):
+            cast.review_cast(edition.id, cast.review_token(draft), publish=True, actor=staff)
+            send.assert_not_called()
+        send.assert_called_once_with(str(edition.pk), cast.digest(cast.released_rows(edition)))
+        send.reset_mock()
+        with django_capture_on_commit_callbacks(execute=True):
+            cast.review_cast(edition.id, cast.review_token(draft), publish=True, actor=staff)
+            card = draft.payload["cast"][0]
+            card["updates"][0]["evidence"][0]["quote"] = "stranger entered."
+            draft.refresh_from_db()
+            cast.review_cast(edition.pk, cast.review_token(draft), index=0, replacement=card)
+            draft.refresh_from_db()
+            cast.review_cast(edition.id, cast.review_token(draft), publish=True, actor=staff)
+            card["updates"][0]["reminder"] = "The man just arrived."
+            cast.review_cast(edition.pk, cast.review_token(draft), index=0, replacement=card)
+        send.assert_not_called()
+        draft.refresh_from_db()
+        with django_capture_on_commit_callbacks(execute=True):
+            cast.review_cast(edition.id, cast.review_token(draft), publish=True, actor=staff)
+        send.assert_called_once_with(str(edition.pk), cast.digest(cast.released_rows(edition)))

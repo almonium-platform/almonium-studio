@@ -51,8 +51,13 @@ billable again.
 
 The metadata queue starts a separate reader note job for a public, generated
 translation with eligible material. It runs after translation and when chapter
-analysis finishes. For a cast published later, use **Translate** on the target
-edition.
+analysis finishes.
+
+Approving a new or revised Who’s Who automatically queues character translations
+for aligned generated editions in review, ready or published. The approval
+button prices the remaining calls. Draft saves and evidence-only corrections
+cost nothing. An edition with its own cast keeps it. Each translation preserves
+the original reveal schedule and leaves existing glosses intact.
 
 Approving a Reference or Mixed gloss, or changing its wording or reuse setting
 to an eligible one, schedules translation after the review commits. The worker

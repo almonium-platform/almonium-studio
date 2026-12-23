@@ -986,3 +986,102 @@ def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_m
     reader_translation.translate(latest.pk, provider=provider)
     assert [n["quote"] for n in provider.inputs[0]["notes"]] == ["Geneva"]
     assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"
+
+
+def test_cast_approval_prices_and_translates_only_changed_reminders(
+    source, ukrainian, reader_material, client, django_capture_on_commit_callbacks, monkeypatch
+):
+    from almonium_studio.catalog import character_cast as cast
+    from almonium_studio.catalog import glosses, reader_translation, tasks
+
+    provider = ReaderProvider()
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    stage = PipelineRun.Stage.TRANSLATE_READER
+    reader_translation.translate(ukrainian.pipeline_runs.get(stage=stage).pk, provider=provider)
+    prior = glosses.public_notes(ukrainian)
+    assert prior
+    provider.inputs.clear()
+    release = reader_material[0]
+    rows = release.payload["cast"]
+    rows[0]["updates"][1]["reminder"] = "He knows Victor now."
+    for card in rows:
+        for update in card["updates"]:
+            update["evidence"] = [{"chapter": update["chapter"], "quote": "Walton"}]
+    draft = source.artifacts.create(
+        kind=cast.DRAFT,
+        processor_version=cast.VERSION,
+        input_hash="draft",
+        payload={
+            "cast": rows,
+            "text_key": cast._text_key(cast.reading_chapters(source), cast.edition_blocks(source)),
+        },
+    )
+    staff = get_user_model().objects.create_user(username="cast-editor", is_staff=True)
+    client.force_login(staff)
+    page = client.get(reverse("catalog:character-cast", args=[source.pk]))
+    assert page.context["translation_price"].usd > 0
+    assert "1 new model call." in page.content.decode()
+    dispatched = []
+    monkeypatch.setattr(tasks.queue_published_cast, "delay", tasks.queue_published_cast.run)
+    monkeypatch.setattr(tasks.translate_reader_notes, "delay", dispatched.append)
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(
+            reverse("catalog:save-character-cast", args=[source.pk]),
+            {"action": "publish", "token": cast.review_token(draft)},
+        )
+    assert len(dispatched) == 1
+    run = ukrainian.pipeline_runs.get(pk=dispatched[0])
+    assert run.stage == stage and run.summary["cast_only"]
+    reader_translation.translate(run.id, provider=provider)
+    assert len(provider.inputs) == 1
+    assert not provider.inputs[0]["notes"]
+    assert provider.inputs[0]["characters"][0]["reminder"] == "He knows Victor now."
+    assert glosses.public_notes(ukrainian) == prior
+    assert [u["chapter"] for u in cast.released_rows(ukrainian)[0]["updates"]] == [1, 2]
+    assert ukrainian.pipeline_runs.count() == 3
+
+
+def test_cast_jobs_ignore_replaced_releases_and_protect_a_local_cast(
+    source, ukrainian, reader_material
+):
+    from almonium_studio.catalog import character_cast as cast
+    from almonium_studio.catalog import reader_translation, tasks
+
+    key = cast.digest(cast.released_rows(source))
+    tasks.queue_published_cast(str(source.pk), "outdated")
+    assert not ukrainian.pipeline_runs.exists()
+    tasks.queue_published_cast(str(source.pk), key)
+    first = ukrainian.pipeline_runs.get()
+    release = reader_material[0]
+    release.payload["cast"][0]["updates"][0]["reminder"] = "New version."
+    release.save()
+    provider = ReaderProvider()
+    reader_translation.translate(first.pk, provider=provider)
+    first.refresh_from_db()
+    assert first.status == PipelineRun.Status.CANCELLED
+    assert not provider.inputs
+    ukrainian.artifacts.create(
+        kind=cast.RELEASE, processor_version="local", input_hash="local", payload={"cast": []}
+    )
+    tasks.queue_published_cast(str(source.pk), cast.digest(cast.released_rows(source)))
+    assert ukrainian.pipeline_runs.count() == 1
+    assert not ukrainian.artifacts.filter(kind=reader_translation.KIND).exists()
+
+
+def test_cast_price_does_not_fetch_each_target_paragraph_separately(
+    source, ukrainian, reader_material, django_assert_max_num_queries
+):
+    from almonium_studio.catalog import estimates
+
+    chapter = ukrainian.chapters.get(sequence=1)
+    for i in range(2, 22):
+        ContentBlock.objects.create(
+            edition=ukrainian,
+            chapter=chapter,
+            sequence=i,
+            block_id=f"c1.p{i}",
+            text="More text.",
+            align_group=uuid.uuid4(),
+        )
+    with django_assert_max_num_queries(8):
+        assert estimates.cast_approval(source, reader_material[0], None).usd > 0

@@ -1,4 +1,5 @@
 {% extends "catalog/base.html" %}
+{% load catalog_extras %}
 {% block title %}Who’s Who · {{ edition.title }}{% endblock %}
 {% block content %}
 <style>
@@ -67,7 +68,8 @@
     {% if dirty and not blocked %}
       <form class="cast-publish" method="post" action="{% url 'catalog:save-character-cast' edition.id %}">
         {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
-        <button class="button" type="submit" name="action" value="publish"{% if issue_count or not cards %} disabled{% endif %}>{% if edition.status == "published" %}Approve and publish cast{% else %}Approve cast for book publication{% endif %}</button>
+        {% if translation_price %}<p class="muted">{{ translation_price.note }}</p>{% endif %}
+        <button class="button" type="submit" name="action" value="publish"{% if translation_price.usd %}{% cost_attrs translation_price %}{% endif %}{% if issue_count or not cards %} disabled{% endif %}>{% if edition.status == "published" %}Approve and publish cast{% else %}Approve cast for book publication{% endif %}{% if translation_price.usd %}{% cost translation_price %}{% endif %}</button>
       </form>
     {% endif %}
 

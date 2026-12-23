@@ -183,25 +183,28 @@ def approval_targets(source):
     ).exclude(language=source.language)
 
 
-def plan(edition, *, gloss_chapter=None):
+def plan(edition, *, gloss_chapter=None, cast_only=False, proposed_cast=None):
     if not _eligible(edition):
         return Plan("", [])
     source = edition.source_edition
-    if gloss_chapter is not None and not approval_targets(source).filter(pk=edition.pk).exists():
+    if (gloss_chapter is not None or cast_only) and not approval_targets(source).filter(
+        pk=edition.pk
+    ).exists():
         return Plan("", [])
-    cast = (
-        []
-        if gloss_chapter is not None or character_cast.own_cast(edition) is not None
-        else character_cast.released_rows(source)
-    )
-    notes = _source_notes(source, gloss_chapter)
+    cast = []
+    if gloss_chapter is None and character_cast.own_cast(edition) is None:
+        cast = proposed_cast if proposed_cast is not None else character_cast.released_rows(source)
+    notes = [] if cast_only else _source_notes(source, gloss_chapter)
     if not cast and not notes:
         return Plan("", [])
 
+    # The reverse manager needs edition_id to attach the parent without a
+    # separate query per paragraph. Only gloss anchoring needs sentence data.
+    fields = ["edition_id", "chapter__sequence", "block_id", "align_group", "text"]
+    if notes:
+        fields.append("sentences")
     targets = (
-        edition.blocks.filter(align_group__isnull=False)
-        .select_related("chapter")
-        .only("chapter__sequence", "block_id", "align_group", "text", "sentences")
+        edition.blocks.filter(align_group__isnull=False).select_related("chapter").only(*fields)
     )
     if not cast:
         targets = targets.filter(block_id__in=[note.block.block_id for note in notes])
@@ -400,45 +403,58 @@ def queue_for_approval(note_id):
     )
     if not note or not glosses.current(note) or not note.block.align_group:
         return
-    targets = approval_targets(note.edition)
+    _queue_targets(note.edition, approval=note)
+
+
+def queue_for_cast(source_id, cast_hash):
+    source = Edition.objects.filter(pk=source_id).first()
+    if source and digest(character_cast.own_cast(source)) == cast_hash:
+        _queue_targets(source, cast_only=True)
+
+
+def _queue_targets(source, **scope):
+    targets = approval_targets(source)
     for pk in targets.values_list("pk", flat=True):
         with transaction.atomic():
             edition = targets.select_for_update(of=("self",)).filter(pk=pk).first()
             if edition:
-                queue_reader_notes(edition, dispatch=True, approval=note)
+                queue_reader_notes(edition, dispatch=True, **scope)
 
 
-def queue_reader_notes(edition, *, dispatch, approval=None):
-    """Called under the target edition lock by metadata and gloss review."""
+def queue_reader_notes(edition, *, dispatch, approval=None, cast_only=False):
+    """Called under the target edition lock by metadata, gloss and cast review."""
     from .tasks import translate_reader_notes
 
     chapter = approval.chapter.sequence if approval else None
-    work = plan(edition, gloss_chapter=chapter)
+    work = plan(edition, gloss_chapter=chapter, cast_only=cast_only)
     if not work.batches or (
         approval and not any(n.pk == approval.pk for batch in work.batches for n, _ in batch.notes)
     ):
         return
     key = work.key
-    if not approval:
+    scope, summary = "", {}
+    if cast_only:
+        scope, summary = "cast:", {"cast_only": True}
+    elif approval:
+        scope, summary = f"glosses:{chapter}:", {"gloss_chapter": chapter}
+    else:
         current = edition.artifacts.filter(kind=KIND, is_current=True, input_hash=key).first()
         if current:
             return current.pipeline_run
-    # Chapter and whole-book plans can contain identical requests, but the
-    # former merges a single chapter and must never overwrite the entire book.
-    scope = f"glosses:{chapter}:" if approval else ""
+    # Partial and full runs can have identical paid requests but merge differently.
     run, created = edition.pipeline_runs.get_or_create(
         idempotency_key=f"{edition.id}:{VERSION}:{scope}{key}",
         defaults={
             "input_hash": key,
             "processor_version": VERSION,
             "stage": PipelineRun.Stage.TRANSLATE_READER,
-            "summary": {"gloss_chapter": chapter} if approval else {},
+            "summary": summary,
         },
     )
     if run.status == PipelineRun.Status.RUNNING:
         return run
     if (
-        approval
+        scope
         and not created
         and (
             run.status == PipelineRun.Status.QUEUED
@@ -470,14 +486,15 @@ def _merge_chapter(edition, chapter, notes):
 def _superseded(run, work):
     """More edits during the wait or the call. Only the latest approval set can go live."""
     chapter = run.summary.get("gloss_chapter")
-    if chapter is None or work.key == run.input_hash:
+    cast_only = run.summary.get("cast_only", False)
+    if (chapter is None and not cast_only) or work.key == run.input_hash:
         return False
     PipelineRun.objects.filter(pk=run.pk).update(
         status=PipelineRun.Status.CANCELLED,
-        error="Chapter glosses changed.",
+        error="Published cast changed." if cast_only else "Chapter glosses changed.",
         finished_at=timezone.now(),
     )
-    if work.batches:
+    if not cast_only and work.batches:
         # A rejection doesn't itself schedule a job, but mustn't lose another approval.
         with transaction.atomic():
             edition = Edition.objects.select_for_update().get(pk=run.edition_id)
@@ -495,7 +512,8 @@ def translate(run_id, *, provider=None):
     try:
         edition = run.edition
         chapter = run.summary.get("gloss_chapter")
-        work = plan(edition, gloss_chapter=chapter)
+        cast_only = run.summary.get("cast_only", False)
+        work = plan(edition, gloss_chapter=chapter, cast_only=cast_only)
         if _superseded(run, work):
             return
         if work.key != run.input_hash:
@@ -517,7 +535,7 @@ def translate(run_id, *, provider=None):
             runs.update(progress=99 * i // len(work.batches), updated_at=timezone.now())
         with transaction.atomic():
             edition = Edition.objects.select_for_update().get(pk=edition.pk)
-            latest = plan(edition, gloss_chapter=chapter)
+            latest = plan(edition, gloss_chapter=chapter, cast_only=cast_only)
             if _superseded(run, latest):
                 return
             if latest.key != run.input_hash:
@@ -526,12 +544,15 @@ def translate(run_id, *, provider=None):
                 payload = _merge_chapter(edition, chapter, notes)
                 key = digest([run.input_hash, payload])
             else:
+                if cast_only:
+                    previous = character_cast.get_artifact(edition, KIND)
+                    notes = previous.payload["notes"] if previous else []
                 payload = {
                     "cast_hash": work.cast_hash,
                     "cast": [{"updates": cards[k]} for k in sorted(cards)],
                     "notes": notes,
                 }
-                key = run.input_hash
+                key = digest([run.input_hash, payload]) if cast_only else run.input_hash
             edition.artifacts.filter(kind=KIND, is_current=True).update(is_current=False)
             edition.artifacts.update_or_create(
                 kind=KIND,

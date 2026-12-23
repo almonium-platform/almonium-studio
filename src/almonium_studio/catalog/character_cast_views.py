@@ -66,6 +66,7 @@ def review(request, edition_id):
         cast.visible_cast(draft.payload["cast"], through) if draft and through is not None else []
     )
     token = cast.review_token(draft) if draft else ""
+    dirty = bool(draft and (not released or released.payload.get("draft_token") != token))
     return render(
         request,
         "catalog/character_cast.html",
@@ -76,7 +77,10 @@ def review(request, edition_id):
             "draft": draft,
             "released": released,
             "token": token,
-            "dirty": bool(draft and (not released or released.payload.get("draft_token") != token)),
+            "dirty": dirty,
+            "translation_price": estimates.cast_approval(edition, draft, released)
+            if dirty and not blocked and not issues
+            else None,
             "issue_count": len(issues),
             "through": through,
             "preview": preview,

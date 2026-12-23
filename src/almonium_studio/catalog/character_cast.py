@@ -332,6 +332,18 @@ def review_issues(edition, draft, chapters):
     return quote_issues(draft.payload["cast"], chapters, edition_blocks(edition))
 
 
+def reader_rows(rows):
+    """Only the reader-facing fields affect translation, never the editor's evidence."""
+    return [
+        {
+            "updates": [
+                {k: v for k, v in update.items() if k != "evidence"} for update in card["updates"]
+            ]
+        }
+        for card in rows
+    ]
+
+
 def review_token(draft):
     return digest([str(draft.id), draft.payload])
 
@@ -355,6 +367,7 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
             raise ValueError("Add at least one character to publish the cast.")
         if quote_issues(rows, chapters, blocks):
             raise ValueError("Fix the highlighted source quotes before publishing.")
+        released = reader_rows(rows)
         key = digest([draft.payload["text_key"], rows])
         edition.artifacts.filter(kind=RELEASE, is_current=True).exclude(input_hash=key).update(
             is_current=False
@@ -367,21 +380,19 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
                 "is_current": True,
                 "pipeline_run": draft.pipeline_run,
                 "payload": {
-                    "cast": [
-                        {
-                            "updates": [
-                                {k: v for k, v in update.items() if k != "evidence"}
-                                for update in card["updates"]
-                            ]
-                        }
-                        for card in rows
-                    ],
+                    "cast": released,
                     "approved_by": actor.get_username(),
                     "approved_at": timezone.now().isoformat(),
                     "draft_token": token,
                 },
             },
         )
+        if not current_release or current_release.payload["cast"] != released:
+            from .tasks import queue_published_cast
+
+            transaction.on_commit(
+                lambda: queue_published_cast.delay(str(edition.pk), digest(released)), robust=True
+            )
         return
     if index is None and replacement is not None:
         rows.append(replacement)

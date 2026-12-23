@@ -485,6 +485,33 @@ def _reader_batch_cost(batch, pricing):
     return usd
 
 
+def cast_approval(source, draft, released):
+    from almonium_studio.catalog import character_cast, reader_translation
+
+    rows = character_cast.reader_rows(draft.payload["cast"])
+    if not rows or (released and rows == released.payload["cast"]):
+        return None
+    batches = {}
+    count = 0
+    for target in reader_translation.approval_targets(source).select_related(
+        "work", "source_edition"
+    ):
+        work = reader_translation.plan(target, cast_only=True, proposed_cast=rows)
+        if work.batches:
+            count += 1
+            batches.update((batch.key, batch) for batch in work.batches)
+    if not batches:
+        return None
+    pending = batches.keys() - _cached_reader_batches(batches)
+    pricing = _quality_prices()
+    return Estimate(
+        sum((_reader_batch_cost(batches[key], pricing) for key in pending), Decimal(0)),
+        f"The cast will be translated for {count} generated edition{'s' if count != 1 else ''}. "
+        f"{len(pending)} new model call{'s' if len(pending) != 1 else ''}.",
+        "Approve and translate the cast",
+    )
+
+
 def gloss_approvals(chapter, notes):
     """Attach a price for each scope, including the case where staff edit the wording."""
     from almonium_studio.catalog import reader_translation

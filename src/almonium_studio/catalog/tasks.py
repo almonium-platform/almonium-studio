@@ -188,6 +188,13 @@ def queue_approved_gloss(note_id: str) -> None:
 
 
 @shared_task(acks_late=True)
+def queue_published_cast(source_id: str, cast_hash: str) -> None:
+    from almonium_studio.catalog.reader_translation import queue_for_cast
+
+    queue_for_cast(source_id, cast_hash)
+
+
+@shared_task(acks_late=True)
 def translate_reader_notes(run_id: str) -> None:
     from almonium_studio.catalog.reader_translation import translate
 
