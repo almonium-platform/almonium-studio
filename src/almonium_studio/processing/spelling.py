@@ -5,6 +5,14 @@ come from ``spelling_en.tsv`` (see ``spelling_table``), and a word is touched
 only when the table knows it to be written one way on one side and another way
 on the other.
 
+Beside it stands a short list of everyday words, ``everyday_en.tsv``: ``towards``
+and ``toward``, ``whilst`` and ``while``, ``learnt`` and ``learned``. They are not
+spelling and say nothing of how a text is spelled, because an author on either
+side wrote both (Hawthorne has ``towards`` 48 times and ``toward`` never). They
+are for what we write ourselves, where a model that writes ``color`` also writes
+``toward``: a text of ours held to one spelling is held to that side's everyday
+words with it (``everyday``), so that it does not read ``color`` and ``whilst``.
+
 Three things the table cannot know are decided here:
 
 - A name is not respelled. Arsène Lupin is not a lupine and Dorian Gray is not
@@ -42,6 +50,7 @@ MIN_EVIDENCE = 15
 CLEAR_SHARE = 0.90
 
 TABLE = Path(__file__).with_name("spelling_en.tsv")
+EVERYDAY = Path(__file__).with_name("everyday_en.tsv")
 WORD = re.compile(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*")
 # What may stand between the end of one sentence and the first word of the next.
 _OPENING = " \t\r\n\"'\u201c\u2018\u00ab([\u2014\u2013-"
@@ -54,16 +63,32 @@ _TITLE = re.compile(
 _CLOSING = "\"'\u201d\u2019\u00bb)]"
 
 
-@cache
-def tables() -> dict[str, dict[str, str]]:
-    """For each side, the words it does not write and how it writes them."""
-
+def _rows(path: Path) -> dict[str, dict[str, str]]:
     found: dict[str, dict[str, str]] = {"us": {}, "gb": {}}
-    for line in TABLE.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             side, word, target = line.split("\t")
             found[side][word] = target
     return found
+
+
+@cache
+def tables() -> dict[str, dict[str, str]]:
+    """For each side, the words it does not write and how it writes them."""
+
+    return _rows(TABLE)
+
+
+@cache
+def everyday_words() -> dict[str, dict[str, str]]:
+    """For each side, the everyday words a text we write there has in another form."""
+
+    return _rows(EVERYDAY)
+
+
+@cache
+def _held(side: str, everyday: bool) -> dict[str, str]:
+    return tables()[side] | everyday_words()[side] if everyday else tables()[side]
 
 
 @cache
@@ -121,15 +146,18 @@ def _recased(token: str, target: str) -> str:
     return target
 
 
-def edits(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> list[Edit]:
+def edits(
+    text: str, spelling: str, kept: frozenset[str] = frozenset(), *, everyday: bool = False
+) -> list[Edit]:
     """Each word of ``text`` that ``spelling`` writes another way, as an edit of the text.
 
-    ``kept`` are the names of the text it belongs to. The places are what lets a stored text
-    be respelled where it stands: its sentences and everything that points into a paragraph
-    move by them (``text_edits``).
+    ``kept`` are the names of the text it belongs to; ``everyday`` holds a text we wrote to
+    the side's everyday words as well. The places are what lets a stored text be respelled
+    where it stands: its sentences and everything that points into a paragraph move by them
+    (``text_edits``).
     """
 
-    table = tables()[SIDES[spelling]]
+    table = _held(SIDES[spelling], everyday)
     found = []
     for match in WORD.finditer(text):
         token = match.group(0)
@@ -143,10 +171,12 @@ def edits(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> list[
     return found
 
 
-def respell(text: str, spelling: str, kept: frozenset[str] = frozenset()) -> str:
+def respell(
+    text: str, spelling: str, kept: frozenset[str] = frozenset(), *, everyday: bool = False
+) -> str:
     """``text`` as ``spelling`` writes it; ``kept`` are the names of the text it belongs to."""
 
-    return applied(text, edits(text, spelling, kept))
+    return applied(text, edits(text, spelling, kept, everyday=everyday))
 
 
 @dataclass(frozen=True, slots=True)

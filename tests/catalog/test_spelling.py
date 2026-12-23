@@ -185,7 +185,7 @@ def test_a_level_is_written_in_its_books_spelling_before_anything_reads_it(setti
     blocks, payload = _pilot(
         source,
         {
-            "b1": "My neighbor's gray room had a color that travelers liked, Mr. Gray said.",
+            "b1": "My neighbor's gray room had a color travelers liked afterward, Mr. Gray said.",
             # the model changed nothing here but the spelling
             "b2": AMERICAN,
         },
@@ -193,8 +193,9 @@ def test_a_level_is_written_in_its_books_spelling_before_anything_reads_it(setti
         monkeypatch,
     )
 
+    # the spelling, and the everyday word that goes with it
     assert blocks["b1"]["text"] == (
-        "My neighbour's grey room had a colour that travellers liked, Mr. Gray said."
+        "My neighbour's grey room had a colour travellers liked afterwards, Mr. Gray said."
     )
     assert blocks["b1"]["decision"] == "adapted"
     assert (blocks["b2"]["text"], blocks["b2"]["decision"]) == (BRITISH, "kept")
@@ -211,10 +212,15 @@ def test_a_level_of_a_book_that_writes_both_is_american_and_keeps_the_authors_bl
 ):
     source = _edition("bleak", [BRITISH, BRITISH, AMERICAN, AMERICAN])
     blocks, _ = _pilot(
-        source, {"b1": "The grey colour of the parlour pleased them."}, settings, monkeypatch
+        source,
+        {"b1": "The grey colour of the parlour pleased them whilst they went towards it."},
+        settings,
+        monkeypatch,
     )
 
-    assert blocks["b1"]["text"] == "The gray color of the parlor pleased them."
+    assert blocks["b1"]["text"] == (
+        "The gray color of the parlor pleased them while they went toward it."
+    )
     assert blocks["b2"]["text"] == BRITISH and blocks["b2"]["decision"] == "kept"
 
 

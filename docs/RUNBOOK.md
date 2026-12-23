@@ -574,24 +574,50 @@ The edition says `en-GB`, `en-US` or `mixed`, and Almonium is told with the publ
   original is mixed or says nothing; a translation into English is American. A paragraph the
   model handed back unchanged is the author's and is left alone, and names keep their spelling
   (Dorian Gray, Lupin). No prompt was changed, so nothing already paid for is asked again.
+- With the spelling go that side's everyday words (`processing/everyday_en.tsv`, 15 rows:
+  `towards` to `toward`, `whilst` to `while`, `learnt` to `learned`, and `afterward` to
+  `afterwards` the other way). They are held only in what we write. They are not spelling: no
+  label counts them, and a text we took in keeps its own. The file's head says what a word needs
+  to be in it; adding one does not change `spelling.version()`, so no label is counted again.
 - A text of ours that is mixed tells Almonium nothing: that is a fault to mend, not a label.
-- **Mend a level or translation that spells both ways**, where it stands:
+- **Hold a finished level or translation to one English**, where it stands:
 
   ```bash
-  python manage.py mend_spelling                      # a preview: every mixed text of ours
+  python manage.py mend_spelling                      # a preview: every English text of ours
   python manage.py mend_spelling --only <slugs>       # a preview of these editions
   python manage.py mend_spelling --apply
   ```
 
-  In production's `plans` container. It changes only the words the table knows, in the
-  paragraphs we wrote, to the spelling `written_in` names; the author's paragraphs, names and
-  originals are left alone. It goes through `text_cleanup.clean`, so every reading, audit,
-  review and sentence link is filed under the new text and no model is asked. A book is left as
-  it was, with the reason printed, when it has a job in progress or when any of its editions
-  would stand otherwise afterwards (status, level, sign-off, audit, whether it can be
-  published). The old words are in the edition's newest `ingest` run (`blocks_edited`, reason
-  `spelling`). The words are counted again and a published edition is published again, by
-  themselves; its label then says American or British.
+  In production's `plans` container. Which English (`spelling_mend.held_to`): a level follows an
+  original that is one spelling; any other text of ours keeps the spelling it is in; one that
+  spells both ways goes where a new one would (`written_in`). So a translation that is British
+  all through stays British and only has a stray `afterward` put right. It changes the words
+  the two tables know, in the paragraphs we wrote; the author's paragraphs, names and originals
+  are left alone. It goes through `text_cleanup.clean`, so every reading, audit, review and
+  sentence link is filed under the new text and no model is asked. A book is left as it was,
+  with the reason printed, when it has a job in progress or when any of its editions would
+  stand otherwise afterwards (status, level, sign-off, audit, whether it can be published). The
+  old words are in the edition's newest `ingest` run (`blocks_edited`, reason `spelling`). The
+  words are counted again and a published edition is published again, by themselves; its label
+  then says American or British.
+- **Put a printing from the other side back into its author's spelling**, where levels and
+  translations were already made from it and importing another source would throw them away:
+
+  ```bash
+  python manage.py mend_spelling --original <slugs>           # a preview
+  python manage.py mend_spelling --original <slugs> --apply
+  ```
+
+  Only for an original that carries the `spelling_source` item (clearly one spelling, its
+  author wrote the other); a book that spells both ways is refused. It is the owner's decision
+  book by book, because a text we take in is otherwise never respelled. The original's spelling
+  changes by the spelling table and none of its everyday words; its English levels follow it,
+  everyday words included, and a paragraph a level kept as the author wrote it changes exactly
+  as the original's does. Translations into other languages are not touched; their sentence
+  links and the source quotes of open findings are carried. The result is today's American
+  (or British) spelling, not the first edition letter for letter: the 1878 Boston Scarlet
+  Letter itself prints `centre` and `marvellous`. The item goes when the label is counted
+  again, which the command does.
 - Label what has no label, and announce it: `python manage.py measure_spelling`, in production's
   `plans` container. `--dry-run` prints the labels and keeps nothing; `--only <slugs>` limits it.
   It asks no model, and a text already counted is not counted again.

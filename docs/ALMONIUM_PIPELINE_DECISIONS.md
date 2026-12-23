@@ -1605,6 +1605,75 @@ ready/published status". 37 texts of ours spelled both ways: 18 levels and 19 tr
   clean-up refuses an edit inside a glossed phrase); none of the 37 has a gloss. The laptop's
   copies are not mended and must not be sent to production.
 
+### Words with the spelling, and four printings put back (23 December 2026)
+
+The mend of the day before ran on production with the owner's "apply the fix, yes": 36 texts
+(18 levels, 18 translations), 35 to American and The Sign of Four B2 to British, in 41 minutes.
+Every one of the 196 editions of those books kept its status, no model was called, and each
+recount and publication that followed succeeded.
+
+The owner, of the texts of ours that are British throughout: "the problem is spelling is not
+the whole story, right? they could use British-only words.. which would make them
+inconsistent".
+
+- **Measured on production's levels and translations.** In the 86 that are spelled British,
+  `towards` 5,043 times and `toward` 255, `afterwards` 1,168 and `afterward` 28. In the 7 that
+  are spelled American, `towards` 6 and `toward` 236, `afterwards` 2 and `afterward` 81, and no
+  `whilst`, `amongst`, `learnt`, `leant`, `spilt`, `spoilt`, `backwards`, `forwards`,
+  `downwards` or `onwards` at all. A model writes one English: its words go with its spelling.
+  The 36 that spelled both ways were half and half in their words too (700 and 408 in the
+  translations), chapter by chapter.
+- **A text that is one spelling keeps it** (`spelling_mend.held_to`). The 24 British
+  translations and the British levels are British all through; American spelling alone would
+  make them read both ways, which is the fault the mend exists to remove. A level still follows
+  an original that is one spelling, and a text that spells both ways still goes where a new one
+  would.
+- **Everyday words** (`processing/everyday_en.tsv`, `processing/spelling.py::everyday_words`):
+  14 words an American text of ours gets in another form (`towards`, `afterwards`, `upwards`,
+  `downwards`, `onwards`, `outwards`, `homewards`, `whilst`, `amongst`, `learnt`, `leant`,
+  `spilt`, `spoilt`, `dreamt`) and one a British text does (`afterward`). A word is in the file
+  when our own writing shows it to be one side's (the counts above) and when every occurrence
+  can be replaced whatever it means. That second question was judged twice, the second time
+  blind by GPT-6.3 Astra: the two agreed on 29 of 32 candidates, and the three the second
+  refused are out with the ones both refused (`backwards` for "backwards and forwards",
+  `inwards` the noun, `toward` to `towards` for the old adjective; `forwards`, `burnt`,
+  `spelt`, `smelt`). `amidst`, `leapt` and `knelt` were safe and are out because both sides
+  write them.
+- **Not spelling.** VarCon lists these beside spellings and the spelling table leaves them out
+  on purpose (`spelling_table.NOT_SPELLING`, `DROPPED`): Hawthorne has `towards` 48 times and
+  `toward` never. So no label counts them (`spelling.version()` did not move and nothing was
+  counted again), and they are never changed in a text we took in.
+- **New writing** is held to them as the model's answer is taken in (`respell_written`), with
+  the spelling. No prompt version was raised, for the reason given on 22 December: a level's
+  paid probes are found again by the prompt's version.
+- **Four printings put back.** Of the seven originals with the import item, the owner had
+  Gatsby, White Fang, The Age of Innocence and The Four Million fixed where they stand
+  ("fix in place for free with the same command - agree"). Their words are the author's and
+  only the spelling is the publisher's: Gatsby has `toward` 47 times and `towards` 5 beside 106
+  British spellings and no American one. Importing another source would have thrown away what
+  was made from them: across the seven, 8 levels and 23 translations, $4.33 to $6.68 a book on
+  the ledger where it was recorded. `mend_spelling --original` is the exception to "a text we
+  take in is never respelled": by name, only for an original that is clearly one spelling where
+  its author wrote the other (`catalog/spelling.py::other_printing`), spelling only. Its
+  English levels follow it in the same pass, and a paragraph a level kept as the author wrote
+  it changes exactly as the original's does. The result is today's spelling of that side, not
+  the first edition letter for letter (said to the owner on 22 December: the table restores 88
+  words of Gatsby and modernises 19 that the 1925 edition itself spelled the British way).
+- **The Scarlet Letter was checked, not changed** (the owner: "check"). Its text is Project
+  Gutenberg's #33 to the word (281 British spellings, 16 American; `recognised`, `connexion`,
+  `labour`). The Boston edition of 1878 (James R. Osgood, late Ticknor & Fields; Gutenberg
+  #25344) has 77 British and 156 American: `labor`, `splendor`, `honor`, and still `centre`,
+  `marvellous`, `offence`, `mould`. So ours is a British printing, and the American one is
+  itself mixed; the table would restore about 204 words and modernise 77. `towards` is 48 to 0
+  in both: Hawthorne's own.
+- **Black Beauty and The Jungle Book were left.** Their American printings changed the words
+  too (`toward` only), so they read American throughout, and the table knows 1,297 words on
+  the way to British against 3,980 on the way to American.
+- **Not covered.** Word choice beyond the list (`railway`, `fortnight`, `shan't`) and grammar
+  are the model's; a line in the level and translation prompts saying which English to write
+  still rides with the next change to those prompts. A printing is put back by the table, not
+  against a copy of the right edition.
+
 ## Which chapters are the story (23 December 2026)
 
 Every chapter is marked front matter, story or back matter. The level gate, the book's own

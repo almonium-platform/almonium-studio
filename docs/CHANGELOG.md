@@ -49,6 +49,14 @@ keeps only what is open. Cross-repository work names its repository.
   a book whose editions would not stand exactly as before is left alone. A preview unless
   `--apply`. A signed-off level that waits to be published keeps its sign-off when a clean-up
   files its readings under the new text.
+- What Studio writes in English is held to one side's everyday words with its spelling: `toward`
+  or `towards`, `while` or `whilst`, `learned` or `learnt` (`processing/everyday_en.tsv`, 15 rows,
+  each judged twice). No label counts them and no text taken in is changed by them.
+  `mend_spelling` now looks at every English level and translation: one that is a single
+  spelling keeps it, so a translation that is British all through stays British.
+- `manage.py mend_spelling --original <slugs>` puts a printing from the other side of the ocean
+  back into the spelling its author wrote, where it stands, and its levels follow; nothing made
+  from the book is paid for again. Only for an original with the `spelling_source` item.
 - A new public book is asked once whose text it is (`source_check`, migration 0086, Sonnet 5.6 on the
   plan): title pages, introductions by others, advertisements and digitisers' notes go before
   anything is made from the book; what the model doubts waits for a person. Productions wait for it.

@@ -1,27 +1,36 @@
 """Which spelling an English edition is written in, and holding our own writing to one.
 
-Decided with the owner on 22 December 2026:
+Decided with the owner on 22 and 23 December 2026:
 
-- A text we take in (an original, a human translation) is never respelled. It
-  is measured and says what it is: American, British or mixed. Mixed is a
-  label of its own there, because some books are: the 1925 New York Gatsby
-  writes ``color`` and ``centre``.
+- A text we take in (an original, a human translation) is measured and says
+  what it is: American, British or mixed. Mixed is a label of its own there,
+  because some books are: the 1925 New York Gatsby writes ``color`` and
+  ``centre``. It is not respelled, with one exception the owner asks for book
+  by book (below).
 - A text we write (a level, an abridgement, a machine translation) is held to
   one spelling: the one its source is written in, and American where the
   source is in another language or is mixed. Mixed is a fault there, so such
   an edition tells Almonium nothing until it is one spelling.
+- Spelling is not the whole of it. A model that writes ``colour`` writes
+  ``towards`` and ``whilst`` as well, so what we write is held to the side's
+  everyday words with its spelling (``processing/spelling.py``,
+  ``everyday_en.tsv``). Those words are never counted into a label and never
+  changed in a text we took in.
 - The words a model wrote are respelled as its answer is taken in, before
   anything reads them: the judges, the audits and every hash see the text the
   reader will. A block the model handed back unchanged is the author's and is
   left alone. Text already stored is not touched here, because every paid
-  reading of it is found again by its words.
+  reading of it is found again by its words; ``spelling_mend`` changes it
+  where it stands.
 - An original that is spelled one way where its author wrote the other (the
   work's ``original_variety``) is a printing from the other side of the ocean.
   That is a review item on the edition, there from the moment it is imported:
   look for another source before levels are made from this one. A new import
   waits in review for it, as it does for any other import warning; a book that
   is already ready or published keeps its place. An editor who keeps the text
-  resolves the item once.
+  resolves the item once. Where levels and translations were already made from
+  such a printing, the owner may have it put back into its author's spelling
+  where it stands instead of importing it again (``spelling_mend``).
 """
 
 from __future__ import annotations
@@ -133,6 +142,18 @@ def expected(edition: Edition) -> str | None:
     return WRITES.get(edition.work.original_variety)
 
 
+def other_printing(edition: Edition, payload: dict | None = None) -> tuple[str, str] | None:
+    """How an original is spelled and how its author wrote, where the two are clearly not
+    the same; None for a text that is mixed, too short to say, or as it was written."""
+
+    payload = payload if payload is not None else recorded(edition)
+    label = (payload or {}).get("spelling")
+    wanted = expected(edition)
+    if not wanted or label not in spelling.SIDES or label == wanted:
+        return None
+    return label, wanted
+
+
 def check_source(edition: Edition, payload: dict | None = None) -> None:
     """Open a review item on an original that is spelled the other way than it was written.
 
@@ -142,13 +163,12 @@ def check_source(edition: Edition, payload: dict | None = None) -> None:
     already answered to answer again.
     """
 
-    payload = payload if payload is not None else recorded(edition)
-    label = (payload or {}).get("spelling")
-    wanted = expected(edition)
+    found = other_printing(edition, payload)
     items = edition.warnings.filter(code=SOURCE_CODE)
-    if not wanted or label not in spelling.SIDES or label == wanted:
+    if found is None:
         items.filter(resolved_at=None).delete()
         return
+    label, wanted = found
     message = (
         f"This text is spelled the {NAMES[label]} way, but its author wrote "
         f"{NAMES[wanted]} English ({edition.work.original_variety}): it is probably a "
@@ -211,7 +231,8 @@ def written_in(source: Edition, language: str) -> str | None:
 
 
 def respell_written(blocks, originals: dict[str, str], source: Edition, language: str) -> int:
-    """Hold what a model wrote from ``source`` to its spelling; the number of blocks changed.
+    """Hold what a model wrote from ``source`` to its spelling and that side's everyday words;
+    the number of blocks changed.
 
     ``blocks`` carry ``block_id`` and ``text``; ``originals`` is the source text by block. A
     block that came back as it went in is not ours to respell.
@@ -228,7 +249,7 @@ def respell_written(blocks, originals: dict[str, str], source: Edition, language
     )
     changed = 0
     for block in ours:
-        respelled = spelling.respell(block.text, target, kept)
+        respelled = spelling.respell(block.text, target, kept, everyday=True)
         if respelled != block.text:
             block.text = respelled
             changed += 1

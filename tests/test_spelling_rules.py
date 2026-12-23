@@ -66,6 +66,31 @@ def test_the_shipped_table_reads_and_holds_the_everyday_words():
     assert spelling.version().startswith("spelling-")
 
 
+def test_what_we_write_is_held_to_everyday_words_that_no_label_counts():
+    british = "He went towards the harbour whilst they learnt to row. Afterwards all slept."
+
+    # spelling alone leaves the words, as it must in a text we took in
+    assert spelling.respell(british, spelling.AMERICAN) == (
+        "He went towards the harbor whilst they learnt to row. Afterwards all slept."
+    )
+    assert spelling.respell(british, spelling.AMERICAN, everyday=True) == (
+        "He went toward the harbor while they learned to row. Afterward all slept."
+    )
+    assert spelling.respell(
+        "Afterward he turned toward the harbor.", spelling.BRITISH, everyday=True
+    ) == ("Afterwards he turned toward the harbour.")
+    # a word that is another word somewhere is not in the list
+    kept = "She paced backwards and forwards, burnt the spelt bread and leapt inwards."
+    assert spelling.respell(kept, spelling.AMERICAN, everyday=True) == kept
+    # they are not spelling: twenty such sentences say nothing of how a text is spelled
+    found = spelling.evidence(["Towards evening he went homewards, whilst she learnt."] * 20)
+    assert (found.british, found.american, found.spelling) == (0, 0, "")
+    words = spelling.everyday_words()
+    assert words["us"]["towards"] == "toward" and "toward" not in words["gb"]
+    for side in ("us", "gb"):
+        assert not set(words[side]) & set(spelling.tables()[side])
+
+
 def test_a_text_is_respelled_word_for_word_and_keeps_its_case_and_possessives():
     british = "Colour faded. The NEIGHBOUR\u2019S rose-coloured parlour was grey; he realized it."
 

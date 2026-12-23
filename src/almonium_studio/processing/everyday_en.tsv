@@ -1,0 +1,38 @@
+# Everyday words that one side of the Atlantic writes in another form, one word
+# a line as in spelling_en.tsv: the side that reads the word (us or gb), the
+# word as the other side writes it, the word as this side writes it.
+#
+# Not spelling: an author on either side wrote both, so these words are never
+# counted into what a text is said to be spelled like and never changed in a
+# text we took in. They are for what we write ourselves (processing/spelling.py,
+# ``everyday``). Kept by hand. A word is here when both of these hold:
+#
+# - our own writing shows it to be one side's. Counted on 23 December 2026 in
+#   the levels and translations on production: the ones in American spelling
+#   had "towards" 6 times and "toward" 236, "afterwards" 2 and "afterward" 81,
+#   and not one "whilst", "amongst", "learnt", "leant", "spilt" or "spoilt";
+#   the ones in British spelling had "towards" 5,043 times and "toward" 255;
+# - every occurrence can be replaced, whatever the word means and whatever part
+#   of speech it is. Judged twice, the second time blind by GPT-6.3 Astra; a
+#   word either of the two refused is left out.
+#
+# Left out: "backwards" ("he paced backwards and forwards", and "forwards" is a
+# verb and a noun too), "inwards" (a noun), "burnt" (burnt sienna), "spelt" (a
+# grain), "smelt" (a fish, and what is done to ore); "toward" to "towards" (the
+# old adjective: "a toward pupil"); "amidst", "leapt" and "knelt", which both
+# sides write.
+gb	afterward	afterwards
+us	afterwards	afterward
+us	amongst	among
+us	downwards	downward
+us	dreamt	dreamed
+us	homewards	homeward
+us	leant	leaned
+us	learnt	learned
+us	onwards	onward
+us	outwards	outward
+us	spilt	spilled
+us	spoilt	spoiled
+us	towards	toward
+us	upwards	upward
+us	whilst	while

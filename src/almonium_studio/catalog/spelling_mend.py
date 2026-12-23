@@ -1,13 +1,24 @@
-"""Hold a finished text of ours to one spelling, where it stands.
+"""Hold a finished text to one English, where it stands.
 
 A level or a translation written before the model's answer was respelled as it came in
-(22 December 2026) may write "colour" in one paragraph and "color" in the next. Its words
-are changed in place with ``text_cleanup.clean``: every reading, audit, review and link that
-was paid for is filed again under the new text, and a change that would cost an edition its
-status, a level or a chapter description is refused. No model is asked.
+(22 December 2026) may write "colour" in one paragraph and "color" in the next, and one
+written before the everyday words were held with the spelling (23 December) may write
+"color" and "towards". Its words are changed in place with ``text_cleanup.clean``: every
+reading, audit, review and link that was paid for is filed again under the new text, and a
+change that would cost an edition its status, a level or a chapter description is refused.
+No model is asked.
 
-Only what we wrote is touched. An original is never respelled, a paragraph a level kept as
-the author wrote it is the author's, and a name keeps its spelling (``catalog/spelling.py``).
+Which English a finished text of ours is held to (``held_to``): a level follows an original
+that is one spelling; any other text keeps the spelling it is in, and one that spells both
+ways goes where a new one would (``catalog/spelling.py``). A text that is British all
+through stays British: its words are British too, so American spelling alone would only
+make it read both ways.
+
+Only what we wrote is touched: a paragraph a level kept as the author wrote it is the
+author's, and a name keeps its spelling. An original is respelled in one case, asked for by
+name (``printing``): a printing from the other side of the ocean, already made into levels
+and translations, is put back into the spelling its author wrote. Its spelling changes and
+none of its words, and the levels made from it follow.
 """
 
 from __future__ import annotations
@@ -18,7 +29,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from almonium_studio.catalog.models import Edition, TextQualityFinding
-from almonium_studio.catalog.spelling import measure, recorded, written_in
+from almonium_studio.catalog.spelling import measure, other_printing, recorded
 from almonium_studio.catalog.text_cleanup import Cleaning, clean, lineage
 from almonium_studio.processing import spelling
 from almonium_studio.processing.text_edits import Edit
@@ -27,6 +38,8 @@ REASON = "spelling"
 OURS = (Edition.EditionType.ADAPTATION, Edition.EditionType.MACHINE_TRANSLATION)
 # What an open finding says of the text in the text's own words.
 _QUOTES = ("adapted_quote", "suggested_correction")
+# What a finding of a text made from an original quotes of the original.
+_SOURCE_QUOTE = "source_quote"
 
 
 @dataclass(frozen=True)
@@ -37,10 +50,17 @@ class Mend:
     spelling: str
     kept: frozenset[str]
     edits: dict[int, list[Edit]]
+    # the paragraphs that are our own writing: held to the side's everyday words as well
+    ours: frozenset[int] = frozenset()
 
     @property
     def words(self) -> int:
         return sum(len(found) for found in self.edits.values())
+
+    def respell(self, text: str, block_pk: int) -> str:
+        """Words quoted from one of the edition's paragraphs, as the paragraph now has them."""
+
+        return spelling.respell(text, self.spelling, self.kept, everyday=block_pk in self.ours)
 
 
 def original_of(edition: Edition) -> Edition:
@@ -51,8 +71,8 @@ def original_of(edition: Edition) -> Edition:
     return edition
 
 
-def mixed(only: list[str] | None = None) -> list[Edition]:
-    """The editions of ours that spell both ways, by the count of the text as it is."""
+def ours(only: list[str] | None = None) -> list[Edition]:
+    """The English editions we wrote: every one of them, or the ones named."""
 
     editions = Edition.objects.filter(
         language=spelling.LANGUAGE,
@@ -62,39 +82,91 @@ def mixed(only: list[str] | None = None) -> list[Edition]:
     ).select_related("work", "source_edition")
     if only:
         editions = editions.filter(slug__in=only)
-    return [
-        edition
-        for edition in editions.order_by("slug")
-        if (measure(edition) or {}).get("spelling") == spelling.MIXED
-    ]
+    return list(editions.order_by("slug"))
 
 
-def plan(edition: Edition) -> Mend | None:
-    """What respelling this edition changes; None where it is not ours to respell."""
+def held_to(edition: Edition, following: Mend | None = None) -> str | None:
+    """The spelling a finished text of ours is held to; None where it is not ours.
+
+    ``following`` is the mend of its source in the same pass: the source is then what it is
+    about to be, not what it was counted as.
+    """
 
     source = edition.source_edition
-    if source is None or edition.edition_type not in OURS:
+    if source is None or edition.edition_type not in OURS or edition.language != spelling.LANGUAGE:
         return None
-    target = written_in(source, edition.language)
+    if following is not None:
+        return following.spelling
+    if source.language == edition.language:
+        theirs = (measure(source) or {}).get("spelling")
+        if theirs in spelling.SIDES:
+            return theirs
+    own = (measure(edition) or {}).get("spelling")
+    return own if own in spelling.SIDES else spelling.AMERICAN
+
+
+def plan(edition: Edition, following: Mend | None = None) -> Mend | None:
+    """What holding this edition to its English changes; None where it is not ours.
+
+    A paragraph that came back from the model as it went in is the author's and is left as
+    it is, unless the source itself is respelled in this pass (``following``): then it
+    changes as the source's paragraph does, in spelling and in nothing else.
+    """
+
+    target = held_to(edition, following)
     if target is None:
         return None
+    source = edition.source_edition
     originals = {}
     if source.language == edition.language:
         originals = dict(source.blocks.values_list("block_id", "text"))
-    # as when the text was written: a paragraph that came back as it went in is the author's
+    blocks = list(edition.blocks.exclude(text="").order_by("chapter__sequence", "sequence"))
     ours = [
-        block
-        for block in edition.blocks.exclude(text="").order_by("chapter__sequence", "sequence")
-        if block.text.strip() != originals.get(block.block_id, "").strip()
+        block for block in blocks if block.text.strip() != originals.get(block.block_id, "").strip()
     ]
+    written = frozenset(block.pk for block in ours)
     kept = spelling.names(block.text for block in ours) | frozenset(
         (recorded(source) or {}).get("names", [])
     )
+    if following is not None:
+        kept |= following.kept
     edits = {}
-    for block in ours:
-        if found := spelling.edits(block.text, target, kept):
+    for block in blocks:
+        if block.pk in written:
+            found = spelling.edits(block.text, target, kept, everyday=True)
+        elif following is not None:
+            found = spelling.edits(block.text, target, following.kept)
+        else:
+            continue
+        if found:
             edits[block.pk] = found
-    return Mend(edition, target, kept, edits)
+    return Mend(edition, target, kept, edits, written)
+
+
+def plan_printing(original: Edition) -> Mend:
+    """An original put back into the spelling its author wrote.
+
+    For a printing from the other side of the ocean and nothing else: the text must be
+    clearly one spelling and its author must have written the other (the import warning,
+    ``other_printing``). A book that spells both ways is what it is.
+    """
+
+    if original.edition_type != Edition.EditionType.ORIGINAL:
+        raise ValueError(f"{original.slug} is not an original.")
+    measure(original)
+    found = other_printing(original)
+    if found is None:
+        raise ValueError(
+            f"{original.slug} is not clearly spelled the other way than its author wrote."
+        )
+    _, target = found
+    blocks = list(original.blocks.exclude(text="").order_by("chapter__sequence", "sequence"))
+    kept = spelling.names(block.text for block in blocks)
+    edits = {}
+    for block in blocks:
+        if changed := spelling.edits(block.text, target, kept):
+            edits[block.pk] = changed
+    return Mend(original, target, kept, edits)
 
 
 def _keep_findings(mend: Mend) -> int:
@@ -111,13 +183,36 @@ def _keep_findings(mend: Mend) -> int:
         evidence = dict(finding.evidence or {})
         for key in _QUOTES:
             if evidence.get(key):
-                evidence[key] = spelling.respell(evidence[key], mend.spelling, mend.kept)
+                evidence[key] = mend.respell(evidence[key], finding.block_id)
         finding.evidence = evidence
-        finding.original_text = spelling.respell(finding.original_text, mend.spelling, mend.kept)
-        finding.suggested_text = spelling.respell(finding.suggested_text, mend.spelling, mend.kept)
+        finding.original_text = mend.respell(finding.original_text, finding.block_id)
+        finding.suggested_text = mend.respell(finding.suggested_text, finding.block_id)
         finding.save(update_fields=["evidence", "original_text", "suggested_text", "updated_at"])
         kept += 1
     return kept
+
+
+def _keep_source_quotes(printing: Mend, family: list[Edition]) -> None:
+    """What the open findings of the book's other editions quote of the original, as the
+    original now has it."""
+
+    changed = set(
+        printing.edition.blocks.filter(pk__in=list(printing.edits)).values_list(
+            "block_id", flat=True
+        )
+    )
+    for finding in TextQualityFinding.objects.filter(
+        edition__in=[edition for edition in family if edition.pk != printing.edition.pk],
+        status=TextQualityFinding.Status.OPEN,
+        block__block_id__in=changed,
+    ):
+        quote = (finding.evidence or {}).get(_SOURCE_QUOTE)
+        if not quote:
+            continue
+        respelled = spelling.respell(quote, printing.spelling, printing.kept)
+        if respelled != quote:
+            finding.evidence = {**finding.evidence, _SOURCE_QUOTE: respelled}
+            finding.save(update_fields=["evidence", "updated_at"])
 
 
 def _standing(edition: Edition) -> dict:
@@ -148,8 +243,14 @@ def _standing(edition: Edition) -> dict:
     return said
 
 
-def mend(editions: list[Edition], *, apply: bool = False) -> tuple[list[Mend], Counter]:
-    """Respell these editions of one book. A preview does all of it and takes it back.
+def mend(
+    editions: list[Edition], *, apply: bool = False, printing: bool = False
+) -> tuple[list[Mend], Counter]:
+    """Hold these editions of one book to their English. A preview does all of it and takes
+    it back.
+
+    ``printing`` puts the book's original back into the spelling its author wrote first, and
+    every English edition we made from it follows; ``editions`` then only names the book.
 
     Raises ``ValueError`` with the reason where the book cannot be changed without a loss;
     nothing has been changed then. The clean-up refuses what would cost a published edition
@@ -162,16 +263,22 @@ def mend(editions: list[Edition], *, apply: bool = False) -> tuple[list[Mend], C
         raise ValueError("One book at a time: these editions are of different originals.")
     original = original_of(editions[0])
     with transaction.atomic():
-        mends = [found for edition in editions if (found := plan(edition)) and found.edits]
+        family = lineage(original)
+        first = plan_printing(original) if printing else None
+        if printing:
+            editions = family[1:]
+        mends = [first] if first and first.edits else []
+        mends += [found for edition in editions if (found := plan(edition, first)) and found.edits]
         counts = Counter()
         if not mends:
             return [], counts
-        family = lineage(original)
         before = {edition.pk: _standing(edition) for edition in family}
         edits = {}
         for one in mends:
             counts["open findings kept"] += _keep_findings(one)
             edits.update(one.edits)
+        if first is not None:
+            _keep_source_quotes(first, family)
         # the clean-up as a part of this transaction: a preview is taken back here, with
         # the findings, and so is a mend that the check below refuses
         counts.update(clean(original, Cleaning(reason=REASON, edits=edits), apply=True))
@@ -189,4 +296,8 @@ def mend(editions: list[Edition], *, apply: bool = False) -> tuple[list[Mend], C
                 )
         if not apply:
             transaction.set_rollback(True)
+    if apply:
+        # the label, and the import warning of a printing that is one no longer
+        for one in mends:
+            measure(one.edition)
     return mends, counts
