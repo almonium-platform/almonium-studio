@@ -1400,8 +1400,72 @@ lexemes, `loan` to 591, `gender_also` to 384, `sentence_place` to 376, `trademar
   feminine for a woman"), and "usually masculine", which says the first gender is not sure; a loan with no
   language named ("loanword, often in italics"); "rarely", which is none of the three levels; a respelling
   told in words ("the stem vowel alternates"); "with estar or andar".
-- **Not done**: one model pass over the clauses no rule reads, and a guard that reports a note a key could
-  hold.
+- **Not done here**: the model pass over the clauses no rule reads; see the next section.
+
+## The model pass over the notes (24 December 2026)
+
+The last step of the plan for the notes: what no rule reads. After v4.20 the rules left 38,249 clauses in the
+written entries. Many say what a key says, in words no rule expects or beside something else: "usually plural,
+even for one bar", "gu > g before a and o", "town name, used without an article", "used with the and a plural
+verb". `lexicon/note_pass.py` had a model read them and wrote what it read into the entries themselves, as "The
+fill tables were written into the entries" says a new fact is given to the entries that lack it. No table was
+kept; the work folder (`~/.cache/almonium-note-pass`) is outside the repositories and can be deleted.
+
+- **Which clauses**: only a clause with a word in it that a key could say (`TRIGGERS`: plural, article, passive,
+  before a noun, reflexive, loan, trademark, italic, start of, comma, becomes, and the like), that stands word for
+  word in the written note. 16,958 of the 38,249 (German 2,371, English 3,851, Spanish 3,701, French 2,849,
+  Italian 2,005, Portuguese 2,181). The other 21,291 say things no key holds: what a word is said of, the region,
+  the register, a synonym, a pattern.
+- **Which keys**: the grammar keys only, with their levels: `number`, `countability`, `article`, `agreement`,
+  `position`, `placement`, `used_in`, `comparable`, `reflexive`, `gender_also`, `loan`, `trademark`, `italics`,
+  `sentence_place`, `parenthetical`, `copula`, `respelling`. Not a spelling, a form or a link: those need more
+  than the clause (the other entry, the other spelling), and the rules have them.
+- **Two models, neither seeing the other** (the owner's rule for a reading that is not a rule's): Claude Opus at
+  medium effort on the Claude plan, and GPT Astra 6.3 at medium effort on the ChatGPT plan, each given the same
+  instructions and the same 428 batches of 40 clauses. A clause is written into its entry only where both gave
+  the same fields with the same levels.
+
+| of the clauses both have read | |
+|---|---|
+| both give no field | 3,353 |
+| the same fields | 1,575 |
+| only Claude gives a field | 203 |
+| only GPT gives a field | 145 |
+| different fields | 55 |
+
+  Claude gave a field to 6,294 of the 16,958 clauses. Where either model gives one, the two agree on four in
+  five.
+
+- **What is written**: the field goes into the grammar the note stands in (a sense's note fills the sense's
+  grammar; a respelling is always the word's), and the clause is cut down to what the keys do not say. Where
+  what is left would not be understood alone ("even for one bar"), the clause stays whole beside its field, so
+  the entry says it twice and reads as it did. Examples that only show the word are dropped.
+- **The guards** (`put`, `mend`), which a model's answer cannot get past: the key fits the part of speech and
+  the language; the grammar does not say otherwise (a noun that is `number: Sing` is not made plural); a second
+  gender is not the first; a loan is not from the word's own language; a verb that is reflexive already is not
+  marked again; the letters of a respelling are in the headword and its examples begin like the word; what is
+  left of the clause is the clause's own words in their order; the entry is still one the schema allows; and one
+  refused field refuses the whole clause.
+
+- **Written so far** (24 December, 01:12): GPT's plan reached its limit after 134 of the 428 batches (all the
+  German, 74 of the 97 English: 5,331 clauses), so the first set is what both had read by then. Of its 1,575
+  agreed clauses the guards refused 118 (mostly a grammar that says the same already under another level, a
+  verb that is reflexive already, a pronoun where the key is a noun's) and 18 changed nothing; 1,439 clauses
+  were written into 1,417 entry files: `article` 356, `used_in` 314, `number` 298, `position` 167, `reflexive`
+  113, `agreement` 84, `sentence_place` 83, `trademark` 63, `gender_also` 40, `parenthetical` 22, `loan` 14, and a
+  handful of `respelling`, `countability`, `comparable` and `italics`. No entry was left out by the dictionary's
+  check (`healthy`: what ingest makes of the mended entry has no fault). The rest of English and the four
+  Romance languages are written the same way when GPT has read them.
+
+- **Cost**: Claude's 428 calls come to $37.52 at list price as the CLI counts it, taken from the plan's week (58% used
+  before, 68% after, this session's own work included), which ran out four hours later whether used or not.
+  GPT's calls are on the ChatGPT plan and the CLI reports no price for them.
+- **To see what the notes hold later**: `note_pass.py collect` counts, for each language, the clauses the rules
+  leave and how many of them a key might say. It is the report to run before deciding on another pass; nothing
+  in ingest depends on it.
+- **Not done**: the clauses where the two models differ (about a quarter of those where either gave a field)
+  stay notes. They are the borderline ones: a value tied to a construction ("often in the passive with können"),
+  a reflexive pronoun with a meaning of its own, "used with or without the".
 
 ## What the six reviews say about the entries
 
