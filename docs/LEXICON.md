@@ -114,6 +114,15 @@ of its exact text are in each entry's `.meta.json`. A prompt change never starts
   entries). Any change to `entry.schema.v4.json` must also update `tour.py` (detectors and
   `EXPECTED`) and regenerate `docs/LEXICON_TOUR.md` (`tests/test_tour.py` guards against schema
   drift).
+- Run `python3 lexicon/tour_contract.py` to check field coverage without the private corpus.
+  The same guard runs in pytest. Classify every declared property in
+  `lexicon/tests/discover/fields.json`. A tested field names a word and an asserted API path
+  in `checks.jsonl` (tour features) or `additional.jsonl` (extra examples). Both clients must
+  share a positive text expectation. Explain internal fields and unsupported cases separately.
+  The inventory covers property names. Enum members and arbitrary combinations need their
+  own examples. When the contract changes, run `python3 scripts/lexicon-tour/run.py` from
+  the backend for publication, API and client verification. Its `docs/LEXICON.md` describes
+  the prerequisites and the reviewed coverage report.
 - Another machine has the code and the entries after a pull and a sync, and none of the tables
   the checks read: `wiktionary/` is built, not kept. `lemma_index.py --langs en,de,fr,es,it,pt,ru`
   builds the index of the English edition (the gate, the witness and the evidence block read it),

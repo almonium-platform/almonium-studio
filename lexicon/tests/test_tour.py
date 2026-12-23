@@ -8,37 +8,16 @@ import sys
 from pathlib import Path
 
 import jsonschema
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import tour_contract  # noqa: E402
 import ingest_v4  # noqa: E402
 import published_schema  # noqa: E402
 import tour  # noqa: E402
 
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "entry.schema.v4.json").read_text(encoding="utf-8"))
 PUBLISHED_VALID = jsonschema.Draft202012Validator(published_schema.published())
-
-# Every property of entry.schema.v4.json accounted for here. When entry.schema.v4.json gains or drops a key,
-# update tour.py (detectors and EXPECTED), regenerate docs/LEXICON_TOUR.md, and update this map.
-ACCOUNTED_SCHEMA_KEYS = {
-    "entry": {"language", "headword", "lexemes", "reject"},
-    "lexeme": {"lemma", "pos", "kind", "spellings", "grammar", "pronunciations", "forms", "components", "separable", "senses", "relations"},
-    "lexeme.grammar": {
-        "gender", "number", "countability", "valency", "irregular", "conjugation", "auxiliary", "separable",
-        "separable_prefix", "reflexive", "declension", "plural_class", "aspect", "animacy", "invariable",
-        "position", "comparable", "note", "initial", "h_aspire", "by_variety", "classifier", "root", "noun_class",
-        "mainly", "often", "suru", "article", "used_in", "agreement", "placement",
-    },
-    "spelling": {"text", "varieties", "pre_reform", "script", "frequency"},
-    "pronunciation": {"variety", "ipa", "reading", "notation", "note", "context", "before", "weak", "spelling", "accent"},
-    "form": {"form", "features", "varieties", "senses", "ipa", "reading", "notation", "note"},
-    "component": {"text", "lemma", "inflects"},
-    "sense": {"definition", "example", "cefr", "frames", "collocations", "labels", "regions", "standard_alternative", "grammar", "antonyms", "from", "spellings"},
-    "sense.grammar": {"countability", "valency", "number", "position", "reflexive", "auxiliary", "note", "comparable", "mainly", "often",
-                      "suru", "article", "used_in", "agreement", "placement"},
-    "labels": {"formality", "attitude", "time", "style", "normativity", "domain", "figurative", "rare", "politeness"},
-    "relation": {"type", "lemma", "pos", "why", "senses", "features"},
-}
-
 
 def base_entry(pronunciations):
     return {
@@ -94,24 +73,29 @@ def test_v411_pronunciation_features_are_detected():
 
 def test_schema_keys_are_accounted_for_by_the_tour():
     defs = SCHEMA["$defs"]
-    actual = {
-        "entry": set(SCHEMA["properties"]),
-        "lexeme": set(defs["lexeme"]["properties"]),
-        "lexeme.grammar": set(defs["lexeme"]["properties"]["grammar"]["properties"]),
-        "spelling": set(defs["spelling"]["properties"]),
-        "pronunciation": set(defs["pronunciation"]["properties"]),
-        "form": set(defs["form"]["properties"]),
-        "component": set(defs["component"]["properties"]),
-        "sense": set(defs["sense"]["properties"]),
-        "sense.grammar": set(defs["sense"]["properties"]["grammar"]["properties"]),
-        "labels": set(defs["labels"]["properties"]),
-        "relation": set(defs["relation"]["properties"]),
-    }
-    assert actual == ACCOUNTED_SCHEMA_KEYS, (
-        "entry.schema.v4.json changed: update lexicon/tour.py, "
-        "regenerate docs/LEXICON_TOUR.md, and update ACCOUNTED_SCHEMA_KEYS in test_tour.py"
-    )
+    tour_contract.load()
     assert set(defs["relation"]["properties"]["type"]["enum"]) == set(tour.RELATIONS)
+
+
+def test_new_inline_schema_field_needs_a_discover_classification():
+    schema = {"properties": {"forms": {"items": {"oneOf": [{"properties": {"new": {}}}]}}}}
+    policy = {"tested": {}, "internal": {"entry.forms": "example"}, "unsupported": {}}
+    with pytest.raises(ValueError, match="entry.forms.new"):
+        tour_contract.audit(schema, policy, [])
+
+
+def test_tested_field_needs_an_api_assertion_and_positive_shared_ui_evidence():
+    schema = {"properties": {"word": {}}}
+    policy = {"tested": {"entry.word": "one / data.word"}, "internal": {}, "unsupported": {}}
+    case = {"word": "one", "api": {"data": {"word": "one"}}, "ui": [["title", "one"]]}
+    tour_contract.audit(schema, policy, [case])
+    with pytest.raises(ValueError, match="entry.word"):
+        tour_contract.audit(schema, policy, [dict(case, api={"data": {"other": "one"}})])
+    with pytest.raises(ValueError, match="shared UI"):
+        tour_contract.audit(schema, policy, [dict(case, ui=[["title", "!two"]])])
+    policy["internal"]["entry.word"] = "conflicting classification"
+    with pytest.raises(ValueError, match="Duplicate"):
+        tour_contract.audit(schema, policy, [case])
 
 
 def test_lexicon_tour_doc_covers_all_expected_features():

@@ -1,0 +1,27 @@
+{"word": "awful", "api": {"language": "EN", "senses.0.headword": "awful"}, "ui": [["title", "awful"]]}
+{"word": "awful", "api": {"senses.0.definition": "very bad or unpleasant", "senses.0.examples.0.text": "The food at that hotel was absolutely awful.", "senses.0.cefr": "A2"}, "ui": [["senses.0", "very bad or unpleasant>A2>The food at that hotel was absolutely awful."]]}
+{"word": "awful", "api": {"lexemes.0.relations.0.partOfSpeech": "NOUN"}, "ui": [["words.0", "from awe noun"]]}
+{"word": "southwest", "api": {"lexemes.0.grammar.position": "Attr", "lexemes.0.grammar.comparable": false}, "ui": [["words.0", "only before a noun>not comparable"]]}
+{"word": "пожаловать", "api": {"lexemes.0.grammar.aspect": "Perf"}, "ui": [["words.0", "perfective"], ["words.0", "!imperfective"]]}
+{"word": "treiben", "api": {"lexemes.0.grammar.valency": "Both", "lexemes.0.grammar.irregular": true}, "ui": [["words.0", "transitive or intransitive>irregular"]]}
+{"word": "treiben", "api": {"senses.2.grammar.auxiliary": "be"}, "ui": [["senses.2", "with sein"]]}
+{"word": "treiben", "api": {"lexemes.0.forms.0.ipa": {"de-DE": "/ˈtʁiːp/"}, "lexemes.0.forms.0.features": {"Mood": "Ind", "Tense": "Past", "Number": "Sing", "Person": "3", "VerbForm": "Fin"}, "lexemes.0.forms.1.features": {"Tense": "Past", "VerbForm": "Part"}}, "ui": [["words.0", "trieb>/ˈtʁiːp/>3rd person singular indicative past>getrieben>past participle"]]}
+{"word": "вид", "api": {"lexemes.0.grammar.animacy": "Inan", "lexemes.0.grammar.declension": "2", "lexemes.0.grammar.countability": "Count"}, "ui": [["words.0", "countable>inanimate>declension 2"]]}
+{"word": "行く", "api": {"lexemes.0.forms.0.notation": "kana", "lexemes.0.forms.0.reading": "いきます", "lexemes.0.forms.0.features": {"Tense": "Pres", "Polite": "Form"}}, "ui": [["words.0", "行きます>いきます>present polite"]]}
+{"word": "waste", "api": {"senses.2.grammar.often": ["article", "number"], "senses.2.grammar.article": "Ind"}, "ui": [["senses.2", "often with the indefinite article"]]}
+{"word": "waste", "api": {"senses.6.grammar.mainly": ["used_in"], "senses.6.grammar.used_in": [{"Voice": "Pass"}]}, "ui": [["senses.6", "usually in the passive"]]}
+{"word": "unequal", "api": {"senses.1.grammar.comparable": false}, "ui": [["senses.1", "not comparable"]]}
+{"word": "Namib", "api": {"lexemes.0.grammar.article": "Def"}, "ui": [["words.0", "usually with the definite article"]]}
+{"word": "crimefighting", "api": {"lexemes.0.grammar.often": ["position"]}, "ui": [["words.0", "often before another noun"]]}
+{"word": "can't be bothered", "api": {"lexemes.0.grammar.used_in": [{"Polarity": "Neg"}]}, "ui": [["words.0", "usually in negative sentences"]]}
+{"word": "pragmatics", "api": {"senses.0.grammar.agreement": "Sing"}, "ui": [["senses.0", "takes a singular verb"]]}
+{"word": "absent", "api": {"lexemes.2.grammar.reflexive": true}, "ui": [["words.2", "reflexive"], ["words.2", "!reflexivereflexive"], ["words.2", "!reflexive · reflexive"]]}
+{"word": "enow", "api": {"senses.0.grammar.placement": "Post"}, "ui": [["senses.0", "often after the noun"]]}
+{"word": "push forward", "api": {"senses.3.grammar.reflexive": true}, "ui": [["senses.3", "reflexive"], ["senses.3", "!reflexive reflexive"], ["senses.3", "!reflexive · reflexive"]]}
+{"word": "Fratz", "api": {"lexemes.0.grammar.by_variety.de-AT.declension": "weak"}, "ui": [["words.0", "Austria:>weak declension"]]}
+{"word": "Rede und Antwort stehen", "api": {"lexemes.0.grammar.by_variety.de-AT.auxiliary": "be"}, "ui": [["words.0", "Austria: with sein"]]}
+{"word": "pompis", "api": {"lexemes.0.grammar.by_variety.es-MX": {"gender": "Fem", "number": "Plur"}}, "ui": [["words.0", "Mexico: feminine>plural only"]]}
+{"word": "安心", "api": {"lexemes.1.grammar.suru": true}, "ui": [["words.1", "makes a verb with する"]]}
+{"word": "good", "api": {"lexemes.0.forms.0.features.Degree": "Cmp", "lexemes.0.forms.1.features.Degree": "Sup"}, "ui": [["words.0", "better>comparative>best>superlative"]]}
+{"word": "look forward to", "api": {"senses.0.grammar.used_in.0.Aspect": "Prog"}, "ui": [["senses.0", "often in the progressive"]]}
+{"word": "spell", "api": {"lexemes.1.grammar.irregular": true, "lexemes.1.grammar.by_variety.en-US.irregular": false}, "ui": [["words.1", "irregular>American: regular"]]}
