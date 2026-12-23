@@ -402,13 +402,20 @@ def metadata_detection(edition: Edition) -> Estimate:
     )
 
 
-def translation(edition: Edition, tier: str, mode: str, usage: dict | None = None) -> Estimate:
+def translation(
+    edition: Edition,
+    tier: str,
+    mode: str,
+    usage: dict | None = None,
+    assessment: Decimal | None = None,
+) -> Estimate:
+    from almonium_studio.catalog.translation_cefr import estimate
     from almonium_studio.catalog.translation_jobs import price_edition
 
     usd = price_edition(edition, tier, batch=mode == "batch", usage=usage)
     return Estimate(
-        usd,
-        "One call per chapter; the title page and chapter descriptions follow at a few cents.",
+        usd + (estimate(edition) if assessment is None else assessment),
+        "Includes full-text CEFR when configured. The title and descriptions cost extra.",
         "Translate the whole book",
     )
 
@@ -736,11 +743,13 @@ class EditionEstimates:
 
     @cached_property
     def translations(self) -> dict[str, Estimate]:
+        from almonium_studio.catalog.translation_cefr import estimate
         from almonium_studio.catalog.translation_jobs import translation_usage
 
         counted = translation_usage(self.edition)
+        assessment = estimate(self.edition)
         return {
-            f"{tier}|{mode}": translation(self.edition, tier, mode, counted)
+            f"{tier}|{mode}": translation(self.edition, tier, mode, counted, assessment)
             for tier in TRANSLATION_MODEL_PRICING
             for mode in ("direct", "batch")
         }

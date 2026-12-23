@@ -249,11 +249,11 @@ def test_the_run_names_the_edition_and_translates_its_contents(source, ukrainian
     assert AIRun.objects.filter(pipeline_run=run, status=AIRun.Status.SUCCEEDED).count() == 3
     assert all(r.estimated_cost_usd > 0 for r in AIRun.objects.filter(pipeline_run=run))
 
-    # Readers of the Ukrainian edition see the source's level and their own descriptions.
+    # The translated descriptions do not carry the source language's difficulty.
     chapters = public_chapters(ukrainian)
     assert [(c["sequence"], c["cefrEstimate"], c["analysisStatus"]) for c in chapters] == [
-        (1, "C1", "complete"),
-        (2, "B2", "complete"),
+        (1, None, "complete"),
+        (2, None, "complete"),
     ]
     assert chapters[0]["descriptions"] == ["Волтон пише листа додому з далекої півночі."]
     assert chapters[1]["descriptions"] == [
@@ -314,7 +314,7 @@ def test_source_edits_and_analysis_changes_keep_the_same_summary_translation(sou
         artifact.save(update_fields=["payload"])
 
     updated = public_chapters(ukrainian)
-    assert updated[0] == {**before[0], "cefrEstimate": "B2"}
+    assert updated[0] == before[0]
     again = queue_metadata_translation(str(ukrainian.id))
     assert again.id == run.id and again.status == PipelineRun.Status.SUCCEEDED
 
@@ -378,7 +378,7 @@ def test_a_translated_description_is_served_only_for_the_summary_it_came_from(so
     chapters = public_chapters(ukrainian)
     assert chapters[0]["descriptions"] == []
     assert chapters[0]["analysisStatus"] == "pending"
-    assert chapters[0]["cefrEstimate"] == "C1"
+    assert chapters[0]["cefrEstimate"] is None
     # An unanalysed source chapter is simply pending, with no level to borrow.
     assert (chapters[1]["descriptions"], chapters[1]["cefrEstimate"]) == ([], None)
 
@@ -469,14 +469,12 @@ def test_only_a_parallel_translation_is_named_from_its_source(source, ukrainian)
     assert [run.edition_id for run in runs] == [ukrainian.id]
 
 
-def test_the_page_offers_the_translation_and_borrows_the_sources_difficulty(
-    client, source, ukrainian
-):
+def test_the_page_offers_translation_and_explains_its_own_difficulty(client, source, ukrainian):
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
     page = client.get(reverse("catalog:edition-detail", args=[ukrainian.id])).content.decode()
     assert "Translate the title page, contents and reader notes" in page
     assert "Analyze chapters with AI" not in page
-    assert "Borrowed from the source" in page
+    assert "Two judges read the full" in page
     source_page = client.get(reverse("catalog:edition-detail", args=[source.id])).content.decode()
     assert "Analyze chapters with AI" in source_page
     assert "Translate the title page" not in source_page
@@ -1085,3 +1083,22 @@ def test_cast_price_does_not_fetch_each_target_paragraph_separately(
         )
     with django_assert_max_num_queries(8):
         assert estimates.cast_approval(source, reader_material[0], None).usd > 0
+
+
+def test_translated_grade_is_visible_while_descriptions_are_pending(source, ukrainian):
+    from almonium_studio.catalog.translation_cefr import VERSION
+
+    analysed(source, 1, ["Walton writes home."])
+    EditionArtifact.objects.create(
+        edition=ukrainian,
+        kind=EditionArtifact.Kind.DIFFICULTY,
+        input_hash="a" * 64,
+        processor_version=VERSION,
+        payload={"chapters": {"1": {"cefr_estimate": "B2"}}},
+    )
+    row = public_chapters(ukrainian)[0]
+    assert (row["analysisStatus"], row["cefrEstimate"], row["descriptions"]) == (
+        "complete",
+        "B2",
+        [],
+    )

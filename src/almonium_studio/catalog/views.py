@@ -793,6 +793,8 @@ def _render_edition_detail(
     from almonium_studio.catalog.glosses import current as current_gloss
     from almonium_studio.catalog.modernisation import ready_to_generate, recommended_now
 
+    from . import translation_cefr
+
     assessment = analysis_context(edition)
     assessment.update(adaptation_quality(edition, assessment))
     if edition.work.visibility == Work.Visibility.PUBLIC:
@@ -951,6 +953,11 @@ def _render_edition_detail(
             unpublish_blocker(edition) if edition.status == Edition.Status.PUBLISHED else ""
         ),
         "is_parallel_translation": edition.is_parallel_translation,
+        "translation_cefr": edition.pipeline_runs.filter(
+            processor_version=translation_cefr.VERSION
+        ).first()
+        if edition.is_parallel_translation
+        else None,
         "metadata_translation_unavailable": gateway.unavailable(translation_seat("quality"))
         if edition.is_parallel_translation
         else "",

@@ -2120,3 +2120,34 @@ reader's trust, so the rule stays on the strict side.
 The finding stays open in all these cases, so nothing is lost: `produce` gives the paragraph of a
 serious one to the adapter, and the page shows the rest to an editor. Translation reviews go through
 the same code.
+
+## Reading levels for translated editions (24 December 2026)
+
+A public machine translation gets its own CEFR assessment. A production waits
+for the two fidelity editors and all their corrections before requesting it.
+An independently ordered translation requests it when the text is complete.
+Publication of a new order waits for the level, title page and sentence split.
+A change to the original's level leaves the translation alone. A text edit
+invalidates the translated assessment. An editor's explicit book level stands.
+
+`catalog/translation_cefr.py` sends every body chapter to both
+`DIFFICULTY_JUDGES` with low effort by default. The judges see numbered
+passages in the target language and the reading-demand rubric. They return a
+level and short evidence. Each call covers up to twelve passages or 92,000
+bytes of text. A longer chapter splits into balanced passages. The 75th
+percentile of a judge's passage ratings gives that judge's chapter rating.
+The higher chapter rating wins, and the 75th percentile across body chapters
+gives the book level. Chapter descriptions still come from metadata translation.
+
+The existing model gateway coalesces outstanding requests and caches answers
+by provider, model, effort, prompt, schema and exact input. The edition job
+keeps its chapter mapping and checks the translated text again under lock.
+Only a complete pair of readings can change the book and chapter levels.
+When a published book changes level, Studio requests publication through the
+usual gates. Rating a book alone does not sign it off.
+
+The job uses the chapter analysis stage with processor version
+`translation-cefr-v1`. `translation_cefr.queue(edition_id)` resumes a failed
+job using saved calls. To queue a collection, pass `dispatch=False` for each
+edition, then call `translation_cefr.dispatch_due()` once. The factory tick
+recovers interrupted deliveries. Bulk work runs on three books at a time.

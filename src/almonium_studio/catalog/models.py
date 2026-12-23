@@ -288,11 +288,7 @@ class Edition(TimestampedModel):
     def is_parallel_translation(self) -> bool:
         """A block-for-block companion in another language than its source.
 
-        Such an edition is read beside its source, so its reading demand is
-        the source's; what it needs of its own is a name and descriptions in
-        its language. An adaptation shares the language and has its own text
-        to assess; an independently imported translation has its own
-        chapters and is a separate case.
+        Descriptions follow the source. Reading difficulty belongs to each language.
         """
 
         return (
@@ -693,6 +689,10 @@ class PipelineRun(TimestampedModel):
         if (
             self._state.adding
             and self.edition_id
+            # The compact CEFR job reads a translation without altering its supplements.
+            and not (
+                self.stage == self.Stage.CHAPTER_ANALYSIS and self.edition.is_parallel_translation
+            )
             # These jobs can run on a reading copy. They leave its text, title
             # page and imported reader supplements intact.
             and self.stage

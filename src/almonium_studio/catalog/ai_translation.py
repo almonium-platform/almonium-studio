@@ -206,8 +206,6 @@ def create_parallel_translation(
         language=target_language,
         edition_type=Edition.EditionType.MACHINE_TRANSLATION,
         parallel_role=Edition.ParallelRole.PARALLEL,
-        cefr_level=source_edition.cefr_level,
-        cefr_level_source=source_edition.cefr_level_source,
         translator=f"AI ({register})",
         literary_register=register,
         status=Edition.Status.PROCESSING,
@@ -783,6 +781,9 @@ def _complete_translation_batch_locked(
         edition.save(update_fields=["source_sha256", "word_count", "status", "updated_at"])
         # The text is in its language; now its name, blurb and contents follow.
         transaction.on_commit(lambda: _queue_metadata_translation(edition.id))
+        from .translation_cefr import queue
+
+        transaction.on_commit(lambda: queue(edition.id), robust=True)
 
     summary = {
         "chapters": len(chapter_summaries),

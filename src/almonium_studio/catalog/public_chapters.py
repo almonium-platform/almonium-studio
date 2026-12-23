@@ -108,30 +108,31 @@ def public_chapters(edition):
 
 
 def _translated_chapters(edition):
-    """A parallel translation's contents: the source's level, its own descriptions.
-
-    The rubric is never applied to translated text, so the reading demand
-    shown is the source's. Keep the translation while the source's summary
-    text stays the same, even when a new analysis changes the level.
-    """
+    """The translation's own levels and its translated source descriptions."""
 
     from almonium_studio.catalog.adaptation import digest
     from almonium_studio.catalog.metadata_translation import translated_summaries
+    from almonium_studio.catalog.translation_cefr import current
 
     source_rows = {row["sequence"]: row for row in chapter_rows(edition.source_edition)}
     translated = translated_summaries(edition)
+    assessment = current(edition)
+    levels = assessment.payload["chapters"] if assessment else {}
     chapters = []
     for chapter in edition.chapters.order_by("sequence"):
         row = source_rows.get(chapter.sequence)
-        status, level, descriptions = "pending", None, []
-        if row is not None:
-            status, level = row["analysisStatus"], row["cefrEstimate"]
-            if row["descriptions"]:
-                summary = translated.get((row["id"], digest(row["descriptions"])))
-                if summary:
-                    descriptions = summary.payload["descriptions"]
-                else:
-                    status = "pending"
+        level = levels.get(str(chapter.sequence), {}).get("cefr_estimate")
+        # Both readers hide the entire row unless it is complete. A translated
+        # summary and a target-language grade can finish in either order.
+        descriptions = []
+        stale = row and row["analysisStatus"] == "stale"
+        if row and row["descriptions"] and (not stale or not level):
+            summary = translated.get((row["id"], digest(row["descriptions"])))
+            if summary:
+                descriptions = summary.payload["descriptions"]
+        status = "complete" if level or descriptions else "pending"
+        if stale and not level:
+            status = "stale"
         chapters.append(
             {
                 "id": str(chapter.id),

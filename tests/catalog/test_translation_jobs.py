@@ -236,7 +236,7 @@ def test_an_unpublished_edition_is_not_estimated() -> None:
 # --- A2 start --------------------------------------------------------------
 
 
-def test_starting_a_job_is_idempotent_and_copies_the_source_level(
+def test_starting_a_job_is_idempotent_and_waits_for_its_own_level(
     monkeypatch, django_capture_on_commit_callbacks
 ) -> None:
     source = published_canonical(cefr_level="B2")
@@ -255,7 +255,7 @@ def test_starting_a_job_is_idempotent_and_copies_the_source_level(
     edition = Edition.objects.get(id=payload["edition_id"])
     assert edition.external_job_id == job_id
     assert edition.auto_publish is True
-    assert edition.cefr_level == "B2"
+    assert edition.cefr_level is None
     assert edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION
     assert calls["batch"] == [((str(edition.id),), {"tier": "quality"})]
 
@@ -467,7 +467,9 @@ def test_an_ordered_translation_that_lands_clean_goes_out_after_its_split(monkey
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.split_edition_sentences", FakeTask(log, "split")
     )
-    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_edition", FakeTask(log, "publish"))
+    monkeypatch.setattr(
+        "almonium_studio.catalog.tasks.publish_assessed_translation", FakeTask(log, "publish")
+    )
     edition = started_job(status=Edition.Status.READY)
 
     assert continue_after_translation(str(edition.id)) is True
@@ -485,7 +487,9 @@ def test_a_translation_that_needs_review_or_was_not_ordered_only_gets_its_split(
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.split_edition_sentences", FakeTask(log, "split")
     )
-    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_edition", FakeTask(log, "publish"))
+    monkeypatch.setattr(
+        "almonium_studio.catalog.tasks.publish_assessed_translation", FakeTask(log, "publish")
+    )
     edition = started_job(status=status, auto_publish=auto_publish)
 
     assert continue_after_translation(str(edition.id)) is False

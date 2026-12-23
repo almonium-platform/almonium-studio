@@ -180,6 +180,27 @@ def analyze_edition_chapters(self, run_id: str) -> None:
         raise self.retry(exc=error, countdown=30) from error
 
 
+@shared_task(bind=True, acks_late=True, max_retries=None)
+def assess_translation(self, run_id: str) -> None:
+    from .translation_cefr import advance
+
+    if (delay := advance(run_id)) is not None:
+        raise self.retry(countdown=delay)
+
+
+@shared_task(bind=True, acks_late=True, max_retries=720)
+def publish_assessed_translation(self, edition_id: str) -> None:
+    """An ordered publication waits for the independent metadata and CEFR jobs."""
+    from .metadata_translation import title_page_current
+
+    edition = Edition.objects.get(pk=edition_id)
+    if not edition.auto_publish or edition.status != Edition.Status.READY:
+        return
+    if not edition.cefr_level or not title_page_current(edition):
+        raise self.retry(countdown=60)
+    publish_edition.delay(edition_id)
+
+
 @shared_task(acks_late=True)
 def queue_approved_gloss(note_id: str) -> None:
     from almonium_studio.catalog.reader_translation import queue_for_approval

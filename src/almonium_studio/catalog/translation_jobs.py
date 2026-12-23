@@ -122,6 +122,8 @@ def estimate_translation(
     edition = _published_canonical(edition_slug)
     _check_options(edition, target_language, tier, mode)
 
+    from .translation_cefr import estimate
+
     usage = translation_usage(edition)
     return {
         "edition_id": str(edition.id),
@@ -131,7 +133,8 @@ def estimate_translation(
         "mode": mode,
         **usage,
         "estimated_cost_usd": str(
-            _price(
+            estimate(edition)
+            + _price(
                 tier,
                 usage["estimated_input_tokens"],
                 usage["estimated_output_tokens"],
@@ -220,20 +223,7 @@ def start_translation_job(
         )
         edition.external_job_id = job_id
         edition.auto_publish = auto_publish
-        # A machine translation reads at about its source's level and follows
-        # it as chapter analysis re-labels the source; an editor may still
-        # change it before publication.
-        edition.cefr_level = source.cefr_level
-        edition.cefr_level_source = source.cefr_level_source
-        edition.save(
-            update_fields=[
-                "external_job_id",
-                "auto_publish",
-                "cefr_level",
-                "cefr_level_source",
-                "updated_at",
-            ]
-        )
+        edition.save(update_fields=["external_job_id", "auto_publish", "updated_at"])
         if mode == "batch":
             transaction.on_commit(lambda: prepare_translation.delay(str(edition.id), tier=tier))
         else:
@@ -350,11 +340,15 @@ def continue_after_translation(edition_id: str) -> bool:
     chain runs that first because publication insists on a current split.
     """
 
-    from almonium_studio.catalog.tasks import publish_edition, split_edition_sentences
+    from almonium_studio.catalog.tasks import split_edition_sentences
 
     edition = Edition.objects.get(id=edition_id)
     if edition.auto_publish and edition.status == Edition.Status.READY:
-        (split_edition_sentences.si(edition_id) | publish_edition.si(edition_id)).delay()
+        from .tasks import publish_assessed_translation
+
+        (
+            split_edition_sentences.si(edition_id) | publish_assessed_translation.si(edition_id)
+        ).delay()
         return True
     split_edition_sentences.delay(edition_id)
     return False

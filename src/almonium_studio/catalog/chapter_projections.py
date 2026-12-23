@@ -8,7 +8,6 @@ import uuid
 from collections import Counter
 
 from django.db import transaction
-from django.utils import timezone
 
 from almonium_studio.catalog.models import (
     AIRun,
@@ -397,7 +396,7 @@ def apply_analysis_level(edition: Edition, book: dict | None) -> bool:
     it. An editor may still pick a level, and that choice stands until they
     clear it. An adaptation is labelled with the level it was generated for
     when its review passes, not with the estimate, which the gate keeps at or
-    below that target. A parallel translation borrows the level with its source.
+    below that target. A translation is rated independently on its own wording.
     """
 
     from almonium_studio.catalog.adaptation_quality import adaptation_target
@@ -414,13 +413,6 @@ def apply_analysis_level(edition: Edition, book: dict | None) -> bool:
     edition.cefr_level = level
     edition.cefr_level_source = Edition.LevelSource.ANALYSIS
     edition.save(update_fields=["cefr_level", "cefr_level_source", "updated_at"])
-    Edition.objects.filter(
-        source_edition=edition,
-        parallel_role=Edition.ParallelRole.PARALLEL,
-        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
-    ).exclude(cefr_level_source=Edition.LevelSource.EDITOR).update(
-        cefr_level=level, cefr_level_source=Edition.LevelSource.ANALYSIS, updated_at=timezone.now()
-    )
     return changed
 
 

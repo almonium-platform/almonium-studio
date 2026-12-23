@@ -296,8 +296,7 @@ def snapshot(edition: Edition, spec: dict) -> dict:
         raise ValueError("This edition is being withdrawn.")
     if edition.is_parallel_translation:
         raise ValueError(
-            "The rubric is never applied to a parallel translation; "
-            "its level and chapter descriptions follow the source edition."
+            "Translation CEFR runs separately. Descriptions follow the source edition."
         )
     if not edition.language:
         raise ValueError("Confirm the edition language before analysis.")

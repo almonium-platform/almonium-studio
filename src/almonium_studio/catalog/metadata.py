@@ -395,7 +395,13 @@ def confirm_metadata(
             from almonium_studio.catalog.chapter_analysis import analysis_context
             from almonium_studio.catalog.chapter_projections import apply_analysis_level
 
-            apply_analysis_level(edition, analysis_context(edition).get("book_difficulty"))
+            if edition.is_parallel_translation:
+                from .translation_cefr import current
+
+                if assessment := current(edition):
+                    apply_analysis_level(edition, assessment.payload)
+            else:
+                apply_analysis_level(edition, analysis_context(edition).get("book_difficulty"))
     return language_changed
 
 

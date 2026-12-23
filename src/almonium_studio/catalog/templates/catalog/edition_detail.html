@@ -15,7 +15,7 @@
     <div class="rail-chips">
       {% if is_private and edition.status == "ready" %}<span class="status status-ready">Available</span>{% else %}<span class="status status-{{ edition.status }}">{{ edition.get_status_display }}</span>{% endif %}
       {% if not is_private %}<span class="role-badge role-badge-{{ edition.parallel_role }}">{{ role_label }}</span>{% endif %}
-      {% if edition.cefr_level or not is_private %}<span class="level-chip{% if not edition.cefr_level %} level-chip-pending{% endif %}" title="{% if edition.cefr_level_source %}{{ edition.get_cefr_level_source_display }}{% elif is_parallel_translation %}Follows the source edition's level{% elif edition.cefr_level %}Set at upload; chapter analysis will replace it{% else %}Chapter analysis sets the level when it completes{% endif %}">{{ edition.cefr_level|default:"Level pending" }}</span>{% endif %}
+      {% if edition.cefr_level or not is_private %}<span class="level-chip{% if not edition.cefr_level %} level-chip-pending{% endif %}" title="{% if edition.cefr_level_source %}{{ edition.get_cefr_level_source_display }}{% elif is_parallel_translation %}Full-text assessment pending{% elif edition.cefr_level %}Set at upload; chapter analysis will replace it{% else %}Chapter analysis sets the level when it completes{% endif %}">{{ edition.cefr_level|default:"Level pending" }}</span>{% endif %}
     </div>
   </div>
 
@@ -407,9 +407,11 @@
 {% if not is_private and has_blocks %}
 {% if is_parallel_translation %}
 <details class="panel collapsible-panel assessment-panel" id="reading-difficulty">
-  <summary><span class="summary-title">Reading difficulty</span><span class="summary-meta">Borrowed from the source · {{ edition.source_edition.cefr_level|default:"level pending" }}</span></summary>
-  <p>Assessed on <a href="{% url 'catalog:edition-detail' edition.source_edition.id %}">{{ edition.source_edition.title }} ({{ edition.source_edition.language|upper }})</a>.</p>
-  <p class="muted">A parallel translation is read beside its source, so the reading demand that matters is the source's, and the rubric is never applied to machine-translated text. Readers of this edition see the source's chapter levels with descriptions translated into {{ edition.get_language_display }} by the metadata translation under Enrichment.</p>
+  <summary><span class="summary-title">Reading difficulty</span><span class="summary-meta">{% if translation_cefr.status == 'succeeded' %}{{ translation_cefr.summary.cefr_estimate }} · {{ translation_cefr.summary.chapters }} body chapter{{ translation_cefr.summary.chapters|pluralize }}{% elif translation_cefr %}{{ translation_cefr.get_status_display }} · {{ translation_cefr.progress }}%{% else %}Assessment pending{% endif %}</span></summary>
+  <p>Two judges read the full {{ edition.get_language_display }} translation. The higher rating counts for each chapter. The book level is the 75th percentile of body chapter ratings.</p>
+  {% if edition.cefr_level_source == 'editor' %}<p>Readers see the editor’s level of {{ edition.cefr_level }}.</p>{% endif %}
+  {% if translation_cefr.error %}<p>{{ translation_cefr.error }}</p>{% endif %}
+  <p class="muted">Chapter descriptions are translated from <a href="{% url 'catalog:edition-detail' edition.source_edition.id %}">{{ edition.source_edition.title }} ({{ edition.source_edition.language|upper }})</a>.</p>
 </details>
 {% else %}
 <details class="panel collapsible-panel assessment-panel difficulty-panel" id="reading-difficulty"{% if adaptation_blocker %} open{% endif %}>

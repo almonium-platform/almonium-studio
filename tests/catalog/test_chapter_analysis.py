@@ -337,7 +337,7 @@ def test_editor_level_survives_analysis_until_cleared(edition):
     assert (edition.cefr_level, edition.cefr_level_source) == ("B2", "analysis")
 
 
-def test_analysis_level_follows_to_parallel_translations(edition):
+def test_analysis_level_does_not_overwrite_parallel_translations(edition):
     translation = Edition.objects.create(
         work=edition.work,
         slug="analysis-uk",
@@ -346,6 +346,7 @@ def test_analysis_level_follows_to_parallel_translations(edition):
         parallel_role=Edition.ParallelRole.PARALLEL,
         edition_type=Edition.EditionType.MACHINE_TRANSLATION,
         cefr_level="C1",
+        cefr_level_source=Edition.LevelSource.ANALYSIS,
     )
     pinned = Edition.objects.create(
         work=edition.work,
@@ -372,7 +373,7 @@ def test_analysis_level_follows_to_parallel_translations(edition):
     translation.refresh_from_db()
     pinned.refresh_from_db()
     adaptation.refresh_from_db()
-    assert (translation.cefr_level, translation.cefr_level_source) == ("B2", "analysis")
+    assert (translation.cefr_level, translation.cefr_level_source) == ("C1", "analysis")
     assert (pinned.cefr_level, pinned.cefr_level_source) == ("A2", "editor")
     # An adaptation generated from this text is labelled for its own target.
     assert (adaptation.cefr_level, adaptation.cefr_level_source) == ("A2", "target")

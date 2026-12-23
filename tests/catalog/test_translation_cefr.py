@@ -1,0 +1,284 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+from django.utils import timezone
+
+from almonium_studio.ai import gateway
+from almonium_studio.catalog import outside_calls
+from almonium_studio.catalog import translation_cefr as cefr
+from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, PipelineRun, Work
+from almonium_studio.catalog.public_chapters import public_chapters
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def target(settings):
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol"
+    work = Work.objects.create(slug="story", title="Story", author="A", original_language="en")
+    source = Edition.objects.create(
+        slug="story-en", work=work, language="en", cefr_level="C1", status="published"
+    )
+    result = Edition.objects.create(
+        slug="story-fr",
+        work=work,
+        language="fr",
+        status="review",
+        source_edition=source,
+        parallel_role="parallel",
+        edition_type="machine_translation",
+    )
+    for i in range(5):
+        chapter = Chapter.objects.create(
+            edition=result, sequence=i, analysis_role="body" if i else "front"
+        )
+        ContentBlock.objects.create(
+            chapter=chapter,
+            edition=result,
+            sequence=1,
+            block_id=f"p{i}",
+            text=f"Texte {i}.",
+            block_type="paragraph",
+        )
+    return result
+
+
+def answer(request, levels):
+    ratings = [
+        {"id": str(i), "cefr": level, "evidence": "Texte"} for i, level in enumerate(levels, 1)
+    ]
+    return outside_calls._record(
+        request,
+        gateway.route(request["seat"]),
+        outside_calls.identity(request),
+        {},
+        text=json.dumps({"ratings": ratings[::-1]}),
+        started=timezone.now(),
+    )
+
+
+def read(target):
+    requests = cefr.plan(cefr.chapters(target), cefr.panel())
+    assert len(requests) == 2
+    for (request, _), levels in zip(
+        requests.values(), [["A2", "B1", "B2", "C1"], ["B1", "B2", "B1", "C1"]], strict=True
+    ):
+        assert "Texte 0" not in request["input"] and "story" not in request["input"]
+        assert request["seat"].endswith(":low")
+        answer(request, levels)
+
+
+def start(target):
+    run = cefr.queue(target.pk, dispatch=False)
+    PipelineRun.objects.filter(pk=run.pk).update(status="running")
+    return run
+
+
+def test_full_translation_uses_both_judges_and_keeps_reader_copy(target):
+    target.reader_supplements = {"chapters": [], "character_cast": [{"name": "Jean"}]}
+    target.save()
+    read(target)
+    run = start(target)
+    assert cefr.advance(run.pk) is None
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.progress == 100, run.error
+    target.refresh_from_db()
+    assert (target.cefr_level, target.cefr_level_source) == ("B2", "analysis")
+    assert target.reader_supplements["character_cast"] == [{"name": "Jean"}]
+    assert [row["cefrEstimate"] for row in public_chapters(target)] == [
+        None,
+        "B1",
+        "B2",
+        "B2",
+        "C1",
+    ]
+    assert cefr.queue(target.pk).pk == run.pk
+    assert cefr.advance(run.pk) is None
+    assert AIRun.objects.count() == 2
+    assert run.ai_runs.count() == 2
+
+
+def test_revision_while_waiting_and_editor_override(target):
+    run = start(target)
+    target.blocks.filter(block_id="p1").update(text="Changé.")
+    cefr.advance(run.pk)
+    run.refresh_from_db()
+    assert run.status == "cancelled"
+    target.cefr_level = "C2"
+    target.cefr_level_source = "editor"
+    target.save()
+    read(target)
+    new = start(target)
+    cefr.advance(new.pk)
+    target.refresh_from_db()
+    assert target.cefr_level == "C2"
+    assert cefr.current(target).payload["cefr_estimate"] == "B2"
+
+
+def test_partial_panel_cannot_label_a_book(target, monkeypatch):
+    requests = cefr.plan(cefr.chapters(target), cefr.panel())
+    one, two = requests.values()
+    answer(one[0], ["A2"] * 4)
+    run = start(target)
+    sent = []
+
+    def send(r):
+        sent.append(r)
+        return SimpleNamespace(pk="2")
+
+    monkeypatch.setattr(outside_calls, "queue", send)
+    monkeypatch.setattr(outside_calls, "answer_of", lambda _: {"status": "queued"})
+    assert cefr.advance(run.pk) == 20
+    assert cefr.advance(run.pk) == 20
+    assert sent == [two[0]]
+    assert not cefr.current(target)
+    monkeypatch.setattr(outside_calls, "answer_of", lambda _: {"status": "held"})
+    assert cefr.advance(run.pk) == 300
+    answer(two[0], ["C1"] * 4)
+    assert cefr.advance(run.pk) is None
+    assert cefr.current(target).payload["cefr_estimate"] == "C1"
+
+
+def test_split_preserves_all_words_and_keys_by_text(target, monkeypatch):
+    monkeypatch.setattr(cefr, "MAX_BYTES", 35)
+    phrase = "Bonjour à tout le monde. " * 11
+    words = phrase.split()
+    assert " ".join(cefr.pieces(phrase.strip())).split() == words
+    assert all(len(p.encode()) <= 35 for p in cefr.pieces(phrase.strip()))
+    assert set(cefr.plan([(3, phrase)], cefr.panel())) == set(
+        cefr.plan([(7, phrase)], cefr.panel())
+    )
+    with pytest.raises(ValueError):
+        cefr.ratings('{"ratings":[]}', 1)
+    with pytest.raises(ValueError):
+        cefr.ratings(json.dumps({"ratings": [dict(id="1", cefr="C1", evidence="a")] * 2}), 2)
+
+
+def test_production_waits_for_fidelity_and_uses_the_corrected_text(target, monkeypatch):
+    from almonium_studio.catalog import production
+
+    production_run = PipelineRun.objects.create(
+        edition=target.source_edition,
+        processor_version=production.VERSION,
+        idempotency_key="production",
+        stage="translate",
+        status="running",
+        summary={
+            "editions": {"fr": str(target.pk)},
+            "levels": [],
+            "languages": ["fr"],
+            "index": 0,
+            "since": timezone.now().isoformat(),
+            "step": "corrections",
+            "settled": {},
+            "sign_off": False,
+            "promote_to": "",
+        },
+    )
+    assert cefr.queue(target.pk) is None
+    target.blocks.filter(block_id="p1").update(text="Après correction.")
+    monkeypatch.setattr("almonium_studio.catalog.fidelity_audit.open_findings", lambda _: [])
+    assert production._corrections(production_run, production_run.summary, "fr")[0] == "wait"
+    run = target.pipeline_runs.get(processor_version=cefr.VERSION)
+    read(target)
+    PipelineRun.objects.filter(pk=run.pk).update(status="running")
+    cefr.advance(run.pk)
+    assert production._corrections(production_run, production_run.summary, "fr")[0] == "ready"
+    assert target.pipeline_runs.count() == 1
+
+
+def test_bulk_resume_and_republish_only_changed_published_editions(
+    target, monkeypatch, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog import tasks
+
+    sent = []
+    monkeypatch.setattr(tasks.assess_translation, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(tasks, "publication_blocker", lambda e: "")
+    target.status = "published"
+    target.cefr_level = "C1"
+    target.save()
+    read(target)
+    run = cefr.queue(target.pk, dispatch=False)
+    cefr.dispatch_due()
+    cefr.dispatch_due()
+    assert sent == [str(run.pk)]
+    with django_capture_on_commit_callbacks(execute=True):
+        assert cefr.advance(run.pk) is None
+    assert sent == [str(run.pk), str(target.pk)]
+    assert cefr.queue(target.pk).pk == run.pk
+
+
+def test_automatic_dispatch_and_refusal_to_grade_private_or_withdrawn(
+    target, monkeypatch, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog import tasks
+
+    sent = []
+    monkeypatch.setattr(tasks.assess_translation, "delay", lambda pk: sent.append(pk))
+    with django_capture_on_commit_callbacks(execute=True):
+        job = cefr.queue(target.pk)
+        assert cefr.queue(target.pk).pk == job.pk
+    assert sent == [str(job.pk)]
+    target.withdrawal_requested_at = timezone.now()
+    target.save()
+    assert cefr.queue(target.pk) is None
+    assert cefr.advance(job.pk) is None
+    job.refresh_from_db()
+    assert job.status == "cancelled"
+    target.work.visibility = "private"
+    target.work.save()
+    target.withdrawal_requested_at = None
+    target.save()
+    assert cefr.queue(target.pk) is None
+    assert not AIRun.objects.exists()
+
+
+def test_translation_quote_includes_both_readings(target):
+    assert cefr.estimate(target) > 0
+
+
+def test_missing_id_reasks_only_the_incomplete_judge(target, monkeypatch):
+    requests = cefr.plan(cefr.chapters(target), cefr.panel())
+    one, two = requests.values()
+    answer(one[0], ["A2"] * 4)
+    answer(two[0], ["B2"] * 3)
+    run = start(target)
+    sent = []
+
+    def send(request):
+        sent.append(request)
+        return SimpleNamespace(pk="2")
+
+    monkeypatch.setattr(outside_calls, "queue", send)
+    assert cefr.advance(run.pk) == 20
+    assert len(sent) == 1 and sent[0]["seat"] == two[0]["seat"]
+    assert outside_calls.identity(sent[0]) not in requests
+    answer(sent[0], ["B2"] * 4)
+    assert cefr.advance(run.pk) is None
+    assert cefr.current(target).payload["cefr_estimate"] == "B2"
+    assert len(sent) == 1
+
+
+def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
+    from celery.exceptions import Retry
+
+    from almonium_studio.catalog import tasks
+
+    target.auto_publish = True
+    target.status = "ready"
+    target.save()
+    sent = []
+    monkeypatch.setattr(tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(
+        "almonium_studio.catalog.metadata_translation.title_page_current", lambda e: True
+    )
+    with pytest.raises(Retry):
+        tasks.publish_assessed_translation.run(str(target.pk))
+    assert sent == []
+    target.cefr_level = "B2"
+    target.save()
+    tasks.publish_assessed_translation.run(str(target.pk))
+    assert sent == [str(target.pk)]

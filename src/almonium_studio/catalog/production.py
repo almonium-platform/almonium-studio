@@ -1415,6 +1415,13 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
             f"{len(left)} serious finding(s) both editors stand behind could not be corrected "
             "by replacing the words they quote."
         )
+    from .translation_cefr import queue
+
+    assessment = queue(edition.pk, reviewed=True)
+    if assessment and assessment.status == PipelineRun.Status.FAILED:
+        raise Held(f"Translation CEFR assessment failed: {assessment.error}")
+    if assessment and assessment.status != PipelineRun.Status.SUCCEEDED:
+        return ("wait", "Assessing the corrected translation's reading level.")
     note = "Nothing serious that both editors stand behind is left."
     if state["sign_off"]:
         _sign_off(edition, run)
