@@ -455,3 +455,27 @@ def test_readings_kept_under_the_old_price_bearing_identity_still_stand(edition)
     assert len(judges.bodies) == read
     assert analysis_context(edition)["projection_state"] == "complete"
     assert spec_identity(edition_spec(edition)["panel"][0]).get("pricing_per_million") is None
+
+
+def test_a_stale_books_contents_read_its_text_once(edition):
+    """The contents of a long book took two seconds: its text was loaded and decoded twice."""
+
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from almonium_studio.catalog.public_chapters import chapter_rows
+
+    judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "B2"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
+    ContentBlock.objects.filter(edition=edition, block_id="c1.p1").update(text="Before dawn.")
+
+    with CaptureQueriesContext(connection) as queries:
+        rows = chapter_rows(edition)
+
+    assert [(row["analysisStatus"], row["cefrEstimate"]) for row in rows] == [
+        ("stale", "B2"),
+        ("complete", "B2"),
+    ]
+    reads = [q["sql"] for q in queries if 'FROM "catalog_contentblock"' in q["sql"]]
+    assert len(reads) == 1
+    assert '"attributes"' not in reads[0] and '"sentences"' not in reads[0]

@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- The contents of a long book (`public/editions/{slug}/chapters/`) answer in half a second: *Os
+  Maias* took 2.3 s, *Buddenbrooks* 1.3 s, now 0.5 s and 0.4 s, measured on the server. The
+  request loaded the book's text twice, with columns nobody read, and wrote each analysis window
+  out again for every block added to it; it reads the text once and adds the sizes up. The cuts
+  and the hashes are the same (compared over 220 published books), so no reading was lost.
 - A level of a book that spells both ways is written in the English its author wrote (the
   work's `original_variety`), American only where nobody knows; until today it was always
   American. `mend_spelling` holds finished levels to the same rule, and `--undo <slugs>` gives an

@@ -18,6 +18,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import connection, transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
@@ -233,13 +234,21 @@ def _piece_fits(block: dict, start: int, end: int, window_bytes: int) -> bool:
 
 
 def window_parts(blocks: list[dict], window_bytes: int) -> list[list[dict]]:
-    """A chapter's blocks cut into the windows the analysis reads, each within ``window_bytes``."""
-    parts, current = [], []
+    """A chapter's blocks cut into the windows the analysis reads, each within ``window_bytes``.
+
+    A window's size is that of ``_json(window)``: its blocks, a comma between two of them and
+    the two brackets. It is added up block by block, because writing the whole window out again
+    for every block took a second of each request for a long book's contents.
+    """
+
+    parts, current, size = [], [], 1
     for block in fitted_blocks(blocks, window_bytes):
-        if current and len(_json([*current, block]).encode()) > window_bytes:
+        added = len(_json(block).encode()) + 1
+        if current and size + added > window_bytes:
             parts.append(current)
-            current = []
+            current, size = [], 1
         current.append(block)
+        size += added
     if current:
         parts.append(current)
     return parts
@@ -259,11 +268,24 @@ def chapter_hash(edition: Edition, chapter: Chapter, blocks: list[dict]) -> str:
     )
 
 
+def _chapters_with_text(edition: Edition):
+    """The edition's chapters, each with its blocks loaded without the columns nobody reads here.
+
+    A block's ``sentences`` and ``attributes`` are JSON, and decoding them for the six thousand
+    blocks of a long book took as long as fetching its text.
+    """
+
+    text = ContentBlock.objects.only(
+        "chapter_id", "sequence", "block_id", "block_type", "text"
+    ).order_by("sequence")
+    return edition.chapters.order_by("sequence").prefetch_related(Prefetch("blocks", text))
+
+
 def current_chapter_hashes(edition: Edition) -> dict[str, str]:
     """Each chapter's fingerprint for the text as it is now, keyed by chapter id."""
     return {
         str(chapter.id): chapter_hash(edition, chapter, chapter_blocks(chapter))
-        for chapter in edition.chapters.order_by("sequence").prefetch_related("blocks")
+        for chapter in _chapters_with_text(edition)
     }
 
 
@@ -281,7 +303,7 @@ def snapshot(edition: Edition, spec: dict) -> dict:
         raise ValueError("Confirm the edition language before analysis.")
     windows = []
     chapters = []
-    for chapter in edition.chapters.order_by("sequence").prefetch_related("blocks"):
+    for chapter in _chapters_with_text(edition):
         blocks = chapter_blocks(chapter)
         if not blocks:
             continue
@@ -946,6 +968,9 @@ def analysis_context(edition: Edition) -> dict:
         return context
     try:
         plan = snapshot(edition, edition_spec(edition))
+        # The text was read to answer whether the run is current; who needs the chapters'
+        # fingerprints next (``public_chapters``) takes them from here and reads it once.
+        context["chapter_hashes"] = {row["id"]: row["hash"] for row in plan["chapters"]}
         current = edition.pipeline_runs.filter(
             stage=PipelineRun.Stage.CHAPTER_ANALYSIS,
             input_hash=plan["hash"],

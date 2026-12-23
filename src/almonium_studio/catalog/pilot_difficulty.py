@@ -22,12 +22,11 @@ from almonium_studio.catalog.chapter_analysis import (
     _attempt,
     _configuration,
     _hash,
-    _json,
     analysis_spec,
-    fitted_blocks,
     judged_blocks,
     snapshot,
     spec_identity,
+    window_parts,
 )
 from almonium_studio.catalog.chapter_projections import LEVELS, percentile
 from almonium_studio.catalog.models import AIRun, PipelineRun
@@ -163,15 +162,7 @@ def _read(run, window, spec, configuration, prompt, provider, reader_facing=Fals
 def windows_of(blocks: list[dict], window_bytes: int) -> list[list[dict]]:
     """The blocks in the windows a judge reads them in."""
 
-    parts, current = [], []
-    for block in fitted_blocks(blocks, window_bytes):
-        if current and len(_json([*current, block]).encode()) > window_bytes:
-            parts.append(current)
-            current = []
-        current.append(block)
-    if current:
-        parts.append(current)
-    return parts
+    return window_parts(blocks, window_bytes)
 
 
 def judge_text(

@@ -41,6 +41,30 @@ def test_a_long_paragraph_is_cut_at_sentence_ends_into_exact_slices():
     assert " ".join(piece["text"] for piece in pieces) == block["text"]
 
 
+@pytest.mark.parametrize("window", [120, 600, 2_000])
+def test_windows_are_cut_where_the_whole_window_would_no_longer_fit(window):
+    # The rule the readings on file were taken under: a window is closed when writing it out with
+    # the next block passes the limit. The sizes are added up now; the cuts, and so the hashes
+    # of every reading, must stay where they were.
+    blocks = [
+        {"block_id": f"c1.p{n}", "text": "Größe „é“ \n" * (n % 7) + "Ende.", "type": "paragraph"}
+        for n in range(80)
+    ]
+    blocks = [block for block in blocks if len(_json([block]).encode()) <= window]
+
+    expected, current = [], []
+    for block in blocks:
+        if current and len(_json([*current, block]).encode()) > window:
+            expected.append(current)
+            current = []
+        current.append(block)
+    expected.append(current)
+
+    assert len(expected) > 1
+    assert window_parts(blocks, window) == expected
+    assert windows_of(blocks, window) == expected
+
+
 def test_no_window_holds_two_pieces_of_one_paragraph():
     blocks = [_long_paragraph(60), {"block_id": "c5.p5", "text": "Dann.", "type": "paragraph"}]
 

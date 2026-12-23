@@ -69,7 +69,9 @@ def chapter_rows(edition) -> list[dict]:
         if not (difficulty.get("complete") and summary.get("complete")):
             if retained is None:
                 retained = retained_projections(edition)
-                hashes = current_chapter_hashes(edition)
+                hashes = context.get("chapter_hashes")
+                if hashes is None:
+                    hashes = current_chapter_hashes(edition)
             kept = retained.get(str(chapter.id))
             if kept:
                 difficulty, summary = kept
