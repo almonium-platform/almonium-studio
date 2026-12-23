@@ -138,6 +138,27 @@ def _list(lexeme, form, features, reading=None, variety=None, ipa=None):
     return changed
 
 
+def _own_first(lexeme):
+    """The first person of the present as the entry itself lists it with its stress: what a verb of v4.15 or later does."""
+    own = [f for f in lexeme.get("forms") or [] if _same_cell(f.get("features") or {}, FIRST) and f.get("reading")]
+    return own[0]["reading"] if own else None
+
+
+def _filed_first(lang, lemma, homograph):
+    """The first person the file holds for a verb written before the prompt asked for it."""
+    table = PRESENT.get(lang, {})
+    return table.get((lemma, homograph), table.get((lemma, None)))
+
+
+def overtaken(lang, lexeme, homograph=None):
+    """True when the entry states a first person and the file holds another for the verb. The entry is the one used:
+    the file only fills what an older entry lacks, so a row an entry disagrees with is a row to look at and take out."""
+    if lang != "it" or lexeme.get("pos") != "VERB" or lexeme.get("kind", "word") != "word" or (lexeme.get("grammar") or {}).get("irregular"):
+        return False
+    own, filed = _own_first(lexeme), _filed_first(lang, lexeme.get("lemma"), homograph)
+    return bool(own and filed and own != filed)
+
+
 def settle(lang, lexeme, homograph=None):
     """List on the lexeme the forms the files hold for it and the ones built from a first person it lists itself.
     Returns how many forms were added or given their sound."""
@@ -146,11 +167,7 @@ def settle(lang, lexeme, homograph=None):
     lemma, pos = lexeme.get("lemma"), lexeme.get("pos")
     changed = 0
     if lang == "it" and pos == "VERB" and not (lexeme.get("grammar") or {}).get("irregular"):
-        table = PRESENT.get(lang, {})
-        first = table.get((lemma, homograph), table.get((lemma, None)))
-        if first is None:  # a verb of v4.15 or later lists its own
-            own = [f for f in lexeme.get("forms") or [] if _same_cell(f.get("features") or {}, FIRST) and f.get("reading")]
-            first = own[0]["reading"] if own else None
+        first = _own_first(lexeme) or _filed_first(lang, lemma, homograph)
         for form, features, reading in italian_present(lemma, first) if first else []:
             changed += _list(lexeme, form, features, reading=reading)
     varieties = {said.get("variety") for said in lexeme.get("pronunciations") or []}

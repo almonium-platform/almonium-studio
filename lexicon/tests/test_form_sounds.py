@@ -59,6 +59,12 @@ def test_an_italian_verb_is_given_its_present_from_the_file_and_from_its_own_fir
     own = verb("telefonare", forms=[{"form": "telefono", "features": dict(FIRST), "reading": "telèfono"}])
     assert form_sounds.settle("it", own, 1) == 5
     assert [f["reading"] for f in own["forms"]] == ["telèfono", "telèfoni", "telèfona", "telèfonano", "telèfoni", "telèfonino"]
+    # the entry's own first person is the one used where the file holds another, and the difference is counted
+    monkeypatch.setitem(form_sounds.PRESENT["it"], ("telefonare", None), "telefóno")
+    again = verb("telefonare", forms=[{"form": "telefono", "features": dict(FIRST), "reading": "telèfono"}])
+    assert form_sounds.overtaken("it", again, 1) and not form_sounds.overtaken("it", verb("abitare"), 1)
+    form_sounds.settle("it", again, 1)
+    assert [f["reading"] for f in again["forms"]][3] == "telèfonano"
     # an irregular verb lists its own forms, a noun has none, another language has no such rule
     assert form_sounds.settle("it", verb("abitare", grammar={"irregular": True}), 1) == 0
     assert form_sounds.settle("it", {**verb("abitare"), "pos": "NOUN"}, 1) == 0
