@@ -109,7 +109,7 @@ of its exact text are in each entry's `.meta.json`. A prompt change never starts
   safe whatever version of the sync a machine runs.
 - Writers are started and paused from the studio's Operations page, Entries tab.
 - `docs/LEXICON_TOUR.md`: the fewest real entries that between them show everything the shape can
-  say (`tour.py` picks them), serving as the UI contract of what real entries can show across the
+  say (`tour.py` picks them, and keeps the ones it picked before so that the apps' checks stand), serving as the UI contract of what real entries can show across the
   web and mobile clients (`tour.py --fixture PATH` can also emit the matching published JSON
   entries). Any change to `entry.schema.v4.json` must also update `tour.py` (detectors and
   `EXPECTED`) and regenerate `docs/LEXICON_TOUR.md` (`tests/test_tour.py` guards against schema
@@ -163,7 +163,7 @@ Today, for schema 4:
 1. **List.** `headwords/<name>-<lang>.json`, most frequent first.
 2. **Gate** (`lemma_gate.py`, free). Wiktionary's verdict on the spelling, from an index built once
    by `lemma_index.py`: an inflected form or a bare abbreviation is not written.
-3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.19). The entries of the shape before
+3. **Write** (`claude_code_writer.py`, Opus at high effort, prompt v4.20). The entries of the shape before
    schema 4 are gone (17 December 2026, the owner: written afresh costs no more than mending, see
    "The older words, to be written again"), and with them `v3_entries.py`, `mend_v4.py`,
    `--rewrite-older` and the old glosses under `out/carry/`. A writer on
@@ -1263,9 +1263,124 @@ spelling without a mark, and 398 `mainly`, which it had left in the note), 149 l
   as a title before a man's name", "written with a capital, after Sa or Votre"); a phrase with an open place
   ("einen Rochus auf jmdn. haben"), whose headword the writers would spell their own way; "conjugated like"
   under a phrase whose verb is the model ("fare la gavetta": conjugated like fare).
-- **Not done**: a second gender ("also neuter"); where a word comes from ("English loanword", "a trademark");
-  a verb's respelling, which follows from the headword and can be generated; where a word stands in its
-  sentence; "usually with estar"; "also used reflexively as X"; and one model pass over what no rule reads.
+- **Not done in v4.19** (v4.20, below, does all but the last): a second gender ("also neuter"); where a word
+  comes from ("English loanword", "a trademark"); a verb's respelling; where a word stands in its sentence;
+  "usually with estar"; "also used reflexively as X"; and one model pass over what no rule reads.
+
+## Prompt v4.20: a second gender, where a word comes from, respelling, and its place in the sentence (23 December 2026)
+
+The heaps v4.19 listed as not done, on the owner's "go, do the next ones". None of them is read by code yet.
+They are keys all the same, by the owner's rule of that day: a note is only good for showing, a heap that
+repeats is codified before anything reads it, and a sentence that follows from fields is generated when it is
+shown, not stored ("if it's deterministic we can generate this sentence as a rule on demand from the schema").
+
+What changed:
+
+- **The schema** (`entry.schema.v4.json`), all in the grammar of a lexeme, and of a sense unless said:
+
+| key | values | says |
+|---|---|---|
+| `gender_also` | a list of `Masc`, `Fem`, `Neut` | the genders a noun is also used with beside its `gender`: *der Zigarillo*, also *das Zigarillo*, is `gender: Masc`, `gender_also: [Neut]` |
+| `loan` | an ISO 639 code | the language a word is still felt to belong to: Spanish *cosplay* has `loan: en`. Never the etymology of a word long at home |
+| `trademark` | `Yes`, `Orig` | a trademark (*Tamagotchi*), or a word that began as one (*uralita*) |
+| `italics` | `true`, on the lexeme only | printed in italics in careful text, as a foreign word is |
+| `respelling` | a list of items, on the lexeme only | the changes of spelling the forms make by the rules of the language's spelling; see below |
+| `sentence_place` | a list of `Start`, `End` | where in its sentence or clause the word stands; both are alternatives |
+| `parenthetical` | `true` | set off by commas from the rest of its sentence (*by the way*) |
+| `copula` | `ser`, `estar` | Spanish and Portuguese: the verb "be" an adjective or a phrase stands after |
+| `sometimes` | a list of keys, like `mainly` and `often` | the key's value holds in some uses, fewer than often: `reflexive: true`, `sometimes: [reflexive]` is "also used reflexively" |
+
+  `mainly`, `often` and `sometimes` now also take `reflexive`, `italics`, `sentence_place`, `parenthetical` and
+  `copula`. A key stands under one of the three at most. `gender_also`, `loan`, `trademark` and `respelling`
+  take none.
+
+  An item of `respelling` is `change` (the letters of the headword, one to three), `to` (what they become),
+  and where the note said it: `before` (the letters an ending begins with that bring the change about),
+  `when` (`silent`: before an ending that is not sounded; `stressed`: where the stress falls on that
+  syllable), `optional` (both spellings are right) and `examples` (the forms the note showed):
+
+  ```
+  tocar   {"change": "c", "to": "qu", "before": ["e"], "examples": ["toqué"]}
+  céder   {"change": "é", "to": "è", "when": "silent", "examples": ["je cède"]}
+  excel   {"change": "l", "to": "ll", "examples": ["excelled", "excelling"]}
+  pensar  {"change": "e", "to": "ie", "when": "stressed", "examples": ["pienso"]}
+  ```
+
+  The sentence a reader sees ("c becomes qu before e: toqué", "l doubles: excelled") is made from the item
+  by the clients and stored nowhere. The first key is `change` and not `from`: the published schema may not
+  hold a key `from`, which was the evidence pipeline's (the dictionary service's
+  `LexiconSchemaControllerTest.saysNothingOfHowAnEntryWasMade`).
+- **The dictionary service** stores a grammar as it is published, so it took its derived schema files and no
+  code (almonium-lexicon `1b929fb`, released first). The backend passes a grammar through. The web and the
+  mobile client word every key (almonium-fe `5d00df21`, almonium-mobile `5a84f5c`): "also neuter", "borrowed from
+  English", "originally a trademark", "sometimes written in italics", "usually at the start of a sentence", "set
+  off by commas", "usually with estar", "sometimes reflexive", and "sometimes" before every value that took
+  "often".
+- **The prompt**: v4.20 is v4.19 with the eight keys in the grammar paragraph, the sentence on `sometimes`
+  after the one on `often`, and what a note therefore never says. No example entry said any of it, so the
+  example sets are v4.19's.
+- **The entries there are** (in ingest, free), by the same rule as before: a clause is read only when it is
+  one of the shapes and says nothing else. All in `note_fields.py`.
+
+| the clause | becomes |
+|---|---|
+| "also neuter", "sometimes feminine", "less often masculine", beside a `gender` that is another | `gender_also` |
+| "English loanword", "unadapted loanword from Japanese", "a French word", "Latin phrase", "anglicism", under a word of another language | `loan` |
+| "a trademark", "a brand name" | `trademark: Yes` |
+| "originally a trademark", "formerly a brand name" | `trademark: Orig` |
+| "written in italics", "usually italicized", "often in italics", on the lexeme | `italics`, with the level |
+| "c becomes qu before e: toqué", "é becomes è before a silent ending", "doubles the l: excelled", "final n doubles before -ed and -ing", "e becomes ie when stressed: pienso", "y may become i" | an item of `respelling` on the lexeme, whichever note said it |
+| "usually at the start of a sentence", "placed at the end of the clause", "at the beginning or end of a sentence" | `sentence_place`, with the level |
+| "used parenthetically", "usually set off by commas", "followed by a comma" | `parenthetical`, with the level |
+| "usually with estar", "used with ser" (Spanish and Portuguese, an adjective or an adverb) | `copula`, with the level |
+| "also used reflexively", "often pronominal: truncarse", on a verb no field calls reflexive | `reflexive: true` with `sometimes` or `often` |
+| "also with a", "sometimes after the noun", "occasionally in the plural" | the key v4.18 gave the clause, with `sometimes` |
+
+  What a rule keeps of a clause is read again, so "a trademark, often written with a capital J" gives the
+  spelling its mark and then `trademark: Yes`. A clause that says two things ("English loanword, often
+  written in italics"; "often at the start of a sentence, set off by a comma"; "z becomes c before e and e
+  becomes ie when stressed") is read as its halves when every half is a shape: the second as it stands, or
+  with the first's "often" when it is a shape only with one. When one half is not a shape, the clause stays
+  whole.
+
+  What keeps a clause a note: a second gender that is the first, or beside a `gender` of `Com` or none; a loan
+  from the word's own language; letters that are not in the headword, or shown forms that do not begin like
+  the word or do not hold what the letters become; "used reflexively" with no word of how far (the verb's
+  `valency` was the place for that) and a shown form that is not the verb with its pronoun; "italicized"
+  said of one sense.
+- **The tour and the apps' contract**: `tour.py` has a feature for each key, for a value under `sometimes`
+  and for a verb reflexive in some uses, and `tests/discover/` names a real word, the value the API gives
+  and the words both apps show for each (`fields.json`, `checks.jsonl`, `additional.jsonl`). The tour used to
+  pick every entry anew on each run, and ten more features changed nearly every word in it, which would have
+  thrown away the 128 checks written against the old words. It now keeps the entries its document names with
+  the features they still show, and picks the fewest more for what is left (`tour.py --afresh` picks all anew):
+  the 39 rows stand as they were and six are added (*app*, *unfortunately*, *spam*, *Event*, *rico*,
+  *escapar*).
+
+What ingest read on the entries of that day (`ingest_v4.py --dry-run`):
+
+| | clauses read into a field, all rules | more than the run for v4.19 |
+|---|---|---|
+| English | 8,348 | 1,265 |
+| French | 2,869 | 672 |
+| German | 2,058 | 395 |
+| Italian | 2,425 | 427 |
+| Spanish | 13,155 | 1,317 |
+| Portuguese | 5,787 | 938 |
+
+5,014 more clauses than the run for v4.19 read, and no entry kept out by the check that judges a clean entry.
+The difference is not all v4.20's: the 1,069 phrases the queue wrote in between gave their words' notes an
+entry to link to. Counted on the laptop's clean entries by key, the new rules give `respelling` to 1,345
+lexemes, `loan` to 591, `gender_also` to 384, `sentence_place` to 376, `trademark` to 317, `parenthetical` to
+252, `reflexive` with a level to 162 (77 of them `sometimes`), `italics` to 132, `copula` to 94, and
+`sometimes` to about 100 values of the older keys; about 39,200 clauses are left that no rule reads.
+
+- **What the rules will not read**: a second gender with a condition ("in Switzerland also masculine", "also
+  feminine for a woman"), and "usually masculine", which says the first gender is not sure; a loan with no
+  language named ("loanword, often in italics"); "rarely", which is none of the three levels; a respelling
+  told in words ("the stem vowel alternates"); "with estar or andar".
+- **Not done**: one model pass over the clauses no rule reads, and a guard that reports a note a key could
+  hold.
 
 ## What the six reviews say about the entries
 

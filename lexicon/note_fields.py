@@ -23,14 +23,30 @@ made for, and the writers said it in words because no key could say it or the pr
   "pronominal", "used as elevarse", "takes the    case or the mood, "auxiliary", "invariable" or "declension":
   genitive", "with sein", "not inflected",        "adjectival" says it already
   "declined like an adjective"
+  "also neuter", "sometimes feminine"             "gender_also": the second gender, beside a "gender" that is another
+  "unadapted loanword from English",              "loan": the ISO 639 code of the language named ("en"); never the
+  "a French word", "anglicism"                    word's own language
+  "a trademark", "originally a brand name"        "trademark": Yes or Orig
+  "usually italicized", "written in italics"      "italics": true, on the lexeme
+  "c becomes qu before e: toqué", "é becomes è    an item of "respelling" on the lexeme: "change", "to", then
+  before a silent ending: je cède", "doubles      "before" (the letters named), "when" (silent, stressed),
+  the l: excelled", "y may become i"              "optional", and the forms shown as "examples"
+  "usually at the start of a sentence",           "sentence_place": Start, End or both
+  "placed at the end of the clause"
+  "used parenthetically", "set off by commas"     "parenthetical": true
+  "usually with estar" (Spanish, Portuguese)      "copula": ser or estar
+  "also used reflexively", "often pronominal:     "reflexive": true with "sometimes" or "often", on a verb that no
+  truncarse"                                      field calls reflexive; a form shown must be the verb's own
 
 The first word of a clause on use says how far it holds: none, "always" or "only" for the plain value; "usually",
-"mostly", "almost always" for "mainly"; "often", "frequently" for "often". "sometimes" and "rarely" are neither.
+"mostly", "almost always" for "mainly"; "often", "frequently" for "often"; "also", "sometimes", "occasionally" for
+"sometimes". "rarely" is none of them.
 
 settle() takes a clause out of the note only when the clause says that and nothing else, and the field can take it:
 
-  the clause is one of the shapes   "often used reflexively as X" beside a verb that is not marked reflexive
-                                    stays, and so does "usually with estar"
+  the clause is one of the shapes   "used reflexively" with no word of how far beside a verb that is not marked
+                                    reflexive stays (the verb's valency was the place), and so does "usually
+                                    with estar or andar"
   what follows only shows the word  "used with the article: le Vatican, au Vatican" shows the lemma in use and
                                     is dropped; "without an article, mostly in avoir sommeil" names the phrase
                                     the word lives in, and the clause stays whole
@@ -42,11 +58,14 @@ settle() takes a clause out of the note only when the clause says that and nothi
                                     "usually with a capital" under one sense is read only when no other sense is
                                     written both ways, and a spelling marked "mainly" keeps a sense's "often"
 
-"a trademark, often written with a capital J" loses its second half and keeps "a trademark". split() makes two
-clauses of "usually singular, with the", each with the first's "usually", so that each key's rule reads its half.
+What a rule keeps of a clause is read again: "a trademark, often written with a capital J" gives the spelling its
+mark and then "trademark": "Yes". A clause that says two things ("usually italicized, an unadapted loanword from
+Japanese"; "z becomes c before e and e becomes ie when stressed") is read as its halves when every half is a shape:
+the second as it stands, or with the first's "usually" when it is a shape only with one. split() makes two clauses
+of "usually singular, with the", each with the first's "usually".
 
-Nothing here names a word of a language, except the reflexive pronouns, the articles, the verb "be" and the
-perfect auxiliaries the schema itself names.
+Nothing here names a word of a language, except the reflexive pronouns, the articles, the verb "be", the two
+Spanish and Portuguese verbs "be", the perfect auxiliaries the schema itself names, and the names of languages.
 """
 import re
 
@@ -283,7 +302,9 @@ def _apply(steps, lexeme, sense):
 PLAINLY = r"(?:always|only|invariably|exclusively)"
 MAINLY = rf"(?:{MOSTLY}|most often|almost only|almost exclusively|nearly only|in most cases)"
 OFTEN = r"(?:often|frequently|commonly|very often|quite often)"
-HOW = rf"(?:(?P<how>{PLAINLY}|{MAINLY}|{OFTEN}) )?"
+SOMETIMES = r"(?:also|sometimes|occasionally|sometimes also|also sometimes|at times|now and then)"
+HOW = rf"(?:(?P<how>{PLAINLY}|{MAINLY}|{OFTEN}|{SOMETIMES}) )?"
+HEDGED = rf"(?P<how>{MAINLY}|{OFTEN}|{SOMETIMES}) "
 USED = r"(?:used |found |met |seen |placed |put |written )?"
 SHOWN = r"(?:\s*[:(,]\s*(?:as in |as |e\.g\. )?(?P<shown>[^();]*?)\)?)?"
 THE = r"(?:the|\"the\"|'the'|“the”)"
@@ -293,6 +314,19 @@ NOUNS = ("NOUN", "PROPN")
 MODIFIERS = ("ADJ", "ADV", "NUM", "DET")
 SIDES = ("fr", "es", "it", "pt")  # the languages whose adjectives stand on either side of the noun
 BE = r"(?:the verb )?(?:to )?(?:be|être|sein|essere)"
+
+# the languages a word is said to be taken from, by the names the notes use, with their ISO 639 codes
+LANGUAGES = {"English": "en", "French": "fr", "German": "de", "Italian": "it", "Spanish": "es", "Portuguese": "pt", "Latin": "la", "Greek": "el",
+             "Japanese": "ja", "Arabic": "ar", "Russian": "ru", "Dutch": "nl", "Hebrew": "he", "Yiddish": "yi", "Sanskrit": "sa", "Hindi": "hi",
+             "Turkish": "tr", "Chinese": "zh", "Korean": "ko", "Polish": "pl", "Swedish": "sv", "Norwegian": "no", "Danish": "da", "Persian": "fa",
+             "Hawaiian": "haw", "Irish": "ga", "Welsh": "cy", "Catalan": "ca", "Basque": "eu", "Quechua": "qu", "Nahuatl": "nah", "Tupi": "tup",
+             "Hungarian": "hu", "Czech": "cs", "Finnish": "fi", "Malay": "ms", "Swahili": "sw", "Afrikaans": "af", "Tagalog": "tl", "Maori": "mi"}
+ISMS = {"anglicism": "English", "gallicism": "French", "latinism": "Latin", "germanism": "German", "italianism": "Italian",
+        "hispanism": "Spanish"}  # what the grammars call a word taken from a language
+MARK = r"(?:trademark|trade mark|brand name|trade name|proprietary name)"
+STANDS = rf"(?:{USED}|comes |stands |goes |added |put )?"
+START = r"(?:start|beginning|head|front)"
+CLAUSE = r"(?:a|the|its) (?:sentence|clause)(?: or (?:a |the )?(?:sentence|clause))?"
 
 IN_SENTENCE = [  # what a clause names the form or the kind of sentence with, and the features that say it
     (r"(?:in the |in |as a |as the )?passive(?: voice| form)?", {"Voice": "Pass"}),
@@ -314,8 +348,8 @@ USES = [
     ("article", "Ind", NOUNS, None, shape(rf"{HOW}{USED}with (?:{AN}|the indefinite article){SHOWN}"), ("en",)),
     ("article", "No", NOUNS, None, shape(rf"{HOW}{USED}(?:without|with no) (?:an |the |any |a )?(?:definite )?article{SHOWN}"), None),
     ("article", "No", NOUNS, None, shape(rf"{HOW}(?:takes )?no article{SHOWN}"), None),
-    ("number", "Plur", NOUNS, "often", shape(rf"(?P<how>{OFTEN}) {USED}(?:in (?:the )?)?plural{SHOWN}"), None),
-    ("number", "Sing", NOUNS, "often", shape(rf"(?P<how>{OFTEN}) {USED}(?:in (?:the )?)?singular{SHOWN}"), None),
+    ("number", "Plur", NOUNS, None, shape(rf"(?P<how>{OFTEN}|{SOMETIMES}) {USED}(?:in (?:the )?)?plural{SHOWN}"), None),
+    ("number", "Sing", NOUNS, None, shape(rf"(?P<how>{OFTEN}|{SOMETIMES}) {USED}(?:in (?:the )?)?singular{SHOWN}"), None),
     ("agreement", "Both", NOUNS, None, shape(rf"{HOW}(?:takes|{USED}with|followed by|has) (?:either )?a (?:singular or (?:a )?plural|plural or (?:a )?singular) verb"), None),
     ("agreement", "Sing", NOUNS, None, shape(rf"(?:plural in form,? but |plural in form and )?{HOW}(?:takes|{USED}with|followed by|has) a singular verb"), None),
     ("agreement", "Plur", NOUNS, None, shape(rf"(?:singular in form,? but |singular in form and )?{HOW}(?:takes|{USED}with|followed by|has) a plural verb"), None),
@@ -326,9 +360,31 @@ USES = [
     ("position", "Attr", ("ADJ", "NOUN"), None, shape(rf"{HOW}{USED}before (?:an?|the|another|other) nouns?{SHOWN}"), ("en",)),
     ("position", "Pred", ("ADJ",), None, shape(rf"(?:not|never) {USED}before (?:a|the) noun{SHOWN}"), ("en",)),
     ("position", "Pred", ("ADJ", "ADV"), None, shape(rf"{HOW}{USED}after {BE}{SHOWN}"), ("en", "fr", "de", "it")),
+    # the keys of v4.20
+    ("gender_also", None, NOUNS, None, shape(rf"(?:{SOMETIMES}|less often|less commonly|rarely|more rarely)(?: also)? (?:used as |treated as |used in the )?"
+                                             rf"(?:a )?(?P<gender>masculine|feminine|neuter)(?: noun)?{SHOWN}"), None),
+    ("loan", None, None, None, shape(rf"(?:an? )?(?:unadapted |unassimilated |recent |direct )?(?P<language>{'|'.join(LANGUAGES)}) "
+                                     r"(?:loanword|loan word|loan|borrowing|word|term|phrase|expression)"), None),
+    ("loan", None, None, None, shape(rf"(?:an? )?(?:unadapted |unassimilated |recent |direct )?(?P<ism>{'|'.join(ISMS)})"), None),
+    ("loan", None, None, None, shape(rf"(?:an? )?(?:unadapted |unassimilated |recent |direct )?(?:loanword|loan word|loan|borrowing|borrowed|taken) from "
+                                     rf"(?P<language>{'|'.join(LANGUAGES)})"), None),
+    ("trademark", "Yes", None, None, shape(rf"(?:an? |the )?(?:registered )?{MARK}"), None),
+    ("trademark", "Orig", None, None, shape(rf"(?:originally|formerly|once|from) (?:an? |the )?(?:registered )?{MARK}"), None),
+    ("italics", True, None, None, shape(rf"{HOW}(?:(?:written|printed|set|put|given) in italics|in italics|italici[sz]ed)(?: in (?:careful |formal )?(?:text|writing|print))?"), None),
+    ("sentence_place", ["Start", "End"], None, None, shape(rf"{HOW}{STANDS}at the (?:{START} or (?:at )?(?:the )?end|end or (?:at )?(?:the )?{START}) of {CLAUSE}"), None),
+    ("sentence_place", ["Start"], None, None, shape(rf"{HOW}{STANDS}at the {START} of {CLAUSE}"), None),
+    ("sentence_place", ["End"], None, None, shape(rf"{HOW}{STANDS}at the end of {CLAUSE}"), None),
+    ("parenthetical", True, None, None, shape(rf"{HOW}(?:set off|separated|marked off|set apart)(?: from the rest of the sentence)? (?:by|with) (?:a comma|commas)"
+                                              r"(?: inside (?:the|a) sentence| from the rest of the sentence)?"), None),
+    ("parenthetical", True, None, None, shape(rf"{HOW}(?:and )?followed by a comma"), None),
+    ("parenthetical", True, None, None, shape(rf"{HOW}{USED}(?:parenthetically|as a parenthetical|as an aside)"), None),
+    ("parenthetical", True, None, None, shape(rf"{HOW}(?:written |placed |put |used )?between commas"), None),
+    ("copula", None, ("ADJ", "ADV"), None, shape(rf"{HOW}{USED}(?:with|after) (?:the verb )?(?P<copula>estar|ser)"), ("es", "pt")),
+    ("reflexive", True, ("VERB", "AUX"), None, shape(rf"{HEDGED}(?:used )?(?:reflexive|pronominal|reflexively|pronominally)(?: verb| use)?(?: as)?{SHOWN}"), None),
     ("used_in", None, None, None, shape(rf"{HOW}{USED}(?P<where>[^:();,]+?){SHOWN}"), None),
 ]
-LEVEL_KEYS = ("mainly", "often")
+LEVEL_KEYS = ("mainly", "often", "sometimes")
+GENDERS = {"masculine": "Masc", "feminine": "Fem", "neuter": "Neut"}
 SAYS_MORE = set("mostly mainly usually especially only in often particularly almost chiefly except but when with after before for".split())
 JOINED = re.compile(r"\s*(?:,| or | and |/)\s*")
 SPLIT = re.compile(rf"^(?P<how>{PLAINLY}|{MAINLY}|{OFTEN}) (?P<number>singular|plural|uncountable|countable),? (?:and )?"
@@ -339,7 +395,7 @@ def _level(how):
     how = (how or "").strip().lower()
     if not how or re.fullmatch(PLAINLY, how):
         return None
-    return "often" if re.fullmatch(OFTEN, how) else "mainly"
+    return "often" if re.fullmatch(OFTEN, how) else "sometimes" if re.fullmatch(SOMETIMES, how) else "mainly"
 
 
 def _shows_the_word(shown, lexeme):
@@ -369,22 +425,91 @@ def _in_sentence(where):
     return found or None
 
 
-def use(clause, lexeme, lang):
-    """What a clause says of how the word is used, as (key, value, level): level is None, "mainly" or "often".
-    None when the clause is none of the shapes."""
+def use(clause, lexeme, lang, holder=None):
+    """What a clause says of how the word is used, as (key, value, level): level is None, "mainly", "often" or
+    "sometimes". None when the clause is none of the shapes, or says of this word what cannot be so (a second
+    gender that is its first, a loan from its own language, a reflexive use of a verb that is reflexive)."""
     text = clause.strip().rstrip(".").strip()
+    own = {**(lexeme.get("grammar") or {}), **((holder or {}).get("grammar") or {})}
     for key, value, kinds, level, pattern, languages in USES:
         found = pattern.match(text)
         if not found or (kinds and lexeme.get("pos") not in kinds) or (languages and lang not in languages):
             continue
         said = found.groupdict()
-        if said.get("shown") and not _shows_the_word(said["shown"], lexeme):
+        if key == "italics" and holder is not None and holder is not lexeme:
+            continue  # how a word is printed is said of the word, not of one meaning
+        if key == "reflexive":
+            shown = [e for e in re.split(r"\s*(?:,| or | and )\s*", (said.get("shown") or "").strip()) if e]
+            if _is_reflexive(own) or "reflexive" in own or not all(_pronominal_of(e, lexeme.get("lemma") or "") for e in shown):
+                continue
+        elif said.get("shown") and not _shows_the_word(said["shown"], lexeme):
             continue
         if key == "used_in":
             value = _in_sentence(said["where"])
             if value is None:
                 continue
-        return key, value, level or _level(said.get("how"))
+        elif key == "gender_also":
+            value = [GENDERS[said["gender"].lower()]]
+            if own.get("gender") not in ("Masc", "Fem", "Neut") or own["gender"] == value[0]:
+                continue
+        elif key == "loan":
+            named = said.get("language") or ISMS[said["ism"].lower()]
+            value = LANGUAGES[next(name for name in LANGUAGES if name.lower() == named.lower())]
+            if value == lang:
+                continue
+        elif key == "copula":
+            value = said["copula"].lower()
+        return key, value, None if key == "gender_also" else level or _level(said.get("how"))
+    return None
+
+
+L = r"[^\W\d_]{1,3}"
+FORMS_SHOWN = r"(?:\s*[:(]\s*(?P<examples>[^();]*?)\)?)?"
+BEFORE = (r"(?: before (?:(?P<silent>(?:an? |the )?(?:silent|mute) (?:e|ending|endings|syllable|final syllable))|"
+          r"(?P<suffix>(?:-ed|-ing|-er|-est|an? suffix|an? ending|endings|inflectional endings|a vowel suffix|a suffix that begins with a vowel)"
+          r"(?:(?:,| and| or) (?:-ed|-ing|-er|-est))*)|(?P<before>-?[^\W\d_]{1,2}(?:(?:,| and| or) -?[^\W\d_]{1,2})*)))?")
+RESPELL = [
+    shape(rf"(?:spelling change:? ?|spelling changes:? ?|the |stem |stem-final |final |the final )?(?P<from>{L}) "
+          rf"(?P<verb>becomes|changes to|turns into|turns to|is written|to|→|may become|can become|sometimes becomes) (?P<to>{L}){BEFORE}{FORMS_SHOWN}"),
+    shape(rf"(?:stem vowel |the stem vowel |stressed |stem )?(?P<from>{L}) (?P<verb>becomes|changes to) (?P<to>{L}) (?P<stressed>when stressed|under stress|in stressed syllables){FORMS_SHOWN}"),
+    shape(rf"(?:{WORD} )?doubles (?:the |its )?(?:final )?(?P<double>[^\W\d_]){BEFORE}{FORMS_SHOWN}"),
+    shape(rf"(?:the )?(?:final )?(?P<double>[^\W\d_]) (?:doubles|is doubled|doubled){BEFORE}{FORMS_SHOWN}"),
+]
+INFLECTS = ("VERB", "AUX", "ADJ", "NOUN", "ADV")
+
+
+def respell(clause, lexeme):
+    """What a clause says of how the forms of the word are respelled, as an item of "respelling": the letters, what
+    they become, before which letters or when, and the forms the clause shows. None when the clause is none of the
+    shapes, the letters are not in the headword, or what follows is not forms of the word."""
+    lemma = lexeme.get("lemma") or ""
+    if lexeme.get("pos") not in INFLECTS or not lemma:
+        return None
+    text = clause.strip().rstrip(".").strip()
+    for pattern in RESPELL:
+        found = pattern.match(text)
+        if not found:
+            continue
+        said = found.groupdict()
+        item = {"change": said["double"], "to": said["double"] * 2} if said.get("double") else {"change": said["from"], "to": said["to"]}
+        if _plain(item["change"]) not in _plain(lemma) or item["change"] == item["to"]:
+            return None
+        if said.get("before"):
+            item["before"] = [b.strip("-").lower() for b in re.split(r"\s*(?:,| and | or )\s*", said["before"]) if b.strip("-")]
+            if len(set(item["before"])) != len(item["before"]):
+                return None
+        if said.get("silent") or said.get("stressed"):
+            item["when"] = "silent" if said.get("silent") else "stressed"
+        if (said.get("verb") or "").lower() in ("may become", "can become", "sometimes becomes"):
+            item["optional"] = True
+        if said.get("examples"):
+            shown = [e.strip().strip("\"'«»“”") for e in re.split(r"\s*(?:,| or | and |;)\s*", said["examples"]) if e.strip()]
+            starts = {_plain(word)[:1] for word in re.findall(WORD, lemma)}
+            if not shown or any(len(e.split()) > 3 or not any(_plain(w)[:1] in starts for w in re.findall(WORD, e))
+                                or not (item.get("optional") or item["to"].casefold() in e.casefold()) for e in shown):
+                return None  # not forms of this word that show the change
+            item["examples"] = shown
+        return item
     return None
 
 
@@ -397,6 +522,23 @@ def _set(grammar, key, value, level):
     if level:
         grammar[level] = sorted(set(grammar.get(level) or []) | {key})
     return True
+
+
+def _halves(clause, lexeme, lang, holder, sense):
+    """The two things a clause says, when it says two that fields can take ("English loanword, often written in
+    italics"; "often at the start of a sentence, set off by a comma"): each as a clause of its own, the second as it
+    stands, or with the first's "often" when it is a shape only with one. None when either half is nothing a field
+    says."""
+    def reads(text):
+        return read(text, lexeme, lang, holder, sense) is not None or respell(text, lexeme) is not None or use(text, lexeme, lang, holder) is not None
+
+    for cut in re.finditer(r",? and |, ", clause):
+        first, second = clause[:cut.start()].strip(), clause[cut.end():].strip()
+        hedge = re.match(rf"({PLAINLY}|{MAINLY}|{OFTEN}|{SOMETIMES}) ", first, re.IGNORECASE)
+        for other in ([second] if not hedge else [second, f"{hedge.group(1)} {second}"]):
+            if first and second and reads(first) and reads(other):
+                return [first, other]
+    return None
 
 
 def split(lexeme):
@@ -425,18 +567,30 @@ def _settle(holder, lexeme, lang, sense=None):
         return 0
     clauses = [c for c in re.split(r"\s*;\s*", note) if c.strip()]
     kept, gone = [], 0
-    for clause in clauses:
+    while clauses:
+        clause = clauses.pop(0)
         steps = read(clause, lexeme, lang, holder, sense)
-        if steps is None:
-            said = use(clause, lexeme, lang)
-            if said is None or not _set(holder["grammar"], *said):
-                kept.append(clause)
-            else:
-                gone += 1
+        if steps is not None:
+            _apply(steps, lexeme, sense)
+            gone += 1
+            clauses[:0] = [step[1] for step in steps if step[0] == "keep"]  # what stays may be a field's too
             continue
-        _apply(steps, lexeme, sense)
-        gone += 1
-        kept.extend(step[1] for step in steps if step[0] == "keep")
+        item = respell(clause, lexeme)
+        if item is not None:
+            listed = lexeme.setdefault("grammar", {}).setdefault("respelling", [])  # the word's, whichever note says it
+            if not any((each["change"], each["to"]) == (item["change"], item["to"]) for each in listed):
+                listed.append(item)
+            gone += 1
+            continue
+        said = use(clause, lexeme, lang, holder)
+        if said is not None and _set(holder["grammar"], *said):
+            gone += 1
+            continue
+        halves = _halves(clause, lexeme, lang, holder, sense) if said is None else None
+        if halves:
+            clauses[:0] = halves
+        else:
+            kept.append(clause)
     if not gone:
         return 0
     grammar = holder["grammar"]

@@ -1,7 +1,8 @@
 # A tour of the shape in real entries
 
-39 written entries that between them show all 128 things an entry can say, picked by
-`lexicon/tour.py` from what the writers wrote: the fewest words, a common English one first.
+45 written entries that between them show all 138 things an entry can say, picked by
+`lexicon/tour.py` from what the writers wrote: the words the tour had stay, and what is new gets the fewest
+more, a common English one first.
 Type each into the app and check that the reader is shown what the right-hand column says.
 
 The entries are shown as ingest publishes them: a pattern with a choice of words split in two, a pattern without
@@ -54,3 +55,9 @@ is the UI contract of what real entries can show across the web and mobile clien
 | 37 | 行く | Japanese | **a Japanese word given as a reading in kana, not a transcription**: 行く: いく<br>**a use of the word as a suffix, a prefix or an auxiliary**: 行く: 動作や変化が、これから先へ続くことを表す (used as an auxiliary after the te-form, usually written in kana)<br>**one word written in two scripts**: 行く (kanji); いく (hiragana)<br>**the class of a Japanese verb or adjective**: 行く: godan<br>**two readings of one Japanese word, one meaning**: いく, ゆく |
 | 38 | 電話 | Japanese | **a noun that makes a verb with する**: 電話<br>**the counter a Japanese noun is counted with**: 電話: 台<br>**the pitch accent of a Japanese word**: でんわ 0 |
 | 39 | 参る | Japanese | **a sense marked humble**: 「行く」「来る」をへりくだって丁寧に言う語 |
+| 40 | app | Spanish | **a grammar value that holds sometimes**: app: italics True<br>**a word printed in italics**: app: italics True<br>**a word still felt to be another language's**: app: loan en |
+| 41 | unfortunately | English | **a word set off by commas**: unfortunately, parenthetical True: used to say that you are sorry or disappointed about a fact<br>**where in its sentence a word stands**: unfortunately, sentence_place ["Start"]: used to say that you are sorry or disappointed about a fact |
+| 42 | spam | English | **a change of spelling its forms make**: spam: respelling [{"change": "m", "to": "mm", "examples": ["spammed", "spamming"]}]<br>**a trademark, or a word that began as one**: Spam: trademark Yes |
+| 43 | Event | German | **a noun also used with a second gender**: Event: gender_also ["Masc"] |
+| 44 | rico | Spanish | **the verb "be" a Spanish or Portuguese adjective stands after**: rico, copula estar: que tiene un sabor agradable y gusta al comerlo o beberlo |
+| 45 | escapar | Spanish | **a verb used with a reflexive pronoun in some of its uses**: escapar, reflexive: salir deprisa y a escondidas de un lugar donde se está encerrado o retenido |

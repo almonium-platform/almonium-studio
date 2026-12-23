@@ -126,3 +126,13 @@
 {"feature": "the pitch accent of a Japanese word", "word": "電話", "api": {"pronunciations.0.details.accent": 0, "pronunciations.0.details.reading": "でんわ"}, "ui": [["readings.0", "でんわ>Tokyo pitch accent 0 (no drop)"]]}
 {"feature": "a sense marked humble", "word": "参る", "api": {"senses.0.labels.politeness": "humble"}, "ui": [["senses.0", "humble"]]}
 {"feature": "a noun used only in the plural", "word": "scissors", "api": {"lexemes.0.grammar.number": "Plur"}, "ui": [["words.0", "plural only"], ["words.0", "!usually plural"]]}
+{"feature": "a grammar value that holds sometimes", "word": "app", "api": {"lexemes.0.grammar.sometimes": ["italics"]}, "ui": [["words.0", "sometimes written in italics"]]}
+{"feature": "a word printed in italics", "word": "app", "api": {"lexemes.0.grammar.italics": true}, "ui": [["words.0", "written in italics"]]}
+{"feature": "a word still felt to be another language's", "word": "app", "api": {"lexemes.0.grammar.loan": "en"}, "ui": [["words.0", "borrowed from English"]]}
+{"feature": "a word set off by commas", "word": "unfortunately", "api": {"senses.0.grammar.parenthetical": true}, "ui": [["senses.0", "set off by commas"]]}
+{"feature": "where in its sentence a word stands", "word": "unfortunately", "api": {"senses.0.grammar.sentence_place": ["Start"], "senses.0.grammar.mainly": ["sentence_place"]}, "ui": [["senses.0", "usually at the start of a sentence"]]}
+{"feature": "a change of spelling its forms make", "word": "spam", "api": {"lexemes.1.grammar.respelling": [{"change": "m", "to": "mm", "examples": ["spammed", "spamming"]}]}, "ui": [["words.1", "m doubles: spammed, spamming"]]}
+{"feature": "a trademark, or a word that began as one", "word": "spam", "api": {"lexemes.2.grammar.trademark": "Yes"}, "ui": [["words.2", "a trademark"]]}
+{"feature": "a noun also used with a second gender", "word": "Event", "api": {"lexemes.0.grammar.gender": "Neut", "lexemes.0.grammar.gender_also": ["Masc"]}, "ui": [["words.0", "also masculine"]]}
+{"feature": "the verb \"be\" a Spanish or Portuguese adjective stands after", "word": "rico", "api": {"senses.1.grammar.copula": "estar", "senses.1.grammar.mainly": ["copula"]}, "ui": [["senses.1", "usually with estar"]]}
+{"feature": "a verb used with a reflexive pronoun in some of its uses", "word": "escapar", "api": {"senses.0.grammar.reflexive": true, "senses.0.grammar.often": ["reflexive"]}, "ui": [["senses.0", "often reflexive"]]}

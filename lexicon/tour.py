@@ -28,7 +28,12 @@ VALID = jsonschema.Draft202012Validator(json.loads((HERE / "entry.schema.v4.json
 
 DOC = Path("docs/LEXICON_TOUR.md")
 # What the shape can say and an entry might not happen to: named here so that the tour says when no entry shows it.
-EXPECTED = {"a spelling that is the usual one": "*Earth* beside *earth*", "a spelling met often, beside another": "*Pinotage* beside *pinotage*",
+EXPECTED = {"a noun also used with a second gender": "German *Zigarillo*", "a word still felt to be another language's": "Spanish *cosplay*",
+            "a trademark, or a word that began as one": "*Vaseline*", "a word printed in italics": "Spanish *cosplay*",
+            "a change of spelling its forms make": "Spanish *tocar*: *toqué*", "where in its sentence a word stands": "*frankly*",
+            "a word set off by commas": "*by the way*", "the verb \"be\" a Spanish or Portuguese adjective stands after": "Spanish *contento*",
+            "a grammar value that holds sometimes": "*also used with a*", "a verb used with a reflexive pronoun in some of its uses": "Spanish *truncar*",
+            "a spelling that is the usual one": "*Earth* beside *earth*", "a spelling met often, beside another": "*Pinotage* beside *pinotage*",
             "a link to the phrase a word is met in and nowhere else": "German *Garaus*: *den Garaus machen*",
             "a link to the phrase a word is mostly met in": "French *çà*: *çà et là*",
             "a link to the verb a verb is conjugated like": "French *entreprendre*: *prendre*",
@@ -70,14 +75,22 @@ def said(lexeme, variety=None):
 
 
 USES = {"article": "a noun or a name that says how it stands with an article", "used_in": "the form or the kind of sentence a word is met in",
-        "agreement": "the number of the verb a noun takes", "placement": "the side of its noun a modifier stands on"}
+        "agreement": "the number of the verb a noun takes", "placement": "the side of its noun a modifier stands on",
+        "gender_also": "a noun also used with a second gender", "loan": "a word still felt to be another language's",
+        "trademark": "a trademark, or a word that began as one", "italics": "a word printed in italics",
+        "respelling": "a change of spelling its forms make", "sentence_place": "where in its sentence a word stands",
+        "parenthetical": "a word set off by commas", "copula": "the verb \"be\" a Spanish or Portuguese adjective stands after"}
 
 
 def uses(grammar):
     """What a grammar says of how the word is used, by the keys of prompt v4.18: (the feature's name, what it shows)."""
-    found = [(name, f"{key} {json.dumps(grammar[key], ensure_ascii=False) if key == 'used_in' else grammar[key]}")
+    found = [(name, f"{key} {json.dumps(grammar[key], ensure_ascii=False) if isinstance(grammar[key], (list, dict)) else grammar[key]}")
              for key, name in USES.items() if grammar.get(key)]
-    return found + [("a grammar value that holds often, not mostly", f"{key} {grammar.get(key)}") for key in grammar.get("often") or []]
+    found += [("a grammar value that holds often, not mostly", f"{key} {grammar.get(key)}") for key in grammar.get("often") or []]
+    found += [("a grammar value that holds sometimes", f"{key} {grammar.get(key)}") for key in grammar.get("sometimes") or []]
+    if grammar.get("reflexive") is True and any("reflexive" in (grammar.get(level) or []) for level in ("mainly", "often", "sometimes")):
+        found.append(("a verb used with a reflexive pronoun in some of its uses", "reflexive"))
+    return found
 
 
 def features(lang, entry):
@@ -327,8 +340,23 @@ def load_extra(folder, lang):
     return found
 
 
-def select(langs, extra=()):
-    """(chosen, everything, clean_entries): greedily, the entries that cover the most unseen features."""
+def standing():
+    """[(lang, headword, [feature])]: the rows the tour document has now, in its order. Nothing when there is none."""
+    if not DOC.exists():
+        return []
+    code = {name: lang for lang, name in LANG_NAME.items()}
+    rows = []
+    for line in DOC.read_text(encoding="utf-8").splitlines():
+        if re.match(r"^\| \d+ \|", line):
+            _, _, word, lang, shown = line.split("|", 4)
+            rows.append((code.get(lang.strip(), lang.strip()), word.strip(), re.findall(r"\*\*(.*?)\*\*", shown)))
+    return rows
+
+
+def select(langs, extra=(), afresh=False):
+    """(chosen, everything, clean_entries): the entries the document names keep the features they still show, so
+    that a word someone has checked in the apps (tests/discover) stays the word for that feature; then, greedily, the
+    entries that cover the most of what is left. afresh picks all of them greedily, as for a first document."""
     pool = []
     for lang in langs:
         zipf = ingest_v4.zipf_of(lang)
@@ -345,7 +373,18 @@ def select(langs, extra=()):
             if got and headword.replace(" ", "").replace("'", "").replace("-", "").isalpha():
                 pool.append((lang, headword, zipf.get(headword.lower(), 0), got, clean))
     everything = set().union(*(set(got) for _, _, _, got, _ in pool)) if pool else set()
-    left, chosen, entries = set(everything), [], []
+    left, rows = set(everything), {}
+
+    def take(candidate, gain):
+        rows.setdefault((candidate[0], candidate[1]), (candidate, {}))[1].update({f: candidate[3][f] for f in gain})
+        left.difference_update(gain)
+
+    by_word = {(candidate[0], candidate[1]): candidate for candidate in pool}
+    for lang, headword, named in [] if afresh else standing():
+        candidate = by_word.get((lang, headword))
+        gain = left & set(named) & set(candidate[3]) if candidate else set()
+        if gain:
+            take(candidate, gain)
     # a language on trial shows only what no target language can: nobody should have to judge a Japanese entry for
     # what an English or a Russian one shows as well
     for stage in ([c for c in pool if c[0] not in PILOT_LANGUAGES], pool):
@@ -356,16 +395,14 @@ def select(langs, extra=()):
                 common = z >= 4.0  # a word the owner knows is easier to judge than a rare one
                 return (new if common else new - 1.5, -ORDER.index(lang) if lang in ORDER else -9, z)
             best = max((candidate for candidate in stage if left & set(candidate[3])), key=worth)
-            gain = left & set(best[3])
-            chosen.append((best[0], best[1], best[2], {f: best[3][f] for f in sorted(gain)}))
-            entries.append(best[4])
-            left -= gain
-    return chosen, everything, entries
+            take(best, left & set(best[3]))
+    chosen = [(c[0], c[1], c[2], {f: got[f] for f in sorted(got)}) for c, got in rows.values()]
+    return chosen, everything, [c[4] for c, _ in rows.values()]
 
 
-def cover(langs, extra=()):
-    """[(lang, headword, zipf, {feature: evidence})]: greedily, the entry that shows the most not yet shown."""
-    chosen, everything, _ = select(langs, extra=extra)
+def cover(langs, extra=(), afresh=False):
+    """[(lang, headword, zipf, {feature: evidence})]: the standing entries, then the entry that shows the most not yet shown."""
+    chosen, everything, _ = select(langs, extra=extra, afresh=afresh)
     return chosen, everything
 
 
@@ -375,11 +412,12 @@ def absent(everything):
     return [f"No written entry shows these yet, so no word here does: {'; '.join(missing)}.", ""] if missing else []
 
 
-def write(langs, fixture=None, extra=()):
-    chosen, everything, entries = select(langs, extra=extra)
+def write(langs, fixture=None, extra=(), afresh=False):
+    chosen, everything, entries = select(langs, extra=extra, afresh=afresh)
     lines = ["# A tour of the shape in real entries", "",
              f"{len(chosen)} written entries that between them show all {len(everything)} things an entry can say, picked by",
-             "`lexicon/tour.py` from what the writers wrote: the fewest words, a common English one first.",
+             "`lexicon/tour.py` from what the writers wrote: the words the tour had stay, and what is new gets the fewest",
+             "more, a common English one first.",
              "Type each into the app and check that the reader is shown what the right-hand column says.", "",
              "The entries are shown as ingest publishes them: a pattern with a choice of words split in two, a pattern without",
              "an open place among the collocations, and each pattern also read into its parts. Entries written before prompt",
@@ -404,8 +442,9 @@ if __name__ == "__main__":
     ap.add_argument("--langs", default=",".join(ORDER))
     ap.add_argument("--extra", nargs="*", default=[], help="extra folders under out/ (or paths) to include alongside out/*-v4/")
     ap.add_argument("--fixture", default=None, help="also write the chosen published entries as a JSON array to this path")
+    ap.add_argument("--afresh", action="store_true", help="pick every entry anew instead of keeping the ones the document names")
     a = ap.parse_args()
-    chosen, everything = write(a.langs.split(","), fixture=a.fixture, extra=a.extra)
+    chosen, everything = write(a.langs.split(","), fixture=a.fixture, extra=a.extra, afresh=a.afresh)
     print(f"{len(chosen)} entries show {len(everything)} features -> {DOC}" + (f" (+ {a.fixture})" if a.fixture else ""))
     for lang, headword, z, got in chosen:
         print(f"  {lang} {headword} ({z:.1f}): {len(got)} new")

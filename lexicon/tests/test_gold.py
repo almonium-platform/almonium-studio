@@ -84,6 +84,11 @@ PINNED = {
     # them, nor "declined like an adjective" beside declension adjectival. 23 December 2026
     ("en", "v4.19"): "f9e7935e7bb5", ("de", "v4.19"): "d3d5df20ea59", ("fr", "v4.19"): "307ec01c3551", ("es", "v4.19"): "5f8911d362df", ("it", "v4.19"): "f699c0203976", ("pt", "v4.19"): "48ff1b8289a1",
     ("ru", "v4.19"): "db7260230dc3",
+    # v4.20 is v4.19 with eight grammar keys for what the notes said (gender_also, loan, trademark, italics, respelling,
+    # sentence_place, parenthetical, copula) and "sometimes" as the third level beside "mainly" and "often", which
+    # reflexive takes too. 23 December 2026
+    ("en", "v4.20"): "5c49fbd2f214", ("de", "v4.20"): "bd11f5a16b7d", ("fr", "v4.20"): "897d95d0f13e", ("es", "v4.20"): "5b850a5aa76a", ("it", "v4.20"): "17ae5d731a6b", ("pt", "v4.20"): "358f5042a144",
+    ("ru", "v4.20"): "22d23ddeada3",
 }
 ANSWER = """# Review
 

@@ -126,3 +126,23 @@ def test_tour_fixture_emits_valid_published_entries(tmp_path, monkeypatch):
     assert len(entries) == 1 and entries[0]["headword"] == "the"
     for entry in entries:
         PUBLISHED_VALID.validate(entry)
+
+
+def test_the_tour_keeps_the_entries_its_document_names(tmp_path, monkeypatch):
+    def written(word):
+        raw = base_entry([{"variety": "en-US", "ipa": "/ˈtɛst/"}, {"variety": "en-US", "ipa": "/təst/", "context": "weak form, usual in running speech"}])
+        raw["headword"] = raw["lexemes"][0]["lemma"] = word
+        return raw, {"writer": "cc-claude-opus-5-5-v4", "model": "claude-opus-5-5", "effort": "high", "prompt_version": "v4.11"}
+
+    monkeypatch.setattr(ingest_v4, "load_raw", lambda lang: {word: written(word) for word in ("alpha", "beta")} if lang == "en" else {})
+    monkeypatch.setattr(ingest_v4, "zipf_of", lambda lang: {"alpha": 6.0, "beta": 5.0})
+    doc = tmp_path / "LEXICON_TOUR.md"
+    monkeypatch.setattr(tour, "DOC", doc)
+    first, _ = tour.write(["en"])
+    assert [row[1] for row in first] == ["alpha"]  # with no document, the more common word
+    # someone has checked the features in the apps under "beta": the next tour keeps that word for them
+    doc.write_text(doc.read_text(encoding="utf-8").replace("| alpha |", "| beta |"), encoding="utf-8")
+    again, _ = tour.write(["en"])
+    assert [row[1] for row in again] == ["beta"] and again[0][3] == first[0][3]
+    afresh, _ = tour.write(["en"], afresh=True)
+    assert [row[1] for row in afresh] == ["alpha"]

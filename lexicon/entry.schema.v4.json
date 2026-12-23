@@ -292,7 +292,12 @@
          "article",
          "used_in",
          "agreement",
-         "placement"
+         "placement",
+         "reflexive",
+         "italics",
+         "sentence_place",
+         "parenthetical",
+         "copula"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
@@ -311,7 +316,12 @@
          "article",
          "used_in",
          "agreement",
-         "placement"
+         "placement",
+         "reflexive",
+         "italics",
+         "sentence_place",
+         "parenthetical",
+         "copula"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -351,6 +361,90 @@
         "Post"
        ],
        "description": "On which side of its noun a modifier stands in a language that allows both: Pre before the noun (French \"petit\"), Post after it (\"à retardement\")."
+      },
+      "gender_also": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "Masc",
+         "Fem",
+         "Neut"
+        ]
+       },
+       "description": "A gender the noun is also used with, beside its \"gender\": der Zigarillo, also das Zigarillo is gender Masc, gender_also [Neut]."
+      },
+      "loan": {
+       "type": "string",
+       "pattern": "^[a-z]{2,3}$",
+       "description": "The language a word was taken from, as its ISO 639 code, where speakers still feel it to be that language's word and a learner's dictionary says so (Spanish cosplay: en; Italian moire: fr). Not the etymology of a word long at home."
+      },
+      "trademark": {
+       "enum": [
+        "Yes",
+        "Orig"
+       ],
+       "description": "Yes: the word is a trademark (Vaseline, Tamagotchi). Orig: it began as one and is now an ordinary word (Spanish uralita)."
+      },
+      "italics": {
+       "type": "boolean",
+       "description": "true: the word is printed in italics in careful text, as a foreign word is. With \"mainly\" or \"often\" where that is not the rule."
+      },
+      "respelling": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "$ref": "#/$defs/respelling"
+       },
+       "description": "The changes of spelling the word's forms make by the rules of the language's spelling, each said once: Spanish tocar, c to qu before e (toqué); French céder, é to è before a silent ending (je cède); English excel, l to ll (excelled)."
+      },
+      "sentence_place": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "Start",
+         "End"
+        ]
+       },
+       "description": "Where in its sentence or clause the word stands: Start (frankly, ...), End (..., respectively); both are alternatives. With \"mainly\" or \"often\" where that is not the rule."
+      },
+      "parenthetical": {
+       "type": "boolean",
+       "description": "true: the word is set off by commas from the rest of its sentence (by the way, mit Verlaub)."
+      },
+      "copula": {
+       "enum": [
+        "ser",
+        "estar"
+       ],
+       "description": "Spanish and Portuguese: which verb \"be\" the adjective or the phrase stands after, where it is one of them (preocupado: estar)."
+      },
+      "sometimes": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "countability",
+         "valency",
+         "position",
+         "number",
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement",
+         "reflexive",
+         "italics",
+         "sentence_place",
+         "parenthetical",
+         "copula"
+        ]
+       },
+       "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
       }
      }
     },
@@ -751,7 +845,11 @@
          "article",
          "used_in",
          "agreement",
-         "placement"
+         "placement",
+         "reflexive",
+         "sentence_place",
+         "parenthetical",
+         "copula"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
@@ -770,7 +868,11 @@
          "article",
          "used_in",
          "agreement",
-         "placement"
+         "placement",
+         "reflexive",
+         "sentence_place",
+         "parenthetical",
+         "copula"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -810,6 +912,77 @@
         "Post"
        ],
        "description": "On which side of its noun a modifier stands in a language that allows both: Pre before the noun (French \"petit\"), Post after it (\"à retardement\")."
+      },
+      "gender_also": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "Masc",
+         "Fem",
+         "Neut"
+        ]
+       },
+       "description": "A gender the noun is also used with, beside its \"gender\": der Zigarillo, also das Zigarillo is gender Masc, gender_also [Neut]."
+      },
+      "loan": {
+       "type": "string",
+       "pattern": "^[a-z]{2,3}$",
+       "description": "The language a word was taken from, as its ISO 639 code, where speakers still feel it to be that language's word and a learner's dictionary says so (Spanish cosplay: en; Italian moire: fr). Not the etymology of a word long at home."
+      },
+      "trademark": {
+       "enum": [
+        "Yes",
+        "Orig"
+       ],
+       "description": "Yes: the word is a trademark (Vaseline, Tamagotchi). Orig: it began as one and is now an ordinary word (Spanish uralita)."
+      },
+      "sentence_place": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "Start",
+         "End"
+        ]
+       },
+       "description": "Where in its sentence or clause the word stands: Start (frankly, ...), End (..., respectively); both are alternatives. With \"mainly\" or \"often\" where that is not the rule."
+      },
+      "parenthetical": {
+       "type": "boolean",
+       "description": "true: the word is set off by commas from the rest of its sentence (by the way, mit Verlaub)."
+      },
+      "copula": {
+       "enum": [
+        "ser",
+        "estar"
+       ],
+       "description": "Spanish and Portuguese: which verb \"be\" the adjective or the phrase stands after, where it is one of them (preocupado: estar)."
+      },
+      "sometimes": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "countability",
+         "valency",
+         "position",
+         "number",
+         "comparable",
+         "article",
+         "used_in",
+         "agreement",
+         "placement",
+         "reflexive",
+         "sentence_place",
+         "parenthetical",
+         "copula"
+        ]
+       },
+       "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
       }
      }
     },
@@ -1136,6 +1309,59 @@
     "Polite": {
      "type": "string",
      "pattern": "^(Infm|Form|Elev|Humb)(,(Infm|Form|Elev|Humb))*$"
+    }
+   }
+  },
+  "respelling": {
+   "type": "object",
+   "required": [
+    "change",
+    "to"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "change": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 3,
+     "description": "The letters of the headword that change."
+    },
+    "to": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 3,
+     "description": "What they become."
+    },
+    "before": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2
+     },
+     "description": "The letters an ending begins with that bring the change about: [\"e\"], [\"a\", \"o\"]. Left out where every ending does."
+    },
+    "when": {
+     "enum": [
+      "silent",
+      "stressed"
+     ],
+     "description": "silent: before an ending that is not sounded (French je cède, je jette). stressed: where the stress falls on that syllable (Spanish pensar, pienso)."
+    },
+    "optional": {
+     "type": "boolean",
+     "description": "true: both spellings are right (French il paie, il paye)."
+    },
+    "examples": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "description": "Forms of the word that show the change."
     }
    }
   }

@@ -31,3 +31,11 @@
 {"word": "yourself", "api": {"lexemes.0.forms.0.features.Reflex": "Yes"}, "ui": [["words.0", "yourselves>2nd person plural reflexive pronoun"]]}
 {"feature": "a root", "word": "كتاب", "api": {"lexemes.0.grammar.root": "ك ت ب"}, "ui": [["words.0", "root ك ت ب"]]}
 {"feature": "a noun class", "word": "kitabu", "api": {"lexemes.0.grammar.noun_class": "7/8"}, "ui": [["words.0", "noun class 7/8"]]}
+{"word": "siéger", "api": {"lexemes.0.grammar.respelling.0.when": "silent", "lexemes.0.grammar.respelling.1.before": ["a", "o"]}, "ui": [["words.0", "é becomes è before a silent ending: je siège>g becomes ge before a or o: nous siégeons"]]}
+{"word": "payer", "api": {"lexemes.0.grammar.respelling.0.optional": true}, "ui": [["words.0", "y can become i before a silent ending: je paie, je paye, je paierai, je payerai"]]}
+{"word": "by the way", "api": {"lexemes.0.grammar.sentence_place": ["Start", "End"], "lexemes.0.grammar.parenthetical": true}, "ui": [["words.0", "usually at the start or the end of a sentence"], ["words.0", "set off by commas"]]}
+{"word": "resfriado", "api": {"lexemes.0.grammar.copula": "estar"}, "ui": [["words.0", "usually with estar"]]}
+{"word": "atypically", "api": {"senses.0.grammar.sometimes": ["sentence_place"]}, "ui": [["senses.0", "sometimes at the start of a sentence"]]}
+{"word": "contralto", "api": {"senses.1.grammar.gender_also": ["Fem"]}, "ui": [["senses.1", "also feminine"]]}
+{"word": "après", "api": {"senses.0.grammar.loan": "fr"}, "ui": [["senses.0", "borrowed from French"]]}
+{"word": "Tempo", "api": {"senses.2.grammar.trademark": "Orig"}, "ui": [["senses.2", "originally a trademark"]]}

@@ -405,11 +405,11 @@ def settle_defaults(lexeme):
     already allows both (Both, both, true), which the senses only narrow, stays. Says how many values moved."""
     whole, senses = lexeme.get("grammar") or {}, lexeme.get("senses") or []
     moved = 0
-    for key in [k for k in whole if k not in ("note", "by_variety", "mainly", "often") and whole[k] not in ("Both", "both", True)]:
+    for key in [k for k in whole if k not in ("note", "by_variety", "mainly", "often", "sometimes") and whole[k] not in ("Both", "both", True)]:
         stated = [(s.get("grammar") or {}).get(key) for s in senses]
         if any(v is not None and v != whole[key] for v in stated):
-            # "mainly" or "often" goes with the value it qualifies
-            hedged = next((level for level in ("mainly", "often") if key in (whole.get(level) or [])), None)
+            # "mainly", "often" or "sometimes" goes with the value it qualifies
+            hedged = next((level for level in ("mainly", "often", "sometimes") if key in (whole.get(level) or [])), None)
             for sense, own in zip(senses, stated):
                 if own is None:
                     sense["grammar"] = {key: whole[key], **(sense.get("grammar") or {})}

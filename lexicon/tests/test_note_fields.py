@@ -55,9 +55,9 @@ def test_how_a_noun_stands_with_an_article_is_a_key_with_how_far_it_holds():
 def test_a_clause_that_says_more_than_the_key_stays():
     for lang, word in [("de", lexeme("Babylonien", "PROPN", "usually without an article, except with an adjective (das alte Babylon)")),
                        ("fr", lexeme("sommeil", "NOUN", "used without an article, mostly in avoir sommeil")),
-                       ("en", lexeme("evil eye", "NOUN", "sometimes with the")),
+                       ("en", lexeme("evil eye", "NOUN", "rarely with the")),
                        ("en", lexeme("run", "VERB", "usually with the")),  # an article is a noun's
-                       ("es", lexeme("contento", "ADJ", "usually with estar"))]:
+                       ("es", lexeme("contento", "ADJ", "usually with estar or andar"))]:
         before = copy.deepcopy(word)
         assert settle(lang, word) == 0 and word == before
 
@@ -110,9 +110,9 @@ def test_a_second_spelling_with_a_capital_is_a_spelling():
     dollar = lexeme("eurodollar", "NOUN", "also written with a capital E")
     assert settle("en", dollar) == 1
     assert dollar["spellings"] == [{"text": "eurodollar"}, {"text": "Eurodollar"}] and "grammar" not in dollar
-    brand = lexeme("Rizla", "NOUN", "a trademark, sometimes written with a small r")
+    brand = lexeme("Rizla", "NOUN", "a trademark of long standing; sometimes written with a small r")
     assert settle("en", brand) == 1
-    assert brand["spellings"] == [{"text": "Rizla"}, {"text": "rizla"}] and brand["grammar"] == {"note": "a trademark"}
+    assert brand["spellings"] == [{"text": "Rizla"}, {"text": "rizla"}] and brand["grammar"] == {"note": "a trademark of long standing"}
     eden = lexeme("eden", "NOUN", senses=[sense(), sense("written with a capital letter: Eden")])
     assert settle("en", eden) == 1
     assert [s.get("spellings") for s in eden["senses"]] == [["eden"], ["Eden"]]
@@ -130,7 +130,7 @@ def test_how_far_a_word_is_written_one_way_is_said_on_the_spelling():
     assert settle("en", wine) == 1 and wine["spellings"] == [{"text": "pinotage"}, {"text": "Pinotage", "frequency": "often"}]
     # beside a headword that is written so already, the headword is the usual one and the other spelling is added
     brand = lexeme("Vaseline", "NOUN", "a trademark, usually written with a capital letter")
-    assert settle("en", brand) == 1 and brand["grammar"] == {"note": "a trademark"}
+    assert settle("en", brand) == 2 and brand["grammar"] == {"trademark": "Yes"}  # what stays of the clause is a field's too
     assert brand["spellings"] == [{"text": "Vaseline", "frequency": "mainly"}, {"text": "vaseline"}]
     # a spelling the entry lists already takes the mark
     listed = {**lexeme("Victrola", "NOUN", "usually written with a capital letter"), "spellings": [{"text": "Victrola"}, {"text": "victrola"}]}
@@ -188,3 +188,117 @@ def test_what_valency_a_frame_or_a_key_says_is_not_said_again():
     assert settle("de", within) == 1 and "grammar" not in within
     attend = lexeme("beiwohnen", "VERB", "takes a dative object", senses=[sense(frames=["etw. beiwohnen"])])
     assert settle("de", attend) == 0  # "etw." shows no case: the note is the only place that says it
+
+
+def test_sometimes_is_the_third_level():
+    thirst = lexeme("thirst", "NOUN", "also used with a: a terrible thirst", countability="Mass")
+    assert settle("en", thirst) == 1
+    assert thirst["grammar"] == {"countability": "Mass", "article": "Ind", "sometimes": ["article"]}
+    fauna = lexeme("fauna", "NOUN", "sometimes used with a plural verb")
+    assert settle("en", fauna) == 1 and fauna["grammar"] == {"agreement": "Plur", "sometimes": ["agreement"]}
+    eye = lexeme("evil eye", "NOUN", "sometimes with the", article="Def", mainly=["article"])  # the grammar says mainly
+    assert settle("en", eye) == 0
+    assert not valid(thirst) and not valid(fauna)
+
+
+def test_a_second_gender_stands_beside_the_first():
+    cigar = lexeme("Zigarillo", "NOUN", "also neuter: das Zigarillo", gender="Masc")
+    assert settle("de", cigar) == 1 and cigar["grammar"] == {"gender": "Masc", "gender_also": ["Neut"]}
+    van = lexeme("minivan", "NOUN", "sometimes used as masculine", gender="Fem")
+    assert settle("es", van) == 1 and van["grammar"] == {"gender": "Fem", "gender_also": ["Masc"]}
+    assert not valid(cigar) and not valid(van)
+    for lang, word in [("de", lexeme("Sechstel", "NOUN", "in Switzerland also masculine", gender="Neut")),
+                       ("fr", lexeme("cadre", "NOUN", "also feminine for a woman: une cadre", gender="Masc")),
+                       ("de", lexeme("Habit", "NOUN", "also masculine", gender="Masc")),  # that is its gender
+                       ("de", lexeme("Kurkuma", "NOUN", "also neuter"))]:  # which gender is the first is not said
+        before = copy.deepcopy(word)
+        assert settle(lang, word) == 0 and word == before
+
+
+def test_where_a_word_comes_from_and_how_it_is_printed_are_keys():
+    cosplay = lexeme("cosplay", "NOUN", "English loanword, often written in italics", gender="Masc")
+    assert settle("es", cosplay) == 2
+    assert cosplay["grammar"] == {"gender": "Masc", "loan": "en", "italics": True, "often": ["italics"]}
+    slide = lexeme("slide", "NOUN", "loanword from English")
+    assert settle("pt", slide) == 1 and slide["grammar"] == {"loan": "en"}
+    brand = lexeme("Tamagotchi", "NOUN", "a trademark")
+    assert settle("en", brand) == 1 and brand["grammar"] == {"trademark": "Yes"}
+    roof = lexeme("uralita", "NOUN", "originally a trademark")
+    assert settle("es", roof) == 1 and roof["grammar"] == {"trademark": "Orig"}
+    post = lexeme("post", "NOUN", "anglicism, often in italics", gender="Masc")
+    assert settle("es", post) == 2 and post["grammar"] == {"gender": "Masc", "loan": "en", "italics": True, "often": ["italics"]}
+    secular = lexeme("laïcité", "NOUN", "a French word, usually italicized")
+    assert settle("en", secular) == 2 and secular["grammar"] == {"loan": "fr", "italics": True, "mainly": ["italics"]}
+    seen = lexeme("apud", "ADP", None)
+    seen["senses"][0]["grammar"] = {"note": "often printed in italics"}  # how a word is printed is the word's, not one sense's
+    assert settle("en", seen) == 0
+    assert not valid(cosplay) and not valid(slide) and not valid(brand) and not valid(roof) and not valid(post) and not valid(secular)
+    for lang, word in [("en", lexeme("weekend", "NOUN", "English loanword")),  # not in English
+                       ("en", lexeme("astaghfirullah", "INTJ", "from Arabic, 'I ask God's forgiveness'")),
+                       ("en", lexeme("ugg", "NOUN", "written UGG as a brand name"))]:
+        before = copy.deepcopy(word)
+        assert settle(lang, word) == 0 and word == before
+
+
+def test_a_change_of_spelling_in_the_forms_is_said_in_parts():
+    touch = lexeme("tocar", "VERB", "c becomes qu before e (toquei, toque)", conjugation="1")
+    assert settle("pt", touch) == 1
+    assert touch["grammar"] == {"conjugation": "1", "respelling": [{"change": "c", "to": "qu", "before": ["e"], "examples": ["toquei", "toque"]}]}
+    start = lexeme("commencer", "VERB", "c becomes ç before a and o: nous commençons")
+    assert settle("fr", start) == 1
+    assert start["grammar"]["respelling"] == [{"change": "c", "to": "ç", "before": ["a", "o"], "examples": ["nous commençons"]}]
+    yield_ = lexeme("céder", "VERB", "é becomes è before a silent ending: je cède")
+    assert settle("fr", yield_) == 1 and yield_["grammar"]["respelling"] == [{"change": "é", "to": "è", "when": "silent", "examples": ["je cède"]}]
+    pay = lexeme("étayer", "VERB", "y may become i before a silent e: il étaie or il étaye")
+    assert settle("fr", pay) == 1
+    assert pay["grammar"]["respelling"] == [{"change": "y", "to": "i", "when": "silent", "optional": True, "examples": ["il étaie", "il étaye"]}]
+    excel = lexeme("excel", "VERB", "doubles the l: excelled, excelling")
+    assert settle("en", excel) == 1 and excel["grammar"]["respelling"] == [{"change": "l", "to": "ll", "examples": ["excelled", "excelling"]}]
+    big = lexeme("big", "ADJ", "final g doubles: bigger, biggest")
+    assert settle("en", big) == 1 and big["grammar"]["respelling"] == [{"change": "g", "to": "gg", "examples": ["bigger", "biggest"]}]
+    think = lexeme("pensar", "VERB", "e becomes ie when stressed: pienso")
+    assert settle("es", think) == 1 and think["grammar"]["respelling"] == [{"change": "e", "to": "ie", "when": "stressed", "examples": ["pienso"]}]
+    for word in (touch, start, yield_, pay, excel, big, think):
+        assert not valid(word)
+    for lang, word in [("fr", lexeme("de", "ADP", "de becomes d' before a vowel sound")),  # no form of a word that inflects
+                       ("es", lexeme("tocar", "VERB", "z becomes c before e")),  # no z in it
+                       ("es", lexeme("el que sea", "PRON", "sea becomes sean in the plural")),
+                       ("es", lexeme("tocar", "VERB", "c becomes qu before e: llegué"))]:  # another word's form
+        before = copy.deepcopy(word)
+        assert settle(lang, word) == 0 and word == before
+
+
+def test_where_a_word_stands_in_its_sentence_is_a_key():
+    frankly = lexeme("frankly", "ADV", "usually at the start of a sentence")
+    assert settle("en", frankly) == 1 and frankly["grammar"] == {"sentence_place": ["Start"], "mainly": ["sentence_place"]}
+    way = lexeme("by the way", "ADV", "usually at the start or end of a sentence, set off by a comma")
+    assert settle("en", way) == 2
+    assert way["grammar"] == {"sentence_place": ["Start", "End"], "mainly": ["sentence_place"], "parenthetical": True}
+    leave = lexeme("mit Verlaub", "ADV", "usually set off by commas inside the sentence")
+    assert settle("de", leave) == 1 and leave["grammar"] == {"parenthetical": True, "mainly": ["parenthetical"]}
+    anyway = lexeme("anywho", "ADV", "usually at the start of a sentence, followed by a comma")
+    assert settle("en", anyway) == 2
+    assert anyway["grammar"] == {"sentence_place": ["Start"], "mainly": ["sentence_place"], "parenthetical": True}
+    aside = lexeme("so to speak", "ADV", "used parenthetically")
+    assert settle("en", aside) == 1 and aside["grammar"] == {"parenthetical": True}
+    but = lexeme("pero", "CCONJ", "usually preceded by a comma")  # a comma before a conjunction sets nothing off
+    assert settle("es", but) == 0
+    each = lexeme("respectivamente", "ADV", "usually at the end of the clause, after a comma")
+    before = copy.deepcopy(each)
+    assert settle("es", each) == 0 and each == before
+    assert not valid(frankly) and not valid(way) and not valid(leave)
+
+
+def test_which_verb_be_and_a_reflexive_use_are_keys():
+    happy = lexeme("contento", "ADJ", "usually with estar", comparable=True)
+    assert settle("es", happy) == 1 and happy["grammar"] == {"comparable": True, "copula": "estar", "mainly": ["copula"]}
+    soap = lexeme("lambuzar", "VERB", "often used reflexively (lambuzar-se)", valency="Tr")
+    assert settle("pt", soap) == 1 and soap["grammar"] == {"valency": "Tr", "reflexive": True, "often": ["reflexive"]}
+    cut = lexeme("truncar", "VERB", "also used reflexively (truncarse)")
+    assert settle("es", cut) == 1 and cut["grammar"] == {"reflexive": True, "sometimes": ["reflexive"]}
+    assert not valid(happy) and not valid(soap) and not valid(cut)
+    for lang, word in [("es", lexeme("enjabonar", "VERB", "often reflexive: enjabonarse las manos", valency="Tr")),  # more than the verb
+                       ("pt", lexeme("entornar", "VERB", "also reflexive when the contents spill")),
+                       ("it", lexeme("contento", "ADJ", "usually with estar"))]:  # not a language with two verbs be
+        before = copy.deepcopy(word)
+        assert settle(lang, word) == 0 and word == before
