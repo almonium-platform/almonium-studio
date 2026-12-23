@@ -1941,10 +1941,36 @@ for currently pending?").
   and B2 and Quincas Borba B1 `pt-BR`; the four Brazilian originals `pt-BR`, Os Maias
   `pt-PT`; O Cortiço B2 (31 Brazilian turns and 8 European) and Iracema B2 (one turn) say
   nothing. Eleven editions were published again with their label.
-- **Not covered.** A text of ours that goes both ways (O Cortiço B2) says nothing and has no
-  item; nobody has asked for it to be evened out. An unattended production whose translation
-  came out in the other Portuguese is held at sign-off by the item and waits for the command;
-  the pipeline does not run it by itself.
+- **A level counts only what it wrote itself** (the owner, 23 December 2026, later that
+  night: "count only what the level wrote itself"). O Cortiço B2 was to be evened out to
+  Brazilian. Read before anything was run, all 8 of its European turns were Azevedo's own,
+  kept from the same paragraphs of the original: narration ("Toda ela estava a pedir homem")
+  and the speech of his Portuguese ("Estás a queixar-te da sorte sem razão!"). The original
+  has 15 such turns beside 23 Brazilian ones, and Os Maias, written in Portugal, has 54 of
+  the Brazilian kind beside 29. A rewrite would have changed the author's sentences in a
+  level that is to follow him, so nothing was rewritten and the count changed instead. In a
+  Portuguese level of a Portuguese book we took in (`catalog/spelling.py::_level_of`), as
+  many turns of a side as the author has in the same paragraph are his and are left out
+  (`processing/spelling.py::_own`: the ones in his very words first, then one more for each
+  turn of his that is left, so a level that puts his "estivesse a espiar" into "estava a
+  espiar" has kept his turn). The kept count names how many were left out (`authors`), and
+  so does `measure_spelling`'s line. The count's version moved, so every Portuguese text is
+  counted again; a translation counts what it did.
+- **A level with too little of its own says its author's Portuguese**
+  (`catalog/spelling.py::follows`). What a level writes itself is seldom `MIN_EVIDENCE` = 15
+  turns. Measured on production's five levels: Dom Casmurro B1 41 Brazilian and 1 European,
+  Quincas Borba B1 59 and 0, Dom Casmurro B2 11 and 0, O Cortiço B2 8 and 0, Iracema B2 1
+  and 0: of 121 turns the levels wrote themselves, one is European. Under 15, a level says
+  what its original says, the Portuguese its author wrote (`Work.original_variety`), as long
+  as `CLEAR_SHARE` = 90% of what it did write is that Portuguese, and nothing otherwise.
+  With 15 or more the count decides as it did, and a level that is clearly the other
+  Portuguese is the review item. Nothing is followed where nobody knows what the author
+  wrote. After it O Cortiço B2 and Iracema B2 say `pt-BR`, Dom Casmurro B2 keeps `pt-BR` by
+  this rule, and the two B1 levels keep it by their count. `rewrite_variety` refuses such a
+  level as it refuses any text that reads right already (`stands_in`).
+- **Not covered.** A translation of ours that goes both ways says nothing and has no item.
+  An unattended production whose translation came out in the other Portuguese is held at
+  sign-off by the item and waits for the command; the pipeline does not run it by itself.
 
 ## Which chapters are the story (23 December 2026)
 

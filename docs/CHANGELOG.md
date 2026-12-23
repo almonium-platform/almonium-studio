@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- Portuguese levels: only the turns of phrase a level wrote itself are counted; the ones its
+  author has in the same paragraph are his (`spelling.evidence(theirs=...)`). A level with
+  fewer than 15 of its own says its author's Portuguese like its original, unless what it
+  wrote goes the other way (`catalog/spelling.py::follows`). O Cortiço B2 was not rewritten:
+  its eight European turns were Azevedo's own. It and Iracema B2 say `pt-BR` now. Measurements
+  in the pipeline decisions.
 - Dictionary checker: `repair_v4.BACKEND_VARIETIES` has `ar-EG` and `sw-KE`, which the
   dictionary service has accepted since its `b8d492a` of the same day; until now the checker
   called such a variety a fault and its rule took it out of the entry. The test that holds the

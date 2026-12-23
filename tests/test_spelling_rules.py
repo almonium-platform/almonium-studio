@@ -374,6 +374,20 @@ def test_portuguese_is_told_apart_by_how_it_says_that_something_is_going_on():
     )
     assert spelling.evidence([neither] * 20, "pt").counts == {"pt-BR": 0, "pt-PT": 0}
     assert spelling.evidence([neither] * 20, "pt").spelling == ""
+    # in a level, a turn its author has in the same paragraph is his and is not counted
+    his = "Toda ela estava a pedir homem. O Bruno falava como se estivesse a trabalhar."
+    level = [
+        his,  # kept as he wrote it
+        "Ela estava a pedir homem. O Bruno falava como se estava a trabalhar na forja.",
+        "Ela estava a pedir homem e estava a rir. Ele estava olhando.",  # one more than his
+        "Ele estava a correr.",  # he wrote nothing of the kind here
+    ]
+    own = spelling.evidence(level, "pt", theirs=[his, his, his.split(".")[0], ""])
+    assert own.counts == {"pt-BR": 1, "pt-PT": 2}
+    assert own.words["pt-PT"] == (("estava a rir", 1), ("estava a correr", 1))
+    assert own.payload()["authors"] == {"pt-BR": 0, "pt-PT": 5}
+    assert spelling.evidence(level, "pt").counts == {"pt-BR": 1, "pt-PT": 7}
+    assert "authors" not in spelling.evidence(level, "pt").payload()
     # it is counted and never respelled: no table puts one Portuguese into the other
     assert "pt" in spelling.MEASURED and "pt" not in spelling.LANGUAGES
     assert spelling.forms("pt") == {"pt-BR", "pt-PT"}

@@ -305,7 +305,9 @@ def version(language: str = ENGLISH) -> str:
 
     rules = f"{MIN_EVIDENCE}:{CLEAR_SHARE}:".encode()
     if language in TOLD_APART:
-        counted = "".join(pattern.pattern for pattern in TOLD_APART[language].values()).encode()
+        # "own": in a level only the turns it wrote itself are counted (``evidence``)
+        patterns = "".join(pattern.pattern for pattern in TOLD_APART[language].values())
+        counted = f"own:{patterns}".encode()
     else:
         counted = _file("spelling", language).read_bytes()
     return f"spelling-{language}-{hashlib.sha256(rules + counted).hexdigest()[:12]}"
@@ -486,6 +488,8 @@ class Evidence:
     names: tuple[str, ...]
     # German: the words with ß that the table has not seen
     unseen: tuple[tuple[str, int], ...] = ()
+    # Portuguese, in a level: the turns of each side that are its author's and were left out
+    authors: tuple[tuple[str, int], ...] = ()
 
     @property
     def spelling(self) -> str:
@@ -500,13 +504,16 @@ class Evidence:
         return MIXED
 
     def payload(self) -> dict:
-        return {
+        found = {
             "spelling": self.spelling,
             "counts": dict(self.counts),
             "words": {label: [list(pair) for pair in found] for label, found in self.words.items()},
             "names": list(self.names),
             "unseen": [list(pair) for pair in self.unseen],
         }
+        if self.authors:
+            found["authors"] = dict(self.authors)
+        return found
 
 
 @cache
@@ -551,22 +558,59 @@ def _settled(word: str) -> bool:
     )
 
 
-def evidence(texts: Iterable[str], language: str = ENGLISH, *, shown: int = 12) -> Evidence:
+def _turns(pattern: re.Pattern, text: str) -> list[str]:
+    return [" ".join(match.group(0).lower().split()) for match in pattern.finditer(text)]
+
+
+def _own(found: list[str], his: list[str]) -> list[str]:
+    """The turns of one side in a paragraph of a level that the level wrote itself.
+
+    As many as the author has in the same paragraph are his: first the ones in his very
+    words, then, for each turn of his that is left, one more (a level that puts his
+    "estivesse a espiar" into "estava a espiar" has kept his turn).
+    """
+
+    left, own = Counter(his), []
+    for turn in found:
+        if left[turn]:
+            left[turn] -= 1
+        else:
+            own.append(turn)
+    return own[sum(left.values()) :]
+
+
+def evidence(
+    texts: Iterable[str],
+    language: str = ENGLISH,
+    *,
+    shown: int = 12,
+    theirs: Iterable[str] | None = None,
+) -> Evidence:
     """Count the words only one spelling writes, leaving the text's names out. In a language
-    that is told apart (Portuguese), count the turns of phrase only one side uses."""
+    that is told apart (Portuguese), count the turns of phrase only one side uses.
+
+    ``theirs`` is given for a level in such a language: what the author wrote in each of the
+    paragraphs, in their order. A turn he has in the same paragraph is his and is left out,
+    so that only what the level wrote itself is counted: a Brazilian of 1890 writes "estava
+    a pedir", and a level that keeps his sentence has not written European Portuguese.
+    """
 
     texts = list(texts)
     if language in TOLD_APART:
+        wrote = list(theirs) if theirs is not None else [""] * len(texts)
         turns = {label: Counter() for label in TOLD_APART[language]}
-        for text in texts:
+        kept = dict.fromkeys(TOLD_APART[language], 0)
+        for text, his in zip(texts, wrote, strict=True):
             for label, pattern in TOLD_APART[language].items():
-                turns[label].update(
-                    " ".join(match.group(0).lower().split()) for match in pattern.finditer(text)
-                )
+                found = _turns(pattern, text)
+                own = _own(found, _turns(pattern, his)) if his and found else found
+                turns[label].update(own)
+                kept[label] += len(found) - len(own)
         return Evidence(
             counts={label: sum(counted.values()) for label, counted in turns.items()},
             words={label: tuple(counted.most_common(shown)) for label, counted in turns.items()},
             names=(),
+            authors=tuple(kept.items()) if theirs is not None else (),
         )
     telling = _telling(language)
     kept = names(texts, language)

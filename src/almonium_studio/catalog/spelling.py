@@ -70,6 +70,10 @@ fazendo", "está a fazer"), so nothing respells one into the other.
   is clearly one. One that is clearly not what it was to be written in is a review item
   (``WRITTEN_CODE``); ``manage.py rewrite_variety`` puts it right where it stands, asking a
   model paragraph by paragraph.
+- A level counts only what it wrote itself (the owner, 23 December 2026): a turn its author
+  has in the same paragraph is his, as all eight European ones of O Cortiço B2 were. A
+  level that wrote too little of its own to be counted says its author's Portuguese, as its
+  original does, unless what it did write goes the other way (``follows``).
 
 Every writer is told which form of the language to write (``writer_note``): one line added
 to the request of a level or a translation as it is sent, the way a reviewer's corrections
@@ -167,7 +171,10 @@ def measure(edition: Edition) -> dict | None:
     rows = _rows(edition)
     if not rows:
         return None
-    input_hash = hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()
+    theirs = _theirs(edition, rows)
+    # a level's count is of its text beside its author's
+    counted = rows if theirs is None else [rows, theirs]
+    input_hash = hashlib.sha256(json.dumps(counted, ensure_ascii=False).encode()).hexdigest()
     results = edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING)
     version = spelling.version(edition.language)
     found = _counted(results, input_hash, version)
@@ -185,9 +192,7 @@ def measure(edition: Edition) -> dict | None:
                         schema_version=SPELLING_SCHEMA_VERSION,
                         input_hash=input_hash,
                         processor_version=version,
-                        payload=spelling.evidence(
-                            (text for _, text in rows), edition.language
-                        ).payload(),
+                        payload=count(edition, rows, theirs).payload(),
                     )
     except IntegrityError:
         # Two steps counted the same text at the same moment: a mend counts an edition as
@@ -201,6 +206,50 @@ def measure(edition: Edition) -> dict | None:
         check_source(edition, found.payload)
         check_written(edition, found.payload)
     return found.payload
+
+
+def _level_of(edition: Edition) -> Edition | None:
+    """The text a level was made from, where that is a text we took in and the language is
+    one that is only told apart (a Portuguese level of a Portuguese book); None for any
+    other edition."""
+
+    source = edition.source_edition
+    if (
+        source is None
+        or edition.edition_type in TAKEN_IN
+        or edition.language not in spelling.TOLD_APART
+        or source.language != edition.language
+        or source.edition_type not in TAKEN_IN
+    ):
+        return None
+    return source
+
+
+def _theirs(edition: Edition, rows: list[tuple[str, str]]) -> list[str] | None:
+    """What the author wrote in each paragraph of such a level; None for any other text.
+
+    A level keeps its source's paragraph numbers, and what stands in the source is not our
+    writing, whatever it reads as.
+    """
+
+    source = _level_of(edition)
+    if source is None:
+        return None
+    wrote = dict(source.blocks.values_list("block_id", "text"))
+    return [wrote.get(block_id, "") for block_id, _ in rows]
+
+
+def count(
+    edition: Edition,
+    rows: list[tuple[str, str]] | None = None,
+    theirs: list[str] | None = None,
+) -> spelling.Evidence:
+    """The count of the edition's text as it stands: in a Portuguese level, of what the level
+    wrote itself."""
+
+    rows = _rows(edition) if rows is None else rows
+    theirs = _theirs(edition, rows) if theirs is None else theirs
+    return spelling.evidence((text for _, text in rows), edition.language, theirs=theirs)
 
 
 def counted_at_all(edition: Edition) -> bool:
@@ -222,7 +271,11 @@ def _counted(results, input_hash: str, version: str) -> EditionArtifact | None:
 def counts(payload: dict) -> str:
     """How many words of each spelling a count found, in words."""
 
-    return ", ".join(f"{count} {_COUNTED[label]}" for label, count in payload["counts"].items())
+    said = ", ".join(f"{count} {_COUNTED[label]}" for label, count in payload["counts"].items())
+    if his := payload.get("authors"):
+        # a level: the turns its author has in the same paragraphs
+        said += f"; the author's own, not counted: {' and '.join(map(str, his.values()))}"
+    return said
 
 
 def _note(edition: Edition, payload: dict) -> None:
@@ -389,6 +442,35 @@ def recorded(edition: Edition) -> dict | None:
     )
 
 
+def follows(edition: Edition, payload: dict | None) -> str | None:
+    """The Portuguese of its author, for a level that wrote too little of its own to be
+    counted; None for any other text, and for one whose own writing goes the other way.
+
+    A level of a Portuguese original is its author's sentences and ours. His tell nothing of
+    us, so only the level's own turns of phrase are counted (``_theirs``), and most levels
+    have few: O Cortiço B2 has eight. Such a level says what its original says, the
+    Portuguese its author wrote, as long as ``CLEAR_SHARE`` of what it did write is that
+    Portuguese too (the owner, 23 December 2026: "count only what the level wrote itself").
+    """
+
+    source = _level_of(edition)
+    if source is None or payload is None or payload.get("spelling"):
+        return None
+    his = written_in(source, edition.language)
+    own = payload["counts"]
+    if his in own and own[his] >= spelling.CLEAR_SHARE * sum(own.values()):
+        return his
+    return None
+
+
+def stands_in(edition: Edition, payload: dict | None = None) -> str:
+    """What a counted text stands in: what its count says, and for a level that wrote too
+    little of its own, its author's Portuguese (``follows``). Empty where nothing is said."""
+
+    payload = recorded(edition) if payload is None else payload
+    return (payload or {}).get("spelling") or follows(edition, payload) or ""
+
+
 def published_spelling(edition: Edition) -> str | None:
     """What Almonium is told: the spelling the text is in, else nothing.
 
@@ -401,8 +483,7 @@ def published_spelling(edition: Edition) -> str | None:
         # wrote, and of a translation somebody else made nothing is known
         original = edition.edition_type == Edition.EditionType.ORIGINAL
         return authors(edition) if original else None
-    payload = recorded(edition)
-    label = (payload or {}).get("spelling")
+    label = stands_in(edition)
     if not label:
         return None
     if label == spelling.MIXED and (

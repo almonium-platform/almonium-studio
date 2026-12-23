@@ -53,7 +53,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
-from almonium_studio.catalog.spelling import NAMES, measure, recorded, written_in
+from almonium_studio.catalog.spelling import NAMES, measure, recorded, stands_in, written_in
 from almonium_studio.catalog.spelling_mend import OURS, carried_out, original_of
 from almonium_studio.catalog.text_cleanup import lineage
 from almonium_studio.processing import spelling
@@ -249,7 +249,7 @@ def target_of(edition: Edition, *, again: bool = False) -> str:
         raise ValueError(f"Nobody has said which Portuguese {edition.slug} is to be in.")
     if again:
         return target
-    if (measure(edition) or {}).get("spelling") == target:
+    if stands_in(edition, measure(edition)) == target:
         raise ValueError(f"{edition.slug} reads as {NAMES[target]} already.")
     if edition.pipeline_runs.filter(
         stage=PipelineRun.Stage.INGEST,
@@ -576,4 +576,4 @@ def label(edition: Edition) -> str:
 
     payload = recorded(edition) or {}
     counted = ", ".join(f"{count} {name}" for name, count in (payload.get("counts") or {}).items())
-    return f"{payload.get('spelling') or 'too little to say'} ({counted})"
+    return f"{stands_in(edition, payload) or 'too little to say'} ({counted})"

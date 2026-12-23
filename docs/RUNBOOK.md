@@ -763,6 +763,15 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     tells Almonium what its author wrote, where the work has a tag. A translation somebody else
     made says nothing. A level or a translation of ours says `pt-BR` or `pt-PT` where it is
     clearly one, and nothing where it goes both ways.
+  - **A level counts only what it wrote itself.** In a Portuguese level of a Portuguese book
+    the turns its author has in the same paragraph are left out (`processing/spelling.py::_own`);
+    `measure_spelling` prints how many (`the author's own, not counted: 0 and 8`). A level
+    with fewer than `MIN_EVIDENCE` = 15 turns of its own says its author's Portuguese, as its
+    original does (`catalog/spelling.py::follows`; the line reads `too little of its own to
+    say, so its author's pt-BR`), unless more than a tenth of what it wrote goes the other
+    way: then it says nothing. Before `rewrite_variety` is asked for a level, read its
+    turns of the other side beside the author's paragraphs of the same number: in O Cortiço
+    B2 all eight were Azevedo's.
   - Ask the Portuguese originals that have no tag, and tell Almonium:
     `python manage.py ask_original_variety` (it asks English and Portuguese originals,
     `catalog/spelling.py::ASKED`; one small question a work, as the `plans` container's own

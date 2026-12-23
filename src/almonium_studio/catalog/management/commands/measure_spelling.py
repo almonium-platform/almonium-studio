@@ -7,9 +7,10 @@ from django.db.models import Exists, OuterRef
 
 from almonium_studio.catalog.models import ContentBlock, Edition
 from almonium_studio.catalog.spelling import (
-    _rows,
+    count,
     counted_at_all,
     counts,
+    follows,
     measure,
     published_spelling,
 )
@@ -21,7 +22,8 @@ class Command(BaseCommand):
     help = (
         "Count the British and American spellings of every English edition with text, the "
         "words in today's spelling and in the one from before 1996 of every German one, and "
-        "the Brazilian and European turns of phrase of every Portuguese text we wrote: "
+        "the Brazilian and European turns of phrase of every Portuguese text we wrote (in a "
+        "level only the ones it wrote itself, not its author's): "
         "local work, no model call, and a text already counted is not counted again. Published "
         "editions are announced to Almonium again with their spelling. No text is changed. "
         "--dry-run counts and prints without keeping or announcing anything."
@@ -54,15 +56,16 @@ class Command(BaseCommand):
                 self.stdout.write(f"{edition.slug}: not counted -> Almonium: {told}")
                 continue
             if dry_run:
-                payload = spelling.evidence(
-                    (text for _, text in _rows(edition)), edition.language
-                ).payload()
+                payload = count(edition).payload()
             else:
                 payload = measure(edition)
                 _announce_word_counts(edition)
             label = payload["spelling"] or "too little to say"
+            if his := follows(edition, payload):
+                # a level: what it wrote itself is too little, and none of it against him
+                label = f"too little of its own to say, so its author's {his}"
             told = "" if dry_run else f" -> Almonium: {published_spelling(edition) or 'nothing'}"
             found[(edition.edition_type, label)] += 1
             self.stdout.write(f"{edition.slug}: {label} ({counts(payload)}){told}")
-        for (kind, label), count in sorted(found.items()):
-            self.stdout.write(f"{count:4} {kind}: {label}")
+        for (kind, label), editions_so in sorted(found.items()):
+            self.stdout.write(f"{editions_so:4} {kind}: {label}")

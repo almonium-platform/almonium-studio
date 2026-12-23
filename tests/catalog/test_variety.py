@@ -182,9 +182,64 @@ def test_a_portuguese_text_of_ours_is_counted_and_an_original_says_what_its_auth
     assert published_spelling(level) == "pt-BR"
     assert not level.warnings.exists()
     # a text of ours that goes both ways says nothing
-    both = _ours("casmurro-b2", [BRAZILIAN] * 5 + [EUROPEAN] * 4, machado, "adaptation")
+    undset = _edition("jenny", ["Musikken kom opover gaten."], language="no")
+    both = _ours("jenny-pt", [BRAZILIAN] * 5 + [EUROPEAN] * 4, undset)
     assert measure(both)["spelling"] == spelling.MIXED
     assert published_spelling(both) is None and not both.warnings.exists()
+
+
+def test_a_level_counts_only_what_it_wrote_itself():
+    # a Brazilian of 1890 writes "estava a ler", and so do the Portuguese in his book
+    azevedo = _edition(
+        "cortico",
+        [EUROPEAN] * 5 + ["O trem partiu cedo."] * 4,
+        language="pt",
+        edition_type="original",
+    )
+    azevedo.work.original_variety = "pt-BR"
+    azevedo.work.save(update_fields=["original_variety"])
+    # two of his paragraphs kept, three put into other words with his turns in another
+    # tense, and four the level wrote itself
+    retold = EUROPEAN.replace("estava a ler o jornal", "estivesse a ler o livro")
+    level = _ours(
+        "cortico-b2", [EUROPEAN] * 2 + [retold] * 3 + [BRAZILIAN] * 4, azevedo, "adaptation"
+    )
+
+    payload = measure(level)
+
+    # his ten turns are not the level's, and eight of its own are too few for a label
+    assert payload["counts"] == {"pt-BR": 8, "pt-PT": 0}
+    assert payload["authors"] == {"pt-BR": 0, "pt-PT": 10}
+    assert payload["spelling"] == ""
+    # so it says what its original says, the Portuguese of its author
+    assert published_spelling(level) == publication_payload(level)["spelling"] == "pt-BR"
+    assert not level.warnings.filter(code=WRITTEN_CODE).exists()
+    out = StringIO()
+    call_command("measure_spelling", "--only", level.slug, "--dry-run", stdout=out)
+    assert out.getvalue().startswith(
+        "cortico-b2: too little of its own to say, so its author's pt-BR (8 times the "
+        "Brazilian way (está fazendo), 0 the European way (está a fazer); the author's own, "
+        "not counted: 0 and 10)"
+    )
+
+    # one paragraph of its own the other way among so few, and it says nothing
+    level.blocks.filter(block_id="b9").update(text=EUROPEAN)
+    assert measure(level)["counts"] == {"pt-BR": 6, "pt-PT": 2}
+    assert published_spelling(level) is None
+    assert not level.warnings.filter(code=WRITTEN_CODE).exists()
+
+    # a level whose own writing is clearly the other Portuguese says that, and is held to his
+    level.blocks.filter(block_id__in=["b6", "b7", "b8", "b9"]).update(text=EUROPEAN * 4)
+    assert measure(level)["spelling"] == published_spelling(level) == "pt-PT"
+    assert level.warnings.filter(code=WRITTEN_CODE, resolved_at=None).exists()
+
+    # where nobody knows which Portuguese the author wrote there is nothing to follow
+    level.blocks.filter(block_id__in=["b6", "b7", "b8", "b9"]).update(text=BRAZILIAN)
+    azevedo.work.original_variety = ""
+    azevedo.work.save(update_fields=["original_variety"])
+    level.refresh_from_db()
+    assert measure(level)["counts"] == {"pt-BR": 8, "pt-PT": 0}
+    assert published_spelling(level) is None
 
 
 def test_a_translation_somebody_else_made_says_nothing():
@@ -230,8 +285,15 @@ def test_a_level_of_a_portuguese_author_is_held_to_his_portuguese():
     level = _ours("maias-b2", [EUROPEAN.replace("jornal", "livro")] * 9, eca, "adaptation")
 
     assert written_in(eca, "pt") == "pt-PT"
-    assert measure(level)["spelling"] == "pt-PT"
+    # every turn in it is his, so it has none of its own to count, and it says his Portuguese
+    assert measure(level)["counts"] == {"pt-BR": 0, "pt-PT": 0}
+    assert published_spelling(level) == "pt-PT"
     assert not level.warnings.filter(code=WRITTEN_CODE).exists()
+
+    # written in Brazil's Portuguese where he did not, it is held against his
+    level.blocks.exclude(block_id="b0").update(text=BRAZILIAN)
+    assert measure(level)["spelling"] == published_spelling(level) == "pt-BR"
+    assert level.warnings.filter(code=WRITTEN_CODE, resolved_at=None).exists()
 
 
 def test_the_commands_ask_a_portuguese_authors_variety_and_tell_almonium(monkeypatch, settings):
@@ -252,9 +314,11 @@ def test_the_commands_ask_a_portuguese_authors_variety_and_tell_almonium(monkeyp
 
     said = out.getvalue()
     assert "casmurro-pt-original: not counted -> Almonium: pt-BR" in said
+    # the two turns of the level's first paragraph are in the author's first paragraph too
     assert (
-        f"{level.slug}: pt-BR (18 times the Brazilian way (está fazendo), "
-        "0 the European way (está a fazer)) -> Almonium: pt-BR"
+        f"{level.slug}: pt-BR (16 times the Brazilian way (está fazendo), "
+        "0 the European way (está a fazer); the author's own, not counted: 2 and 0) "
+        "-> Almonium: pt-BR"
     ) in said
 
 
@@ -403,8 +467,9 @@ def test_a_european_text_of_ours_is_put_into_brazilian_where_it_stands(
     # it stands as it stood (the rewrite refuses anything else), its sentences moved with it
     assert level.status == Edition.Status.PUBLISHED
     assert _read(level.blocks.get(block_id="c1.p1"))[1].startswith("A chuva estava caindo")
-    # it says what it is now, and the review item is answered
-    assert measure(level)["counts"] == {"pt-BR": 16, "pt-PT": 0}
+    # it says what it is now, and the review item is answered: three of its sixteen turns
+    # are the author's own again, and with thirteen of its own it says his Portuguese
+    assert measure(level)["counts"] == {"pt-BR": 13, "pt-PT": 0}
     assert published_spelling(level) == "pt-BR"
     assert not level.warnings.filter(code=WRITTEN_CODE).exists()
 
@@ -432,7 +497,7 @@ def test_a_preview_changes_nothing_and_its_answers_are_the_real_runs(
     call_command("rewrite_variety", "--only", level.slug, "--apply")
 
     out = capsys.readouterr().out
-    assert "stretches: 1 kept" in out and "reads as pt-BR (16 pt-BR, 0 pt-PT)" in out
+    assert "stretches: 1 kept" in out and "reads as pt-BR (13 pt-BR, 0 pt-PT)" in out
     assert _texts(level) == REWRITTEN
     assert len(asked.asked) == 1
 
