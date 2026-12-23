@@ -378,7 +378,10 @@ def plan_task_routes(*seat_settings: str, plans: str = "") -> dict[str, dict[str
 # reaches the API too, so a step with one model on each goes there.
 STEP_TASKS = (
     (("translate_edition_inline", "prepare_translation"), ("quality", "draft")),
-    (("translate_edition_metadata", "modernisation_advice"), ("quality",)),
+    (
+        ("translate_edition_metadata", "translate_reader_notes", "modernisation_advice"),
+        ("quality",),
+    ),
     (("prepare_ai_alignment", "poll_ai_alignment_batch"), ("primary", "escalation")),
     (("detect_edition_metadata",), ("metadata",)),
 )

@@ -30,7 +30,9 @@ def _key(label):
     return unicodedata.normalize("NFC", label).casefold()
 
 
-def _forms(update):
+def linkable_names(update):
+    if update.get("descriptive"):
+        return
     for label in (update["name"], *update["aliases"]):
         words = WORDS.findall(label)
         if not words or _key(words[0]) in DESCRIPTIVE_PREFIXES or _key(label) in GENERIC_ALIASES:
@@ -70,7 +72,7 @@ class CharacterMentions:
         labels = set()
         for index, card in enumerate(self.cards):
             for update in card["updates"]:
-                for label in _forms(update):
+                for label in linkable_names(update):
                     labels.add(label)
                     owners[_key(label)].add(index)
                     # A surname is ambiguous even when only one of the people lists it as an alias.
@@ -104,7 +106,7 @@ class CharacterMentions:
                     (row for row in reversed(card["updates"]) if row["chapter"] < chapter), None
                 )
                 if update:
-                    for label in _forms(update):
+                    for label in linkable_names(update):
                         if label in self.unique:
                             eligible[label] = {
                                 "name": update["name"],

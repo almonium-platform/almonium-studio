@@ -415,4 +415,8 @@ def released_rows(edition):
     if edition.reader_supplements is not None:
         return edition.reader_supplements.get("character_cast", [])
     release = get_artifact(edition, RELEASE)
-    return release.payload["cast"] if release else []
+    if release:
+        return release.payload["cast"]
+    from .reader_translation import translated_cast
+
+    return translated_cast(edition)

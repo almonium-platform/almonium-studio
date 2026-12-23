@@ -662,6 +662,7 @@ class PipelineRun(TimestampedModel):
         SOURCE_QA = "source_qa", "Source text QA"
         SOURCE_CHECK = "source_check", "Whose text it is"
         TRANSLATE = "translate", "Translation"
+        TRANSLATE_READER = "translate_reader", "Reader note translation"
         TRANSLATE_METADATA = "translate_metadata", "Metadata translation"
         ADAPT = "adapt", "Level adaptation"
         PUBLISH = "publish", "Publication"
@@ -774,6 +775,7 @@ class EditionArtifact(TimestampedModel):
         CHARACTER_CAST_DRAFT = "character_cast_draft", "Who’s Who draft"
         CHARACTER_CAST = "character_cast", "Published Who’s Who"
         CHAPTER_SUMMARY = "chapter_summary", "Chapter summary"
+        READER_TRANSLATION = "reader_translation", "Translated reader notes"
         CHAPTER_SUMMARY_TRANSLATION = (
             "chapter_summary_translation",
             "Translated chapter summary",
@@ -883,6 +885,15 @@ class ReaderAlignmentChapter(models.Model):
 
 class GlossNote(TimestampedModel):
     """An editorial explanation anchored to an exact version of one prose block."""
+
+    class Scope(models.TextChoices):
+        REFERENCE = "REFERENCE", "Reference · translate"
+        LANGUAGE = "LANGUAGE", "Language · keep on source"
+        MIXED = "MIXED", "Mixed · check in context"
+
+    scope = models.CharField(
+        max_length=10, choices=Scope.choices, blank=True, default="", db_default=""
+    )
 
     class Status(models.TextChoices):
         DRAFT = "draft", "Needs review"

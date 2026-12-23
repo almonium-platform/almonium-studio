@@ -37,7 +37,8 @@
     <blockquote class="gloss-context">{% if note.is_current %}{{ note.before }}<mark>{{ note.quote }}</mark>{{ note.after }}{% else %}{{ note.block.text|truncatechars:360 }}{% endif %}</blockquote>
     <form class="gloss-form" method="post" action="{% url 'catalog:review-gloss' edition.id note.id %}">{% csrf_token %}
       <label>Reader note <textarea name="body" rows="2" maxlength="500"{% if not note.is_current %} readonly{% endif %}>{{ note.body }}</textarea></label>
-      {% if note.is_current %}<div class="button-row"><button class="button button-small" name="action" value="approve" type="submit">{% if note.status == 'approved' %}Save wording{% else %}Approve wording{% endif %}</button>{% if note.status != 'rejected' %}<button class="button button-small button-secondary" name="action" value="reject" type="submit">Reject</button>{% endif %}</div>{% endif %}
+      {% if note.is_current %}<label>Reuse in translations <select name="scope"><option value="">Unclassified · keep on source</option>{% for value, label in scopes %}<option value="{{ value }}"{% if note.scope == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="button-row"><button class="button button-small" name="action" value="approve" type="submit">{% if note.status == 'approved' %}Save wording{% else %}Approve wording{% endif %}</button>{% if note.status != 'rejected' %}<button class="button button-small button-secondary" name="action" value="reject" type="submit">Reject</button>{% endif %}</div>{% endif %}
     </form>
   </article>
   {% empty %}<p class="muted">No notes for this chapter yet. Generate candidates or write one below.</p>{% endfor %}
@@ -50,6 +51,7 @@
     <label class="gloss-wide">Passage block <select name="block_id">{% for block in blocks %}<option value="{{ block.block_id }}">{{ block.block_id }} · {{ block.text|truncatechars:95 }}</option>{% endfor %}</select></label>
     <label>Exact phrase <input name="quote" maxlength="160" required></label>
     <label>Reader note <textarea name="body" rows="3" maxlength="500" required></textarea></label>
+    <label>Reuse in translations <select name="scope"><option value="">Unclassified · keep on source</option>{% for value, label in scopes %}<option value="{{ value }}"{% if note.scope == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <div class="gloss-wide"><button class="button button-secondary" type="submit">Add draft note</button></div>
   </form>
 </section>

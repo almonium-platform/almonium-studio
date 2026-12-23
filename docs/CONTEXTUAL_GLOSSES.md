@@ -34,3 +34,38 @@ mean that a block has no approved current notes.
 The backend turns validated anchors into escaped `almonium-gloss` spans in its
 shared book HTML. Web opens a margin card from the span; mobile opens a native
 sheet. Both readers keep their sentence pairing interactions around the span.
+
+## Reuse in a generated translation
+
+The gloss writer classifies each candidate in the same request that writes it.
+Staff can change **Reuse in translations** when approving or editing a gloss,
+including a manual one. An updated prompt alone never makes a completed chapter
+billable again.
+
+| Scope | What travels |
+| --- | --- |
+| Reference | A fact or allusion that still applies to the translated passage |
+| Language | Nothing. The explanation depends on the source wording |
+| Mixed | Only a cultural fact that still makes sense without the original wording |
+| Unclassified | Nothing until an editor chooses a scope |
+
+The metadata queue starts a separate reader note job for a public, generated
+translation with eligible material. It runs after translation and when chapter
+analysis finishes. After later editorial approvals, use **Translate** on the
+target edition. Approving a single source note never starts paid work across
+the catalogue. The estimate includes uncached reader requests. A chapter batch
+is reused when its model, prompt, schema, languages, items and excerpts match.
+There is no additional literary fidelity or difficulty review.
+
+Only approved, current glosses and the published Who’s Who enter the job.
+The model can omit any item. Each translated gloss must have a unique quote in
+the corresponding paragraph and stay within one sentence. The server keeps
+each character’s original reveal schedule. Linked names must occur in aligned
+passages up to that chapter. Descriptive labels without a matching passage are
+available in Who’s Who only.
+
+Validated translations are served automatically from a separate edition artifact.
+A locally approved cast or overlapping gloss takes priority. Changed evidence
+hides the affected items. Withdrawing or replacing the source cast invalidates
+its translation, and revoking a source gloss removes its translated counterpart.
+The standalone and parallel readers use their existing note and cast fields.

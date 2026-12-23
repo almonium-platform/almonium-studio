@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 ABANDONED_AFTER = timedelta(hours=2)
 WORKED_BY_ONE_PROCESS = (
     PipelineRun.Stage.TRANSLATE_METADATA,
+    PipelineRun.Stage.TRANSLATE_READER,
     PipelineRun.Stage.CHAPTER_ANALYSIS,
     PipelineRun.Stage.ADAPT,
     PipelineRun.Stage.GLOSSES,

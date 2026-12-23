@@ -74,8 +74,8 @@ logger = logging.getLogger(__name__)
 
 # Bump when the manifest's shape changes. A target running an older build
 # refuses a newer bundle instead of silently dropping what it does not know.
-BUNDLE_SCHEMA_VERSION = 6
-PIECE_BUNDLE_SCHEMA_VERSION = 7
+BUNDLE_SCHEMA_VERSION = 10
+PIECE_BUNDLE_SCHEMA_VERSION = 11
 MANIFEST_NAME = "manifest.json"
 
 # Runs that describe what an environment did with its own product API, or
@@ -249,6 +249,7 @@ ARTIFACT_FIELDS = [
     "updated_at",
 ]
 GLOSS_FIELDS = [
+    "scope",
     "id",
     "edition_id",
     "chapter_id",

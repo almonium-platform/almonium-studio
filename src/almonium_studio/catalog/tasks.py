@@ -181,6 +181,13 @@ def analyze_edition_chapters(self, run_id: str) -> None:
 
 
 @shared_task(acks_late=True)
+def translate_reader_notes(run_id: str) -> None:
+    from almonium_studio.catalog.reader_translation import translate
+
+    translate(run_id)
+
+
+@shared_task(acks_late=True)
 def translate_edition_metadata(run_id: str) -> None:
     from almonium_studio.catalog.metadata_translation import run_metadata_translation
 

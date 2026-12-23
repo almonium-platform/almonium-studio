@@ -70,6 +70,7 @@ class Provider:
                                     "notes": [
                                         {
                                             "block_id": "c1.p1",
+                                            "scope": "LANGUAGE",
                                             "quote": "eyry",
                                             "body": (
                                                 "An eyry is an eagle's high nest, a word that "
@@ -95,6 +96,7 @@ def test_paid_candidates_need_review_and_follow_exact_source(passage):
     note = GlossNote.objects.get()
     assert run.status == "succeeded"
     assert run.ai_runs.get().estimated_cost_usd is not None
+    assert note.scope == "LANGUAGE"
     assert note.status == GlossNote.Status.DRAFT
     assert public_notes(edition) == {}
     reviewer = get_user_model().objects.create_user("gloss-editor", is_staff=True)
@@ -152,10 +154,11 @@ def test_gloss_review_requires_staff_and_approved_content_only(passage):
     assert client.get(url).status_code == 200
     response = client.post(
         reverse("catalog:review-gloss", args=[edition.id, note.id]),
-        {"action": "approve", "body": "An eagle's high nest."},
+        {"action": "approve", "scope": "REFERENCE", "body": "An eagle's high nest."},
     )
     assert response.status_code == 302
     note.refresh_from_db()
+    assert note.scope == "REFERENCE"
     assert note.body == "An eagle's high nest."
     assert note.status == GlossNote.Status.APPROVED
 
@@ -170,8 +173,18 @@ def test_unusable_candidates_are_dropped_without_losing_the_rest(passage):
             response["output"][0]["content"][0]["text"] = json.dumps(
                 {
                     "notes": [
-                        {"block_id": "c1.p1", "quote": "missing", "body": "A note."},
-                        {"block_id": "c9.p9", "quote": "eyry", "body": "A note."},
+                        {
+                            "block_id": "c1.p1",
+                            "quote": "missing",
+                            "scope": "LANGUAGE",
+                            "body": "A note.",
+                        },
+                        {
+                            "block_id": "c9.p9",
+                            "quote": "eyry",
+                            "scope": "LANGUAGE",
+                            "body": "A note.",
+                        },
                         good,
                         {**good, "body": "The same phrase explained twice."},
                     ]
@@ -363,3 +376,15 @@ def test_a_plan_seat_writes_the_notes_and_is_costed_as_a_share_of_the_plan(passa
     )
     # 100 tokens in and 50 out at list price, times the Codex plan's share
     assert 0 < ai.estimated_cost_usd < 1
+
+
+def test_new_gloss_prompt_does_not_rebill_finished_chapters(passage, monkeypatch):
+    from almonium_studio.catalog import gloss_views, glosses
+
+    edition, chapter, _ = passage
+    run = queue_chapter(chapter.id, dispatch=False)
+    run_chapter(run.id, provider=Provider())
+    monkeypatch.setattr(glosses, "PROMPT_VERSION", glosses.PROMPT_VERSION + 1)
+    assert gloss_views._book_status(edition, [chapter])["left"] == []
+    assert queue_book(edition, dispatch=False)["generated"] == 1
+    assert queue_chapter(chapter.id, dispatch=False, regenerate=True).id != run.id

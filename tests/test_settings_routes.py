@@ -64,6 +64,7 @@ def test_each_step_with_a_model_alone_goes_to_the_host_worker_when_its_model_is_
         "translate_edition_inline",
         "prepare_translation",
         "translate_edition_metadata",
+        "translate_reader_notes",
         "modernisation_advice",
         "detect_edition_metadata",
     }

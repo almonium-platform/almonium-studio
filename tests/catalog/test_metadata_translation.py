@@ -474,7 +474,7 @@ def test_the_page_offers_the_translation_and_borrows_the_sources_difficulty(
 ):
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
     page = client.get(reverse("catalog:edition-detail", args=[ukrainian.id])).content.decode()
-    assert "Translate the title page and contents" in page
+    assert "Translate the title page, contents and reader notes" in page
     assert "Analyze chapters with AI" not in page
     assert "Borrowed from the source" in page
     source_page = client.get(reverse("catalog:edition-detail", args=[source.id])).content.decode()
@@ -531,3 +531,243 @@ def test_the_public_api_and_publication_carry_the_editions_own_blurb(
         "frankenstein-en": source.work.description,
         "frankenstein-uk": "Молодий науковець.",
     }
+
+
+class ReaderProvider:
+    def __init__(self):
+        self.inputs = []
+
+    def respond(self, body):
+        data = json.loads(body["input"])
+        self.inputs.append(data)
+        assert data["target_language"] == "uk"
+        result = {
+            "characters": [
+                {
+                    "index": i,
+                    "name": "Волтон" if item["examples"] else "Старий",
+                    "aliases": ["Віктор"],
+                    "reminder": "Капітан корабля.",
+                }
+                for i, item in enumerate(data["characters"])
+            ],
+            "notes": [
+                {"index": i, "quote": "Женеви", "body": "Місто у Швейцарії."}
+                for i, item in enumerate(data["notes"])
+                if item["scope"] == "REFERENCE"
+            ],
+        }
+        return {
+            "status": "completed",
+            "usage": {"input_tokens": 100, "output_tokens": 50},
+            "output": [{"content": [{"text": json.dumps(result)}]}],
+        }
+
+
+@pytest.fixture
+def reader_material(source, ukrainian, settings):
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
+    from almonium_studio.catalog import glosses
+
+    source.blocks.filter(block_id="c1.p1").update(text="Walton came from Geneva by coach.")
+    source.blocks.filter(block_id="c2.p1").update(text="Walton met Victor.")
+    ukrainian.blocks.filter(block_id="c1.p1").update(text="Волтон їхав із Женеви.")
+    ukrainian.blocks.filter(block_id="c2.p1").update(text="Волтон зустрів Віктора.")
+    ukrainian.status = Edition.Status.PUBLISHED
+    ukrainian.save()
+    release = source.artifacts.create(
+        kind=EditionArtifact.Kind.CHARACTER_CAST,
+        processor_version="test",
+        input_hash="cast",
+        payload={
+            "cast": [
+                {
+                    "updates": [
+                        {
+                            "chapter": 1,
+                            "name": "Walton",
+                            "aliases": ["Robert"],
+                            "reminder": "The captain.",
+                        },
+                        {"chapter": 2, "name": "Walton", "aliases": [], "reminder": "Met Victor."},
+                    ]
+                },
+                {
+                    "updates": [
+                        {"chapter": 1, "name": "The old man", "aliases": [], "reminder": "Blind."}
+                    ]
+                },
+            ]
+        },
+    )
+    chapter = source.chapters.get(sequence=1)
+    notes = {}
+    for quote, scope in [
+        ("Geneva", "REFERENCE"),
+        ("coach", "MIXED"),
+        ("came", "LANGUAGE"),
+        ("from", ""),
+        ("Walton", "REFERENCE"),
+    ]:
+        note = glosses.add_manual(
+            chapter, block_id="c1.p1", quote=quote, body=f"Note about {quote}.", scope=scope
+        )
+        if quote != "Walton":
+            glosses.review(note.pk, actor=None, approve=True)
+        notes[quote] = note
+    return release, notes
+
+
+def test_reader_notes_are_queued_even_when_metadata_is_current(
+    client, source, ukrainian, reader_material
+):
+    from almonium_studio.catalog import character_cast, estimates, reader_translation
+    from almonium_studio.catalog.models import BlockAlignment
+
+    stage = PipelineRun.Stage.TRANSLATE_READER
+    run = queue_metadata_translation(ukrainian.pk, dispatch=False)
+    run_metadata_translation(run.id, provider=Provider())
+    reader = ukrainian.pipeline_runs.get(stage=stage)
+    assert estimates.metadata_translation(ukrainian).usd > 0
+    provider = ReaderProvider()
+    reader_translation.translate(reader.pk, provider=provider)
+    assert len(provider.inputs) == 2
+    first = provider.inputs[0]
+    assert [n["quote"] for n in first["notes"]] == ["Geneva", "coach"]
+    assert "Victor" not in str(first)
+    assert "Віктор" not in str(first)
+    assert first["notes"][0]["target"] == "Волтон їхав із Женеви."
+    assert estimates.metadata_translation(ukrainian).usd == 0
+    assert queue_metadata_translation(ukrainian.pk, dispatch=False).id == run.id
+    reader_translation.translate(reader.pk, provider=provider)
+    assert len(provider.inputs) == 2
+    cast = character_cast.released_rows(ukrainian)
+    assert [row["chapter"] for row in cast[0]["updates"]] == [1, 2]
+    assert cast[0]["updates"][0]["aliases"] == []
+    url = f"/api/v1/public/editions/{ukrainian.slug}/"
+    assert client.get(url + "characters/?through=0").json() == []
+    assert [c["name"] for c in client.get(url + "characters/?through=1").json()] == [
+        "Волтон",
+        "Старий",
+    ]
+    first, second = client.get(url + "blocks/").json()
+    assert "character_mentions" not in first
+    assert second["character_mentions"][0]["name"] == "Волтон"
+    assert len(first["notes"]) == 1
+    note = first["notes"][0]
+    assert first["text"][note["start"] : note["end"]] == note["quote"] == "Женеви"
+    for original, target in zip(source.blocks.all(), ukrainian.blocks.all(), strict=True):
+        BlockAlignment.objects.create(
+            source_edition=source,
+            target_edition=ukrainian,
+            source_block=original,
+            target_block=target,
+            confidence=1,
+            strategy="test",
+        )
+    pair = client.get(url + f"parallel/{source.slug}/").json()["blocks"]
+    assert pair[0]["primary_notes"] == [note]
+    assert pair[1]["primary_character_mentions"] == second["character_mentions"]
+
+    # A revoked approval vanishes immediately. Refresh buys just the changed chapter.
+    source.glosses.filter(quote="Geneva").update(status="rejected")
+    assert client.get(url + "blocks/").json()[0]["notes"] == []
+    assert queue_metadata_translation(ukrainian.pk, dispatch=False).id == run.id
+    retry = ukrainian.pipeline_runs.get(stage=stage, status="queued")
+    reader_translation.translate(retry.pk, provider=provider)
+    assert len(provider.inputs) == 3
+    assert len(provider.inputs[-1]["notes"]) == 1
+    reader_material[0].delete()
+    assert character_cast.released_rows(ukrainian) == []
+
+
+def test_unaligned_and_ambiguous_glosses_do_not_travel(source, ukrainian, reader_material):
+    from almonium_studio.catalog import glosses, reader_translation
+
+    reader_material[0].delete()
+    block = ukrainian.blocks.get(block_id="c1.p1")
+    group = block.align_group
+    block.align_group = uuid.uuid4()
+    block.save()
+    assert not reader_translation.plan(ukrainian).batches
+    block.align_group = group
+    block.text = "Женеви та Женеви."
+    block.save()
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
+    reader_translation.translate(run.pk, provider=ReaderProvider())
+    assert glosses.public_notes(ukrainian) == {}
+    ukrainian.edition_type = Edition.EditionType.HUMAN_TRANSLATION
+    assert not reader_translation.plan(ukrainian).batches
+
+
+def test_editorial_priority_and_stale_passages(ukrainian, reader_material):
+    from almonium_studio.catalog import character_cast, glosses, reader_translation
+
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
+    reader_translation.translate(run.pk, provider=ReaderProvider())
+    chapter = ukrainian.chapters.get(sequence=1)
+    note = glosses.add_manual(chapter, block_id="c1.p1", quote="Женеви", body="Власна примітка.")
+    glosses.review(note.id, actor=None, approve=True)
+    assert [n["id"] for n in glosses.public_notes(ukrainian)["c1.p1"]] == [str(note.id)]
+    ukrainian.artifacts.create(
+        kind=EditionArtifact.Kind.CHARACTER_CAST,
+        processor_version="test",
+        input_hash="cast",
+        payload={"cast": []},
+    )
+    assert character_cast.released_rows(ukrainian) == []
+    chapter.blocks.update(text="Волтон повернувся з Женеви.")
+    assert glosses.public_notes(ukrainian) == {}
+
+
+def test_note_job_rechecks_approvals_before_publishing(source, ukrainian, reader_material):
+    from almonium_studio.catalog import reader_translation
+
+    class Changed(ReaderProvider):
+        def respond(self, body):
+            source.glosses.update(status="rejected")
+            return super().respond(body)
+
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
+    with pytest.raises(ValueError, match="changed during translation"):
+        reader_translation.translate(run.pk, provider=Changed())
+    assert not ukrainian.artifacts.filter(kind=reader_translation.KIND).exists()
+
+
+def test_fidelity_fixes_only_remove_affected_reader_aids(ukrainian, reader_material):
+    from almonium_studio.catalog import character_cast, glosses, reader_translation
+
+    queue_metadata_translation(ukrainian.pk, dispatch=False)
+    run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
+    reader_translation.translate(run.pk, provider=ReaderProvider())
+    editor = get_user_model().objects.create_user(username="editor")
+    revise_block_text(
+        edition=ukrainian,
+        block_id=ukrainian.blocks.get(block_id="c2.p1").id,
+        revised_text="Тепер на кораблі було двоє людей.",
+        editor=editor,
+    )
+    cast = character_cast.released_rows(ukrainian)
+    assert [u["chapter"] for u in cast[0]["updates"]] == [1]
+    assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"
+    revise_block_text(
+        edition=ukrainian,
+        block_id=ukrainian.blocks.get(block_id="c1.p1").id,
+        revised_text="Він їхав із міста.",
+        editor=editor,
+    )
+    assert glosses.public_notes(ukrainian) == {}
+    assert [c["updates"][0]["name"] for c in character_cast.released_rows(ukrainian)] == ["Старий"]
+
+
+def test_plan_translation_button_needs_no_api_key(settings, client, ukrainian):
+    settings.OPENAI_API_KEY = ""
+    settings.DIFFICULTY_JUDGES = ""
+    settings.AI_PLANS = "codex"
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
+    client.force_login(get_user_model().objects.create_user(username="plan-staff", is_staff=True))
+    page = client.get(reverse("catalog:edition-detail", args=[ukrainian.id])).content.decode()
+    assert reverse("catalog:queue-metadata-translation", args=[ukrainian.id]) in page

@@ -34,6 +34,7 @@ from almonium_studio.catalog.ai_translation import (
     last_translation_mode,
     last_translation_tier,
 )
+from almonium_studio.catalog.ai_translation import tier_seat as translation_seat
 from almonium_studio.catalog.alignment_overview import alignment_overview
 from almonium_studio.catalog.catalogue import (
     catalogue_groups,
@@ -693,10 +694,9 @@ def queue_metadata_translation_view(request: HttpRequest, edition_id: str) -> Ht
         messages.success(
             request,
             "The title page and chapter descriptions are already translated from the "
-            "source's current values."
+            "source's current values. Any pending reader notes are queued separately."
             if run.status == PipelineRun.Status.SUCCEEDED
-            else "Metadata translation queued. Finished calls are reused; only what "
-            "changed at the source is paid for again.",
+            else "Metadata translation queued. Finished calls are reused.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)
 
@@ -948,6 +948,13 @@ def _render_edition_detail(
             unpublish_blocker(edition) if edition.status == Edition.Status.PUBLISHED else ""
         ),
         "is_parallel_translation": edition.is_parallel_translation,
+        "metadata_translation_unavailable": gateway.unavailable(translation_seat("quality"))
+        if edition.is_parallel_translation
+        else "",
+        "reader_translation_run": next(
+            (run for run in pipeline_runs if run.stage == PipelineRun.Stage.TRANSLATE_READER),
+            None,
+        ),
         "metadata_translation_run": next(
             (run for run in pipeline_runs if run.stage == PipelineRun.Stage.TRANSLATE_METADATA),
             None,

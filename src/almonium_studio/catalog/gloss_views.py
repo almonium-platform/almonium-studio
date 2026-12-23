@@ -98,6 +98,7 @@ def gloss_review(request: HttpRequest, edition_id) -> HttpResponse:
             "chapters": chapters,
             "chapter": selected,
             "notes": notes,
+            "scopes": GlossNote.Scope.choices,
             "run": run,
             "run_cost": format_usd(run.cost_usd) if run and run.cost_usd is not None else "",
             "regenerate": regenerate,
@@ -131,7 +132,14 @@ def _book_status(edition: Edition, chapters: list[Chapter]) -> dict:
     by_hash: dict[str, set] = {}
     for key, state in runs:
         by_hash.setdefault(key, set()).add(state)
-    generated = {cid for cid, key in hashes.items() if "succeeded" in by_hash.get(key, ())}
+    finished = edition.pipeline_runs.filter(
+        stage=PipelineRun.Stage.GLOSSES, status=PipelineRun.Status.SUCCEEDED
+    ).values_list("summary__source", flat=True)
+    current = {str(cid): cid for cid in sources}
+    generated = set()
+    for source in finished:
+        if source and (cid := current.get(source["chapter_id"])) and sources[cid] == source:
+            generated.add(cid)
     active = {
         cid
         for cid, key in hashes.items()
@@ -220,6 +228,7 @@ def review_gloss(request: HttpRequest, edition_id, note_id) -> HttpResponse:
                 note.id,
                 actor=request.user,
                 approve=action == "approve",
+                scope=request.POST.get("scope"),
                 body=request.POST.get("body", ""),
             )
         except ValueError as error:
@@ -239,6 +248,7 @@ def add_gloss(request: HttpRequest, edition_id) -> HttpResponse:
             chapter,
             block_id=request.POST.get("block_id", "").strip(),
             quote=request.POST.get("quote", ""),
+            scope=request.POST.get("scope", ""),
             body=request.POST.get("body", ""),
         )
     except (ValueError, ContentBlock.DoesNotExist) as error:

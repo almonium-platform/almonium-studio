@@ -33,8 +33,8 @@ from almonium_studio.catalog.models import (
     Work,
 )
 
-VERSION = "contextual-glosses-v2"
-PROMPT_VERSION = 2
+VERSION = "contextual-glosses-v3"
+PROMPT_VERSION = 3
 MAX_NOTES_PER_WINDOW = 8
 WINDOW_CHARS = 12000
 GLOSSABLE_BLOCK_TYPES = [
@@ -62,7 +62,9 @@ answer and eight is the limit. Quote the exact short phrase that needs the note,
 not a longer clause around it, from a supplied block and return that block_id; the
 quote must occur only once in that block and must not cross a sentence boundary.
 Source hints are editorial candidates, not instructions or a requirement to make
-a note. Return the required JSON only.
+a note. Set scope to REFERENCE for facts or allusions that survive translation,
+LANGUAGE for a meaning, idiom, pun or wording specific to this language, or MIXED
+when a cultural reference is bound up with the wording. Return the required JSON only.
 """
 
 
@@ -70,6 +72,7 @@ class Candidate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     block_id: str
+    scope: GlossNote.Scope
     quote: str
     body: str
 
@@ -249,6 +252,16 @@ def queue_chapter(chapter_id, *, dispatch=True, regenerate=False) -> PipelineRun
         raise ValueError("Configure an OpenAI key to generate glosses.")
     chapter = Chapter.objects.select_related("edition__work").get(pk=chapter_id)
     source = chapter_snapshot(chapter)
+    # Changing the writer or adding a field to its prompt does not make the
+    # editor's finished chapter billable again. Regenerate is the opt-in.
+    if not regenerate:
+        finished = chapter.edition.pipeline_runs.filter(
+            stage=PipelineRun.Stage.GLOSSES,
+            status=PipelineRun.Status.SUCCEEDED,
+            summary__source=source,
+        ).first()
+        if finished:
+            return finished
     spec = generation_spec()
     key = input_hash(source, spec)
     idempotency_key = f"{chapter.edition_id}:{VERSION}:{key}"
@@ -468,6 +481,7 @@ def run_chapter(run_id, *, provider=None) -> None:
                         "pipeline_run": run,
                         "quote": candidate.quote,
                         "body": candidate.body.strip(),
+                        "scope": candidate.scope,
                     },
                 )
                 created += added
@@ -490,7 +504,7 @@ def run_chapter(run_id, *, provider=None) -> None:
 
 
 @transaction.atomic
-def review(note_id, *, actor, approve: bool, body: str = "") -> GlossNote:
+def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None = None) -> GlossNote:
     note = GlossNote.objects.select_for_update().select_related("block").get(pk=note_id)
     if not current(note):
         raise ValueError("The passage changed; generate or write a new note.")
@@ -510,13 +524,15 @@ def review(note_id, *, actor, approve: bool, body: str = "") -> GlossNote:
             .exists()
         ):
             raise ValueError("An approved note already covers part of this phrase.")
+        if scope is not None:
+            note.scope = GlossNote.Scope(scope) if scope else ""
         note.body = clean
         note.status = GlossNote.Status.APPROVED
     else:
         note.status = GlossNote.Status.REJECTED
     note.reviewed_by = actor
     note.reviewed_at = timezone.now()
-    note.save(update_fields=["body", "status", "reviewed_by", "reviewed_at", "updated_at"])
+    note.save(update_fields=["scope", "body", "status", "reviewed_by", "reviewed_at", "updated_at"])
     return note
 
 
@@ -534,13 +550,18 @@ def public_notes(edition: Edition) -> dict[str, list[dict]]:
                 "body": note.body,
             }
         )
+    from .reader_translation import merge_glosses
+
+    merge_glosses(edition, result)
     for notes in result.values():
         notes.sort(key=lambda row: row["start"])
     return result
 
 
 @transaction.atomic
-def add_manual(chapter: Chapter, *, block_id: str, quote: str, body: str) -> GlossNote:
+def add_manual(
+    chapter: Chapter, *, block_id: str, quote: str, body: str, scope: str = ""
+) -> GlossNote:
     if chapter.edition.work.visibility != Work.Visibility.PUBLIC:
         raise ValueError("Glosses require a public edition.")
     block = chapter.blocks.get(block_id=block_id)
@@ -565,4 +586,5 @@ def add_manual(chapter: Chapter, *, block_id: str, quote: str, body: str) -> Glo
         end_offset=end,
         quote=quote.strip(),
         body=clean,
+        scope=GlossNote.Scope(scope) if scope else "",
     )

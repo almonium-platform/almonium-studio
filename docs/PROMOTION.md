@@ -30,7 +30,9 @@ Three things stay behind on purpose:
 
 - **Retired artifacts.** A text revision retires artifacts that depend on the
   edited edition's text. Translated chapter descriptions depend on the source's
-  chapter analysis and survive edits to the translation. The refresh regenerates
+  chapter analysis and survive edits to the translation. Translated reader notes
+  also travel with the edition and check their own passages at read time.
+  The refresh regenerates
   retired artifacts, so an edited edition piles up lexical profiles and
   sentence alignments that nothing reads. They would dominate the bundle,
   so only current artifacts travel, plus any retired one a text-quality

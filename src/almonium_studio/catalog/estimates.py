@@ -414,20 +414,55 @@ def translation(edition: Edition, tier: str, mode: str, usage: dict | None = Non
 
 
 def metadata_translation(edition: Edition) -> Estimate:
+    from almonium_studio.catalog import outside_calls, reader_translation
+    from almonium_studio.catalog.adaptation import digest
     from almonium_studio.catalog.metadata_translation import (
         chapter_inputs,
+        title_page_current,
         title_page_inputs,
+        translated_summaries,
     )
 
     if not edition.source_edition_id:
         return unavailable("this edition has no source.")
     pricing = _quality_prices()
-    items = [title_page_inputs(edition), *(row["descriptions"] for row in chapter_inputs(edition))]
+    saved = translated_summaries(edition, include_inactive=True)
+    items = [
+        row["descriptions"]
+        for row in chapter_inputs(edition)
+        if (row["source_chapter_id"], digest(row["descriptions"])) not in saved
+    ]
+    if not title_page_current(edition):
+        items.append(title_page_inputs(edition))
     usd = Decimal(0)
     for item in items:
         text = _json_tokens(item)
         usd += call_cost(pricing, text + 250, math.ceil(text * SUMMARY_OUTPUT_RATIO))
-    return Estimate(usd, f"The title page and {len(items) - 1} chapter descriptions.")
+    work = reader_translation.plan(edition)
+    batches = {batch.key: batch for batch in work.batches}
+    if (
+        batches
+        and edition.artifacts.filter(
+            kind=reader_translation.KIND, is_current=True, input_hash=work.key
+        ).exists()
+    ):
+        batches.clear()
+    cached = AIRun.objects.filter(
+        input_hash__in=batches.keys(),
+        status=AIRun.Status.SUCCEEDED,
+        prompt_template__name=outside_calls.PROMPT_NAME,
+        response_payload__has_key="text",
+    ).values_list("input_hash", flat=True)
+    for key in cached:
+        batches.pop(key, None)
+    for batch in batches.values():
+        size = tokens(
+            len(batch.request["input"]) + len(batch.request["instructions"])
+        ) + _json_tokens(batch.request["schema"])
+        usd += call_cost(pricing, size, GLOSS_OUTPUT_TOKENS * (len(batch.cards) + len(batch.notes)))
+    return Estimate(
+        usd, f"{len(items)} metadata calls and {len(batches)} reader note calls remaining."
+    )
 
 
 def alignment_review(edition: Edition) -> Estimate:

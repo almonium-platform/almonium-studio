@@ -906,9 +906,13 @@ def _finish_text_revision(edition: Edition, changed_block_ids: set[uuid.UUID]) -
         len(text.split()) for text in edition.blocks.values_list("text", flat=True)
     )
     edition.save(update_fields=["word_count", "updated_at"])
-    # Translated chapter descriptions depend on the source analysis, not this text.
+    # Translated descriptions depend on source analysis. Reader notes check their
+    # own passages on read so an unrelated correction leaves the rest available.
     edition.artifacts.filter(is_current=True).exclude(
-        kind=EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
+        kind__in=(
+            EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION,
+            EditionArtifact.Kind.READER_TRANSLATION,
+        )
     ).update(is_current=False)
     # Fidelity findings on a changed block are placed again by their own path,
     # not dropped: the one an editor applied should not silence its neighbours.

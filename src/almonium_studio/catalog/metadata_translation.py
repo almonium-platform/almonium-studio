@@ -222,6 +222,9 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
         raise ValueError("Only a parallel translation is named and described from its source.")
     if reason := gateway.unavailable(tier_seat("quality")):
         raise ValueError(reason)
+    from .reader_translation import queue_reader_notes
+
+    queue_reader_notes(edition, dispatch=dispatch)
     plan = _plan(edition)
     input_hash = _plan_hash(plan)
     run, _ = PipelineRun.objects.get_or_create(
