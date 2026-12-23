@@ -1,0 +1,4392 @@
+[
+ {
+  "word": "bank",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "an organization that keeps people's money safe and lends money",
+    "key": "91f6b3e4-c265-58f4-890f-b2fd569645c2"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the raised ground along each side of a river or lake",
+    "key": "4d6e4a89-ad7a-5664-a70e-9db86e47ba3a"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a place where a supply of something is stored for later use",
+    "key": "30f46473-314f-57d2-9011-dc27928eb4a8"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a large mass of cloud, fog or snow",
+    "key": "100958b8-5c81-587c-8595-312e823182df"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to keep your money with a particular financial organization, or put money into it",
+    "key": "849d504f-e0e9-5421-a77a-8cd3dad1e486"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to lean to one side while turning, used of an aircraft",
+    "key": "64d498c9-1f0b-5c9e-a757-861469ee2b72"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Against the banks of snow, it stood out like a bronze image of a hero.",
+    "surface": "banks"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“The one leaning out from the bank, all white and looking like lace?”",
+    "surface": "bank"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "We lay on the bank for some time without speaking.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The bank is so crowded these days that many people are leaving the area completely.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I also visited the head of the bank’s directors.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I was an army doctor with a weak leg and an even weaker bank account.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Wonderful Wizard of Oz",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A little way off, a small stream rushed between green banks.",
+    "surface": "banks"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "No time to see the great trees on the bank looking down at their own reflections.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The air might be completely still when he dug his sleeping hole beside a tree or a bank.",
+    "surface": "bank"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The road becomes narrow and dark between high banks of earth.",
+    "surface": "banks"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I know for myself that he has a bank account.",
+    "surface": "bank"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Part of the bank has fallen away, destroying some of the graves.",
+    "surface": "bank"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The river banks were fairly high, and the bridge went straight across without rising.",
+    "surface": "banks"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There it ended at a very steep clay bank.",
+    "surface": "bank"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "An easy, comfortable path followed the shore below the bank.",
+    "surface": "bank"
+   }
+  ]
+ },
+ {
+  "word": "light",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "not weighing much and easy to lift or carry",
+    "key": "9179bbda-befc-5f74-8b8c-228e9f5bf55e"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "full of brightness from the sun, so that you can see well",
+    "key": "95565c3f-f00e-50a4-856d-31a926ddff70"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "pale in colour, not strong or deep",
+    "key": "b31b988a-1c7c-5eab-b4e4-95f19fe237da"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "small in amount, force or strength",
+    "key": "dcc3d6c9-6f87-51ed-acee-16c1079cad8a"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "not serious and easy to enjoy or understand",
+    "key": "c3dbde2d-f4ab-5206-b400-3ea5f764fa83"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the energy from the sun or a lamp that lets you see things",
+    "key": "6a092c64-4bd8-5eba-961f-3d0b5ece0275"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a lamp or other device that gives out brightness",
+    "key": "eac6e8d0-cc4d-5c28-88c1-a0b8eb3cd8c7"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a flame or match used to start a cigarette burning",
+    "key": "4e16dd7d-8143-5700-ae62-dfdf7265afea"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the particular way in which a person or thing is seen",
+    "key": "ff324d3e-c43a-5c73-8e9e-9b1ad9425ce2"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make something start to burn",
+    "key": "63a30294-ab9c-5d0c-9011-6817d9da6e19"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to give brightness to a place so that people can see",
+    "key": "311372bf-78e6-5ac3-b3a3-a742200966c2"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The light was already fading, and people were just lighting the lamps.",
+    "surface": "lighting"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "As they walked, they talked about the strange light on the sea.",
+    "surface": "light"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Dim golden light came through the lace at the end of the blind and filled the room.",
+    "surface": "light"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The room was now dim, like the light just before night.",
+    "surface": "light"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His long black hair flew about over his shoulders in the light of the burning branch.",
+    "surface": "light"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A strange light came with him, no bigger than your fist.",
+    "surface": "light"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "On our right, a line of light showed the edge of a door.",
+    "surface": "light"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A candle made from animal fat gave a weak, unhealthy-looking light.",
+    "surface": "light"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Sometimes he helped with lighter work on the farms.",
+    "surface": "lighter"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There, the water was dark but still let light through, under the trees’ moving shadows.",
+    "surface": "light"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I wished I had a light so I could smoke.",
+    "surface": "light"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "You light your biggest pipe and walk proudly about the deck.",
+    "surface": "light"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Every face looked happy, and every step was light and full of energy.",
+    "surface": "light"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "You may not shine with your own light, but you can carry light.",
+    "surface": "light"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "No light came from its tall black windows.",
+    "surface": "light"
+   }
+  ]
+ },
+ {
+  "word": "spring",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "the season between winter and summer, when plants begin to grow",
+    "key": "0daaaecd-6fdd-56ec-a666-3944757392e8"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a coil of metal wire that goes back to its shape after pressing",
+    "key": "720fb5f1-5826-5640-a904-2cb8c6847af4"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a place where water comes up naturally from the ground",
+    "key": "e714a4ad-c457-5947-af7d-e762eb2709da"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to jump or move suddenly and quickly in one direction",
+    "key": "f2f89c08-b3ac-5ca8-9a25-d9801ac0914c"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to appear or begin to exist suddenly",
+    "key": "3335b868-020e-59b9-8a4c-3fc56be75935"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to tell or give someone something surprising without warning",
+    "key": "f7cd67c9-561a-5b47-ae73-b6f0012b5baa"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Winter or summer, spring or autumn, there's always fun and excitement.",
+    "surface": "spring"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "From the start, it was clear that my poor father would probably not live until spring.",
+    "surface": "spring"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "In spring, he was always the first boy to go without shoes.",
+    "surface": "spring"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At once, flashes of real flame sprang from the men standing apart in the group.",
+    "surface": "sprang"
+   },
+   {
+    "title": "The Wonderful Wizard of Oz",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Soon they found a small spring, where clear water came out of the ground.",
+    "surface": "spring"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I suppose that machine must have meant the following spring.",
+    "surface": "spring"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "An enormous dog sprang onto the deck from below, as if the shock had shot it upwards.",
+    "surface": "sprang"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There are also one or two fishermen in spring.",
+    "surface": "spring"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I once read a story about a spring called that.",
+    "surface": "spring"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The carriage was comfortable, with springs to make the ride smooth.",
+    "surface": "springs"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Winter, spring, and summer passed while I worked.",
+    "surface": "spring"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Since then, he had often thought that it would not have happened in spring.",
+    "surface": "spring"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "His body had a strange ability to bend and spring back, almost like a cat's.",
+    "surface": "spring"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The flowers of thirteen springs had appeared as she travelled to London with her father.",
+    "surface": "springs"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "We are to be married during the spring.",
+    "surface": "spring"
+   }
+  ]
+ },
+ {
+  "word": "match",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a sports event in which two players or teams compete",
+    "key": "04067f7c-916b-5c69-a024-6b3ecd8ad01a"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a small thin stick that makes a flame when you rub it",
+    "key": "f7cb9502-5246-5f33-a4b9-c3601d367c76"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a person or thing as strong or skilful as another",
+    "key": "7166f3e0-7364-5416-9c01-aceef0871d73"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "something that combines well with another, or two things that look good together",
+    "key": "29d0ae12-9460-5e76-8a73-6eb3584f3cac"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to have the same colour or style, or look good together",
+    "key": "981dba93-409a-5c94-b2c5-f3af0e5c8470"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be the same as or agree with something else",
+    "key": "66103c2a-1cdf-54eb-8e19-8d277ac8ce51"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to find which thing goes with another and put them together",
+    "key": "48d4d3cc-f7d0-59e7-8ece-c22ef2bed611"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be as good, fast or strong as someone or something",
+    "key": "fe450dd5-7743-52de-ae82-05b47933ccfc"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Every time, the description seems to match exactly every feeling I have ever had.",
+    "surface": "match"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I lit a match and looked at my watch by its flame.",
+    "surface": "match"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I suppose he had to make it match the passage.",
+    "surface": "match"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The size of a person’s body certainly does not have to match the depth of their sadness.",
+    "surface": "match"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "No one could match your knowledge of exciting, shocking stories and records of crimes.",
+    "surface": "match"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Almost nobody there knew about matches in those days.",
+    "surface": "matches"
+   },
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "My match burned with little bursts of sound and a sudden bright flame.",
+    "surface": "match"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "No one can match his clever tricks or his ability to find ways of doing things.",
+    "surface": "match"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At that moment, the hero of this wonderful word-puzzle poem, which no one could match, walked in again.",
+    "surface": "match"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I cannot match their way of talking or seem interested in what matters to them.",
+    "surface": "match"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "In every way, the place matched the scene of the old tragedy.",
+    "surface": "matched"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The three men pushed past the people at the door who sold matches in whining voices.",
+    "surface": "matches"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "They greeted him quietly, matching his serious manner.",
+    "surface": "matching"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "His fat, swollen-looking body did not match his small, thin face.",
+    "surface": "match"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Its index could be lowered to match that of air, closely enough for all practical uses.",
+    "surface": "match"
+   }
+  ]
+ },
+ {
+  "word": "fair",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "treating people equally and in the right way, following the rules",
+    "key": "2b52732d-e68c-5adf-b24c-ea0ba98a2194"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "reasonable and acceptable in a particular situation",
+    "key": "ab1b72b5-5e86-515d-bcd0-4b122fea4342"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "quite large in size, amount or degree",
+    "key": "956a1b89-5fa9-58e1-8bc1-d8ad2939c7c3"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "light or pale in colour, used of hair or skin",
+    "key": "ac1dc1f5-e1d4-5c81-bbe5-727f8fe22fe6"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "of weather: dry and pleasant, without rain or strong wind",
+    "key": "9dc1246a-54de-5475-843d-2a1979e21270"
+   },
+   {
+    "pos": "ADV",
+    "definition": "honestly and according to the rules",
+    "key": "2970a0c0-29ec-56b4-8039-d26ac521aec3"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "an outdoor event with rides, games and prizes to win",
+    "key": "f94d6fa4-63a3-50b1-9ecb-ff5ec874f008"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a large event where companies show and sell their products",
+    "key": "3a8f0301-2e42-5009-b9a5-ac99e3d27646"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "There was one fair reason for him to love his good looks and high rank.",
+    "surface": "fair"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "I must say that your account is not at all fair.",
+    "surface": "fair"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "The fair girl came forward and bent over me.",
+    "surface": "fair"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "There are also no limits to how holy, fair, good, and true He is.",
+    "surface": "fair"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "In general, she seemed to have a fair amount of money.",
+    "surface": "fair"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "On the wall hung a real mirror, of the kind sold at country fairs.",
+    "surface": "fairs"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "At that time, it hardly seemed a fair fight to me.",
+    "surface": "fair"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "If she is innocent, as you believe, trust our laws to be fair.",
+    "surface": "fair"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Fighting from there would not have been fair.",
+    "surface": "fair"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "His behaviour might sometimes surprise her, but his meaning must always be fair.",
+    "surface": "fair"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Would it be fair or honourable for me to take advantage of that?",
+    "surface": "fair"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "She looked up at the fair young officer's face as if begging him for help.",
+    "surface": "fair"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "She had fair hair and was of medium height.",
+    "surface": "fair"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "“I don’t think, sir,” he said, “that that’s a fair question to put to me.”",
+    "surface": "fair"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "By any reasonable and fair way of thinking, they deserved some time doing nothing.",
+    "surface": "fair"
+   }
+  ]
+ },
+ {
+  "word": "bear",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a large strong wild animal with thick fur and sharp claws",
+    "key": "bfd8cb00-04d4-5da3-8c8d-456db48d4db3"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "someone who sells shares because they expect prices to fall",
+    "key": "040d8f77-78f3-501c-b350-aade87e4b3c9"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to accept or deal with something painful or unpleasant",
+    "key": "45c12d08-cbab-545f-94e7-7d1e4beec8dc"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to hold up the weight of something without breaking",
+    "key": "58c9ba8f-432d-5b29-8b47-eefbf8816ab2"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to accept responsibility for something or pay its cost",
+    "key": "ff32c2dd-8eb3-5d40-a10a-89f83ad73dba"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to have or show a particular name, mark or feature",
+    "key": "cf5d7e8c-b7c9-524e-90c0-f7a2d0e5b468"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to give birth to a child, or to produce fruit or flowers",
+    "key": "39858eb7-65ac-56ff-848d-8075cc715327"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "‘At least give me someone born in this country.",
+    "surface": "born"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I feel affection for it because it was born from happy days.",
+    "surface": "born"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "You will walk even worse than you did when you were born!",
+    "surface": "born"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I guess she just can’t bear to talk about it.",
+    "surface": "bear"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The pain in his throat and tongue was more than he could bear.",
+    "surface": "bear"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Well, well, a person born of a woman has a short life full of trouble.",
+    "surface": "born"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At a ball like this, I could not bear it.",
+    "surface": "bear"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "How could they escape these chains that they could not bear?",
+    "surface": "bear"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "After our water ran out, we also suffered from a thirst we could hardly bear.",
+    "surface": "bear"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Altogether, it was more than I could bear.",
+    "surface": "bear"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "If I had anyone to talk to, I could bear it.",
+    "surface": "bear"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I could not bear the poor white face staring up from the floor.",
+    "surface": "bear"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There are lions, tigers, bears and countless smaller wild things that run from them.",
+    "surface": "bears"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I could not bear to see my girl caught in the same net that held me.",
+    "surface": "bear"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Worse still, her actions had shown a weakness of character he could not bear.",
+    "surface": "bear"
+   }
+  ]
+ },
+ {
+  "word": "draw",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a game that ends with both sides having the same score",
+    "key": "e2540844-3b00-5506-954a-3a26794d7b64"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "an event in which winners or opponents are chosen by chance",
+    "key": "29333d66-a473-5441-8a0f-dedfa39145ce"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a person or thing that attracts many people",
+    "key": "2557c774-237f-5f14-b688-400e177baf5a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make a picture or shape with a pen, pencil or similar tool",
+    "key": "4abff9ee-48bc-5997-ab00-85095b39f895"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to attract people or make them interested in something",
+    "key": "0d64222c-921f-5e2e-8061-3c6f6f8ef788"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to form an idea or opinion from what you know or have seen",
+    "key": "a26a0941-4f3d-512d-b6e2-4c51fbf9de46"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to move something or someone by pulling gently",
+    "key": "5e234ad9-cfa8-5f8c-b74a-b9808220d699"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to take something out of a container, pocket or place",
+    "key": "c90cec6e-cd86-50f4-9e82-4d33c2a5ee07"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to move slowly or steadily in a particular direction",
+    "key": "94b29f1f-a2ff-52c1-ab31-dffa8482f366"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to finish a game with both sides having the same score",
+    "key": "af374ae7-9900-5db7-8474-9adb2e8fbc73"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to choose a ticket, card or name by chance",
+    "key": "94830c4a-8c5e-5d43-bf4e-48318047c134"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to breathe air in",
+    "key": "4e248635-d2ac-56e6-a190-4a3229b12099"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "My marriage had gradually drawn us away from each other.",
+    "surface": "drawn"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Was there no man with a small horse-drawn carriage who would go over?",
+    "surface": "drawn"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Doctors sometimes draw maps of other parts of you.",
+    "surface": "draw"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Later, I used it as the center around which I gathered the conclusions I drew.",
+    "surface": "drew"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "How often he drew back at the sound of his own steps!",
+    "surface": "drew"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "A closed horse-drawn carriage stood on the road in front of the small outside platform.",
+    "surface": "drawn"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "You probably do not know this, but two or three years ago I loved drawing people.",
+    "surface": "drawing"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Let us kindly draw a curtain over the rest of the scene.",
+    "surface": "draw"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I had stepped down from my small horse-drawn carriage and was standing in front of him.",
+    "surface": "drawn"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Like me, they were terrified, yet also partly drawn to the sight.",
+    "surface": "drawn"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "One child drew my mother's attention far more than all the others.",
+    "surface": "drew"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Luckily, the drunken shepherd drew their attention away from me.",
+    "surface": "drew"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "If only I could draw and knew how to paint!",
+    "surface": "draw"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The blood that keeps him alive is being drawn into the veins of the woman he loves.",
+    "surface": "drawn"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The Thing stayed where it was, but drew its body together, ready to move.",
+    "surface": "drew"
+   }
+  ]
+ },
+ {
+  "word": "charge",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "an amount of money that you must pay for a service or activity",
+    "key": "a64d93f7-1948-5ab5-a603-a71038018d7f"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "responsibility for controlling or looking after someone or something",
+    "key": "7852b549-2fbc-5cd2-bf41-f345273b990b"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "an official statement accusing someone of a crime",
+    "key": "6a22a77e-0f8e-5716-8909-2c860eeebd7c"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the amount of electricity stored in a battery or carried by something",
+    "key": "54e90acb-5efb-522a-97c1-892e1fb1fadc"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a sudden fast run forward to attack someone",
+    "key": "cc0f945d-3bac-5726-b961-49d9b55ea084"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to ask someone to pay a particular amount of money for something",
+    "key": "f697e973-4519-53ee-bd75-09b7d8aac850"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to put electricity into a battery or a device",
+    "key": "07735820-9672-53f2-95e2-e80340790437"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to officially accuse someone of a crime, so they go to court",
+    "key": "275824bd-2a72-51a1-98f0-370dbe6d5301"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to run forward quickly and with force, especially to attack",
+    "key": "00c9c796-9989-5d56-80ab-c853e002074b"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "No extra money has been charged for this.",
+    "surface": "charged"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Workers at the delivery office took charge of him.",
+    "surface": "charge"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The woman in charge of the children’s home made them for me.",
+    "surface": "charge"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Two policemen and an officer in charge were busy examining the place.",
+    "surface": "charge"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The man in charge of the dancing introduced a young man as her partner.",
+    "surface": "charge"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The great news was announced by those in charge.",
+    "surface": "charge"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "As soon as I was up, the officer in charge gave the order.",
+    "surface": "charge"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The lady who was in charge of her education told me this.",
+    "surface": "charge"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I left my wife and servant in charge of it, then rushed into my house.",
+    "surface": "charge"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "By the time I was sixteen, I was fully in charge of the house.",
+    "surface": "charge"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The girls clearly thought they were in charge of the walk.",
+    "surface": "charge"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The man in charge of the post office also sold groceries in the village.",
+    "surface": "charge"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The head groom, who looked after the horses, was left in charge.",
+    "surface": "charge"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His words made him feel that he could protect her and take charge.",
+    "surface": "charge"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Since her sister's marriage, Emma had been the lady in charge of his house.",
+    "surface": "charge"
+   }
+  ]
+ },
+ {
+  "word": "plain",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "easy to see or understand; clear",
+    "key": "ea2ecd12-50c7-56ff-9b80-d3a04181ed85"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "simple, without decoration or anything added",
+    "key": "e02e9518-a9b9-5ef1-b174-11695458b307"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "all of one colour, with no pattern on it",
+    "key": "d4f5daf8-055f-5d45-8e65-b00467786ba2"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "honest and direct, using simple words that are easy to understand",
+    "key": "b7972086-ac2d-5830-99a8-59fd2f594164"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "not beautiful or attractive to look at",
+    "key": "8440b9ad-66a0-56a2-b522-c123d8e91307"
+   },
+   {
+    "pos": "ADV",
+    "definition": "used to emphasize that something is completely true",
+    "key": "5c877c1b-df33-5f5a-8909-5241d646822e"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a large area of flat land with few trees",
+    "key": "9a56e198-74eb-520c-95f3-22f3d03d9986"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "I’m so plain-looking that nobody will ever want to marry me.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Only a tiny touch of white feather at the side made it less plain.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "The box was so rich and beautiful, unlike his plain habits and simple life.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "“Let me put it in plain words,” he said.",
+    "surface": "plain"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "His face was plain, and he moved without grace.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The moon rose over the plain, making it all look white like milk.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "In the plain daylight, which made things seem reasonable again, I could face my situation honestly.",
+    "surface": "plain"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "I will give a plain, simple explanation of the facts used against me.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "The plain looked faint and blue as it disappeared into the distance.",
+    "surface": "plain"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "This lets the account appear as plain fact, although people today might find it almost impossible to believe.",
+    "surface": "plain"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Even the plainest speakers among us know it.",
+    "surface": "plainest"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "At that moment, however, she could hardly be called plain at all.",
+    "surface": "plain"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "The menu also had a certain plain honesty.",
+    "surface": "plain"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He would cross its great plains where there were no paths.",
+    "surface": "plains"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "These strong desires drive them out of noisy cities into forests and open plains.",
+    "surface": "plains"
+   }
+  ]
+ },
+ {
+  "word": "trunk",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "the thick main stem of a tree, from which the branches grow",
+    "key": "583f142a-2926-5ca5-a622-57036bc5ffff"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the long nose of an elephant",
+    "key": "3eca42b0-a7a9-5a4d-994b-37f677d32489"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the closed space at the back of a car for carrying bags",
+    "key": "bc74d9dd-6242-598a-b0f3-03a9b8d5ce8d"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a large strong box with a lid for storing or carrying things",
+    "key": "737fe7a4-ed8c-5cce-80f2-285123974bb7"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the main part of the human body, not counting the head, arms and legs",
+    "key": "f62d2aa2-5cc5-5bd3-9768-d85585e4a16e"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "short trousers that men wear for swimming",
+    "key": "338edd2e-5e11-52ec-8c1c-7d7df4645e09"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There were two large travelling trunks, such as any sensible man might need.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I have also had to pack all my travelling trunks again.",
+    "surface": "trunks"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The black tree trunks stood out in a light that seemed to rise from below.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Each has an empty space inside its trunk, with a hole as big as a boy.",
+    "surface": "trunk"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Every tree was the same size, with exactly the same top and trunk.",
+    "surface": "trunk"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A brown squirrel held tightly to the trunk of his tree and watched him.",
+    "surface": "trunk"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The ant dragged it straight up a tree trunk.",
+    "surface": "trunk"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I looked carefully between the straight tree trunks.",
+    "surface": "trunks"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Some still stood, with sad-looking grey trunks and dark brown leaves instead of green ones.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Their great black trunks stand out against the cathedral’s old yellow stone.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The tree trunks were so slippery that the work took twice as long as usual.",
+    "surface": "trunks"
+   },
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I crossed smoking ashes and passed among black tree trunks.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "You know, the posts are just old tree trunks.",
+    "surface": "trunks"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "As he watched, more and more and more elephants came out between the tree trunks.",
+    "surface": "trunks"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "They were invited to lean against tree-trunks.",
+    "surface": "trunks"
+   }
+  ]
+ },
+ {
+  "word": "bark",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "the hard outer covering of a tree trunk and branches",
+    "key": "a8befcd5-6df4-5337-91b8-4434131ec00b"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the short loud sound that a dog makes",
+    "key": "c7355609-08b6-50aa-b985-045a88cb2a25"
+   },
+   {
+    "pos": "VERB",
+    "definition": "of a dog, to make a short loud sound",
+    "key": "93a17c9f-5f72-5316-be98-495b30c4a5f3"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to say something loudly in a short, angry way",
+    "key": "08582be7-f547-58de-a50f-e6745401f393"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His laugh was like a bark, and he seemed to bite it and kill it in his mouth.",
+    "surface": "bark"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Dogs barked at them, small boys called out loudly, and curious faces looked from windows.",
+    "surface": "barked"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "By now, the hunting dogs had all grown tired of barking at me.",
+    "surface": "barking"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His face is all rough and twisted like the bark of a tree.",
+    "surface": "bark"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The yellow dogs without owners that hang about every Indian village barked.",
+    "surface": "barked"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Now the bark has been rubbed off in three places.",
+    "surface": "bark"
+   },
+   {
+    "title": "Alice's Adventures in Wonderland",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "By then, the puppy’s bark sounded very faint in the distance.",
+    "surface": "bark"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He made a fierce sound that was partly a bark but mostly a scream.",
+    "surface": "bark"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "“That's how she barks when she smells danger.”",
+    "surface": "barks"
+   },
+   {
+    "title": "The Wonderful Wizard of Oz",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "He barked loudly after her once she had gone.",
+    "surface": "barked"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He even examined the tree’s bark as far up as he could reach.",
+    "surface": "bark"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "It began barking and almost caught my trousers in its teeth.",
+    "surface": "barking"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "When he smelled me, he gave a short bark.",
+    "surface": "bark"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He quickly put the bark back in his pocket.",
+    "surface": "bark"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Sometimes he left messages on the bark of trees or cut them into stone.",
+    "surface": "bark"
+   }
+  ]
+ },
+ {
+  "word": "bow",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a forward movement of the head or body to show respect or thanks",
+    "key": "39451e1a-504f-5aae-851e-90c5eb511e1e"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the front part of a ship or boat",
+    "key": "ce782b93-9438-52b7-9a00-b0d5ac0d0f38"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a weapon for shooting arrows, made of curved wood and a string",
+    "key": "49d31d7c-90c5-5493-8531-7f7d3b96a115"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a knot with two loops, used for tying ribbons or laces",
+    "key": "15b9fb8f-4e1f-5e05-8f98-068f98022220"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a long thin stick with hairs stretched along it, used to play the violin",
+    "key": "4c8a3ab8-abd8-58d9-9a9f-75522e88afd5"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to bend your head or the top of your body forward to show respect",
+    "key": "aeace1f9-3617-586d-8db9-df3ff4200656"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to accept or obey something you do not want to because of pressure",
+    "key": "648a35f7-2bf9-5f12-b548-1620c5f354f9"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "As I came close, she bowed and said, “The English gentleman?”",
+    "surface": "bowed"
+   },
+   {
+    "title": "The Wonderful Wizard of Oz",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The people came out to look at her and bowed low as she went by.",
+    "surface": "bowed"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "With a slight bow, he moved sideways and lowered himself into the nearest chair.",
+    "surface": "bow"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Even the slightest pressure made him bow down.",
+    "surface": "bow"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "As they went farther north, they stopped every few hours for another bowing meeting.",
+    "surface": "bowing"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "He lowered his head at every step and seemed to be bowing all the time.",
+    "surface": "bowing"
+   },
+   {
+    "title": "Alice's Adventures in Wonderland",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The others looked round too, and all three bowed low.",
+    "surface": "bowed"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "They bowed low and called them “protector of the poor” and similar names.",
+    "surface": "bowed"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "She was very pleased and bowed beautifully back from her bed.",
+    "surface": "bowed"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The anchor rope was as tight as the string of a bow.",
+    "surface": "bow"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The monster with grey hair bowed his face into the dust.",
+    "surface": "bowed"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Mr. Hurst also bowed slightly to her and said he was “very glad.”",
+    "surface": "bowed"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There should be a bow at one side.",
+    "surface": "bow"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "He bowed, and she bent her knees in a formal greeting.",
+    "surface": "bowed"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He stood in the hall, making the two bows of his dress tie exactly even.",
+    "surface": "bows"
+   }
+  ]
+ },
+ {
+  "word": "lie",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "something you say or write that you know is not true",
+    "key": "c7097b5e-5707-5b31-a254-020d060b796a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be or put yourself in a flat position on a surface, not standing or sitting",
+    "key": "57aa013c-6b32-5a2e-93e5-0e836dcaaa5e"
+   },
+   {
+    "pos": "VERB",
+    "definition": "of a thing, to be flat on a surface and stay there",
+    "key": "99321e3f-be24-5787-b26b-87516f51a089"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to stay in a particular state or condition",
+    "key": "c48e9f61-15b6-5839-b013-57b36219b818"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be in a particular place or position",
+    "key": "17f0e7ae-748d-5236-9d12-0e88f5192f5a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to exist or be found in something",
+    "key": "df726f81-91b3-5977-92cb-0d82f8ebf243"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be going to happen or to be waiting for someone in the future",
+    "key": "e67aad47-3f34-55e3-997a-c896f1c2b0cd"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to say or write something that you know is not true",
+    "key": "c24eb546-e8fd-572f-89ec-2092b85b64d0"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At last he had to lie back in his chair, weak and helpless with laughter.",
+    "surface": "lie"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "As she lay waiting, the house seemed to grow more and more silent.",
+    "surface": "lay"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Meanwhile, everyone else’s good looks lay in ruins.",
+    "surface": "lay"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I remember my sense that the smooth, glass-like lake and the high, white Alps lay beyond.",
+    "surface": "lay"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I knew the old priest was lying still in his coffin, just as we had seen him.",
+    "surface": "lying"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Beyond the trees lay a field or two, with their edges hidden under deep snow.",
+    "surface": "lay"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Not far from the village, perhaps about two miles away, lies a little valley.",
+    "surface": "lies"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At night I lay down close to her.",
+    "surface": "lay"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I have been lying to myself for a long time.",
+    "surface": "lying"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Below them lay a pond, so long and winding that it almost looked like a river.",
+    "surface": "lay"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "All around the planet lay the darkness of empty space, deeper than anyone could measure.",
+    "surface": "lay"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We could now see the sandy road lying white ahead of us.",
+    "surface": "lying"
+   },
+   {
+    "title": "Alice's Adventures in Wonderland",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Soon she noticed a little glass box lying under the table.",
+    "surface": "lying"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We lay in our places in the boat and stared at the horizon.",
+    "surface": "lay"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The next moment, he was lying flat on the floor!",
+    "surface": "lying"
+   }
+  ]
+ },
+ {
+  "word": "pound",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "the standard unit of money in the UK and some other countries",
+    "key": "fcb5b66d-9cf8-592c-a84e-207b75eca480"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a unit for measuring weight, equal to 16 ounces or about 454 grams",
+    "key": "36dea2fd-7a28-55f7-a32d-6529b09c888c"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a place where lost dogs or wrongly parked cars are kept",
+    "key": "fd468689-1a4d-5988-b99a-dc10a09e48b9"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the symbol # on a telephone keypad or computer keyboard",
+    "key": "0f4aff06-7014-5a60-940a-af39745786f7"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to hit something hard many times, making a lot of noise",
+    "key": "3aa6b614-4b69-5547-aef0-fb9d61f48a4e"
+   },
+   {
+    "pos": "VERB",
+    "definition": "of the heart, to beat very strongly and fast",
+    "key": "f984284c-da3e-5219-b17a-55fdad5ced13"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to walk or run with heavy, loud steps",
+    "key": "cd58211a-dbb4-5a68-a259-412a7ece6fed"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to hit something many times to break it into small pieces or make it flat",
+    "key": "17583141-46fe-5519-8d8d-cc23bbfdea66"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to attack a place with heavy guns or bombs again and again",
+    "key": "8f811f98-413f-5a88-a663-23dbe347a0c1"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“There are three hundred pounds in gold and seven hundred in notes,” he said.",
+    "surface": "pounds"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Still, one hundred and forty pounds was a good weight.",
+    "surface": "pounds"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "My friend thought he would accept the two-pound-five offer.",
+    "surface": "pound"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "One pound of each should be mixed with half a pint of common sense.",
+    "surface": "pound"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The decoration around the fireplace alone had cost eight hundred pounds.",
+    "surface": "pounds"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "When she married, her father gave her twenty thousand pounds.",
+    "surface": "pounds"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“I must have a pound,” said the landlord, “and I’ve no one to drive it.”",
+    "surface": "pound"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“Well, I understand that they get five pounds if they can give information.”",
+    "surface": "pounds"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I was handing him the gold coin worth half a pound.",
+    "surface": "pound"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "If anyone had been brave enough to weigh him, his weight was nearly seven hundred pounds.",
+    "surface": "pounds"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I mean, would he be likely to pay, say, one thousand pounds?",
+    "surface": "pounds"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There will be pound cake and layer cake, and the biscuits I mentioned.",
+    "surface": "pound"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Now, suppose you had found those pounds, boss.",
+    "surface": "pounds"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A few pounds would make no difference to you, but would mean a lot to her.",
+    "surface": "pounds"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I had barely twenty pounds left in the world, mostly in a bank.",
+    "surface": "pounds"
+   }
+  ]
+ },
+ {
+  "word": "rest",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a period of relaxing or sleeping after activity or work",
+    "key": "d4dba4ab-788f-536d-b3df-57c216c577a3"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the part, people or things that remain after the others",
+    "key": "03f603ab-902e-5231-859f-4f6212a49a6c"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to stop working or moving and relax or sleep for a while",
+    "key": "5de9964f-b69c-58cf-b327-c97379cd4b2f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to lean or put something on or against a surface for support",
+    "key": "7cedf136-146a-5818-84da-63f33296b503"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to depend on or be based on something",
+    "key": "0072246d-ed75-5254-b90a-b21468c3c5e9"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The rest happened to boys who went to school with me.",
+    "surface": "rest"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "When he smiled, he showed his big, stained teeth and let his tongue rest on his lower lip.",
+    "surface": "rest"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The rest comes from reasoning about those facts.'",
+    "surface": "rest"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "How proudly it must once have rested on his strong shoulders, before they were bent out of shape.",
+    "surface": "rested"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "There, a piece of straw or a bubble rests quietly, as if held by an anchor.",
+    "surface": "rests"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At last, her eyes rested on one far to the left, well back from the road.",
+    "surface": "rested"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The rest of the room remained full of shadows.",
+    "surface": "rest"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "However, they could not rest long in the high place they had worked so hard to reach.",
+    "surface": "rest"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At last one knee rested on the edge.",
+    "surface": "rested"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I expected to stay there for the rest of my life.",
+    "surface": "rest"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We have so often rested close against its soft breast.",
+    "surface": "rested"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "People of our generation sleep badly and cannot rest, but we talk a great deal.",
+    "surface": "rest"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "If you do not, we may end up hating each other for the rest of our lives.",
+    "surface": "rest"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I noticed his quiet smile and the sharp, pointed teeth resting over his red lower lip.",
+    "surface": "resting"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I had barely rested for an hour when he came back.",
+    "surface": "rested"
+   }
+  ]
+ },
+ {
+  "word": "sound",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "sensible and likely to be right or to work well",
+    "key": "86450ec6-9e8a-5c3e-b16b-05527227c846"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "in good condition and not damaged, hurt or ill",
+    "key": "852b648d-90bd-5568-9182-898fd91e84d9"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "of sleep, deep and not easily disturbed",
+    "key": "63efa7b3-595f-51e2-9a1a-81c6c97fb867"
+   },
+   {
+    "pos": "ADV",
+    "definition": "very deeply, used about sleeping",
+    "key": "d1e13d98-d975-5417-8252-c0620903b5cc"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "something that you hear, such as a noise or a voice",
+    "key": "6fd24f35-d8e9-5269-bdba-31726db93cde"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "vibrations travelling through air or water that the ear can hear",
+    "key": "2cdf2afa-0fe0-5c5f-a115-50fe507fc764"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the idea or impression you get from something you hear or read",
+    "key": "9b380ae7-d9d5-547e-a76b-e83727f4030d"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a narrow stretch of sea between two areas of land",
+    "key": "1cb01a2e-79b4-502a-9fd6-2d70155a9d9b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to seem a certain way from what you hear or read",
+    "key": "0d37472d-977b-5cf4-921a-1768b37a71b9"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make a noise, or to make something produce a noise",
+    "key": "9d38f42a-c7ad-54c3-a808-73710854b749"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Neither did the sound of things being carried in and out of the house.",
+    "surface": "sound"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The word had always sounded strange to me.",
+    "surface": "sounded"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "As she passed behind the bar on her way to the kitchen, she heard a repeated sound.",
+    "surface": "sound"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The tiger made low, weak cries and long, complaining sounds.",
+    "surface": "sounds"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I had to guess the rest from the sound of his voice and his sudden return to silence.",
+    "surface": "sound"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "On a sleepy summer day, you could hear the low sound of the pupils' voices.",
+    "surface": "sound"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "From below came the deep, empty-sounding noise of the sea, always the same.",
+    "surface": "sounding"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Such places made claims in long sentences full of fine-sounding nonsense.",
+    "surface": "sounding"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We heard something far away that sounded like the cries of dogs.",
+    "surface": "sounded"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "From there, the rushing waves of the nineteenth century would sound distant and faint.",
+    "surface": "sound"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I looked towards the sound and saw him standing in the road.",
+    "surface": "sound"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The only sounds were faint movements inside the cylinder, with its covering of burnt material.",
+    "surface": "sounds"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The shining light, the little waves, the smells, sounds and sunshine made him feel almost drunk with pleasure.",
+    "surface": "sounds"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "With a ripping, tearing sound, one of the broad white stones turned onto its side.",
+    "surface": "sound"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Something made a rushing sound, as if an object had been thrown through the air.",
+    "surface": "sound"
+   }
+  ]
+ },
+ {
+  "word": "still",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "not moving at all",
+    "key": "28740628-cacb-54fa-ad94-8e4c03cf3e00"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "calm and quiet, with no wind or waves",
+    "key": "f1572e2c-8836-50bd-81a0-fd3f6d2aa13e"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "of a drink, not containing bubbles of gas",
+    "key": "033972d0-a645-5835-a7d5-4e5e08a5a9cf"
+   },
+   {
+    "pos": "ADV",
+    "definition": "continuing until now or until a particular time in the past",
+    "key": "a70105d1-df2f-5d86-8e40-47eb4b617c7b"
+   },
+   {
+    "pos": "ADV",
+    "definition": "in spite of what has just been said; however",
+    "key": "f6102b4e-71c9-5e3d-8fa3-3ec82d1d88be"
+   },
+   {
+    "pos": "ADV",
+    "definition": "to an even greater degree, used with comparative words",
+    "key": "20702658-9c8c-56cf-a74c-4567acae569d"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a photograph of a single scene from a film",
+    "key": "4a187cda-ec63-56d0-aa7c-ca1cb09734ad"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a piece of equipment for making strong alcoholic drinks",
+    "key": "4abdbbb0-a315-5dda-8631-db3587ed89d0"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "deep quiet and calm, especially at night",
+    "key": "d75f333a-dd35-569c-9098-f9e037498cf8"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make something calm or quiet, or to become calm",
+    "key": "17006661-753b-58fe-88c3-29dc3f909437"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Still, something must have happened since last night to make him set off.",
+    "surface": "Still"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "A partly eaten meal was still on the table.",
+    "surface": "still"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Still, her duties, friends, and children had given her enough reason to love life.",
+    "surface": "Still"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "I knew the old priest was lying still in his coffin, just as we had seen him.",
+    "surface": "still"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Most of that time he was quite still.",
+    "surface": "still"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "We can still hear the waves breaking, though we shall never land there again.",
+    "surface": "still"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Still silent, we began to climb the next slope.",
+    "surface": "Still"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Still, one hundred and forty pounds was a good weight.",
+    "surface": "Still"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Add the whole race of witches to them, and she still causes more.",
+    "surface": "still"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "While still young, he inherited enough money to live on without working.",
+    "surface": "still"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "When we are all gone, its sound will still be the same.",
+    "surface": "still"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Still, I chose it as the starting point for a story.",
+    "surface": "Still"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "Despite everything that has happened since, I still remember that night of watching very clearly.",
+    "surface": "still"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "A thin mist still hung over the woods and fields.",
+    "surface": "still"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "My life was saved, and I am still alive.",
+    "surface": "still"
+   }
+  ]
+ },
+ {
+  "word": "strike",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a time when workers refuse to work, to protest about pay or conditions",
+    "key": "d1cf7b3c-4abe-526a-b752-0eaccc9880a5"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a sudden military attack, especially one made from the air",
+    "key": "b0b32d49-a29f-5763-bbce-98bde9bb03c6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "an act of hitting something hard",
+    "key": "48f37612-fa9e-5c07-b787-f05b3eaea899"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "in baseball, a ball the batter fails to hit properly or misses",
+    "key": "19c43435-51dc-5a37-a234-cf7a15be44cd"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a sudden discovery of oil, gold or another valuable substance",
+    "key": "0fa58b49-5258-596e-af83-727aa864e72e"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to hit someone or something hard or with force",
+    "key": "a10a079e-f94f-5207-8195-493c78b56152"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to stop working for a time to protest about pay or conditions",
+    "key": "6c37fbce-25f1-5276-a688-9376c85bbd6b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to happen suddenly and cause harm or damage",
+    "key": "460f93da-bb60-5280-a9e6-eab073b451df"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to attack someone or something suddenly",
+    "key": "be000d04-00be-50c7-a777-7f1d0f96eb81"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to come suddenly into someone's mind or give them an impression",
+    "key": "ee0f1425-1227-59ea-9298-3b3363cf3788"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make a match burn by rubbing it against a rough surface",
+    "key": "79ec0646-abcf-54c9-b774-cdd236cdd701"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to ring a bell to show what time it is",
+    "key": "e49ff3b2-28e3-5d6b-9f6a-4bac469e4ed0"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to reach or agree on a deal, balance or arrangement",
+    "key": "b22249bd-1b58-521a-b049-0b333febb930"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to suddenly find oil, gold or another valuable substance underground",
+    "key": "34ddf96f-bb7a-5754-8d60-f8192b2f94b8"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Early in my stay, one contrast had struck me.",
+    "surface": "struck"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The man struck a carefully aimed blow that he had deliberately held back for so long.",
+    "surface": "struck"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Immediately afterwards, he struck me with the side of his head.",
+    "surface": "struck"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Don't you know what happens tonight when the clock strikes midnight?",
+    "surface": "strikes"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The object had made an enormous hole when it struck the ground.",
+    "surface": "struck"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I heard swords strike against each other, followed by a cry of pain.",
+    "surface": "strike"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Now they are striking back for the violent attacks on Jewish communities.",
+    "surface": "striking"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "If disappointment strikes me, no one will try to support me when I feel low.",
+    "surface": "strikes"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Through a broken piece of window glass, I heard rain striking the earth.",
+    "surface": "striking"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Now he was striking left and right among the monkeys.",
+    "surface": "striking"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Even so, he held on tightly and struck with his knee.",
+    "surface": "struck"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The blow came from directly behind, yet it struck the left side.",
+    "surface": "struck"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The clock struck eleven, but he did not hear it.",
+    "surface": "struck"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I was so angry that I could have struck him across the face.",
+    "surface": "struck"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The pony refused to jump, and the boy struck him hard with his whip.",
+    "surface": "struck"
+   }
+  ]
+ },
+ {
+  "word": "watch",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a small clock that you wear on your wrist",
+    "key": "0a0e67f8-7e8d-58ca-bb78-ac11222de341"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "careful looking or guarding to see that nothing bad happens",
+    "key": "8a264212-f2ad-57b7-a490-9cdeab7cf324"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to look at someone or something for a period of time",
+    "key": "2056273d-fd57-5765-abb2-3cf7d1dc4f81"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to be careful about something or pay close attention to it",
+    "key": "16698404-1ec1-59f4-b4bc-3dd7f7047f74"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to look after someone or something for a short time",
+    "key": "598a5686-40a1-53ce-b725-cc3d0205b99b"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I stayed by the window and watched what happened.",
+    "surface": "watched"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "As she watched, he slipped under the door.",
+    "surface": "watched"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "You would find her very interesting to watch.",
+    "surface": "watch"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I had watched him do this three times a day for many months.",
+    "surface": "watched"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "A man walked up to them, probably someone employed to watch over the place.",
+    "surface": "watch"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Surely I should know to watch out for him by now!",
+    "surface": "watch"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We would take turns watching the red planet.",
+    "surface": "watching"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Usually, she sat watching for the time when it would be served.",
+    "surface": "watching"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We stood and watched while my mother spoke.",
+    "surface": "watched"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I pulled out my watch and counted the beats.",
+    "surface": "watch"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "You can be sure I will watch you day and night.",
+    "surface": "watch"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I watched for a feature that was easy to recognize, and found that we were.",
+    "surface": "watched"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "As he watched, something small and bright seemed to shine deep inside.",
+    "surface": "watched"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Our watching eyes looked larger and more tired every day.",
+    "surface": "watching"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I watched from my window until I saw you come home.",
+    "surface": "watched"
+   }
+  ]
+ },
+ {
+  "word": "wave",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a raised line of water moving across the surface of the sea or a lake",
+    "key": "4c162961-0d75-55b0-9fd0-76f8651e5cca"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a movement of your hand from side to side to greet someone or give a signal",
+    "key": "8d9c55ee-fbb4-5b44-840c-2636a3ec9cf1"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a sudden increase in an activity or a feeling",
+    "key": "a931dd76-f699-5644-904d-cb546c4c9e10"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a large group of people or things that arrive or attack together",
+    "key": "75fbc579-fb28-5107-a2ba-5677e4f42661"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the form in which energy such as sound or light travels",
+    "key": "04a64877-a8ea-590c-9c02-40b6b6b714fb"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a gentle curve or curl in someone's hair",
+    "key": "fefe846c-13b3-5234-bea9-42fe739095f9"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to move your hand from side to side to greet someone or give a signal",
+    "key": "ee3b2a49-b3ac-5412-ba53-14521b7a7dc9"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to hold something in your hand and move it about in the air",
+    "key": "9926733d-e85a-5d87-9d15-1809af81c0b0"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to move gently up and down or from side to side in the air",
+    "key": "fd3f6e9e-75a1-5ad9-b034-8bb95e47f092"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to show someone where to go by moving your hand",
+    "key": "4bbb196b-1d83-54e2-9d1e-6c45019fbd9f"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The idea had taken such control of my mind that a sharp wave of fear ran through me.",
+    "surface": "wave"
+   },
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "We can still hear the waves breaking, though we shall never land there again.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A small, weak boy might pull back in fear at the slightest wave of the stick.",
+    "surface": "wave"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A single barge, a flat boat for carrying goods, rocked on the waves.",
+    "surface": "waves"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "From there, the rushing waves of the nineteenth century would sound distant and faint.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "What seemed to be an arm without a hand was waving towards him.",
+    "surface": "waving"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The shining light, the little waves, the smells, sounds and sunshine made him feel almost drunk with pleasure.",
+    "surface": "waves"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I remember how my head moved with the waves.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I opened my door and waved him inside.",
+    "surface": "waved"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Metal plates behind the gas flames threw harsh waves of light against the walls, which were painted white.",
+    "surface": "waves"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Below the cliffs lay piles of rocks worn down by the waves.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Suddenly, a clear little sound rose near her, flowing like little waves of water.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The waves of happiness now sweeping over it were quickly washing it away.",
+    "surface": "waves"
+   },
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "At once a wave of monkeys covered him up to his head.",
+    "surface": "wave"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The man at the front was waving a white flag.",
+    "surface": "waving"
+   }
+  ]
+ },
+ {
+  "word": "kind",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "friendly, generous and caring towards other people",
+    "key": "dfcc835a-f92e-5c63-82df-d288a44a08ab"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a group of people or things that share the same qualities; a type",
+    "key": "9085e1d5-1ee9-516d-afd5-fe79be68dc13"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There were only crab-apples preserved with sugar and one kind of cake.",
+    "surface": "kind"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "I dedicate it to him in thanks for many wonderful hours, with my kindest wishes.",
+    "surface": "kindest"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I list a hundred and forty kinds of cigar, cigarette, and pipe tobacco.",
+    "surface": "kinds"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "You and I have long loved a simple kind of story.",
+    "surface": "kind"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I began to find a dark kind of satisfaction in that life.",
+    "surface": "kind"
+   },
+   {
+    "title": "The Call of the Wild",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His tongue hurt, and some kind of vehicle was shaking him as it moved.",
+    "surface": "kind"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "His kind concern for others kept him anxious until it was all gone.",
+    "surface": "kind"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "All the time, she had called him kind, unusual, and noble in his thoughts and feelings.",
+    "surface": "kind"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Everyone had decided what kind of man he was.",
+    "surface": "kind"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The main one was “a general lack of desire to do any kind of work.”",
+    "surface": "kind"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Soon the boys who were free would come skipping along, off on all kinds of wonderful adventures.",
+    "surface": "kinds"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The gifts were certainly strange and of many different kinds.",
+    "surface": "kinds"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "I had heard that you were kind enough to advise poor people who needed help.",
+    "surface": "kind"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "In the navy, a man faces two dangers more than in any other kind of work.",
+    "surface": "kind"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "I grew very fond of him because he was so gentle and kind.",
+    "surface": "kind"
+   }
+  ]
+ },
+ {
+  "word": "fine",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "good enough or acceptable; causing no problems",
+    "key": "0cd12f74-ff72-5bbf-899c-e96665f633e4"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "healthy and well, or not hurt or upset",
+    "key": "e62b29c8-368f-537c-9de1-ba7d72722b97"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "of very good quality or very skilful",
+    "key": "49d08336-1a12-5299-8b6c-bebb8f13587b"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "very thin or narrow",
+    "key": "65da3595-972c-59fb-8eb7-1e8cb38c6c70"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "made of very small grains or pieces",
+    "key": "dfef4716-a01f-5d1d-b3b0-7db41df03b4c"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "of weather: sunny and dry, without rain",
+    "key": "b8283b2e-ef03-5d7a-8587-b5d64dba9b3f"
+   },
+   {
+    "pos": "ADJ",
+    "definition": "small and hard to notice or understand",
+    "key": "7509b0c5-1108-51c0-8adf-ee5fa0457d68"
+   },
+   {
+    "pos": "ADV",
+    "definition": "well or in a satisfactory way",
+    "key": "98b198a5-b447-5c11-a4c6-0003c70c2ff6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "an amount of money paid as a punishment for breaking a rule",
+    "key": "63f3b330-992d-541e-abfd-1b789155fe70"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make someone pay money as a punishment for breaking a rule",
+    "key": "ff3d2b49-abf7-5533-9b94-74ee622923b7"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "What a fine use of a young lady's mind!",
+    "surface": "fine"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "When he became a specialist in crime, the theatre lost a fine actor.",
+    "surface": "fine"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "With his long, white, nervous fingers, he adjusted the fine needle.",
+    "surface": "fine"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "You come from a fine family and have been brought up well.",
+    "surface": "fine"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Instead of loving dirt, she began to like fine clothes.",
+    "surface": "fine"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "ADV",
+    "text": "The gentlemen said he was a fine-looking man.",
+    "surface": "fine"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Following it has brought human feelings together in many beautiful ways in the finest poetry.",
+    "surface": "finest"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Of course, that is better than being satisfied, sleeping well, and thinking everything is fine.",
+    "surface": "fine"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "A fine little fellow, like a real man.",
+    "surface": "fine"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "At that time, he was a remarkably fine young man.",
+    "surface": "fine"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "The pale light of a fine summer morning was flooding the sky.",
+    "surface": "fine"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "“Well, I don’t know, gentlemen,” replied the fine, generous man.",
+    "surface": "fine"
+   },
+   {
+    "title": "The Legend of Sleepy Hollow",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "As I have said, it was a fine autumn day.",
+    "surface": "fine"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "The weather was fine, and all sails were up.",
+    "surface": "fine"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Now she wore her best dress, made of fine brown wool.",
+    "surface": "fine"
+   }
+  ]
+ },
+ {
+  "word": "miss",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a shot or attempt that fails to hit what it is aimed at",
+    "key": "fcaee00b-9062-5ff5-a625-67e522dfd875"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to feel sad because someone or something is no longer with you",
+    "key": "eec38253-b95c-5348-8f3b-9bfff510c848"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to arrive too late to catch a bus, train or plane",
+    "key": "31a763b2-9066-5b62-bf05-a934b3c5da90"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to not go to a class, meeting or event",
+    "key": "33bbf52d-393a-5277-b805-75e88055eb0b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to fail to hit, catch or reach something you aim at",
+    "key": "48823eb2-b1bc-5b6e-ad79-88ff1443f92d"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to fail to notice, see, hear or understand something",
+    "key": "f23673f5-c5ca-5894-a033-b9b146fb4898"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a title used before the name of a girl or unmarried woman",
+    "key": "df913256-3862-5324-8450-02f21be8152b"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a polite word for speaking to a young woman or female teacher",
+    "key": "08c41b9e-d2a7-5a81-a54f-4c0356565df8"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Nothing happened in its usual order, and several Indian servants seemed to be missing.",
+    "surface": "missing"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I was sure you loved your girls too much to miss the chance of knowing him.",
+    "surface": "miss"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I was sure you’d missed school and gone swimming.",
+    "surface": "missed"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I was also with people whose company I will always miss.",
+    "surface": "miss"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "“I hope I have not missed anything that matters?”",
+    "surface": "missed"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Two fingers were missing from his left hand.",
+    "surface": "missing"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "If I missed one thing, that did not mean I was unhappy.",
+    "surface": "missed"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "No one had ever known him to miss it before.",
+    "surface": "miss"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The song gave them something that was missing from the novel but existed in real life.",
+    "surface": "missing"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Here I have four letters that seem to be from the missing man.",
+    "surface": "missing"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Afterwards, she felt it was quite natural to regret missing her chance to see them.",
+    "surface": "missing"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "“I’ll have half-a-crown’s worth of brandy, with nothing added, please, miss,” he replied.",
+    "surface": "miss"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "“I want to say something to you, miss.”",
+    "surface": "miss"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Perhaps it was a sudden feeling of being a mother, something she had missed.",
+    "surface": "missed"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Often, at least one of these things was missing.",
+    "surface": "missing"
+   }
+  ]
+ },
+ {
+  "word": "grasp",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a person's understanding of a subject or situation",
+    "key": "5a49899f-843c-50e2-b985-f9bd2d1feeb6"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a firm hold of something with the hand",
+    "key": "42943a46-4a85-5122-9af1-c7d01f83afbe"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the power to get or achieve something",
+    "key": "7505052a-7a44-5d1e-a1a5-2be9abf2c59b"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to understand something, especially something difficult",
+    "key": "347a390a-ef2e-574b-af7e-abd791ea181f"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to take and hold something or someone firmly in your hand",
+    "key": "25c15d9c-e194-5335-a09a-8ff48a9ad941"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to take a chance eagerly when it comes",
+    "key": "fb3c12f7-8add-516f-b8e7-97480a8a1016"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "I kicked violently and freed myself from the Morlocks' grasp.",
+    "surface": "grasp"
+   },
+   {
+    "title": "The Innocence of Father Brown",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Here he had grasped the criminal, but still he could not grasp the clue.",
+    "surface": "grasped"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Suddenly she seemed to grasp the full meaning of what had been said.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Tales",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Just then I felt somebody grasp my arm.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "You wake up and grasp the idea that something terrible really has happened.",
+    "surface": "grasp"
+   },
+   {
+    "title": "The Lost World",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "I should have thought that only a sub-human intelligence could have failed to grasp the point.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Oliver Twist",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "With these words, the man tore the volumes from his grasp, and struck him on the head.",
+    "surface": "grasp"
+   },
+   {
+    "title": "A Christmas Carol",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "The grasp, though gentle as a woman’s hand, could not be resisted.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Wuthering Heights",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "In her closed fingers, she still held some of the hair she had been grasping.",
+    "surface": "grasping"
+   },
+   {
+    "title": "The Turn of the Screw",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Well, this experience of mine, think what you will of it, lasted while I grasped at a dozen possibilities.",
+    "surface": "grasped"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Still, one must grasp at even the smallest straw of hope.",
+    "surface": "grasp"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Did they grasp that we in our millions were organized, disciplined, working together?",
+    "surface": "grasp"
+   },
+   {
+    "title": "Dracula",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "I could see that he was struggling to grasp the purpose and the inner meaning of the mystery.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Great Expectations",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "My mind seemed unable to grasp that the place could possibly exist without her.",
+    "surface": "grasp"
+   },
+   {
+    "title": "Jane Eyre",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "What a hot and strong grasp he had!",
+    "surface": "grasp"
+   }
+  ]
+ },
+ {
+  "word": "relief",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "the happy feeling you have when something bad or worrying ends",
+    "key": "7119981b-694c-571c-9140-2ef87de1bd0a"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "the reduction or removal of pain or another unpleasant feeling",
+    "key": "0d2ad9b0-ea02-576b-9c0a-568d6d758852"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "food, money or other help given to people in great need",
+    "key": "b88cbc74-3576-5f46-b905-0259e2607e1e"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a person or group that takes over another's work or duty",
+    "key": "edf839a1-c5c6-53da-8529-66528c75ff91"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a clear difference between things that makes one easier to notice",
+    "key": "c69e49f7-fd2e-5d39-aa6c-6b04c0e27421"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a way of shaping a surface so that some parts stand out above the rest",
+    "key": "e7c04743-1b6c-5e60-9cee-7fc2d677b545"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Peter Pan",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "We shall all breathe out in relief, but there will be no story.",
+    "surface": "relief"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "If I keep it to myself, you gain nothing except a little relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "No doubt that is a great relief to him.",
+    "surface": "relief"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Its sound filled my heart with relief and joy.",
+    "surface": "relief"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "It’s such a relief to talk when I want to.",
+    "surface": "relief"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Whenever she was alone, she let herself think freely, and this gave her the greatest relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Secret Garden",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "In fact, he was crying because he felt a strange, great relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Speaking freely for a little while would give him some relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "They heard the door close behind them and felt great joy and relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "The steady work brought me a strange feeling of relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "Emma",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "This allowed her many moments of pleasure and relief, even while she suffered from disappointed love.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“Oh, certainly, certainly,” answered Mr. Baker with a sigh of relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "This is a great relief to people living in isolated houses here.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "He's off again,' said my companion, in a tone of relief.",
+    "surface": "relief"
+   },
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "It was a foot to my right, and I felt enormous relief.",
+    "surface": "relief"
+   }
+  ]
+ },
+ {
+  "word": "shrug",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a quick lifting of the shoulders that shows you do not know or care",
+    "key": "eef33efb-fad0-5232-abf0-82b054e10c6a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to lift your shoulders and drop them to show you do not know or care",
+    "key": "7dc54877-583c-54e2-b9b2-4f748e0930fd"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I remember that he laughed and shrugged his shoulders.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I made my face as bad-tempered as possible and shrugged my shoulders.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "She shrugged her shoulders, as if she was confused and did not know what he wanted from her.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Holmes turned to me and raised his shoulders in a shrug.",
+    "surface": "shrug"
+   },
+   {
+    "title": "The Memoirs of Sherlock Holmes",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "“Yes, I have his assurance,” said the Colonel, with a shrug of his shoulders.",
+    "surface": "shrug"
+   },
+   {
+    "title": "Little Women",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "Laurie smiled but didn’t seem shocked, and answered with a shrug.",
+    "surface": "shrug"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "I gave an impatient shrug at such clever but misleading reasoning.",
+    "surface": "shrug"
+   },
+   {
+    "title": "A Tale of Two Cities",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "“It’s not my affair,” said he, with a final shrug of the shoulders.",
+    "surface": "shrug"
+   },
+   {
+    "title": "The Lost World",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Challenger tossed his head and shrugged his heavy shoulders.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "Oliver Twist",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "“Only hear him, boys!” said Fagin, shrugging his shoulders.",
+    "surface": "shrugging"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Holmes smiled at it and shrugged his shoulders in his usual relaxed way.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Only Long John shrugged his shoulders and told them to wait until they got there.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Isabella shrugged her shoulders and smiled—the only explanation of this extraordinary change that could be given at that time.",
+    "surface": "shrugged"
+   },
+   {
+    "title": "The Picture of Dorian Gray",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "Don’t shrug your shoulders like that.",
+    "surface": "shrug"
+   },
+   {
+    "title": "Sense and Sensibility",
+    "level": "B2",
+    "pos": "VERB",
+    "text": "I spoke to myself of our past attachment as a mere idle, trifling business, shrugging my shoulders to prove it so.",
+    "surface": "shrugging"
+   }
+  ]
+ },
+ {
+  "word": "staircase",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a set of steps inside a building, with the rails and walls around it",
+    "key": "014d5b89-a42b-5d21-b90c-8aff99914d61"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Three Men in a Boat",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“All carved oak, right up to the ceiling, just the same as you saw on the staircase.”",
+    "surface": "staircase"
+   },
+   {
+    "title": "Frankenstein; or, the Modern Prometheus",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "A passage and a staircase separated it from all the other rooms.",
+    "surface": "staircase"
+   },
+   {
+    "title": "The Adventures of Tom Sawyer",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "There was a very old fireplace, empty window openings, and a broken staircase.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“How did I come up that staircase?” he replied, greatly surprised.",
+    "surface": "staircase"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "“If one of those staircases has thirty-nine steps, we have solved the mystery, gentlemen,” I said.",
+    "surface": "staircases"
+   },
+   {
+    "title": "Ethan Frome",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "At the back, a ladder-like staircase rose into darkness.",
+    "surface": "staircase"
+   },
+   {
+    "title": "The Fall of the House of Usher",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "On one of the staircases I met the family physician.",
+    "surface": "staircases"
+   },
+   {
+    "title": "The Turn of the Screw",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "I caught up with her, I remember, on the staircase.",
+    "surface": "staircase"
+   },
+   {
+    "title": "A Tale of Two Cities",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "The staircase was short, and they were soon at the top.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Dracula",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "Then we went up a great turning staircase and along another large passage.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Bleak House",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "Its steps were shallow, and it had a number of turning steps for such a short staircase.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "I climbed the staircase to the upper part of the house.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Great Expectations",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "I crossed the staircase landing, and entered the room she pointed to.",
+    "surface": "staircase"
+   },
+   {
+    "title": "The Lady with the Dog and Other Stories",
+    "level": "B1",
+    "pos": "NOUN",
+    "text": "She stopped on a narrow, dark staircase.",
+    "surface": "staircase"
+   },
+   {
+    "title": "Tales",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "On one of the staircases, I met the family physician.",
+    "surface": "staircases"
+   }
+  ]
+ },
+ {
+  "word": "reluctant",
+  "senses": [
+   {
+    "pos": "ADJ",
+    "definition": "not wanting to do something and therefore slow to do it",
+    "key": "4abc14af-6f99-500f-a7e7-3b6da8925461"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "Wuthering Heights",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Though he was reluctant to leave home for ordinary reasons, he flew to answer this call.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Emma",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Mr. Dixon does not seem in the least reluctant to show her any attention.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Turn of the Screw",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "At this point my friend seemed more reluctant than I could quite understand.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Bleak House",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "I was reluctant to go into that question in detail.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Great Gatsby",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "With a reluctant glance backward, the well-disciplined child held her nurse’s hand and was pulled out the door.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Elizabeth tried to join in her father’s joking, but could only force one most reluctant smile.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Little Women",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Each doomed pair, looking oh, so plump and juicy, fell from her reluctant hands.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Memoirs of Sherlock Holmes",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "And yet I was reluctant to believe that this was the case.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "I was one of these last, the reluctant Indians who were afraid to seem too fond of studying or not strong enough.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Shadow-Line",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "There was something reluctant and at the same time attentive in his manner.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Age of Innocence",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Yet she felt obliged to pretend to be reluctant and to act as though she had been forced into it.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Innocence of Father Brown",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "The other detectives followed him at a reluctant trot.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "His great abilities, his commanding manner, and my experience of his many extraordinary qualities all made me unsure of myself and reluctant to oppose him.",
+    "surface": "reluctant"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Reluctant admiration greeted her exploit, for most of the other girls could appreciate it, having suffered many things themselves in their efforts to walk fences.",
+    "surface": "Reluctant"
+   },
+   {
+    "title": "Persuasion",
+    "level": "B2",
+    "pos": "ADJ",
+    "text": "Mrs Smith did not want to blame herself, and was very reluctant to place any blame on her husband.",
+    "surface": "reluctant"
+   }
+  ]
+ },
+ {
+  "word": "stumble",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a moment when you nearly fall after your foot hits something",
+    "key": "1d5bde10-1234-5956-b51b-42dc489bea97"
+   },
+   {
+    "pos": "NOUN",
+    "definition": "a mistake or problem that briefly slows progress",
+    "key": "0db72033-1b45-5f45-94bb-826f6a3d9083"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to nearly fall because your foot hits something",
+    "key": "258cbc45-c9cc-550d-8c47-d4669af3b54a"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to walk or move in an unsteady way, almost falling",
+    "key": "e061d6a8-4c94-5623-a425-d73b4821d7bb"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to make mistakes or pause when speaking or reading aloud",
+    "key": "afbf5b19-fb33-527a-8aa6-1788f73bcb6d"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to find or discover something by chance",
+    "key": "0293c728-b440-5e83-8a72-8984bca97845"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Jungle Book",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The tiger was stumbling about among the low bushes.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "The Wonderful Wizard of Oz",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "After about an hour, the light disappeared, and they began stumbling along in the dark.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "The Invisible Man",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Men stumbled to the right and left as the strange struggle moved quickly towards the front door.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "His eyes were cloudy, his cheeks were red, and he could not speak without stumbling over his words.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We heard him stumbling down the stairs in the dark.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "The War of the Worlds",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I stumbled to the bottom of the stairs and sat down.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "The Time Machine",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I heard cries of terror and their little feet running and stumbling in every direction.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "Anne of Green Gables",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "At last she stumbled over the bridge made of logs.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "Black Beauty",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "I stumbled and fell very hard on both my knees.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "The Thirty-nine Steps",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "Unable to see where I was going, I stumbled away from the house.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "The Hound of the Baskervilles",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "We moved slowly through the darkness, stumbling as we went.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "Alice's Adventures in Wonderland",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "People began running in all directions, stumbling into each other.",
+    "surface": "stumbling"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "B1",
+    "pos": "ADJ",
+    "text": "Now their human state was like chains that made them stumble.",
+    "surface": "stumble"
+   },
+   {
+    "title": "Dubliners",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "The old man moved away from the fireplace and stumbled about the room.",
+    "surface": "stumbled"
+   },
+   {
+    "title": "The Adventures of Sherlock Holmes",
+    "level": "B1",
+    "pos": "VERB",
+    "text": "He struggled to keep his balance as he stumbled slowly out of the room.",
+    "surface": "stumbled"
+   }
+  ]
+ },
+ {
+  "word": "countenance",
+  "senses": [
+   {
+    "pos": "NOUN",
+    "definition": "a person's face, or the expression on it",
+    "key": "0e64e0d5-3c49-5c70-a0a6-05a24d2429be"
+   },
+   {
+    "pos": "VERB",
+    "definition": "to accept or allow something, usually something you disapprove of",
+    "key": "d622a719-b1bf-56c9-9ce2-7c8493e948d0"
+   }
+  ],
+  "sentences": [
+   {
+    "title": "The Invisible Man",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "I was half minded to hit his silly countenance, but I arrested my doubled fist.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Pride and Prejudice",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "Such a countenance, such manners, and so extremely accomplished for her age!",
+    "surface": "countenance"
+   },
+   {
+    "title": "Treasure Island",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "The doctor changed countenance a little, but next moment he was master of himself.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Northanger Abbey",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "They really put me quite out of countenance.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Sense and Sensibility",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "Marianne remained perfectly silent, though her countenance betrayed her interest in what was said.",
+    "surface": "countenance"
+   },
+   {
+    "title": "The Wind in the Willows",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "Gradually his countenance cleared, and he began to smile long, slow smiles.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Persuasion",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "Do you think he had the Elliot countenance?",
+    "surface": "countenance"
+   },
+   {
+    "title": "Oliver Twist",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "The Jew was no sooner alone, than his countenance resumed its former expression of anxiety and thought.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Jane Eyre",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "Mr. Rochester, reading my countenance, saw I had done so.",
+    "surface": "countenance"
+   },
+   {
+    "title": "The Sign of Four",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "It seemed to me that there was more sorrow than anger in his rigid and contained countenance.",
+    "surface": "countenance"
+   },
+   {
+    "title": "The Four Million",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "The girl looked quickly up into Chandler’s clear, pleasant countenance.",
+    "surface": "countenance"
+   },
+   {
+    "title": "The Innocence of Father Brown",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "As he passed the priest, his moon-calf countenance gave no hint of what he had been doing or thinking of.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Three Men in a Boat",
+    "level": "B2",
+    "pos": "NOUN",
+    "text": "Our fine bronzed countenances and picturesque clothes were followed round the place with admiring gaze.",
+    "surface": "countenances"
+   },
+   {
+    "title": "The island of Doctor Moreau",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "So, staring one another out of countenance, we remained for perhaps the space of a minute.",
+    "surface": "countenance"
+   },
+   {
+    "title": "Great Expectations",
+    "level": "C1",
+    "pos": "NOUN",
+    "text": "I had become aware of an alarming growling overhead, and had probably expressed the fact in my countenance.",
+    "surface": "countenance"
+   }
+  ]
+ }
+]

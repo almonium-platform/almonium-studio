@@ -1,0 +1,718 @@
+
+== bank
+   m1 (NOUN) an organization that keeps people's money safe and lends money
+   m2 (NOUN) the raised ground along each side of a river or lake
+   m3 (NOUN) a place where a supply of something is stored for later use
+   m4 (NOUN) a large mass of cloud, fog or snow
+   m5 (VERB) to keep your money with a particular financial organization, or put money into it
+   m6 (VERB) to lean to one side while turning, used of an aircraft
+   4 [banks] Against the banks of snow, it stood out like a bronze image of a hero.
+  -1 [bank] “The one leaning out from the bank, all white and looking like lace?”
+  -1 [bank] We lay on the bank for some time without speaking.  <<batch said 2
+  -1 [bank] The bank is so crowded these days that many people are leaving the area completely.
+   1 [bank] I also visited the head of the bank’s directors.
+   1 [bank] I was an army doctor with a weak leg and an even weaker bank account.
+   2 [banks] A little way off, a small stream rushed between green banks.
+   2 [bank] No time to see the great trees on the bank looking down at their own reflections.
+   0 [bank] The air might be completely still when he dug his sleeping hole beside a tree or a bank.
+   0 [banks] The road becomes narrow and dark between high banks of earth.
+   1 [bank] I know for myself that he has a bank account.
+  -1 [bank] Part of the bank has fallen away, destroying some of the graves.
+   2 [banks] The river banks were fairly high, and the bridge went straight across without rising.
+   0 [bank] There it ended at a very steep clay bank.
+   2 [bank] An easy, comfortable path followed the shore below the bank.
+
+== light
+   m1 (ADJ) not weighing much and easy to lift or carry
+   m2 (ADJ) full of brightness from the sun, so that you can see well
+   m3 (ADJ) pale in colour, not strong or deep
+   m4 (ADJ) small in amount, force or strength
+   m5 (ADJ) not serious and easy to enjoy or understand
+   m6 (NOUN) the energy from the sun or a lamp that lets you see things
+   m7 (NOUN) a lamp or other device that gives out brightness
+   m8 (NOUN) a flame or match used to start a cigarette burning
+   m9 (NOUN) the particular way in which a person or thing is seen
+   m10 (VERB) to make something start to burn
+   m11 (VERB) to give brightness to a place so that people can see
+  10 [lighting] The light was already fading, and people were just lighting the lamps.
+   6 [light] As they walked, they talked about the strange light on the sea.
+   6 [light] Dim golden light came through the lace at the end of the blind and filled the room.
+   6 [light] The room was now dim, like the light just before night.
+   6 [light] His long black hair flew about over his shoulders in the light of the burning branch.
+   7 [light] A strange light came with him, no bigger than your fist.
+   6 [light] On our right, a line of light showed the edge of a door.
+   6 [light] A candle made from animal fat gave a weak, unhealthy-looking light.
+   4 [lighter] Sometimes he helped with lighter work on the farms.  <<batch said 0
+   6 [light] There, the water was dark but still let light through, under the trees’ moving shadows.
+   8 [light] I wished I had a light so I could smoke.
+  10 [light] You light your biggest pipe and walk proudly about the deck.
+   4 [light] Every face looked happy, and every step was light and full of energy.
+  -1 [light] You may not shine with your own light, but you can carry light.  <<batch said 6
+   6 [light] No light came from its tall black windows.
+
+== spring
+   m1 (NOUN) the season between winter and summer, when plants begin to grow
+   m2 (NOUN) a coil of metal wire that goes back to its shape after pressing
+   m3 (NOUN) a place where water comes up naturally from the ground
+   m4 (VERB) to jump or move suddenly and quickly in one direction
+   m5 (VERB) to appear or begin to exist suddenly
+   m6 (VERB) to tell or give someone something surprising without warning
+   1 [spring] Winter or summer, spring or autumn, there's always fun and excitement.
+   1 [spring] From the start, it was clear that my poor father would probably not live until spring.
+   1 [spring] In spring, he was always the first boy to go without shoes.
+   5 [sprang] At once, flashes of real flame sprang from the men standing apart in the group.
+   3 [spring] Soon they found a small spring, where clear water came out of the ground.
+   1 [spring] I suppose that machine must have meant the following spring.
+   4 [sprang] An enormous dog sprang onto the deck from below, as if the shock had shot it upwards.
+   1 [spring] There are also one or two fishermen in spring.
+  -1 [spring] I once read a story about a spring called that.
+   2 [springs] The carriage was comfortable, with springs to make the ride smooth.
+   1 [spring] Winter, spring, and summer passed while I worked.
+   1 [spring] Since then, he had often thought that it would not have happened in spring.
+   4 [spring] His body had a strange ability to bend and spring back, almost like a cat's.
+   1 [springs] The flowers of thirteen springs had appeared as she travelled to London with her father.
+   1 [spring] We are to be married during the spring.
+
+== match
+   m1 (NOUN) a sports event in which two players or teams compete
+   m2 (NOUN) a small thin stick that makes a flame when you rub it
+   m3 (NOUN) a person or thing as strong or skilful as another
+   m4 (NOUN) something that combines well with another, or two things that look good together
+   m5 (VERB) to have the same colour or style, or look good together
+   m6 (VERB) to be the same as or agree with something else
+   m7 (VERB) to find which thing goes with another and put them together
+   m8 (VERB) to be as good, fast or strong as someone or something
+   6 [match] Every time, the description seems to match exactly every feeling I have ever had.
+   2 [match] I lit a match and looked at my watch by its flame.
+   6 [match] I suppose he had to make it match the passage.
+   6 [match] The size of a person’s body certainly does not have to match the depth of their sadness.
+   8 [match] No one could match your knowledge of exciting, shocking stories and records of crimes.
+  -1 [matches] Almost nobody there knew about matches in those days.  <<batch said 2
+   2 [match] My match burned with little bursts of sound and a sudden bright flame.
+   8 [match] No one can match his clever tricks or his ability to find ways of doing things.
+   8 [match] At that moment, the hero of this wonderful word-puzzle poem, which no one could match, walked in again.
+   6 [match] I cannot match their way of talking or seem interested in what matters to them.  <<batch said 8
+   6 [matched] In every way, the place matched the scene of the old tragedy.
+   2 [matches] The three men pushed past the people at the door who sold matches in whining voices.
+   6 [matching] They greeted him quietly, matching his serious manner.
+   5 [match] His fat, swollen-looking body did not match his small, thin face.
+   6 [match] Its index could be lowered to match that of air, closely enough for all practical uses.
+
+== fair
+   m1 (ADJ) treating people equally and in the right way, following the rules
+   m2 (ADJ) reasonable and acceptable in a particular situation
+   m3 (ADJ) quite large in size, amount or degree
+   m4 (ADJ) light or pale in colour, used of hair or skin
+   m5 (ADJ) of weather: dry and pleasant, without rain or strong wind
+   m6 (ADV) honestly and according to the rules
+   m7 (NOUN) an outdoor event with rides, games and prizes to win
+   m8 (NOUN) a large event where companies show and sell their products
+   2 [fair] There was one fair reason for him to love his good looks and high rank.
+   1 [fair] I must say that your account is not at all fair.
+  -1 [fair] The fair girl came forward and bent over me.
+   1 [fair] There are also no limits to how holy, fair, good, and true He is.  <<batch said -1
+   3 [fair] In general, she seemed to have a fair amount of money.
+   7 [fairs] On the wall hung a real mirror, of the kind sold at country fairs.
+   1 [fair] At that time, it hardly seemed a fair fight to me.
+   1 [fair] If she is innocent, as you believe, trust our laws to be fair.
+   1 [fair] Fighting from there would not have been fair.
+   0 [fair] His behaviour might sometimes surprise her, but his meaning must always be fair.
+   1 [fair] Would it be fair or honourable for me to take advantage of that?
+  -1 [fair] She looked up at the fair young officer's face as if begging him for help.
+   4 [fair] She had fair hair and was of medium height.
+   2 [fair] “I don’t think, sir,” he said, “that that’s a fair question to put to me.”
+   1 [fair] By any reasonable and fair way of thinking, they deserved some time doing nothing.
+
+== bear
+   m1 (NOUN) a large strong wild animal with thick fur and sharp claws
+   m2 (NOUN) someone who sells shares because they expect prices to fall
+   m3 (VERB) to accept or deal with something painful or unpleasant
+   m4 (VERB) to hold up the weight of something without breaking
+   m5 (VERB) to accept responsibility for something or pay its cost
+   m6 (VERB) to have or show a particular name, mark or feature
+   m7 (VERB) to give birth to a child, or to produce fruit or flowers
+   7 [born] ‘At least give me someone born in this country.
+   0 [born] I feel affection for it because it was born from happy days.
+   7 [born] You will walk even worse than you did when you were born!
+   3 [bear] I guess she just can’t bear to talk about it.
+   3 [bear] The pain in his throat and tongue was more than he could bear.
+   7 [born] Well, well, a person born of a woman has a short life full of trouble.
+   3 [bear] At a ball like this, I could not bear it.
+   3 [bear] How could they escape these chains that they could not bear?
+   3 [bear] After our water ran out, we also suffered from a thirst we could hardly bear.
+   3 [bear] Altogether, it was more than I could bear.
+   3 [bear] If I had anyone to talk to, I could bear it.
+   3 [bear] I could not bear the poor white face staring up from the floor.
+   1 [bears] There are lions, tigers, bears and countless smaller wild things that run from them.
+   3 [bear] I could not bear to see my girl caught in the same net that held me.
+   3 [bear] Worse still, her actions had shown a weakness of character he could not bear.
+
+== draw
+   m1 (NOUN) a game that ends with both sides having the same score
+   m2 (NOUN) an event in which winners or opponents are chosen by chance
+   m3 (NOUN) a person or thing that attracts many people
+   m4 (VERB) to make a picture or shape with a pen, pencil or similar tool
+   m5 (VERB) to attract people or make them interested in something
+   m6 (VERB) to form an idea or opinion from what you know or have seen
+   m7 (VERB) to move something or someone by pulling gently
+   m8 (VERB) to take something out of a container, pocket or place
+   m9 (VERB) to move slowly or steadily in a particular direction
+   m10 (VERB) to finish a game with both sides having the same score
+   m11 (VERB) to choose a ticket, card or name by chance
+   m12 (VERB) to breathe air in
+   7 [drawn] My marriage had gradually drawn us away from each other.
+   7 [drawn] Was there no man with a small horse-drawn carriage who would go over?
+   4 [draw] Doctors sometimes draw maps of other parts of you.
+   6 [drew] Later, I used it as the center around which I gathered the conclusions I drew.
+   9 [drew] How often he drew back at the sound of his own steps!
+   7 [drawn] A closed horse-drawn carriage stood on the road in front of the small outside platform.
+   4 [drawing] You probably do not know this, but two or three years ago I loved drawing people.
+   7 [draw] Let us kindly draw a curtain over the rest of the scene.
+   7 [drawn] I had stepped down from my small horse-drawn carriage and was standing in front of him.
+   5 [drawn] Like me, they were terrified, yet also partly drawn to the sight.
+   0 [drew] One child drew my mother's attention far more than all the others.  <<batch said 5
+   0 [drew] Luckily, the drunken shepherd drew their attention away from me.  <<batch said 5
+   4 [draw] If only I could draw and knew how to paint!
+   7 [drawn] The blood that keeps him alive is being drawn into the veins of the woman he loves.
+   7 [drew] The Thing stayed where it was, but drew its body together, ready to move.
+
+== charge
+   m1 (NOUN) an amount of money that you must pay for a service or activity
+   m2 (NOUN) responsibility for controlling or looking after someone or something
+   m3 (NOUN) an official statement accusing someone of a crime
+   m4 (NOUN) the amount of electricity stored in a battery or carried by something
+   m5 (NOUN) a sudden fast run forward to attack someone
+   m6 (VERB) to ask someone to pay a particular amount of money for something
+   m7 (VERB) to put electricity into a battery or a device
+   m8 (VERB) to officially accuse someone of a crime, so they go to court
+   m9 (VERB) to run forward quickly and with force, especially to attack
+   6 [charged] No extra money has been charged for this.
+   2 [charge] Workers at the delivery office took charge of him.
+   2 [charge] The woman in charge of the children’s home made them for me.
+   2 [charge] Two policemen and an officer in charge were busy examining the place.
+   2 [charge] The man in charge of the dancing introduced a young man as her partner.
+   2 [charge] The great news was announced by those in charge.
+   2 [charge] As soon as I was up, the officer in charge gave the order.
+   2 [charge] The lady who was in charge of her education told me this.
+   2 [charge] I left my wife and servant in charge of it, then rushed into my house.
+   2 [charge] By the time I was sixteen, I was fully in charge of the house.
+   2 [charge] The girls clearly thought they were in charge of the walk.
+   2 [charge] The man in charge of the post office also sold groceries in the village.
+   2 [charge] The head groom, who looked after the horses, was left in charge.
+   2 [charge] His words made him feel that he could protect her and take charge.
+   2 [charge] Since her sister's marriage, Emma had been the lady in charge of his house.
+
+== plain
+   m1 (ADJ) easy to see or understand; clear
+   m2 (ADJ) simple, without decoration or anything added
+   m3 (ADJ) all of one colour, with no pattern on it
+   m4 (ADJ) honest and direct, using simple words that are easy to understand
+   m5 (ADJ) not beautiful or attractive to look at
+   m6 (ADV) used to emphasize that something is completely true
+   m7 (NOUN) a large area of flat land with few trees
+   5 [plain] I’m so plain-looking that nobody will ever want to marry me.
+   2 [plain] Only a tiny touch of white feather at the side made it less plain.
+   2 [plain] The box was so rich and beautiful, unlike his plain habits and simple life.
+   4 [plain] “Let me put it in plain words,” he said.
+   5 [plain] His face was plain, and he moved without grace.
+   7 [plain] The moon rose over the plain, making it all look white like milk.
+   0 [plain] In the plain daylight, which made things seem reasonable again, I could face my situation honestly.  <<batch said 1
+   1 [plain] I will give a plain, simple explanation of the facts used against me.
+   7 [plain] The plain looked faint and blue as it disappeared into the distance.
+   0 [plain] This lets the account appear as plain fact, although people today might find it almost impossible to believe.  <<batch said 1
+   4 [plainest] Even the plainest speakers among us know it.
+   5 [plain] At that moment, however, she could hardly be called plain at all.
+   2 [plain] The menu also had a certain plain honesty.
+   7 [plains] He would cross its great plains where there were no paths.
+   7 [plains] These strong desires drive them out of noisy cities into forests and open plains.
+
+== trunk
+   m1 (NOUN) the thick main stem of a tree, from which the branches grow
+   m2 (NOUN) the long nose of an elephant
+   m3 (NOUN) the closed space at the back of a car for carrying bags
+   m4 (NOUN) a large strong box with a lid for storing or carrying things
+   m5 (NOUN) the main part of the human body, not counting the head, arms and legs
+   m6 (NOUN) short trousers that men wear for swimming
+   4 [trunks] There were two large travelling trunks, such as any sensible man might need.
+   4 [trunks] I have also had to pack all my travelling trunks again.
+   1 [trunks] The black tree trunks stood out in a light that seemed to rise from below.
+   1 [trunk] Each has an empty space inside its trunk, with a hole as big as a boy.  <<batch said -1
+   1 [trunk] Every tree was the same size, with exactly the same top and trunk.
+   1 [trunk] A brown squirrel held tightly to the trunk of his tree and watched him.
+   1 [trunk] The ant dragged it straight up a tree trunk.
+   1 [trunks] I looked carefully between the straight tree trunks.
+   1 [trunks] Some still stood, with sad-looking grey trunks and dark brown leaves instead of green ones.
+   1 [trunks] Their great black trunks stand out against the cathedral’s old yellow stone.
+   1 [trunks] The tree trunks were so slippery that the work took twice as long as usual.
+   1 [trunks] I crossed smoking ashes and passed among black tree trunks.
+   1 [trunks] You know, the posts are just old tree trunks.
+   1 [trunks] As he watched, more and more and more elephants came out between the tree trunks.
+   1 [trunks] They were invited to lean against tree-trunks.
+
+== bark
+   m1 (NOUN) the hard outer covering of a tree trunk and branches
+   m2 (NOUN) the short loud sound that a dog makes
+   m3 (VERB) of a dog, to make a short loud sound
+   m4 (VERB) to say something loudly in a short, angry way
+   2 [bark] His laugh was like a bark, and he seemed to bite it and kill it in his mouth.
+   3 [barked] Dogs barked at them, small boys called out loudly, and curious faces looked from windows.
+   3 [barking] By now, the hunting dogs had all grown tired of barking at me.
+   1 [bark] His face is all rough and twisted like the bark of a tree.
+   3 [barked] The yellow dogs without owners that hang about every Indian village barked.
+   1 [bark] Now the bark has been rubbed off in three places.
+   2 [bark] By then, the puppy’s bark sounded very faint in the distance.
+  -1 [bark] He made a fierce sound that was partly a bark but mostly a scream.  <<batch said 0
+   3 [barks] “That's how she barks when she smells danger.”
+  -1 [barked] He barked loudly after her once she had gone.
+   1 [bark] He even examined the tree’s bark as far up as he could reach.
+   3 [barking] It began barking and almost caught my trousers in its teeth.
+   2 [bark] When he smelled me, he gave a short bark.
+   1 [bark] He quickly put the bark back in his pocket.
+   1 [bark] Sometimes he left messages on the bark of trees or cut them into stone.
+
+== bow
+   m1 (NOUN) a forward movement of the head or body to show respect or thanks
+   m2 (NOUN) the front part of a ship or boat
+   m3 (NOUN) a weapon for shooting arrows, made of curved wood and a string
+   m4 (NOUN) a knot with two loops, used for tying ribbons or laces
+   m5 (NOUN) a long thin stick with hairs stretched along it, used to play the violin
+   m6 (VERB) to bend your head or the top of your body forward to show respect
+   m7 (VERB) to accept or obey something you do not want to because of pressure
+   6 [bowed] As I came close, she bowed and said, “The English gentleman?”
+   6 [bowed] The people came out to look at her and bowed low as she went by.
+   1 [bow] With a slight bow, he moved sideways and lowered himself into the nearest chair.
+  -1 [bow] Even the slightest pressure made him bow down.
+  -1 [bowing] As they went farther north, they stopped every few hours for another bowing meeting.  <<batch said 6
+   6 [bowing] He lowered his head at every step and seemed to be bowing all the time.
+   6 [bowed] The others looked round too, and all three bowed low.
+   6 [bowed] They bowed low and called them “protector of the poor” and similar names.
+   6 [bowed] She was very pleased and bowed beautifully back from her bed.
+   3 [bow] The anchor rope was as tight as the string of a bow.
+   0 [bowed] The monster with grey hair bowed his face into the dust.
+   6 [bowed] Mr. Hurst also bowed slightly to her and said he was “very glad.”
+  -1 [bow] There should be a bow at one side.  <<batch said 4
+   6 [bowed] He bowed, and she bent her knees in a formal greeting.
+   0 [bows] He stood in the hall, making the two bows of his dress tie exactly even.  <<batch said 4
+
+== lie
+   m1 (NOUN) something you say or write that you know is not true
+   m2 (VERB) to be or put yourself in a flat position on a surface, not standing or sitting
+   m3 (VERB) of a thing, to be flat on a surface and stay there
+   m4 (VERB) to stay in a particular state or condition
+   m5 (VERB) to be in a particular place or position
+   m6 (VERB) to exist or be found in something
+   m7 (VERB) to be going to happen or to be waiting for someone in the future
+   m8 (VERB) to say or write something that you know is not true
+   2 [lie] At last he had to lie back in his chair, weak and helpless with laughter.
+   2 [lay] As she lay waiting, the house seemed to grow more and more silent.
+   4 [lay] Meanwhile, everyone else’s good looks lay in ruins.
+   5 [lay] I remember my sense that the smooth, glass-like lake and the high, white Alps lay beyond.
+   2 [lying] I knew the old priest was lying still in his coffin, just as we had seen him.
+   5 [lay] Beyond the trees lay a field or two, with their edges hidden under deep snow.
+   5 [lies] Not far from the village, perhaps about two miles away, lies a little valley.
+   2 [lay] At night I lay down close to her.
+   8 [lying] I have been lying to myself for a long time.
+   5 [lay] Below them lay a pond, so long and winding that it almost looked like a river.
+   5 [lay] All around the planet lay the darkness of empty space, deeper than anyone could measure.
+   5 [lying] We could now see the sandy road lying white ahead of us.
+   5 [lying] Soon she noticed a little glass box lying under the table.
+   2 [lay] We lay in our places in the boat and stared at the horizon.
+   2 [lying] The next moment, he was lying flat on the floor!
+
+== pound
+   m1 (NOUN) the standard unit of money in the UK and some other countries
+   m2 (NOUN) a unit for measuring weight, equal to 16 ounces or about 454 grams
+   m3 (NOUN) a place where lost dogs or wrongly parked cars are kept
+   m4 (NOUN) the symbol # on a telephone keypad or computer keyboard
+   m5 (VERB) to hit something hard many times, making a lot of noise
+   m6 (VERB) of the heart, to beat very strongly and fast
+   m7 (VERB) to walk or run with heavy, loud steps
+   m8 (VERB) to hit something many times to break it into small pieces or make it flat
+   m9 (VERB) to attack a place with heavy guns or bombs again and again
+   1 [pounds] “There are three hundred pounds in gold and seven hundred in notes,” he said.
+   2 [pounds] Still, one hundred and forty pounds was a good weight.
+   1 [pound] My friend thought he would accept the two-pound-five offer.
+   2 [pound] One pound of each should be mixed with half a pint of common sense.
+   1 [pounds] The decoration around the fireplace alone had cost eight hundred pounds.
+   1 [pounds] When she married, her father gave her twenty thousand pounds.
+  -1 [pound] “I must have a pound,” said the landlord, “and I’ve no one to drive it.”
+   1 [pounds] “Well, I understand that they get five pounds if they can give information.”
+   1 [pound] I was handing him the gold coin worth half a pound.
+   2 [pounds] If anyone had been brave enough to weigh him, his weight was nearly seven hundred pounds.
+   1 [pounds] I mean, would he be likely to pay, say, one thousand pounds?
+   0 [pound] There will be pound cake and layer cake, and the biscuits I mentioned.
+  -1 [pounds] Now, suppose you had found those pounds, boss.  <<batch said 1
+   1 [pounds] A few pounds would make no difference to you, but would mean a lot to her.
+   1 [pounds] I had barely twenty pounds left in the world, mostly in a bank.
+
+== rest
+   m1 (NOUN) a period of relaxing or sleeping after activity or work
+   m2 (NOUN) the part, people or things that remain after the others
+   m3 (VERB) to stop working or moving and relax or sleep for a while
+   m4 (VERB) to lean or put something on or against a surface for support
+   m5 (VERB) to depend on or be based on something
+   2 [rest] The rest happened to boys who went to school with me.
+   4 [rest] When he smiled, he showed his big, stained teeth and let his tongue rest on his lower lip.
+   2 [rest] The rest comes from reasoning about those facts.'
+   4 [rested] How proudly it must once have rested on his strong shoulders, before they were bent out of shape.
+   0 [rests] There, a piece of straw or a bubble rests quietly, as if held by an anchor.
+   0 [rested] At last, her eyes rested on one far to the left, well back from the road.
+   2 [rest] The rest of the room remained full of shadows.
+   3 [rest] However, they could not rest long in the high place they had worked so hard to reach.
+   4 [rested] At last one knee rested on the edge.
+   2 [rest] I expected to stay there for the rest of my life.
+   4 [rested] We have so often rested close against its soft breast.
+   3 [rest] People of our generation sleep badly and cannot rest, but we talk a great deal.
+   2 [rest] If you do not, we may end up hating each other for the rest of our lives.
+   4 [resting] I noticed his quiet smile and the sharp, pointed teeth resting over his red lower lip.  <<batch said 0
+   3 [rested] I had barely rested for an hour when he came back.
+
+== sound
+   m1 (ADJ) sensible and likely to be right or to work well
+   m2 (ADJ) in good condition and not damaged, hurt or ill
+   m3 (ADJ) of sleep, deep and not easily disturbed
+   m4 (ADV) very deeply, used about sleeping
+   m5 (NOUN) something that you hear, such as a noise or a voice
+   m6 (NOUN) vibrations travelling through air or water that the ear can hear
+   m7 (NOUN) the idea or impression you get from something you hear or read
+   m8 (NOUN) a narrow stretch of sea between two areas of land
+   m9 (VERB) to seem a certain way from what you hear or read
+   m10 (VERB) to make a noise, or to make something produce a noise
+   5 [sound] Neither did the sound of things being carried in and out of the house.
+   9 [sounded] The word had always sounded strange to me.
+   5 [sound] As she passed behind the bar on her way to the kitchen, she heard a repeated sound.
+   5 [sounds] The tiger made low, weak cries and long, complaining sounds.
+   5 [sound] I had to guess the rest from the sound of his voice and his sudden return to silence.
+   5 [sound] On a sleepy summer day, you could hear the low sound of the pupils' voices.
+   9 [sounding] From below came the deep, empty-sounding noise of the sea, always the same.
+   9 [sounding] Such places made claims in long sentences full of fine-sounding nonsense.
+   9 [sounded] We heard something far away that sounded like the cries of dogs.
+   9 [sound] From there, the rushing waves of the nineteenth century would sound distant and faint.
+   5 [sound] I looked towards the sound and saw him standing in the road.
+   5 [sounds] The only sounds were faint movements inside the cylinder, with its covering of burnt material.
+   5 [sounds] The shining light, the little waves, the smells, sounds and sunshine made him feel almost drunk with pleasure.
+   5 [sound] With a ripping, tearing sound, one of the broad white stones turned onto its side.
+   5 [sound] Something made a rushing sound, as if an object had been thrown through the air.
+
+== still
+   m1 (ADJ) not moving at all
+   m2 (ADJ) calm and quiet, with no wind or waves
+   m3 (ADJ) of a drink, not containing bubbles of gas
+   m4 (ADV) continuing until now or until a particular time in the past
+   m5 (ADV) in spite of what has just been said; however
+   m6 (ADV) to an even greater degree, used with comparative words
+   m7 (NOUN) a photograph of a single scene from a film
+   m8 (NOUN) a piece of equipment for making strong alcoholic drinks
+   m9 (NOUN) deep quiet and calm, especially at night
+   m10 (VERB) to make something calm or quiet, or to become calm
+   5 [Still] Still, something must have happened since last night to make him set off.
+   4 [still] A partly eaten meal was still on the table.
+   5 [Still] Still, her duties, friends, and children had given her enough reason to love life.
+   1 [still] I knew the old priest was lying still in his coffin, just as we had seen him.
+   1 [still] Most of that time he was quite still.
+   4 [still] We can still hear the waves breaking, though we shall never land there again.
+   4 [Still] Still silent, we began to climb the next slope.
+   5 [Still] Still, one hundred and forty pounds was a good weight.
+   5 [still] Add the whole race of witches to them, and she still causes more.
+   4 [still] While still young, he inherited enough money to live on without working.
+   4 [still] When we are all gone, its sound will still be the same.
+   5 [Still] Still, I chose it as the starting point for a story.
+   4 [still] Despite everything that has happened since, I still remember that night of watching very clearly.
+   4 [still] A thin mist still hung over the woods and fields.
+   4 [still] My life was saved, and I am still alive.
+
+== strike
+   m1 (NOUN) a time when workers refuse to work, to protest about pay or conditions
+   m2 (NOUN) a sudden military attack, especially one made from the air
+   m3 (NOUN) an act of hitting something hard
+   m4 (NOUN) in baseball, a ball the batter fails to hit properly or misses
+   m5 (NOUN) a sudden discovery of oil, gold or another valuable substance
+   m6 (VERB) to hit someone or something hard or with force
+   m7 (VERB) to stop working for a time to protest about pay or conditions
+   m8 (VERB) to happen suddenly and cause harm or damage
+   m9 (VERB) to attack someone or something suddenly
+   m10 (VERB) to come suddenly into someone's mind or give them an impression
+   m11 (VERB) to make a match burn by rubbing it against a rough surface
+   m12 (VERB) to ring a bell to show what time it is
+   m13 (VERB) to reach or agree on a deal, balance or arrangement
+   m14 (VERB) to suddenly find oil, gold or another valuable substance underground
+  10 [struck] Early in my stay, one contrast had struck me.
+   6 [struck] The man struck a carefully aimed blow that he had deliberately held back for so long.
+   6 [struck] Immediately afterwards, he struck me with the side of his head.
+  12 [strikes] Don't you know what happens tonight when the clock strikes midnight?
+   6 [struck] The object had made an enormous hole when it struck the ground.
+   6 [strike] I heard swords strike against each other, followed by a cry of pain.
+   0 [striking] Now they are striking back for the violent attacks on Jewish communities.  <<batch said 9
+   8 [strikes] If disappointment strikes me, no one will try to support me when I feel low.
+   6 [striking] Through a broken piece of window glass, I heard rain striking the earth.
+   6 [striking] Now he was striking left and right among the monkeys.
+   6 [struck] Even so, he held on tightly and struck with his knee.
+   6 [struck] The blow came from directly behind, yet it struck the left side.
+  12 [struck] The clock struck eleven, but he did not hear it.
+   6 [struck] I was so angry that I could have struck him across the face.
+   6 [struck] The pony refused to jump, and the boy struck him hard with his whip.
+
+== watch
+   m1 (NOUN) a small clock that you wear on your wrist
+   m2 (NOUN) careful looking or guarding to see that nothing bad happens
+   m3 (VERB) to look at someone or something for a period of time
+   m4 (VERB) to be careful about something or pay close attention to it
+   m5 (VERB) to look after someone or something for a short time
+   3 [watched] I stayed by the window and watched what happened.
+   3 [watched] As she watched, he slipped under the door.
+   3 [watch] You would find her very interesting to watch.
+   3 [watched] I had watched him do this three times a day for many months.
+   5 [watch] A man walked up to them, probably someone employed to watch over the place.
+   4 [watch] Surely I should know to watch out for him by now!
+   3 [watching] We would take turns watching the red planet.
+   4 [watching] Usually, she sat watching for the time when it would be served.
+   3 [watched] We stood and watched while my mother spoke.
+  -1 [watch] I pulled out my watch and counted the beats.  <<batch said 0
+  -1 [watch] You can be sure I will watch you day and night.  <<batch said 3
+   4 [watched] I watched for a feature that was easy to recognize, and found that we were.
+   3 [watched] As he watched, something small and bright seemed to shine deep inside.
+   3 [watching] Our watching eyes looked larger and more tired every day.
+   3 [watched] I watched from my window until I saw you come home.
+
+== wave
+   m1 (NOUN) a raised line of water moving across the surface of the sea or a lake
+   m2 (NOUN) a movement of your hand from side to side to greet someone or give a signal
+   m3 (NOUN) a sudden increase in an activity or a feeling
+   m4 (NOUN) a large group of people or things that arrive or attack together
+   m5 (NOUN) the form in which energy such as sound or light travels
+   m6 (NOUN) a gentle curve or curl in someone's hair
+   m7 (VERB) to move your hand from side to side to greet someone or give a signal
+   m8 (VERB) to hold something in your hand and move it about in the air
+   m9 (VERB) to move gently up and down or from side to side in the air
+   m10 (VERB) to show someone where to go by moving your hand
+   3 [wave] The idea had taken such control of my mind that a sharp wave of fear ran through me.
+   1 [waves] We can still hear the waves breaking, though we shall never land there again.
+   0 [wave] A small, weak boy might pull back in fear at the slightest wave of the stick.
+   1 [waves] A single barge, a flat boat for carrying goods, rocked on the waves.
+   0 [waves] From there, the rushing waves of the nineteenth century would sound distant and faint.
+   7 [waving] What seemed to be an arm without a hand was waving towards him.
+   1 [waves] The shining light, the little waves, the smells, sounds and sunshine made him feel almost drunk with pleasure.
+   1 [waves] I remember how my head moved with the waves.
+  10 [waved] I opened my door and waved him inside.
+   5 [waves] Metal plates behind the gas flames threw harsh waves of light against the walls, which were painted white.
+   1 [waves] Below the cliffs lay piles of rocks worn down by the waves.
+   1 [waves] Suddenly, a clear little sound rose near her, flowing like little waves of water.
+   3 [waves] The waves of happiness now sweeping over it were quickly washing it away.
+   4 [wave] At once a wave of monkeys covered him up to his head.
+   8 [waving] The man at the front was waving a white flag.
+
+== kind
+   m1 (ADJ) friendly, generous and caring towards other people
+   m2 (NOUN) a group of people or things that share the same qualities; a type
+   2 [kind] There were only crab-apples preserved with sugar and one kind of cake.
+   1 [kindest] I dedicate it to him in thanks for many wonderful hours, with my kindest wishes.
+   2 [kinds] I list a hundred and forty kinds of cigar, cigarette, and pipe tobacco.
+   2 [kind] You and I have long loved a simple kind of story.
+   2 [kind] I began to find a dark kind of satisfaction in that life.
+   2 [kind] His tongue hurt, and some kind of vehicle was shaking him as it moved.
+   1 [kind] His kind concern for others kept him anxious until it was all gone.
+   1 [kind] All the time, she had called him kind, unusual, and noble in his thoughts and feelings.
+   2 [kind] Everyone had decided what kind of man he was.
+   2 [kind] The main one was “a general lack of desire to do any kind of work.”
+   2 [kinds] Soon the boys who were free would come skipping along, off on all kinds of wonderful adventures.
+   2 [kinds] The gifts were certainly strange and of many different kinds.
+   1 [kind] I had heard that you were kind enough to advise poor people who needed help.
+   2 [kind] In the navy, a man faces two dangers more than in any other kind of work.
+   1 [kind] I grew very fond of him because he was so gentle and kind.
+
+== fine
+   m1 (ADJ) good enough or acceptable; causing no problems
+   m2 (ADJ) healthy and well, or not hurt or upset
+   m3 (ADJ) of very good quality or very skilful
+   m4 (ADJ) very thin or narrow
+   m5 (ADJ) made of very small grains or pieces
+   m6 (ADJ) of weather: sunny and dry, without rain
+   m7 (ADJ) small and hard to notice or understand
+   m8 (ADV) well or in a satisfactory way
+   m9 (NOUN) an amount of money paid as a punishment for breaking a rule
+   m10 (VERB) to make someone pay money as a punishment for breaking a rule
+   3 [fine] What a fine use of a young lady's mind!
+   3 [fine] When he became a specialist in crime, the theatre lost a fine actor.
+   4 [fine] With his long, white, nervous fingers, he adjusted the fine needle.
+   0 [fine] You come from a fine family and have been brought up well.  <<batch said 3
+   3 [fine] Instead of loving dirt, she began to like fine clothes.
+   0 [fine] The gentlemen said he was a fine-looking man.
+   3 [finest] Following it has brought human feelings together in many beautiful ways in the finest poetry.
+   1 [fine] Of course, that is better than being satisfied, sleeping well, and thinking everything is fine.
+   0 [fine] A fine little fellow, like a real man.  <<batch said 3
+   0 [fine] At that time, he was a remarkably fine young man.  <<batch said 3
+   6 [fine] The pale light of a fine summer morning was flooding the sky.
+   0 [fine] “Well, I don’t know, gentlemen,” replied the fine, generous man.  <<batch said 3
+   6 [fine] As I have said, it was a fine autumn day.
+   6 [fine] The weather was fine, and all sails were up.
+  -1 [fine] Now she wore her best dress, made of fine brown wool.
+
+== miss
+   m1 (NOUN) a shot or attempt that fails to hit what it is aimed at
+   m2 (VERB) to feel sad because someone or something is no longer with you
+   m3 (VERB) to arrive too late to catch a bus, train or plane
+   m4 (VERB) to not go to a class, meeting or event
+   m5 (VERB) to fail to hit, catch or reach something you aim at
+   m6 (VERB) to fail to notice, see, hear or understand something
+   m7 (NOUN) a title used before the name of a girl or unmarried woman
+   m8 (NOUN) a polite word for speaking to a young woman or female teacher
+   0 [missing] Nothing happened in its usual order, and several Indian servants seemed to be missing.
+   0 [miss] I was sure you loved your girls too much to miss the chance of knowing him.
+   4 [missed] I was sure you’d missed school and gone swimming.
+   2 [miss] I was also with people whose company I will always miss.
+   6 [missed] “I hope I have not missed anything that matters?”
+   0 [missing] Two fingers were missing from his left hand.
+  -1 [missed] If I missed one thing, that did not mean I was unhappy.
+  -1 [miss] No one had ever known him to miss it before.
+   0 [missing] The song gave them something that was missing from the novel but existed in real life.
+   0 [missing] Here I have four letters that seem to be from the missing man.
+   0 [missing] Afterwards, she felt it was quite natural to regret missing her chance to see them.
+   8 [miss] “I’ll have half-a-crown’s worth of brandy, with nothing added, please, miss,” he replied.
+   8 [miss] “I want to say something to you, miss.”
+  -1 [missed] Perhaps it was a sudden feeling of being a mother, something she had missed.  <<batch said 2
+   0 [missing] Often, at least one of these things was missing.
+
+== grasp
+   m1 (NOUN) a person's understanding of a subject or situation
+   m2 (NOUN) a firm hold of something with the hand
+   m3 (NOUN) the power to get or achieve something
+   m4 (VERB) to understand something, especially something difficult
+   m5 (VERB) to take and hold something or someone firmly in your hand
+   m6 (VERB) to take a chance eagerly when it comes
+   2 [grasp] I kicked violently and freed myself from the Morlocks' grasp.
+   5 [grasped] Here he had grasped the criminal, but still he could not grasp the clue.
+   4 [grasp] Suddenly she seemed to grasp the full meaning of what had been said.
+   5 [grasp] Just then I felt somebody grasp my arm.
+   4 [grasp] You wake up and grasp the idea that something terrible really has happened.
+   4 [grasp] I should have thought that only a sub-human intelligence could have failed to grasp the point.
+   2 [grasp] With these words, the man tore the volumes from his grasp, and struck him on the head.
+   2 [grasp] The grasp, though gentle as a woman’s hand, could not be resisted.
+   5 [grasping] In her closed fingers, she still held some of the hair she had been grasping.
+   0 [grasped] Well, this experience of mine, think what you will of it, lasted while I grasped at a dozen possibilities.
+   0 [grasp] Still, one must grasp at even the smallest straw of hope.
+   4 [grasp] Did they grasp that we in our millions were organized, disciplined, working together?
+   4 [grasp] I could see that he was struggling to grasp the purpose and the inner meaning of the mystery.
+   4 [grasp] My mind seemed unable to grasp that the place could possibly exist without her.
+   2 [grasp] What a hot and strong grasp he had!
+
+== relief
+   m1 (NOUN) the happy feeling you have when something bad or worrying ends
+   m2 (NOUN) the reduction or removal of pain or another unpleasant feeling
+   m3 (NOUN) food, money or other help given to people in great need
+   m4 (NOUN) a person or group that takes over another's work or duty
+   m5 (NOUN) a clear difference between things that makes one easier to notice
+   m6 (NOUN) a way of shaping a surface so that some parts stand out above the rest
+   1 [relief] We shall all breathe out in relief, but there will be no story.
+   2 [relief] If I keep it to myself, you gain nothing except a little relief.  <<batch said 1
+  -1 [relief] No doubt that is a great relief to him.  <<batch said 1
+   1 [relief] Its sound filled my heart with relief and joy.
+   1 [relief] It’s such a relief to talk when I want to.
+   2 [relief] Whenever she was alone, she let herself think freely, and this gave her the greatest relief.
+   1 [relief] In fact, he was crying because he felt a strange, great relief.
+   2 [relief] Speaking freely for a little while would give him some relief.
+   1 [relief] They heard the door close behind them and felt great joy and relief.
+   1 [relief] The steady work brought me a strange feeling of relief.
+   2 [relief] This allowed her many moments of pleasure and relief, even while she suffered from disappointed love.
+   1 [relief] “Oh, certainly, certainly,” answered Mr. Baker with a sigh of relief.
+  -1 [relief] This is a great relief to people living in isolated houses here.  <<batch said 1
+   1 [relief] He's off again,' said my companion, in a tone of relief.
+   1 [relief] It was a foot to my right, and I felt enormous relief.
+
+== shrug
+   m1 (NOUN) a quick lifting of the shoulders that shows you do not know or care
+   m2 (VERB) to lift your shoulders and drop them to show you do not know or care
+   2 [shrugged] I remember that he laughed and shrugged his shoulders.
+   2 [shrugged] I made my face as bad-tempered as possible and shrugged my shoulders.
+   2 [shrugged] She shrugged her shoulders, as if she was confused and did not know what he wanted from her.
+   1 [shrug] Holmes turned to me and raised his shoulders in a shrug.
+   1 [shrug] “Yes, I have his assurance,” said the Colonel, with a shrug of his shoulders.
+   1 [shrug] Laurie smiled but didn’t seem shocked, and answered with a shrug.
+   1 [shrug] I gave an impatient shrug at such clever but misleading reasoning.
+   1 [shrug] “It’s not my affair,” said he, with a final shrug of the shoulders.
+   2 [shrugged] Challenger tossed his head and shrugged his heavy shoulders.
+   2 [shrugging] “Only hear him, boys!” said Fagin, shrugging his shoulders.
+   2 [shrugged] Holmes smiled at it and shrugged his shoulders in his usual relaxed way.
+   2 [shrugged] Only Long John shrugged his shoulders and told them to wait until they got there.
+   2 [shrugged] Isabella shrugged her shoulders and smiled—the only explanation of this extraordinary change that could be given at that time
+   2 [shrug] Don’t shrug your shoulders like that.
+   2 [shrugging] I spoke to myself of our past attachment as a mere idle, trifling business, shrugging my shoulders to prove it so.
+
+== staircase
+   m1 (NOUN) a set of steps inside a building, with the rails and walls around it
+   1 [staircase] “All carved oak, right up to the ceiling, just the same as you saw on the staircase.”
+   1 [staircase] A passage and a staircase separated it from all the other rooms.
+   1 [staircase] There was a very old fireplace, empty window openings, and a broken staircase.
+   1 [staircase] “How did I come up that staircase?” he replied, greatly surprised.
+   1 [staircases] “If one of those staircases has thirty-nine steps, we have solved the mystery, gentlemen,” I said.
+   1 [staircase] At the back, a ladder-like staircase rose into darkness.
+   1 [staircases] On one of the staircases I met the family physician.
+   1 [staircase] I caught up with her, I remember, on the staircase.
+   1 [staircase] The staircase was short, and they were soon at the top.
+   1 [staircase] Then we went up a great turning staircase and along another large passage.
+   1 [staircase] Its steps were shallow, and it had a number of turning steps for such a short staircase.
+   1 [staircase] I climbed the staircase to the upper part of the house.
+   1 [staircase] I crossed the staircase landing, and entered the room she pointed to.
+   1 [staircase] She stopped on a narrow, dark staircase.
+   1 [staircases] On one of the staircases, I met the family physician.
+
+== reluctant
+   m1 (ADJ) not wanting to do something and therefore slow to do it
+   1 [reluctant] Though he was reluctant to leave home for ordinary reasons, he flew to answer this call.
+   1 [reluctant] Mr. Dixon does not seem in the least reluctant to show her any attention.
+   1 [reluctant] At this point my friend seemed more reluctant than I could quite understand.
+   1 [reluctant] I was reluctant to go into that question in detail.
+   1 [reluctant] With a reluctant glance backward, the well-disciplined child held her nurse’s hand and was pulled out the door.
+   1 [reluctant] Elizabeth tried to join in her father’s joking, but could only force one most reluctant smile.
+   1 [reluctant] Each doomed pair, looking oh, so plump and juicy, fell from her reluctant hands.
+   1 [reluctant] And yet I was reluctant to believe that this was the case.
+   1 [reluctant] I was one of these last, the reluctant Indians who were afraid to seem too fond of studying or not strong enough.
+   1 [reluctant] There was something reluctant and at the same time attentive in his manner.
+   1 [reluctant] Yet she felt obliged to pretend to be reluctant and to act as though she had been forced into it.
+   1 [reluctant] The other detectives followed him at a reluctant trot.
+   1 [reluctant] His great abilities, his commanding manner, and my experience of his many extraordinary qualities all made me unsure of mysel
+   1 [Reluctant] Reluctant admiration greeted her exploit, for most of the other girls could appreciate it, having suffered many things themse
+   1 [reluctant] Mrs Smith did not want to blame herself, and was very reluctant to place any blame on her husband.
+
+== stumble
+   m1 (NOUN) a moment when you nearly fall after your foot hits something
+   m2 (NOUN) a mistake or problem that briefly slows progress
+   m3 (VERB) to nearly fall because your foot hits something
+   m4 (VERB) to walk or move in an unsteady way, almost falling
+   m5 (VERB) to make mistakes or pause when speaking or reading aloud
+   m6 (VERB) to find or discover something by chance
+   4 [stumbling] The tiger was stumbling about among the low bushes.
+   4 [stumbling] After about an hour, the light disappeared, and they began stumbling along in the dark.
+   4 [stumbled] Men stumbled to the right and left as the strange struggle moved quickly towards the front door.
+   5 [stumbling] His eyes were cloudy, his cheeks were red, and he could not speak without stumbling over his words.
+   4 [stumbling] We heard him stumbling down the stairs in the dark.
+   4 [stumbled] I stumbled to the bottom of the stairs and sat down.
+   4 [stumbling] I heard cries of terror and their little feet running and stumbling in every direction.
+   4 [stumbled] At last she stumbled over the bridge made of logs.
+   3 [stumbled] I stumbled and fell very hard on both my knees.
+   4 [stumbled] Unable to see where I was going, I stumbled away from the house.
+   4 [stumbling] We moved slowly through the darkness, stumbling as we went.
+   4 [stumbling] People began running in all directions, stumbling into each other.
+  -1 [stumble] Now their human state was like chains that made them stumble.  <<batch said 3
+   4 [stumbled] The old man moved away from the fireplace and stumbled about the room.
+   4 [stumbled] He struggled to keep his balance as he stumbled slowly out of the room.
+
+== countenance
+   m1 (NOUN) a person's face, or the expression on it
+   m2 (VERB) to accept or allow something, usually something you disapprove of
+   1 [countenance] I was half minded to hit his silly countenance, but I arrested my doubled fist.
+   1 [countenance] Such a countenance, such manners, and so extremely accomplished for her age!
+   1 [countenance] The doctor changed countenance a little, but next moment he was master of himself.
+   0 [countenance] They really put me quite out of countenance.
+   1 [countenance] Marianne remained perfectly silent, though her countenance betrayed her interest in what was said.
+   1 [countenance] Gradually his countenance cleared, and he began to smile long, slow smiles.
+   1 [countenance] Do you think he had the Elliot countenance?
+   1 [countenance] The Jew was no sooner alone, than his countenance resumed its former expression of anxiety and thought.
+   1 [countenance] Mr. Rochester, reading my countenance, saw I had done so.
+   1 [countenance] It seemed to me that there was more sorrow than anger in his rigid and contained countenance.
+   1 [countenance] The girl looked quickly up into Chandler’s clear, pleasant countenance.
+   1 [countenance] As he passed the priest, his moon-calf countenance gave no hint of what he had been doing or thinking of.
+   1 [countenances] Our fine bronzed countenances and picturesque clothes were followed round the place with admiring gaze.
+   0 [countenance] So, staring one another out of countenance, we remained for perhaps the space of a minute.
+   1 [countenance] I had become aware of an alarming growling overhead, and had probably expressed the fact in my countenance.
+
+agreement single vs batch: 421/450
