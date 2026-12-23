@@ -372,6 +372,14 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   when writing it over the quoted words cannot repeat the sentence beside it;
   otherwise the editor sees it and edits by hand. Before this guard, applying
   119 corrections in bulk left sixteen paragraphs with a repeated sentence.
+  Since 23 December 2026 the same guard (`fidelity_audit.misfits`) also holds
+  back a correction that would double a word at its edge ("But But she"), start
+  a new sentence inside another, or leave "..." where words are missing, and
+  `usable_suggestion` holds back a correction with a note to the editor in it
+  ("(or: ...)", "Check whether ..."). `produce` gives the paragraph of such a
+  finding to the adapter instead when it is a serious one. A doubled word that is already in a finished
+  text is taken out in place with `text_cleanup.clean` and an `Edit`, which
+  keeps the paid readings; never by editing the block.
   Small findings do not run out: each audit pass raises new ones, and the two
   auditors sometimes want opposite things. Settle the material ones; treat the
   rest as optional reading, not as a queue to empty.

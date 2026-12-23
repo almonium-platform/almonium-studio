@@ -917,14 +917,34 @@ def _same(a: str, b: str) -> bool:
     return _normalize(a).strip(".,;:!?\"'") == _normalize(b).strip(".,;:!?\"'")
 
 
-INSTRUCTION = re.compile(r"^(use|replace|change|consider|keep|rewrite|delete|remove|omit)\b", re.I)
+INSTRUCTION = re.compile(
+    r"^(use|replace|change|consider|keep|rewrite|delete|remove|omit"
+    r"|check (whether|if|that)|(move|drop|restore|put|join|split|merge) the)\b",
+    re.I,
+)
+# A word to the editor inside a correction: another wording to choose from ("(or: a pauper)"),
+# what to do with it ("(If a gloss is needed, put it in the narration)"), or a paragraph by
+# its number, which no book has.
+ASIDE = re.compile(
+    r"\(\s*(or|ou|oder|o|of|eller|або)\s*:"
+    r"|\(\s*(or|and|but)\s+(keep|use|simply|start|put|move|drop|omit)\b"
+    r"|\(\s*(if|where|put|keep|move|add|omit|drop|adjust)\b[^)]*"
+    r"\b(gloss|needed|wanted|preferred|narration|wording|dialect|quotation marks)\b"
+    r"|\bc\d+\.[a-z]+\d+\b",
+    re.I,
+)
 
 
 def usable_suggestion(suggestion: str) -> str:
     """The correction as text to write in, or empty when the editor wrote advice instead."""
 
     suggestion = _bare(suggestion)
-    if not suggestion or INSTRUCTION.match(suggestion) or suggestion.count('"') >= 2:
+    if (
+        not suggestion
+        or INSTRUCTION.match(suggestion)
+        or ASIDE.search(suggestion)
+        or suggestion.count('"') >= 2
+    ):
         return ""
     return suggestion
 
@@ -956,6 +976,64 @@ def repeats_text(text: str, start: int, end: int, suggestion: str) -> bool:
     return suggestion.rstrip()[-1:] in ".!?" and text[end:].lstrip()[:1].islower()
 
 
+_WORD = r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*"
+_ELLIPSIS = r"(?:\u2026|\.\.\.)"
+
+
+def _doubled(left: str, right: str) -> bool:
+    """Whether ``right`` begins with the words ``left`` ends in: "But" and "But she", "She had"
+    and "She had helped".
+
+    One word alone counts only where nothing but a space or a dash stands between, and two only
+    within a sentence: words taken up again after a stop are ordinary ("He despised the captain.
+    The captain only spoke when spoken to").
+    """
+
+    # what stands between the two belongs to neither
+    between = re.match(r"[\W\d_]*", right).group()
+    left, right = left + between, right[len(between) :]
+    before = [m.group().casefold() for m in re.finditer(_WORD, left)][-8:]
+    after = [m.group().casefold() for m in re.finditer(_WORD, right)][:8]
+    if re.search(r"[.!?\u2026:;][\"\u201c\u201d\u00bb\u2019')\s]*$", left):
+        least = 3
+    else:
+        least = 1 if re.search(rf"{_WORD}[\s\u2014\u2013-]+$", left) else 2
+    return any(before[-n:] == after[:n] for n in range(least, min(len(before), len(after)) + 1))
+
+
+def misfits(text: str, start: int, end: int, suggestion: str) -> bool:
+    """Whether the correction, right in itself, would read as broken in the place it goes to.
+
+    An auditor quotes some words and writes its correction for more or for fewer than those.
+    Of the 12,808 corrections written in before 23 December 2026, some forty left a mark a
+    reader could see: "But But she began to fear", "She had She had helped", "furiously, and
+    Immediately he ducked", "heavily\u2026, and yesterday". No model reads the seam before the text
+    is changed, so such a correction is never written in as it stands: an editor sees it, or the
+    adapter is given its paragraph.
+    """
+
+    before, quoted, after = text[:start], text[start:end], text[end:]
+    if repeats_text(text, start, end, suggestion):
+        return True
+    # words the text had twice before the correction are the author's: "die, die"
+    if _doubled(before, suggestion) and not _doubled(before, quoted):
+        return True
+    if _doubled(suggestion, after) and not _doubled(quoted, after):
+        return True
+    # words left out of the correction, not a pause of the author's
+    for edge in (rf"^{_ELLIPSIS}", rf"{_ELLIPSIS}$"):
+        if re.search(edge, suggestion) and not re.search(edge, quoted):
+            return True
+    # a sentence of its own in the middle of another: its first word is an ordinary one, which
+    # the text also writes small, so it is neither a name nor a German noun
+    first = re.match(_WORD, suggestion)
+    if first and quoted[:1].islower() and first.group()[0].isupper():
+        small = first.group()[0].lower() + first.group()[1:]
+        within = re.search(rf"(?:{_WORD}|,)\s+$", before)
+        return bool(within and re.search(rf"\b{re.escape(small)}\b", f"{text} {suggestion}"))
+    return False
+
+
 def replacement_span(text: str, start: int, end: int, suggestion: str) -> tuple[int, int, str]:
     """The stretch of ``text`` the suggestion really rewrites, and the words to write in.
 
@@ -965,9 +1043,10 @@ def replacement_span(text: str, start: int, end: int, suggestion: str) -> tuple[
     So the span grows outward while the suggestion's leading words match the
     words just before it and its trailing words match the words just after,
     or to the sentence's edge when the correction rewrites it from its first
-    or through its last words. Punctuation and quotation marks at the span's
-    edges belong to the sentence: they stay, and the correction's own closing
-    mark is dropped when the text already supplies one.
+    or through its last words, however few of the first the quote left out
+    ("But"). Punctuation and quotation marks at the span's edges belong to
+    the sentence: they stay, and the correction's own closing mark is dropped
+    when the text already supplies one.
     """
 
     words = _words(text)
@@ -986,8 +1065,10 @@ def replacement_span(text: str, start: int, end: int, suggestion: str) -> tuple[
     opening = [w for w in words if s_start <= w[0] < start][:3]
     if (
         not lead
-        and len(opening) == 3
-        and _same(" ".join(suggested[:3]), " ".join(text[a:b] for a, b in opening))
+        and opening
+        and _same(" ".join(suggested[: len(opening)]), " ".join(text[a:b] for a, b in opening))
+        # "No, no, not that": the words quoted begin as the sentence does
+        and (len(opening) == 3 or not _same(suggested[0], text[start:end].split()[0]))
     ):
         start = s_start
     trail = 0
@@ -1041,7 +1122,7 @@ def _record_findings(run: PipelineRun, edition: Edition, review: dict) -> None:
         if located and suggested:
             *located, suggested = replacement_span(block.text, located[0], located[1], suggested)
         start, end = located if located else (None, None)
-        ready = bool(located and suggested) and not repeats_text(block.text, start, end, suggested)
+        ready = bool(located and suggested) and not misfits(block.text, start, end, suggested)
         fingerprint = _hash(
             [issue["block_id"], issue["source_quote"], issue["adapted_quote"], issue["explanation"]]
         )
@@ -1388,7 +1469,7 @@ def relocate_fidelity_findings(edition: Edition, block_ids) -> None:
             finding.start_offset, finding.end_offset = located
             finding.original_text = text[located[0] : located[1]]
             finding.suggested_text = (
-                "" if suggested and repeats_text(text, *located, suggested) else suggested
+                "" if suggested and misfits(text, *located, suggested) else suggested
             )
         else:
             finding.start_offset = finding.end_offset = None

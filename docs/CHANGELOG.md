@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-23
 
+- A correction that would break its sentence is no longer written in. Auditors quote a few words
+  and write their correction for more or fewer than those, which left "But But she began to
+  fear" or an editor's note in the text of some forty paragraphs. The correction now takes the
+  words the quote left out ("But", "She had"), and one that would still repeat a word, begin a
+  new sentence inside another, or leave dots where words are missing stays an open finding for an
+  editor, or for the adapter if it is serious (`fidelity_audit.misfits`). Measured over all 12,808 corrections written in so far:
+  50 are placed better, 101 are held back. Nine doubled words were taken out of nine books in
+  place, with every paid reading kept.
 - German texts go to today's spelling (`dass`, not `daß`; `jedes Mal`, `irgendetwas`, `heute
   Abend`): a table of 792 words and phrases made from the library's own German books and checked
   blind by a second model, the same in-place mend as for English (`mend_spelling --original` for

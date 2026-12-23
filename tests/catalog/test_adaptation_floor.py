@@ -1109,6 +1109,74 @@ def test_a_correction_that_would_repeat_the_sentence_beside_it_is_not_ready_to_a
     )
 
 
+@pytest.mark.parametrize(
+    ("text", "quote", "fix"),
+    [
+        # the word before the quote again, in the middle of a sentence
+        (
+            "I am sorry he liked me—but indeed I did it unawares.",
+            "indeed I did it unawares",
+            "but it was unawares",
+        ),
+        (
+            "Er musste ihn besuchen und dessen betont biederes Gerede hören.",
+            "dessen betont biederes Gerede",
+            "und sein Gerede",
+        ),
+        # the words after it
+        (
+            "I would perhaps not be so very afraid to die here and now among friends.",
+            "perhaps not be so very afraid to die",
+            "gladly die here and now",
+        ),
+        # the same three words on both sides of a stop
+        (
+            "«Que ce chien soit maudit! s'écria John Bunsby.",
+            "Que ce chien soit maudit",
+            "Oh! s'écria John Bunsby",
+        ),
+        # a sentence of its own in the middle of another
+        ("The dogs growled, and immediately he ran.", "immediately he ran", "Immediately he left"),
+        (
+            "The person cutting out 'keep away' had to make two cuts across it.",
+            "two cuts across it",
+            "The person needed two snips along the edge",
+        ),
+        # words the auditor left out
+        ("Toller drank a lot, and yesterday he did.", "drank a lot", "drank heavily…"),
+        ("She was better off than divorced.", "than divorced", "...than as a divorced wife"),
+    ],
+)
+def test_a_correction_that_would_read_as_broken_where_it_goes_is_not_ready(text, quote, fix):
+    from almonium_studio.catalog.fidelity_audit import misfits, replacement_span
+
+    start = text.index(quote)
+    assert misfits(text, *replacement_span(text, start, start + len(quote), fix))
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "fix"),
+    [
+        # words taken up again after a stop or a comma are ordinary
+        ("She was to live with Frank. He was kind.", "He was kind", "Frank was kind"),
+        ("He despised him. The captain only sat.", "despised him", "despised the captain"),
+        ("Als er heran war, stieß er weit vor.", "stieß er weit vor", "war er schon da"),
+        # the text had the word twice before the correction
+        ("Eine Mutter, die die Sache nutzt.", "die Sache nutzt", "die Sache ausschlachtet"),
+        # a name and a German noun are written large wherever they stand
+        ("He told us that she had gone.", "she had gone", "Elizabeth had gone"),
+        ("Sie fuhren in ihrem kleinen Wagen.", "kleinen Wagen", "Buggy mit zwei Bänken"),
+        # a pause of the author's
+        ("He had touched… oh!", "touched…", "felt…"),
+    ],
+)
+def test_a_correction_that_fits_where_it_goes_is_ready(text, quote, fix):
+    from almonium_studio.catalog.fidelity_audit import misfits, replacement_span
+
+    start = text.index(quote)
+    assert not misfits(text, *replacement_span(text, start, start + len(quote), fix))
+
+
 def test_such_a_correction_is_queued_for_a_hand_edit_not_for_one_click(adaptation):
     block = adaptation.blocks.get(block_id="c1.b2")
     # the correction takes in the sentence before, but not word for word, so the span cannot
@@ -1623,11 +1691,30 @@ def test_a_correction_written_for_the_whole_clause_replaces_the_whole_clause():
     assert applied("an offence to the dead; and yet", "an offence", "a sacrilege to the dead.") == (
         "a sacrilege to the dead; and yet"
     )
+    # The quote left out the sentence's first word or two and the correction has them.
+    assert applied("She waited. But she feared him. He left.", "she feared him", "But he won") == (
+        "She waited. But he won. He left."
+    )
+    assert applied(
+        "She had helped him become someone. She left.",
+        "helped him become someone",
+        "She had helped make him more respectable",
+    ) == ("She had helped make him more respectable. She left.")
+    # The words quoted begin as the sentence does: the first of them was not left out.
+    assert applied("No, no, not that at all. He left.", "no, not that at all", "No, never") == (
+        "No, No, never. He left."
+    )
     # A correction that shares nothing with its surroundings keeps the quoted span.
     assert applied("The wanderer went on.", "wanderer", "vagrant") == "The vagrant went on."
     # Advice is not text to write in.
     assert usable_suggestion('Use "so heedlessly bestowed" or "so carelessly bestowed."') == ""
     assert usable_suggestion("Consider keeping the original.") == ""
+    assert usable_suggestion("Check whether to keep the image more openly") == ""
+    assert usable_suggestion("ce calme amus\u00e9 (ou: l\u00e9g\u00e8rement badin)") == ""
+    assert usable_suggestion("Oh, bother! (or keep: Oh, the dickens!)") == ""
+    assert usable_suggestion("Arrive five-forty. (If a gloss is needed, put it after it.)") == ""
+    assert usable_suggestion("a man in love (and use the same phrase in c61.p6)") == ""
+    assert usable_suggestion("the monkey (or so he said) was gone") != ""
     assert usable_suggestion("so heedlessly bestowed") == "so heedlessly bestowed"
 
 

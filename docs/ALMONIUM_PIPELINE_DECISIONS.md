@@ -1944,3 +1944,43 @@ first judge's prompt, which did not change.
 **Gemini is not one of the judges.** Neon tells B1 from B2 as well as Opus does, but called all seven
 originals it read B2, where Opus called some of them C1, so it would not notice a B2 text that is
 still too hard. Its allowance goes to the dictionary's entries.
+
+## Corrections that would break the sentence (23 December 2026)
+
+**What was wrong.** An auditor quotes the words it objects to and writes a correction. The quote and
+the correction often cover different stretches: it quotes "she began to fear" and writes "But she
+began to fear", and the sentence already began with "But". `replacement_span` widened the replaced
+stretch only when the correction was longer than the quote by whole matching words, and
+`repeats_text` looked only for a repeated sentence. The auditors read a chapter again after `produce`
+corrects it and did not report these; after "Apply audit corrections" nobody reads it, because a
+change of two percent of a chapter's words keeps its readings.
+
+**What was measured.** All 12,808 corrections written into the books so far were placed again with the
+new rule, from the text as it stood before each.
+
+| | Corrections |
+|---|---|
+| The same as before | 12,644 |
+| Placed over more of the sentence, which reads right | 50 |
+| Held back: would double words, start a sentence inside another, or leave dots | 67 |
+| Held back: a note to the editor, not a text | 34 |
+| Held back already | 13 |
+
+Of the 67, a handful would have been harmless (the name "Das Dores", a pause the correction meant to
+add). They cost an editor's look or one paragraph from the adapter, and a broken sentence costs a
+reader's trust, so the rule stays on the strict side.
+
+**The rule** (`misfits`, `usable_suggestion`, `replacement_span` in `fidelity_audit.py`):
+
+- A correction that starts with the words the sentence starts with replaces them too, even when the
+  quote left out only one or two ("But", "She had").
+- It is not written in when it repeats the word beside it (one word where only a space or a dash
+  stands between, two within a sentence, three across a stop), unless the text repeated it before.
+- It is not written in when it starts or ends with dots the quote did not have, or starts a new
+  sentence in the middle of another.
+- A correction that holds a note to the editor, such as "(or: a pauper)" or a paragraph's number, is
+  advice.
+
+The finding stays open in all these cases, so nothing is lost: `produce` gives the paragraph of a
+serious one to the adapter, and the page shows the rest to an editor. Translation reviews go through
+the same code.
