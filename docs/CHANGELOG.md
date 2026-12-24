@@ -20,6 +20,12 @@ keeps only what is open. Cross-repository work names its repository.
   (`catalog/paragraph_mend.py`; `text_cleanup.Cleaning` gained `kinds` and `joins`). A
   clean-up now also carries the readings of a translation's level
   (`_carry_translation_level`). Numbers in the pipeline decisions.
+- Os Maias was mended on production with it (02:09 UTC): 4,572 "stanzas" are 28, 688 cut
+  paragraphs are whole, in the original and its German, English and French; every edition has
+  the letters it had, its status and its open findings. Three publications and the sentence
+  links of the three pairs followed by themselves. It cost 259 plan calls of the sentence
+  adjudicator, which asked again about 2,772 stretches whose lines had been joined; the
+  answers it had are not carried (pipeline decisions, same section). The B2 is not written yet.
 - A minor finding both auditors stand behind is put right as a serious one is. Where its correction
   does not fit the text, was never given, or its words cannot be found as one piece, the adapter
   rewrites the paragraph with the auditors' wording beside it, and the chapter is read again

@@ -534,9 +534,13 @@ python manage.py mend_paragraphs <original> --apply
 ```
 
 It reads the stored file again and recuts the stored text to match, in the original and in
-every edition made from it. No word changes, no model is asked, nothing is paid for again; it
-counts the words and publishes again by itself. The sentence links of the paragraphs it joined
-are made again by the local sentence job, which it queues. It refuses a book with a job queued
+every edition made from it. No word changes and the mend itself asks no model; it counts the
+words and publishes again by itself. The sentence links of the paragraphs it joined are made
+again by the local sentence job, which it queues. One thing is paid for again: the adjudicator
+that follows that job knows a stretch by its words with their line ends, so it asks again about
+the unsure stretches of every paragraph whose lines were joined. On Os Maias with three
+translations that was 259 calls on the plan (979,000 tokens in, 191,000 out). Before mending a
+second book that has adjudicated links, carry those answers. It refuses a book with a job queued
 or running, a book with a level (withdraw the level, mend, write it again), a file that is no
 longer the same text, and any change after which an edition would stand otherwise than before:
 the message says which, and nothing has been changed. What it changed is in the summary of

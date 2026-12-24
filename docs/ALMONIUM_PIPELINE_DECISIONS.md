@@ -2311,8 +2311,11 @@ No word changes and no model is asked. Readings, reviews, audits, findings and t
 links of every block that was only retyped or had its lines joined are filed under the new
 text, as for any clean-up. Not carried are the sentence links of a joined paragraph, which
 were made for its pieces: the local sentence job makes them again once the mend is committed
-(`parallel_status.refresh_sentence_alignment`), at no cost, and hands the stretches it is
-unsure of to the adjudicator as for any new text. The mend refuses a file that no longer holds
+(`parallel_status.refresh_sentence_alignment`), at no cost. The adjudicator that follows it is
+not free. It knows a stretch by its words as they stand, line ends included
+(`sentence_adjudication.Region.identity`), so a paragraph whose lines were joined is new text
+to it and its stretches are asked again; the answers it had are not carried. The mend refuses
+a file that no longer holds
 `MATERIAL_CHANGE_SHARE = 0.02` of the stored blocks, a book with a level in it (a level kept
 "verse" word for word and rewrote paragraphs, so one written while the two were mixed up must
 be written again), and any change after which an edition would stand otherwise than before.
@@ -2335,3 +2338,30 @@ Maias, 1,566 stand as they are, 3,957 stanzas become paragraphs, 4,802 blocks ha
 joined, and 688 paragraphs and stanzas are put together from 1,433 pieces (660 paragraphs, 28
 songs; six of them reach over a chapter boundary). Nothing stored is missing from the file,
 and the 57 blocks the file has more are the front and back matter cut on 22 and 23 December.
+
+Done on production on 24 December (02:09 UTC, 4 minutes 38 seconds, after a preview with the
+same numbers). Each of the four editions with text went from 6,478 blocks with words to 5,733:
+5,682 paragraphs and 28 stanzas where 1,883 and 4,572 stood. The letters and digits of every
+edition, in reading order, are the same before and after; the German has one word fewer by
+count, a comma that now stands against its word. The chapters (51), the statuses (original,
+German and French published, English in review) and the open findings (37, 12 and 25) are as
+they were. 13,236 sentence links were filed under the new text, four vocabulary counts and
+three publications followed by themselves, and the sentence job made the links of the three
+pairs again in ten minutes.
+
+| pair with the original | stretches | answers found | asked again | calls |
+|---|---|---|---|---|
+| German | 1,967 | 747 | 1,100 | 102 |
+| English | 1,797 | 722 | 934 | 90 |
+| French | 1,470 | 661 | 738 | 67 |
+
+That is what the mend cost: 259 calls of `SENTENCE_ADJUDICATION_MODEL` on the plan, 979,000
+tokens in and 191,000 out, for 2,772 stretches most of which had an answer under the text
+with its line ends. A carry of those answers is not built. Of 110 stored originals only Os
+Maias reads otherwise today, and a new book of this shape is stopped at import, before a
+translation or a link exists. Whoever mends a second book that has adjudicated links should
+build the carry first.
+
+No level reading was there to carry: the bulk run of `translation-cefr-v1` was paused before
+it reached the three translations, and queued them again on the mended text. The B2 of Os
+Maias has not been written again.
