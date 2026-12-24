@@ -2307,8 +2307,9 @@ and the finding stood only if the editors happened to raise it a second time.
   paragraphs it changed count as unread, and are sent the next time their chapter changes.
 - Another model in an editor's seat, or a new prompt version, has read nothing: both editors
   read whole chapters then.
-- A level's fidelity audit (`FIDELITY_AUDITORS`) is as it was. Its chapters go back to the
-  judges as well, and a judge needs the whole chapter to say its level.
+- A level's fidelity audit (`FIDELITY_AUDITORS`) was as it was until later the same day; see
+  "The part that failed is asked again, not the whole", below. A level's chapters still go
+  back to the judges whole: a judge needs the whole chapter to say its level.
 
 Expected, not yet measured on production: about a quarter less for a reviewed translation,
 since the two calls for a changed chapter remain and carry a twentieth of the text.
@@ -2991,3 +2992,224 @@ guessed.
 What it does not do. It does not stop a call being lost; the release changes of the same day
 do most of that. Calls lost before this was released have no note: of those only the rows
 still "submitted" are dated, by the first run.
+## The part that failed is asked again, not the whole (24 December 2026)
+
+The owner's rule after the six refused translations: when one part is bad, that part is refused,
+asked again or left out, and only what the part needs is sent. An audit of the Studio's core the
+same day found the places below where one bad part cost the whole, or where a book was held for
+something that was not the book. Each is put right where it arose. Nothing here loosens a check
+on text: what was refused before is refused now, for the part it concerns.
+
+### A plan that refuses part way makes a translation wait
+
+**What was wrong.** A translation is written one chapter a call. A call the plan refused (its
+allowance used up, every account paused, the owner's cap) or that found no network was written
+down as a chapter that failed with "HTTP 502" (`ai_translation._direct_output_line`, removed).
+That refused the whole translation and counted one of its two starts, so two outages held the
+book for a person: 42 of November's 77 refused translations.
+
+**The rule** (`ai_translation.run_translation_inline`). A chapter's call goes through
+`gateway.direct_line`, which raises `AllowanceUsedUp` and `NetworkDown`. At the first one no
+further call is made, the calls in flight are waited for and kept, and `_wait_for_the_plan`
+ends the attempt: the chapters it has are counted and kept without their tokens, the run is
+failed with the plan's own words ("Allowance used up ...", "Network unreachable ..."), no chapter
+is named as refused and the edition is not failed. A production reads those words
+(`production._refusal`, `REFUSALS`), waits `REFUSAL_RETRY` (30 minutes) and counts nothing. The
+next start asks only for the chapters that are missing.
+
+### A reading of rewritten chapters has its own starts
+
+The first reading of a translation and each reading of the chapters rewritten after it were
+counted under one name, `review <language>`, with `STARTS = 2` between them: a first reading
+that needed both left none. A reading of rewritten chapters is now counted as
+`review <language> after <n> rewritten` (`production._review`), as a level's readings are
+counted per text (`levels <level> after <n> changes`).
+
+### A step that breaks is counted in a row, and the hold can be started again
+
+A step that raised an error of its own was run again `STARTS + 1` times, counted over the
+whole production under `error:<target>:<step>` and never taken back. Three unrelated errors,
+days apart in a step that runs once per chapter, held the level; the hold ("'<step>' failed:")
+was not one that anything starts again. Now the count is dropped as soon as the step answers
+(`production.BROKEN = STARTS + 1`, in a row), the hold reads "'<step>' kept breaking: ..."
+(`BROKEN_HOLD`), and it is one of `CIRCUMSTANTIAL_HOLDS`: the dashboard's "start held" and
+`manage.py requeue_held` take it up. The timers do not: neither the meter's
+(`requeue_held(allowance_only=...)`, `interrupted_only=...`) nor `check_translations`
+(`_answered` leaves `BROKEN_HOLD` out), so a fault in the code is not run again every day.
+
+### Held books are started again one by one
+
+`requeue_held` stopped at the first book that could not be started: `queue_production` raises
+when the source has no working copy on this host. On production that day thirteen books were
+held by circumstance and eight of them had such a source, so the button started nothing after
+the first of them, and the timer's own restarts (`interrupted_only=True`) stopped there too.
+Each book is now tried by itself and a refusal is logged as an error with the book's slug. The
+restart also passes on who started the production (`origin`) and names the translations that
+are written already (`editions`), as `check_translation` does, so a production that only has
+written translations to check needs its source for reading alone and is started.
+
+The eight sources still have no working copy on production: their levels and unwritten
+translations cannot be made there until one is imported. That is the library's state, not this
+rule's.
+
+### A probe or a level's writing left by its worker is taken up
+
+Both are started only when queued or failed: one marked running is returned as it is
+(`adaptation_floor.queue_probe`, `book_adaptation.queue_book`), and the message a dead worker
+gives back finds it running and does nothing. The level waited for the janitor to close the job
+(`janitor.abandoned_after`, two hours and more), and a probe started again after that was
+counted as one of its two starts: two releases during a probe held the level as "'probe B1' was
+started 2 times". Now the step closes such a job itself once nothing has touched it for
+`production.STALL` (30 minutes), with the janitor's words ("Left behind: ..."), and starts it
+again as an interruption (`production._left`, counted under `INTERRUPTIONS`). A level's writing
+already touched its row every minute while it lived; the probe does too now
+(`tasks.run_floor_probe`, `heartbeat`). A probe that an older worker is still finishing at the
+release has no such signal and could be closed during one call longer than `STALL`; its chapters
+are found again by their text.
+
+### A window answered through its halves is not bought whole again
+
+A window the adapter mangled ("Adaptation must preserve all source block IDs") is asked over
+its halves, then its quarters (`book_adaptation.SPLIT_DEPTH = 2`). When the book was started
+again it found the whole window failed and asked for it once more, at every start, before
+reading the halves it already had. `queue_pilot(..., settled=BLOCK_ID_ERROR)` now returns such a
+window as it failed, and the book splits it at once. The smallest piece has no halves to fall
+back on and is asked again (`book_adaptation._settled`).
+
+### A level's audit reads a changed paragraph, not its chapter
+
+**What was wrong.** After a correction was written into one paragraph of a level, both auditors
+(`FIDELITY_AUDITORS`) were sent the whole chapter again: a reading is kept under a key made of
+every paragraph of the chapter (`fidelity_audit.edition_plan`), and `_audit_window` always sent
+all of them. Each of the up to `SETTLE_ROUNDS = 5` rounds of corrections bought whole chapters,
+and reading unchanged paragraphs a second time raised new findings by chance.
+
+**The rule** (`catalog/fidelity_audit.py`), the same as the translation review's:
+
+- A paragraph is its place, the source and the adapted text (`_pair_key`). The auditors have
+  read it when a finished reading of each carried it as it stands now (`read_by_all`). A reading
+  counts for the model, effort and prompt version that made it.
+- A chapter with no such paragraph is sent whole, as before. Otherwise the auditors are sent the
+  paragraphs not yet read by all, with one line saying the rest is not shown
+  (`CHANGED_ONLY_NOTE`). A chapter with nothing unread makes no call. The line is in the
+  request, not the prompt: `PROMPT_VERSION = 1`, `AUDIT_VERSION = "fidelity-audit-v1"` and
+  `WINDOW_BYTES = 160_000` did not move, no window key changed, and no finished reading is
+  asked again.
+- The reading is kept under the whole chapter's key, so the same text finds it again and pays
+  nothing. Its ledger row says how many paragraphs it left out (`request_payload.read_before`),
+  and the audit says how much it read and kept (`summary.review.paragraphs`,
+  `summary.review.kept_findings`).
+- What the auditors found in a paragraph that was not sent, open or dismissed, is filed under
+  the new audit (`_keep_findings`) instead of being superseded. A paragraph that was read again
+  has its older findings superseded as before.
+- A comparison under another tier (`record=False`) writes no findings and still reads whole
+  chapters.
+
+**What changes for a book.** A finding on a paragraph nobody changed stands until it is applied,
+dismissed or its paragraph is rewritten. Before, the chapter was read again and the finding
+stood only if the auditors happened to raise it a second time.
+
+**Not covered.** A changed paragraph is read without its neighbours. `carry_audit_forward` still
+re-keys readings only for an audit by one auditor; for two, the next audit sends each of them
+the carried paragraphs once. The price on the audit button (`estimates.fidelity_audit`) and the
+stale-audit cost on the edition page still price whole chapters, so they overstate a re-read.
+Not yet measured on production.
+
+### Reading level of a translation: one bad rating no longer parks the book
+
+Two judges rate a translation in batches of up to `MAX_SECTIONS = 12` passages /
+`MAX_BYTES = 92000` (`catalog/translation_cefr.py`, unchanged). One passage left out, named
+twice or without evidence threw the whole batch away; the batch was asked again once, and a
+second bad answer failed the run. Both answers were stored, so every later attempt read them
+again, and the production held the translation with "Translation CEFR assessment failed", a
+hold nothing lifted. Now the good ratings are kept (`usable`) and the same judge is asked about
+the missing passages only (`follow_up`), at most `FOLLOW_UPS = 2` times per start of the run;
+each follow-up has its number in the request's `salt`, so a bad answer is never returned for
+the next question. Batch questions are stored under the same identities as before. A judge's
+call that broke is asked again after `FAILED_CALL_WAIT = 300` seconds; three broken calls of
+one question still fail the run. The production starts a failed assessment again up to
+`STARTS = 2` times (`production._corrections`, counter `assess <language>`); after that the
+hold is "was started 2 times and did not finish", one of `CIRCUMSTANTIAL_HOLDS`, so
+`check_translations` asks again after `CHECK_RETRY` (1 day). A judge that can never rate one
+passage is therefore asked about that passage again each day.
+
+### Title page and chapter descriptions: one chapter no longer holds the book
+
+The run (`metadata-translation-v1`) asks one call for the title page and one per chapter. A
+chapter whose answer changed the number of descriptions or failed the language check stopped
+the run; title, author and blurb were written only at the end, so "Translate the title, author
+and blurb from the source before publication" held the whole translation. Now the title page is
+written as soon as it has its own answer (`title_page_written` in the run's summary, which
+`title_page_current` accepts). A failing chapter is asked once more by itself
+(`CHAPTER_ATTEMPTS = 2`) and the others go on; an `AllowanceUsedUp` or `NetworkDown` is not
+asked twice and ends the asking for that run. The run succeeds and lists the chapters left out
+in `chapters_failed`; they show no description, never one that failed its check.
+`factory_tick` calls `retry_missing_summaries()`, which queues the newest such run again
+`RETRY_MISSING_AFTER = 1 day` after it finished, for `RETRY_MISSING_FOR = 7 days` after it was
+first made, only where `FACTORY_ENABLED` is on and `FACTORY_LIVE_FROM` is empty; only the
+missing chapters are paid for. The language check is given the source's language, as the
+book's text is: a description is refused when it reads as the source left untranslated, and
+the whole must read as the edition's language. A run whose title page call fails still fails
+and flags the edition.
+
+### A window is not thrown away for a heading, and one that timed out is halved
+
+A window of up to a hundred paragraphs was refused whole when the adapter changed one block it
+may not touch: a heading, a verse line, an empty block ("Protected block changed"). What such a
+block must say is known, so it is put back as the source has it and the window is kept
+(`adaptation.validate_result`), with a warning on the answer; up to `RESTORED_PROTECTED = 3`
+blocks a window, and an answer that touched more is refused as before. The language check and
+the check that every block id is there, in order, are as they were.
+
+A window whose call was killed at the plan CLI's timeout fails as `cli_calls.NoAnswerInTime`
+(a `CallFailed`; the words are the same). Asked for whole again at the book's next start it
+timed out again, and the book was held as "started 2 times" with every other window written.
+It is now asked over its halves, as a mangled window is
+(`book_adaptation.SPLIT_ERRORS = (BLOCK_ID_ERROR, NO_ANSWER_IN_TIME)`, `SPLIT_DEPTH = 2`).
+
+### A probe with one chapter a level above reads two more
+
+A probe writes, judges and audits three chapters (first, middle, last; `SAMPLE_SIZE = 3`) and
+closed the level when any one of them read above the target. A finished book may have a fifth
+of its chapters one level above (`adaptation_quality.ABOVE_CHAPTER_SHARE = 0.20`), so the probe
+asked more than the gate it stands for. Counted on production on 24 December 2026: of 205
+finished probes 43 failed, and 24 of those failed on exactly one chapter of three read one
+level above, all of them B1 with a chapter read B2.
+
+Now a probe whose three chapters are faithful and of which exactly one reads one level above
+reads `EXTRA_SAMPLE = 2` more, one from each half of the book (`probe_extra`), and the verdict
+lets through as many chapters one level above as the book's gate would
+(`_allowed_above`: none of three, one of five). A chapter two levels above, an unfaithful
+chapter, or a book with fewer than five chapters to read closes the level as before. The
+chapters let through are named in the probe (`summary.tolerated`), and the book's own gate
+still decides the finished level. `probe_spec` did not change: every past verdict stands as it
+was saved, and the 24 levels closed on one chapter stay closed until somebody orders them
+again by purging the probe (two more chapters each, a few cents; the level then costs a whole
+book to write, which is the owner's to order).
+
+Considered and left: stopping a probe as soon as its verdict is certain. All the failed probes
+together cost $7.09, of which $2.34 went on chapters read after the first bad one, and the
+other chapters' readings are what the page shows about how far the book is from the level.
+
+### The source check takes out what is small and sure
+
+`source_check.decide` removed nothing when the items the model was sure of came to more than
+`MAX_SHARE = 0.10` of the book's words: one long introduction kept the title page and the
+captions in the book too, and all of it waited for a person. Now the sure items are taken
+smallest first while the total stays within `MAX_SHARE`, and what would pass it is left open.
+`MAX_INSIDE_WORDS = 80` and every other condition are unchanged; no model alone takes more than
+a tenth of a book out.
+
+### Looked at and left as they are
+
+- *An answer that does not fit its schema* (`cli_calls.fits_schema`) is refused whole. In the
+  seven days to 24 December 2026 production asked 394 plan calls a second time and none of them
+  for this, so nothing is trimmed. A dictionary entry cut to fit would be stored as if it were
+  whole.
+- *A level whose chapters still read above it after both rewrites is purged*
+  (`production._drop`). Seven levels went this way in two months, all B1, each with between two
+  and twenty-eight chapters above; none was closed by a single chapter two levels above.
+  Keeping such an edition unpublished would leave a written book for the timers to find.
+- *One serious finding both editors stand behind holds a translation.* That is the check doing
+  its work.
+

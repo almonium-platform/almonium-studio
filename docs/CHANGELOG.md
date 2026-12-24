@@ -12,6 +12,41 @@ keeps only what is open. Cross-repository work names its repository.
   lost, and the ledger row it left "submitted" is dated (`AIRun.cut_off_at`). The spend guard
   lists them by day for a week with what they had sent and is red from
   `CUT_OFF_ALARM_CALLS` (10) in a day.
+- The part that failed is asked again, not the whole (pipeline decisions, section of that name;
+  the owner's rule after the six refused translations, and an audit of the core the same day):
+  - a plan that refuses or a network that is down during a translation makes the language wait
+    and fails no chapter (`ai_translation._wait_for_the_plan`; 42 of November's 77 refused
+    translations were this);
+  - a reading of rewritten chapters has its own two starts (`review <language> after <n>
+    rewritten`);
+  - a step's errors are counted in a row (`production.BROKEN`), and the hold "kept breaking"
+    (`BROKEN_HOLD`) is started again by the dashboard's button;
+  - held books are started again one by one (`requeue_held`): on production eight of thirteen
+    had a source with no working copy and stopped the rest;
+  - a probe or a level's writing left by its worker is closed after `production.STALL`
+    (30 minutes) by the step itself and started again as an interruption
+    (`production._left`); the probe touches its row while it lives;
+  - a book started again does not buy a window it already has in halves
+    (`queue_pilot(settled=BLOCK_ID_ERROR)`);
+  - a level's auditors are sent the changed paragraphs of a chapter, not the chapter
+    (`fidelity_audit.read_by_all`, `CHANGED_ONLY_NOTE`), and findings on the rest are kept;
+  - a translation's reading level keeps the good ratings of a batch and asks about the missing
+    passages only (`translation_cefr.FOLLOW_UPS = 2`, `FAILED_CALL_WAIT = 300`), and a failed
+    assessment is started again (`assess <language>`);
+  - a translation's title page is written before its chapter descriptions, and a chapter that
+    fails is asked once more and then left out (`metadata_translation.CHAPTER_ATTEMPTS = 2`,
+    `RETRY_MISSING_AFTER = 1 day`, `RETRY_MISSING_FOR = 7 days`);
+  - a heading or verse line the adapter touched is put back and the window kept
+    (`adaptation.RESTORED_PROTECTED = 3`), and a window that got no answer in time is asked
+    over its halves (`cli_calls.NoAnswerInTime`, `book_adaptation.SPLIT_ERRORS`);
+  - a probe with one chapter of three a level above reads two more and lets one in five
+    through, as the book's gate does (`adaptation_floor.EXTRA_SAMPLE = 2`); measured: 24 of 43
+    failed probes had failed on exactly that;
+  - the source check takes out the small items it is sure of and leaves only what would pass a
+    tenth of the book open (`source_check.MAX_SHARE`).
+  Measured and left alone: answers that do not fit their schema (none in 394 retried calls in
+  seven days), the purge of a level not reached (seven in two months, none on one chapter),
+  stopping a probe early ($2.34 in all).
 - A release no longer stops a book, and neither does one bad answer (pipeline decisions, "A
   release, a bad answer or a lost lock no longer stops a book"). A start that follows a job cut
   off by its worker is counted apart from the two a step has (`production.INTERRUPTIONS = 10`);

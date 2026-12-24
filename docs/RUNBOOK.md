@@ -480,6 +480,32 @@ a lost lock no longer stops a book"):
   meter's timer within the hour, up to ten times, if it was closed within
   twelve hours (`production.RESUMED_WITHIN`). An older one is started with the
   dashboard's button or `manage.py requeue_held`.
+- A probe or a level's writing that nothing has touched for 30 minutes
+  (`production.STALL`) is closed by its production's own step as "Left
+  behind" and started again as an interruption; it no longer waits two hours
+  for the janitor.
+- "Start held" and `manage.py requeue_held` try every held book by itself. One
+  that cannot be started is logged as an error ("The held production of
+  <slug> could not be started again: ...") and the others go on. "Import the
+  working copy before running AI jobs for this edition" there means the
+  source came from another Studio as a reading copy: its levels and unwritten
+  translations cannot be made on this host until the working copy is
+  imported.
+- A hold that reads "'<step>' kept breaking: <error>" (`production.BROKEN_HOLD`)
+  is a step that raised an error four times running (`production.BROKEN = 3`
+  retries). Read the error: when it was the database or another job's row,
+  "start held" takes the book up again; when it is a fault in the code, fix
+  that first. No timer starts such a hold again.
+- A probe that shows five chapters read two more because one of its three
+  read one level above the target (`adaptation_floor.EXTRA_SAMPLE`); it passes
+  with one chapter in five a level above, as a finished book may. To have a
+  level tried again that an older probe closed on one chapter, purge that
+  probe's run on the source's page and order the level.
+- A translation whose plan refused part way shows a failed writing run whose
+  error starts with "Allowance used up", "Budget reached" or "Network
+  unreachable". Nothing is wrong with the book: the language waits 30 minutes
+  (`production.REFUSAL_RETRY`), no start is counted, and the next start asks
+  only for the chapters that are missing.
 - A production that does not move although its jobs are done: look at
   `catalog_productiontick`. A row there is a tick's claim; it ends five
   minutes after its `expires_at` was last set (`production.TICK_CLAIM`), and a
