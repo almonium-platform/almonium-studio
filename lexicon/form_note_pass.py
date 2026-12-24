@@ -229,6 +229,10 @@ def mend(lexeme, form, features, frequency, rest):
     return True
 
 
+# what a note cannot begin with: the words left over lean on the ones the feature took
+JOINING = ("and", "or", "but", "which", "that", "who")
+
+
 def answers(kind):
     """{(batch name, n): (language, item, the reading or None)} for every answered note."""
     got = {}
@@ -261,6 +265,9 @@ def apply(dry_run=False):
         if other[2] != rest:
             rest = item["note"]  # the two leave different words: the note stays whole beside the features
             counts["the two leave different words: the note stays whole"] += places
+        elif rest.split(" ", 1)[0].lower() in JOINING:
+            rest = item["note"]  # "which stand in the genitive", "and words of quantity": half a sentence is no note
+            counts["what is left does not stand alone: the note stays whole"] += places
         for writer, headword, li, fi in item["places"]:
             path = OUT / writer / lang / f"{headword}.json"
             if path not in files:

@@ -74,3 +74,19 @@ def test_what_both_models_read_the_same_is_written_into_every_form_that_carries_
     assert forms["dobry"][0] == {"form": "dobrzy", "features": {"Number": "Plur", "Case": "Nom", "Gender": "Vir"}}
     assert forms["dobry"][1]["note"] == others and "Gender" not in forms["dobry"][1]["features"]  # the two models differ
     assert forms["stary"][0]["features"]["Gender"] == "Vir" and forms["stary"][1]["note"] == men and forms["stary"][2]["note"] == odd
+
+
+def test_half_a_sentence_left_over_is_no_note_and_the_note_stays_whole(tmp_path, monkeypatch):
+    note = "only with masculine personal nouns, which stand in the genitive"
+    word = {"language": "pl", "headword": "trzy", "lexemes": [{"lemma": "trzy", "pos": "NUM", "kind": "word", "senses": [], "forms": [
+        {"form": "trzech", "features": {"Number": "Plur", "Case": "Nom"}, "note": note}]}]}
+    path = tmp_path / "out" / "w-v4" / "pl" / "trzy.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(word, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    left = said([("Gender", "Vir")], rest="which stand in the genitive")
+    work(tmp_path, monkeypatch, "pl", [{"note": note, "examples": [], "places": [["w-v4", "trzy", 0, 0]]}], [left], [left])
+    counts = form_note_pass.apply()
+    form = json.loads(path.read_text(encoding="utf-8"))["lexemes"][0]["forms"][0]
+    assert form["features"]["Gender"] == "Vir" and form["note"] == note
+    assert counts["what is left does not stand alone: the note stays whole"] == 1
+
