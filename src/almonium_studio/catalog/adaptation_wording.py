@@ -33,7 +33,6 @@ from almonium_studio.catalog.chapter_analysis import (
     _hash,
     _json,
     chapter_blocks,
-    spec_identity,
 )
 from almonium_studio.catalog.chapter_projections import LEVELS
 from almonium_studio.catalog.models import (
@@ -52,6 +51,7 @@ from almonium_studio.catalog.pilot_difficulty import (
     judge_text,
     panel_readings,
     panel_verdict,
+    stands_for,
     stricter_wording,
 )
 
@@ -113,6 +113,9 @@ def _standing(
 ) -> list[dict | None]:
     """Each judge's finished verdict from ``count`` readings of a text, None where it has none.
 
+    A judge's verdict stands whichever model was in its seat when it was made
+    (``stands_for``); where the judge has read the text more than once, its latest verdict.
+
     A reading GPT made under its stricter note stands where it held the ``target``: the note it
     reads with now never put a text higher (55 texts read under both), so asking again could only
     repeat it, and every finished book would be paid for a second time. One above the target is
@@ -120,24 +123,22 @@ def _standing(
     """
 
     def verdict(spec: dict) -> dict | None:
-        now = spec_identity(spec)
         before = stricter_wording(spec)
-        held = None
+        latest = held = None
         for spec_read, made, assessment in seen:
             if made != count:
                 continue
-            read = spec_identity(spec_read)
-            if read == now:
-                return assessment
-            if (
+            if stands_for(spec_read, spec):
+                latest = assessment
+            elif (
                 held is None
                 and before is not None
                 and target in LEVELS
-                and read == spec_identity(before)
+                and stands_for(spec_read, before)
                 and LEVELS.index(assessment["max_level"]) <= LEVELS.index(target)
             ):
                 held = assessment
-        return held
+        return latest or held
 
     return [verdict(spec) for spec in specs]
 
@@ -272,11 +273,15 @@ def carry_wording_forward(edition: Edition, *, max_change: float = 0.02) -> list
         # under its present note: one above the target is no longer what is said of the text
         previous = list(read.values())[-1]
         again = [
-            spec_identity(earlier)
+            earlier
             for run in previous
             if (earlier := stricter_wording(run.summary["spec"])) is not None
         ]
-        previous = [run for run in previous if spec_identity(run.summary["spec"]) not in again]
+        previous = [
+            run
+            for run in previous
+            if not any(stands_for(run.summary["spec"], earlier) for earlier in again)
+        ]
         if target in LEVELS and any(
             LEVELS.index(run.summary["assessment"]["max_level"]) > LEVELS.index(target)
             for run in previous

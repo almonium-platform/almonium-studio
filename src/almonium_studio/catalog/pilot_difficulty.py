@@ -58,6 +58,34 @@ ABANDONED = timedelta(minutes=5)
 WINDOW_READING = "window-reading-v1"
 
 
+# The models whose answers no longer count, by name. It is empty, and a name is put here only
+# by a decision that a model judged wrongly: an answer is paid for once and stands for as long
+# as its text and the way the judge was asked are what they were. Until 25 December 2026 the
+# model's name was part of what an answer was found by, so moving the judges to their next
+# versions (Opus 5.5 to 5.6, GPT 6.1 sol to 6.2 sol, 22 December) left 20,753 answers on
+# production unfound: 1,408 of the 2,217 chapters of its 88 originals kept for readers, and 443
+# of the 815 of its 34 levels, had both judges' answers for the text as it read and would have
+# been read again. Where both generations had read the same text the chapter's level was the
+# same in 74 of 82 originals and 126 of 138 levels, and one level apart in the rest.
+DISCARDED_JUDGE_MODELS: frozenset[str] = frozenset()
+
+
+def stands_for(read: dict | None, asked: dict) -> bool:
+    """Whether an answer made as ``read`` is the answer of the judge now asked as ``asked``.
+
+    The judge is who answers (the provider) and how it is told to read: the prompt, its
+    version, the windows. The model is the version of the judge that was in the seat that day,
+    and an earlier one's answer stands, unless its name is in ``DISCARDED_JUDGE_MODELS``.
+    """
+
+    if not isinstance(read, dict):
+        return False
+    read, asked = spec_identity(read), spec_identity(asked)
+    if read.get("model") in DISCARDED_JUDGE_MODELS:
+        return False
+    return {**read, "model": None} == {**asked, "model": None}
+
+
 def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
     """The blind judges of a text, each as the analysis spec it reads with.
 
@@ -305,6 +333,9 @@ def _stored(edition, window: dict, reader_facing: bool) -> AIRun | None:
 def _read_before(key: str, edition, asked: dict) -> dict[str, AIRun]:
     """This judge's finished readings of the earlier texts kept under ``key``, by ``window_hash``.
 
+    The judge's, whichever model was in its seat (``stands_for``): a window an earlier model
+    read is found here under the name today's model would file it under.
+
     A reading made before 24 December 2026 is filed under the whole chapter's text as it was
     then, a name nobody can work out again once a paragraph has changed. Its own request is
     kept with it, so it is found by that: each finished assessment lists its readings in order,
@@ -321,7 +352,7 @@ def _read_before(key: str, edition, asked: dict) -> dict[str, AIRun]:
     ).order_by("created_at"):
         assessment = run.summary.get("assessment") or {}
         windows = len(assessment.get("windows") or [])
-        if not windows or spec_identity(run.summary.get("spec")) != asked:
+        if not windows or not stands_for(run.summary.get("spec"), asked):
             continue
         for place, run_id in enumerate(assessment.get("ai_run_ids") or []):
             numbered.setdefault(run_id, place // windows + 1)

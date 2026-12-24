@@ -425,6 +425,96 @@ def test_a_price_change_does_not_make_the_judges_read_again(edition, monkeypatch
     assert analysis_context(edition)["projection_state"] == "complete"
 
 
+NEWER = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol"
+
+
+@pytest.mark.parametrize("adaptation", [False, True])
+def test_the_judges_next_versions_do_not_read_what_the_earlier_ones_read(
+    edition, settings, adaptation
+):
+    """Opus 5.5 became 5.6 and GPT 6.1 sol became 6.2 sol on 22 December 2026, and every
+    chapter the earlier versions had read counted as unread."""
+
+    if adaptation:
+        _adaptation_of(edition, 2)
+    earlier = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=earlier)
+    assert earlier.bodies
+
+    settings.DIFFICULTY_JUDGES = NEWER
+    newer = Judges({"claude-opus-5-6": "C2", "gpt-6.2-sol": "C2"})
+    again = queue_analysis(str(edition.id))
+    analyze_chapters(str(again.id), provider=newer)
+
+    assert newer.bodies == []
+    again.refresh_from_db()
+    assert again.status == "succeeded"
+    context = analysis_context(edition)
+    assert context["projection_state"] == "complete"
+    # the answers that stand say who gave them
+    for row in context["chapter_projections"]:
+        assert row["difficulty"]["max_level"] == "B1"
+        assert [judge["model"] for judge in row["difficulty"]["judges"]] == [
+            "claude-opus-5-5",
+            "gpt-6.1-sol",
+        ]
+
+
+def test_after_the_judges_move_on_a_changed_paragraph_is_all_the_new_ones_read(edition, settings):
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    chapter = _long_chapter(edition)
+    earlier = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
+    check_chapter(edition, chapter, provider=earlier)
+    assert len(earlier.bodies) == 3 * 2
+
+    settings.DIFFICULTY_JUDGES = NEWER
+    _correct_the_fourth_paragraph(chapter)
+    newer = Judges({"claude-opus-5-6": "B1", "gpt-6.2-sol": "B1"})
+    verdict = check_chapter(edition, chapter, provider=newer)
+
+    # the second window of three, once by each; the other two are the earlier versions' answers
+    assert _asked(newer, 0) == sorted(
+        (model, ["c3.p3", "c3.p4"]) for model in ("claude-opus-5-6", "gpt-6.2-sol")
+    )
+    assert verdict["max_level"] == "B1" and len(verdict["windows"]) == 3
+
+
+def test_a_model_named_as_discarded_is_read_again_and_only_that_one(edition, settings, monkeypatch):
+    from almonium_studio.catalog import pilot_difficulty
+
+    earlier = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=earlier)
+
+    settings.DIFFICULTY_JUDGES = NEWER
+    monkeypatch.setattr(pilot_difficulty, "DISCARDED_JUDGE_MODELS", frozenset({"gpt-6.1-sol"}))
+    newer = Judges({"claude-opus-5-6": "B2", "gpt-6.2-sol": "B2"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=newer)
+
+    # two chapters, read by the judge whose earlier answers were discarded; Claude's stand
+    assert [body["model"] for body in newer.bodies] == ["gpt-6.2-sol"] * 2
+    for row in analysis_context(edition)["chapter_projections"]:
+        assert row["difficulty"]["judges"] == [
+            {"model": "claude-opus-5-5", "level": "B2", "readings": ["B2"]},
+            {"model": "gpt-6.2-sol", "level": "B2", "readings": ["B2"]},
+        ]
+
+
+def test_another_way_of_asking_is_another_question_whoever_answers(edition, settings):
+    from almonium_studio.catalog.pilot_difficulty import judge_specs, stands_for
+
+    claude, gpt = judge_specs("en", wording=False)
+    settings.DIFFICULTY_JUDGES = NEWER
+    newer_claude, newer_gpt = judge_specs("en", wording=False)
+
+    assert stands_for(claude, newer_claude) and stands_for(gpt, newer_gpt)
+    # one judge's answer is never the other's
+    assert not stands_for(claude, newer_gpt) and not stands_for(gpt, newer_claude)
+    # the wording alone is not the whole rubric
+    assert not stands_for(judge_specs("en", wording=True)[0], newer_claude)
+    assert not stands_for(None, newer_claude)
+
+
 def test_readings_kept_under_the_old_price_bearing_identity_still_stand(edition):
     """What the judges read before prices left the identity is not read again after it."""
 

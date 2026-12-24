@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A level judge's answer stands when its model moves to the next version
+  (`pilot_difficulty.stands_for`, `DISCARDED_JUDGE_MODELS = frozenset()`; pipeline decisions,
+  "A judge's answer stands when its model moves to the next version"). The model's name was
+  part of what an answer was found by, so the move to Opus 5.6 and GPT 6.2 sol on 22 December
+  left 20,753 answers on production unfound; 1,408 of 2,217 chapters of the originals kept
+  for readers and 443 of 815 of their levels would have been read again. Discarding a
+  model's answers is now a name in a constant.
 - The first server is given production's questions and book jobs first, and andromeda what
   it has no place for (`QUEUE_CONSUMER_PRIORITY`, `config/celery.py` `prefer_this_worker`;
   pipeline decisions, "The first server is given work first"). It runs book jobs too now, 6

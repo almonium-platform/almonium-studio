@@ -431,6 +431,13 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   many chapters each step takes at once is `ADAPTATION_WRITE_WORKERS`,
   `DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS` and
   `TRANSLATION_REVIEW_WORKERS`; the plans took sixteen calls at once.
+- **A judge moved to its next model does not read again.** Changing a model in
+  `DIFFICULTY_JUDGES` keeps every answer the earlier model gave
+  (`pilot_difficulty.stands_for`, since 25 December 2026): the same provider, asked the same
+  way, is the same judge. After the change a book's analysis shows as not current until it
+  is run once more, which asks nobody where the text is what was read. To have one model's
+  answers read again, put its name in `pilot_difficulty.DISCARDED_JUDGE_MODELS` (empty) in a
+  commit that says why in the pipeline decisions; nothing else discards an answer.
 - **Where judges are configured they are the chapter analysis.** With
   `DIFFICULTY_JUDGES` set, "Analyze" on an edition's page (and the analysis
   queued after an import, a generation or an edit) has every judge read every

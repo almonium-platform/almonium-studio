@@ -3551,3 +3551,80 @@ are purging paid work? let's not do that".
   *A Christmas Carol*, *Wuthering Heights*, *Trafalgar*, *Jane Eyre*, *Le Fantôme de l'Opéra*,
   *Au Bonheur des Dames* and *A Pál utcai fiúk*. A purge empties the stored answers too, so their
   text is not in the ledger.
+
+## A judge's answer stands when its model moves to the next version (25 December 2026)
+
+The owner: "I can't imagine a situation where old answers don't stand. [...] let's just make
+a default behavior that if I upgrade versions, it's fine. [...] Let's make this behavior
+explicit. I want all Astra 6.0 decisions to be discarded. That is pretty rare, it will never
+happen."
+
+**What was wrong.** A level judge's answer was found by the text it was given for and by the
+judge's whole spec, the model's name in it (`chapter_analysis.spec_identity`). Nobody had
+decided that; it was written as a cache is. On 22 December the judges moved to their next
+versions (`DIFFICULTY_JUDGES`: Opus 5.5 to 5.6, GPT 6.1 sol to 6.2 sol) and every answer the
+earlier versions had given stopped being found. A finished book lost nothing a reader sees,
+but the next time anything worked on it (a corrected paragraph, a level made from it, its
+analysis run again) both judges read every chapter again.
+
+**Counted on production, 25 December, nothing written.** 23,282 finished answers of the
+judges, 20,753 of them by Opus 5.5 and GPT 6.1 sol; the only field in which the older specs
+differ from today's is `model`. Of the 2,217 chapters of the 88 originals production keeps
+for its readers, 1,408 had both judges' answers for the text as it reads now, and 443 of the
+815 chapters of its 34 levels; today's rule counted none of them. The laptop holds no answer
+for those chapters that production does not. Where both generations had read the same text:
+
+| | Chapters both read | Chapter's level the same | One level apart |
+|---|---|---|---|
+| Originals | 82 | 74 | 8 (7 higher with the newer judges, 1 lower) |
+| Levels | 138 | 126 | 12 (6 of them B1 to B2) |
+
+Opus alone gave the same level in 59 of 82 originals and GPT in 76 of 82.
+
+**The rule.** An answer is the judge's, whichever model was in its seat that day
+(`pilot_difficulty.stands_for`): the judge is who answers (`provider`) and how it is told to
+read (the prompt and its version, the windows, the effort); the model is its version. An
+earlier version's answer stands. Where a judge has read a text more than once its latest
+verdict counts. It is used in the three places an answer is looked for:
+
+- a chapter's verdict (`adaptation_wording._standing`, and through it `judge_verdicts`,
+  `wording_judges` and the adaptation gate);
+- one window of a chapter whose other windows changed (`pilot_difficulty._read_before`);
+- a chapter kept over a small edit (`adaptation_wording.carry_wording_forward`).
+
+**Discarding is by name.** `pilot_difficulty.DISCARDED_JUDGE_MODELS = frozenset()`. A model
+whose name is put there has its answers read again, and only its own; the other judge's
+stand. It is a constant, changed by a commit with a dated entry here saying why.
+
+**What stays as it was.**
+
+- Another way of asking is another question: an answer for the wording alone is not one by
+  the whole rubric, and one judge's answer is never the other's.
+- GPT's changed note (23 December, prompt versions 7 and 8): an answer GPT gave under the
+  note before stands where it held the target and is asked again where it was above. That is
+  the one decision so far to ask again, and it was made on purpose.
+- A book's analysis is still named with the judges' models (`chapter_analysis.snapshot`), so
+  after a move the analysis is run once more to be current; with every answer found it asks
+  nobody and costs nothing. A published level is not held for it
+  (`adaptation_quality.adaptation_blocker`).
+- An answer made of windows from two versions says the newer model's name; each window's
+  own run says who read it.
+
+**Not covered: the same fault in other paid work.** These are filed under a spec or a seat
+that names the model (read in the code on 25 December, not counted), and are to be gone
+through one by one, counted first: a chapter's
+translation (`ai_translation._chapter_request`), the fidelity audit's windows
+(`fidelity_audit._identity`), glosses (`glosses.input_hash`), a level's chapters
+(`book_adaptation`, `digest([plan, spec])`), a mended paragraph
+(`adaptation_wording`, `SPOT_FIX_VERSION` identity), modernisation advice, and the title page
+and contents of a translation (`metadata_translation`). A finished book is not asked for
+these again by itself; what is at risk is work under way when a seat changes, and a finished
+book the next time it is worked on.
+
+**What it means for the reading copies.** Reading every chapter of the 88 originals and 34
+levels again was priced at about $490 at list price ($28 as the plans' share) from the ledger
+since 1 December: $0.0528 a thousand words for an original, $0.0794 for a level. With the
+earlier answers standing, 809 chapters of the originals (2.12 million words) and 372 of the
+levels (1.05 million) are left, at most $195 ($11); they are the chapters whose text is no
+longer what was read, and how many of those changed by less than `max_change=0.02` and are
+kept is not counted yet. 26 of the 88 originals need nothing.
