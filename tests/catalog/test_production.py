@@ -677,6 +677,41 @@ def test_a_language_is_translated_read_by_two_editors_corrected_and_signed_off(t
     assert [f.id for f in world.findings] == [2]
 
 
+def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reason(translating):
+    """One refused chapter refuses the whole translation; the hold says which and why."""
+
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+
+    world = translating
+    run = queue_production(world.source.id, [], languages=["uk"])
+    assert not advance(run.id)  # being written
+    AIRun.objects.create(
+        edition=Edition.objects.get(slug="book-uk"),
+        model_configuration=ModelConfiguration.objects.create(
+            name="translator", provider="codex", model="gpt", purpose="translation"
+        ),
+        prompt_template=PromptTemplate.objects.create(
+            name="translation",
+            version=1,
+            purpose="translation",
+            system_prompt="x",
+            user_template="y",
+        ),
+        input_hash="h",
+        idempotency_key="translation-uk",
+        status=AIRun.Status.FAILED,
+        response_payload={
+            "invalid_outputs": {"chapter-97": "Block c97.p39 was copied in the source language"}
+        },
+    )
+
+    run = run_to_the_end(run)
+
+    assert run.status == "failed"
+    assert "'translation uk' was started 2 times and did not finish" in run.error
+    assert "chapter 97: Block c97.p39 was copied in the source language" in run.error
+
+
 def test_a_production_started_again_writes_in_the_corrections_of_a_later_reading(translating):
     """A held production carried ``settled`` for the language; the editors then read the text
     again. Their agreed corrections are written in, not taken for ones already settled."""

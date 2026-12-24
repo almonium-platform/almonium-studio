@@ -790,15 +790,18 @@ def _log(state: dict, level: str, step: str, note: str, *, repeat: bool = True) 
     state["log"].append(entry)
 
 
-def _started(state: dict, key: str, limit: int = STARTS) -> None:
-    """Count a start of ``key``; hold the book rather than start it more than ``limit`` times."""
+def _started(state: dict, key: str, limit: int = STARTS, last: str | None = None) -> None:
+    """Count a start of ``key``; hold the book rather than start it more than ``limit`` times.
+
+    ``last`` is why the start before this one did not finish, where the caller knows.
+    """
 
     count = state["starts"].get(key, 0)
     if count >= limit:
         # the last note logged for this step is the reason it did not finish, when there is one:
         # "No chapter fits the pilot limits" held two Portuguese books as "did not finish".
         step = key.split()[0]
-        reason = next(
+        reason = last or next(
             (
                 entry["note"]
                 for entry in reversed(state["log"])
@@ -1465,10 +1468,29 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     fresh = writing is not None and writing.updated_at > timezone.now() - STALL
     if writing is not None and writing.status in ("queued", "submitted") and fresh:
         return ("wait", "The translation is being written.")
-    _started(state, f"translation {language}")
+    _started(state, f"translation {language}", last=_refused_chapters(writing))
     tier = settings.PRODUCTION_TRANSLATION_TIER
     transaction.on_commit(lambda: translate_edition_on_plan.delay(str(edition.id), tier))
     return ("wait", "The translation is being written.")
+
+
+def _refused_chapters(writing) -> str | None:
+    """Which chapters the checks refused in a translation's last attempt, and why, or None.
+
+    One refused chapter refuses the whole translation, and "was started 2 times and did not
+    finish" said nothing of it: Buddenbrooks was held seven times in November 2026 on one
+    list of spellings that nobody was told about.
+    """
+
+    refused = ((writing.response_payload or {}) if writing else {}).get("invalid_outputs") or {}
+    if not refused:
+        return None
+    named = [
+        f"{chapter.replace('-', ' ')}: {reason}".rstrip(".")
+        for chapter, reason in list(refused.items())[:3]
+    ]
+    more = f" and {len(refused) - 3} more" if len(refused) > 3 else ""
+    return f"the checks refused {'; '.join(named)}{more}"[:600]
 
 
 def _review(run: PipelineRun, state: dict, language: str) -> tuple:
