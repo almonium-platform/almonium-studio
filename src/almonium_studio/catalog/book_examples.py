@@ -66,14 +66,17 @@ LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 # what a public answer holds for one meaning at most; the product shows fewer
 PER_MEANING = 12
 WORD = re.compile(r"[^\W\d_]+")
-# The pipeline's own asking (``tick``): words a language may be asked about in one pass (about
-# what the model workers answer before the next one; there is no limit by the day, the plans'
-# own allowance is the limit), how many editions a language needs before it is asked at all
-# (one sentence a book: a thin shelf spends a word's rounds on a poor choice), how long a seat
-# rests after its plan refused, and after how long a call without an answer is given up.
-AUTO_WORDS_A_PASS = 400
+# The pipeline's own asking (``tick``). Words of one language under way at once, by the plan
+# asked: every pass tops the queue up to this, so the model workers never stand idle between
+# passes, and there is no limit by the day. Codex's is what sixteen workers answer in a quarter
+# of an hour for the four languages together; Claude's is smaller, since the owner works on
+# those plans. Then: how many editions a language needs before it is asked at all (one sentence
+# a book: a thin shelf spends a word's rounds on a poor choice), how long a seat is left alone
+# after its plan refused (a refusal is free, and a plan can be refilled within the day), and
+# after how long a call without an answer is given up.
+AUTO_WORDS_UNDER_WAY = {"codex": 1500, "claude-code": 400}
 AUTO_MIN_EDITIONS = 20
-HELD_REST = timedelta(hours=6)
+HELD_REST = timedelta(minutes=30)
 AUTO_FAILURES_AN_HOUR = 3
 ASK_GIVEN_UP = timedelta(hours=6)
 ROW_FIELDS = (
@@ -583,14 +586,17 @@ def _answers(requests: list[dict[str, Any]], wait: int, pause: float) -> list[st
     return texts
 
 
-def _ready(language: str, limit: int, frequency) -> tuple[list, int]:
+def _ready(language: str, limit: int, frequency, under_way=()) -> tuple[list, int]:
     """The next sentences to ask about for the commonest open words, and how many words closed.
 
     Each entry is (the word's state, its meanings, its shortlist). A word with nothing left to
-    ask is closed here, without a question.
+    ask is closed here, without a question. ``under_way`` are words a call not yet answered
+    asks about: they are left alone.
     """
 
-    open_words = ExampleWord.objects.filter(language=language, done=False)
+    open_words = ExampleWord.objects.filter(language=language, done=False).exclude(
+        word__in=list(under_way)
+    )
     counts = dict(
         ExampleCandidate.objects.filter(language=language, word__in=open_words.values("word"))
         .values_list("word")
@@ -717,9 +723,9 @@ def _seat(now) -> str | None:
 def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, int]:
     """The pipeline's own asking, one pass: keep the answers that came, queue the next calls.
 
-    Nothing here waits for a model. A language is asked about again only when its earlier
-    calls are all answered, so that no word is asked the same thing twice; at most
-    ``AUTO_WORDS_A_PASS`` words a pass for each language, and no limit by the day.
+    Nothing here waits for a model. Every pass tops each language up to
+    ``AUTO_WORDS_UNDER_WAY`` words in calls not yet answered, leaving alone the words those
+    calls ask about, so that no word is asked the same thing twice. No limit by the day.
     """
 
     if not settings.BOOK_EXAMPLES_AUTO:
@@ -733,11 +739,12 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
     ).delete()
     if seat is None:
         return {name: count for name, count in told.items() if count}
-    waiting = set(
-        ExampleAsk.objects.filter(status=ExampleAsk.Status.PENDING).values_list(
-            "language", flat=True
-        )
-    )
+    under_way = defaultdict(set)
+    for language, words in ExampleAsk.objects.filter(status=ExampleAsk.Status.PENDING).values_list(
+        "language", "words"
+    ):
+        under_way[language].update(asked["word"] for asked in words)
+    most = AUTO_WORDS_UNDER_WAY.get(seat.split(":")[0], min(AUTO_WORDS_UNDER_WAY.values()))
     built = Counter(
         language_of(edition)
         for edition in open_editions().filter(example_build__isnull=False).only("language")
@@ -748,12 +755,13 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
         ).values_list("language", flat=True)
     )
     for language in RULES:
-        if language in waiting or built[language] < AUTO_MIN_EDITIONS:
+        room = most - len(under_way[language])
+        if room <= 0 or built[language] < AUTO_MIN_EDITIONS:
             continue
         # calls that keep failing are not asked again every quarter of an hour
         if failing[language] >= AUTO_FAILURES_AN_HOUR:
             continue
-        ready, closed = _ready(language, AUTO_WORDS_A_PASS, frequency or _zipf(language))
+        ready, closed = _ready(language, room, frequency or _zipf(language), under_way[language])
         told["closed"] += closed
         for start in range(0, len(ready), BATCH):
             group = ready[start : start + BATCH]

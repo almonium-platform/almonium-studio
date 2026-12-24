@@ -658,6 +658,48 @@ def test_a_refusing_plan_rests_and_the_next_seat_is_asked(shelf):
     assert not BookExample.objects.exists() and ExampleWord.objects.get().rounds == 0
 
 
+def zebras(dictionary, sentence_pipeline):
+    """Three more books, about a word the dictionary now knows too."""
+
+    dictionary["zebra"] = [(RIVER, "zebra", "NOUN", "a striped horse")]
+    books = [("Dee Scribe", "sun"), ("Eli Quill", "rain"), ("Flo Inkwell", "wind")]
+    for number, (author, weather) in enumerate(books):
+        build(
+            book(
+                f"zebra{number}",
+                author,
+                f"The tired zebra walked slowly along the river in the {weather}.",
+            ),
+            sentence_pipeline,
+        )
+
+
+@pytest.mark.django_db
+def test_a_pass_tops_the_queue_up_and_leaves_alone_the_words_under_way(
+    shelf, dictionary, sentence_pipeline
+):
+    assert shelf.tick() == {"queued": 1}
+    zebras(dictionary, sentence_pipeline)
+
+    # "bank" is still unanswered: it is not asked again, and the new word does not wait for it
+    assert shelf.tick() == {"waiting": 1, "queued": 1}
+    first, second = shelf.requests.values()
+    assert "zebra" in second["input"] and "bank" not in second["input"]
+    assert shelf.tick() == {"waiting": 2}
+
+
+@pytest.mark.django_db
+def test_a_plan_has_no_more_words_under_way_than_its_share(
+    shelf, dictionary, sentence_pipeline, monkeypatch
+):
+    monkeypatch.setattr(book_examples, "AUTO_WORDS_UNDER_WAY", {"codex": 1, "claude-code": 2})
+    shelf.tick()
+    zebras(dictionary, sentence_pipeline)
+
+    assert shelf.tick() == {"waiting": 1}
+    assert len(shelf.requests) == 1
+
+
 @pytest.mark.django_db
 def test_a_language_is_asked_again_the_same_day_with_no_limit_by_the_day(shelf):
     shelf.tick()

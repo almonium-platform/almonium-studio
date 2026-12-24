@@ -2663,9 +2663,10 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_A_PASS = 400` for each language
-(200 in the first release), `AUTO_MIN_EDITIONS = 20`,
-`HELD_REST = 6 hours`, `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 1,500, Claude 400
+words of a language in unanswered calls; the first release asked 200 words a pass and only
+once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
+`HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
 `ROUNDS = 3` and after that is asked only about books added since. Seats:
 `BOOK_EXAMPLES_SEATS`, GPT first and Claude Sonnet when GPT's plan has refused; Claude
 carries a note of its own (`NOTES`), measured against GPT on 406 sentences. On only where
@@ -2678,6 +2679,15 @@ production's model workers answer before the next one, and what stops the asking
 plan's own allowance: the second seat takes over, and when both have refused it starts
 again by itself `HELD_REST` later. Once the fill is done only new books' words are left,
 so no cap by the day is needed then either.
+
+Made fast the same day. The owner had to use up both Codex accounts within the day, their
+banked resets expiring, and 8 question workers answered 6 calls a minute (a call takes
+23 s; 573 calls were 3% of the Pro week). So: `ask_places` 16 with 6 GB for the container
+(infra `vars.yaml`), every pass tops the queue up instead of waiting for it to empty
+(words under way are left alone), and a refused plan is tried again after 30 minutes, not
+6 hours, so that a redeemed reset is used at once. Other questions share those workers and
+wait behind what is queued, up to a quarter of an hour; lower `AUTO_WORDS_UNDER_WAY` if
+that hurts.
 
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.

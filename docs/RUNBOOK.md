@@ -900,10 +900,14 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
   release will not cut it off, or start it again.
 - Spend: no limit by the day (the 4,000 word rounds a language a day of the first release
   were removed the same day, 24 December 2026, at the owner's word: the first fill is done
-  once and should not be slowed). `AUTO_WORDS_A_PASS = 400` words a language a pass, ten
-  words a call; a call is about 0.3 to 0.5 cents as the plan ledger counts (6 cents at
-  list prices). What stops it is a plan's own allowance: the next seat takes over, and
-  when every seat has refused it starts again by itself `HELD_REST` later.
+  once and should not be slowed). Every pass tops each language up to
+  `AUTO_WORDS_UNDER_WAY` words in unanswered calls (Codex 1,500, Claude 400), ten words a
+  call; a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
+  prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the next
+  seat asked meanwhile.
+- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 16 since 24 December 2026,
+  a call takes 23 s). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
+  with every other question, which waits behind what is queued (up to a quarter of an hour).
 - A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
 - The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
   read; never a queue for the writers without the owner's yes.

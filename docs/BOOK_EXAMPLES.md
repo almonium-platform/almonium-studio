@@ -374,21 +374,27 @@ productions (`manage.py factory_tick`) then calls `book_examples.tick`, which ne
 for a model:
 
 1. it keeps the answers that have come for calls an earlier pass queued;
-2. for each language with no call still under way, it queues the next round for the
-   commonest open words, ten words a call.
+2. for each language it queues the next round for the commonest open words that no call
+   still under way asks about, ten words a call, up to `AUTO_WORDS_UNDER_WAY`.
 
 | Constant (`catalog/book_examples.py`) | Value | What it limits |
 |---|---|---|
-| `AUTO_WORDS_A_PASS` | 400 | words of one language asked about in one pass (40 calls): about what production's model workers answer before the next pass |
+| `AUTO_WORDS_UNDER_WAY` | Codex 1,500, Claude 400 | words of one language in calls not yet answered, by the plan asked. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Codex's is what 16 workers answer in 15 minutes for four languages (a call takes 23 s); Claude's is smaller because the owner works on those plans |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
-| `HELD_REST` | 6 hours | how long a seat is left alone after its plan refused a call |
+| `HELD_REST` | 30 minutes | how long a seat is left alone after its plan refused a call (6 hours until 24 December 2026: a refusal is free, and a plan refilled within the day should be used at once) |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
 | `AUTO_FAILURES_AN_HOUR` | 3 | a language with this many failed calls in an hour waits |
 
 There is no limit by the day. The first release had one (4,000 word rounds a language in
 24 hours); it was removed the same day, 24 December 2026, at the owner's word, because the
-first fill is done once. The plans' own allowance is the limit: a seat whose plan refuses
-rests `HELD_REST` and the next one is asked.
+first fill is done once. A seat whose plan refuses rests `HELD_REST` and the next one is
+asked.
+
+How fast it goes is the question workers (`ask_places` in the infra `vars.yaml`, 16 since
+24 December 2026). Measured that day on production with 8: a call takes 23 seconds (median;
+32 at the ninth decile), 573 calls in 95 minutes, 3% of the Pro Codex week, $1.00 as the
+ledger counts. The owner wanted both Codex accounts used up within the day, their banked
+resets expiring: hence 16 workers and a queue that is never empty.
 
 Who is asked is `BOOK_EXAMPLES_SEATS`, in order: `codex:gpt-6.2-sol:low`, then
 `claude-code:claude-sonnet-5-6:low` while the first one's plan has refused. The plans'
