@@ -125,6 +125,27 @@ def test_a_quotation_in_a_third_language_is_kept_when_the_source_is_named():
         validate_output_language(untranslated, "en", source_language="es")
 
 
+def test_a_translation_full_of_the_source_language_s_names_is_not_taken_for_the_source():
+    # Quincas Borba's Spanish translation was refused whole on its second paragraph here, which
+    # the detector read as Portuguese at 1.000 for the names in it
+    spanish = [
+        "Quince días después, estando Rubião en casa, se le apareció el marido de Sophia. Venía "
+        "a preguntarle qué había sido de él, pues hacía mucho tiempo que nadie lo veía.",
+        "—¿Disculpar qué? Es un amigo, como usted. Doctor, aquí está mi amigo Christiano de "
+        "Almeida e Palha. Creo que ya le he hablado de él. Este es mi amigo el Dr. Camacho, "
+        "João de Souza Camacho.",
+    ]
+    validate_output_language(spanish, "es", source_language="pt")
+    # the same paragraph left as the author wrote it is still refused
+    untranslated = spanish[:1] + [
+        "—Desculpar o que? é um amigo, como o senhor. Doutor, aqui está o meu amigo Christiano "
+        "de Almeida e Palha. Creio que já lhe fallei delle. Este é o meu amigo Dr. Camacho,—"
+        "João de Souza Camacho."
+    ]
+    with pytest.raises(OutputLanguageError, match="detected pt"):
+        validate_output_language(untranslated, "es", source_language="pt")
+
+
 def test_one_short_correction_in_a_romance_language_is_not_judged_alone():
     # the fidelity audit of Candide B1 failed on this one correction, read as Catalan at 0.39
     validate_rewritten_language(["Madame a des moyadors (des pièces d’or) et des diamants"], "fr")

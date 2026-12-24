@@ -5,10 +5,10 @@ are ambiguous: assess short prose fields together, and longer fields separately 
 an English recap cannot hide inside a Ukrainian assessment. Reject uncertainty.
 """
 
-from functools import lru_cache
+from functools import cache, lru_cache
 
 from langid.langid import LanguageIdentifier, model
-from lingua import Language, LanguageDetectorBuilder
+from lingua import IsoCode639_1, Language, LanguageDetectorBuilder
 
 from almonium_studio.languages import normalize_language_code
 
@@ -77,6 +77,30 @@ def _classify(text: str, expected: str) -> tuple[str, float]:
     return first.language.iso_code_639_1.name.lower(), first.value
 
 
+@cache
+def _pair_identifier(first: str, second: str):
+    """A detector with only two languages to choose from, or None where it knows one of
+    them by no such code."""
+
+    try:
+        pair = [
+            Language.from_iso_code_639_1(IsoCode639_1.from_str(code)) for code in (first, second)
+        ]
+    except ValueError:
+        return None
+    return LanguageDetectorBuilder.from_languages(*pair).build()
+
+
+def _is_rather(text: str, language: str, other: str) -> bool:
+    """Whether a text, known to be in one of two languages, is in ``language``."""
+
+    identifier = _pair_identifier(*sorted((language, other)))
+    if identifier is None:
+        return False
+    found = identifier.detect_language_of(text)
+    return found is not None and found.iso_code_639_1.name.lower() == language
+
+
 def set_in_capitals(text: str) -> bool:
     """Whether the text is a title, a name or a label set in capitals rather than prose."""
 
@@ -107,6 +131,13 @@ def validate_output_language(
     as that source, left untranslated. A field in a third language is then a quotation the
     text carries by right: Marianela's English translation was refused on a Latin passage
     read as Latin at 1.000.
+
+    Between two close languages the detector's word for the source is not enough. It read a
+    Spanish paragraph of Quincas Borba as Portuguese at 1.000 for the names in it ("Doctor,
+    aquí está mi amigo Christiano de Almeida e Palha"), and one of Os Maias likewise; each
+    refused a whole finished book, $5.85 between them on 25 November 2026. A lone field read
+    as the source is refused only when a second detector, choosing between the two languages
+    alone, also reads it as the source.
     """
 
     expected = normalize_language_code(language)
@@ -137,6 +168,14 @@ def validate_output_language(
         # letters that tell Ukrainian from Russian, need only be read as that language: a
         # chapter of Wuthering Heights was refused on one such block read as Ukrainian at 0.79.
         if index > 0 and source is not None and detected not in {expected, source}:
+            continue
+        # a close language is not taken for the source on the first detector's word alone
+        if (
+            index > 0
+            and source not in (None, expected)
+            and detected == source
+            and _is_rather(text, expected, source)
+        ):
             continue
         if detected != expected or (index == 0 and confidence < 0.8):
             raise OutputLanguageError(
