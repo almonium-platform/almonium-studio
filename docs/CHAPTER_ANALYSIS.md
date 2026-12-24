@@ -297,8 +297,10 @@ offsets as dictionary senses and require no model request.
 The hosted planner runs `catalog.book_summaries.dispatch_due` in
 `factory_tick` every 15 minutes. `BOOK_SUMMARIES_AUTO` is off by default
 and enabled only for the authoritative library. Each pass can queue one
-published public original, newest publications first, including earlier books
-without a guide. A recent running or queued summary holds the next one.
+published public original. Finish a refused draft with repairs left first,
+then start missing guides in order of most recent publication. A recent
+running or queued summary holds the next one. Dispatch happens before the
+book example scan, which can take several minutes.
 Private imports, withdrawn editions, adaptations and translations stay out.
 This post-publication stage never holds the book itself.
 
@@ -323,16 +325,30 @@ request generates content.
 3. Validate the shape and exact sequence coverage. A separate Claude call
    compares the guide with the supplied evidence and checks the omissions.
    This is a check against recaps and excerpts, not an exhaustive independent
-   reading. A refusal or invalid answer fails the summary and releases no page.
-   The worker assigns the real reader sequences, including zero. It rechecks
-   the edition before releasing the `book_summary` artifact in a transaction.
+   reading of the full source.
+4. On a refusal with feedback, give Claude the evidence, current guide and full
+   critique. Ask for replacements only for affected paragraphs, chapter rows
+   or lists of characters and themes. Address paragraphs by field and index
+   and chapters by their original position. Reject duplicate or unknown
+   targets, no changes, invalid coverage and invalid copy. Check the whole
+   revised guide independently against the evidence, without the critique.
+   Allow at most two repairs. Only an explicit approval releases the guide.
+5. The worker assigns real reader sequences, including zero. It checks for
+   source changes before and after each repair and again before releasing
+   the `book_summary` artifact in a transaction. A refusal with no feedback,
+   an invalid patch or a third refusal leaves the book without a new guide.
 
 The edition's pipeline runs show **Book summary**. The run records its source
-stamp and the ledger records the cost and answer of each paid pass through
+stamp, repair count and full refusals in `summary.feedback`. The ledger
+records the cost and answer of each paid pass through
 `outside_calls.ask`. Paid identities use the seat, instructions, schema and
 editorial inputs. Edition ids, reader sequence numbers, prices and run ids
-do not enter those calls. A retry can reuse earlier paid answers even when
-only a reader link moved. A plan hold cancels the attempt with `held` in
+do not enter those calls. Repair requests also include the specific critique.
+The first draft and review retain their original prompts and schemas. On
+resumption, replay cached answers in order, including the unabridged verdict
+even for runs whose error field showed only the first 500 characters.
+A retry can reuse earlier paid answers even when only a reader link moved.
+A plan hold cancels the attempt with `held` in
 its summary. The planner resumes held or stranded work after two hours.
 Transient call failures get at most three attempts. A permanent refusal
 waits for changed inputs or an editorial revision. Bump `VERSION` when

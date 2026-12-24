@@ -45,6 +45,11 @@ class Command(BaseCommand):
                 self.stdout.write(f"chapter descriptions asked again for {len(again)} edition(s)")
         except Exception:
             logger.exception("The retry of missing chapter descriptions failed")
+        try:
+            if slug := book_summaries.dispatch_due():
+                self.stdout.write(f"Book summary queued for {slug}")
+        except Exception:
+            logger.exception("Could not queue a book summary")
         # which meaning the new book sentences show (docs/BOOK_EXAMPLES.md); it only queues
         # and collects, and a failure here must not cost the pass its books
         try:
@@ -54,11 +59,6 @@ class Command(BaseCommand):
                 )
         except Exception:
             logger.exception("The book examples pass failed")
-        try:
-            if slug := book_summaries.dispatch_due():
-                self.stdout.write(f"Book summary queued for {slug}")
-        except Exception:
-            logger.exception("Could not queue a book summary")
         # once a day, the ledger read for money paid twice; the books come first, so a
         # guard that cannot read the ledger costs the pass nothing
         try:

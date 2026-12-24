@@ -6,6 +6,7 @@ Moving a reader link can therefore require remapping without buying any new writ
 """
 
 import json
+import logging
 from collections import defaultdict
 from datetime import timedelta
 
@@ -34,7 +35,11 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.catalog.plan_meters import plan_meters
 
+logger = logging.getLogger(__name__)
+
 VERSION = "book-summary-v1"
+MAX_REPAIRS = 2
+REFUSAL = "Summary refused: "
 STAGE = PipelineRun.Stage.BOOK_SUMMARY
 KIND = EditionArtifact.Kind.BOOK_SUMMARY
 STATUS = PipelineRun.Status
@@ -227,6 +232,16 @@ def available_accounts():
     }
 
 
+def needs_repair(run):
+    """An editorial refusal can resume from its cached verdict until repairs are spent."""
+    return (
+        run.status == STATUS.FAILED
+        and run.error.startswith(REFUSAL)
+        and run.error != REFUSAL
+        and run.summary.get("repairs", 0) < MAX_REPAIRS
+    )
+
+
 def dispatch_due():
     """One outstanding job on the authoritative planner, including crash recovery."""
     from almonium_studio.catalog.tasks import generate_book_summary
@@ -253,13 +268,16 @@ def dispatch_due():
             "edition_id", "input_hash"
         )
     )
+    # Finish drafts already reviewed before starting another book.
+    pending = {run.edition_id for run in previous.values() if needs_repair(run)}
+    editions.sort(key=lambda e: e.id not in pending)
     for e in editions:
         if e.id not in keys:
             continue
         key, _ = keys[e.id]
         prior = previous.get((e.id, key))
         if prior and (
-            prior.status == STATUS.FAILED
+            (prior.status == STATUS.FAILED and not needs_repair(prior))
             or (prior.status == STATUS.SUCCEEDED and (e.id, key) in released)
         ):
             continue
@@ -273,7 +291,11 @@ def dispatch_due():
                     "stage": STAGE,
                 },
             )
-            if not created and (run.status == STATUS.FAILED or run.updated_at > now - LEASE):
+            if (
+                not created
+                and not needs_repair(run)
+                and (run.status == STATUS.FAILED or run.updated_at > now - LEASE)
+            ):
                 continue
             run.status = STATUS.QUEUED
             run.save(update_fields=["status", "updated_at"])
@@ -323,13 +345,39 @@ def write(run, data, sequences):
             parts.extend(ask(run, copy.VOICE + "\n" + copy.CHAPTERS, batch, copy.Chapters).chapters)
         overview = ask(run, copy.VOICE + "\n" + copy.OVERVIEW, data, copy.Overview)
         guide = copy.Guide(**overview.model_dump(), chapters=parts)
-    page = copy.reader_copy(guide, sequences)
-    verdict = ask(
-        run, copy.REVIEW, {"evidence": data, "candidate": guide.model_dump()}, copy.Verdict
-    )
-    if not verdict.approved:
-        raise ValueError("Summary refused: " + verdict.feedback)
-    return page
+    return review(run, data, sequences, guide)
+
+
+def review(run, data, sequences, guide):
+    """Replay cached verdicts and patches in order, including after a hold mid-repair."""
+    feedback = []
+    run.summary.update(repairs=0, feedback=feedback)
+    while True:
+        page = copy.reader_copy(guide, sequences)
+        verdict = ask(
+            run, copy.REVIEW, {"evidence": data, "candidate": guide.model_dump()}, copy.Verdict
+        )
+        if verdict.approved:
+            return page
+        feedback.append(verdict.feedback)
+        if len(feedback) > MAX_REPAIRS or not verdict.feedback:
+            raise ValueError(REFUSAL + verdict.feedback)
+        if not current(run):
+            raise EditionChanged
+        patch = ask(
+            run,
+            copy.REPAIR,
+            {"evidence": data, "candidate": copy.repair_input(guide), "feedback": verdict.feedback},
+            copy.Repair,
+        )
+        run.summary["repairs"] = len(feedback)
+        guide = copy.corrected(guide, patch)
+        if not current(run):
+            raise EditionChanged
+
+
+class EditionChanged(Exception):
+    pass
 
 
 def current(run):
@@ -366,9 +414,16 @@ def release(run, page):
 
 def finish(run, status, message=""):
     run.status = status
-    run.error = message[:500]
+    run.error = message
     run.finished_at = timezone.now()
     run.save()
+    logger.info(
+        "Book summary %s for %s (repairs=%s, review refusals=%s)",
+        status,
+        run.edition.slug,
+        run.summary.get("repairs", 0),
+        len(run.summary.get("feedback", [])),
+    )
 
 
 def generate(run_id):
@@ -391,13 +446,15 @@ def generate(run_id):
                 return
             page = write(run, *evidence(edition, run))
             release(run, page)
+    except EditionChanged:
+        finish(run, STATUS.CANCELLED, "Edition changed during repair")
     except Held as exc:
         run.started_at = None
         run.summary = {**run.summary, "held": True}
         finish(run, STATUS.CANCELLED, str(exc))
     except Transient as exc:
         attempts = run.summary.get("failures", 0) + 1
-        run.summary = {"failures": attempts}
+        run.summary["failures"] = attempts
         finish(run, STATUS.FAILED if attempts >= 3 else STATUS.CANCELLED, str(exc))
     except ValueError as exc:
         finish(run, STATUS.FAILED, str(exc))

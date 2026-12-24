@@ -161,7 +161,7 @@ def test_held_review_resumes_without_rebuying_draft(edition):
         assert books.published()
 
 
-@pytest.mark.parametrize("problem", ["wrong chapter", "withdrawal", "refused", "source change"])
+@pytest.mark.parametrize("problem", ["wrong chapter", "withdrawal", "source change"])
 def test_no_partial_or_unverified_release(edition, problem):
     def respond(body):
         if "candidate" not in json.loads(body["input"]):
@@ -173,7 +173,7 @@ def test_no_partial_or_unverified_release(edition, problem):
             Edition.objects.filter(pk=edition.pk).update(withdrawal_requested_at=timezone.now())
         if problem == "source change":
             edition.blocks.update(text="replacement")
-        return answer({"approved": problem != "refused", "feedback": "Unsupported ending"})
+        return approve()
 
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = respond
@@ -268,3 +268,177 @@ def test_uses_retained_matching_recap_instead_of_paying_again(edition):
         books.generate(queue(edition).pk)
         assert books.published()
         assert provider.return_value.respond.call_count == 2
+
+
+def refuse(feedback):
+    return answer({"approved": False, "feedback": feedback})
+
+
+def repairs(**changes):
+    return answer({"prose": [], "chapters": [], "characters": [], "themes": [], **changes})
+
+
+def change(field="quick", paragraph=0, text="Corrected account. " * 10):
+    return {"field": field, "paragraph": paragraph, "text": text}
+
+
+def test_resume_refused_long_book_from_complete_cached_review(edition, monkeypatch):
+    monkeypatch.setattr(books, "BATCH", 1)
+    draft = guide()
+    draft["quick"] = "The opening.\n\n" + draft["quick"]
+    chapter = {**draft["chapters"][1], "recap": "The visitor arrives at sunset."}
+    feedback = "Incorrect opening. " * 35 + "Fix the second chapter."
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        # The original writer stopped after review. Only its run error was shortened.
+        respond.side_effect = [
+            *(answer({"chapters": [row]}) for row in draft["chapters"]),
+            answer({k: v for k, v in draft.items() if k != "chapters"}),
+            refuse(feedback),
+        ]
+        run = queue(edition)
+        with patch.object(books, "MAX_REPAIRS", 0):
+            books.generate(run.id)
+        run.refresh_from_db()
+        assert run.status == "failed" and run.error == books.REFUSAL + feedback
+        run.error = run.error[:500]
+        run.summary = {"readFromSource": 0}
+        run.save()
+        assert not books.published()
+        respond.reset_mock()
+        respond.side_effect = [
+            repairs(prose=[change(text="A better opening.")], chapters=[chapter]),
+            approve(),
+        ]
+        assert queue(edition).pk == run.pk
+        books.generate(run.id)
+        assert respond.call_count == 2
+        repair, review = [json.loads(call.args[0]["input"]) for call in respond.call_args_list]
+        assert repair["feedback"] == feedback
+        assert repair["candidate"]["quick"][0] == "The opening."
+        assert "feedback" not in review
+        assert review["evidence"] == repair["evidence"]
+        draft["chapters"][1] = chapter
+        draft["quick"] = draft["quick"].replace("The opening.", "A better opening.")
+        assert review["candidate"] == books.copy.Guide.model_validate(draft).model_dump()
+        run.refresh_from_db()
+        assert run.status == "succeeded" and not run.error
+        assert run.summary["repairs"] == 1 and run.summary["feedback"] == [feedback]
+        assert books.published("trial")[0]["chapters"][1] == {
+            "sequence": 4,
+            "heading": "Arrival",
+            "recap": chapter["recap"],
+        }
+        assert not books.dispatch_due()
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_second_repair_needs_fresh_approval_and_no_third_attempt(edition, accepted):
+    final = "Unsupported facts. " * 44 + "Still wrong."
+    notes = [{"label": "The stranger", "explanation": "A traveller."}]
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [
+            answer(guide()),
+            refuse("Fix plot"),
+            repairs(prose=[change()]),
+            refuse("Fix notes"),
+            repairs(characters=notes),
+            approve() if accepted else refuse(final),
+        ]
+        run = queue(edition)
+        books.generate(run.id)
+        run.refresh_from_db()
+        assert respond.call_count == 6
+        assert run.summary["repairs"] == 2
+        last = json.loads(respond.call_args.args[0]["input"])["candidate"]
+        assert last["characters"] == notes and last["quick"].startswith("Corrected")
+        if accepted:
+            assert books.published("trial")[0]["characters"] == notes
+            assert run.summary["feedback"] == ["Fix plot", "Fix notes"]
+        else:
+            assert run.status == "failed" and run.error.endswith(final)
+            assert run.summary["feedback"] == ["Fix plot", "Fix notes", final]
+            assert not books.published()
+        PipelineRun.objects.filter(pk=run.pk).update(updated_at=timezone.now() - timedelta(days=1))
+        assert not books.dispatch_due()
+
+
+def test_interrupted_review_reuses_paid_repair(edition):
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [
+            answer(guide()),
+            refuse("Fix plot"),
+            repairs(prose=[change()]),
+            AllowanceUsedUp("paused"),
+            approve(),
+        ]
+        run = queue(edition)
+        books.generate(run.pk)
+        assert not books.published()
+        PipelineRun.objects.filter(pk=run.pk).update(updated_at=timezone.now() - timedelta(hours=3))
+        books.generate(queue(edition).pk)
+        assert respond.call_count == 5
+        assert books.published("trial")[0]["quick"].startswith("Corrected")
+        run.refresh_from_db()
+        assert run.summary["repairs"] == 1 and run.summary["feedback"] == ["Fix plot"]
+
+
+@pytest.mark.parametrize(
+    "patch_data",
+    [
+        {},
+        {"prose": [change(paragraph=5)]},
+        {"prose": [change(), change()]},
+        {"prose": [change(text="Too short")]},
+        {"chapters": [{**guide()["chapters"][0], "position": -1}]},
+        {"chapters": [guide()["chapters"][0]] * 2},
+        {"chapters": [{**guide()["chapters"][0], "omit": True}]},
+        {"chapters": [{**guide()["chapters"][0], "recap": "See https://example.com"}]},
+    ],
+)
+def test_bad_repair_never_goes_to_review_or_release(edition, patch_data):
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [answer(guide()), refuse("Fix plot"), repairs(**patch_data)]
+        run = queue(edition)
+        books.generate(run.pk)
+        run.refresh_from_db()
+        assert run.status == "failed" and respond.call_count == 3
+        assert not books.published() and not books.dispatch_due()
+
+
+def test_edition_change_during_repair_stops_before_review(edition):
+    def respond(body):
+        data = json.loads(body["input"])
+        if "feedback" in data:
+            edition.blocks.update(text="New edition")
+            return repairs(prose=[change()])
+        return refuse("Fix plot") if "candidate" in data else answer(guide())
+
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = respond
+        run = queue(edition)
+        books.generate(run.pk)
+        run.refresh_from_db()
+        assert run.status == "cancelled" and not books.published()
+        assert provider.return_value.respond.call_count == 3
+
+
+def test_only_actionable_refusals_get_priority_over_newer_books(edition):
+    run = queue(edition)
+    other = Edition.objects.create(
+        work=Work.objects.create(title="Another", slug="another", author="Author"),
+        status="published",
+        language="en",
+        title="Another",
+        slug="another-en",
+        source_sha256="b" * 64,
+    )
+    Chapter.objects.create(edition=other, sequence=0, title="One")
+    assert other.slug < edition.slug
+    books.finish(run, books.STATUS.FAILED, "Summary refused: Fix the ending")
+    assert books.dispatch_due() == edition.slug
+    books.finish(run, books.STATUS.FAILED, "Missing, duplicated or reordered chapters")
+    assert books.dispatch_due() == other.slug
