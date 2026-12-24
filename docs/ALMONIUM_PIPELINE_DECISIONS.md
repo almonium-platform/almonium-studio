@@ -2331,6 +2331,13 @@ increase reserve capacity to 20".
   owner was told and took the risk.
 - If the first server's load stands above 6 or the site slows, lower
   `reserve.plan_places` first (RUNBOOK, "Speed").
+- **Places moved, not added (the same night).** With the first server at work andromeda was
+  still full: load 17 to 22, swap 4,030 of 4,095 MB used, two book-job workers at 3.5 and
+  2.1 GB. More places anywhere drain the queue faster and leave andromeda as loaded. The
+  owner agreed to move them (`almonium-infra` a9f723e): andromeda `plan_places` 12 to 8 and
+  `ask_places` 24 to 16; the first server `reserve.plan_places` 6 to 10 (its worker held
+  2.06 GB with six at work, 0.34 GB a place, so `plans_memory_limit` went to 5g). Together
+  18 book jobs and 36 questions at once, as many as before, with a third less on andromeda.
 
 ## A translation's paragraph is read once (24 December 2026)
 

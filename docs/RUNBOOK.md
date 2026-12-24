@@ -1120,7 +1120,8 @@ about 20.
   answers the same way as the laptop's (`OutsideRequest` rows that failed in the last
   minutes).
 - **Since 25 December 2026 the first server is given work first and takes book jobs too:**
-  `reserve.ask_places` 20 and `reserve.plan_places` 6 in `almonium-infra`, both workers
+  `reserve.ask_places` 20 and `reserve.plan_places` 10 in `almonium-infra` (andromeda's own
+  `plan_places` 8 and `ask_places` 16 since the same night: places were moved, not added), both workers
   started with `QUEUE_CONSUMER_PRIORITY=10` (`reserve.consumer_priority`), so the queue gives
   a job to the first server while it has a free place and to andromeda when it is full. To
   see it: `docker exec rabbitmq rabbitmqctl -q list_consumers -p /almonium_studio_prod` on

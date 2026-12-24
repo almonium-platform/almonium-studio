@@ -13,6 +13,9 @@ keeps only what is open. Cross-repository work names its repository.
   plan job that opens an uploaded file stays on andromeda (`LOCAL_PLAN_QUEUE`,
   `NEEDS_THE_STUDIO_DISK`). Before, the queue shared by free places, andromeda kept three
   questions in five and stood at a load of 7 to 19 beside a server at 1.
+- Places moved from andromeda to the first server at the owner's word (`almonium-infra`
+  a9f723e): andromeda 8 book jobs and 16 questions at once (12 and 24), the first server 10
+  book jobs (6). Andromeda's swap had filled at the old numbers.
 
 ## 2026-12-24
 
