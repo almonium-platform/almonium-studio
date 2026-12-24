@@ -180,3 +180,14 @@ def test_a_transcription_and_a_stressed_spelling_that_disagree_are_found_without
     assert apart("/pə.prɐ.ˈbo.vətʲ/", "попро́бовать") and not apart("/pə.ˈpro.bə.vətʲ/", "попро́бовать")
     assert apart("/jɪl.ˈka/", "ёлка") and not apart("/ˈjol.kə/", "ёлка")  # ё carries the stress without a mark
     assert not apart("/ˈdom/", "дом") and not apart("/pə.ˈprobə.vətʲ/", "попро́бовать")  # judged only when the syllables can be counted
+
+
+def test_the_schema_itself_is_not_checked_again_for_every_entry(monkeypatch):
+    """The status run reads hundreds of thousands of entries, and that check took 50 times as long as the entry's."""
+
+    def again(*args, **kwargs):
+        raise AssertionError("the schema was checked again")
+
+    monkeypatch.setattr(jsonschema.Draft202012Validator, "check_schema", again)
+    monkeypatch.setattr(jsonschema, "validate", again)
+    assert check_v4.check("en", {"nonsense": 1}, {}, None)[0][0] == "schema"

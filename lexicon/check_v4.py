@@ -31,6 +31,9 @@ import ingest_v4  # noqa: E402
 from prompting import HERE, REGIONS, SCHEMA_PATH, TARGET_LANGUAGES, VARIETIES, dictionary_folders  # noqa: E402
 
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
+# made once: jsonschema.validate() checks the schema itself again before every entry, which on
+# 24 December 2026 was nearly all of the time the status run took over 127,000 new entries
+VALID = jsonschema.Draft202012Validator(SCHEMA)
 FORMULAS = re.compile(r"\b(the act of|the state of being|the process of|relating to|characteristic of|according to|"
                       r"der Vorgang des|das Tun|action de|le fait de|relatif à|el acto de|relativo a|l'atto di|"
                       r"o ato de|дія за значенням|стан за значенням|стосується)\b", re.I)
@@ -195,10 +198,8 @@ def readings(lexeme):
 def check(lang, entry, inventories, witness):
     """(kind, detail) for every fault of one written entry that a paid patch or an eye should look at."""
     problems = []
-    try:
-        jsonschema.validate(entry, SCHEMA)
-    except jsonschema.ValidationError as e:
-        problems.append(("schema", e.message[:90]))
+    if fault := jsonschema.exceptions.best_match(VALID.iter_errors(entry)):
+        problems.append(("schema", fault.message[:90]))
     allowed = set(REGIONS[lang])
     for lx in entry.get("lexemes", []):
         lemma = (lx.get("lemma") or "").lower()
