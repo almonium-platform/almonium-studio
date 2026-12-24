@@ -25,6 +25,7 @@ from almonium_studio.api.serializers import (
     SourceIngestSerializer,
     TranslationEstimateSerializer,
     TranslationJobSerializer,
+    before_the_story,
 )
 from almonium_studio.catalog.metadata import confirm_metadata, metadata_payload
 from almonium_studio.catalog.models import (
@@ -801,6 +802,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             blocks.append(
                 {
                     "chapter": primary.chapter.sequence,
+                    **before_the_story(primary.chapter),
                     "chapter_title": primary.chapter.title,
                     "sequence": primary.sequence,
                     "block_type": primary.block_type,

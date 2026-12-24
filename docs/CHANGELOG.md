@@ -115,6 +115,8 @@ keeps only what is open. Cross-repository work names its repository.
   title page beside a table cut by size.
 - The passages fourteen books had lost at import are back in every edition of them, light copies
   too. A passage put in has a kind now (`text_cleanup.Passage`).
+- A reader new to a book starts at the story on the web and on mobile: the page data mark front
+  matter (`front: true`), the backend passes it on and both readers start behind it.
 - A preface a book lacks can open it as front matter, in every edition at once
   (`text_cleanup.Cleaning.opening`); a front or back chapter nobody has read no longer makes a
   level count as unjudged.

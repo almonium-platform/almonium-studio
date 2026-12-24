@@ -315,6 +315,7 @@ def inherited_payload(edition, other, *, compact=False, include_secondary_chapte
         "blocks": [
             {
                 "chapter": p.chapter.sequence,
+                **({"front": True} if p.chapter.analysis_role == "front" else {}),
                 **({"secondary_chapter": s.chapter.sequence} if include_secondary_chapter else {}),
                 "chapter_title": p.chapter.title,
                 "sequence": p.sequence,

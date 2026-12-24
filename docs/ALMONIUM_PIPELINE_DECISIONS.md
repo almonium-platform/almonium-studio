@@ -2904,6 +2904,12 @@ mille lieues sous les mers*).
   chapter is front matter (`AnalysisRole.FRONT`), so the book still opens at the story. The
   chapters behind it move up by one and keep their names, readings, reviews and links; what a
   level or a light copy files by chapter number moves with them.
+- **A reader new to a book starts at the story.** The page data mark the paragraphs of a front
+  chapter (`front: true`, `api/serializers.before_the_story`), the backend puts `data-front` on
+  the section, and the web and mobile readers open the first chapter without it; the prefaces
+  stay in the contents and open by their own links. Until this day a guest on the web was sent to
+  chapter number 1, which is chapter II of a book numbered from 0, and everybody else to the
+  first page of the file.
 - **Nobody has read that chapter, and it does not hold the book back**:
   `adaptation_quality.judged_as_it_stands` leaves out front and back chapters that have no
   reading yet. A chapter of the story without one still counts as unread.

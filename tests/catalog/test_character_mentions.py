@@ -88,6 +88,9 @@ def test_public_blocks_annotate_an_approved_cast_after_its_chapter(client):
     artifact.kind = EditionArtifact.Kind.CHARACTER_CAST
     artifact.save(update_fields=["kind"])
     first, second = client.get(url).json()
+    assert "front" not in first
+    edition.chapters.filter(sequence=2).update(analysis_role=Chapter.AnalysisRole.FRONT)
+    assert [row.get("front") for row in client.get(url).json()] == [True, None]
     assert "character_cast" not in first
     assert second["character_cast"] == [
         {"name": "Viktor", "aliases": [], "reminder": "About Viktor.", "mentioned": True}
@@ -138,6 +141,9 @@ def test_parallel_character_mentions_use_each_editions_chapter(client):
     assert row["primary_character_mentions"][0]["name"] == "Victor"
     assert "secondary_character_mentions" not in row
     assert "secondary_chapter" not in row
+    assert "front" not in row
+    Chapter.objects.filter(pk=primary_chapter.pk).update(analysis_role=Chapter.AnalysisRole.FRONT)
+    assert client.get(url).json()["blocks"][0]["front"] is True
     companion_chapter.sequence = 4
     companion_chapter.save(update_fields=["sequence"])
     row = client.get(url).json()["blocks"][0]

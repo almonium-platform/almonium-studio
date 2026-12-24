@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
 from almonium_studio.catalog.models import (
+    Chapter,
     ContentBlock,
     Edition,
     PipelineRun,
@@ -178,6 +179,11 @@ class PipelineRunSerializer(serializers.ModelSerializer):
         )
 
 
+def before_the_story(chapter: Chapter) -> dict:
+    """The mark of a preface or title page: a reader new to the book starts behind it."""
+    return {"front": True} if chapter.analysis_role == Chapter.AnalysisRole.FRONT else {}
+
+
 class ContentBlockSerializer(serializers.ModelSerializer):
     chapter = serializers.IntegerField(source="chapter.sequence")
     chapter_title = serializers.CharField(source="chapter.title")
@@ -197,6 +203,9 @@ class ContentBlockSerializer(serializers.ModelSerializer):
             "source_ref",
             "attributes",
         )
+
+    def to_representation(self, instance):
+        return {**super().to_representation(instance), **before_the_story(instance.chapter)}
 
 
 class TranslationEstimateSerializer(serializers.Serializer):
