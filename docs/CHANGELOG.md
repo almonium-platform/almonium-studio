@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- The first server lends 16 question workers to production (`almonium-infra` 483a009,
+  `studio.shared.reserve.ask_places`; pipeline decisions, "The first server lends 16
+  question workers"): one container there takes the `asks` queue through an SSH tunnel and
+  writes to andromeda's database, with plans signed in again on that server. "Prod Pipeline"
+  has `reserve_only` to bring it to production's image or a new number of places without a
+  release.
 - The question "which senses can these words have" (`catalog/sense_candidates.py`, the
   dictionary service's `SenseCandidateStore`) no longer reads `lexeme.spellings`: another
   spelling is already an alias of its entry, and that part cost the service 400 ms a question

@@ -19,6 +19,12 @@ on:
         required: false
         type: boolean
         default: false
+      # only the reserve question workers on the hosts that lend them (infra:
+      # studio_reserve_only): the studio itself is not touched
+      reserve_only:
+        required: false
+        type: boolean
+        default: false
     outputs:
       deployed_image_digest:
         value: ${{ jobs.deploy.outputs.deployed_image_digest }}
@@ -95,6 +101,7 @@ jobs:
             --limit ${{ inputs.host }}
             --extra-vars target_host=${{ inputs.host }}
             --extra-vars studio_standby=${{ inputs.standby }}
+            --extra-vars studio_reserve_only=${{ inputs.reserve_only }}
             --vault-id almonium_shared@/home/runner/.ansible/vault-almonium-shared
             --vault-id ${{ env.ALMONIUM_ENV_VAULT_ID }}@/home/runner/.ansible/vault-almonium-env
             --extra-vars deploy_environment=${{ inputs.environment_name }}
@@ -107,8 +114,8 @@ jobs:
   # revision label, which is why a digest re-deploy can still find it.
   record-main:
     needs: deploy
-    # a standby deploy changes nothing about what production runs
-    if: inputs.environment_name == 'prod' && !inputs.standby
+    # a standby deploy changes nothing about what production runs, nor does the reserve alone
+    if: inputs.environment_name == 'prod' && !inputs.standby && !inputs.reserve_only
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

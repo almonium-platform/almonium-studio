@@ -2270,6 +2270,30 @@ B2 text had waited 50 minutes behind 68 other book jobs for one of 4 places.
   numbers come to about 14 GB in use on an ordinary day.
 - If the load stands above 8 or swap fills, lower `ask_places` first (RUNBOOK, "Speed").
 
+
+### The first server lends 16 question workers (24 December 2026, night)
+
+The owner: the first server "is a reserved capacity", "let's try 16 workers on old one". At
+the new limits andromeda's four cores were full (load 15 to 45 with nothing idle), and the
+first server, with the studio gone and the dictionary's database fixed that evening, used
+about one of its four.
+
+- A container on the first server (`almonium_studio_asks_reserve_prod`) takes the `asks`
+  queue through an SSH tunnel to andromeda and writes its answers to andromeda's database.
+  The number is `studio.shared.reserve.ask_places` in `almonium-infra` (16; 0 removes it).
+  One database and one queue: nothing is synced, nothing is picked up by a timer.
+- Single questions only, of any kind: a dictionary writer's word, a book sentence's meaning.
+  Book jobs (`plans`) stay on andromeda: they run for hours, and only there does a release
+  let the earlier worker finish.
+- The plans are signed in again on the first server by the owner. The sign-ins copied there
+  at the move are the same sessions as andromeda's and were never used: the first host to
+  renew a shared session signs the other out. Same accounts, so more processors and no more
+  allowance.
+- It starts nothing and publishes nothing: `FACTORY_ENABLED`, `BOOK_EXAMPLES_AUTO` and
+  `BOOK_SUMMARIES_AUTO` are off in it whatever production has.
+- Every release brings it to the release's image after the studio itself; "Prod Pipeline"
+  run by hand with `reserve_only` and production's digest touches it alone.
+
 ## A translation's paragraph is read once (24 December 2026)
 
 The owner asked why reviewing a translation costs 3.34 times what writing it does. Most of that

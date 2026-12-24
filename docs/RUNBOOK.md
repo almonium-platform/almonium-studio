@@ -1106,6 +1106,16 @@ about 20.
   `BOOK_EXAMPLES_AUTO` are forced off), and keeps no copy of the two addresses.
 - When the Studio moves to another server, the tunnel's host (`ASKS_HOST`) and the
   container name in `asks-for-production` move with it.
+- **The first server does the same, kept by the pipeline (24 December 2026):** 16 question
+  workers in the container `almonium_studio_asks_reserve_prod` on `almonium` (`ssh oci`),
+  through `almonium-studio-reserve-tunnel.service` there. The number is
+  `studio.shared.reserve.ask_places` in `almonium-infra`; its README, "The reserve", says how
+  the key, the tunnel and the sign-ins are set up. To change the number or start it without a
+  release: "Prod Pipeline" by hand with `reserve_only` and the digest production runs. To
+  stop it at once: `docker stop almonium_studio_asks_reserve_prod` there (it finishes the
+  questions in hand); the questions stay with andromeda's own workers. Look at its first
+  answers the same way as the laptop's (`OutsideRequest` rows that failed in the last
+  minutes).
 
 ## Paid jobs, where they start, what they cost
 

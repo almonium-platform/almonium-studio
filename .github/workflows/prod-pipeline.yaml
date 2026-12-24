@@ -44,6 +44,13 @@ on:
         description: "Start the web container alone: no workers, no planner (a host not serving yet)"
         type: boolean
         default: false
+      # The reserve is the question workers another host lends (infra: studio_reserve_hosts).
+      # Every release brings it to the release's image; this brings it there, or to a changed
+      # number of places, without releasing the studio itself: give the digest production runs.
+      reserve_only:
+        description: "Touch only the reserve question workers, not the studio (needs image_digest)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # the deploy moves main to the commit production runs
@@ -59,4 +66,5 @@ jobs:
       image_digest: ${{ inputs.image_digest }}
       host: ${{ inputs.host || 'andromeda' }}
       standby: ${{ inputs.standby || false }}
+      reserve_only: ${{ inputs.reserve_only || false }}
     secrets: inherit
