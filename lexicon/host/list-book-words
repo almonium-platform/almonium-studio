@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""List the words our books use and the dictionary has not, by itself, every night.
+
+Production's studio counts the spellings of its published books (`manage.py book_spellings`, one
+language at a time, read-only) and lexicon/book_list.py, here beside the written entries and the
+Wiktionary tables, keeps those worth an entry: headwords/books-<lang>.json, made whole each night.
+Where that brought new words, a writer that had finished the list is switched on again on the
+Entries page; no writer is added, and one the owner stopped stays stopped. No model is asked here.
+
+Usage: almonium-lexicon-list-book-words [en de ...]
+"""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HOME = Path("/home/almonium/lexicon")
+CHECKOUT = HOME / "almonium-studio"
+PYTHON = str(HOME / "venv" / "bin" / "python")
+LANGUAGES = ("en", "de", "fr", "es", "it")  # Portuguese is held: HELD in lexicon/book_list.py
+
+
+def run(*command, cwd=None):
+    return subprocess.run(command, capture_output=True, text=True, check=False, cwd=cwd)
+
+
+def web_container():
+    listed = run("docker", "ps", "--format", "{{.Names}}").stdout.split()
+    return next((name for name in sorted(listed) if name in ("almonium_studio_prod_blue", "almonium_studio_prod_green")), None)
+
+
+def one(language, folder):
+    """The line of the page for one language; RuntimeError when something was not answered."""
+    web = web_container()  # asked each time: a release may replace it between two languages
+    if web is None:
+        raise RuntimeError("no production studio web container is running")
+    file = Path(folder) / f"{language}.json"
+    with file.open("w", encoding="utf-8") as out:
+        counted = subprocess.run(["docker", "exec", web, "nice", "-n", "15", "python", "manage.py", "book_spellings",
+                                  "--language", language], stdout=out, stderr=subprocess.PIPE, text=True, check=False)
+    if counted.returncode:
+        raise RuntimeError(f"the books were not counted: {counted.stderr[-300:]}")
+    made = run(PYTHON, "lexicon/book_list.py", "--lang", language, "--spellings", str(file), cwd=CHECKOUT)
+    if made.returncode:
+        raise RuntimeError(f"no list was made: {(made.stderr or made.stdout)[-300:]}")
+    result = json.loads(made.stdout.strip().splitlines()[-1])
+    line = f"{language}: {result['words']} words to write, {result['new']} of them new, from {result['texts']} texts"
+    if result["new"]:
+        told = run("docker", "exec", web, "python", "manage.py", "lexicon_writers", "--list-grew", language, "books")
+        if told.returncode:
+            raise RuntimeError(f"{line}; the page was not told: {told.stderr[-300:]}")
+        line += f"; {told.stdout.strip()}"
+    return line
+
+
+def main():
+    failed = 0
+    with tempfile.TemporaryDirectory() as folder:
+        for language in sys.argv[1:] or LANGUAGES:
+            try:
+                print(one(language, folder), flush=True)
+            except (RuntimeError, ValueError, IndexError, KeyError) as error:
+                failed += 1
+                print(f"{language}: ERROR {error}", flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

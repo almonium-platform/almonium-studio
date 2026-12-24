@@ -143,6 +143,18 @@ def set_running(writer: LexiconWriter, running: bool, *, by: str) -> None:
     writer.save(update_fields=["running", "changed_by", "updated_at"])
 
 
+def list_grew(language: str, word_list: str) -> int:
+    """Switch on again the writer that had finished this list, now that it holds new words.
+
+    A writer that reached the end of its list switched itself off and its last line is "done".
+    One the owner stopped on the way ends in another line and stays off.
+    """
+
+    return LexiconWriter.objects.filter(
+        language=language, word_list=word_list, running=False, last_line="done"
+    ).update(running=True, changed_by="its list grew", updated_at=timezone.now())
+
+
 def request_publish(*, target: str, languages: str = "", by: str = "") -> LexiconPublishRun:
     """Queue an ingest + publish pass to ``target`` for the host timer to pick up."""
 

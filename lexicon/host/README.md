@@ -1,8 +1,8 @@
-# The server's four programs
+# The server's five programs
 
 What the Oracle host's timers run around the scripts in `lexicon/`. They were in the infra
 repository until 4 December 2026; infra now holds only the timers and units, and its
-`playbook-setup-lexicon-workspace.yaml` installs these four from this checkout into
+`playbook-setup-lexicon-workspace.yaml` installs these five from this checkout into
 `/usr/local/sbin` (root-owned, since `reconcile-writers` runs as root to start and stop units).
 After changing one, run infra's "Set Up Lexicon Workspace" workflow.
 
@@ -12,3 +12,5 @@ After changing one, run infra's "Set Up Lexicon Workspace" workflow.
 - `answer-wanted` (always running, `almonium-lexicon-wanted.service`): writes and publishes the entry
   a reader is waiting for. It reads `answer_wanted.py` when it starts, so a change to that script
   reaches the host when the workflow restarts the unit.
+- `list-book-words` (every night): lists the words our published books use and the dictionary has not
+  (`headwords/books-<lang>.json`), and switches a writer that had finished that list on again. No model is asked.

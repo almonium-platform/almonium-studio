@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 HOME = Path("/home/almonium/lexicon")
+CHECKOUT = HOME / "almonium-studio"
 WRITERS = HOME / "writers"
 LOGS = HOME / "data" / "out" / "logs"
 # The entries written so far, from the almonium-lexicon-data repository. Without them a writer
@@ -54,6 +55,17 @@ def last_line(writer_id):
     return lines[-1][:300] if lines else ""
 
 
+def list_is_newer(writer):
+    """Whether the writer's word list was made after it last wrote a line: its "done" was for the shorter list."""
+    words = writer["env"].split()
+    try:
+        name, language = words[words.index("--headwords") + 1], words[words.index("--langs") + 1]
+        made = (CHECKOUT / "lexicon" / "headwords" / f"{name}-{language}.json").stat().st_mtime
+        return made > (LOGS / f"writer-{writer['id']}.log").stat().st_mtime
+    except (ValueError, IndexError, OSError):
+        return False
+
+
 def main():
     web = web_container()
     if web is None:
@@ -84,7 +96,7 @@ def main():
             env_file.chmod(0o600)  # it carries the processor's API secret
         now, last, finished = state(unit), last_line(writer["id"]), False
         if writer["run"]:
-            if now == "inactive" and last == "done" and not retargeted:
+            if now == "inactive" and last == "done" and not retargeted and not list_is_newer(writer):
                 now, finished = "finished", True
             elif now not in ("active", "activating") or changed:
                 run("systemctl", "restart" if changed and now == "active" else "start", unit)

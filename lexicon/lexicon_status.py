@@ -59,13 +59,13 @@ def read_entry(path, lang, cache):
 
 
 def list_progress(lang, written):
-    """How deep each list a writer is given goes and how much of it has an entry: the healthy and rewrite
-    lists, not the doubtful ones nobody runs."""
+    """How deep each list a writer is given goes and how much of it has an entry: the healthy, rewrite
+    and books lists, not the doubtful ones nobody runs."""
     lower = {w.lower() for w in written}
     rows = []
     for path in sorted((HERE / "headwords").glob(f"*-{lang}.json")):
         name = path.name[: -len(f"-{lang}.json")]
-        if not name.startswith(("healthy", "rewrite")) or "doubtful" in name:
+        if not name.startswith(("healthy", "rewrite", "books")) or "doubtful" in name:
             continue
         words = json.loads(path.read_text(encoding="utf-8"))
         zipfs = [r["zipf"] for r in words if isinstance(r.get("zipf"), (int, float))]

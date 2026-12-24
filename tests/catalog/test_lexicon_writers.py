@@ -539,3 +539,18 @@ def test_a_machine_offers_only_the_backends_it_is_to_fill(settings):
 
     settings.LEXICON_PUBLISH_TARGETS = []  # staging's page: nothing to press
     assert lexicon_writers.publish_summary() == {}
+
+
+def test_a_writer_that_finished_its_list_goes_on_when_the_list_grew(accounts):
+    finished, stopped = (
+        _add(language="de", word_list="books"),
+        _add(language="fr", word_list="books"),
+    )
+    LexiconWriter.objects.filter(id=finished.id).update(last_line="done")
+    LexiconWriter.objects.filter(id=stopped.id).update(last_line="fr maison 3 lexemes")
+    assert lexicon_writers.list_grew("de", "books") == 1
+    assert lexicon_writers.list_grew("fr", "books") == 0  # the owner stopped it on the way
+    assert lexicon_writers.list_grew("de", "healthy") == 0
+    finished.refresh_from_db()
+    stopped.refresh_from_db()
+    assert finished.running and not stopped.running

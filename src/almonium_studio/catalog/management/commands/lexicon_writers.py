@@ -6,7 +6,8 @@ A deployed processor's host has no Django. Its own program asks this command, in
 container, what the page wants (``--desired``: JSON on standard output) and tells it what it
 found (``--report``: JSON on standard input). The same for the publish passes to the backends:
 ``--publishes-wanted`` prints the ones asked for on the page, ``--publish-report`` reads how one
-went and prints the id of its row.
+went and prints the id of its row. ``--list-grew de books`` switches a writer that had finished
+that list on again.
 """
 
 import json
@@ -16,6 +17,7 @@ from django.core.management.base import BaseCommand
 
 from almonium_studio.catalog.lexicon_writers import (
     desired,
+    list_grew,
     publishes_wanted,
     reconcile,
     record,
@@ -35,10 +37,14 @@ class Command(BaseCommand):
         parser.add_argument("--report", action="store_true", help="Read what the host found.")
         parser.add_argument("--publishes-wanted", action="store_true", help="Print queued passes.")
         parser.add_argument("--publish-report", action="store_true", help="Read how a pass went.")
+        parser.add_argument("--list-grew", nargs=2, metavar=("LANGUAGE", "LIST"))
 
     def handle(self, *args, **options):
         if options["desired"]:
             self.stdout.write(json.dumps(desired()))
+            return
+        if options["list_grew"]:
+            self.stdout.write(f"{list_grew(*options['list_grew'])} writers switched on again")
             return
         if options["report"]:
             self.stdout.write(f"{record(json.loads(sys.stdin.read()))} writers recorded")

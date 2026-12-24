@@ -20,5 +20,7 @@ db.sqlite3
 lexicon/out
 # the one word answer_wanted.py starts the writer on, there only while it runs
 lexicon/headwords/wanted-*.json
+# the words the books use and the dictionary has not: made anew every night where the writers run
+lexicon/headwords/books-*.json
 lexicon/wiktionary
 lexicon/wikipron

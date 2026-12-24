@@ -2991,6 +2991,41 @@ Against the index of 2 December nothing was lost: no spelling went and none stop
 without an entry are `headwords/ownwords-<lang>.json`. Left as they were: case forms of pronouns (*mich*, *me*,
 *ihm*), which the writers keep under the base pronoun.
 
+## The words our books use (24 December 2026)
+
+The owner: queue the words of the book texts that the dictionary has not, headwords only, without AI, for every
+word however rare, and again every night. `headwords/books-<lang>.json` is that list. It costs nothing to make:
+
+1. `manage.py book_spellings --language de` counts every spelling of the story chapters of the published public
+   books, as printed.
+2. `book_list.py` looks each up in the Wiktionary tables and leaves out what has an entry or was refused one, a form
+   of such a word, names, numbers (*twenty-four*, *vierhundert*), French inversions (*a-t-il*), a verb with a pronoun on
+   it (*salutandolo*), and what the gate finds unfit. The rest is queued under its base word, the words of most
+   books first. `out/book-words/<lang>.json` keeps the commonest spellings of each kind that was left out.
+3. The server does both every night (`lexicon/host/list-book-words`, infra's `almonium-lexicon-books.timer`) and
+   switches a writer that had finished the list on again when it holds new words. It adds no writer: put one on the
+   list `books` on the Entries page. A writer stopped before its end stays off; remove a finished one to end it.
+
+**Not the counts the studio keeps.** `word_counts` has every book's lemmas already, but outside English spaCy makes
+many up (*mussn*, *hinunt*, *autrefoi*, *personn*). The tables know the forms and make nothing up.
+
+**German has its own Wiktionary.** The English one lacks *Gutmütigkeit*, *Streitigkeit*, *sooft*, and the forms
+*funkelnden* and *hinunterging*. `native_index.py` reads the one written in German (kaikki.org, 320 MB) into
+`wiktionary/de.native.tsv`: 900,000 spellings, 156,000 words of their own. Only `book_list.py` reads it.
+
+**A German compound is not a missing word because nobody lists it.** Some 31,000 of the 64,000 spellings the first
+count could not place were compounds of words we have (*Schultertuch*, *Stuhllehne*, *Freudenschrei*), and every new
+book brings more. One is queued when the English Wiktionary has it, or when the German one has it and it either does
+not read as two words we have or stands in `COMPOUND_BOOKS` (3) books. For the others a reader needs the parts,
+which is the product's to show and is not built. `book_list.Shelf.split` finds them.
+
+**Portuguese is held** (`HELD`). About half of what its 11 texts lack is a spelling of before the reforms (*somno*,
+*hombro*, *francez*). Wiktionary lists those as words and frequency does not tell them from rare modern ones.
+`--dry` counts the list.
+
+Counted on 24 December 2026 over 361 texts: German 7,998 words, Spanish 2,392, English 1,965, French 1,168, Italian
+114. They are 0.05% of the running words in English and French, 0.2% in Spanish and Italian, 0.8% in German.
+
 ## Healthy lists
 
 A refusal is not free. Over the 32,500 words the Opus writer was given up to 18 November 2026 an
