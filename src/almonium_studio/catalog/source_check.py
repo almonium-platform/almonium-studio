@@ -206,6 +206,7 @@ def decide(edition: Edition, answer: dict) -> tuple[Cleaning, list[dict]]:
         ]
     remove: set[int] = set()
     unsure: list[dict] = []
+    sure: list[tuple[dict, range]] = []
     protected = {place for item in answer["author_matter"] for place in places.span(item) or ()} | {
         start,
         end,
@@ -223,13 +224,19 @@ def decide(edition: Edition, answer: dict) -> tuple[Cleaning, list[dict]]:
             and not protected & set(span)
             and not (inside and places.count(span) > MAX_INSIDE_WORDS)
         ):
-            remove.update(span)
+            sure.append((item, span))
         else:
             unsure.append(item)
-    if places.count(remove) > MAX_SHARE * sum(places.words):
-        # an introduction as long as this may be the author's after all, or the start is wrong
-        unsure = [item for item in answer["foreign"] if places.span(item)]
-        remove = set()
+    # No model alone takes more than MAX_SHARE of a book's words out: an introduction as long
+    # as that may be the author's after all. The smallest go first, and what would pass the
+    # share is left open. Until 24 December 2026 one long item kept everything in the book,
+    # the title page and the captions with it, and all of it waited for a person.
+    limit = MAX_SHARE * sum(places.words)
+    for item, span in sorted(sure, key=lambda found: places.count(found[1])):
+        if places.count(remove | set(span)) > limit:
+            unsure.append(item)
+        else:
+            remove.update(span)
     unsure = [item for item in unsure if not set(places.span(item)) <= remove]
     story = Story(answer["story_start"], answer["story_end"])
     roles = story.roles(dict(zip(places.ids, places.chapter, strict=True)), set(places.chapter))

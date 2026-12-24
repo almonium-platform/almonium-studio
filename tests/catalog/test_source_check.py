@@ -157,12 +157,17 @@ def test_no_model_alone_takes_out_a_tenth_of_a_book(source, monkeypatch):
     long = source.blocks.get(block_id="c3.p1")
     long.text, long.sentences = STORY, []
     long.save()
-    _said(monkeypatch, _completed(_answer(_item("c3.p1", kind="editor", note="An essay."))))
+    answer = _answer(_item("c0.p1"), _item("c3.p1", kind="editor", note="An essay."))
+    _said(monkeypatch, _completed(answer))
 
     check_source_text(str(source_check.queue_check(source).pk))
 
     assert source.blocks.filter(block_id="c3.p1").exists()
-    assert "An essay." in source_check.open_question(source)
+    question = source_check.open_question(source)
+    assert "An essay." in question
+    # the long item is left open; the title page beside it is not kept in the book for that
+    assert not source.blocks.filter(block_id="c0.p1").exists()
+    assert "Title page." not in question
 
 
 def test_an_answer_that_names_no_story_changes_nothing(source, monkeypatch):
