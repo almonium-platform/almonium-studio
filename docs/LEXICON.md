@@ -3019,12 +3019,13 @@ book brings more. One is queued when the English Wiktionary has it, or when the 
 not read as two words we have or stands in `COMPOUND_BOOKS` (3) books. For the others a reader needs the parts,
 which is the product's to show and is not built. `book_list.Shelf.split` finds them.
 
-**Portuguese is held** (`HELD`). About half of what its 11 texts lack is a spelling of before the reforms (*somno*,
+**Portuguese is held** (`HELD`). About half of what its texts lack is a spelling of before the reforms (*somno*,
 *hombro*, *francez*). Wiktionary lists those as words and frequency does not tell them from rare modern ones.
 `--dry` counts the list.
 
-Counted on 24 December 2026 over 361 texts: German 7,998 words, Spanish 2,392, English 1,965, French 1,168, Italian
-114. They are 0.05% of the running words in English and French, 0.2% in Spanish and Italian, 0.8% in German.
+Counted on 24 December 2026 over the 544 published texts of the five languages: German 9,813 words, English 3,402,
+Spanish 3,266, French 1,707, Italian 189, together 18,377. The running text they make up was measured on two thirds of
+the library only: about 0.05% in English and French, 0.2% in Spanish and Italian, 0.8% in German.
 
 ## Healthy lists
 

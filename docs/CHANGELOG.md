@@ -24,7 +24,7 @@ keeps only what is open. Cross-repository work names its repository.
   ones finish their jobs, three at a time (`plans_finishing_max`).
 - The words our published books use and the dictionary has not are listed every night for the entry writers
   (`lexicon/book_list.py`, `manage.py book_spellings`, `lexicon/host/list-book-words`): no model, headwords only,
-  13,637 words in five languages on the first count. German is looked up in the German Wiktionary too, and its
+  18,377 words in five languages on the first count. German is looked up in the German Wiktionary too, and its
   transparent compounds are not queued; Portuguese is held for its old spellings. See `docs/LEXICON.md`, "The words our
   books use".
 - The six translations that stood failed are written from the chapters paid for in November
