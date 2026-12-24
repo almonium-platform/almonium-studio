@@ -52,13 +52,14 @@ def _report(filters):
     today = date.fromisoformat(data["today"])
     start = today - timedelta(days=filters["days"] - 1)
     selected = filters["language"]
-    languages = set(DISCOVER_LANGUAGES)
+    lookups = dict.fromkeys(DISCOVER_LANGUAGES, 0)
     if selected:
-        languages.add(selected)
+        lookups.setdefault(selected, 0)
     days = {start + timedelta(days=i): {"misses": 0, "lookups": 0} for i in range(filters["days"])}
     for item in data["daily"]:
-        languages.add(item["language"])
-        if not selected or selected == item["language"]:
+        code = item["language"]
+        lookups[code] = lookups.get(code, 0) + item["lookups"]
+        if not selected or selected == code:
             day = days[date.fromisoformat(item["day"])]
             day["misses"] += item["misses"]
             day["lookups"] += item["lookups"]
@@ -85,9 +86,13 @@ def _report(filters):
     ]
     annotate(rows)
     return {
-        "languages": sorted(
-            ((code, DISCOVER_LANGUAGES.get(code, code)) for code in languages), key=lambda x: x[1]
-        ),
+        "all_lookups": f"{sum(lookups.values()):,}",
+        "languages": [
+            (code, DISCOVER_LANGUAGES.get(code, code), f"{lookups[code]:,}")
+            for code in sorted(
+                lookups, key=lambda code: (-lookups[code], DISCOVER_LANGUAGES.get(code, code))
+            )
+        ],
         "today": today,
         "start": start,
         "bars": bars,

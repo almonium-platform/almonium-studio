@@ -63,15 +63,36 @@ def test_dashboard(admin_client, api):
     assert admin_client.post(reverse("catalog:demand")).status_code == 405
 
 
+def test_language_counts_span_days_and_ignore_selected_language(admin_client, api):
+    api.return_value["daily"].extend(
+        [
+            {"day": "2026-12-24", "language": "BIK", "lookups": 995, "misses": 0},
+            {"day": "2026-12-24", "language": "NL", "lookups": 15, "misses": 0},
+        ]
+    )
+    response = admin_client.get(reverse("catalog:demand"), {"language": "en"})
+
+    assert response.context["total"] == "15"
+    assert response.context["languages"][:3] == [
+        ("BIK", "Bikol", "1,000"),
+        ("NL", "Dutch", "15"),
+        ("EN", "English", "15"),
+    ]
+    html = response.content.decode()
+    assert "All languages (1,030)" in html
+    assert "Bikol · BIK (1,000)" in html
+
+
 def test_language_filter_includes_all_discover_languages_without_lookups(admin_client, api):
     api.return_value.update(rows=[], daily=[], more=False)
     response = admin_client.get(reverse("catalog:demand"), {"language": "nl", "days": "1"})
 
     assert response.context["languages"] == sorted(
-        demand.DISCOVER_LANGUAGES.items(), key=lambda item: item[1]
+        ((code, name, "0") for code, name in demand.DISCOVER_LANGUAGES.items()),
+        key=lambda item: item[1],
     )
     html = response.content.decode()
-    assert 'value="NL" selected>Dutch · NL' in html
+    assert 'value="NL" selected>Dutch · NL (0)' in html
     for label in ("Ukrainian · UK", "Russian · RU", "Polish · PL"):
         assert label in html
 

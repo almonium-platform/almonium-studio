@@ -13,8 +13,8 @@
     {% if not unavailable %}
     <form class="dd-controls" method="get">
       <label>Language<select name="language">
-        <option value="">All languages</option>
-        {% for code, name in languages %}<option value="{{ code }}" {% if filters.language == code %}selected{% endif %}>{{ name }}{% if name != code %} · {{ code }}{% endif %}</option>{% endfor %}
+        <option value="">All languages ({{ all_lookups }})</option>
+        {% for code, name, count in languages %}<option value="{{ code }}" {% if filters.language == code %}selected{% endif %}>{{ name }}{% if name != code %} · {{ code }}{% endif %} ({{ count }})</option>{% endfor %}
       </select></label>
       <label>Period<select name="days">{% for n, label in periods.items %}<option value="{{ n }}" {% if filters.days == n %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
       <input type="hidden" name="outcome" value="{{ filters.outcome }}">
