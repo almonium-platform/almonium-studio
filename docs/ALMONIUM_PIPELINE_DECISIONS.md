@@ -2780,7 +2780,8 @@ owner asked for it to be part of the pipeline rather than a command someone runs
 Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,000, Claude 4,000
 words of a language in unanswered calls; the first release asked 200 words a pass and only
 once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
-`HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
+`HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3` (calls given up for waiting are not
+counted since 24 December 2026: a slow queue had made German wait an hour); a word gets
 `ROUNDS = 3` and after that is asked only about books added since. Seats:
 `BOOK_EXAMPLES_SEATS`, GPT and Claude Sonnet at the same time, each about other words (in
 the first release Claude only when GPT's plan had refused); Claude

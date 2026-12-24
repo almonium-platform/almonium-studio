@@ -769,9 +769,14 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
         language_of(edition)
         for edition in open_editions().filter(example_build__isnull=False).only("language")
     )
+    # A call given up for waiting says the queue was slow, not that the language's calls
+    # fail: on 24 December 2026 eight calls that had waited six hours behind an outage made
+    # German wait an hour, and were answered twenty minutes later.
     failing = Counter(
         ExampleAsk.objects.filter(
-            status=ExampleAsk.Status.FAILED, updated_at__gt=now - timedelta(hours=1)
+            status=ExampleAsk.Status.FAILED,
+            updated_at__gt=now - timedelta(hours=1),
+            created_at__gt=now - ASK_GIVEN_UP,
         ).values_list("language", flat=True)
     )
     for language in RULES:

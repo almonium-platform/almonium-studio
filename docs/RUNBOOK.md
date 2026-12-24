@@ -1043,6 +1043,10 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
 
 - Where it stands: `manage.py book_examples` (editions chosen from, words open, sentences
   placed, calls under way).
+- A language is not asked: three of its calls failed within the hour
+  (`AUTO_FAILURES_AN_HOUR = 3`), and it is asked again when the hour is over. Read the failed
+  `ExampleAsk` rows first. A call given up after `ASK_GIVEN_UP = 6 hours` in the queue is
+  marked failed too but is not counted.
 - Stop it: set `BOOK_EXAMPLES_AUTO` to false in the infra Compose template and release.
   Stored sentences stay and are still shown.
 - Hurry a language: `manage.py book_examples --tag --language de --words 2000

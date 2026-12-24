@@ -752,6 +752,19 @@ def test_a_thin_shelf_waits_and_calls_that_keep_failing_are_left_alone(shelf, mo
 
 
 @pytest.mark.django_db
+def test_a_call_given_up_for_waiting_does_not_make_its_language_wait(shelf, monkeypatch):
+    from django.utils import timezone
+
+    monkeypatch.setattr(book_examples, "AUTO_FAILURES_AN_HOUR", 1)
+    shelf.tick()
+    # the queue was slow: six hours on, the call has no answer yet
+    ExampleAsk.objects.update(created_at=timezone.now() - book_examples.ASK_GIVEN_UP)
+
+    assert shelf.tick() == {"failed": 1, "queued": 1}
+    assert len(shelf.requests) == 2
+
+
+@pytest.mark.django_db
 def test_an_answer_about_an_entry_rewritten_meanwhile_is_dropped(shelf, dictionary):
     shelf.tick()
     dictionary["bank"] = [(RIVER, "bank", "NOUN", "the ground beside a river")]

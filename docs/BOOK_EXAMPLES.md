@@ -383,7 +383,7 @@ for a model:
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
 | `HELD_REST` | 30 minutes | how long a seat is left alone after its plan refused a call (6 hours until 24 December 2026: a refusal is free, and a plan refilled within the day should be used at once) |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
-| `AUTO_FAILURES_AN_HOUR` | 3 | a language with this many failed calls in an hour waits |
+| `AUTO_FAILURES_AN_HOUR` | 3 | a language with this many failed calls in an hour waits. A call given up for waiting (`ASK_GIVEN_UP`) is not counted: it says the queue was slow. On 24 December 2026 eight calls that had waited six hours behind the outage of that afternoon made German wait an hour, and were answered twenty minutes after they were given up |
 
 There is no limit by the day. The first release had one (4,000 word rounds a language in
 24 hours); it was removed the same day, 24 December 2026, at the owner's word, because the
