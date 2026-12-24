@@ -104,6 +104,11 @@ PINNED = {
     # Loc2 (местн.), PrepCase Pre and Npr (з прийм.), and aspect Both for a verb of both aspects. 24 December 2026
     ("en", "v4.23"): "f9670c6cbc70", ("de", "v4.23"): "9910d6657104", ("fr", "v4.23"): "aaa303e39c9f", ("es", "v4.23"): "acc68bfab908", ("it", "v4.23"): "725c6061ff28", ("pt", "v4.23"): "f4645300a6aa",
     ("ru", "v4.23"): "285279bd12d9", ("uk", "v4.23"): "e5c83bfe5687", ("pl", "v4.23"): "ac64651ebe31", ("nl", "v4.23"): "4e216a4738ac",
+    # v4.24 is v4.23 with four things the dictionaries of the languages print: a form says what it stands before
+    # (Before, Placement), an Italian word that the next consonant is doubled after it (next_start), a French spelling
+    # that the 1990 rectifications introduced it (reformed), and Spanish la hache its initial. 25 December 2026
+    ("en", "v4.24"): "b8f89c87aeb5", ("de", "v4.24"): "f6cdcc911805", ("fr", "v4.24"): "9567f266ffdd", ("es", "v4.24"): "341e5de240ea", ("it", "v4.24"): "0bb6eaf4cf1b", ("pt", "v4.24"): "c6f05c5e52df",
+    ("ru", "v4.24"): "2cb61751c24e", ("uk", "v4.24"): "f397d5486f81", ("pl", "v4.24"): "65b463707612", ("nl", "v4.24"): "9a481aae3868",
 }
 ANSWER = """# Review
 

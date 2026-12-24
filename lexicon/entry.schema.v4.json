@@ -243,7 +243,13 @@
         "Impure",
         "Both"
        ],
-       "description": "How the word before treats the start of this one, stated where the first sound does not decide it. French: a word that begins with h or with the sound of y, w or the u of huile, and a word that begins with a vowel and is treated as a consonant. Italian: a word that begins with h, with the sound of w, with the sound of y written u, or with sw. Vowel: the word before elides, and in French links (l'homme, les hommes with liaison, l'oiseau, l'huile; l'uomo, l'hotel). Cons: it does neither, and in Italian is il, un, i (le héros, le ouistiti, le yaourt, le onze; il whisky, il web). Impure: Italian only, the word before has the form it takes before s and a consonant: lo, uno, gli, and la, una without elision (lo swing, lo swahili, la hostess). Both: speakers elide or do not (l'hyène, la hyène; l'haiku, lo haiku)."
+       "description": "How the word before treats the start of this one, stated where the first sound does not decide it. French: a word that begins with h or with the sound of y, w or the u of huile, and a word that begins with a vowel and is treated as a consonant. Italian: a word that begins with h, with the sound of w, with the sound of y written u, or with sw. Vowel: the word before elides, and in French links (l'homme, les hommes with liaison, l'oiseau, l'huile; l'uomo, l'hotel). Cons: it does neither, and in Italian is il, un, i (le héros, le ouistiti, le yaourt, le onze; il whisky, il web). Impure: Italian only, the word before has the form it takes before s and a consonant: lo, uno, gli, and la, una without elision (lo swing, lo swahili, la hostess). Both: speakers elide or do not (l'hyène, la hyène; l'haiku, lo haiku). Spanish: a feminine noun that begins with a stressed a takes el and un in the singular (el agua, un hacha, el águila), which its gender and its first sound say; Cons on a feminine noun of that kind that takes la and una all the same (la a, la hache, la árbitra)."
+      },
+      "next_start": {
+       "enum": [
+        "Double"
+       ],
+       "description": "What the word does to the first consonant of the word after it, where spelling does not show it. Double: Italian, the next word's first consonant is said double (raddoppiamento sintattico: a casa /ak.ˈka.sa/, è vero, tre cani, come te), as the pronunciation dictionaries mark it. Stated on the short words that do it and on the few longer ones stressed elsewhere (come, dove, qualche, sopra); a word of two or more syllables stressed on its last (città, perché, andrò) does it by rule and does not state it. Not said in the north of Italy."
       },
       "h_aspire": {
        "type": "boolean",
@@ -850,7 +856,12 @@
      }
     },
     "pre_reform": {
-     "type": "boolean"
+     "type": "boolean",
+     "description": "true for a spelling from before a reform that is no longer taught (German daß, Portuguese acção, Spanish guión)."
+    },
+    "reformed": {
+     "type": "boolean",
+     "description": "true for a spelling a reform introduced that stands beside the traditional one, both being in use (French, the rectifications of 1990: ognon beside oignon, cout beside coût, évènement beside événement). The traditional spelling of the pair says nothing."
     },
     "script": {
      "type": "string",
@@ -1961,6 +1972,16 @@
      "type": "string",
      "pattern": "^(Pre|Npr)$",
      "description": "Of a pronoun form: Pre the form used after a preposition (Ukrainian до нього, Polish do niego, Russian к нему), Npr the form used without one (його, jego, его): з прийм., без прийм."
+    },
+    "Before": {
+     "type": "string",
+     "pattern": "^(Vowel|Cons|Impure)(,(Vowel|Cons|Impure))*$",
+     "description": "Of a form that is chosen by how the next word begins: what that word begins with when this form is the one used, in the words of a pronunciation's \"before\" and of \"initial\". Vowel: a vowel sound (French bel, cet, nouvel, vieil; mon, ton, son before a feminine noun; Italian bell', quell', l'; English an). Cons: a consonant (Italian bel, quel, il, i, un). Impure: Italian, the start that takes lo and uno: s and a consonant, z, gn, ps, x, the sound of y (bello, quello, lo, uno). Several values where the form is used before each (begli, quegli, gli: Vowel,Impure; buon: Vowel,Cons). How the next word begins is its own first sound, or its \"initial\" where it states one. Left out on a form that the next word does not choose."
+    },
+    "Placement": {
+     "type": "string",
+     "pattern": "^(Pre|Post)$",
+     "description": "Of a form a word takes by the side of its noun it stands on, in the values of the grammar's \"placement\": Pre for the form used directly before the noun (Spanish gran, buen, primer, algún, cualquier; Italian gran, buon, san; Portuguese grão, são), Post for one used only after it. Left out on a form used on either side."
     }
    }
   },

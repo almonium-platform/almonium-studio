@@ -165,6 +165,8 @@ def features(lang, entry):
                      f"{spelling['text']}, of {', '.join(s['text'] for s in spellings)}")
         if any(s.get("pre_reform") for s in spellings):
             note("a spelling only older books use", ", ".join(s["text"] for s in spellings if s.get("pre_reform")))
+        if any(s.get("reformed") for s in spellings):
+            note("a spelling a reform introduced beside the traditional one", ", ".join(s["text"] for s in spellings if s.get("reformed")))
         if len({tuple(s.get("varieties") or ()) for s in spellings if s.get("varieties")}) > 1:
             note("a spelling for each variety", "; ".join(f"{s['text']} ({', '.join(s['varieties'])})" for s in spellings if s.get("varieties")))
         if len({s.get("script") for s in spellings if s.get("script")}) > 1:
@@ -194,6 +196,10 @@ def features(lang, entry):
                 note("a form with its own stress", form["reading"])
             if cells.get("Number") == "Count":
                 note("a form used after numbers", form.get("form"))
+            if cells.get("Before"):
+                note("a form chosen by how the next word begins", f"{form.get('form')}: before {cells['Before']}")
+            if cells.get("Placement"):
+                note("a form a word takes only before its noun", f"{form.get('form')}: {cells['Placement']}")
             if cells.get("Case") == "Loc" and lang == "ru":
                 note("a second locative", form.get("reading") or form.get("form"))
             if cells.get("Case") == "Par":
@@ -215,6 +221,8 @@ def features(lang, entry):
             note("a word the one before may elide and link to, or not", lexeme.get("lemma"))
         if grammar.get("initial") == "Impure":
             note("an Italian word that takes lo or an unelided la against its first sound", lexeme.get("lemma"))
+        if grammar.get("next_start") == "Double":
+            note("an Italian word after which the next consonant is said double", lexeme.get("lemma"))
         if grammar.get("separable"):
             note("a separable verb", f"{lexeme.get('lemma')} ({grammar.get('separable_prefix', '')})")
         if grammar.get("auxiliary") == "both":

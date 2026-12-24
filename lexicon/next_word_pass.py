@@ -1,0 +1,408 @@
+"""What prompt v4.24 asks a writer for, written into the entries written before it: one pass of two models.
+
+Three facts that the dictionaries of the languages print and an older entry says in a note or not at all
+(docs/LEXICON.md, "Prompt v4.24"):
+
+  forms      a form that is chosen by how the next word begins (French bel, cet; Italian quel, quell', quegli) says so
+             in its features, Before, and a form a word takes only directly before its noun (Spanish gran, buen) says
+             Placement=Pre. French, Italian, Spanish and Portuguese
+  double     an Italian word after which the next word's first consonant is said double (a casa, è vero, tre cani)
+             says next_start: Double in its grammar
+  reformed   a French spelling the rectifications of 1990 introduced beside the traditional one says reformed: true
+
+The steps are the ones of form_note_pass.py, and so is the rule: a value is written only where two models that do
+not see each other's answers give the same one, the entry can take it, and the dictionary's own check still takes
+the entry afterwards. Both models are on the Claude plan (the first Opus, the second Sonnet).
+
+  collect   the words of one kind, in batches
+  ask       each batch to the first model
+  check     the same batches to the second model
+  apply     what both gave is written into the entries' files
+
+Usage (from the studio repository root; ask and check are paid, on a plan):
+  next_word_pass.py forms|double|reformed collect
+  next_word_pass.py forms|double|reformed ask [--model opus] [--effort medium] [--workers 6]
+  next_word_pass.py forms|double|reformed check [--model sonnet] [--workers 6]
+  next_word_pass.py forms|double|reformed apply [--dry-run]     (LEXICON_NEXT_WORD_PASS_DIR names the work folder)
+"""
+import argparse, json, os, re, subprocess, sys, time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import in_place  # noqa: E402
+import ingest_v4  # noqa: E402
+import note_pass  # noqa: E402
+from prompting import LANG_NAME  # noqa: E402
+
+OUT = ingest_v4.OUT
+WORK = Path(os.environ.get("LEXICON_NEXT_WORD_PASS_DIR", Path.home() / ".cache/almonium-next-word-pass"))
+LANGS = {"forms": ("fr", "it", "es", "pt"), "double": ("it",), "reformed": ("fr",)}
+BATCH = {"forms": 15, "double": 40, "reformed": 40}
+# the parts of speech whose forms the next word chooses
+CHOSEN = ("ADJ", "DET", "PRON", "NUM", "ADP")
+BEFORE = ("Vowel", "Cons", "Impure")  # the order they are written in
+# the Italian words of two syllables stressed on the first that double the next consonant; every other candidate is
+# a word of one syllable that ends in a vowel
+LONGER = ("come", "dove", "ove", "qualche", "sopra", "sovra")
+JOINING = ("and", "or", "but", "which", "that", "who", "e", "o", "ma", "et", "ou", "mais", "y", "pero", "que", "che")
+
+SYSTEM = {
+    "forms": """You read entries of a learner's dictionary of French, Italian, Spanish or Portuguese. Each item is one word with the forms its entry lists, the features each form has now, the note on the word and the note on each form (a note is in English or in the language of the entry). Some of these forms are used only because of the word that follows, and the entry says so in a note or not at all. For each form that is so, say it in two features. A program writes your answer into the entry, so a value you give wrongly becomes a wrong fact about the word: when in doubt, give nothing for the form.
+
+"before": how the next word begins when this form is the one used. A list of one or more of:
+- Vowel: a vowel sound. French bel, nouvel, vieil, fol, mol, cet stand before a masculine singular noun that begins with a vowel sound; mon, ton, son as feminine forms stand before a feminine noun that begins with a vowel sound. Italian bell', quell', l', un', buon', sant', grand' stand before a vowel.
+- Cons: an ordinary consonant. Italian bel, quel, il, un, i, bei, quei, san stand before a consonant that is not one of the starts below.
+- Impure: Italian only, the start that takes lo and uno: s followed by a consonant, z, gn, ps, pn, x, and the sound of y. Italian lo, uno stand before it.
+A form used before two of them gets both: Italian begli, quegli and gli stand before a vowel and before the impure start (["Vowel", "Impure"]); buon, nessun, alcun, ciascun stand where un does, before a vowel and before an ordinary consonant (["Vowel", "Cons"]).
+Give "before" only to a form that the next word chooses. An ordinary feminine or plural (belle, beaux, grandi, buena) is not chosen by the next word and gets nothing. A form that follows a rule of another kind (Spanish el or un before a feminine noun that begins with a stressed a) gets nothing: the note stays.
+
+"placement": "Pre" for a form the word takes only when it stands directly before its noun, whatever the noun begins with: Spanish gran, buen, mal, primer, tercer, algún, ningún, cualquier, san; Portuguese grão, são; a title cut short before a name. null for every other form, and null where you give "before" (a form that stands before a certain start stands before the noun anyway).
+
+"rest": what is left of the form's own note once the features say their part: the note's own words, as they stand, with nothing reworded and nothing added; an empty string when nothing is left or the form had no note; the whole note when you give the form nothing. Words that say more than the features do stay ("optional in the feminine", "before a proper name", "in formal writing").
+
+"note_rest": the same for the note on the word, when it says only what the forms' features now say ("before a noun takes article-like forms: bel, bell', bei, begli" is said by the features of those forms and leaves an empty string). Return the whole note unchanged when any part of it would be lost or when you are not sure, and null when the word has no note.
+
+List only the forms you give something to or whose note you change. Return JSON only: {"items": [{"n": 1, "forms": [{"i": 0, "before": ["Cons"], "placement": null, "rest": ""}], "note_rest": null}]}""",
+    "double": """You are asked about the raddoppiamento sintattico (rafforzamento fonosintattico) of standard Italian: after certain words the first consonant of the next word is said double, and spelling does not show it (a casa is said /ak.ˈka.sa/, è vero /ɛv.ˈve.ro/, tre cani /trek.ˈka.ni/). The pronunciation dictionaries record word by word which words do it: the DOP (Dizionario d'ortografia e di pronunzia) and Canepari's DiPI. Each item is one word of a learner's dictionary of Italian as one part of speech, with its transcription and its first definition. Say for each whether, in the standard pronunciation those dictionaries record, the word makes the next word's first consonant double.
+
+Answer for the word in the meaning and part of speech given: the preposition a does and so does the verb form è; the article la does not, the note la does; the preposition di does not, the noun dì does. The unstressed pronouns before a verb (mi, ti, si, ci, vi, lo, la, li, le, ne) and the articles do not. Answer from what those dictionaries record for the standard language, not from the speech of one region. A program writes true into the dictionary, so say true only where you are sure, and false otherwise.
+
+Return JSON only: {"items": [{"n": 1, "double": true}]}""",
+    "reformed": """You read entries of a learner's dictionary of French. Each item is one word that its entry writes in two or more ways. The spelling rectifications of 1990 (les rectifications orthographiques de 1990, Journal officiel of 6 December 1990) introduced a new spelling for some two thousand words, which stands beside the traditional one, both being correct today: évènement beside événement, ognon beside oignon, cout beside coût, nénufar beside nénuphar, weekend beside week-end, portemonnaie beside porte-monnaie, aigüe beside aiguë, il cèdera beside il cédera, chariotter and charriot beside charioter and chariot, the plural des après-midis beside des après-midi.
+
+For each item, name the spellings in its list that are the ones the 1990 rectifications introduced. Most pairs of spellings are not of this kind and get an empty list: clé and clef, cuiller and cuillère, bistro and bistrot, yaourt and yogourt, a spelling used in Quebec or Belgium, an elided form (que and qu'), a word written with or without a capital, an old spelling no longer in use. A program marks what you name as the reformed spelling in the dictionary, so name a spelling only when you are sure it is the rectified one and the other is the traditional one; when in doubt, give an empty list.
+
+Return JSON only: {"items": [{"n": 1, "reformed": ["évènement"]}]}""",
+}
+
+_FORM = {"type": "object", "additionalProperties": False, "required": ["i", "before", "placement", "rest"], "properties": {
+    "i": {"type": "integer"}, "before": {"type": "array", "items": {"type": "string", "enum": list(BEFORE)}},
+    "placement": {"type": ["string", "null"], "enum": ["Pre", None]}, "rest": {"type": "string"}}}
+_ITEM = {
+    "forms": {"type": "object", "additionalProperties": False, "required": ["n", "forms", "note_rest"], "properties": {
+        "n": {"type": "integer"}, "forms": {"type": "array", "items": _FORM}, "note_rest": {"type": ["string", "null"]}}},
+    "double": {"type": "object", "additionalProperties": False, "required": ["n", "double"], "properties": {
+        "n": {"type": "integer"}, "double": {"type": "boolean"}}},
+    "reformed": {"type": "object", "additionalProperties": False, "required": ["n", "reformed"], "properties": {
+        "n": {"type": "integer"}, "reformed": {"type": "array", "items": {"type": "string"}}}},
+}
+ANSWER = {kind: {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {"items": {"type": "array", "items": item}}}
+          for kind, item in _ITEM.items()}
+
+
+def _cell(form):
+    return tuple(sorted((form.get("features") or {}).items()))
+
+
+def _one_syllable_in_a_vowel(lexeme):
+    ipa = next((p.get("ipa") for p in lexeme.get("pronunciations") or [] if isinstance(p, dict) and p.get("ipa")), None)
+    body = (ipa or "").strip("/").replace("ˈ", "").replace("ˌ", "")
+    return bool(body) and "." not in body and " " not in body and re.search(r"[aeiouɛɔ]ː?$", body) is not None
+
+
+def candidate(kind, lang, lexeme):
+    """What a model is shown of one lexeme, or None when the lexeme is not of the kind."""
+    if not isinstance(lexeme, dict):
+        return None
+    grammar = lexeme.get("grammar") or {}
+    shown = {"word": lexeme.get("lemma"), "pos": lexeme.get("pos")}
+    if kind == "forms":
+        forms = [f for f in lexeme.get("forms") or [] if isinstance(f, dict)]
+        if lexeme.get("pos") not in CHOSEN or not forms or len(forms) != len(lexeme.get("forms") or []):
+            return None
+        if any("Before" in (f.get("features") or {}) or "Placement" in (f.get("features") or {}) for f in forms):
+            return None
+        cells = Counter(_cell(f) for f in forms)
+        # a note on a form, two forms for one place, or a masculine singular beside the headword, which is one itself
+        if not (any(f.get("note") for f in forms) or any(n > 1 for n in cells.values())
+                or any(f.get("features") and set(f["features"].items()) <= {("Gender", "Masc"), ("Number", "Sing")} for f in forms)):
+            return None
+        return {**shown, "note": grammar.get("note"),
+                "forms": [{"i": i, "form": f.get("form"), "features": f.get("features") or {}, "note": f.get("note")} for i, f in enumerate(forms)]}
+    if kind == "double":
+        if "next_start" in grammar or lexeme.get("kind") == "multiword":
+            return None
+        if not (_one_syllable_in_a_vowel(lexeme) or lexeme.get("lemma") in LONGER):
+            return None
+        ipa = next((p.get("ipa") for p in lexeme.get("pronunciations") or [] if isinstance(p, dict) and p.get("ipa")), None)
+        senses = [s for s in lexeme.get("senses") or [] if isinstance(s, dict)]
+        return {**shown, "ipa": ipa, "definition": senses[0].get("definition") if senses else None}
+    spellings = [s for s in lexeme.get("spellings") or [] if isinstance(s, dict)]
+    if len(spellings) < 2 or any(s.get("reformed") for s in spellings):
+        return None
+    return {**shown, "spellings": [{k: v for k, v in s.items() if k in ("text", "varieties", "pre_reform")} for s in spellings]}
+
+
+def collect(kind):
+    """Write the batches of one kind: every lexeme of the kind, with where it stands."""
+    folder = WORK / kind / "batches"
+    folder.mkdir(parents=True, exist_ok=True)
+    counts = Counter()
+    for lang in LANGS[kind]:
+        items = []
+        for headword, (entry, meta) in sorted(ingest_v4.load_raw(lang).items()):
+            for li, lexeme in enumerate(entry.get("lexemes") or []):
+                shown = candidate(kind, lang, lexeme)
+                if shown:
+                    items.append({"place": [meta["writer"], headword, li], "shown": shown})
+        for start in range(0, len(items), BATCH[kind]):
+            (folder / f"{lang}-{start // BATCH[kind]:04d}.json").write_text(
+                json.dumps({"lang": lang, "items": items[start:start + BATCH[kind]]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        counts[lang] = len(items)
+    return counts
+
+
+def question(batch):
+    lines = [f"The words are {LANG_NAME.get(batch['lang'], batch['lang'])}:", ""]
+    for n, item in enumerate(batch["items"], 1):
+        lines.append(json.dumps({"n": n, **item["shown"]}, ensure_ascii=False))
+    return "\n".join(lines)
+
+
+def ask_claude(kind, batch, model, effort):
+    """(answer, usage) from the Claude plan, waiting out a plan's limit."""
+    cmd = ["claude", "-p", question(batch), "--model", model, "--effort", effort, "--tools", "", "--system-prompt", SYSTEM[kind],
+           "--json-schema", json.dumps(ANSWER[kind]), "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
+           "--mcp-config", "{\"mcpServers\": {}}"]
+    note_pass.EMPTY.mkdir(parents=True, exist_ok=True)
+    for attempt in range(40):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=note_pass.EMPTY)
+            res = json.loads(r.stdout)
+        except (subprocess.TimeoutExpired, json.JSONDecodeError) as e:
+            res = {"is_error": True, "result": f"{type(e).__name__}"}
+        if not res.get("is_error"):
+            answer = res.get("structured_output")
+            if answer is None:
+                try:
+                    answer = json.loads((res.get("result") or "").strip().strip("`").removeprefix("json"))
+                except json.JSONDecodeError:
+                    answer = None
+            if answer is not None:
+                return answer, {"cost_usd": res.get("total_cost_usd")}
+        limited = re.search(r"limit|usage|quota", str(res.get("result") or ""), re.I)
+        print(f"  {'limit' if limited else 'error'}: {str(res.get('result'))[:100]!r}; waiting", flush=True)
+        time.sleep(600 if limited else 30)
+    raise RuntimeError("no answer")
+
+
+def run(kind, which, model, effort, workers):
+    """Ask every batch of the kind that has no answer of this model yet. The answers are files, so a run can be stopped."""
+    (WORK / kind / which).mkdir(parents=True, exist_ok=True)
+
+    def one(name):
+        target = WORK / kind / which / name
+        if target.exists():
+            return 0
+        batch = json.loads((WORK / kind / "batches" / name).read_text(encoding="utf-8"))
+        try:
+            answer, usage = ask_claude(kind, batch, model, effort)
+        except Exception as e:  # one batch that fails does not end the run
+            print(f"  {name}: {type(e).__name__}: {str(e)[:120]}", flush=True)
+            return 0
+        target.write_text(json.dumps({"answer": answer, "usage": usage, "model": model}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"  {which} {name}: ${usage.get('cost_usd') or 0:.3f}", flush=True)
+        return usage.get("cost_usd") or 0
+
+    names = sorted(p.name for p in (WORK / kind / "batches").glob("*.json"))
+    with ThreadPoolExecutor(workers) as pool:
+        return len(names), sum(pool.map(one, names))
+
+
+def read(kind, lang, shown, said):
+    """One answer as the values it gives, or None when it says what cannot be.
+
+    forms: ({form index: (Before as written, Placement or None, what is left of the form's note)}, what is left of
+    the word's note); double: True or False; reformed: the set of spellings named."""
+    if kind == "double":
+        return said.get("double") is True
+    if kind == "reformed":
+        texts, named = [s.get("text") for s in shown["spellings"]], said.get("reformed") or []
+        if any(text not in texts for text in named) or len(set(named)) >= len(texts):
+            return None
+        if any(s.get("pre_reform") for s in shown["spellings"] if s.get("text") in named):
+            return None
+        return frozenset(named)
+    forms = {}
+    for given in said.get("forms") or []:
+        i, before, placement = given.get("i"), given.get("before") or [], given.get("placement")
+        if not isinstance(i, int) or not 0 <= i < len(shown["forms"]) or i in forms:
+            return None
+        if any(value not in BEFORE for value in before) or ("Impure" in before and lang != "it") or placement not in ("Pre", None):
+            return None
+        if before and placement:
+            return None
+        note, rest = shown["forms"][i].get("note") or "", (given.get("rest") or "").strip()
+        if rest and not note_pass.own_words(rest, note):
+            return None
+        if not before and not placement:
+            continue  # nothing given: the form stays as it is, note and all
+        forms[i] = (",".join(value for value in BEFORE if value in before) or None, placement, rest.rstrip(".").strip() if rest != note else note)
+    note, note_rest = shown.get("note"), said.get("note_rest")
+    if note_rest is None or not note:
+        note_rest = note
+    elif note_rest.strip() and not note_pass.own_words(note_rest, note):
+        return None
+    else:
+        note_rest = note_rest.strip() if note_rest.strip() == note.strip() else note_rest.strip().rstrip(".").strip()
+    return forms, note_rest
+
+
+def answers(kind, which):
+    """{(batch name, n): (language, item, the reading or None)} for every answered item."""
+    got = {}
+    for path in sorted((WORK / kind / which).glob("*.json")):
+        batch = json.loads((WORK / kind / "batches" / path.name).read_text(encoding="utf-8"))
+        said = {i.get("n"): i for i in json.loads(path.read_text(encoding="utf-8"))["answer"].get("items", [])}
+        for n, item in enumerate(batch["items"], 1):
+            if n not in said and kind == "forms":
+                said[n] = {"forms": [], "note_rest": None}  # asked to list only what it gives something to
+            if n in said:
+                got[path.name, n] = (batch["lang"], item, read(kind, batch["lang"], item["shown"], said[n]))
+    return got
+
+
+def _stands_alone(rest, note=""):
+    """Whether what is left of a note is a note: not half a sentence, and not the example that followed a colon."""
+    if not rest:
+        return True
+    return rest.split(" ", 1)[0].lower() not in JOINING and not (":" in note and note.split(":", 1)[1].strip().rstrip(".") == rest)
+
+
+def mend(kind, lang, lexeme, shown, first, second, counts):
+    """Write into one lexeme what both models gave. The number of values written."""
+    grammar = lexeme.get("grammar") or {}
+    if kind == "double":
+        if not (first and second):
+            counts["said by one model only" if first or second else "does not double"] += 1
+            return 0
+        if lang != "it" or "next_start" in grammar:
+            return 0
+        lexeme["grammar"] = {**grammar, "next_start": "Double"}
+        counts["  next_start Double"] += 1
+        return 1
+    if kind == "reformed":
+        if first is None or second is None:
+            counts["an answer the spellings do not allow"] += 1
+            return 0
+        if first != second:
+            counts["the two name different spellings"] += 1
+            return 0
+        if not first:
+            counts["no reformed spelling"] += 1
+            return 0
+        for spelling in lexeme.get("spellings") or []:
+            if isinstance(spelling, dict) and spelling.get("text") in first:
+                spelling["reformed"] = True
+                counts["  reformed"] += 1
+        return len(first)
+    if first is None or second is None:
+        counts["an answer the forms do not allow"] += 1
+        return 0
+    (forms1, note1), (forms2, note2) = first, second
+    written, every = 0, True
+    for i in sorted(set(forms1) | set(forms2)):
+        a, b = forms1.get(i), forms2.get(i)
+        if a is None or b is None or a[:2] != b[:2]:
+            counts["forms the two read differently"] += 1
+            every = False
+            continue
+        form = lexeme["forms"][i]
+        if lexeme.get("pos") not in CHOSEN or "Before" in (form.get("features") or {}) or "Placement" in (form.get("features") or {}):
+            counts["refused: the form cannot take it"] += 1
+            every = False
+            continue
+        before, placement, rest = a
+        form["features"] = {**(form.get("features") or {}), **({"Before": before} if before else {}), **({"Placement": placement} if placement else {})}
+        counts[f"  Before={before}" if before else f"  Placement={placement}"] += 1
+        if form.get("note"):
+            if a[2] == b[2] and _stands_alone(rest, form["note"]):
+                if rest:
+                    form["note"] = rest
+                else:
+                    form.pop("note")
+                    counts["  form notes the features now say"] += 1
+            else:
+                counts["  form notes kept whole: the two leave different words"] += 1
+        written += 1
+    note = grammar.get("note")
+    if written and every and note and note1 == note2 and note1 != note and _stands_alone(note1 or "", note):
+        if note1:
+            lexeme["grammar"] = {**grammar, "note": note1}
+        else:
+            lexeme["grammar"] = {k: v for k, v in grammar.items() if k != "note"}
+            if not lexeme["grammar"]:
+                lexeme.pop("grammar")
+        counts["  word notes shortened or gone"] += 1
+    return written
+
+
+def apply(kind, dry_run=False):
+    """Write what both models gave into the written files. Says what was done."""
+    first, second = answers(kind, "first"), answers(kind, "second")
+    counts, files, wrote = Counter(), {}, Counter()
+    for at, (lang, item, got) in first.items():
+        if at not in second:
+            counts["not read by the second model"] += 1
+            continue
+        writer, headword, li = item["place"]
+        path = OUT / writer / lang / f"{headword}.json"
+        if path not in files:
+            files[path] = (lang, json.loads(path.read_text(encoding="utf-8")))
+        entry = files[path][1]
+        try:
+            lexeme = entry["lexemes"][li]
+        except (KeyError, IndexError, TypeError):
+            lexeme = None
+        if candidate(kind, lang, lexeme) != item["shown"]:
+            counts["not as it was when asked"] += 1
+            continue
+        wrote[path] += mend(kind, lang, lexeme, item["shown"], got, second[at][2], counts)
+    changed = 0
+    for path, (lang, entry) in files.items():
+        text = in_place.text_of(entry)
+        before = path.read_text(encoding="utf-8")
+        if text == before:
+            continue
+        old = json.loads(before)
+        try:
+            stands = in_place.shaped(lang, entry)[0] == entry or in_place.shaped(lang, old)[0] != old
+        except Exception:
+            stands = False
+        if not stands or (not note_pass.healthy(lang, path, entry) and note_pass.healthy(lang, path, old)):
+            counts["left as it was: a rule or the dictionary's check would not take the entry"] += wrote[path]
+            continue
+        changed += 1
+        counts["values written"] += wrote[path]
+        if not dry_run:
+            path.write_text(text, encoding="utf-8")
+    counts["files changed" if not dry_run else "files that would change"] = changed
+    return counts
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("kind", choices=sorted(LANGS))
+    ap.add_argument("step", choices=["collect", "ask", "check", "apply"])
+    ap.add_argument("--model")
+    ap.add_argument("--effort", default="medium")
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    if a.step == "collect":
+        for lang, n in sorted(collect(a.kind).items()):
+            print(f"{lang}: {n}")
+    elif a.step in ("ask", "check"):
+        which, model = ("first", a.model or "opus") if a.step == "ask" else ("second", a.model or "sonnet")
+        n, cost = run(a.kind, which, model, a.effort, a.workers)
+        print(f"{which}: {n} batches, ${cost:.2f} of plan usage as the CLI counts it")
+        if a.step == "check":
+            first, second = answers(a.kind, "first"), answers(a.kind, "second")
+            for what, n in Counter("not read" if at not in second else "the same" if second[at][2] == got else "different"
+                                   for at, (_, _, got) in first.items()).most_common():
+                print(f"{what}: {n}")
+    else:
+        for what, n in apply(a.kind, dry_run=a.dry_run).items():
+            print(f"{what}: {n}")

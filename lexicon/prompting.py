@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.23")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.24")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -653,6 +653,27 @@ FORMS_V4[("ru", "v4.23")] = _ru.replace(_old, (
 assert "Variant=Short and no note" in FORMS_V4[("ru", "v4.23")]
 
 
+# v4.24: four things the dictionaries of the languages print and the entries said in a note or not at all. A form
+# chosen by the next word says so in its features (Before, Placement) in every language, which the template states;
+# the three below belong to one language each.
+_it = [text for key, text in EXTRA_GRAMMAR_V4.items() if isinstance(key, tuple) and key[0] == "it"][-1]
+EXTRA_GRAMMAR_V4[("it", "v4.24")] = _it + (
+    " next_start (Double on a word after which the next word's first consonant is said double, the raddoppiamento "
+    "sintattico that DOP and DiPI mark and spelling does not show: a casa /ak.ˈka.sa/, è vero, tre cani. Give it on the short "
+    "words that do it (a, da, su, fra, tra, e, o, ma, né, se, che, chi, è, ho, ha, do, dà, fa, fu, sa, so, sta, sto, va, può, più, "
+    "già, giù, qui, qua, lì, là, sì, no, me, te, sé, tu, tre, re, blu, tè, ciò, and the names of letters and notes) and on come, "
+    "dove, qualche and sopra; not on an article, an unstressed pronoun (mi, ti, si, ci, vi, lo, la, li, le, ne) or di, and not on a "
+    "word of two or more syllables stressed on its last (città, perché), which does it by rule),")
+_fr = [text for key, text in ORTHOGRAPHY_V4.items() if key == "fr" or (isinstance(key, tuple) and key[0] == "fr")][-1]
+ORTHOGRAPHY_V4[("fr", "v4.24")] = _fr + (
+    "The spelling the rectifications introduced has \"reformed\": true (évènement, ognon, cout, nénufar), and the traditional one "
+    "nothing; a pair that the rectifications did not make (clé and clef, cuiller and cuillère) has neither. ")
+EXTRA_GRAMMAR_V4[("es", "v4.24")] = (
+    " initial (Cons, only on a feminine noun that begins with a stressed a and takes la and una all the same: la a, la hache, "
+    "la árbitra. That an ordinary one takes el and un in the singular, el agua, un hacha, follows from its gender and its "
+    "first sound and is not said, in a key or in the note),")
+
+
 def fill_v4(table, lang, version):
     """A language's text from one of the tables above. A text that changed in some version stands beside the old one
     under (language, version), so that an older prompt still renders to the letter; the latest that applies is used."""
@@ -685,7 +706,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.23")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.24")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]

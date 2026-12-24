@@ -229,6 +229,10 @@
     "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
     "features.Variant": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it.",
     "features.PrepCase": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it.",
-    "sense.grammar.animacy": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it."
+    "sense.grammar.animacy": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it.",
+    "features.Before": "New in v4.24 (25 December 2026): the pass that writes it into the entries written before has not run yet, and the apps have no label for it.",
+    "features.Placement": "New in v4.24 (25 December 2026): the pass that writes it into the entries written before has not run yet, and the apps have no label for it.",
+    "lexeme.grammar.next_start": "New in v4.24 (25 December 2026): the pass that writes it into the entries written before has not run yet, and the apps have no label for it.",
+    "spelling.reformed": "New in v4.24 (25 December 2026): the pass that writes it into the entries written before has not run yet, and the apps have no label for it."
   }
 }

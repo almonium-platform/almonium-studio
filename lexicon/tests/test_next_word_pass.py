@@ -1,0 +1,110 @@
+"""The pass that writes what prompt v4.24 asks for into the entries written before: which words are asked about,
+what an answer may say, and that a value is written only where two models give the same one."""
+import sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import next_word_pass as pass_  # noqa: E402
+
+BELLO = {"lemma": "bello", "pos": "ADJ", "grammar": {"comparable": True, "note": "before a noun takes article-like forms: bel, bell', bei, begli"},
+         "forms": [{"form": "bel", "features": {"Gender": "Masc", "Number": "Sing"}},
+                   {"form": "bell'", "features": {"Gender": "Masc,Fem", "Number": "Sing"}},
+                   {"form": "begli", "features": {"Gender": "Masc", "Number": "Plur"}, "note": "before a vowel, s + consonant, z; optional in speech"}]}
+
+
+def copy(lexeme):
+    return {**lexeme, "grammar": dict(lexeme.get("grammar") or {}), "forms": [{**f, "features": dict(f["features"])} for f in lexeme.get("forms") or []],
+            "spellings": [dict(s) for s in lexeme.get("spellings") or []]}
+
+
+def test_a_word_is_asked_about_only_where_a_form_may_be_chosen_by_the_next_word():
+    shown = pass_.candidate("forms", "it", BELLO)
+    assert shown["note"].startswith("before a noun") and [f["form"] for f in shown["forms"]] == ["bel", "bell'", "begli"]
+    plain = {"lemma": "alto", "pos": "ADJ", "forms": [{"form": "alta", "features": {"Gender": "Fem", "Number": "Sing"}}]}
+    assert pass_.candidate("forms", "it", plain) is None  # an ordinary feminine, no note
+    verb = {"lemma": "andare", "pos": "VERB", "forms": [{"form": "vo", "features": {"Person": "1"}, "note": "Tuscan"}]}
+    assert pass_.candidate("forms", "it", verb) is None
+    done = copy(BELLO)
+    done["forms"][0]["features"]["Before"] = "Cons"
+    assert pass_.candidate("forms", "it", done) is None  # said already
+
+
+def test_the_italian_words_asked_about_are_one_syllable_in_a_vowel_and_the_four_longer_ones():
+    def word(lemma, ipa, **more):
+        return {"lemma": lemma, "pos": "ADP", "pronunciations": [{"variety": "it-IT", "ipa": ipa}], "senses": [{"definition": "x"}], **more}
+    assert pass_.candidate("double", "it", word("a", "/ˈa/"))["ipa"] == "/ˈa/"
+    assert pass_.candidate("double", "it", word("come", "/ˈko.me/")) is not None
+    assert pass_.candidate("double", "it", word("casa", "/ˈka.sa/")) is None
+    assert pass_.candidate("double", "it", word("con", "/ˈkon/")) is None
+    assert pass_.candidate("double", "it", word("a", "/ˈa/", grammar={"next_start": "Double"})) is None
+
+
+def test_an_answer_on_forms_is_read_only_where_the_values_and_the_notes_allow_it():
+    shown = pass_.candidate("forms", "it", BELLO)
+    good = {"forms": [{"i": 0, "before": ["Cons"], "placement": None, "rest": ""},
+                      {"i": 2, "before": ["Impure", "Vowel"], "placement": None, "rest": "optional in speech"}], "note_rest": ""}
+    assert pass_.read("forms", "it", shown, good) == ({0: ("Cons", None, ""), 2: ("Vowel,Impure", None, "optional in speech")}, "")
+    assert pass_.read("forms", "fr", shown, good) is None  # Impure is Italian's
+    assert pass_.read("forms", "it", shown, {"forms": [{"i": 9, "before": ["Cons"], "placement": None, "rest": ""}], "note_rest": None}) is None
+    assert pass_.read("forms", "it", shown, {"forms": [{"i": 0, "before": ["Cons"], "placement": "Pre", "rest": ""}], "note_rest": None}) is None
+    reworded = {"forms": [{"i": 2, "before": ["Vowel"], "placement": None, "rest": "may be left out when speaking"}], "note_rest": None}
+    assert pass_.read("forms", "it", shown, reworded) is None  # not the note's own words
+    nothing = {"forms": [{"i": 0, "before": [], "placement": None, "rest": ""}], "note_rest": None}
+    assert pass_.read("forms", "it", shown, nothing) == ({}, BELLO["grammar"]["note"])
+
+
+def test_a_form_gets_what_both_models_give_and_keeps_its_note_where_they_leave_different_words():
+    shown = pass_.candidate("forms", "it", BELLO)
+    first = ({0: ("Cons", None, ""), 1: ("Vowel", None, ""), 2: ("Vowel,Impure", None, "optional in speech")}, "")
+    second = ({0: ("Cons", None, ""), 1: ("Vowel", None, ""), 2: ("Vowel,Impure", None, "")}, "")
+    lexeme, counts = copy(BELLO), Counter()
+    assert pass_.mend("forms", "it", lexeme, shown, first, second, counts) == 3
+    assert [f["features"].get("Before") for f in lexeme["forms"]] == ["Cons", "Vowel", "Vowel,Impure"]
+    assert lexeme["forms"][2]["note"] == BELLO["forms"][2]["note"]  # the two leave different words
+    assert lexeme["grammar"] == {"comparable": True}  # both say the forms now say the note
+    lexeme, counts = copy(BELLO), Counter()
+    other = ({0: ("Cons", None, ""), 1: ("Cons", None, ""), 2: ("Vowel,Impure", None, "optional in speech")}, "")
+    assert pass_.mend("forms", "it", lexeme, shown, first, other, counts) == 2
+    assert "Before" not in lexeme["forms"][1]["features"] and lexeme["forms"][2]["note"] == "optional in speech"
+    assert lexeme["grammar"]["note"] == BELLO["grammar"]["note"]  # one form was read two ways: the word's note stays
+
+
+def test_a_spanish_form_taken_before_its_noun_says_placement():
+    grande = {"lemma": "grande", "pos": "ADJ", "forms": [{"form": "gran", "features": {"Number": "Sing"}, "note": "before a singular noun"}]}
+    shown = pass_.candidate("forms", "es", grande)
+    got = pass_.read("forms", "es", shown, {"forms": [{"i": 0, "before": [], "placement": "Pre", "rest": ""}], "note_rest": None})
+    lexeme = copy(grande)
+    assert pass_.mend("forms", "es", lexeme, shown, got, got, Counter()) == 1
+    assert lexeme["forms"] == [{"form": "gran", "features": {"Number": "Sing", "Placement": "Pre"}}]
+
+
+def test_doubling_is_written_only_where_both_models_say_it():
+    a = {"lemma": "a", "pos": "ADP", "grammar": {"note": "x"}}
+    assert pass_.mend("double", "it", a, None, True, True, Counter()) == 1 and a["grammar"] == {"note": "x", "next_start": "Double"}
+    di = {"lemma": "di", "pos": "ADP"}
+    assert pass_.mend("double", "it", di, None, True, False, Counter()) == 0 and "grammar" not in di
+
+
+def test_a_reformed_spelling_is_one_of_the_word_s_own_and_never_all_of_them():
+    oignon = {"lemma": "oignon", "pos": "NOUN", "spellings": [{"text": "oignon"}, {"text": "ognon"}]}
+    shown = pass_.candidate("reformed", "fr", oignon)
+    assert pass_.read("reformed", "fr", shown, {"reformed": ["ognon"]}) == frozenset({"ognon"})
+    assert pass_.read("reformed", "fr", shown, {"reformed": []}) == frozenset()
+    assert pass_.read("reformed", "fr", shown, {"reformed": ["onion"]}) is None
+    assert pass_.read("reformed", "fr", shown, {"reformed": ["oignon", "ognon"]}) is None
+    lexeme, counts = copy(oignon), Counter()
+    assert pass_.mend("reformed", "fr", lexeme, shown, frozenset({"ognon"}), frozenset({"ognon"}), counts) == 1
+    assert lexeme["spellings"] == [{"text": "oignon"}, {"text": "ognon", "reformed": True}]
+    lexeme = copy(oignon)
+    assert pass_.mend("reformed", "fr", lexeme, shown, frozenset({"ognon"}), frozenset(), Counter()) == 0 and lexeme["spellings"] == oignon["spellings"]
+    assert pass_.candidate("reformed", "fr", lexeme) is not None and pass_.candidate("reformed", "fr", {"lemma": "x", "pos": "NOUN"}) is None
+
+
+def test_an_example_left_alone_is_no_note():
+    tercero = {"lemma": "tercero", "pos": "ADJ", "forms": [{"form": "tercer", "features": {"Gender": "Masc"}, "note": "before a masculine singular noun: el tercer piso"}]}
+    shown = pass_.candidate("forms", "es", tercero)
+    got = pass_.read("forms", "es", shown, {"forms": [{"i": 0, "before": [], "placement": "Pre", "rest": "el tercer piso"}], "note_rest": None})
+    lexeme = copy(tercero)
+    assert pass_.mend("forms", "es", lexeme, shown, got, got, Counter()) == 1
+    assert lexeme["forms"][0] == {"form": "tercer", "features": {"Gender": "Masc", "Placement": "Pre"}, "note": tercero["forms"][0]["note"]}

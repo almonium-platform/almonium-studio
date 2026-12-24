@@ -1727,6 +1727,49 @@ left different words of a note (78 forms), or what was left is half a sentence (
 6 forms), the feature is set and the note stays whole. A dry run of `in_place.py` over the three languages
 afterwards changes no file.
 
+## Prompt v4.24: what a form stands before, a doubled consonant, a reformed spelling (25 December 2026)
+
+The owner asked how the entries compare with the established dictionaries of the six languages (Duden and DWDS,
+Oxford Learner's, Le Robert and Larousse, Treccani, De Mauro and Zingarelli, the RAE's, Priberam), and whether
+they print something of the kind the Italian stress and the French liaison were. Four things were still said in a
+note or not at all, each about how a word meets the word beside it or how it is spelled:
+
+| What the dictionaries print | Example | In the entry now |
+|---|---|---|
+| which form of a word stands before which start | Italian *quel libro*, *quello studente*, *quell'amico*; French *bel homme*, *cet arbre* | a form's `Before`: Vowel, Cons or Impure, several joined by a comma (*quegli*: Vowel,Impure) |
+| the form a word takes only before its noun | Spanish *gran*, *buen*, *primer*, *algún* | a form's `Placement=Pre` |
+| the doubling of the next consonant (raddoppiamento sintattico; DOP and DiPI mark it word by word) | *a casa* /ak.ˈka.sa/, *è vero*, *tre cani* | the word's `next_start: Double` |
+| which of two accepted spellings the 1990 rectifications introduced | French *ognon* beside *oignon*, *cout* beside *coût* | a spelling's `reformed: true` |
+| a feminine noun in stressed a that takes *la* all the same | Spanish *la hache*, *la a* | the word's `initial: Cons` |
+
+- **`Before` and `Placement` are features of a form**, like `PrepCase` (v4.23), so a `form_of` entry can carry them
+  too. Their values are the words the entries already use: `Before` has the values of a pronunciation's `before`
+  and of `initial` (how the next word begins is that word's first sound, or its `initial`), `Placement` those of
+  the grammar's `placement`. A form that stands before a certain start says `Before` and not `Placement`. The
+  headword itself is the form used elsewhere and says nothing.
+- **`next_start`** is the counterpart of `initial`: `initial` says how the word before treats the start of this
+  word, `next_start` what this word does to the start of the next. It is stated on the short words that double
+  (*a*, *da*, *e*, *che*, *è*, *ho*, *tre*) and on *come*, *dove*, *qualche*, *sopra*. A word of two or more
+  syllables stressed on its last (*città*, *perché*, *andrò*) doubles by rule, which a program reads from its
+  reading, so it states nothing. The north of Italy does not double; the entries describe the standard the
+  pronunciation dictionaries record.
+- **`reformed`** is not `pre_reform`. A `pre_reform` spelling is no longer taught (*daß*, *acção*); a `reformed`
+  one is the newer of two that are both correct today, and the traditional one says nothing. A pair the
+  rectifications did not make (*clé* and *clef*) has neither.
+- **Spanish *el agua*** needs no key: that a feminine noun beginning with a stressed a takes *el* and *un* in the
+  singular follows from its gender and its first sound. Only the few that take *la* all the same state it, with
+  `initial: Cons`. The notes that say the rule of an ordinary noun ("takes el and un in the singular") are still
+  in some 160 entries; a client that makes the sentence from the gender and the sound is not built.
+- **The entries written before** get the values from `lexicon/next_word_pass.py`, which writes into the files as
+  the passes before it did: two models that do not see each other's answers, a value only where both give the
+  same one and the entry can take it, a note shortened only where both leave the same words. Both models are on
+  the Claude plan this time (Opus first, Sonnet second), because the ChatGPT plan's week was nearly used up; they
+  are two models of one family, which is a weaker check than the two families of the passes before.
+- **Not done**: a form whose own start differs from its headword's still cannot state an `initial` (*yeux*,
+  *dei*); a form that is itself a 1990 spelling (*il clot*, *des après-midis*) says so in its note; the
+  established dictionaries also have synonyms, the word's origin, full conjugation tables and entries for
+  abbreviations (*usw.*, *etc.*) and for prefixes and suffixes, none of which the entries have.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives
