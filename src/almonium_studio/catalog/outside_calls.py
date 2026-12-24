@@ -215,7 +215,13 @@ def _said(run: AIRun, *, cached: bool) -> dict[str, Any]:
 
 
 def ask(
-    request: dict[str, Any], *, provider=None, started_call=None, preview=None, pipeline_run=None
+    request: dict[str, Any],
+    *,
+    provider=None,
+    started_call=None,
+    preview=None,
+    pipeline_run=None,
+    cached_only=False,
 ) -> dict[str, Any]:
     """The answer to one request from outside: found by its content, else bought and recorded.
 
@@ -251,6 +257,8 @@ def ask(
     )
     if found is not None and found.response_payload.get("text"):
         return _said(found, cached=True)
+    if cached_only:
+        return {"status": "held", "reason": "No saved answer for the current input"}
 
     started = timezone.now()
     try:

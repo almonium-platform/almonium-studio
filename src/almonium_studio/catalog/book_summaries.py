@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio.ai import book_summary as copy
@@ -219,7 +220,9 @@ def evidence(edition, run):
     }, sequences
 
 
-def available_accounts():
+def available_accounts(repair_account=None):
+    # An operator can spend the reserve on repairs of one already reviewed draft.
+    reserve = 0 if repair_account else settings.FACTORY_RESERVE_PERCENT
     return {
         m.account
         for m in plan_meters()
@@ -228,7 +231,9 @@ def available_accounts():
         and not m.archived
         and not m.is_key
         and not m.stale
-        and 100 - m.week_percent > settings.FACTORY_RESERVE_PERCENT
+        and (m.session_percent or 0) < 100
+        and (not repair_account or m.account == repair_account)
+        and 100 - m.week_percent > reserve
     }
 
 
@@ -242,14 +247,15 @@ def needs_repair(run):
     )
 
 
-def dispatch_due():
+def dispatch_due(*, edition_slug=None, repair_account=None):
     """One outstanding job on the authoritative planner, including crash recovery."""
     from almonium_studio.catalog.tasks import generate_book_summary
 
     if (
         not settings.BOOK_SUMMARIES_AUTO
         or "claude-code" not in gateway.plans_here()
-        or not available_accounts()
+        or bool(edition_slug) != bool(repair_account)
+        or not available_accounts(repair_account)
     ):
         return None
     now = timezone.now()
@@ -257,7 +263,13 @@ def dispatch_due():
     active = runs.filter(status__in=[STATUS.RUNNING, STATUS.QUEUED])
     if active.filter(updated_at__gt=now - LEASE).exists():
         return None
-    editions = list(originals().order_by("-published_at", "slug"))
+    eligible = originals()
+    if edition_slug:
+        refused = runs.filter(
+            Q(error__startswith=REFUSAL) | Q(summary__feedback__0__isnull=False)
+        ).values("edition_id")
+        eligible = eligible.filter(slug=edition_slug, pk__in=refused)
+    editions = list(eligible.order_by("-published_at", "slug"))
     keys = stamps(editions)
     previous = {
         (r.edition_id, r.input_hash): r
@@ -294,11 +306,16 @@ def dispatch_due():
             if (
                 not created
                 and not needs_repair(run)
+                and not (repair_account and run.status == STATUS.CANCELLED)
                 and (run.status == STATUS.FAILED or run.updated_at > now - LEASE)
             ):
                 continue
             run.status = STATUS.QUEUED
-            run.save(update_fields=["status", "updated_at"])
+            if repair_account:
+                run.summary["repairAccount"] = repair_account
+            else:
+                run.summary.pop("repairAccount", None)
+            run.save(update_fields=["status", "summary", "updated_at"])
             transaction.on_commit(lambda key=str(run.id): generate_book_summary.delay(key))
             return e.slug
     return None
@@ -316,7 +333,8 @@ def ask(run, instructions, data, shape):
     seat = gateway.route(seat_name())
     if reason := gateway.unavailable(seat):
         raise Held(reason)
-    adapter = gateway.provider(seat, claude_plans=available_accounts())
+    account = run.summary.get("repairAccount")
+    adapter = gateway.provider(seat, claude_plans=available_accounts(account))
     request = {
         "seat": seat_name(),
         "purpose": "book_summary",
@@ -325,7 +343,12 @@ def ask(run, instructions, data, shape):
         "schema": shape.model_json_schema(),
         "input": json.dumps(data, ensure_ascii=False, sort_keys=True),
     }
-    result = outside_calls.ask(request, provider=adapter, pipeline_run=run)
+    # The explicit account can only buy patches and verdicts on patched copy.
+    # Reconstructing the draft and first review must be free even across a source change.
+    revision = shape is copy.Repair or (shape is copy.Verdict and run.summary.get("repairs"))
+    result = outside_calls.ask(
+        request, provider=adapter, pipeline_run=run, cached_only=bool(account and not revision)
+    )
     if result["status"] == "held":
         raise Held(result["reason"])
     if result["status"] != "completed":

@@ -36,6 +36,21 @@ withdrawals. Keep reviewer feedback and unpublished summary drafts private.
 The infra repository documents provisioning in its README under
 “Reading Studio summary runs”.
 
+### Repair one refused summary on a named subscription
+
+With owner approval to use that account's weekly reserve, run
+`python manage.py repair_book_summary <edition-slug> --account <subscription>`
+in the active hosted Studio planner. This command **can spend plan quota**.
+It queues a single public original with an earlier editorial refusal. It
+requires a fresh meter and respects account pauses, the session limit and
+the provider budget. It cannot fall back to another account or an API key.
+
+The worker must find every reading, draft and first review by content in
+the ledger. A cache miss holds the job. Only the two allowed patches and
+their reviews can use the selected subscription. Check `summary_runs` for
+the result. A later automatic dispatch clears the account choice and follows
+the usual reserve.
+
 ## The local stack
 
 - The image copies `src/` at build time. After any change under `src/` or to

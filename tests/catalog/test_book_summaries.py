@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from django.core.management import CommandError, call_command
 from django.urls import reverse
 from django.utils import timezone
 
@@ -28,7 +29,9 @@ pytestmark = pytest.mark.django_db
 def edition(settings, monkeypatch):
     settings.BOOK_SUMMARIES_AUTO = True
     settings.AI_PLANS = "claude-code"
-    monkeypatch.setattr(books, "available_accounts", lambda: {"subscription"})
+    monkeypatch.setattr(
+        books, "available_accounts", lambda account=None: {account or "subscription"}
+    )
     work = Work.objects.create(title="Trial", slug="trial", author="Author")
     e = Edition.objects.create(
         work=work,
@@ -252,6 +255,8 @@ def test_plan_reserve_and_stale_readings(settings):
         return_value=[
             meter("fresh"),
             meter("reserve", 85),
+            meter("session", session_percent=100),
+            meter("spent", 100),
             meter("stale", when=now - timedelta(hours=2)),
             meter("paused", paused=True),
             meter("archived", archived=True),
@@ -259,6 +264,9 @@ def test_plan_reserve_and_stale_readings(settings):
         ],
     ):
         assert books.available_accounts() == {"fresh"}
+        assert books.available_accounts("reserve") == {"reserve"}
+        for account in ("spent", "session", "paused", "stale", "key", "archived", "missing"):
+            assert not books.available_accounts(account)
 
 
 def test_uses_retained_matching_recap_instead_of_paying_again(edition):
@@ -442,3 +450,45 @@ def test_only_actionable_refusals_get_priority_over_newer_books(edition):
     assert books.dispatch_due() == edition.slug
     books.finish(run, books.STATUS.FAILED, "Missing, duplicated or reordered chapters")
     assert books.dispatch_due() == other.slug
+
+
+def test_operator_repairs_on_one_account_and_reuses_review_across_link_changes(edition):
+    with pytest.raises(CommandError):
+        call_command("repair_book_summary", edition.slug, account="family")
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [answer(guide()), refuse("Fix plot")]
+        with patch.object(books, "MAX_REPAIRS", 0):
+            books.generate(queue(edition).pk)
+        edition.chapters.filter(sequence=4).update(sequence=9)
+        project(edition)
+        provider.reset_mock()
+        respond.side_effect = [repairs(prose=[change()]), approve()]
+        call_command("repair_book_summary", edition.slug, account="family")
+        with pytest.raises(CommandError):
+            call_command("repair_book_summary", edition.slug, account="family")
+        run = edition.pipeline_runs.get(status="queued")
+        books.generate(run.pk)
+        assert books.published("trial")[0]["chapters"][1]["sequence"] == 9
+        assert all(call.kwargs == {"claude_plans": {"family"}} for call in provider.call_args_list)
+        assert respond.call_count == 2
+        assert "feedback" in json.loads(respond.call_args_list[0].args[0]["input"])
+        assert books.dispatch_due(edition_slug=edition.slug, repair_account="family") is None
+
+
+def test_named_repair_never_buys_an_uncached_draft_or_first_review(edition):
+    run = queue(edition)
+    books.finish(run, books.STATUS.FAILED, "Summary refused: Old draft")
+    with patch.object(gateway, "provider") as provider:
+        call_command("repair_book_summary", edition.slug, account="family")
+        books.generate(run.pk)
+        run.refresh_from_db()
+        assert run.summary["held"] and "No saved answer" in run.error
+        assert not provider.return_value.respond.called
+        PipelineRun.objects.filter(pk=run.pk).update(updated_at=timezone.now() - timedelta(hours=3))
+        normal = queue(edition)
+        assert "repairAccount" not in normal.summary
+        provider.return_value.respond.side_effect = [answer(guide()), approve()]
+        books.generate(normal.pk)
+        assert provider.call_args.kwargs == {"claude_plans": {"subscription"}}
+        assert books.published()
