@@ -957,10 +957,16 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
   call on Codex and 30 on Claude (`BATCH_OF`); a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
   prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the other
   asked meanwhile.
-- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 16 since 24 December 2026, the most the host's memory allows,
+- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 8: 16 were tried on 24 December 2026 and took the host down for ten minutes during a release,
   a Codex call takes 23 s, a Claude Sonnet call 43 s) and the Codex accounts working at once (Codex set to "Side by side"
   on the dashboard: one account answers about 18 calls a minute, two about 35). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
   with every other question, which waits behind what is queued (up to a quarter of an hour).
+- If the host is short of memory or its load is far above its four cores, lower the question
+  workers at once and without a release: `celery -A almonium_studio.config control
+  cancel_consumer asks -d asks-oci@<container's hostname>`, wait for the calls in hand,
+  `control autoscale N 1 -d ...`, `control add_consumer asks -d ...` (run in the `asks`
+  container). `autoscale` alone does not shrink workers that are all busy. Never pause a
+  worker's processes (SIGSTOP) while a release may run: its stop then times out.
 - A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
 - The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
   read; never a queue for the writers without the owner's yes.

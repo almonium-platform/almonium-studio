@@ -2808,7 +2808,15 @@ jobs on it the load was 54, and a Claude call took 96 seconds, most of them wait
 core to start on. So a Claude call asks about 30 words, not ten (`BATCH_OF` in
 `catalog/book_examples.py`): the same answers on 195 of 205 sentences in a trial of 30
 French words, no meaning changed for another, 63 seconds for one call where three took 87.
-More workers were not the answer; `ask_places` stays 16. Left that afternoon: 111,000 words never asked
+More workers were not the answer.
+
+Nor were sixteen safe. At 14:04 UTC the release of that change could not stop its old
+containers within 70 seconds (load about 50), failed there, and left both sets running: 32
+question workers, swap full, load 123, and the host with almonium.com on it silent for some
+ten minutes, as on 1 December. Running the release again removed the old set. `ask_places`
+is 8 again with 4 GB (infra `2b5e794`). The lesson kept: on this host the cores are the
+limit, a release doubles every worker for its length, and speed has to come from fewer
+and larger calls or from another machine, not from more workers here. Left that afternoon: 111,000 words never asked
 about, some 21,000 calls, about nine hours at the 35 to 40 calls a minute this host gives;
 the 35,000 words found in ten sentences or more come first and are some three hours.
 

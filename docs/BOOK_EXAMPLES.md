@@ -417,6 +417,12 @@ French words, 205 sentences: one call of 30 and three calls of ten gave the same
 another. The call of 30 took 63 seconds, the three 87 together; 15,500 tokens in and 9,200
 out against 18,700 and 10,400. Codex stays at ten, which is what was measured there.
 
+Sixteen workers were too many for this host. At 14:04 UTC that day a release could not
+stop its old containers in the 70 seconds it allows, the load being about 50; both sets
+of containers then ran side by side (32 question workers), swap filled, the load reached
+123 and the host, almonium.com with it, did not answer for some ten minutes. The release
+was run again and removed the old set. `ask_places` is 8 again, with 4 GB.
+
 Who is asked is `BOOK_EXAMPLES_SEATS`: `codex:gpt-6.2-sol:low` and
 `claude-code:claude-sonnet-5-6:low`, both at the same time since 24 December 2026 (until
 then Claude only while Codex's plan had refused), each about other words, their calls
