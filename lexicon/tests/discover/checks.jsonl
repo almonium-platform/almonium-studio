@@ -1,5 +1,4 @@
 {"feature": "a link to the word it comes from or is mixed up with: a derived word", "word": "awful", "api": {"lexemes.0.relations.0.type": "derived_from", "lexemes.0.relations.0.lemma": "awe"}, "ui": [["words.0", "from awe"]]}
-{"feature": "a note on one sense's grammar", "word": "awful", "api": {"senses.4.grammar.note": "used before an adjective or adverb"}, "ui": [["senses.4", "used before an adjective or adverb"]]}
 {"feature": "a pattern read into its parts for a program", "word": "awful", "api": {"senses.1.patterns.0.parts": [{"word": "feel"}, {"head": "awful"}, {"word": "about"}, {"slot": ["thing"]}]}, "ui": [["senses.1", "feel awful about [something]"]]}
 {"feature": "a pattern that opens a verb", "word": "awful", "api": {"senses.1.patterns.1.parts.3": {"form": "ing", "slot": ["verb"]}}, "ui": [["senses.1", "feel awful about [verb · -ing form]"]]}
 {"feature": "a sense marked archaic", "word": "awful", "api": {"senses.3.labels.time": "archaic"}, "ui": [["senses.3", "archaic"]]}
@@ -134,5 +133,8 @@
 {"feature": "a trademark, or a word that began as one", "word": "spam", "api": {"lexemes.2.grammar.trademark": "Yes"}, "ui": [["words.2", "a trademark"]]}
 {"feature": "a noun also used with a second gender", "word": "Event", "api": {"lexemes.0.grammar.gender": "Neut", "lexemes.0.grammar.gender_also": ["Masc"]}, "ui": [["words.0", "also masculine"]]}
 {"feature": "the verb \"be\" a Spanish or Portuguese adjective stands after", "word": "rico", "api": {"senses.1.grammar.copula": "estar", "senses.1.grammar.mainly": ["copula"]}, "ui": [["senses.1", "usually with estar"]]}
-{"feature": "a verb used with a reflexive pronoun in some of its uses", "word": "escapar", "api": {"senses.0.grammar.reflexive": true, "senses.0.grammar.often": ["reflexive"]}, "ui": [["senses.0", "often reflexive"]]}
+{"feature": "a verb used with a reflexive pronoun in some of its uses", "word": "escapar", "api": {"lexemes.0.grammar.reflexive": true, "lexemes.0.grammar.often": ["reflexive"]}, "ui": [["words.0", "often reflexive"]]}
+{"feature": "a link to the shorter word or abbreviation used for a word", "word": "has", "api": {"lexemes.0.relations.1.type": "short_form", "lexemes.0.relations.1.lemma": "'s"}, "ui": [["words.0", "shortened to 's"]]}
+{"feature": "a note on one sense's grammar", "word": "has", "api": {"senses.0.grammar.note": "used with a third-person singular subject in the present"}, "ui": [["senses.0", "used with a third-person singular subject in the present"]]}
+{"feature": "a link to the longer word a short one stands for", "word": "p", "api": {"lexemes.1.relations.0.type": "short_for", "lexemes.1.relations.0.lemma": "penny"}, "ui": [["words.1", "short for penny"]]}
 {"feature": "a noun used only in the plural", "word": "scissors", "api": {"lexemes.0.grammar.number": "Plur"}, "ui": [["words.0", "plural only"], ["words.0", "!usually plural"]]}

@@ -1601,10 +1601,28 @@ ideas on how to categorize notes, so please proceed with that."
   poker) have no place in the schema yet and stay notes.
 - **A trial on 120 clauses** (40 English, Spanish and German, picked across the groups): both models gave no
   field for 61, the same fields for 50, different ones for 3, and one model alone for 6.
-- **The dictionary service** took the keys first (`f207a5d`), as it must: it validates every publication.
-- **The cross-client contract** (`tests/discover/fields.json`) lists the 49 new fields as unsupported until the
-  pass has written them into entries and the web and mobile clients show them; then each is named with the
-  entry that shows it, as every other field is.
+- **The pass**, 24 December 2026: 35,589 clauses in 894 batches of 40. Claude Opus (medium effort) read all of
+  them and gave a field for 15,864; GPT 6.3 Astra (medium) read all of them too, blind. Written into the files:
+  11,864 clauses in 11,050 entries. For 11,139 the two gave the same fields and the clause left the note (or
+  kept only the words no field says); for 725 they differed, the fields both gave were written and the clause
+  stays whole beside them. Nothing was written for 1,464 the second model read otherwise, for 1,071 a guard
+  refused (a value the key does not take, a clause changed since, an entry the schema would no longer allow) and
+  for 307 whose answer named no key of the schema. 19,752 clauses got no field from the first model and stay
+  notes. By key: `beside` 4,182, `reflexive_meaning` 1,523, `said_of` 1,517, a plural 680, a feminine 406,
+  `stands_alone` 377, `gender_fixed` 375, `reflexive` 370, a spelling 335, `also_as` 328, `address` 299,
+  `short_form` 270, `invariable` 237, `proverb` 219, `short_for` 216, an article 211, `used_in` 201, `placement`
+  170, `title` 123, `object_case` 116, `reflexive_case` 101, `defective` 95, `collective` 84, `mood_after` 80,
+  `not_used_in` 78, `number` 75, `num_type` 73, and 18 more keys under 75 each. Claude's reading cost $81.21 at
+  list price on the plan account; GPT's ran on the Pro plan. `in_place.py` then shaped 125 of the files again (a
+  field now said what another clause of the note said).
+- **The dictionary service** took the keys first (`f207a5d`), as it must: it validates every publication; and
+  how often a form is the one used (`669436f`), which the backend passes on (`146de623`).
+- **The cross-client contract** (`tests/discover/fields.json`): 48 of the 49 new fields are tested, each named
+  with a real entry that shows it and checked through a scratch dictionary, the backend, the web app and the
+  mobile app (`tests/discover/additional.jsonl`, 21 entries from *donner lieu* to *recollect*). One is left:
+  no written entry says `defective` of a single sense yet. The tour (`docs/LEXICON_TOUR.md`) is 47 entries and
+  140 features: *awful* lost its note to a field, so *has* shows a sense's note and a short form ('s), and *p*
+  shows what a short word stands for (penny).
 
 ## What the six reviews say about the entries
 
