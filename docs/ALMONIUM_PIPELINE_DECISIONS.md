@@ -2256,6 +2256,20 @@ every flow.
 - The limit is the host's memory, then its 4 cores. The plans' weekly allowance is the same: more
   places use it sooner, and a job whose plan is used up waits and goes on by itself.
 
+### On its own server: 12 book jobs and 24 questions at once (24 December 2026, evening)
+
+The numbers above were the first server's, shared with the backend, the dictionary service and
+the rest; 16 question workers took it down that afternoon. The studio moved to andromeda the
+same day, and the owner asked for the limits to go up so that queues drain fast: Os Maias's
+B2 text had waited 50 minutes behind 68 other book jobs for one of 4 places.
+
+- `plan_places` 4 to 12, `ask_places` 8 to 24; `worker_places` stays 2 (its queue was empty,
+  and each process holds 1.9 GB of language models).
+- Measured on andromeda with 8 questions and 4 book jobs in flight and 160 jobs waiting: load
+  3 to 3.6 on its four cores, 12 GB free, 0.14 GB a question and 0.17 GB a book job. The new
+  numbers come to about 14 GB in use on an ordinary day.
+- If the load stands above 8 or swap fills, lower `ask_places` first (RUNBOOK, "Speed").
+
 ## A translation's paragraph is read once (24 December 2026)
 
 The owner asked why reviewing a translation costs 3.34 times what writing it does. Most of that

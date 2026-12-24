@@ -6,6 +6,9 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- On its own server the studio runs 12 book jobs and 24 questions at once (`plan_places`,
+  `ask_places` in `almonium-infra`; 4 and 8 before), at the owner's word, from what a place
+  measured on andromeda (pipeline decisions, "On its own server").
 - The studio runs on a server of its own, andromeda, since this day
   (`ssh almonium@130.61.85.26`; `almonium-infra` README, "Moving the studio to another
   host"): its database, queue, workers, plan sign-ins and the dictionary's writers and timers

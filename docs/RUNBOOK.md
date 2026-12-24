@@ -310,7 +310,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   sign-ins under `~/.local/share/almonium-factory-pilot` on the host, with
   `FACTORY_WANTED_QUEUE=false` so it makes only opened books, two at a time
   (`FACTORY_MAX_PRODUCTIONS=2`, every `*_WORKERS` setting 1). The `plans` worker
-  grows to 4 processes when jobs queue (infra `plan_places`). A books deploy
+  grows to 12 processes when jobs queue (infra `plan_places`; 4 until 24 December 2026). A books deploy
   replaces that worker: a job cut off goes back to the queue.
   `FACTORY_ENABLED=false` (the default) says this host makes no books and
   keeps the tick from doing anything. Where it is on, the catalogue page's
@@ -1055,7 +1055,7 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
   call on Codex and 30 on Claude (`BATCH_OF`); a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
   prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the other
   asked meanwhile.
-- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 8: 16 were tried on 24 December 2026 and took the host down for ten minutes during a release,
+- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 24 on andromeda since the evening of 24 December 2026. On the first server, shared with everything else, 8: 16 were tried there that day and took the host down for ten minutes during a release,
   a Codex call takes 23 s, a Claude Sonnet call 43 s) and the Codex accounts working at once (Codex set to "Side by side"
   on the dashboard: one account answers about 18 calls a minute, two about 35). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
   with every other question, which waits behind what is queued (up to a quarter of an hour).
