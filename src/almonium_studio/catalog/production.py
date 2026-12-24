@@ -1885,7 +1885,12 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
 
     assessment = queue(edition.pk, reviewed=True)
     if assessment and assessment.status == PipelineRun.Status.FAILED:
-        raise Held(f"Translation CEFR assessment failed: {assessment.error}")
+        # a judge's call that broke, or an answer that left a passage without a rating, says
+        # nothing about the translation. The assessment is started again and goes on from the
+        # ratings it has; one that still does not finish holds the book as a step that was
+        # started too often, which is a hold by circumstance and is started again later
+        _started(state, f"assess {language}", last=assessment.error)
+        assessment = queue(edition.pk, reviewed=True, restart=True)
     if assessment and assessment.status != PipelineRun.Status.SUCCEEDED:
         return ("wait", "Assessing the corrected translation's reading level.")
     note = "Nothing serious that both editors stand behind is left."

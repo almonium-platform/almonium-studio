@@ -58,6 +58,18 @@ def answer(request, levels):
     )
 
 
+def rated(request, rows):
+    """Store a judge's answer to one question, with exactly these ratings."""
+    return outside_calls._record(
+        request,
+        gateway.route(request["seat"]),
+        outside_calls.identity(request),
+        {},
+        text=json.dumps({"ratings": rows}),
+        started=timezone.now(),
+    )
+
+
 def read(target):
     requests = cefr.plan(cefr.chapters(target), cefr.panel())
     assert len(requests) == 2
@@ -149,10 +161,22 @@ def test_split_preserves_all_words_and_keys_by_text(target, monkeypatch):
     assert set(cefr.plan([(3, phrase)], cefr.panel())) == set(
         cefr.plan([(7, phrase)], cefr.panel())
     )
-    with pytest.raises(ValueError):
-        cefr.ratings('{"ratings":[]}', 1)
-    with pytest.raises(ValueError):
-        cefr.ratings(json.dumps({"ratings": [dict(id="1", cefr="C1", evidence="a")] * 2}), 2)
+
+
+def test_one_bad_rating_costs_its_passage_and_not_the_others():
+    rows = [
+        dict(id="1", cefr="C1", evidence="a"),
+        dict(id="2", cefr="B1", evidence=" "),
+        dict(id="3", cefr="B2", evidence="a"),
+        dict(id="3", cefr="B1", evidence="a"),
+        dict(id="4", cefr="Z9", evidence="a"),
+        dict(id="6", cefr="A2", evidence="a"),
+        dict(id="7", cefr="A2", evidence="a"),
+    ]
+    wanted = {"1", "2", "3", "4", "5", "6"}
+    assert cefr.usable(json.dumps({"ratings": rows}), wanted) == {"1": "C1", "6": "A2"}
+    assert cefr.usable('{"ratings":[]}', wanted) == {}
+    assert cefr.usable("not an answer", wanted) == {}
 
 
 def test_production_waits_for_fidelity_and_uses_the_corrected_text(target, monkeypatch):
@@ -240,12 +264,12 @@ def test_translation_quote_includes_both_readings(target):
     assert cefr.estimate(target) > 0
 
 
-def test_missing_id_reasks_only_the_incomplete_judge(target, monkeypatch):
+def half_read(target, monkeypatch):
+    """One judge rated all four passages; the other left the fourth out. What is sent next."""
     requests = cefr.plan(cefr.chapters(target), cefr.panel())
     one, two = requests.values()
     answer(one[0], ["A2"] * 4)
     answer(two[0], ["B2"] * 3)
-    run = start(target)
     sent = []
 
     def send(request):
@@ -253,13 +277,130 @@ def test_missing_id_reasks_only_the_incomplete_judge(target, monkeypatch):
         return SimpleNamespace(pk="2")
 
     monkeypatch.setattr(outside_calls, "queue", send)
+    monkeypatch.setattr(outside_calls, "answer_of", lambda _: {"status": "queued"})
+    return requests, two[0], sent
+
+
+def test_a_passage_left_out_is_asked_about_alone_and_the_other_ratings_are_kept(
+    target, monkeypatch
+):
+    requests, incomplete, sent = half_read(target, monkeypatch)
+    run = start(target)
     assert cefr.advance(run.pk) == 20
-    assert len(sent) == 1 and sent[0]["seat"] == two[0]["seat"]
+    assert len(sent) == 1 and sent[0]["seat"] == incomplete["seat"]
     assert outside_calls.identity(sent[0]) not in requests
-    answer(sent[0], ["B2"] * 4)
+    assert json.loads(sent[0]["input"]) == [{"id": "4", "text": "Texte 4."}]
+    rated(sent[0], [dict(id="4", cefr="C2", evidence="Texte")])
     assert cefr.advance(run.pk) is None
-    assert cefr.current(target).payload["cefr_estimate"] == "B2"
+    chapters = cefr.current(target).payload["chapters"]
+    assert [chapters[str(i)]["cefr_estimate"] for i in range(1, 5)] == ["B2", "B2", "B2", "C2"]
     assert len(sent) == 1
+
+
+def test_a_run_that_failed_on_one_passage_is_started_again_with_a_new_question(target, monkeypatch):
+    _, _, sent = half_read(target, monkeypatch)
+    run = start(target)
+    assert cefr.advance(run.pk) == 20
+    # each follow-up that comes back no good is followed by another question, never by
+    # the stored answer to the one before
+    for asked in range(1, cefr.FOLLOW_UPS):
+        rated(sent[-1], [dict(id="4", cefr="C2", evidence="")])
+        assert cefr.advance(run.pk) == 20
+        assert len(sent) == asked + 1
+    rated(sent[-1], [dict(id="4", cefr="C2", evidence="")])
+    assert cefr.advance(run.pk) is None
+    run.refresh_from_db()
+    assert run.status == "failed" and "without a usable rating" in run.error
+    assert not cefr.current(target)
+
+    assert cefr.queue(target.pk, reviewed=True).status == "failed"
+    again = cefr.queue(target.pk, reviewed=True, restart=True, dispatch=False)
+    assert (again.pk, again.status) == (run.pk, "queued")
+    PipelineRun.objects.filter(pk=run.pk).update(status="running")
+    assert cefr.advance(run.pk) == 20
+    # only the one passage is asked about, and in a question nobody has answered
+    assert len(sent) == cefr.FOLLOW_UPS + 1
+    assert len({outside_calls.identity(request) for request in sent}) == len(sent)
+    assert all(json.loads(r["input"]) == [{"id": "4", "text": "Texte 4."}] for r in sent)
+    rated(sent[-1], [dict(id="4", cefr="C1", evidence="Texte")])
+    assert cefr.advance(run.pk) is None
+    run.refresh_from_db()
+    assert run.status == "succeeded", run.error
+    assert cefr.current(target).payload["chapters"]["4"]["cefr_estimate"] == "C1"
+
+
+def test_an_answer_to_the_earlier_whole_batch_question_is_still_used(target, monkeypatch):
+    _, incomplete, sent = half_read(target, monkeypatch)
+    answer(cefr.whole_batch_again(incomplete, 4), ["C1"] * 4)
+    run = start(target)
+    assert cefr.advance(run.pk) is None
+    assert sent == []
+    # the first answer's three ratings stand; only the passage it left out is taken from
+    # the second
+    chapters = cefr.current(target).payload["chapters"]
+    assert [chapters[str(i)]["cefr_estimate"] for i in range(1, 5)] == ["B2", "B2", "B2", "C1"]
+
+
+def test_a_broken_call_is_asked_again_after_a_wait_and_three_fail_the_run(target, monkeypatch):
+    requests = cefr.plan(cefr.chapters(target), cefr.panel())
+    answer(next(iter(requests.values()))[0], ["A2"] * 4)
+    run = start(target)
+    monkeypatch.setattr(outside_calls, "queue", lambda request: SimpleNamespace(pk="2"))
+    monkeypatch.setattr(
+        outside_calls, "answer_of", lambda _: {"status": "failed", "error": "The CLI broke."}
+    )
+    waits = [cefr.advance(run.pk) for _ in range(6)]
+    assert waits == [20, cefr.FAILED_CALL_WAIT, 20, cefr.FAILED_CALL_WAIT, 20, None]
+    run.refresh_from_db()
+    assert (run.status, run.error) == ("failed", "The CLI broke.")
+
+
+def test_production_starts_a_failed_assessment_again_and_holds_it_by_circumstance(
+    target, monkeypatch
+):
+    from almonium_studio.catalog import production
+
+    state = {
+        "editions": {"fr": str(target.pk)},
+        "levels": [],
+        "languages": ["fr"],
+        "index": 0,
+        "since": timezone.now().isoformat(),
+        "step": "corrections",
+        "settled": {},
+        "starts": {},
+        "log": [],
+        "sign_off": False,
+        "promote_to": "",
+    }
+    production_run = PipelineRun.objects.create(
+        edition=target.source_edition,
+        processor_version=production.VERSION,
+        idempotency_key="production",
+        stage="translate",
+        status="running",
+        summary=state,
+    )
+    monkeypatch.setattr("almonium_studio.catalog.fidelity_audit.open_findings", lambda _: [])
+    assert production._corrections(production_run, state, "fr")[0] == "wait"
+    run = target.pipeline_runs.get(processor_version=cefr.VERSION)
+
+    def fail():
+        PipelineRun.objects.filter(pk=run.pk).update(status="failed", error="The CLI broke.")
+
+    for started in range(1, production.STARTS + 1):
+        fail()
+        assert production._corrections(production_run, state, "fr")[0] == "wait"
+        run.refresh_from_db()
+        assert (run.status, run.error) == ("queued", "")
+        assert state["starts"] == {"assess fr": started}
+    fail()
+    with pytest.raises(production.Held) as held:
+        production._corrections(production_run, state, "fr")
+    assert "The CLI broke." in str(held.value)
+    # a hold the timer lifts: the translation is asked about again, not left for a person
+    assert any(cause in str(held.value) for cause in production.CIRCUMSTANTIAL_HOLDS)
+    assert target.pipeline_runs.count() == 1
 
 
 def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
