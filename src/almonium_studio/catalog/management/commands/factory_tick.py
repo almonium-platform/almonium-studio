@@ -7,6 +7,7 @@ from almonium_studio.catalog import (
     book_examples,
     book_gap_rechecks,
     book_senses,
+    book_summaries,
     translation_cefr,
 )
 from almonium_studio.catalog.factory import tick
@@ -45,6 +46,11 @@ class Command(BaseCommand):
                 )
         except Exception:
             logger.exception("The book examples pass failed")
+        try:
+            if slug := book_summaries.dispatch_due():
+                self.stdout.write(f"Book summary queued for {slug}")
+        except Exception:
+            logger.exception("Could not queue a book summary")
         # once a day, the ledger read for money paid twice; the books come first, so a
         # guard that cannot read the ledger costs the pass nothing
         try:

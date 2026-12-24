@@ -239,6 +239,7 @@ class ClaudeCodeProvider:
         self,
         *,
         model: str | None = None,
+        plan_only: bool = False,
         binary: str | None = None,
         timeout_seconds: float | None = None,
         runner: Callable[..., Any] = subprocess.run,
@@ -246,6 +247,7 @@ class ClaudeCodeProvider:
         accounts: Callable[[], list[Path]] = configured_accounts,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self.plan_only = plan_only
         self.model = model or settings.CLAUDE_CODE_MODEL
         # Which accounts a call may use, asked afresh for every call: the owner pauses one on
         # the dashboard and the next call goes to the next (catalog/plan_pause.py).
@@ -375,6 +377,21 @@ class ClaudeCodeProvider:
             '{"mcpServers": {}}',
         ]
         runner = self.runner if preview is None else run_stream
+        environment = os.environ if body.get("prompt_cache") else UNCACHED
+        if self.plan_only:
+            environment = {
+                k: v
+                for k, v in environment.items()
+                if k
+                not in {
+                    "ANTHROPIC_API_KEY",
+                    "ANTHROPIC_AUTH_TOKEN",
+                    "ANTHROPIC_BASE_URL",
+                    "CLAUDE_CODE_USE_BEDROCK",
+                    "CLAUDE_CODE_USE_VERTEX",
+                    "CLAUDE_CODE_USE_FOUNDRY",
+                }
+            }
         completed = runner(
             command,
             input=prompt,
@@ -382,7 +399,7 @@ class ClaudeCodeProvider:
             timeout=self.timeout_seconds,
             cwd=self.workdir,
             env={
-                **(os.environ if body.get("prompt_cache") else UNCACHED),
+                **environment,
                 "CLAUDE_CONFIG_DIR": str(account or claude_config_dir()),
                 **self._key_of(account),
             },

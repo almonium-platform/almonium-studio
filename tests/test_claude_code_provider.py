@@ -384,3 +384,14 @@ def test_a_place_that_takes_two_types_is_sent_as_a_choice_of_one_type_each():
     assert sent["many"]["items"] == {
         "anyOf": [{"type": "integer"}, {"type": "string"}, {"type": "null"}]
     }
+
+
+def test_subscription_only_call_ignores_inherited_api_credentials(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "fake")
+    provider, calls = provider_with(stdout=json.dumps(cli_result()))
+    provider.plan_only = True
+    provider.respond({**BODY, "prompt_cache": True})
+    environment = calls[0][1]["env"]
+    assert "ANTHROPIC_API_KEY" not in environment
+    assert "ANTHROPIC_AUTH_TOKEN" not in environment

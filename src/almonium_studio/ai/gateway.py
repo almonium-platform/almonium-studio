@@ -94,15 +94,29 @@ def unavailable(seat: Seat) -> str:
     return f"The {seat.provider} plan is not signed in here (AI_PLANS)."
 
 
-def provider(seat: Seat):
+def provider(seat: Seat, *, claude_plans: set[str] | None = None):
     """The caller for a seat. Every one answers ``respond(body)`` with a Responses-shaped body
     and checks the owner's monthly cap for its provider first (catalog/budgets.py)."""
 
+    if claude_plans is not None and seat.provider != "claude-code":
+        raise ValueError("A Claude plan request requires a Claude Code seat.")
     # imported here: the CLI providers read settings when they are built
     if seat.provider == "claude-code":
         from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
         from almonium_studio.catalog.plan_pause import open_claude_accounts
 
+        if claude_plans is not None:
+            from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
+
+            def subscriptions():
+                return [
+                    account
+                    for account in open_claude_accounts()
+                    if account.name in claude_plans
+                    and not account.name.startswith(KEY_ACCOUNT_PREFIX)
+                ]
+
+            return ClaudeCodeProvider(model=seat.model, accounts=subscriptions, plan_only=True)
         return ClaudeCodeProvider(model=seat.model, accounts=open_claude_accounts)
     if seat.provider == "codex":
         from almonium_studio.ai.codex_provider import CodexProvider

@@ -277,3 +277,57 @@ mentions. For each edition, matching uses the latest approved card available
 strictly before the text’s chapter. Shared spellings, shared bare surnames and
 generic aliases do not become links. Mentions use the same Unicode character
 offsets as dictionary senses and require no model request.
+
+## Book summaries
+
+The hosted planner runs `catalog.book_summaries.dispatch_due` in
+`factory_tick` every 15 minutes. `BOOK_SUMMARIES_AUTO` is off by default
+and enabled only for the authoritative library. Each pass can queue one
+published public original, newest publications first, including earlier books
+without a guide. A recent running or queued summary holds the next one.
+Private imports, withdrawn editions, adaptations and translations stay out.
+This post-publication stage never holds the book itself.
+
+The plans worker uses `claude-code` with `CLAUDE_CODE_MODEL` and medium
+effort. Only open subscriptions with a fresh meter above the remaining
+`FACTORY_RESERVE_PERCENT` allowance may answer. The gateway excludes metered
+key accounts and inherited API credentials. Each call still observes the
+dashboard cap and account pauses. Neither the web process nor a reader's
+request generates content.
+
+1. Match complete `chapter-summary-v1` artifacts to the chapter hash,
+   including retained readings. Reuse the ordered plot recaps. For missing
+   or stale recaps, group only the affected source passages into calls of
+   at most 72,000 characters and 32 passages. This also supports older reader
+   copies that carry only spoiler-free descriptions. Their imported supplements,
+   text and CEFR readings stay intact.
+2. Give Claude recaps and opening and closing excerpts. Write the nutshell,
+   quick and detailed plots, ending, characters, themes and ordered chapter
+   copy in the edition language. Above 32 chapters, write chapter batches
+   separately from the overview. Include framing narratives. Every position
+   needs a recap or an explicit omission of non-story material.
+3. Validate the shape and exact sequence coverage. A separate Claude call
+   compares the guide with the supplied evidence and checks the omissions.
+   This is a check against recaps and excerpts, not an exhaustive independent
+   reading. A refusal or invalid answer fails the summary and releases no page.
+   The worker assigns the real reader sequences, including zero. It rechecks
+   the edition before releasing the `book_summary` artifact in a transaction.
+
+The edition's pipeline runs show **Book summary**. The run records its source
+stamp and the ledger records the cost and answer of each paid pass through
+`outside_calls.ask`. Paid identities use the seat, instructions, schema and
+editorial inputs. Edition ids, reader sequence numbers, prices and run ids
+do not enter those calls. A retry can reuse earlier paid answers even when
+only a reader link moved. A plan hold cancels the attempt with `held` in
+its summary. The planner resumes held or stranded work after two hours.
+Transient call failures get at most three attempts. A permanent refusal
+waits for changed inputs or an editorial revision. Bump `VERSION` when
+changing the editorial specification so the planner revisits affected work.
+
+The product backend uses authenticated internal GETs at
+`internal/book-summaries/` (metadata only) and
+`internal/book-summaries/{workSlug}/` (one approved guide). Both validate
+the current text revision, publication state, chapter layout, source,
+processor, model and chapter artifact hashes. Reading permissions and
+country filtering remain with the product backend. The public chapters API
+continues to expose only spoiler-free descriptions.

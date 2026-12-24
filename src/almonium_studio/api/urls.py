@@ -8,6 +8,7 @@ from almonium_studio.api.views import (
     AiRequestView,
     EditionViewSet,
     InternalAiSpendView,
+    InternalBookSummariesView,
     LibraryIngestDetailView,
     LibraryIngestView,
     PipelineRunViewSet,
@@ -45,6 +46,16 @@ urlpatterns = [
     path("internal/demand/<str:language>/", DemandListView.as_view()),
     path("internal/book-enrichment/", BookEnrichmentView.as_view()),
     path("", include(router.urls)),
+    path(
+        "internal/book-summaries/",
+        InternalBookSummariesView.as_view(),
+        name="internal-book-summaries",
+    ),
+    path(
+        "internal/book-summaries/<slug:slug>/",
+        InternalBookSummariesView.as_view(),
+        name="internal-book-summary",
+    ),
     path("internal/ai-spend/", InternalAiSpendView.as_view(), name="internal-ai-spend"),
     path("internal/ai-requests/", AiRequestView.as_view(), name="ai-request"),
     path(

@@ -99,6 +99,13 @@ def align_edition_sentences(run_id):
 
 
 @shared_task(acks_late=True)
+def generate_book_summary(run_id):
+    from almonium_studio.catalog.book_summaries import generate
+
+    generate(run_id)
+
+
+@shared_task(acks_late=True)
 def generate_character_cast(run_id):
     from almonium_studio.catalog.character_cast import run_cast
 

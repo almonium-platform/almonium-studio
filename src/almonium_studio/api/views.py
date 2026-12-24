@@ -343,6 +343,23 @@ def _translation_job(edition_id):
         raise NotFound(str(error)) from error
 
 
+class InternalBookSummariesView(APIView):
+    """Only the product API may expose a guide, after applying reading rights."""
+
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [InternalBooksPermission]
+
+    def get(self, request, slug=None):
+        from almonium_studio.catalog.book_summaries import published
+
+        copies = published(slug)
+        if slug is None:
+            return Response(copies)
+        if len(copies) != 1:
+            raise NotFound("Summary unavailable")
+        return Response(copies[0])
+
+
 class InternalAiSpendView(APIView):
     """The token ledger summed for the API's spend page; the API owns the window."""
 

@@ -437,6 +437,7 @@ CELERY_TASK_ROUTES = {
     "almonium_studio.catalog.tasks.answer_outside_request": {"queue": ASK_QUEUE},
     # queued only where a plan serves the model (source_check.applies)
     "almonium_studio.catalog.tasks.check_source_text": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)
     "almonium_studio.catalog.tasks.choose_work_cover": {"queue": PLAN_QUEUE},
 }
@@ -475,6 +476,8 @@ CODEX_HOMES = [home.strip() for home in os.getenv("CODEX_HOMES", "").split(",") 
 # The factory: the host's timer starts the next wanted book while the plan accounts have room
 # (catalog/factory.py). Off unless this host makes the books; the dashboard then starts it.
 FACTORY_ENABLED = env_bool("FACTORY_ENABLED", False)
+# Only the authoritative catalogue buys book summaries, never the laptop's replica.
+BOOK_SUMMARIES_AUTO = env_bool("BOOK_SUMMARIES_AUTO", False)
 # Book sentences as dictionary examples (catalog/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.

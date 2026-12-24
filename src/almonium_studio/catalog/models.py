@@ -654,6 +654,7 @@ class PipelineRun(TimestampedModel):
         BOOK_SENSES = "book_senses", "Book word senses"
         LEXICAL = "lexical", "Lexical analysis"
         GLOSSES = "glosses", "Contextual glosses"
+        BOOK_SUMMARY = "book_summary", "Book summary"
         CHARACTER_CAST = "character_cast", "Who’s Who"
         SOURCE_QA = "source_qa", "Source text QA"
         SOURCE_CHECK = "source_check", "Whose text it is"
@@ -703,6 +704,7 @@ class PipelineRun(TimestampedModel):
                 self.Stage.LEXICAL,
                 self.Stage.ALIGN,
                 self.Stage.TRANSLATE_READER,
+                self.Stage.BOOK_SUMMARY,
             )
         ):
             from almonium_studio.catalog.reader_copy import begin_work
@@ -797,6 +799,7 @@ class EditionArtifact(TimestampedModel):
         SOURCE_QA = "source_qa", "Source text QA"
         DIFFICULTY = "difficulty", "Difficulty assessment"
         DESCRIPTION = "description", "Generated description"
+        BOOK_SUMMARY = "book_summary", "Published book summary"
         CHARACTER_CAST_DRAFT = "character_cast_draft", "Who’s Who draft"
         CHARACTER_CAST = "character_cast", "Published Who’s Who"
         CHAPTER_SUMMARY = "chapter_summary", "Chapter summary"
@@ -1289,7 +1292,11 @@ class AIRun(TimestampedModel):
             and not (
                 self.pipeline_run_id
                 and self.pipeline_run.edition_id == self.edition_id
-                and self.pipeline_run.stage == PipelineRun.Stage.TRANSLATE_READER
+                and self.pipeline_run.stage
+                in (
+                    PipelineRun.Stage.TRANSLATE_READER,
+                    PipelineRun.Stage.BOOK_SUMMARY,
+                )
             )
             # It settles which sentences belong together and leaves the text alone.
             and self.model_configuration.purpose != "sentence_adjudication"
