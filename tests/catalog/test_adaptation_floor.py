@@ -507,13 +507,23 @@ def test_a_failed_probe_closes_the_ladder(source, problem):
 
 
 class RevisingGenerator(Generator):
+    """Writes a chapter differently when it is sent back with what the judges cited.
+
+    A revision in the draft's own words is the text the judges have read already, and they are
+    not asked about it again.
+    """
+
     def __init__(self):
         super().__init__()
         self.instructions = []
 
     def respond(self, body):
         self.instructions.append(body["instructions"])
-        return super().respond(body)
+        response = super().respond(body)
+        if "EDITORIAL CORRECTIONS" in body["instructions"]:
+            content = response["output"][0]["content"][0]
+            content["text"] = content["text"].replace("he left.", "he went away.")
+        return response
 
 
 class FirstDraftJudge(Judge):
@@ -1546,14 +1556,7 @@ def test_a_chapter_read_above_the_target_is_revised_and_applied_only_at_the_targ
     chapter = adaptation.chapters.get(sequence=1)
     verdict = check_chapter(adaptation, chapter, provider=Judge("C1"))
 
-    class Reviser(RevisingGenerator):
-        def respond(self, body):
-            response = super().respond(body)
-            content = response["output"][0]["content"][0]
-            content["text"] = content["text"].replace("he left.", "he went away.")
-            return response
-
-    generator = Reviser()
+    generator = RevisingGenerator()
 
     refused = revise_chapter(adaptation, chapter, verdict, provider=generator, judge=Judge("C1"))
 

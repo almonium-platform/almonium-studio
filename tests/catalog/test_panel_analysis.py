@@ -580,3 +580,172 @@ def test_a_judge_who_answers_in_another_language_is_asked_once_more(edition):
     refused = edition.ai_runs.get(status="failed")
     assert "did not validate as en" in refused.error
     assert refused.response_payload["rejected_analysis"]["recap"] == spanish
+
+
+def _long_chapter(edition):
+    """A third chapter of six long paragraphs, which the judges read in three windows of two."""
+
+    chapter = Chapter.objects.create(edition=edition, sequence=3, title="3")
+    for number in range(1, 7):
+        ContentBlock.objects.create(
+            edition=edition,
+            chapter=chapter,
+            sequence=number,
+            block_id=f"c3.p{number}",
+            block_type="paragraph",
+            text=f"Ere dawn, traveler {number} considered the journey. " * 190,
+        )
+    _adaptation_of(edition, 2)
+    return chapter
+
+
+def _correct_the_fourth_paragraph(chapter):
+    """Change a word in the fourth paragraph, which is in the second window of three."""
+
+    block = chapter.blocks.get(block_id="c3.p4")
+    ContentBlock.objects.filter(pk=block.pk).update(
+        text=block.text.replace("considered", "weighed")
+    )
+
+
+def _asked(judges, since: int) -> list:
+    """Who was asked since then, and about which paragraphs."""
+
+    return sorted(
+        (body["model"], [block["block_id"] for block in json.loads(body["input"])["blocks"]])
+        for body in judges.bodies[since:]
+    )
+
+
+def _the_second_window(readings: int) -> list:
+    return sorted(
+        [(model, ["c3.p3", "c3.p4"]) for model in ("claude-opus-5-5", "gpt-6.1-sol")] * readings
+    )
+
+
+@pytest.mark.parametrize(("gpt", "readings"), [("B1", 1), ("B2", 3)])
+def test_after_one_paragraph_changes_each_judge_reads_only_the_window_it_is_in(
+    edition, gpt, readings
+):
+    """A corrected paragraph had both judges read every window of its chapter again."""
+
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    chapter = _long_chapter(edition)
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": gpt})
+    check_chapter(edition, chapter, provider=judges)
+    # three windows and two judges; where their first readings differ, each reads twice more
+    read = len(judges.bodies)
+    assert read == 3 * 2 * readings
+
+    _correct_the_fourth_paragraph(chapter)
+    verdict = check_chapter(edition, chapter, provider=judges)
+
+    assert _asked(judges, read) == _the_second_window(readings)
+    # the chapter's verdict is still made of all three windows
+    assert verdict["max_level"] == gpt and len(verdict["windows"]) == 3
+    # and the text as it stands now is not read again
+    check_chapter(edition, chapter, provider=judges)
+    assert len(judges.bodies) == read + 2 * readings
+
+
+def test_a_price_change_does_not_make_the_judges_read_an_unchanged_window_again(
+    edition, monkeypatch
+):
+    from almonium_studio.catalog import pilot_difficulty
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    chapter = _long_chapter(edition)
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
+    check_chapter(edition, chapter, provider=judges)
+    read = len(judges.bodies)
+
+    monkeypatch.setattr(
+        pilot_difficulty,
+        "seat_prices",
+        lambda provider, model: {"input": "99", "cached_input": "9", "output": "999"},
+    )
+    _correct_the_fourth_paragraph(chapter)
+    check_chapter(edition, chapter, provider=judges)
+
+    assert _asked(judges, read) == _the_second_window(1)
+
+
+def _file_as_before(chapter):
+    """Move a chapter's readings to where they were filed until 24 December 2026.
+
+    Each window's reading was filed under the whole chapter's text: the first reading under
+    the text's single-reading name, a later one under the name of all the readings asked for
+    and its own number. The judges' first readings are made by a run that asks for one, and
+    the two more by a run that asks for three, in order.
+    """
+
+    from almonium_studio.catalog.adaptation_wording import text_hash
+    from almonium_studio.catalog.chapter_analysis import _hash, chapter_blocks, spec_identity
+    from almonium_studio.catalog.models import AIRun
+
+    blocks = chapter_blocks(chapter)
+    seed = text_hash(blocks)
+    moved = 0
+    for run in PipelineRun.objects.filter(
+        processor_version="adaptation-wording-v1", summary__chapter_id=str(chapter.id)
+    ):
+        asked = spec_identity(run.summary["spec"])
+        count = run.summary["readings"]
+        first = _hash([seed, asked, blocks])
+        identity = first if count == 1 else _hash([seed, asked, blocks, count])
+        for place, made in enumerate(run.ai_runs.order_by("created_at")):
+            data = made.request_payload["window"]
+            reading = 1 if count == 1 else 2 + place // data["window_count"]
+            key = [first, data] if reading == 1 else [identity, data, reading]
+            AIRun.objects.filter(pk=made.pk).update(input_hash=_hash(key))
+            moved += 1
+    return moved
+
+
+def test_readings_filed_under_the_whole_chapter_stand_when_another_window_changes(edition):
+    """Every reading made before 24 December 2026 is filed that way, and none is paid twice."""
+
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    chapter = _long_chapter(edition)
+    # the judges differ, so each window has a first, a second and a third reading by each
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B2"})
+    check_chapter(edition, chapter, provider=judges)
+    read = len(judges.bodies)
+    assert _file_as_before(chapter) == read == 18
+
+    _correct_the_fourth_paragraph(chapter)
+    verdict = check_chapter(edition, chapter, provider=judges)
+
+    assert _asked(judges, read) == _the_second_window(3)
+    assert verdict["max_level"] == "B2"
+    # each judge's verdict is made of nine different readings: no reading stands in for another
+    for judge in PipelineRun.objects.filter(
+        processor_version="adaptation-wording-v1",
+        summary__chapter_id=str(chapter.id),
+        summary__readings=3,
+    ).order_by("-created_at")[:2]:
+        assert len(set(judge.summary["assessment"]["ai_run_ids"])) == 9
+
+
+def test_a_reading_that_broke_off_before_the_windows_had_names_of_their_own_is_taken_up(edition):
+    """A reading in hand when the release went out finds its windows under their old names."""
+
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    chapter = _long_chapter(edition)
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B2"})
+    check_chapter(edition, chapter, provider=judges)
+    read = len(judges.bodies)
+    assert _file_as_before(chapter) == read
+    # the runs broke off before they had an assessment; what they had read is in the ledger
+    for run in PipelineRun.objects.filter(processor_version="adaptation-wording-v1"):
+        run.status = PipelineRun.Status.FAILED
+        run.summary = {key: value for key, value in run.summary.items() if key != "assessment"}
+        run.save(update_fields=["status", "summary"])
+
+    verdict = check_chapter(edition, chapter, provider=judges)
+
+    assert len(judges.bodies) == read
+    assert verdict["max_level"] == "B2"

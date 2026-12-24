@@ -49,6 +49,11 @@ from almonium_studio.catalog.models import AIRun, PipelineRun
 ALIVE_EVERY_SECONDS = 60
 ABANDONED = timedelta(minutes=5)
 
+# The name a window's reading is filed under since 24 December 2026 (``window_hash``). Until
+# then it was filed under the whole chapter's text, so one corrected paragraph had both judges
+# read every window of the chapter again, those that had not changed and had passed among them.
+WINDOW_READING = "window-reading-v1"
+
 
 def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
     """The blind judges of a text, each as the analysis spec it reads with.
@@ -237,6 +242,79 @@ def windows_of(blocks: list[dict], window_bytes: int) -> list[list[dict]]:
     return window_parts(blocks, window_bytes)
 
 
+def window_hash(asked: dict, data: dict, reading: int) -> str:
+    """What one reading of one window is filed under: what the judge was asked, and no more.
+
+    A judge is sent one window alone and never the chapter around it, so its answer depends on
+    who it is and how it was told to read (``asked``, the spec without its prices), on the
+    window's own paragraphs, on the language, and on whether it was told the window is a part
+    of something longer (``partial``, which the prompt tells it to mind). The chapter's number,
+    the window's place and the number of windows are sent too, but the prompt gives the judge
+    nothing to do with them, so they are left out: a window whose paragraphs did not change is
+    found again when another part of the chapter did, even when the windows are counted anew.
+    A paragraph that grows or shrinks can move where the following windows are cut; those are
+    other paragraphs, and are read.
+
+    A later reading is a new call, not the first one's answer, so it carries its number. The
+    second reading is the second however many are asked for.
+    """
+
+    request = [WINDOW_READING, asked, data["language"], data["partial"], data["blocks"]]
+    return _hash(request if reading == 1 else [*request, reading])
+
+
+def _stored(edition, window: dict) -> AIRun | None:
+    """A finished reading of this window already in the ledger, None where there is none.
+
+    It is looked for under the window's own name and under the one it had until 24 December
+    2026. Either name says who read and how, so the judge's configuration row, which is another
+    one after every price change, is not asked about.
+    """
+
+    return (
+        AIRun.objects.filter(
+            edition_id=edition.id,
+            input_hash__in=[window["hash"], window["legacy_hash"]],
+            status=AIRun.Status.SUCCEEDED,
+        )
+        .order_by("created_at", "id")
+        .first()
+    )
+
+
+def _read_before(key: str, edition, asked: dict) -> dict[str, AIRun]:
+    """This judge's finished readings of the earlier texts kept under ``key``, by ``window_hash``.
+
+    A reading made before 24 December 2026 is filed under the whole chapter's text as it was
+    then, a name nobody can work out again once a paragraph has changed. Its own request is
+    kept with it, so it is found by that: each finished assessment lists its readings in order,
+    reading by reading and window by window, which says which reading of a window each one is.
+    A reading whose run never finished is in no such list; it is found only under its old name,
+    while the chapter's text is what it was.
+    """
+
+    numbered: dict[str, int] = {}
+    for run in PipelineRun.objects.filter(
+        idempotency_key__startswith=f"{key}:",
+        edition=edition,
+        status=PipelineRun.Status.SUCCEEDED,
+    ).order_by("created_at"):
+        assessment = run.summary.get("assessment") or {}
+        windows = len(assessment.get("windows") or [])
+        if not windows or spec_identity(run.summary.get("spec")) != asked:
+            continue
+        for place, run_id in enumerate(assessment.get("ai_run_ids") or []):
+            numbered.setdefault(run_id, place // windows + 1)
+    found: dict[str, AIRun] = {}
+    for made in AIRun.objects.filter(
+        id__in=list(numbered), edition=edition, status=AIRun.Status.SUCCEEDED
+    ).order_by("created_at", "id"):
+        data = made.request_payload.get("window") or {}
+        if {"language", "partial", "blocks"} <= data.keys():
+            found.setdefault(window_hash(asked, data, numbered[str(made.id)]), made)
+    return found
+
+
 def judge_text(
     *,
     edition,
@@ -254,7 +332,9 @@ def judge_text(
     """One judge's assessment of a text: every window read ``readings`` times.
 
     ``key`` and ``seed`` name what is judged, a pilot or a chapter of an edition; the run is
-    kept under the edition, and a text already judged by this judge is not read again.
+    kept under the edition, and a text already judged by this judge is not read again. Nor is
+    a window of it: each window's reading is filed under that window's own text
+    (``window_hash``), so after a paragraph changes only the windows it is in are asked for.
     ``reader_facing`` holds the judge's prose to the edition's language: a chapter's
     description and recap are shown to readers, a pilot's are not.
     """
@@ -308,6 +388,7 @@ def judge_text(
             return _judged(
                 run,
                 edition,
+                key,
                 spec,
                 parts,
                 first,
@@ -333,6 +414,7 @@ def judge_text(
 def _judged(
     run: PipelineRun,
     edition,
+    key: str,
     spec: dict,
     parts: list[list[dict]],
     first: str,
@@ -342,11 +424,17 @@ def _judged(
     provider,
     reader_facing: bool,
 ) -> dict:
-    """The readings themselves, and the assessment they add up to, kept on the run."""
+    """The readings themselves, and the assessment they add up to, kept on the run.
+
+    ``first`` and ``identity`` are the whole text's names, one reading and all of them: what a
+    window's reading was filed under until 24 December 2026, and is still looked for under.
+    """
 
     configuration, prompt = _configuration(spec)
     if provider is None and spec["provider"] != "openai":
         provider = gateway.provider(Seat(spec["provider"], spec["model"]))
+    asked = spec_identity(spec)
+    before = None
     taken = []
     for reading in range(1, readings + 1):
         results = []
@@ -362,9 +450,20 @@ def _judged(
             # A later reading is a new call, not the first one's cached answer. The first
             # is the judge's single reading of this text where it has made one: a judge
             # asked to read three times after disagreeing reads twice more.
-            key = [first, data] if reading == 1 else [identity, data, reading]
-            window = {"hash": _hash(key), "data": data}
-            results.append(_read(run, window, spec, configuration, prompt, provider, reader_facing))
+            window = {
+                "hash": window_hash(asked, data, reading),
+                "legacy_hash": _hash([first, data] if reading == 1 else [identity, data, reading]),
+                "data": data,
+            }
+            found = _stored(edition, window)
+            if found is None:
+                # only now, with a call about to be paid for, are the earlier texts looked at
+                if before is None:
+                    before = _read_before(key, edition, asked)
+                found = before.get(window["hash"])
+            results.append(
+                found or _read(run, window, spec, configuration, prompt, provider, reader_facing)
+            )
         levels = [r.response_payload["analysis"]["cefr_estimate"] for r in results]
         taken.append({"results": results, "max_level": max(levels, key=LEVELS.index)})
     level = _middle([reading["max_level"] for reading in taken])
