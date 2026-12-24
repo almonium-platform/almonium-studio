@@ -5,6 +5,12 @@ output beside the snapshot it was generated from and hangs off the pilot run.
 An edition audit reads every chapter of an adaptation beside its source
 edition, keeps material findings as review items on the adaptation, and is one
 of the two gates a level has to pass before the work's floor counts it.
+
+An edition's paragraph is read once as it stands. When a chapter changes after
+its audit (a correction written in, a paragraph rewritten), the auditors are
+sent the paragraphs that changed and no others, and what they found in the rest
+is kept (``read_by_all``, ``_keep_findings``). Until 24 December 2026 they were
+sent the whole chapter again after every round of corrections.
 """
 
 from __future__ import annotations
@@ -68,6 +74,13 @@ CONFIDENCE = {"material": 0.9, "minor": 0.6, "uncertain": 0.3}
 # so a sample is one request; a long chapter of a full edition splits by block.
 WINDOW_BYTES = 160_000
 LEASE_DURATION = timedelta(minutes=15)
+# Sent with the paragraphs of a chapter that was audited before, so that a gap between two of
+# them is not taken for text the level left out. It is part of the request, not of the prompt:
+# PROMPT_VERSION does not move and a whole chapter's reading is found by the same key as before.
+CHANGED_ONLY_NOTE = (
+    "These are the paragraphs of this chapter that changed since it was last read. The "
+    "paragraphs between them were read as they stand and are not shown."
+)
 
 
 def _json(value) -> str:
@@ -269,8 +282,17 @@ def _record_failed(ai_id, error: BaseException, spec: dict) -> None:
     )
 
 
-def _audit_window(run, window: dict, spec: dict, configuration, prompt, provider) -> AIRun:
-    """One paid comparison of a block-pair window; a validated answer is reused verbatim."""
+def _audit_window(
+    run, window: dict, spec: dict, configuration, prompt, provider, *, unread=None
+) -> AIRun | None:
+    """One paid comparison of a block-pair window; a validated answer is reused verbatim.
+
+    ``unread`` are the window's paragraphs the auditors have not all read as they stand; left
+    out, the whole window is sent, as a pilot's is. An edition's first audit has read nothing,
+    so it sends every paragraph; after a change only the ones that changed go, and a window
+    with none of those makes no call and has no reading. The reading is kept under the whole
+    window's key either way, so the same text finds it again and pays once.
+    """
 
     cached = (
         AIRun.objects.filter(
@@ -285,10 +307,18 @@ def _audit_window(run, window: dict, spec: dict, configuration, prompt, provider
     )
     if cached:
         return cached
+    sent = window["data"]
+    if unread is not None and len(unread) < len(sent["blocks"]):
+        if not unread:
+            # every paragraph was read as it stands: one was removed, the chapter was renamed,
+            # or what changed is in another window of the chapter
+            return None
+        sent = {**sent, "blocks": unread, "note": CHANGED_ONLY_NOTE}
+    read_before = len(window["data"]["blocks"]) - len(sent["blocks"])
     body = {
         "model": spec["model"],
         "instructions": SYSTEM_PROMPT,
-        "input": _json(window["data"]),
+        "input": _json(sent),
         "reasoning": {"effort": spec["reasoning_effort"]},
         "max_output_tokens": spec["max_output_tokens"],
         "store": False,
@@ -310,7 +340,12 @@ def _audit_window(run, window: dict, spec: dict, configuration, prompt, provider
         idempotency_key=f"fidelity-audit:{uuid.uuid4()}",
         status=AIRun.Status.SUBMITTED,
         started_at=timezone.now(),
-        request_payload={"body": body, "window": window["data"]},
+        request_payload={
+            "body": body,
+            "window": sent,
+            # paragraphs of the window left out because the auditors had read them as they stand
+            **({"read_before": read_before} if read_before else {}),
+        },
     )
     try:
         response = (provider or gateway.provider(Seat(spec["provider"], spec["model"]))).respond(
@@ -320,12 +355,12 @@ def _audit_window(run, window: dict, spec: dict, configuration, prompt, provider
         if response.get("status") != "completed":
             raise ValueError("Provider did not complete the audit; partial output is not accepted.")
         review = Review.model_validate_json(response_output_text(response))
-        issues = _verified(review, window["data"]["blocks"])
+        issues = _verified(review, sent["blocks"])
         # A correction is text an editor may write into the book; the audit
         # itself may explain in any language, so only the corrections are gated.
         validate_rewritten_language(
             [usable_suggestion(issue.suggested_correction) for issue in review.issues],
-            window["data"]["language"],
+            sent["language"],
         )
         with transaction.atomic():
             current = AIRun.objects.select_for_update().get(pk=ai.id)
@@ -718,6 +753,92 @@ def edition_plan(edition: Edition, spec: dict) -> dict:
     }
 
 
+def _pair_key(pair: dict) -> str:
+    """A paragraph as an auditor reads it: its place, the source and the adapted text."""
+
+    return _hash([pair["block_id"], pair["source"], pair["adapted"]])
+
+
+def read_by_all(edition: Edition, specs: list[dict]) -> set[str]:
+    """The paragraphs every auditor in ``specs`` has read as they stand, by ``_pair_key``.
+
+    A reading counts for the model, effort and prompt version that made it, as a window's
+    cached answer does: another model or a new prompt has read nothing yet. What a reading
+    was sent is in its ledger row, so a window carried over a correction without a reading
+    (``carry_audit_forward``, a clean-up) still says the text it was really read with.
+    """
+
+    read: set[str] | None = None
+    for spec in specs:
+        configuration, prompt = _configuration(spec)
+        seen = {
+            _pair_key(pair)
+            for blocks in AIRun.objects.filter(
+                edition=edition,
+                status=AIRun.Status.SUCCEEDED,
+                prompt_template=prompt,
+                model_configuration=configuration,
+            )
+            # a long book's readings are its text several times over: one row at a time
+            .values_list("request_payload__window__blocks", flat=True)
+            .iterator(chunk_size=20)
+            for pair in blocks or []
+        }
+        read = seen if read is None else read & seen
+    return read or set()
+
+
+def _unread(window: dict, covered: set[str]) -> list[dict]:
+    return [pair for pair in window["data"]["blocks"] if _pair_key(pair) not in covered]
+
+
+def _sent(results: list[AIRun]) -> set[str]:
+    """The paragraphs the readings were sent, by block id."""
+
+    return {
+        pair["block_id"]
+        for result in results
+        for pair in (result.request_payload.get("window") or {}).get("blocks") or []
+    }
+
+
+def _keep_findings(run: PipelineRun, edition: Edition, plan: dict, read: set[str]) -> int:
+    """File what was found in paragraphs this audit did not send under this audit.
+
+    A paragraph the auditors had read as it stands is not sent again, so its findings are
+    still their word on the text: the open ones stay to be applied or decided, the dismissed
+    ones stay dismissed. Without this the audit would supersede them as it does the findings
+    of a paragraph that was read again, and nothing would raise them a second time. A
+    paragraph that changed is always sent, so its older findings are never kept.
+    """
+
+    unsent = {
+        pair["block_id"] for window in plan["windows"] for pair in window["data"]["blocks"]
+    } - read
+    if not unsent:
+        return 0
+    findings = [
+        finding
+        for finding in edition.text_quality_findings.filter(
+            code__startswith=FINDING_PREFIX,
+            status__in=[TextQualityFinding.Status.OPEN, TextQualityFinding.Status.DISMISSED],
+        )
+        .order_by("-created_at")
+        .values("id", "fingerprint", "stable_block_id", "input_hash")
+        if finding["stable_block_id"] in unsent
+    ]
+    # one finding a fingerprint under one audit: the newest stands for its older copies
+    filed = {f["fingerprint"] for f in findings if f["input_hash"] == run.input_hash}
+    keep = []
+    for finding in findings:
+        if finding["input_hash"] != run.input_hash and finding["fingerprint"] not in filed:
+            filed.add(finding["fingerprint"])
+            keep.append(finding["id"])
+    return TextQualityFinding.objects.filter(id__in=keep).update(
+        input_hash=run.input_hash, updated_at=timezone.now()
+    )
+
+
 def _edition_audit_hash(edition: Edition, specs: list[dict]) -> str:
     """What an edition audit is of. One auditor keeps the hash past audits were saved under."""
 
@@ -801,22 +922,36 @@ def run_edition_audit(run_id, *, provider=None) -> None:
         if plan["hash"] != run.input_hash:
             raise ValueError("The text changed after this audit was queued; queue it again.")
         configuration, prompt = _configuration(spec)
+        # what the auditor has read as it stands, before this audit reads anything; a
+        # comparison writes no findings, so its review has to hold the whole text
+        records = run.summary.get("kind") == "edition"
+        covered = read_by_all(edition, [spec]) if records else set()
         results = []
-        for window in plan["windows"]:
-            results.append(_audit_window(run, window, spec, configuration, prompt, provider))
+        for done, window in enumerate(plan["windows"], 1):
+            result = _audit_window(
+                run,
+                window,
+                spec,
+                configuration,
+                prompt,
+                provider,
+                unread=_unread(window, covered),
+            )
+            if result is not None:
+                results.append(result)
             run.summary = {
                 **run.summary,
-                "completed_windows": len(results),
+                "completed_windows": done,
                 "results": [str(r.id) for r in results],
             }
-            run.progress = int(95 * len(results) / len(plan["windows"]))
+            run.progress = int(95 * done / len(plan["windows"]))
             run.save(update_fields=["summary", "progress", "updated_at"])
         if edition_plan(edition, spec)["hash"] != run.input_hash:
             raise ValueError("The text changed during the audit; queue it again.")
         review = _review(results, spec, sum(c["pairs"] for c in plan["chapters"]))
         with transaction.atomic():
-            if run.summary.get("kind") == "edition":
-                _record_findings(run, edition, review)
+            if records:
+                _file_findings(run, edition, plan, review, _sent(results))
             run.summary = {**run.summary, "review": review}
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100
@@ -852,20 +987,40 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
     plans = [edition_plan(edition, spec) for spec in specs]
     configured = [_configuration(spec) for spec in specs]
     chapters = plans[0]["chapters"]
+    # what both auditors have read as it stands, before this audit reads anything; a
+    # comparison writes no findings, so its review has to hold the whole text
+    records = run.summary.get("kind") == "edition"
+    covered = read_by_all(edition, specs) if records else set()
 
-    def read(sequence: int) -> dict:
-        reads, pairs = [], []
+    def read(sequence: int) -> tuple[dict, set[str]]:
+        reads, pairs, seen = [], [], None
         for auditor, plan, (configuration, prompt) in zip(specs, plans, configured, strict=True):
             windows = [w for w in plan["windows"] if w["data"]["chapter_sequence"] == sequence]
             results = [
-                _audit_window(run, window, auditor, configuration, prompt, provider)
+                result
                 for window in windows
+                if (
+                    result := _audit_window(
+                        run,
+                        window,
+                        auditor,
+                        configuration,
+                        prompt,
+                        provider,
+                        unread=_unread(window, covered),
+                    )
+                )
+                is not None
             ]
             pairs = [pair for window in windows for pair in window["data"]["blocks"]]
             reads.append(_review(results, auditor, len(pairs)))
-        return _cross_checked(run, reads, specs, pairs, edition.language, provider)
+            # a paragraph was read here when both were sent it: one auditor's reading alone
+            # (the other's was cut off, and found the paragraph read when it started again)
+            # does not stand in for what the two found in it together
+            seen = _sent(results) if seen is None else seen & _sent(results)
+        return _cross_checked(run, reads, specs, pairs, edition.language, provider), seen
 
-    def in_thread(sequence: int) -> dict:
+    def in_thread(sequence: int) -> tuple[dict, set[str]]:
         try:
             return read(sequence)
         finally:
@@ -874,10 +1029,13 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
 
     workers = max(1, settings.FIDELITY_AUDIT_WORKERS)
     sequences = [chapter["sequence"] for chapter in chapters]
-    reviews = []
+    reviews, sent = [], set()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for review in pool.map(in_thread, sequences) if workers > 1 else map(read, sequences):
+        for review, blocks in (
+            pool.map(in_thread, sequences) if workers > 1 else map(read, sequences)
+        ):
             reviews.append(review)
+            sent.update(blocks)
             run.summary = {**run.summary, "completed_chapters": len(reviews)}
             run.progress = int(95 * len(reviews) / len(sequences))
             run.save(update_fields=["summary", "progress", "updated_at"])
@@ -900,13 +1058,23 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
         "cost_usd": str(sum((Decimal(r["cost_usd"]) for r in reviews), Decimal("0"))),
     }
     with transaction.atomic():
-        if run.summary.get("kind") == "edition":
-            _record_findings(run, edition, review)
+        if records:
+            _file_findings(run, edition, plans[0], review, sent)
         run.summary = {**run.summary, "review": review}
         run.status = PipelineRun.Status.SUCCEEDED
         run.progress = 100
         run.finished_at = timezone.now()
         run.save(update_fields=["summary", "status", "progress", "finished_at", "updated_at"])
+
+
+def _file_findings(run, edition, plan: dict, review: dict, sent: set[str]) -> None:
+    """Keep the findings of the paragraphs that were not sent, then record the new ones."""
+
+    kept = _keep_findings(run, edition, plan, sent)
+    _record_findings(run, edition, review)
+    # how much of the text this audit read, and what it kept from earlier readings
+    review["paragraphs"] = {"read": len(sent), "of": sum(c["pairs"] for c in plan["chapters"])}
+    review["kept_findings"] = kept
 
 
 def _words(text: str) -> list[tuple[int, int]]:

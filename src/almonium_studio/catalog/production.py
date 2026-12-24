@@ -1494,7 +1494,8 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
 
     The audit is not carried over its own words here. A correction can be right and still
     land wrong, and with nobody reading the book the auditors are the ones to notice: the
-    chapters a correction touched are read again, and only those.
+    paragraphs a correction changed are read again, and only those. What the auditors found
+    in the paragraphs beside them stands as it was (``fidelity_audit._keep_findings``).
 
     A finding both auditors stand behind that names no replacement, whose words cannot be
     found as one piece, or whose correction would break the sentence it goes into, is given to

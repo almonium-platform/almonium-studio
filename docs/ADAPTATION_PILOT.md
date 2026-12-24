@@ -490,8 +490,14 @@ confirmation; a finding whose quote cannot be placed as one span is
 dismiss-only and asks for a hand edit. Only open material findings hold the
 gate. Applying queues the sentence, vocabulary and difficulty refresh for the
 changed chapters, and the next audit re-reads only those chapters, because
-windows are cached by model, effort, prompt and text. A newer audit
-supersedes the older run's open findings. The audit tier is
+windows are cached by model, effort, prompt and text. Since 24 December 2026
+a changed chapter is not sent whole either: the auditors get the paragraphs
+they have not all read as they stand (`read_by_all`), with one line saying
+the rest is not shown (`CHANGED_ONLY_NOTE`), and a chapter with no such
+paragraph makes no call. A newer audit supersedes the older run's open
+findings in the paragraphs it read; what was found in a paragraph it did not
+send, open or dismissed, is filed under the newer audit (`_keep_findings`).
+The audit tier is
 `OPENAI_FIDELITY_TIER` (`quality` = Terra by default, `draft` = Luna at about
 a tenth of the price); a comparison run under another tier keeps its review
 in the ledger without writing findings.

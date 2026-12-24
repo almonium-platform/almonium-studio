@@ -8,6 +8,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+from almonium_studio.ai.fidelity import PROMPT_NAME as AUDIT_PROMPT
 from almonium_studio.catalog.adaptation import queue_pilot, run_pilot
 from almonium_studio.catalog.adaptation_floor import (
     PROBE_VERSION,
@@ -575,14 +576,15 @@ def test_edition_audit_turns_every_finding_into_an_applicable_item(adaptation):
     run_edition_audit(run.id, provider=auditor)
     assert auditor.calls == 4
     assert adaptation.text_quality_findings.filter(code__startswith="fidelity_").count() == 2
-    # A text change makes the audit stale; the next audit re-reads only that chapter
-    # and supersedes the old findings.
+    # A text change makes the audit stale; the next audit reads the changed paragraph of
+    # that chapter alone and supersedes the paragraph's old findings.
     adaptation.blocks.filter(block_id="c1.b1").update(text="Before dawn, he had already left.")
     assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
     again = queue_edition_audit(adaptation.id)
     assert again.id != run.id
     run_edition_audit(again.id, provider=auditor)
     assert auditor.calls == 5
+    assert [pair["block_id"] for pair in auditor.inputs[-1]["blocks"]] == ["c1.b1"]
     material.refresh_from_db()
     assert material.status == "superseded"
     replacement = adaptation.text_quality_findings.get(code="fidelity_material", status="open")
@@ -1077,6 +1079,217 @@ def test_an_edition_audited_by_two_auditors_queues_what_they_raised_and_said(
     apply_fidelity_findings(edition=adaptation, reviewer=reviewer, severities=["minor"])
     assert adaptation.blocks.get(block_id="c2.b1").text == "Before dawn, he had already left."
     assert audit_context(adaptation)["fidelity_audit_state"] == "current"
+
+
+class ReadingAuditors(TwoAuditors):
+    """Two auditors that also keep what each was sent to read."""
+
+    def __init__(self, by_model, *, confirms=True):
+        super().__init__(by_model, confirms=confirms)
+        self.read = []
+
+    def respond(self, body):
+        if body["text"]["format"]["name"] == "fidelity_review":
+            self.read.append((body["model"], json.loads(body["input"])))
+        return super().respond(body)
+
+
+AFRAID = {
+    **MATERIAL,
+    "block_id": "c1.b2",
+    "source_quote": "afraid",
+    "adapted_quote": "afraid",
+    "severity": "minor",
+    "explanation": "Fear is weaker than the source's dread.",
+    "suggested_correction": "terrified",
+}
+CORRECTED = {
+    "block_id": "c1.b1",
+    "source": "Ere dawn, he departed.",
+    "adapted": "Before dawn, he had already left.",
+}
+
+
+def _audited_then_corrected(adaptation, auditors):
+    """Both auditors read the level, and the correction they agree on is written in.
+
+    As a production does it: the audit is not carried over the correction, so the auditors
+    are to read it. After this they have nothing more to raise.
+    """
+
+    from almonium_studio.catalog.services import apply_fidelity_findings
+
+    first = queue_edition_audit(adaptation.id)
+    run_edition_audit(first.id, provider=auditors)
+    material = adaptation.text_quality_findings.get(code="fidelity_material")
+    apply_fidelity_findings(
+        edition=adaptation,
+        reviewer=None,
+        severities=["material", "minor", "uncertain"],
+        only={material.id},
+        carry=False,
+    )
+    assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
+    auditors.by_model = {model: [] for model in auditors.by_model}
+    del auditors.read[:], auditors.calls[:]
+    return first
+
+
+def test_after_one_paragraph_changes_each_auditor_is_sent_that_paragraph_alone(
+    adaptation, two_auditors
+):
+    from almonium_studio.catalog.fidelity_audit import CHANGED_ONLY_NOTE
+
+    both = [MATERIAL, AFRAID]
+    auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
+    _audited_then_corrected(adaptation, auditors)
+
+    again = queue_edition_audit(adaptation.id)
+    run_edition_audit(again.id, provider=auditors)
+
+    # one call an auditor, for the chapter that changed, and in it the changed paragraph only
+    assert [model for model, _ in auditors.read] == ["claude-opus-5-5", "gpt-6.1-sol"]
+    for _, sent in auditors.read:
+        assert sent["blocks"] == [CORRECTED]
+        assert sent["note"] == CHANGED_ONLY_NOTE
+        assert sent["chapter_sequence"] == 1
+    again.refresh_from_db()
+    assert again.status == "succeeded"
+    assert audit_context(adaptation)["fidelity_audit_state"] == "current"
+    # the ledger says what was left out, and the audit how much of the text it read
+    readings = AIRun.objects.filter(pipeline_run=again, prompt_template__name=AUDIT_PROMPT)
+    assert [r.request_payload["read_before"] for r in readings] == [2, 2]
+    assert again.summary["review"]["paragraphs"] == {"read": 10, "of": 12}
+
+
+def test_what_the_auditors_found_in_the_paragraphs_not_sent_again_stays_as_it_was(
+    adaptation, two_auditors
+):
+    both = [MATERIAL, AFRAID]
+    auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
+    first = _audited_then_corrected(adaptation, auditors)
+    afraid = adaptation.text_quality_findings.get(stable_block_id="c1.b2")
+    assert afraid.status == "open" and afraid.input_hash == first.input_hash
+
+    again = queue_edition_audit(adaptation.id)
+    run_edition_audit(again.id, provider=auditors)
+
+    # nobody read "He was afraid." a second time, so nobody could raise its finding again:
+    # the one finding it has is the same row, open, filed under the new audit, still backed
+    # by both and still ready to be written in
+    again.refresh_from_db()
+    kept = adaptation.text_quality_findings.get(stable_block_id="c1.b2")
+    assert kept.id == afraid.id and kept.status == "open"
+    assert kept.input_hash == again.input_hash
+    assert kept.evidence["raised_by"] == ["claude-opus-5-5", "gpt-6.1-sol"]
+    assert kept.can_apply and kept.suggested_text == "terrified"
+    assert again.summary["review"]["kept_findings"] == 1
+    assert audit_context(adaptation)["fidelity_counts"]["minor"] == 1
+    # the paragraph that was read again has no finding left but the one that was applied
+    assert [f.status for f in adaptation.text_quality_findings.filter(stable_block_id="c1.b1")] == [
+        "applied"
+    ]
+
+
+def test_a_finding_a_person_dismissed_in_a_paragraph_not_sent_again_stays_dismissed(
+    adaptation, two_auditors
+):
+    from almonium_studio.catalog.models import TextQualityFinding
+
+    both = [MATERIAL, AFRAID]
+    auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
+    _audited_then_corrected(adaptation, auditors)
+    adaptation.text_quality_findings.filter(stable_block_id="c1.b2").update(
+        status=TextQualityFinding.Status.DISMISSED
+    )
+
+    again = queue_edition_audit(adaptation.id)
+    run_edition_audit(again.id, provider=auditors)
+
+    assert [f.status for f in adaptation.text_quality_findings.filter(stable_block_id="c1.b2")] == [
+        "dismissed"
+    ]
+    assert [f.stable_block_id for f in audit_context(adaptation)["fidelity_dismissed"]] == ["c1.b2"]
+
+
+def test_an_audit_cut_off_between_the_two_auditors_takes_up_where_it_stopped(
+    adaptation, two_auditors
+):
+    both = [MATERIAL, AFRAID]
+    auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
+    _audited_then_corrected(adaptation, auditors)
+    again = queue_edition_audit(adaptation.id)
+
+    class SecondAuditorDown(ReadingAuditors):
+        def respond(self, body):
+            if body["model"] == "gpt-6.1-sol":
+                raise ValueError("The auditor could not be reached.")
+            return super().respond(body)
+
+    with pytest.raises(ValueError, match="could not be reached"):
+        run_edition_audit(again.id, provider=SecondAuditorDown({"claude-opus-5-5": []}))
+    assert queue_edition_audit(adaptation.id).id == again.id
+    run_edition_audit(again.id, provider=auditors)
+
+    # the first auditor's reading of the paragraph is found again; the second is sent what
+    # the first was, though by now one of the two has read the paragraph as it stands
+    assert [(model, sent["blocks"]) for model, sent in auditors.read] == [
+        ("gpt-6.1-sol", [CORRECTED])
+    ]
+    again.refresh_from_db()
+    assert again.status == "succeeded"
+    assert adaptation.text_quality_findings.get(stable_block_id="c1.b2").status == "open"
+    # the same audit asked for again reads nothing and files nothing twice
+    again.status = "queued"
+    again.save()
+    run_edition_audit(again.id, provider=auditors)
+    assert len(auditors.read) == 1
+    assert adaptation.text_quality_findings.filter(stable_block_id="c1.b2").count() == 1
+
+
+def test_a_chapter_whose_paragraphs_were_all_read_as_they_stand_is_not_sent_again(
+    adaptation, two_auditors
+):
+    lone = {**MATERIAL, "block_id": "c3.b1", "severity": "minor"}
+    auditors = ReadingAuditors({"claude-opus-5-5": [lone], "gpt-6.1-sol": []})
+    first = queue_edition_audit(adaptation.id)
+    run_edition_audit(first.id, provider=auditors)
+    found = adaptation.text_quality_findings.get(stable_block_id="c3.b1")
+    del auditors.read[:]
+
+    # a new title moves the chapter's key and not one of its paragraphs
+    adaptation.chapters.filter(sequence=3).update(title="The Third Chapter")
+    assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
+    again = queue_edition_audit(adaptation.id)
+    run_edition_audit(again.id, provider=auditors)
+
+    assert auditors.read == []
+    assert audit_context(adaptation)["fidelity_audit_state"] == "current"
+    kept = adaptation.text_quality_findings.get(stable_block_id="c3.b1")
+    assert kept.id == found.id and kept.status == "open"
+    again.refresh_from_db()
+    assert again.summary["review"]["paragraphs"] == {"read": 9, "of": 12}
+
+
+def test_a_comparison_under_another_tier_still_reads_whole_chapters(adaptation):
+    auditor = Auditor()
+    run_edition_audit(queue_edition_audit(adaptation.id).id, provider=auditor)
+    first = queue_edition_audit(adaptation.id, tier="draft", record=False)
+    run_edition_audit(first.id, provider=auditor)
+    assert auditor.calls == 8
+
+    adaptation.blocks.filter(block_id="c1.b1").update(text="Before dawn, he had already left.")
+    again = queue_edition_audit(adaptation.id, tier="draft", record=False)
+    run_edition_audit(again.id, provider=auditor)
+
+    # it writes no findings, so its review is all there is of it and has to hold the chapter
+    assert auditor.calls == 9
+    assert [pair["block_id"] for pair in auditor.inputs[-1]["blocks"]] == [
+        "c1.b0",
+        "c1.b1",
+        "c1.b2",
+    ]
+    assert "note" not in auditor.inputs[-1]
 
 
 def test_a_correction_that_would_repeat_the_sentence_beside_it_is_not_ready_to_apply():
