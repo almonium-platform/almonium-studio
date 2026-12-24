@@ -298,6 +298,17 @@ def current_chapter_hashes(edition: Edition) -> dict[str, str]:
     }
 
 
+def current_chapter_words(edition: Edition) -> dict[str, str]:
+    """Each chapter's own words as they are now (``chapter_projections.words_hash``), by id."""
+
+    from almonium_studio.catalog.chapter_projections import words_hash
+
+    return {
+        str(chapter.id): words_hash(chapter_blocks(chapter))
+        for chapter in _chapters_with_text(edition)
+    }
+
+
 def snapshot(edition: Edition, spec: dict) -> dict:
     if edition.work.visibility != Work.Visibility.PUBLIC:
         raise ValueError("Chapter analysis is currently available only for public editions.")
@@ -982,6 +993,12 @@ def analysis_context(edition: Edition) -> dict:
         # The text was read to answer whether the run is current; who needs the chapters'
         # fingerprints next (``public_chapters``) takes them from here and reads it once.
         context["chapter_hashes"] = {row["id"]: row["hash"] for row in plan["chapters"]}
+        from almonium_studio.catalog.chapter_projections import words_hash
+
+        read: dict[str, list] = {}
+        for window in plan["windows"]:
+            read.setdefault(window["data"]["chapter_id"], []).extend(window["data"]["blocks"])
+        context["chapter_words"] = {chapter: words_hash(blocks) for chapter, blocks in read.items()}
         current = edition.pipeline_runs.filter(
             stage=PipelineRun.Stage.CHAPTER_ANALYSIS,
             input_hash=plan["hash"],

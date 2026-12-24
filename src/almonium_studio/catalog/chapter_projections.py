@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 import uuid
@@ -25,6 +26,103 @@ KINDS = (EditionArtifact.Kind.DIFFICULTY, EditionArtifact.Kind.CHAPTER_SUMMARY)
 # text. Such a reading is the one it was carried from, not a new one (``finished``).
 CARRIED = ("wrapper_cleanup", "page_cleanup", "image_cleanup")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
+
+
+def words_hash(blocks: list[dict]) -> str:
+    """Fingerprint of a chapter's own words, and of nothing else.
+
+    ``chapter_analysis.chapter_hash`` also takes in the book's fingerprint, the chapter's
+    number and its title: every chapter was marked out of date when the book was brought in
+    or written again, and the chapters behind a preface put in front when their numbers
+    moved. A chapter's level and description are about its words. Spacing is left out, so a
+    long paragraph read in pieces counts the same.
+    """
+
+    words = re.findall(r"\S+", " ".join(block["text"] for block in blocks))
+    return hashlib.sha256(" ".join(words).encode()).hexdigest()
+
+
+def made_from_these_words(stored: dict, chapter_hash: str | None, words: str | None) -> bool:
+    """Whether a chapter's stored level was made from the words the chapter has now.
+
+    ``stored`` is its difficulty: made for this state of the book (``chapter_hash``, which a
+    clean-up that keeps a level writes anew), or from these same words while something else
+    about the book changed (``words_hash``, kept since 25 December 2026).
+    """
+
+    if chapter_hash is not None and stored.get("chapter_hash") == chapter_hash:
+        return True
+    return words is not None and stored.get("words_hash") == words
+
+
+def fill_words(edition: Edition) -> Counter:
+    """Say in each chapter's stored level which words it was made from, where it does not yet.
+
+    For the levels stored before ``words_hash`` was kept. Where the level is the one for the
+    book as it stands, the words are the chapter's. Where it is not, they are the paragraphs
+    the judges were sent, which every reading keeps with its request. A level that came here
+    without its readings (a copy kept for readers brings the level and not the answers behind
+    it) is the level of the chapter's words where every judge's verdict on exactly these
+    paragraphs is here and the strictest is the stored level. Any other is left as it is, and
+    is asked about the old way.
+    """
+
+    from almonium_studio.catalog.adaptation_wording import wording_judges
+    from almonium_studio.catalog.chapter_analysis import chapter_blocks, chapter_hash
+
+    latest = {}
+    for artifact in edition.artifacts.filter(
+        kind=KINDS[0],
+        chapter__isnull=False,
+        processor_version=DIFFICULTY_VERSION,
+        payload__complete=True,
+    ).order_by("created_at"):
+        latest[artifact.chapter_id] = artifact
+    chapters = {chapter.id: chapter for chapter in edition.chapters.prefetch_related("blocks")}
+    counts: Counter = Counter()
+    judged = None
+    for chapter_id, artifact in latest.items():
+        if artifact.payload.get("words_hash"):
+            counts["said already"] += 1
+            continue
+        blocks = chapter_blocks(chapters[chapter_id])
+        if artifact.payload.get("chapter_hash") == chapter_hash(
+            edition, chapters[chapter_id], blocks
+        ):
+            words = words_hash(blocks)
+            counts["made for the book as it stands"] += 1
+        else:
+            words = _words_read(artifact.payload)
+            if words is None:
+                if judged is None:
+                    judged = wording_judges(edition)
+                levels = [level for _, level in judged.get(str(chapter_id), [])]
+                if not levels or max(levels, key=LEVELS.index) != artifact.payload.get("max_level"):
+                    counts["readings not here"] += 1
+                    continue
+                words = words_hash(blocks)
+            same = words == words_hash(blocks)
+            counts["same words, marked out of date" if same else "other words"] += 1
+        artifact.payload = {**artifact.payload, "words_hash": words}
+        artifact.save(update_fields=["payload", "updated_at"])
+    return counts
+
+
+def _words_read(difficulty: dict) -> str | None:
+    """The words a stored level was read from: its windows' own requests, in order."""
+
+    try:
+        run_ids = [uuid.UUID(window["ai_run_id"]) for window in difficulty["windows"]]
+    except (KeyError, TypeError, ValueError):
+        return None
+    runs = AIRun.objects.in_bulk(run_ids)
+    blocks = []
+    for run_id in run_ids:
+        window = (runs[run_id].request_payload or {}).get("window") if run_id in runs else None
+        if not window or not isinstance(window.get("blocks"), list):
+            return None
+        blocks.extend(window["blocks"])
+    return words_hash(blocks) if blocks else None
 
 
 def percentile(levels: list[str], weights: list[int] | None = None) -> str | None:
@@ -70,6 +168,7 @@ def build_payloads(
         common = {
             "chapter_id": chapter["id"],
             "chapter_hash": chapter["hash"],
+            "words_hash": words_hash([b for w in windows for b in w["data"]["blocks"]]),
             "windows_total": len(windows),
             "windows_completed": len(available),
             "complete": len(available) == len(windows),
@@ -194,7 +293,18 @@ def _cleanup_projections(run, plan, roles, key, cleanup):
     chapters = []
     for entry in plan["chapters"]:
         chapter_id = entry["id"]
-        fingerprint = {"chapter_hash": entry["hash"], key: provenance}
+        fingerprint = {
+            "chapter_hash": entry["hash"],
+            "words_hash": words_hash(
+                [
+                    block
+                    for window in plan["windows"]
+                    if window["data"]["chapter_id"] == chapter_id
+                    for block in window["data"]["blocks"]
+                ]
+            ),
+            key: provenance,
+        }
         chapters.append(
             {
                 "id": chapter_id,

@@ -169,15 +169,22 @@ def finished(edition) -> bool:
 
 
 def judged_as_it_stands(edition) -> bool:
-    """Whether every chapter's latest complete difficulty was read from its present text.
+    """Whether every chapter's latest complete difficulty was read from its present words.
 
     A chapter around the story that nobody has read holds nothing back: no level is held to it.
+    Each chapter is asked about its own words (``made_from_these_words``), not about the
+    book's fingerprint or the chapter's number, which move without a word of it changing.
     """
     from almonium_studio.catalog.chapter_analysis import chapter_blocks, chapter_hash
-    from almonium_studio.catalog.chapter_projections import DIFFICULTY_VERSION, KINDS
+    from almonium_studio.catalog.chapter_projections import (
+        DIFFICULTY_VERSION,
+        KINDS,
+        made_from_these_words,
+        words_hash,
+    )
 
     read = {}
-    for chapter_id, digest in (
+    for chapter_id, digest, words in (
         edition.artifacts.filter(
             kind=KINDS[0],
             chapter__isnull=False,
@@ -185,16 +192,18 @@ def judged_as_it_stands(edition) -> bool:
             payload__complete=True,
         )
         .order_by("created_at")
-        .values_list("chapter_id", "payload__chapter_hash")
+        .values_list("chapter_id", "payload__chapter_hash", "payload__words_hash")
     ):
-        read[chapter_id] = digest
+        read[chapter_id] = {"chapter_hash": digest, "words_hash": words}
     present = {
-        chapter.id: chapter_hash(edition, chapter, blocks)
+        chapter.id: (chapter_hash(edition, chapter, blocks), words_hash(blocks))
         for chapter in edition.chapters.prefetch_related("blocks")
         if (blocks := chapter_blocks(chapter))
         and (chapter.id in read or chapter.analysis_role == Chapter.AnalysisRole.BODY)
     }
-    return bool(present) and all(read.get(key) == digest for key, digest in present.items())
+    return bool(present) and all(
+        key in read and made_from_these_words(read[key], *now) for key, now in present.items()
+    )
 
 
 def adaptation_blocker(edition):

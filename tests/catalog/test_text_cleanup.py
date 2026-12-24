@@ -287,9 +287,13 @@ def test_a_clean_up_that_would_cost_a_reader_something_is_refused(family, monkey
     monkeypatch.setattr(
         "almonium_studio.catalog.text_cleanup._Edition._carry_readings", lambda *_: None
     )
-    with pytest.raises(ValueError, match="chapter 0 would read"):
-        clean(original, Cleaning(reason="test", chapters={0}, remove={"c0.p1"}), apply=True)
-    assert original.chapters.count() == 5
+    # a chapter whose own words change and whose level is not carried is out of date
+    with pytest.raises(ValueError, match="chapter 1 would read"):
+        clean(original, Cleaning(reason="test", remove={"c1.p1"}), apply=True)
+    assert original.blocks.filter(block_id="c1.p1").exists()
+    # the chapters behind one that goes are told nothing new: their words are what was read
+    clean(original, Cleaning(reason="test", chapters={0}, remove={"c0.p1"}), apply=True)
+    assert original.chapters.count() == 4
 
 
 def test_a_book_at_work_or_all_foreign_is_left_alone(family):

@@ -3,7 +3,9 @@
 from almonium_studio.catalog.chapter_analysis import (
     analysis_context,
     current_chapter_hashes,
+    current_chapter_words,
 )
+from almonium_studio.catalog.chapter_projections import made_from_these_words
 
 
 def retained_projections(edition) -> dict[str, tuple[dict, dict]]:
@@ -11,8 +13,8 @@ def retained_projections(edition) -> dict[str, tuple[dict, dict]]:
 
     A text correction or a prompt change makes the whole run stale, but the
     description written for a chapter still describes that chapter. Readers
-    keep it until a new run replaces it; the caller compares the chapter hash
-    to say whether the chapter's own text has changed since.
+    keep it until a new run replaces it; the caller says whether the chapter's
+    own words have changed since (``made_from_these_words``).
     """
     from almonium_studio.catalog.chapter_projections import (
         DIFFICULTY_VERSION,
@@ -59,7 +61,7 @@ def chapter_rows(edition) -> list[dict]:
     context = analysis_context(edition)
     projections = {row["chapter"].id: row for row in context.get("chapter_projections", [])}
     state = context.get("projection_state", "pending")
-    retained = hashes = None
+    retained = hashes = words = None
     chapters = []
     for chapter in edition.chapters.order_by("sequence"):
         row = projections.get(chapter.id, {})
@@ -70,12 +72,18 @@ def chapter_rows(edition) -> list[dict]:
             if retained is None:
                 retained = retained_projections(edition)
                 hashes = context.get("chapter_hashes")
+                words = context.get("chapter_words")
                 if hashes is None:
                     hashes = current_chapter_hashes(edition)
+                if words is None:
+                    words = current_chapter_words(edition)
             kept = retained.get(str(chapter.id))
             if kept:
                 difficulty, summary = kept
-                unchanged = difficulty.get("chapter_hash") == hashes.get(str(chapter.id))
+                # out of date only when this chapter's own words are no longer what was read
+                unchanged = made_from_these_words(
+                    difficulty, hashes.get(str(chapter.id)), words.get(str(chapter.id))
+                )
                 status = "complete" if unchanged else "stale"
         chapters.append(
             {

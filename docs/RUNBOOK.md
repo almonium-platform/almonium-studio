@@ -438,6 +438,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   is run once more, which asks nobody where the text is what was read. To have one model's
   answers read again, put its name in `pilot_difficulty.DISCARDED_JUDGE_MODELS` (empty) in a
   commit that says why in the pipeline decisions; nothing else discards an answer.
+- **A chapter is out of date only when its own words change**
+  (`chapter_projections.made_from_these_words`, since 25 December 2026). A corrected
+  paragraph elsewhere in the book, a new chapter number or a new title leaves a chapter's
+  level and description "complete". After a release that brings this to a database with
+  older levels, run `python manage.py fill_chapter_words` once in the web container; it
+  prints the books whose chapters were marked out of date with their words unchanged.
 - **Where judges are configured they are the chapter analysis.** With
   `DIFFICULTY_JUDGES` set, "Analyze" on an edition's page (and the analysis
   queued after an import, a generation or an edit) has every judge read every

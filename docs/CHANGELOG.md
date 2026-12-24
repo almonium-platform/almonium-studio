@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A chapter is marked out of date only when its own words change
+  (`chapter_projections.words_hash`, `made_from_these_words`; pipeline decisions, "A chapter
+  is out of date only when its own words change"). The mark took in the book's fingerprint,
+  the chapter's number and its title, so a book brought in again or a preface put in front
+  marked chapters whose words had not changed; 1,444 chapters of the copies production keeps
+  for readers would have been. `fill_chapter_words` tells the levels stored before which
+  words they were made from.
 - A level judge's answer stands when its model moves to the next version
   (`pilot_difficulty.stands_for`, `DISCARDED_JUDGE_MODELS = frozenset()`; pipeline decisions,
   "A judge's answer stands when its model moves to the next version"). The model's name was

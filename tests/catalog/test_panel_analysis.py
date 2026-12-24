@@ -515,6 +515,74 @@ def test_another_way_of_asking_is_another_question_whoever_answers(edition, sett
     assert not stands_for(None, newer_claude)
 
 
+def _marks(edition) -> list:
+    from almonium_studio.catalog.public_chapters import chapter_rows
+
+    edition.refresh_from_db()
+    return [(row["analysisStatus"], row["cefrEstimate"]) for row in chapter_rows(edition)]
+
+
+def _something_else_about_the_book_changes(edition):
+    """The book is brought in again, a preface is put in front and the chapters are renamed."""
+
+    Edition.objects.filter(pk=edition.pk).update(source_sha256="b" * 64)
+    for chapter in edition.chapters.order_by("-sequence"):
+        Chapter.objects.filter(pk=chapter.pk).update(
+            sequence=chapter.sequence + 1, title=f"Chapter {chapter.sequence}"
+        )
+
+
+def test_a_chapter_is_out_of_date_only_when_its_own_words_change(edition):
+    from almonium_studio.catalog.adaptation_quality import judged_as_it_stands
+
+    judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
+    assert _marks(edition) == [("complete", "C1")] * 2
+
+    _something_else_about_the_book_changes(edition)
+
+    # the book's assessment is to be run again, and every chapter's level is still its own
+    assert analysis_context(edition)["projection_state"] == "stale"
+    assert _marks(edition) == [("complete", "C1")] * 2
+    assert judged_as_it_stands(edition)
+
+    edition.blocks.filter(block_id="c2.p1").update(text="Another sentence altogether.")
+
+    # the chapter that reads differently keeps what was said of it, marked as out of date
+    assert _marks(edition) == [("complete", "C1"), ("stale", "C1")]
+    assert not judged_as_it_stands(edition)
+
+
+@pytest.mark.parametrize("answers_here", [True, False])
+def test_a_level_stored_before_its_words_were_kept_is_told_them(edition, answers_here):
+    from almonium_studio.catalog.chapter_projections import fill_words
+    from almonium_studio.catalog.models import AIRun
+
+    judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
+    for artifact in edition.artifacts.filter(chapter__isnull=False):
+        artifact.payload.pop("words_hash")
+        artifact.save()
+    if not answers_here:
+        # a copy kept for readers brings the levels and the verdicts, not the answers
+        AIRun.objects.filter(edition=edition).delete()
+    _something_else_about_the_book_changes(edition)
+    edition.blocks.filter(block_id="c2.p1").update(text="Another sentence altogether.")
+    # as it was until 25 December 2026: the whole book out of date
+    assert _marks(edition) == [("stale", "C1")] * 2
+
+    counts = fill_words(edition)
+
+    # the words are those the judges were sent, or those both judges' verdicts are for: one
+    # chapter still has them, one does not
+    other = "other words" if answers_here else "readings not here"
+    assert counts == {"same words, marked out of date": 1, other: 1}
+    assert _marks(edition) == [("complete", "C1"), ("stale", "C1")]
+    assert judges.bodies and len(judges.bodies) == 4
+    again = {"said already": 2} if answers_here else {"said already": 1, other: 1}
+    assert fill_words(edition) == again
+
+
 def test_readings_kept_under_the_old_price_bearing_identity_still_stand(edition):
     """What the judges read before prices left the identity is not read again after it."""
 

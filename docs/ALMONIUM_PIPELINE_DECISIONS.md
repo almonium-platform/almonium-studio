@@ -3628,3 +3628,75 @@ earlier answers standing, 809 chapters of the originals (2.12 million words) and
 levels (1.05 million) are left, at most $195 ($11); they are the chapters whose text is no
 longer what was read, and how many of those changed by less than `max_change=0.02` and are
 kept is not counted yet. 26 of the 88 originals need nothing.
+
+## A chapter is out of date only when its own words change (25 December 2026)
+
+The owner, of the mark that says whether a chapter's level and description still belong to
+its text: "compute based on the finer granularity [...] always do the smallest possible".
+
+**What was wrong.** Each chapter shown to readers carries `analysisStatus`: "complete",
+"stale" (out of date) or "pending". For a chapter with no level from the book's current
+assessment it was decided by `chapter_analysis.chapter_hash`, which takes in the book's
+fingerprint (`Edition.source_sha256`), the chapter's number, its title and its paragraphs. So
+every chapter of a book was marked when the book's fingerprint moved (it is the uploaded
+file's, or for a level or an AI translation the text as it was written, and is set again
+when the book is brought in or written again), and the chapters behind a preface put in
+front were marked because their numbers moved. A corrected paragraph does not move the
+fingerprint. The mark costs nothing to compute, but a translation hides a chapter's description
+while its source's chapter is out of date (`public_chapters._translated_chapters`), and the
+gate of a published level asked the same question of every chapter
+(`adaptation_quality.judged_as_it_stands`).
+
+Counted on production the same day, nothing written. In the editions worked on there the
+mark was right: 29 of 4,742 chapters with a level were out of date. In the 122 originals and
+levels it keeps for readers, whose mark is the published one and is not computed, taking
+the "reading copy" label off would have had 2,597 chapters computed as "stale" (2,506 of
+them published as "complete") with their levels and descriptions unchanged; for 1,444 of
+them (1,084 of originals, 360 of levels) both
+judges' verdicts on exactly the chapter's present paragraphs are on production and give the
+stored level, so nothing about the chapter had changed. The other 1,153 were read with other
+paragraphs.
+
+**The rule.** A chapter's stored level says which words it was made from
+(`chapter_projections.words_hash`, the key `words_hash` in the difficulty and the summary of
+a chapter): the chapter's words in order, spacing left out, and nothing about the book, the
+chapter's number, its title or its paragraphs' ids. A chapter is out of date when neither
+holds (`chapter_projections.made_from_these_words`): its level was made for the book as it
+stands (`chapter_hash`, which a clean-up that keeps a level writes anew), or from the words
+it has now. It is asked in two places: the mark (`public_chapters.chapter_rows`) and the gate
+of a published level (`judged_as_it_stands`).
+
+**Levels stored before.** `python manage.py fill_chapter_words [--edition <slug>]` writes the
+key into each chapter's latest complete level (`chapter_projections.fill_words`): the
+chapter's words where the level is the one for the book as it stands, otherwise the
+paragraphs the judges were sent, which each reading keeps with its request. Production's
+copies kept for readers came with their levels and the judges' verdicts but without the
+answers behind them, so for such a level the words are the chapter's where every judge's
+verdict on exactly its present paragraphs is here (`adaptation_wording.wording_judges`) and
+the strictest is the stored level. Any other level is left and is asked about the old way.
+It asks no model, and a second run changes nothing.
+
+**A clean-up keeps such a level.** A clean-up that changes a chapter's words (junk taken
+out, a spelling brought to today's) keeps the chapter's level by rule. It did so through the
+book's assessment, or by the chapter's `chapter_hash`; a level that stands by its words alone
+now gets the new words too (`text_cleanup._Edition._carry_readings`), or the clean-up would
+be refused as one that costs a reader something.
+
+**What stays as it was.** `chapter_hash` itself, and with it the name of a book's assessment
+and of every stored window: changing the formula would have made every assessment of every
+book not current at once. Whether the book's assessment as a whole is current
+(`analysis_context`, "projection_state") is still one answer for the book; running it again
+asks the judges only for what they have not read.
+
+**The same fault elsewhere: the whole book decides something about a part.** Read in the
+code on 25 December; to be counted on production and gone through in this order.
+
+- Sentence splitting (`tasks.publication_blocker`, `sentence_input_hash`): one changed
+  paragraph and the whole book is split again before it may be published. Free.
+- A chapter's recap for the book summary (`book_summaries.evidence`) is looked for under
+  `chapter_hash`, so after any change in a level the recaps of all its chapters are not found.
+- Found by a search and not yet read: the source check and the source quality check
+  (`_edition_content_hash`), lining a translation up with its original (`tasks.py`, both
+  books' fingerprints in the key), the useful-words list (`public_vocabulary`), a chapter
+  pilot's source snapshot (`adaptation.py`), a level's plan (`book_adaptation`), and
+  modernisation advice.

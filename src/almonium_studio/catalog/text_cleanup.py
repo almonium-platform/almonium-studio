@@ -277,14 +277,20 @@ def _reader_view(edition: Edition) -> dict:
     }
 
 
-def _hashes(edition: Edition) -> dict[str, tuple[str, str]]:
-    """Each chapter's text as the readings name it, and as the judges of a level name it."""
+def _hashes(edition: Edition) -> dict[str, tuple[str, str, str]]:
+    """Each chapter's text as the readings name it, as the judges of a level name it, and
+    its own words alone (``chapter_projections.words_hash``)."""
 
     from almonium_studio.catalog.adaptation_wording import text_hash
     from almonium_studio.catalog.chapter_analysis import chapter_blocks, chapter_hash
+    from almonium_studio.catalog.chapter_projections import words_hash
 
     return {
-        str(chapter.pk): (chapter_hash(edition, chapter, blocks), text_hash(blocks))
+        str(chapter.pk): (
+            chapter_hash(edition, chapter, blocks),
+            text_hash(blocks),
+            words_hash(blocks),
+        )
         for chapter in edition.chapters.prefetch_related("blocks")
         for blocks in (chapter_blocks(chapter),)
     }
@@ -836,8 +842,28 @@ class _Edition:
                 row.payload = {
                     **row.payload,
                     "chapter_hash": renamed[row.payload["chapter_hash"]],
+                    **(
+                        {"words_hash": now[str(row.chapter_id)][2]}
+                        if "words_hash" in row.payload
+                        else {}
+                    ),
                 }
                 row.save(update_fields=["payload", "updated_at"])
+        reworded = {
+            pk: (old[2], now[pk][2])
+            for pk, old in self.hashes.items()
+            if pk in now and old[2] != now[pk][2]
+        }
+        if reworded:
+            # and one that stood by the chapter's words alone, the book's fingerprint or the
+            # chapter's number having moved before (``made_from_these_words``)
+            for row in edition.artifacts.filter(
+                kind__in=READINGS, chapter_id__in=list(reworded), payload__has_key="words_hash"
+            ):
+                before, after = reworded[str(row.chapter_id)]
+                if row.payload["words_hash"] == before:
+                    row.payload = {**row.payload, "words_hash": after}
+                    row.save(update_fields=["payload", "updated_at"])
         worded = {
             (pk, old[1]): now[pk][1]
             for pk, old in self.hashes.items()
