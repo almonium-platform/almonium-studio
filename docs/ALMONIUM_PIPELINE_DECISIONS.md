@@ -3395,3 +3395,35 @@ reason of its own:
   only answer of that kind among December's translations on production. Nothing was changed
   for it: the same request to the same model is the only thing the Studio can do today, and
   the English and Spanish of the book stand.
+
+The owner asked for an experiment with that translation the same evening ("try to persuade
+the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 21
+times in the plans container, with the production's prompt and no row written:
+
+| Asked | Of | Answer |
+|---|---|---|
+| The whole chapter, with a note that the work is in the public domain | gpt-6.2-astra | refused |
+| The whole chapter | gpt-6.3-astra, gpt-6.2-sol | refused, both |
+| The whole chapter | Claude Opus 5.6, Claude Sonnet 5.6 | translated, 30 of 30 blocks, both |
+| The whole chapter | Gemini 4 Neon | no answer: the plan's allowance was used up |
+| Blocks 1 to 5, in French, English and Italian | gpt-6.2-astra | translated, all three |
+| Blocks 1 to 5 in French | gpt-6.2-sol, Opus 5.6, Gemini 4 Neon | translated, all three |
+| Blocks 13 to 17; 11 to 20; 21 to 30 | gpt-6.2-astra | translated |
+| Blocks 1 to 10 (twice); 1 to 15; 16 to 30 | gpt-6.2-astra | refused; blocks came back empty |
+| Blocks 7, 8, 9, 10, each alone | gpt-6.2-astra | translated |
+| Block 6 alone | gpt-6.2-astra | refused ("Je ne peux pas fournir la traduction intégrale de ce passage") |
+| Block 6 alone | gpt-6.3-astra | translated |
+
+What it shows. Telling the model the book is free changes nothing, and the newer model
+refuses the same way. Every refusal came in under a minute with no reasoning tokens. It is
+not one paragraph: the second half was refused although its two parts had just been
+translated, and the paragraph 6.2-astra refused alone 6.3-astra translated. It is the GPT
+models on this book into French, more often the longer the piece; the same pieces go into
+English and Italian. Kafka died in 1924 and the German text of 1915 is free everywhere; the
+well-known French translation (Alexandre Vialatte, who died in 1971) is not, which may be
+what a filter at the provider reads a long French stretch of this book as. That is a guess.
+
+What the Studio lacks is a second translator for a chapter the first will not write. The
+Claude tier (`subscription`, Opus 5.6) would write this book, but Opus is also one of the two
+editors (`TRANSLATION_REVIEWERS`), and "the writer never checks its own work". Not decided
+and not built on 24 December; the French translation stays held.
