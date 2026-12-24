@@ -671,7 +671,28 @@ def test_the_api_seat_keeps_the_specs_past_runs_were_saved_with(chapter):
     assert "provider" not in generation_spec("B2", "en")
 
 
-@pytest.mark.parametrize("failure", ["missing", "heading", "incomplete"])
+def test_a_heading_the_adapter_changed_is_put_back_and_the_answer_is_kept(chapter):
+    """What a heading must say is known; the rest of the answer is not thrown away for it."""
+
+    run = queue_pilot(chapter.edition_id, chapter.id)
+
+    def retitle(response):
+        content = response["output"][0]["content"][0]
+        data = json.loads(content["text"])
+        data["blocks"][0].update(text="Another title", decision="adapted", reason="Change")
+        content["text"] = json.dumps(data)
+
+    run_pilot(run.id, provider=Provider(retitle))
+
+    ai = run.ai_runs.get()
+    assert ai.status == "succeeded"
+    heading = ai.response_payload["adaptation"]["blocks"][0]
+    assert heading["text"] == ai.request_payload["source"]["blocks"][0]["text"]
+    assert heading["decision"] == "kept" and heading["reason"] == ""
+    assert any("put back" in warning for warning in ai.response_payload["warnings"])
+
+
+@pytest.mark.parametrize("failure", ["missing", "incomplete"])
 def test_invalid_outputs_keep_spend_and_retry_as_new_attempt(chapter, failure):
     run = queue_pilot(chapter.edition_id, chapter.id)
 
@@ -680,8 +701,6 @@ def test_invalid_outputs_keep_spend_and_retry_as_new_attempt(chapter, failure):
         data = json.loads(content["text"])
         if failure == "missing":
             data["blocks"].pop()
-        elif failure == "heading":
-            data["blocks"][0].update(text="Another title", decision="adapted", reason="Change")
         else:
             response["status"] = "incomplete"
         content["text"] = json.dumps(data)
