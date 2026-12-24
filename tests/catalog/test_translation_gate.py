@@ -303,7 +303,9 @@ def test_only_the_studio_that_keeps_the_library_checks_it(source, settings, enab
     assert not PipelineRun.objects.exists()
 
 
-def test_what_readers_have_is_checked_first_and_two_at_a_time(source, queued):
+def test_what_readers_have_is_checked_first_and_so_many_at_a_time(source, queued, monkeypatch):
+    monkeypatch.setattr(production, "CHECKS_AT_ONCE", 2)
+
     def book(number, status):
         own = Edition.objects.create(
             work=source.work, slug=f"book-{number}", language="en", status="published"

@@ -2213,7 +2213,7 @@ mistake is not published.
   it since it was last written, or while a serious finding both stand behind (`fidelity_material`) is
   open. A finding one editor raised and the other refused holds nothing. A light reading copy is held
   for findings only, since it does not always bring the record of its reading.
-- The factory's timer runs `production.check_translations`: published ones first, `CHECKS_AT_ONCE` (2)
+- The factory's timer runs `production.check_translations`: published ones first, `CHECKS_AT_ONCE` (3)
   at the same time. A check that a used-up plan or a dead worker stopped is made again after
   `CHECK_RETRY` (1 day); one held for the book itself is not, until somebody reads the text again.
 - Only the Studio that keeps the library does this: `FACTORY_ENABLED` on and `FACTORY_LIVE_FROM` empty.
@@ -2229,12 +2229,31 @@ mistake is not published.
   editors (`production._review`). The answers of most earlier readings are in the laptop's ledger, so
   without this production would have paid for the full reading of about ten books again, *Os Maias* with
   its 241,605 words for one finding.
+- Those chapters are read again even where the rewrite found nothing to change. In *Great Expectations*
+  in German the four paragraphs had been put right earlier, and their findings stayed open because
+  nobody had read them since.
 - A reading of some chapters leaves the findings of the others open (`_keep_findings`). It used to
   supersede every open finding of the edition.
 
 **On what is published.** Of 338 published translations 326 pass as they stand. 7 were never read (3 full
 editions, 4 light copies) and 12 had serious findings open. The timer takes the full ones; the light
 copies were corrected with `text_cleanup.clean`.
+
+## Workers grow with the queue (24 December 2026)
+
+Production ran every book job on one process. While it read one long translation for an hour, every other
+book waited, for steps of a second too. The owner's decision: more workers when there is load, for
+every flow.
+
+- `plans` (book jobs on the plans) grows to 4 processes, `asks` (single questions: entry writers, book
+  examples) from 4 to 8, the general `worker` (publishing, sentences, word counts) to 2. Each shrinks to
+  one when idle. The numbers live in the infra repository, `ansible/vars/apps/studio/vars.yaml`
+  (`plan_places`, `ask_places`, `worker_places`), with what they were measured from.
+- The timer checks 3 translations at a time (`CHECKS_AT_ONCE`, was 2), so one place of `plans` is left for
+  short steps and other books.
+- Every job still makes one model call at a time (`CODEX_WORKERS` and the like stay 1).
+- The limit is the host's memory, then its 4 cores. The plans' weekly allowance is the same: more
+  places use it sooner, and a job whose plan is used up waits and goes on by itself.
 
 ## A translation's paragraph is read once (24 December 2026)
 

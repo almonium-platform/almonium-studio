@@ -695,7 +695,7 @@ def test_a_production_started_again_writes_in_the_corrections_of_a_later_reading
     assert run.status == "succeeded" and run.summary["outcomes"]["uk"]["outcome"] == "ready"
 
 
-def _unplaceable_translation_finding(world, monkeypatch, *, fixes):
+def _unplaceable_translation_finding(world, monkeypatch, *, fixes, changed=1):
     """A serious agreed finding with no replacement on the Ukrainian translation's chapter 1;
     the rewrite either puts it right (the editors raise nothing more) or does not."""
 
@@ -703,7 +703,7 @@ def _unplaceable_translation_finding(world, monkeypatch, *, fixes):
         world.calls.append(f"rewrite {chapter.sequence} {[f.id for f in findings]}")
         if fixes:
             world.findings = []
-        return {"changed": 1, "skipped": []}
+        return {"changed": changed, "skipped": []}
 
     monkeypatch.setattr(f"{CATALOG}.adaptation_wording.repair_translation_chapter", repair)
     run = queue_production(world.source.id, [], languages=["uk"])
@@ -720,11 +720,16 @@ def _unplaceable_translation_finding(world, monkeypatch, *, fixes):
     return run
 
 
+@pytest.mark.parametrize("changed", [1, 0])
 def test_a_finding_no_replacement_can_place_has_its_translated_paragraph_rewritten(
-    translating, monkeypatch
+    translating, monkeypatch, changed
 ):
+    """With nothing to change the editors read it again all the same: it was put right before."""
+
     world = translating
-    run = run_to_the_end(_unplaceable_translation_finding(world, monkeypatch, fixes=True))
+    run = run_to_the_end(
+        _unplaceable_translation_finding(world, monkeypatch, fixes=True, changed=changed)
+    )
 
     assert world.calls.count("rewrite 1 [7]") == 1
     assert run.status == "succeeded" and run.summary["outcomes"]["uk"]["outcome"] == "ready"

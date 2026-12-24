@@ -98,7 +98,7 @@ STALL = timedelta(minutes=30)
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 # how many translations the timer has checked at the same time, and how long after a stop that
 # was not the book's fault one is asked again
-CHECKS_AT_ONCE = 2
+CHECKS_AT_ONCE = 3
 CHECK_RETRY = timedelta(days=1)
 # a translation in one of these is written, and is either checked or has to be
 CHECKED_STATUSES = (Edition.Status.REVIEW, Edition.Status.READY, Edition.Status.PUBLISHED)
@@ -1578,13 +1578,14 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
             chapter = edition.chapters.get(pk=chapter_id)
             changed += repair_translation_chapter(edition, chapter, chapter_findings)["changed"]
             repaired.extend(sorted({finding.stable_block_id for finding in chapter_findings}))
-        if changed:
-            return (
-                "goto",
-                "review",
-                f"{changed} paragraph(s) rewritten for their meaning, as both editors asked; "
-                "the editors read them again.",
-            )
+        # read again even where nothing was rewritten: a paragraph put right earlier keeps its
+        # finding until the editors see it, and only they can say that it is right now
+        return (
+            "goto",
+            "review",
+            f"{changed} paragraph(s) rewritten for their meaning, as both editors asked; "
+            f"the editors read the chapters of {len(stuck)} finding(s) again.",
+        )
     if left:
         raise Held(
             f"{len(left)} serious finding(s) both editors stand behind could not be corrected "
