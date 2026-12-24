@@ -1669,6 +1669,47 @@ and Ukrainian (29,000 notes, 11,600 notes of forms, 41,800 `why`, 1,300 `context
   men" in a dozen wordings on more than 2,400 forms; Russian "short form" on 1,818). They are features of the form
   and belong in a key, not in a sentence in any language.
 
+## Prompt v4.23: what the notes on Polish, Russian and Ukrainian forms said is a value of a feature (24 December 2026)
+
+Counting the English free text for v4.22 showed the same remark on thousands of forms: "only of groups that
+include men" and a dozen other wordings of it on some 4,000 Polish plural forms, "short form" (with or without
+"used as a predicate") on 1,990 Russian adjective forms, "after в and на" on second locatives. The owner: "let's
+audit existing established dictionaries for their shorthands and conventions. overall i agree that more fields,
+less free text". The audit read what each tradition prints and what the Universal Dependencies treebank of the
+language writes:
+
+| What the note said | The dictionaries' mark | Universal Dependencies | In the entry now |
+|---|---|---|---|
+| Polish plural used of men and groups that include a man | męskoosobowy: `mos` (pl.wiktionary), `m1` (NKJP, SGJP) | `Gender=Masc` with `Animacy=Hum` | a form's `Gender=Vir` |
+| the other Polish plural | niemęskoosobowy: `nmos` | no one value | a form's `Gender=Nvir` |
+| Russian and Ukrainian short form | кратк. ф. (Кузнецов, ru.wiktionary), коротка форма | `Variant=Short` | a form's `Variant=Short` |
+| Russian form after в and на | местн., П2 (Зализняк), `loc2` (OpenCorpora) | plain `Case=Loc` | a form's `Case=Loc2` |
+| Russian form for an amount | разд., Р2, `gen2` | `Case=Par` | `Case=Par` (was allowed) |
+| form after numerals | счётн. ф. | `Number=Count` | `Number=Count` (was allowed) |
+| pronoun form after a preposition, and without | з прийм., без прийм. (СУМ) | `PrepCase=Pre`, `Npr` (Polish treebank) | a form's `PrepCase` |
+| a verb of both aspects | сов. и несов., dwuaspektowy, недок. і док. | none | the word's `aspect: Both` |
+| animate or inanimate in one sense | одуш., неодуш. | `Animacy` | `animacy` in the sense's grammar |
+
+- **Vir and Nvir are ours.** Polish grammar and its dictionaries name two genders of the plural; Universal
+  Dependencies spells the first as two features and has nothing for the second. An entry follows the
+  dictionaries, and the schema's description says what the treebank writes.
+- **The prompt** (v4.23) tells a Polish, a Russian and a Ukrainian writer to state these in the features and
+  not in a note. The Russian forms rule had asked for "a note saying when it is used", which is where the notes
+  came from.
+- **The entries written before** get the values from two passes that write into the files: `form_note_pass.py`
+  for the notes on forms (every wording once, two models that do not see each other's answers, written only
+  where both read the same features and the form can take them: a plural for Vir, a locative for Loc2, a
+  genitive for Par), and `note_pass.py`, which now knows `aspect` and `animacy` and is run over Polish,
+  Russian, Ukrainian and Dutch for the first time: its two rounds on 24 December read the six other languages
+  only, so those four still say in notes what the keys of v4.18 to v4.21 say ("się means each other",
+  "parenthetical, set off by commas", "collective noun").
+- **Not done yet**, each named by the audit: a Polish noun's own class (`m1`, `m2`, `m3`: masculine personal,
+  animate, inanimate), which decides which plural it takes and is `Anim` or `Inan` today; the depreciative
+  plural (`depr`: te profesory); "only" or "usually in the short form" of a Russian adjective (только кратк.,
+  обычно кратк.); a spelling the 2019 Ukrainian rules allow as a variant; the Russian forms a dictionary marks
+  as avoided. The audit's sources are in the session notes of that day; sjp.pwn.pl, wsjp.pl entry pages and
+  the 2019 rules' own text could not be reached and were read through other sites.
+
 ## What the six reviews say about the entries
 
 118 entries written under v4, all faultless to the audit and all of plain common words, were read

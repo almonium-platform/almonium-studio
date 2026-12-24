@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.22")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.23")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -609,6 +609,33 @@ COLLOCATIONS_V4 = {
 LIMITS_V4 = {"zh": {"6 to 15 words": "8 to 32 characters", "of 6 to 14 words": "of 8 to 36 characters"}, "ja": {"6 to 15 words": "10 to 35 characters", "of 6 to 14 words": "of 12 to 40 characters"}}
 
 
+# v4.23: what the notes on forms said in a dozen wordings each is a value of a feature, as the dictionaries of the
+# three languages have a mark for it (mos and nmos; кратк. ф., местн., разд., счётн. ф.; з прийм.), and a verb of
+# both aspects says so. The Russian forms rule asked for "a note saying when it is used" until now.
+FORMS_V4[("pl", "v4.23")] = FORMS_V4["pl"] + (
+    " A plural form of an adjective, a pronoun, a numeral or a past tense that is used of men and of groups that include a man has "
+    "Gender=Vir (dobrzy, byli), and the plural used of everything else has Gender=Nvir (dobre, były); neither carries a note that says "
+    "so. A form of a pronoun used after a preposition has PrepCase=Pre (niego), the one used without PrepCase=Npr (jego). A verb whose "
+    "one set of forms serves both aspects has aspect Both (aresztować).")
+FORMS_V4[("uk", "v4.23")] = FORMS_V4["uk"] + (
+    " A form that only some words have says so in its features, not in a note: a form of a pronoun used after a preposition has "
+    "PrepCase=Pre (нього) and the one used without PrepCase=Npr (його), the form used after два, три, чотири has Number=Count, a short "
+    "form of an adjective has Variant=Short (певен, згоден). A verb whose one set of forms serves both aspects has aspect Both "
+    "(атакувати). A noun that is animate in one sense and inanimate in another gives that sense's animacy in the sense's grammar.")
+_ru = FORMS_V4["ru"]
+_old = ("A form that only some words have is listed with a note saying when it is used: the second locative with Case=Loc (лесу́: after в and "
+        "на, в лесу́ but о ле́се), the partitive")
+assert _old in _ru, "the Russian forms rule no longer says what v4.23 replaces"
+FORMS_V4[("ru", "v4.23")] = _ru.replace(_old, (
+    "A form that only some words have says so in its features, not in a note: the second locative with Case=Loc2 (лесу́: в лесу́ but о "
+    "ле́се; a note names the preposition, в or на, only where the word takes one of the two), the partitive")).replace(
+    "Adjectives: the short forms when the stress moves in them (мо́лод, молода́, мо́лодо)",
+    "Adjectives: the short forms when the stress moves in them (мо́лод, молода́, мо́лодо), each with Variant=Short and no note") + (
+    " A verb whose one set of forms serves both aspects has aspect Both (использовать). A noun that is animate in one sense and inanimate "
+    "in another gives that sense's animacy in the sense's grammar.")
+assert "Variant=Short and no note" in FORMS_V4[("ru", "v4.23")]
+
+
 def fill_v4(table, lang, version):
     """A language's text from one of the tables above. A text that changed in some version stands beside the old one
     under (language, version), so that an older prompt still renders to the letter; the latest that applies is used."""
@@ -641,7 +668,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.22")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.23")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]

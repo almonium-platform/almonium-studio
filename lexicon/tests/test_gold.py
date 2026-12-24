@@ -99,6 +99,11 @@ PINNED = {
     # English until now. The examples that carried such a remark say it in their language (gold/v4.22). 24 December 2026
     ("en", "v4.22"): "e56fb2505cc7", ("de", "v4.22"): "d38ec74d2901", ("fr", "v4.22"): "3410758decaf", ("es", "v4.22"): "defe3c7a09e9", ("it", "v4.22"): "3208405ed7ef", ("pt", "v4.22"): "702321396aa4",
     ("ru", "v4.22"): "de48eee88240", ("uk", "v4.22"): "f078b6d1550c", ("pl", "v4.22"): "8ecf8836f2af", ("nl", "v4.22"): "493a51223a7a",
+    # v4.23 is v4.22 with what the notes on Polish, Russian and Ukrainian forms said as values of features, named as
+    # the dictionaries of those languages mark them: Gender Vir and Nvir (mos, nmos), Variant Short (кратк. ф.), Case
+    # Loc2 (местн.), PrepCase Pre and Npr (з прийм.), and aspect Both for a verb of both aspects. 24 December 2026
+    ("en", "v4.23"): "f9670c6cbc70", ("de", "v4.23"): "9910d6657104", ("fr", "v4.23"): "aaa303e39c9f", ("es", "v4.23"): "acc68bfab908", ("it", "v4.23"): "725c6061ff28", ("pt", "v4.23"): "f4645300a6aa",
+    ("ru", "v4.23"): "285279bd12d9", ("uk", "v4.23"): "e5c83bfe5687", ("pl", "v4.23"): "ac64651ebe31", ("nl", "v4.23"): "4e216a4738ac",
 }
 ANSWER = """# Review
 

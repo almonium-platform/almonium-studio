@@ -168,8 +168,10 @@
       "aspect": {
        "enum": [
         "Imp",
-        "Perf"
-       ]
+        "Perf",
+        "Both"
+       ],
+       "description": "Both for a verb whose one set of forms serves as imperfective and as perfective (Russian использовать, Polish aresztować, Ukrainian атакувати): what the dictionaries mark сов. и несов., dwuaspektowy, недок. і док."
       },
       "animacy": {
        "enum": [
@@ -1069,6 +1071,12 @@
      "additionalProperties": false,
      "description": "Where a sense differs from the lexeme: a countable and an uncountable sense of one noun, a transitive and an intransitive sense of one verb.",
      "properties": {
+      "animacy": {
+       "enum": [
+        "Anim",
+        "Inan"
+       ]
+      },
       "countability": {
        "enum": [
         "Count",
@@ -1802,11 +1810,13 @@
     },
     "Case": {
      "type": "string",
-     "pattern": "^(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis)(,(Nom|Gen|Dat|Acc|Ins|Loc|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis))*$"
+     "description": "Loc2 is the Russian second locative, used after в and на of a place or a time (в лесу, на мосту, beside о лесе): местн., П2. The second genitive, of an amount (чаю, народу: разд., Р2), is Par; the form used after numerals (два часа́: счётн. ф.) is Number Count.",
+     "pattern": "^(Nom|Gen|Dat|Acc|Ins|Loc|Loc2|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis)(,(Nom|Gen|Dat|Acc|Ins|Loc|Loc2|Voc|Abl|Abs|Erg|Par|Ess|Tra|Ine|Ela|Ill|Ade|All|Sub|Sup|Del|Lat|Ter|Tem|Cau|Ben|Com|Abe|Equ|Cmp|Dis))*$"
     },
     "Gender": {
      "type": "string",
-     "pattern": "^(Masc|Fem|Neut|Com)(,(Masc|Fem|Neut|Com))*$"
+     "pattern": "^(Masc|Fem|Neut|Com|Vir|Nvir)(,(Masc|Fem|Neut|Com|Vir|Nvir))*$",
+     "description": "Vir and Nvir are the two genders of the Polish plural: Vir the masculine personal form, said of men and of groups that include a man (męskoosobowy, mos: dobrzy, byli); Nvir the form for everything else (niemęskoosobowy, nmos: dobre, były). Universal Dependencies writes Vir as Gender=Masc with Animacy=Hum and has no one value for Nvir."
     },
     "Tense": {
      "type": "string",
@@ -1872,6 +1882,16 @@
     "Polite": {
      "type": "string",
      "pattern": "^(Infm|Form|Elev|Humb)(,(Infm|Form|Elev|Humb))*$"
+    },
+    "Variant": {
+     "type": "string",
+     "pattern": "^(Short)$",
+     "description": "Short on the short form of an adjective or a participle, which stands only as the predicate (Russian красив, готов, Ukrainian певен): кратк. ф., коротка форма."
+    },
+    "PrepCase": {
+     "type": "string",
+     "pattern": "^(Pre|Npr)$",
+     "description": "Of a pronoun form: Pre the form used after a preposition (Ukrainian до нього, Polish do niego, Russian к нему), Npr the form used without one (його, jego, его): з прийм., без прийм."
     }
    }
   },

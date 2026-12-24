@@ -48,6 +48,7 @@ CODEX = os.environ.get("CODEX_BINARY", str(Path.home() / ".nvm/versions/node/v24
 VALID = jsonschema.Draft202012Validator(json.loads((HERE / "entry.schema.v4.json").read_text(encoding="utf-8")))
 BATCH = 40
 NOUNS, VERBS, MODIFIERS = ("NOUN", "PROPN"), ("VERB", "AUX"), ("ADJ", "ADV", "NUM", "DET")
+SLAVIC = ("pl", "ru", "uk")
 # which parts of speech a key is said of, and in which languages; None is any
 EVERY = ("NOUN", "PROPN", "VERB", "AUX", "ADJ", "ADV", "NUM", "DET", "PRON", "ADP", "CONJ", "SCONJ", "PART", "INTJ")
 # which parts of speech a key is said of, and in which languages; None is any
@@ -62,7 +63,9 @@ FITS = {"number": (NOUNS, None), "countability": (("NOUN",), None), "article": (
         "title": (NOUNS + ("ADJ",), None), "stands_alone": (None, None), "proverb": (None, None), "defective": (VERBS, None),
         "num_type": (("NUM", "ADJ", "ADV", "NOUN", "DET", "PRON"), None), "also_as": (None, None),
         "object_case": (VERBS + ("ADJ", "ADP"), ("de",)), "reflexive_case": (VERBS, ("de",)), "mood_after": (None, None),
-        "beside": (None, None), "said_of": (None, None)}
+        "beside": (None, None), "said_of": (None, None),
+        # the keys of prompt v4.23, for the Slavic languages
+        "aspect": (VERBS, SLAVIC), "animacy": (NOUNS, SLAVIC)}
 # what a clause says that is not a key of the grammar: a form, a spelling, a relation, a region or a label of the sense
 ELSEWHERE = {"plural": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "feminine": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "spelling": (None, None),
              "short_form": (None, None), "short_for": (None, None), "region": (None, None), "label": (None, None)}
@@ -71,7 +74,7 @@ VALUES = {"number": ("Sing", "Plur"), "countability": ("Count", "Mass", "Both"),
           "trademark": ("Yes", "Orig"), "copula": ("ser", "estar"), "loan": tuple(sorted(set(note_fields.LANGUAGES.values()))),
           "valency": ("Tr", "Intr", "Both"), "reflexive_meaning": ("Self", "Each", "Change", "Fixed", "Passive", "NotSelf"),
           "num_type": ("Card", "Ord", "Frac", "Mult"), "object_case": ("Acc", "Dat", "Gen"), "reflexive_case": ("Acc", "Dat"),
-          "mood_after": ("Sub", "Ind")}
+          "mood_after": ("Sub", "Ind"), "aspect": ("Both",), "animacy": ("Anim", "Inan")}
 FLAGS = {"comparable": False, "reflexive": True, "italics": True, "parenthetical": True, "invariable": True, "gender_fixed": True,
          "collective": True, "address": True, "title": True, "stands_alone": True, "proverb": True, "defective": True}
 LISTS = {"gender_also": ("Masc", "Fem", "Neut"), "sentence_place": ("Start", "End"),
@@ -86,7 +89,7 @@ LABELS = {"formality": ("formal", "informal", "slang"), "time": ("dated", "archa
           "style": ("literary", "poetic", "elevated", "official")}
 NAMED = ("plural", "feminine", "spelling", "short_form", "short_for")  # a word or form the clause names, copied from it
 UNLEVELLED = ("gender_also", "loan", "trademark", "respelling", "collective", "proverb", "defective", "num_type", "reflexive_case", "feminine",
-              "short_form", "short_for")
+              "short_form", "short_for", "aspect", "animacy")
 STRONG = ("region", "label")  # said plainly or of most uses, or not at all
 LEVELS = {"plain": None, "mainly": "mainly", "often": "often", "sometimes": "sometimes"}
 # a clause without one of these says nothing a key here could hold, and is not asked about
@@ -99,7 +102,7 @@ TRIGGERS = re.compile(
     r"(?:start|beginning|end) of|at the (?:start|beginning|end)|sentence-initial|clause-initial|opens (?:a|the)|comma|parenthe|"
     r"\b(?:ser|estar)\b|becomes|changes to|doubles|doubled| > |→|stem change|spelling change|kept before", re.IGNORECASE)
 
-SYSTEM = """You read clauses taken from the grammar notes of entries in a learner's dictionary (of English, German, French, Spanish, Italian or Portuguese; the notes are in English). The entry has keys for some of the things such notes say. For each clause, say which keys say what the clause says, and what is left of the clause that no key says. A program writes your answer into the entry, so a key you give wrongly becomes a wrong fact about the word: when in doubt, give no field.
+SYSTEM = """You read clauses taken from the grammar notes of entries in a learner's dictionary (of English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian or Ukrainian; the notes are in English). The entry has keys for some of the things such notes say. For each clause, say which keys say what the clause says, and what is left of the clause that no key says. A program writes your answer into the entry, so a key you give wrongly becomes a wrong fact about the word: when in doubt, give no field.
 
 The keys, the values, and what each says:
 - number: Sing or Plur. A noun used in that number ("plural only", "usually in the plural", "normally singular").
@@ -118,6 +121,8 @@ The keys, the values, and what each says:
 - sentence_place: Start, End, or Start,End. Where in its sentence or clause the word stands.
 - parenthetical: true. Set off by commas from the rest of its sentence.
 - copula: ser or estar. Spanish and Portuguese only: the verb "be" the adjective stands after.
+- aspect: Both. Polish, Russian and Ukrainian only: the verb's one set of forms serves as imperfective and as perfective ("both imperfective and perfective", "biaspectual"). Not for "also used as a perfective verb" or "sometimes perfective", which say less, and not for a verb that merely has no partner.
+- animacy: Anim or Inan. Polish, Russian and Ukrainian only: the noun is animate or inanimate in its grammar ("inanimate in this sense", "animate in this sense": of the one sense the clause belongs to). Only where the clause says it plainly, not "usually inanimate".
 - valency: Tr (transitive), Intr (intransitive) or Both. Of the verb as a whole, or of the one sense the clause belongs to.
 - invariable: true. The word does not change its form (for gender, number or case).
 - not_used_in: the form or kind of sentence the word is NOT used in, written as used_in is: Voice=Pass, Aspect=Prog, Mood=Imp, Mood=Int, Polarity=Neg, VerbForm=Part, VerbForm=Inf. "not used in the passive" is plain; "not usually used in the progressive" is mainly.
@@ -478,6 +483,11 @@ def put(lang, lexeme, holder, key, value, level):
         if said:
             return said[0].get("level") == level  # said already, and as far
         listed.append({**value, **({"level": level} if level else {})})
+        return True
+    elif key == "aspect":
+        if holder is not lexeme or (lexeme.get("grammar") or {}).get("aspect") not in (None, "Imp", "Perf", "Both"):
+            return False  # of the verb, not of one meaning
+        lexeme.setdefault("grammar", {})["aspect"] = value  # Both takes the place of the one aspect the entry gave
         return True
     elif key == "gender_fixed" and own.get("gender") not in ("Masc", "Fem", "Neut"):
         return False

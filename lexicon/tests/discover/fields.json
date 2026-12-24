@@ -216,6 +216,9 @@
     "spelling.varieties": "southwest / lexemes.2.spellings.0.varieties"
   },
   "unsupported": {
-    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label."
+    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
+    "features.Variant": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it.",
+    "features.PrepCase": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it.",
+    "sense.grammar.animacy": "New in v4.23 (24 December 2026): the passes that write it into the Polish, Russian and Ukrainian entries have not run yet, and the apps have no label for it."
   }
 }
