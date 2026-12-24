@@ -2418,7 +2418,8 @@ def book_pause_view(request: HttpRequest, edition_id) -> HttpResponse:
 @staff_member_required
 @require_POST
 def plan_routing_view(request: HttpRequest) -> HttpResponse:
-    """Choose how a plan's calls pick an account: in order or balanced; or which goes first."""
+    """Choose how a plan's calls pick an account (in order, balanced, side by side), or which
+    goes first."""
 
     from almonium_studio.catalog import plan_pause
 
@@ -2437,9 +2438,16 @@ def plan_routing_view(request: HttpRequest) -> HttpResponse:
             plan_pause.switch_on(provider)
             messages.info(
                 request,
-                "Calls now go to the account with the least of its week used."
-                if mode == PlanRouting.Mode.BALANCED
-                else "Calls now spend the first account until it is used up, then the next.",
+                {
+                    PlanRouting.Mode.BALANCED: (
+                        "Calls now go to the account with the least of its week used."
+                    ),
+                    PlanRouting.Mode.SPREAD: (
+                        "Calls now fall on every plan account at once, each starting at another."
+                    ),
+                }.get(
+                    mode, "Calls now spend the first account until it is used up, then the next."
+                ),
             )
         elif action == "first":
             account = request.POST.get("account", "")

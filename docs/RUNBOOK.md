@@ -30,7 +30,10 @@ here. The laptop and production each show their own.
 - Each provider has one switch. **Off** pauses every account of it
   (`plan_pause.SWITCHED_OFF`); **In order** spends the list top down;
   **Balanced** sends a call to the plan account with the least of its week
-  used. Choosing a mode switches the provider back on.
+  used; **Side by side** (24 December 2026) starts every call at another plan
+  account, so that all of them work at once: the way to use up several
+  accounts fast, since one account answers only so many calls a minute.
+  Choosing a mode switches the provider back on.
 - **Add an API key** (Claude only, and only where `AI_PLANS` names
   `claude-code`, since the key is used through that CLI): a name, the key, a
   monthly budget in dollars. It becomes the account `key-<name>`.
@@ -108,7 +111,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   up. Per plan, "In order" spends the account numbered 1 until it refuses or
   is paused, then 2 ("Spend first" moves an account to 1); "Balanced" sends
   each call to the account with the least of its week used at the last
-  meter reading. Both are read on every call: no restart. The order starts
+  meter reading; "Side by side" draws the order of the plan accounts anew for
+  every call (`PlanRouting.Mode.SPREAD`). All are read on every call: no restart. The order starts
   as `CODEX_HOMES` / `CLAUDE_CONFIG_DIRS` list them (the meter timer numbers
   an account that has no number yet) and is the dashboard's after that
   (`PlanAccount.priority`, `PlanRouting`). With every account of a plan paused, a call

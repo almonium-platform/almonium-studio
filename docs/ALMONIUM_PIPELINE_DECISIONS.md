@@ -2689,6 +2689,13 @@ banked resets expiring, and 8 question workers answered 6 calls a minute (a call
 wait behind what is queued, up to a quarter of an hour; lower `AUTO_WORDS_UNDER_WAY` if
 that hurts.
 
+Sixteen workers on one account were no faster than eight: 18 calls a minute either way, each
+call 54 seconds where it had taken 23, the Codex program idle meanwhile (1.5% of a core). One
+account answers only so many calls a minute. Hence a third way to use a plan's accounts, beside
+In order and Balanced: **Side by side** (`PlanRouting.Mode.SPREAD`, `plan_pause.call_order`)
+draws the order of the plan accounts anew for every call, so the workers' calls fall on all of
+them at once. Set for Codex on production that day; it holds for every Codex caller.
+
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.
 

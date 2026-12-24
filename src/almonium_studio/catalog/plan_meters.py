@@ -387,6 +387,7 @@ def plan_routing(meters: list[PlanMeter]) -> list[dict]:
                 "label": PlanMeter.label(provider),
                 "mode": mode,
                 "balanced": mode == PlanRouting.Mode.BALANCED,
+                "spread": mode == PlanRouting.Mode.SPREAD,
                 "accounts": own,
                 "open": sum(1 for meter in own if not meter.paused),
                 "takes_keys": provider in api_keys.PROVIDERS,

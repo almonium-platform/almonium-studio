@@ -1569,12 +1569,14 @@ class PlanRouting(TimestampedModel):
 
     In order spends the first account by priority until it refuses for its allowance, then the
     next. Balanced sends each call to the account with the least of its week used, by the last
-    meter reading. No row is in order.
+    meter reading. Side by side starts every call at another plan account, so that all of them
+    work at once: one account answers only so many calls a minute. No row is in order.
     """
 
     class Mode(models.TextChoices):
         ORDER = "order", "In order"
         BALANCED = "balanced", "Balanced"
+        SPREAD = "spread", "Side by side"
 
     provider = models.CharField(max_length=20, unique=True)
     mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.ORDER)

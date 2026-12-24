@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import random
 from pathlib import Path
 
 from django.conf import settings
@@ -141,7 +142,10 @@ def call_order(provider: str, accounts: list[Path]) -> list[Path]:
 
     In order: by priority, an account without one after those with one, in the settings'
     order. Balanced: the least of its week used first, by the account's last reading; one never
-    read goes last, and priority breaks a tie.
+    read goes last, and priority breaks a tie. Side by side: the plan accounts in an order drawn
+    for this call, so that the calls of many workers fall on all of them at once (one account
+    answers only so many a minute: sixteen workers on one Codex account got through no more
+    calls than eight, 24 December 2026); a key is still asked only after the plans.
     """
 
     priority = dict(
@@ -154,7 +158,13 @@ def call_order(provider: str, accounts: list[Path]) -> list[Path]:
     def ranked(path: Path) -> tuple:
         return (path.name not in priority, priority.get(path.name, 0), settled[path.name])
 
-    if routing_mode(provider) == PlanRouting.Mode.BALANCED:
+    mode = routing_mode(provider)
+    if mode == PlanRouting.Mode.SPREAD:
+        return sorted(
+            random.sample(accounts, len(accounts)),
+            key=lambda path: path.name.startswith(KEY_ACCOUNT_PREFIX),
+        )
+    if mode == PlanRouting.Mode.BALANCED:
         used = week_used(provider, [path.name for path in accounts])
         # balancing is among the plans, whose weeks are paid for either way; a key costs per
         # call, so it is still asked only after them

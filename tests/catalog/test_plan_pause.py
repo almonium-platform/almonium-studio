@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -308,6 +309,25 @@ def test_a_balanced_plan_calls_the_account_with_the_least_of_its_week_used(setti
         plan_pause.set_mode("codex", "random")
 
 
+def test_a_plan_side_by_side_starts_its_calls_at_every_plan_account(settings, monkeypatch):
+    from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
+    from almonium_studio.catalog.models import PlanRouting
+
+    homes = [Path("/home/ok/.codex"), Path("/home/ok/.codex-2")]
+    key = Path(f"/keys/{KEY_ACCOUNT_PREFIX}one")
+    plan_pause.set_mode("codex", PlanRouting.Mode.SPREAD)
+
+    orders = {
+        tuple(p.name for p in plan_pause.call_order("codex", [key, *homes])) for _ in range(60)
+    }
+
+    # both accounts are asked first by some call, and the key only ever after them
+    assert orders == {
+        (".codex", ".codex-2", key.name),
+        (".codex-2", ".codex", key.name),
+    }
+
+
 def test_the_dashboard_sets_the_mode_and_the_first_account(client, control, workers):
     from almonium_studio.catalog.models import PlanAccount, PlanRouting
 
@@ -331,6 +351,14 @@ def test_the_dashboard_sets_the_mode_and_the_first_account(client, control, work
     )
     assert PlanRouting.objects.get(provider="claude-code").mode == "balanced"
     assert "next call" in client.get(reverse("catalog:dashboard")).content.decode()
+
+    client.post(
+        reverse("catalog:plan-routing"),
+        {"provider": "claude-code", "action": "mode", "mode": "spread"},
+    )
+    assert PlanRouting.objects.get(provider="claude-code").mode == "spread"
+    page = client.get(reverse("catalog:dashboard")).content.decode()
+    assert "all of them work at once" in page and "Spend first" not in page
 
 
 def test_archiving_an_account_hides_it_stops_routing_and_allows_restore(
