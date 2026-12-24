@@ -3460,5 +3460,17 @@ Neon has a tier already (`translate_on_plan --through antigravity`) and was kept
 "as a spare when the Codex plan is held"; its allowance was used up until 27 December, so
 only five blocks of it were seen here. The
 Claude tier (`subscription`, Opus 5.6) would write this book, but Opus is also one of the two
-editors (`TRANSLATION_REVIEWERS`), and "the writer never checks its own work". Not decided
-and not built on 24 December; the French translation stays held.
+editors (`TRANSLATION_REVIEWERS`), and "the writer never checks its own work".
+
+The owner, the same evening: "let opus write it and judge itself". So this one book was
+written on the Claude tier (`translate_edition_on_plan`, tier `subscription`): Opus 5.6 wrote
+all three chapters, 100 blocks, 56,263 output tokens, and the usual two editors read it, Opus
+and gpt-6.2-sol. What Opus raises alone already counts for less there, as the reviewer of the
+translator's own vendor (`translation_review._translated_by`). It is an exception for one
+book; the rule stands and no setting changed. Chapter II had been written once by Opus in the
+experiment, where only the text was kept, so it was written a second time.
+
+One thing found on the way: `check_translation` did not send the new translation to its
+editors, because the book's held production of that afternoon counts as asked for a day
+(`CHECK_RETRY`). The timer would have taken it the next evening; the reading was ordered by
+hand with the same `queue_production` call.
