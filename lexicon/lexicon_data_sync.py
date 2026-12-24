@@ -24,7 +24,7 @@ once more after taking that in.
 
 Usage: lexicon_data_sync.py [--no-push]   (run from the studio repository root)
 """
-import argparse, json, subprocess, sys
+import argparse, json, os, subprocess, sys
 from datetime import datetime
 from pathlib import Path
 
@@ -78,14 +78,27 @@ def entry_dirs():
     return sorted(names - set(OWN))
 
 
-def git(*args, check=True):
+# A large push spends minutes packing before it sends, and the other end closes a connection that says nothing
+# that long (andromeda, 24 December 2026: "Connection to github.com closed by remote host" on 170,000 files).
+KEEP_ALIVE = "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=40"
+
+
+def git(*args, check=True, env=None):
     """Git on the data repository. Its clean-up (every version of a changed file is a file of its own until git
     packs them) runs before the command returns: by default it goes on in the background, and systemd ends
     whatever a finished job leaves running. On the server no clean-up had finished since 3 December 2026, and
     the repository was 11 GB there against 1 GB on the laptop. The way of cleaning up is named because git
     2.56 has another by default, which does not go by gc.auto; so every machine does the same."""
     return subprocess.run(["git", "-c", "gc.autoDetach=false", "-c", "maintenance.strategy=gc", f"--git-dir={DATA}", f"--work-tree={OUT}", *args],
-                          check=check, capture_output=True, text=True)
+                          check=check, capture_output=True, text=True, env=env)
+
+
+def ahead(branch):
+    """Whether commits made here have not reached the data repository. A push that failed is tried again by the
+    next run, though that run has nothing new of its own: until 24 December 2026 it said "nothing new" and left
+    them here until a writer wrote the next entry."""
+    r = git("rev-list", "--count", f"origin/{branch}..HEAD", check=False)
+    return r.returncode == 0 and r.stdout.strip() not in ("", "0")
 
 
 def take_in(ref):
@@ -199,13 +212,13 @@ def main():
         print(git("log", "--oneline", "-1").stdout.strip())
     branch = git("branch", "--show-current").stdout.strip() or "main"
     came = take_in(branch) + merge_cloud()  # after the commit: a merge needs a clean tree, and what is here goes first
-    if not came and not committed:
+    if not came and not committed and not ahead(branch):
         print("nothing new")
         return
     if a.no_push:
         return
     for attempt in (1, 2):
-        r = git("push", "-q", "origin", f"HEAD:{branch}", check=False)
+        r = git("push", "-q", "origin", f"HEAD:{branch}", check=False, env={"GIT_SSH_COMMAND": KEEP_ALIVE, **os.environ})
         if r.returncode == 0:
             print("pushed")
             return

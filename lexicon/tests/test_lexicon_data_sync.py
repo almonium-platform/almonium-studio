@@ -166,3 +166,30 @@ def test_git_has_packed_its_loose_files_when_the_command_returns(tmp_path, monke
     git("add", "-A")
     git("commit", "-q", "-m", "entries")
     assert git("count-objects").stdout.startswith("0 objects")
+
+
+def test_commits_a_failed_push_left_here_are_owed_until_they_are_pushed(tmp_path, monkeypatch):
+    """A push that failed is tried again by the next run even when that run has nothing new: on andromeda, 24
+    December 2026, 25 commits stayed on the server because the run after a dropped connection said "nothing new"."""
+    import subprocess
+
+    there, here = tmp_path / "there.git", tmp_path / "here"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(there)], check=True)
+    subprocess.run(["git", "clone", "-q", str(there), str(here)], check=True, capture_output=True)
+    monkeypatch.setattr(lexicon_data_sync, "OUT", here)
+    monkeypatch.setattr(lexicon_data_sync, "DATA", here / ".git")
+    git = lexicon_data_sync.git
+    for key, value in (("user.email", "t@t"), ("user.name", "t")):
+        git("config", key, value)
+    (here / "one.json").write_text("one\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    git("push", "-q", "origin", "HEAD:main")
+    assert lexicon_data_sync.take_in("main") is False and lexicon_data_sync.ahead("main") is False
+    (here / "two.json").write_text("two\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "written here, and the push failed")
+    assert lexicon_data_sync.take_in("main") is False  # nothing came in
+    assert lexicon_data_sync.ahead("main") is True  # and yet there is something to push
+    git("push", "-q", "origin", "HEAD:main")
+    assert lexicon_data_sync.ahead("main") is False
