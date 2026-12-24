@@ -235,8 +235,9 @@ that refuses ends the asking for that run. The run then succeeds and names
 the chapters it left out in `chapters_failed`. Those chapters show no
 description, never one that failed its check, and the quarter-hour timer
 queues the run again a day later (`RETRY_MISSING_AFTER`), which pays only for
-the chapters still missing. The language check is told the source's language,
-as the check on the book's text is.
+the chapters still missing, and goes on doing so for a week after the run was
+first made (`RETRY_MISSING_FOR = 7 days`). The language check is told the
+source's language, as the check on the book's text is.
 
 Open follow-ups: point 1 above, the readiness condition for translation. A
 text correction on a judged public edition has refreshed its analysis by

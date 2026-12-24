@@ -64,6 +64,10 @@ KIND = EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
 CHAPTER_ATTEMPTS = 2
 # How long after a run left chapters without their descriptions the timer asks for them again.
 RETRY_MISSING_AFTER = timedelta(days=1)
+# How long after a run was first made the timer goes on asking. A chapter that still has no
+# descriptions a week on is not going to get them from one more call a day; the run's
+# warning names it, and queueing the edition's metadata by hand asks again.
+RETRY_MISSING_FOR = timedelta(days=7)
 
 
 def _template(name: str, version: int, system_prompt: str, user_template: str, schema: dict):
@@ -307,7 +311,8 @@ def queue_for_translations_of(source: Edition) -> list[PipelineRun]:
 def retry_missing_summaries() -> list[PipelineRun]:
     """Ask again for the chapter descriptions a finished run left out; the timer's pass.
 
-    Only the newest run of an edition, and only ``RETRY_MISSING_AFTER`` after it finished.
+    Only the newest run of an edition, only ``RETRY_MISSING_AFTER`` after it finished, and
+    for ``RETRY_MISSING_FOR`` after it was first made.
     The run is queued again as it is: the title page and every chapter that has its
     descriptions are found again, and only the chapters without them are paid for.
 
@@ -323,6 +328,7 @@ def retry_missing_summaries() -> list[PipelineRun]:
         status=PipelineRun.Status.SUCCEEDED,
         summary__has_key="chapters_failed",
         finished_at__lt=timezone.now() - RETRY_MISSING_AFTER,
+        created_at__gte=timezone.now() - RETRY_MISSING_FOR,
         edition__status__in=[
             Edition.Status.REVIEW,
             Edition.Status.READY,

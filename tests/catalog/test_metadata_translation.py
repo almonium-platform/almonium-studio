@@ -569,6 +569,13 @@ def test_the_timer_asks_a_day_later_for_the_chapters_a_run_left_out(source, ukra
     settings.FACTORY_ENABLED = False
     assert retry_missing_summaries() == []
     settings.FACTORY_ENABLED = True
+    # a run a week old has had its tries: the timer does not ask for ever
+    made = run.created_at
+    PipelineRun.objects.filter(pk=run.pk).update(
+        created_at=timezone.now() - metadata_translation.RETRY_MISSING_FOR - timedelta(hours=1)
+    )
+    assert retry_missing_summaries() == []
+    PipelineRun.objects.filter(pk=run.pk).update(created_at=made)
     [queued] = retry_missing_summaries()
     assert queued.id == run.id and queued.status == PipelineRun.Status.QUEUED
 
