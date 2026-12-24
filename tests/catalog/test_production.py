@@ -629,7 +629,9 @@ def translating(world, monkeypatch):
         )
 
     monkeypatch.setattr(f"{CATALOG}.ai_translation.create_parallel_translation", create)
-    monkeypatch.setattr(f"{CATALOG}.translation_review.review_plan", lambda edition: {"hash": "h"})
+    monkeypatch.setattr(
+        f"{CATALOG}.translation_review.review_plan", lambda edition, chapters=None: {"hash": "h"}
+    )
 
     def written(language):
         edition = Edition.objects.get(slug=f"book-{language}")

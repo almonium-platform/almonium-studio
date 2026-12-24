@@ -257,12 +257,12 @@ def translate_edition_on_plan(edition_id: str, tier: str) -> None:
 
 
 @shared_task(acks_late=True)
-def review_edition_translation(edition_id: str) -> None:
+def review_edition_translation(edition_id: str, chapters: list[int] | None = None) -> None:
     from django.conf import settings
 
     from almonium_studio.catalog.translation_review import review_translation
 
-    review_translation(edition_id, workers=settings.TRANSLATION_REVIEW_WORKERS)
+    review_translation(edition_id, chapters=chapters, workers=settings.TRANSLATION_REVIEW_WORKERS)
 
 
 @shared_task

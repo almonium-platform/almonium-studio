@@ -2224,6 +2224,13 @@ mistake is not published.
   (`ALIGN`, `sentence_adjudication`) leaves a light copy alone too. Making a level or a new translation
   still needs the full original.
 - A corrected translation that readers have already is published again by itself.
+- A translation both editors have read is not read again as a whole to put its findings right. Those are
+  written in as they stand, and only the chapters with a paragraph rewritten for one go back to the
+  editors (`production._review`). The answers of most earlier readings are in the laptop's ledger, so
+  without this production would have paid for the full reading of about ten books again, *Os Maias* with
+  its 241,605 words for one finding.
+- A reading of some chapters leaves the findings of the others open (`_keep_findings`). It used to
+  supersede every open finding of the edition.
 
 **On what is published.** Of 338 published translations 326 pass as they stand. 7 were never read (3 full
 editions, 4 light copies) and 12 had serious findings open. The timer takes the full ones; the light

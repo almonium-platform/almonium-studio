@@ -1472,17 +1472,32 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
 
 
 def _review(run: PipelineRun, state: dict, language: str) -> tuple:
-    """The two editors' reading of the translation as it stands."""
+    """The two editors' reading of the translation, or of the chapters rewritten since."""
 
     from almonium_studio.catalog.tasks import review_edition_translation
+    from almonium_studio.catalog.translation_gate import read_since_written
     from almonium_studio.catalog.translation_review import REVIEW_VERSION, review_plan
 
     edition = _edition(state, language)
     if busy := _busy(edition):
         return ("wait", f"The edition's own jobs are running: {busy}.")
+    # a translation both have read is not read again as a whole to put a few findings right:
+    # their findings stand, and only the chapters rewritten for one go back to them
+    chapters = None
+    if read_since_written(edition):
+        rewritten = state.get("repaired", {}).get(language, [])
+        chapters = sorted(
+            set(
+                edition.chapters.filter(blocks__block_id__in=rewritten).values_list(
+                    "sequence", flat=True
+                )
+            )
+        )
+        if not chapters:
+            return ("goto", "corrections", "Both editors have read the translation.")
     review = (
         edition.pipeline_runs.filter(
-            processor_version=REVIEW_VERSION, input_hash=review_plan(edition)["hash"]
+            processor_version=REVIEW_VERSION, input_hash=review_plan(edition, chapters)["hash"]
         )
         .order_by("-created_at")
         .first()
@@ -1492,7 +1507,7 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     if review is not None and review.status in ACTIVE and not _stalled(review):
         return ("wait", "The editors are reading the translation.")
     _started(state, f"review {language}")
-    transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id)))
+    transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
     return ("wait", "The editors are reading the translation.")
 
 

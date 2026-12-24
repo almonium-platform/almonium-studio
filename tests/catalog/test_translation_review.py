@@ -435,3 +435,25 @@ def test_another_model_in_an_editors_seat_reads_the_whole_chapter(settings):
 
     assert read_blocks(opus) == read_blocks(outside) == ["c1.h1", "c1.p2"]
     assert "note" not in json.loads(outside.bodies[-1]["input"])
+
+
+def test_a_review_of_some_chapters_leaves_the_findings_of_the_others_open():
+    edition = translated_edition()
+    raised = [issue("завершення своїх трудів", "здійснення своїх трудів")]
+    providers = {"claude-code": FakeReviewer([]), "codex": FakeReviewer(raised)}
+    review_translation(str(edition.id), providers=providers)
+    finding = edition.text_quality_findings.get()
+
+    second = edition.chapters.create(sequence=2, title="II")
+    edition.blocks.filter(block_id="c1.h1").update(chapter=second, text="Розділ другий")
+    quiet = {"claude-code": FakeReviewer([]), "codex": FakeReviewer([])}
+    run = review_translation(str(edition.id), chapters=[2], providers=quiet)
+
+    assert run.summary["partial"] and read_blocks(quiet["codex"]) == ["c1.h1"]
+    finding.refresh_from_db()
+    assert finding.status == TextQualityFinding.Status.OPEN
+    # only a reading of its own chapter, once it is corrected, puts it away
+    rewrite(edition, "c1.p2", CORRECTED)
+    review_translation(str(edition.id), chapters=[1], providers=quiet)
+    finding.refresh_from_db()
+    assert finding.status == TextQualityFinding.Status.SUPERSEDED

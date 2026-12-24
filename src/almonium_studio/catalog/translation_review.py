@@ -656,14 +656,21 @@ def _keep_findings(run, edition, plan: dict, read: set[str], covered: set[str]) 
     dismissed ones stay dismissed. Without this the review would supersede them as it does
     the findings of a paragraph that was read again, and nothing would raise them a second
     time. A paragraph that changed is always sent, so its older findings are never kept.
+
+    A review of some chapters did not look at the others, so everything filed there stays.
     """
 
+    pairs = [pair for window in plan["windows"] for pair in window["data"]["blocks"]]
     unsent = {
         pair["block_id"]
-        for window in plan["windows"]
-        for pair in window["data"]["blocks"]
+        for pair in pairs
         if pair["block_id"] not in read and _pair_key(pair) in covered
     }
+    if run.summary.get("partial"):
+        planned = [pair["block_id"] for pair in pairs]
+        unsent.update(
+            edition.blocks.exclude(block_id__in=planned).values_list("block_id", flat=True)
+        )
     if not unsent:
         return 0
     findings = edition.text_quality_findings.filter(

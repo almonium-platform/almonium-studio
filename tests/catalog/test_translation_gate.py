@@ -4,8 +4,10 @@ from datetime import timedelta
 
 import pytest
 from django.core.management import call_command
+from django.test import TestCase
 from django.utils import timezone
 
+from almonium_studio.catalog import production
 from almonium_studio.catalog.ai_translation import PROMPT_NAME
 from almonium_studio.catalog.models import (
     AIRun,
@@ -369,3 +371,35 @@ def test_a_checked_translation_goes_out_if_ordered_and_a_corrected_one_is_update
     publish_assessed_translation.run(str(edition.pk))
 
     assert published == ([str(edition.pk)] if goes else [])
+
+
+def test_a_translation_read_before_is_not_read_again_to_put_its_findings_right(source, monkeypatch):
+    """Its agreed findings are written in at once; only a rewritten chapter is read again."""
+
+    sent = []
+    monkeypatch.setattr(
+        f"{CATALOG}.tasks.review_edition_translation.delay", lambda *a: sent.append(a)
+    )
+    first = Chapter.objects.create(edition=source, sequence=1, title="1")
+    source.blocks.create(
+        chapter=first, sequence=1, block_id="c1.p1", block_type="paragraph", text="Text."
+    )
+    edition = translation(source, status=Edition.Status.PUBLISHED)
+    other = Chapter.objects.create(edition=edition, sequence=2, title="2")
+    edition.blocks.create(
+        chapter=other, sequence=2, block_id="c2.p1", block_type="paragraph", text="Далі."
+    )
+    state = {"editions": {"uk": str(edition.pk)}, "starts": {}, "repaired": {}}
+    run = PipelineRun(edition=source)
+
+    # nobody has read it: the whole of it goes to the editors
+    assert production._review(run, state, "uk")[0] == "wait"
+    # read, and its text put right since: the reading stands
+    reading(edition)
+    edition.blocks.filter(block_id="c2.p1").update(text="Далі й далі.")
+    assert production._review(run, state, "uk")[:2] == ("goto", "corrections")
+    # a paragraph this production had rewritten is read again, with its chapter
+    state["repaired"]["uk"] = ["c1.p1"]
+    with TestCase.captureOnCommitCallbacks(execute=True):
+        assert production._review(run, state, "uk")[0] == "wait"
+    assert sent == [(str(edition.pk), [1])]
