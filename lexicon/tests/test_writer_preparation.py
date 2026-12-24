@@ -29,12 +29,22 @@ def test_pilot_inputs_and_publication_shape(lang, headword, pronunciation, tmp_p
         assert prepare_writer.prepare(lang)["headwords"] == len(rows) > 0
     finally:
         lemma_gate.load.cache_clear()
-    assert lang in prompting.PILOT_LANGUAGES and lang not in prompting.TARGET_LANGUAGES
+    assert (lang in prompting.PILOT_LANGUAGES) == (lang in {"ko", "zh"})
     assert set(prompting.VARIETIES[lang]) <= repair_v4.BACKEND_VARIETIES
     entry = {"language": lang, "headword": headword, "lexemes": [{"lemma": headword, "pos": "NOUN",
              "kind": "word", "pronunciations": [pronunciation],
              "senses": [{"definition": "fixture definition", "example": "fixture example", "cefr": "A1"}]}]}
     assert repair_v4.faults(lang, entry) == []
+
+
+def test_dictionary_languages_match_through_publication():
+    import ingest_v4
+    from almonium_studio.catalog import lexicon_writers
+
+    targets = prompting.TARGET_LANGUAGES
+    assert set(targets) == set("en de fr es it pt uk ru pl nl".split())
+    assert targets == ingest_v4.LANGS == repair_v4.LANGS == lexicon_writers.LANGUAGES
+    prompting.require_pilot_folder(targets, "", for_dictionary=True)
 
 
 def test_pilot_cannot_write_to_a_published_folder(tmp_path, monkeypatch):
@@ -44,7 +54,7 @@ def test_pilot_cannot_write_to_a_published_folder(tmp_path, monkeypatch):
     (folder / prompting.SPOKEN_FOR).touch()
     for name in ("", "review-existing", "review-test/../published"):
         with pytest.raises(SystemExit):
-            prompting.require_pilot_folder(["pl"], name)
+            prompting.require_pilot_folder(["zh"], name)
     with pytest.raises(SystemExit):
         prompting.require_pilot_folder(["ko"], "review-new", for_dictionary=True)
-    prompting.require_pilot_folder(["pl"], "review-new")
+    prompting.require_pilot_folder(["zh"], "review-new")

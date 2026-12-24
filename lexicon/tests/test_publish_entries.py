@@ -84,3 +84,40 @@ def test_publication_uses_the_relations_source_senses_and_falls_back_on_ambiguit
     source["senses"][1]["definition"] = "an unrelated place"
     resolve(entry, tmp_path)
     assert "target" not in relation
+
+
+def test_default_publishers_visit_every_target_language(monkeypatch, tmp_path):
+    import pytest
+    import prompting
+    import publish_spellings
+
+    visited = []
+    monkeypatch.setattr(sys, "argv", ["publish_entries.py", "--backend", "https://example.test"])
+    monkeypatch.setattr(publish_entries, "publisher_secret", lambda: "fixture")
+    monkeypatch.setattr(publish_entries, "PUBLISHED", tmp_path)
+    monkeypatch.setattr(publish_entries, "publications", lambda langs, *args: visited.extend(langs) or [])
+    with pytest.raises(SystemExit) as stop:
+        publish_entries.main()
+    assert stop.value.code == 0
+    assert visited == list(prompting.TARGET_LANGUAGES)
+
+    visited.clear()
+    monkeypatch.setattr(sys, "argv", ["publish_spellings.py", "--backend", "https://example.test", "--dry-run"])
+    monkeypatch.setattr(publish_spellings.lemma_gate, "require", lambda langs: None)
+    monkeypatch.setattr(publish_spellings, "rows", lambda lang: visited.append(lang) or [])
+    publish_spellings.main()
+    assert visited == list(prompting.TARGET_LANGUAGES)
+
+
+def test_a_slow_service_does_not_queue_the_whole_dictionary():
+    from concurrent.futures import ThreadPoolExecutor
+
+    processed = []
+    def batches():
+        for i in range(20):
+            assert i - len(processed) < 4
+            yield i
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        publish_entries.dispatch(pool, processed.append, batches(), 2)
+    assert sorted(processed) == list(range(20))

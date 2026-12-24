@@ -22,14 +22,15 @@ Usage: publish_entries.py [--langs en,de] --backend URL [--words lead,program]
 (run from the studio repository root)
 """
 import argparse, hashlib, hmac, json, os, re, sys, threading, time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-from wordfreq import zipf_frequency
+from wordfreq import get_frequency_dict, get_frequency_list, zipf_frequency
 
 import relation_targets
+from prompting import TARGET_LANGUAGES
 from studio_env import publisher_secret
 
 HERE = Path(__file__).resolve().parent
@@ -75,6 +76,8 @@ def publications(langs, limit, words=(), untouched=None, observed=None):
             count += 1
             if limit and count >= limit:
                 return
+        get_frequency_dict.cache_clear()
+        get_frequency_list.cache_clear()
 
 
 def fingerprint(publication):
@@ -132,6 +135,19 @@ def batched(items, size):
         yield batch
 
 
+def dispatch(pool, work, batches, workers):
+    """Keep at most one extra batch per worker queued while the service stores the current ones."""
+    pending = set()
+    for batch in batches:
+        pending.add(pool.submit(work, batch))
+        if len(pending) >= workers * 2:
+            finished, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for task in finished:
+                task.result()
+    for task in pending:
+        task.result()
+
+
 def send(backend, token, batch):
     body = json.dumps([item[1] for item in batch], ensure_ascii=False, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
@@ -153,7 +169,7 @@ def send(backend, token, batch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--langs", default="en,de,fr,es,it,pt", help="comma-separated language folders under out/lexicon-s4")
+    parser.add_argument("--langs", default=",".join(TARGET_LANGUAGES), help="comma-separated language folders under out/lexicon-s4")
     parser.add_argument("--words", default="", help="comma-separated headwords, to publish these only")
     parser.add_argument("--backend", required=True)
     parser.add_argument("--limit", type=int, default=0, help="stop after this many entries (0 = all)")
@@ -215,8 +231,8 @@ def main():
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed)
-        for batch in batched(to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path))), args.batch):
-            pool.submit(work, batch)
+        owed = to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path)))
+        dispatch(pool, work, batched(owed, args.batch), args.workers)
 
     remember(args.backend, taken)
     seen_path.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")

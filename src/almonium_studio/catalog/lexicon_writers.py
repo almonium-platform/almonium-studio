@@ -13,7 +13,7 @@ it), each one that is off is stopped, and every writer's state and last log line
 for the page. A writer that reaches the end of its list stops by itself and is switched off.
 
 Two writers never share a language's list: they would write the same words. Entries are written
-for the target languages only; Ukrainian is the bridge language glosses are written in.
+for the target languages only.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 
-LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
+LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
 MODELS = ("claude-opus-5-6", "claude-fable-5-2")
@@ -107,10 +107,7 @@ def add_writer(
     if account not in accounts():
         raise ValueError(f"Choose one of the accounts: {', '.join(accounts())}.")
     if language not in LANGUAGES:
-        raise ValueError(
-            f"Entries are written for {', '.join(LANGUAGES)} only; "
-            "Ukrainian is the bridge language."
-        )
+        raise ValueError(f"Entries are written for {', '.join(LANGUAGES)} only.")
     word_list = word_list.strip()
     if not word_list or not all(c.isalnum() or c in "-_" for c in word_list):
         raise ValueError("Name the headword list as its file is named, e.g. all.")

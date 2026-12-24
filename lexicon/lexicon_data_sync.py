@@ -56,9 +56,8 @@ The code that writes and checks them is `lexicon/` in `almonium-studio`.
   which is what a backend is sent. Derived, and kept here because it holds the ids of senses: a
   rewritten sense keeps its id only when ingest finds its last clean entry.
 
-Entries are written for en, de, fr, es, it and pt; Ukrainian is only the bridge language of the
-glosses (Ukrainian entries here are from before that rule). Committed every five minutes from the
-owner's machine by `lexicon_data_sync.py`; never edited by hand.
+A review folder marked `written-for-the-dictionary` also contributes entries.
+`lexicon_data_sync.py` commits changes every five minutes. Do not edit by hand.
 """
 
 

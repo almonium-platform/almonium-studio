@@ -40,14 +40,10 @@ SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA_PATH = HERE / ("entry.schema.v4.json" if SCHEMA_VERSION == "4" else "entry.schema.json")
 WRITER_SUFFIX = "-v4" if SCHEMA_VERSION == "4" else ""
-# The languages a learner studies, the ones entries are written for. Ukrainian is a bridge language
-# only: glosses are written in it, entries are not (owner, 2026-10 and again 16 November 2026).
-# Russian was one from 18 to 30 November 2026 and is not any more (owner, 30 November 2026): its
-# settings and the entries written for it stay, but nothing writes, audits or counts it by default.
-TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
-# Languages being tried: they have their settings and can be written by naming them, but no list is written for
-# them by default and nothing is published until a pilot has been read and their examples reviewed.
-PILOT_LANGUAGES = ("ja", "nl", "pl", "ko", "zh")
+# The normal writers, checks, ingest and automatic publication all use this list.
+TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl")
+# Trial writers must use an unmarked review folder.
+PILOT_LANGUAGES = ("ja", "ko", "zh")
 
 
 # A folder out/review-*/ that holds this file is written for the dictionary by a writer on another plan

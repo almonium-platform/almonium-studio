@@ -58,10 +58,10 @@ import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
 from entry_patch import PatchError  # noqa: E402
-from prompting import dictionary_folders  # noqa: E402
+from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
-LANGS = ["en", "de", "fr", "es", "it", "pt", "ru", "uk"]
+LANGS = TARGET_LANGUAGES
 NAMESPACE = uuid.UUID("6f1d5f0e-3a57-5d0b-9d5e-0b6a4c1e7a11")
 # the system prompt of v4 as committed in 2ae77a9, for entries written before prompt_sha was recorded
 V4_SHA = {"en": "586629ecdbd5", "de": "56e4236a695f", "fr": "91661a73562b", "es": "0da13a97b02b", "it": "e97499d7cad2",

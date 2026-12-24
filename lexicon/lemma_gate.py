@@ -40,7 +40,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lemma_index import plain  # noqa: E402
-from prompting import dictionary_folders  # noqa: E402
+from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 
 HERE = Path("lexicon")
 INDEX = HERE / "wiktionary"
@@ -81,12 +81,17 @@ def index_path(lang):
     return published if published.exists() else INDEX / "pilots" / f"{lang}.tsv"
 
 
-@lru_cache(maxsize=None)
-def load(lang):
+def required_index(lang):
     path = index_path(lang)
-    if not path.exists():
+    if not path.is_file():
         raise MissingIndex(f"no Wiktionary index for {lang}: run lexicon/lemma_index.py --langs {lang}, "
                            f"or pass --no-gate to write without it")
+    return path
+
+
+@lru_cache(maxsize=None)
+def load(lang):
+    path = required_index(lang)
     table = {}
     with path.open(encoding="utf-8") as f:
         for line in f:
@@ -98,7 +103,7 @@ def load(lang):
 def require(langs):
     """Stop before the first call when a language has no index, instead of after hours of writing."""
     for lang in langs:
-        load(lang)
+        required_index(lang)  # check every file without retaining all ten tables
 
 
 def spellings(lang, headword):
@@ -285,7 +290,7 @@ def recorded_lemmas(lang):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--headwords", required=True, help="a tranche name: reads headwords/<name>-<lang>.json")
-    ap.add_argument("--langs", default="en,de,fr,es,it,pt,ru,uk")
+    ap.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
     ap.add_argument("--lemma-list", help="write the forms' lemmas that nobody has written or queued to headwords/<this>-<lang>.json")
     ap.add_argument("--samples", type=int, default=12)
     a = ap.parse_args()

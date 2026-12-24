@@ -1,7 +1,7 @@
 """Load the index of spellings into a backend's lexicon, so that a word with no entry can be told from a form, a name
 and a misspelling.
 
-The gate's index (wiktionary/<lang>.tsv, built by lemma_index.py) knows five million spellings of the six languages:
+The gate's index (wiktionary/<lang>.tsv, built by lemma_index.py) knows the spellings of the dictionary languages:
 which are words, which are only forms of another word, which are names, abbreviations or misspellings. The backend
 asks it after the entries have had nothing to say: "walked" is shown as "walk", "paris" is called a name, "recieve" is
 offered "receive". Nothing of it is displayed; it only decides where a reader's word leads.
@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lemma_gate  # noqa: E402
+from prompting import TARGET_LANGUAGES
 
 PATH = "/internal/lexicon/spellings"
 TIMEOUT = 300
@@ -106,7 +107,7 @@ def send(backend, token, language, build, batch, last):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--langs", default="en,de,fr,es,it,pt")
+    parser.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
     parser.add_argument("--backend", required=True)
     parser.add_argument("--batch", type=int, default=5000)
     parser.add_argument("--dry-run", action="store_true", help="count the rows by kind and send nothing")
@@ -133,6 +134,9 @@ def main():
         if not args.dry_run:
             result = send(args.backend, token, lang, build, batch, True)
             stored, retired = stored + result["stored"], result["retired"]
+        # The timer has room for one large spelling index at a time.
+        lemma_gate.load.cache_clear()
+        lemma_gate.kinds.cache_clear()
         total = sum(counts.values())
         kinds = ", ".join(f"{name} {count}" for name, count in counts.most_common())
         print(f"{lang}: {total} spellings ({kinds})"

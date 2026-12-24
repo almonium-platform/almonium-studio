@@ -23,7 +23,7 @@ def test_rechecks_and_writers_cover_the_language_registry():
         LexiconGap.objects.create(key=lang, language=lang)
     now = timezone.now()
     active = set(book_gap_rechecks.due(now).values_list("language", flat=True))
-    assert LANGUAGE_CODES - active == {"en", "de", "fr", "es", "it", "pt"}
+    assert LANGUAGE_CODES - active == set(book_gap_rechecks.WRITER_LANGUAGES)
     LexiconGap.objects.update(available_at=None)
     assert set(book_gap_rechecks.due(now).values_list("language", flat=True)) == LANGUAGE_CODES
 

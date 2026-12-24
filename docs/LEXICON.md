@@ -87,8 +87,14 @@ from that sum because their examples can overlap the treebanks.
 ## What it is
 
 A learner's dictionary the product owns: one entry per headword, written by a model once and served
-to every reader. Entries are written for the languages a learner studies: **en, de, fr, es, it, pt**.
-Ukrainian is a reader's language only: glosses may be written in it, entries are not.
+to every reader. The default languages are **en, de, fr, es, it, pt, uk, ru, pl, nl**. Since 24 December 2026
+the four newest languages use the same writers, repair, ingest and automatic publication as
+the original six. `prompting.TARGET_LANGUAGES` drives the host scripts. The Entries page
+offers the same languages. Japanese, Korean and Chinese remain on trial.
+
+The first four-language batch is in `review-family-20261223`, approved with the
+`written-for-the-dictionary` marker. Regular runs use the normal writer folders. An
+unmarked review folder stays private even for a language already published.
 
 An entry is everything one spelling stands for. It holds lexemes (one word with one paradigm: a
 different sound, part of speech, gender or inflection is a different lexeme), and each lexeme holds

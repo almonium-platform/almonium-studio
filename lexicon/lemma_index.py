@@ -35,12 +35,13 @@ For Ukrainian and Russian, which do not write stress, the same pass keeps wiktio
 every stressed form Wiktionary prints (та́бору, таборі́в) under its plain spelling. check_v4.py holds the
 readings the writer gave against it; it is a witness, never copied into an entry.
 
-Usage: lemma_index.py [--langs en,de,fr,es,it,pt,ru,uk] [--from FOLDER]   (run from the studio repository root)
-       About 10 GB across the eight languages, streamed; English alone is 3.4 GB.
+Usage: lemma_index.py [--langs en,de] [--from FOLDER]   (run from the studio repository root)
+       Downloads are streamed one language at a time. English alone is about 3.4 GB.
 """
 import argparse, io, json, re, sys, unicodedata, urllib.request
 from collections import defaultdict
 from pathlib import Path
+from prompting import TARGET_LANGUAGES
 
 HERE = Path("lexicon")
 INDEX = HERE / "wiktionary"
@@ -326,7 +327,7 @@ def build(lang, folder=None):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--langs", default="en,de,fr,es,it,pt,ru,uk")
+    ap.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
     ap.add_argument("--output", type=Path, default=INDEX, help="destination for spelling and witness TSVs")
     ap.add_argument("--from", dest="folder", help="a folder that holds the extracts already (German.jsonl, ...), instead of streaming them")
     a = ap.parse_args()

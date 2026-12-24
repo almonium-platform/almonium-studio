@@ -42,12 +42,19 @@ def _add(**overrides):
     return lexicon_writers.add_writer(**fields)
 
 
+def test_all_four_new_languages_can_be_written_and_published(accounts):
+    for language in ("uk", "ru", "pl", "nl"):
+        assert _add(language=language).language == language
+    request = lexicon_writers.request_publish(target="dictionary", languages="uk,ru,pl,nl")
+    assert request.languages == "uk,ru,pl,nl"
+
+
 def test_a_writer_is_added_off_and_checked(accounts):
     writer = _add()
     assert not writer.running and writer.account == ".claude-2"
 
-    with pytest.raises(ValueError, match="bridge language"):
-        _add(language="uk", word_list="v4-new")
+    with pytest.raises(ValueError, match="Entries are written for"):
+        _add(language="ja", word_list="v4-new")
     with pytest.raises(ValueError, match="would write the same words"):
         _add(account=".claude")
     with pytest.raises(ValueError, match="one of the accounts"):

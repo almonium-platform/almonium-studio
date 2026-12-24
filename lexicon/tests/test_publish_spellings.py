@@ -78,3 +78,18 @@ def test_a_word_whose_every_sense_is_a_name_is_a_name(index):
     # the French index has David as a lemma with no person-or-place gloss; a headword list would still not write it
     assert rows("fr")["david"]["unfit"] == "name"
     assert rows("fr")["était"]["lemmas"] == ["être"]
+
+
+def test_publishing_releases_each_index_before_loading_the_next(index, monkeypatch):
+    original = publish_spellings.rows
+    seen = []
+
+    def checked_rows(lang):
+        assert lemma_gate.load.cache_info().currsize == lemma_gate.kinds.cache_info().currsize == 0
+        seen.append(lang)
+        yield from original(lang)
+
+    monkeypatch.setattr(sys, "argv", ["publish_spellings.py", "--langs", "en,de,fr", "--backend", "unused", "--dry-run"])
+    monkeypatch.setattr(publish_spellings, "rows", checked_rows)
+    publish_spellings.main()
+    assert seen == ["en", "de", "fr"]

@@ -83,12 +83,12 @@ PINNED = {
     # a word lives in and inflects_like to the verb a verb is conjugated like, and the note told never to say any of
     # them, nor "declined like an adjective" beside declension adjectival. 23 December 2026
     ("en", "v4.19"): "f9e7935e7bb5", ("de", "v4.19"): "d3d5df20ea59", ("fr", "v4.19"): "307ec01c3551", ("es", "v4.19"): "5f8911d362df", ("it", "v4.19"): "f699c0203976", ("pt", "v4.19"): "48ff1b8289a1",
-    ("ru", "v4.19"): "db7260230dc3",
+    ("ru", "v4.19"): "db7260230dc3", ("uk", "v4.19"): "c192b70577e1", ("pl", "v4.19"): "05e928e38f65", ("nl", "v4.19"): "f87eefba1e14",
     # v4.20 is v4.19 with eight grammar keys for what the notes said (gender_also, loan, trademark, italics, respelling,
     # sentence_place, parenthetical, copula) and "sometimes" as the third level beside "mainly" and "often", which
     # reflexive takes too. 23 December 2026
     ("en", "v4.20"): "5c49fbd2f214", ("de", "v4.20"): "bd11f5a16b7d", ("fr", "v4.20"): "897d95d0f13e", ("es", "v4.20"): "5b850a5aa76a", ("it", "v4.20"): "17ae5d731a6b", ("pt", "v4.20"): "358f5042a144",
-    ("ru", "v4.20"): "22d23ddeada3",
+    ("ru", "v4.20"): "22d23ddeada3", ("uk", "v4.20"): "254e6251e087", ("pl", "v4.20"): "8d9f59b7e7f4", ("nl", "v4.20"): "d41ec6fa0286",
 }
 ANSWER = """# Review
 
@@ -256,6 +256,9 @@ def test_v411_says_when_a_way_of_saying_the_word_is_the_one_said():
 
     for lang in prompting.TARGET_LANGUAGES:
         new, old = prompting.system_prompt(lang, "v4.11"), prompting.system_prompt(lang, "v4.10")
+        if lang in prompting.PRONUNCIATION_V4:
+            assert prompting.PRONUNCIATION_V4[lang] in new and new == old
+            continue
         head, _, rest = new.partition('Where you know what decides between the ways, say it in "context"')
         clause, _, tail = rest.partition("Use only these symbols:")
         assert "before a vowel sound" in clause and "weak form, usual in running speech" in clause and "without a stress mark" in clause
@@ -292,7 +295,8 @@ def test_a_language_is_shown_its_examples_from_the_version_that_introduced_them(
     assert "# Examples" not in prompting.system_prompt("fr", "v4.4") and '"headword": "hôpital"' in prompting.system_prompt("fr", "v4.5")
     assert "# Examples" not in prompting.system_prompt("it", "v4.5") and '"headword": "museo"' in prompting.system_prompt("it", "v4.6")
     assert "# Examples" not in prompting.system_prompt("pt", "v4.5") and '"headword": "computador"' in prompting.system_prompt("pt", "v4.6")
-    assert set(prompting.TARGET_LANGUAGES) <= set(prompting.GOLD_SINCE)  # from v4.6 every target language sees its own examples
+    # Preserve the prompts used for the first batch until reviewed examples ship in a new version.
+    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"uk", "pl", "nl"}
     for lang in prompting.TARGET_LANGUAGES:
         if lang not in prompting.GOLD_SINCE:
             assert "# Examples" not in prompting.system_prompt(lang)

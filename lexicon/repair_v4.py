@@ -36,13 +36,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jsonschema  # noqa: E402
 from entry_patch import PatchError, apply_ops  # noqa: E402
-from prompting import dictionary_folders  # noqa: E402
+from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository
 CHECKED = "repair-state"  # out/repair-state/<lang>.json, this machine's
-LANGS = ("en", "de", "fr", "es", "it", "pt")
+LANGS = TARGET_LANGUAGES
 SEAT = "claude:claude-opus-5-6:high"  # the dictionary's writer: one model for every mend, whatever it is
 MENDED, AMENDED, REWRITTEN, WAITING, GIVEN_UP = "mended by a rule", "amended", "rewritten", "waiting", "given up"
 HEALTHY = (MENDED, AMENDED, REWRITTEN)
