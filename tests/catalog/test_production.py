@@ -406,6 +406,61 @@ def test_an_edition_whose_gates_do_not_pass_is_held_with_what_stands_in_the_way(
     assert Edition.objects.get(slug="book-b2").status == Edition.Status.REVIEW
 
 
+def _left_running(edition, version, minutes_ago, **summary):
+    """A job still marked running that nothing has touched since its worker stopped."""
+
+    job = PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.ADAPT,
+        processor_version=version,
+        input_hash="",
+        idempotency_key=f"left-{version}",
+        status=PipelineRun.Status.RUNNING,
+        summary=summary,
+    )
+    PipelineRun.objects.filter(pk=job.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=minutes_ago)
+    )
+    return job
+
+
+@pytest.mark.parametrize("minutes_ago, taken_up", [(5, False), (40, True)])
+def test_a_probe_its_worker_left_is_started_again_and_counts_nothing(world, minutes_ago, taken_up):
+    """A probe marked running is returned as it is by ``queue_probe``, so the step closes it."""
+
+    world.ladder["B2"] = "probing"
+    probe = _left_running(world.source, "floor-probe-v1", minutes_ago, target_level="B2")
+    run = queue_production(world.source.id, ["B2"])
+
+    assert not advance(run.id)
+
+    probe.refresh_from_db()
+    run.refresh_from_db()
+    assert (probe.status == "failed" and "Left behind" in probe.error) == taken_up
+    assert world.calls.count("probe B2") == taken_up
+    assert run.summary["starts"] == {}
+    assert run.summary.get("interruptions", {}) == ({"probe B2": 1} if taken_up else {})
+
+
+def test_a_level_whose_writing_was_left_by_its_worker_is_started_again(world):
+    """A writing marked running is returned as it is by ``queue_book``, so the step closes it."""
+
+    world.ladder["B2"] = "probe_passed"
+    run = queue_production(world.source.id, ["B2"])
+    book = _left_running(world.edition_for("B2"), "b2-book-v1", 40)
+    run.summary["books"] = {"B2": str(book.id)}
+    run.summary["tracks"]["levels"]["step"] = "write"
+    run.save()
+
+    advance(run.id)
+
+    book.refresh_from_db()
+    run.refresh_from_db()
+    assert book.status == "failed" and "Left behind" in book.error
+    assert world.calls.count("book B2") == 1
+    assert run.summary["interruptions"] == {"book B2": 1} and "book B2" not in run.summary["starts"]
+
+
 def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world):
     world.ladder["B2"] = "probing"
     run = queue_production(world.source.id, ["B2"])
@@ -633,6 +688,120 @@ def test_a_step_that_keeps_breaking_holds_the_book_with_what_it_said(world, monk
 
     assert run.status == "failed" and "the judges are away" in run.error
     assert sum("trying again" in entry["note"] for entry in run.summary["log"]) == 1
+
+
+def test_a_step_that_broke_and_then_answered_has_nothing_counted_against_it(world, monkeypatch):
+    """Breaks are counted in a row: three of them days apart do not hold a level."""
+
+    from almonium_studio.catalog import adaptation_floor
+
+    working = adaptation_floor.ladder
+    breaks = iter([True, True, True, False] * 3)
+
+    def now_and_then(edition):
+        if next(breaks, False):
+            raise RuntimeError("the judges are away")
+        return working(edition)
+
+    monkeypatch.setattr(f"{CATALOG}.adaptation_floor.ladder", now_and_then)
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert run.status == "succeeded", run.error
+    assert not any(key.startswith("error:") for key in run.summary["starts"])
+
+
+def test_a_book_held_on_a_step_that_kept_breaking_is_started_again_when_asked(world):
+    from almonium_studio.catalog.production import BROKEN_HOLD, VERSION, requeue_held
+
+    PipelineRun.objects.create(
+        edition=world.source,
+        stage=PipelineRun.Stage.ADAPT,
+        processor_version=VERSION,
+        status=PipelineRun.Status.FAILED,
+        input_hash="",
+        idempotency_key="broken:production",
+        error=f"B2 held: 'settle' {BROKEN_HOLD}: OperationalError: the database was away",
+        finished_at=timezone.now() - timedelta(hours=2),
+        summary={"levels": ["B2"], "languages": [], "register": "", "sign_off": True},
+    )
+
+    assert requeue_held(allowance_only=True) == [] and requeue_held(interrupted_only=True) == []
+    (again,) = requeue_held()
+    assert again.edition == world.source and again.summary["starts"] == {}
+
+
+def test_a_translation_whose_check_kept_breaking_is_not_checked_again_by_the_timer(world):
+    from almonium_studio.catalog.production import BROKEN_HOLD, VERSION, _answered
+
+    def checked(reason):
+        return PipelineRun(
+            processor_version=VERSION,
+            finished_at=timezone.now() - timedelta(days=3),
+            summary={"outcomes": {"uk": {"outcome": "held", "reasons": [reason]}}},
+        )
+
+    assert _answered(checked(f"'corrections' {BROKEN_HOLD}: KeyError: 'fix'"), "uk")
+    assert not _answered(checked("'review uk' was started 2 times and did not finish."), "uk")
+
+
+def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(world, caplog):
+    """One source without its working copy stopped the pass at itself."""
+
+    from almonium_studio.catalog.production import VERSION, requeue_held
+
+    def held(slug, summary, light=False):
+        work = Work.objects.create(slug=f"held-{slug}", title=slug, author="Author")
+        edition = Edition.objects.create(work=work, slug=f"held-{slug}-en", language="en")
+        PipelineRun.objects.create(
+            edition=edition,
+            stage=PipelineRun.Stage.ADAPT,
+            processor_version=VERSION,
+            status=PipelineRun.Status.FAILED,
+            input_hash="",
+            idempotency_key=f"{slug}:production",
+            error="Left behind: nothing worked on this job for over 2 hours.",
+            finished_at=timezone.now() - timedelta(hours=2),
+            summary={"register": "", "sign_off": True, **summary},
+        )
+        if light:
+            # the source as another Studio sent it: to be read, with no working copy here
+            Edition.objects.filter(pk=edition.pk).update(reader_supplements={}, working_copy=False)
+        return edition
+
+    held("light", {"levels": ["B2"], "languages": []}, light=True)
+    # a light source whose translation is written is only read: it can go on
+    read_only = held(
+        "read", {"levels": [], "languages": ["uk"], "origin": "translation"}, light=True
+    )
+    translation = Edition.objects.create(
+        work=read_only.work,
+        source_edition=read_only,
+        slug="held-read-uk",
+        language="uk",
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+    )
+    translation.blocks.create(
+        chapter=Chapter.objects.create(edition=translation, sequence=1, title="1"),
+        sequence=1,
+        block_id="c1.p1",
+        block_type="paragraph",
+        text="Текст.",
+    )
+    run = read_only.pipeline_runs.get()
+    run.summary["editions"] = {"uk": str(translation.id)}
+    run.save(update_fields=["summary"])
+    held("whole", {"levels": ["B2"], "languages": []})
+
+    with caplog.at_level("ERROR"):
+        started = requeue_held()
+
+    assert sorted(run.edition.slug for run in started) == ["held-read-en", "held-whole-en"]
+    again = read_only.pipeline_runs.exclude(pk=run.pk).get()
+    assert again.summary["origin"] == "translation"
+    assert again.summary["editions"] == {"uk": str(translation.id)}
+    assert "held-light-en could not be started again" in caplog.text
+    assert "Import the working copy" in caplog.text
 
 
 def test_one_production_of_a_source_at_a_time(world):

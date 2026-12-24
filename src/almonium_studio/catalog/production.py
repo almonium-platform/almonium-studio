@@ -95,6 +95,11 @@ REFUSALS = (
 )
 # How often one thing is started before the book is held: the first time and once more.
 STARTS = 2
+# How often a step that broke (raised an error of its own) is run again before the book is
+# held, counted in a row: a step that answers once has nothing counted against it any more.
+BROKEN = STARTS + 1
+# What such a hold says; one of the holds a person's "start held" takes up again.
+BROKEN_HOLD = "kept breaking"
 # How often one thing is started again after its worker stopped under it, before the book is
 # held. A worker that is killed, by a release or by the host, says nothing about the book, so
 # these starts are counted apart from STARTS: on 24 December 2026 twelve releases in ninety
@@ -279,7 +284,10 @@ def _answered(run: PipelineRun, language: str) -> bool:
 
     outcome = (run.summary.get("outcomes") or {}).get(language) or {}
     reasons = " ".join(outcome.get("reasons") or [])
-    if outcome and not any(cause in reasons for cause in CIRCUMSTANTIAL_HOLDS):
+    # a step that kept breaking is taken up by a person's "start held" only: the timer would
+    # run a fault in the code again every day
+    said_nothing = [cause for cause in CIRCUMSTANTIAL_HOLDS if cause != BROKEN_HOLD]
+    if outcome and not any(cause in reasons for cause in said_nothing):
         return True
     return run.finished_at is not None and run.finished_at > timezone.now() - CHECK_RETRY
 
@@ -362,12 +370,16 @@ def check_translations() -> list[PipelineRun]:
 # what it made in the meantime is adopted when the production is started again.
 CIRCUMSTANTIAL_HOLDS = (
     "was started",
+    BROKEN_HOLD,
     ALLOWANCE_USED_UP,
     BUDGET_REACHED,
     NETWORK_DOWN,
     "Left behind",
     "Nothing finished",
 )
+# A step that broke BROKEN times running is in the list: what it tripped on (a row another job
+# was changing, a database that was away) is seldom the book, and a person's "start held"
+# gives it its starts again. The timer does not: a fault in the code would be run for ever.
 # The holds the meter's timer lifts by itself once a provider answers again.
 PROVIDER_HOLDS = (ALLOWANCE_USED_UP, BUDGET_REACHED, NETWORK_DOWN)
 # The hold of a production whose own worker stopped: the janitor closed it. The same timer
@@ -455,18 +467,39 @@ def requeue_held(
                 state.get("resumed"),
             )
             continue
-        started.append(
-            queue_production(
-                run.edition_id,
-                state.get("levels", []),
-                languages=state.get("languages", []),
-                register=state.get("register", ""),
-                sign_off=state.get("sign_off", True),
-                promote_to=state.get("promote_to", ""),
-                publish=state.get("publish", False),
-                carried=state,
+        # a translation that is written is named, as the production that checked it named it
+        # (``check_translation``): its source is then only read, and its light copy will do
+        written = {
+            language: edition
+            for language, edition in (state.get("editions") or {}).items()
+            if language in state.get("languages", [])
+            and Edition.objects.filter(pk=edition, blocks__isnull=False).exists()
+        }
+        try:
+            started.append(
+                queue_production(
+                    run.edition_id,
+                    state.get("levels", []),
+                    languages=state.get("languages", []),
+                    register=state.get("register", ""),
+                    sign_off=state.get("sign_off", True),
+                    promote_to=state.get("promote_to", ""),
+                    publish=state.get("publish", False),
+                    carried=state,
+                    origin=state.get("origin", ""),
+                    editions=written,
+                )
             )
-        )
+        except ValueError as refused:
+            # One book that cannot be started is that book's matter. Until 24 December 2026
+            # it stopped the pass: of thirteen books held by circumstance on production,
+            # eight had a source with no working copy, and the first of them kept every book
+            # after it held, the timer's own restarts among them.
+            logger.error(
+                "The held production of %s could not be started again: %s",
+                run.edition.slug,
+                refused,
+            )
     return started
 
 
@@ -678,6 +711,8 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                 move = ("wait", waiting)
             else:
                 move = STEPS[step](run, state, target)
+                # the step answered: what broke before is behind it (``BROKEN``)
+                state["starts"].pop(f"error:{target}:{step}", None)
             if move[0] == "wait" and not waiting:
                 limit = QUEUED_TIMEOUT if _waits_for_a_worker(run, state, target) else STEP_TIMEOUT
                 waited = timezone.now() - parse_datetime(track["since"])
@@ -707,13 +742,17 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             # pilot_difficulty.ABANDONED. Nothing broke, so nothing is counted
             move = ("wait", "A judge's reading of a chapter is running elsewhere; trying again")
         except Exception as error:
-            # a step that breaks is started again on the next call, as often as its own
-            # counters allow; one that keeps breaking holds the book with what it said
+            # A step that breaks is run again on the next call, BROKEN times; one that breaks
+            # once more without having answered in between holds the book with what it said.
+            # Until 24 December 2026 the breaks were counted over the whole production and
+            # never taken back, so three unrelated ones, days apart in a step that runs once
+            # per chapter, held the level, and nothing started it again.
+            said = f"{type(error).__name__}: {str(error)[:300]}"
             try:
-                _started(state, f"error:{target}:{step}", STARTS + 1)
-                move = ("wait", f"{type(error).__name__}: {str(error)[:300]}; trying again")
+                _started(state, f"error:{target}:{step}", BROKEN)
+                move = ("wait", f"{said}; trying again")
             except Held:
-                move = ("hold", [f"'{step}' failed: {type(error).__name__}: {str(error)[:300]}"])
+                move = ("hold", [f"'{step}' {BROKEN_HOLD}: {said}"])
         _apply(state, track, target, step, move)
         if move[0] != "wait":
             moved.add(name)
@@ -1110,6 +1149,35 @@ def _stalled(job: PipelineRun | None, after: timedelta = STALL) -> bool:
     )
 
 
+def _left(job: PipelineRun | None) -> bool:
+    """Close a probe or a level's writing that its worker left, so the step starts it again.
+
+    These two are taken up only when they are queued or failed: one still marked running is
+    returned as it is (``queue_probe``, ``queue_book``), and the message a dead worker gives
+    back finds it running and does nothing. Until 24 December 2026 the level waited for the
+    janitor to close it, two hours and more (``janitor.abandoned_after``). Both jobs touch
+    their row every minute while they live (``heartbeat``), so one silent for STALL has no
+    worker. It is closed with the janitor's words, and only if nothing touched it meanwhile.
+    """
+
+    if not _stalled(job):
+        return False
+    now = timezone.now()
+    closed = PipelineRun.objects.filter(
+        pk=job.pk, status=PipelineRun.Status.RUNNING, updated_at=job.updated_at
+    ).update(
+        status=PipelineRun.Status.FAILED,
+        error=(
+            f"Left behind: nothing worked on this job for over {int(STALL.total_seconds() // 60)}"
+            " minutes, most likely because its worker was restarted. Start it again."
+        ),
+        finished_at=now,
+        updated_at=now,
+    )
+    job.refresh_from_db()
+    return bool(closed)
+
+
 def _interrupted(job: PipelineRun | None, after: timedelta = STALL) -> bool:
     """Whether a job ended, or fell silent, because its worker stopped under it."""
 
@@ -1186,7 +1254,7 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
-    from almonium_studio.catalog.adaptation_floor import ladder, queue_probe
+    from almonium_studio.catalog.adaptation_floor import PROBE_VERSION, ladder, queue_probe
 
     source = run.edition
     row = next((r for r in ladder(source) if r["level"] == level), None)
@@ -1215,15 +1283,24 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
         return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
     if row["state"] == "probe_passed":
         return ("goto", "write", "The probe passed.")
-    if row["state"] == "probing":
+    probe = (
+        source.pipeline_runs.filter(processor_version=PROBE_VERSION, summary__target_level=level)
+        .order_by("-created_at")
+        .first()
+    )
+    # a probe whose worker stopped is taken up again, not waited for (``_left``)
+    left = row["state"] == "probing" and _left(probe)
+    if row["state"] == "probing" and not left:
         return ("wait", "The probe is running.")
     if row["state"] == "not_reached":
         return ("dropped", f"{level} was tried before and not reached: {row['note']}")
     if row["state"] == "probe_failed":
         return ("dropped", f"The {level} probe failed: {row['note']}")
-    if not row["can_probe"]:
+    if not left and not row["can_probe"]:
         raise Held(f"{level} cannot be probed: {row['note']}")
-    _started(state, f"probe {level}")
+    # one a stopped worker left says nothing about the book: it was counted as a start until
+    # 24 December 2026, and two releases during a probe held the level as "started 2 times"
+    _started(state, f"probe {level}", interrupted=_interrupted(probe))
     with transaction.atomic():
         queue_probe(source.id, level)
     return ("wait", "The probe is running.")
@@ -1237,6 +1314,8 @@ def _write(run: PipelineRun, state: dict, level: str) -> tuple:
     if book is None and (written := _written(run.edition, level)):
         state["editions"][level] = str(written.id)
         return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
+    # a writing whose worker stopped is taken up again, not waited for (``_left``)
+    _left(book)
     if book is None or book.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
         _started(state, f"book {level}", interrupted=_interrupted(book))
         with transaction.atomic():

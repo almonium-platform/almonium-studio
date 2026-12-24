@@ -322,8 +322,12 @@ def modernisation_advice(run_id: str) -> None:
 @shared_task(acks_late=True)
 def run_floor_probe(run_id: str) -> None:
     from almonium_studio.catalog.adaptation_floor import run_probe
+    from almonium_studio.catalog.heartbeat import heartbeat
 
-    run_probe(run_id)
+    # a chapter written, judged and audited is several long calls; the probe says it lives,
+    # so that silence means its worker stopped (production._left)
+    with heartbeat(run_id):
+        run_probe(run_id)
 
 
 @shared_task(acks_late=True)
