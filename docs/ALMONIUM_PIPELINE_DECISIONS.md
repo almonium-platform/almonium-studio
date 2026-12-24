@@ -2150,6 +2150,17 @@ those are not applied, whether they fit or not.
 
 Translations are unchanged: their editors report only serious findings.
 
+**The finished editions.** The same was done once for the adaptations that were already made, without
+running a production again. 212 agreed findings (195 minor, 17 serious) stood open in finished levels.
+The adapter rewrote 196 paragraphs in 70 editions, and both auditors read each new paragraph beside the
+original, with its neighbours, before it replaced the old one; what they still objected to was
+rewritten again, up to four times. Ten more got the correction as it was given. The 39 places where an
+earlier correction had left a doubled word, a stray full stop or a note to the editor in the text were
+mended by hand in the same pass, without a model. In all 245 paragraphs in 85 editions of 71 books
+changed. They were written in with `text_cleanup.clean`, which moves the sentence spans and links with
+the words, so no judgement, level or translation was made again. *Gulliver's Travels* B2, which is not
+published, keeps its five agreed findings for now.
+
 ## Reading levels for translated editions (24 December 2026)
 
 A public machine translation gets its own CEFR assessment. A production waits

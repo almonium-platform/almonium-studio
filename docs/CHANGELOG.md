@@ -40,6 +40,9 @@ keeps only what is open. Cross-repository work names its repository.
   USD 121.00, for text of which 5.3% was new. No prompt or review version moved, so nothing
   read is read again. Why the review costs what it does, and what was left alone, in the
   pipeline decisions.
+- The finished editions got the same once: 245 paragraphs in 85 editions of 71 books were put right in
+  place, 196 of them rewritten and read again by both auditors, 39 where an earlier correction had
+  left a doubled word, a stray full stop or a note to the editor in the text. Nothing was judged again.
 
 ## 2026-12-23
 
