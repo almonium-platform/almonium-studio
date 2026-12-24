@@ -1,4 +1,9 @@
-"""Reviewed additions to existing lexemes, shared alongside the writers' immutable entries."""
+"""Senses an editor approved for existing lexemes from what our books use: the account of each approval.
+
+The sense itself is written into the word's own file (in_place.add_sense, as it is approved; in_place.current,
+before ingest derives the entry): since 24 December 2026 an entry file is the entry, and nothing beside it is
+needed to serve it. What is kept here says which request was answered with which wording, so that a request
+asked again gets the first approved wording and the editor can offer a sense that is not published yet."""
 
 import hashlib
 import json

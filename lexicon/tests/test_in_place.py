@@ -86,3 +86,38 @@ def test_ingest_writes_what_the_rules_change_into_the_written_file_before_it_der
     # the next run finds the file as it left it: nothing is derived again and nothing is written
     counts, _, _ = ingest_v4.ingest("en")
     assert counts["unchanged, not derived again"] == 1 and not counts["written entries brought to today's shape in their own files"]
+
+
+def test_a_sense_an_editor_approved_from_our_books_is_put_in_the_lexeme_that_holds_its_anchor():
+    word = entry("en", "minute", "NOUN")
+    word["lexemes"].append({**copy.deepcopy(word["lexemes"][0]),
+                            "senses": [{"definition": "a written record of a meeting", "example": "She took the minutes.", "cefr": "B2"}]})
+    clean = {"lexemes": [{"id": "L1", "lemma": "minute", "pos": "NOUN", "senses": [{"id": "S1", "definition": "A thing of some kind  or other"}]},
+                         {"id": "L2", "lemma": "minute", "pos": "NOUN", "senses": [{"id": "S2", "definition": "a written record of a meeting"}]}]}
+    added = {"definition": "a very short moment, said loosely", "example": "Wait a minute, I am coming.", "cefr": "A2"}
+    record = {"lexeme": "L2", "anchor": "S2", "sense": added}
+
+    left = []
+    new = in_place.current("en", word, additions=[record], clean=clean, left=left)
+    assert [len(lexeme["senses"]) for lexeme in new["lexemes"]] == [1, 2] and new["lexemes"][1]["senses"][1] == added and not left
+    assert in_place.current("en", new, additions=[record], clean=clean) is None  # in the file, it is not put in twice
+
+    # with no clean copy that names the lexeme, or two lexemes it could be and no anchor to tell them apart, it is left and said
+    assert in_place.current("en", word, additions=[record], clean=None, left=left) is None and left == [record]
+    assert in_place.current("en", word, additions=[{**record, "anchor": "gone"}], clean=clean, left=left) is None and len(left) == 2
+
+
+def test_the_editor_writes_an_approved_sense_into_the_words_own_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest_v4, "OUT", tmp_path)
+    folder = tmp_path / "cc-claude-opus-5-5-v4" / "en"
+    folder.mkdir(parents=True)
+    word = entry("en", "minute", "NOUN")
+    (folder / "minute.json").write_text(in_place.text_of(word), encoding="utf-8")
+    clean = {"lexemes": [{"id": "L1", "lemma": "minute", "pos": "NOUN", "senses": [{"id": "S1", "definition": "a thing of some kind or other"}]}]}
+    added = {"definition": "a very short moment, said loosely", "example": "Wait a minute, I am coming.", "cefr": "A2"}
+
+    path = in_place.add_sense("en", "minute", {"lexeme": "L1", "anchor": "S1", "sense": added}, clean)
+
+    assert path == folder / "minute.json" and json.loads(path.read_text(encoding="utf-8"))["lexemes"][0]["senses"][1] == added
+    assert in_place.add_sense("en", "minute", {"lexeme": "L9", "anchor": "S1", "sense": added}, clean) is None  # no such lexeme
+    assert in_place.add_sense("en", "absent", {"lexeme": "L1", "anchor": "S1", "sense": added}, clean) is None  # no such file

@@ -1202,7 +1202,13 @@ def ingest(lang, dry_run=False, everything=False):
             # file first, and the clean entry is derived from that. A file that cannot be written (another
             # user's) is left to the machine that can, and the entry is served in today's shape all the same.
             try:
-                fresh = in_place.current(lang, entry, phrases, decided.get(headword), duplicates.get(headword))
+                unplaced = []
+                last = json.loads(path.read_text(encoding="utf-8")) if additions and path.exists() else None
+                fresh = in_place.current(lang, entry, phrases, decided.get(headword), duplicates.get(headword), additions, last, unplaced)
+                if unplaced:
+                    counts["senses from our books with no lexeme in the written file"] += len(unplaced)
+                    print(f"{lang}/{headword}: {len(unplaced)} sense(s) an editor approved from our books found no lexeme in the written file",
+                          file=sys.stderr)
                 written_at = in_place.file_of(lang, headword, entry) if fresh is not None else None
                 if written_at is not None:
                     written_at.write_text(in_place.text_of(fresh), encoding="utf-8")

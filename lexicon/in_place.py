@@ -24,7 +24,9 @@ a model and costs nothing.
 
 Ingest does the same for one entry at a time (current, file_of): before it derives a new or changed entry it
 brings the written file to today's shape and writes into it what a second look decided about the entry
-(ingest_v4.apply_decisions), so that an entry is never served in a shape its file does not have.
+(ingest_v4.apply_decisions) and the senses an editor approved for it from our books (with_sense), so that an
+entry is never served in a shape its file does not have. The editor writes such a sense into the file itself the
+moment it approves it (add_sense, from answer_book_gaps.py).
 
 Usage (from the studio repository root):
   in_place.py [--langs en,de,fr,es,it,pt] [--dry-run] [--show N]
@@ -64,13 +66,40 @@ def shaped(lang, entry, phrases=None):
     return new, +done
 
 
-def current(lang, entry, phrases=None, decisions=None, duplicates=None):
+def with_sense(entry, record, clean):
+    """Put a sense an editor approved for an existing lexeme (book_additions.py: {"lexeme": the clean lexeme's id,
+    "anchor": the id of the sense it was set beside, "sense": the sense}) into the written entry: at the end of
+    the lexeme that holds the anchor's definition, or of the only lexeme with the clean one's lemma and part of
+    speech. clean is the clean entry the editor read. True when the entry holds the sense, now or already."""
+    parent = next((lexeme for lexeme in (clean or {}).get("lexemes") or [] if lexeme.get("id") == record.get("lexeme")), None)
+    if parent is None:
+        return False
+    same = [lexeme for lexeme in entry.get("lexemes") or []
+            if isinstance(lexeme, dict) and lexeme.get("lemma") == parent.get("lemma") and lexeme.get("pos") == parent.get("pos")]
+    anchor = next((sense.get("definition") for sense in parent.get("senses") or [] if sense.get("id") == record.get("anchor")), None)
+    said = ingest_v4.norm(record["sense"]["definition"])
+    if any(ingest_v4.norm(sense.get("definition")) == said for lexeme in same for sense in lexeme.get("senses") or []):
+        return True
+    beside = [lexeme for lexeme in same
+              if anchor and any(ingest_v4.norm(sense.get("definition")) == ingest_v4.norm(anchor) for sense in lexeme.get("senses") or [])]
+    target = beside[0] if len(beside) == 1 else same[0] if len(same) == 1 else None
+    if target is None:
+        return False
+    target.setdefault("senses", []).append(dict(record["sense"]))
+    return True
+
+
+def current(lang, entry, phrases=None, decisions=None, duplicates=None, additions=None, clean=None, left=None):
     """The entry as its file should hold it now, or None when the file is current: what a second look decided
-    about it set where the entry still has the value the decision was made about, and the rules run. A decision
-    names a lexeme by its place among the ones ingest keeps, so the ones ingest drops (not the headword's, or
-    written under another headword: duplicates) are counted out. None, too, when a second run would change the
-    entry again."""
+    about it set where the entry still has the value the decision was made about, the senses an editor approved
+    for it from our books put in (with_sense; clean is the entry's last clean copy, which names their lexeme), and
+    the rules run. A decision names a lexeme by its place among the ones ingest keeps, so the ones ingest drops
+    (not the headword's, or written under another headword: duplicates) are counted out. An approved sense that
+    finds no lexeme is added to left, if given. None, too, when a second run would change the entry again."""
     new = copy.deepcopy(entry)
+    for record in additions or []:
+        if not with_sense(new, record, clean) and left is not None:
+            left.append(record)
     if decisions:
         kept = [lexeme for index, lexeme in enumerate(new.get("lexemes") or [])
                 if isinstance(lexeme, dict) and ingest_v4.is_own(new["headword"], lexeme) and not (duplicates and index in duplicates)]
@@ -79,6 +108,39 @@ def current(lang, entry, phrases=None, decisions=None, duplicates=None):
     if new == entry or shaped(lang, new, phrases)[0] != new:
         return None
     return new
+
+
+def chosen(lang, headword):
+    """(entry, path) of the word's written entry as ingest chooses it among the writers' (ingest_v4.load_raw), or
+    None."""
+    found = None
+    for folder in dictionary_folders(lang, ingest_v4.OUT):
+        path = folder / f"{headword}.json"
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict) or "error" in entry or "headword" not in entry:
+            continue
+        if found and (found[0].get("lexemes") or not entry.get("lexemes")):
+            continue
+        found = (entry, path)
+    return found
+
+
+def add_sense(lang, headword, record, clean):
+    """Write a sense an editor approved from our books into the word's written file (with_sense). The path when
+    the file holds the sense, None when it has no lexeme for it."""
+    found = chosen(lang, headword)
+    if not found:
+        return None
+    entry, path = found
+    new = copy.deepcopy(entry)
+    if not with_sense(new, record, clean):
+        return None
+    if new != entry:
+        path.write_text(text_of(new), encoding="utf-8")
+    return path
 
 
 def file_of(lang, headword, entry):

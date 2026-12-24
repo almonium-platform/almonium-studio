@@ -1538,11 +1538,20 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   lexeme among the lexemes ingest keeps), and the 30 standing decisions were set in their 15 files that day. For
   14 the served entry is the same; for *caméraman* the note lost "plural caméramans", which the form now says.
   The decision files stay as the account of what was asked and paid for; nothing reads them to make an entry right.
-- **Still beside the file**: a book's added sentences (`out/enrichment/`, `book_additions.py`), which are not a
-  correction of the entry but content from another source that changes as books are published; the review
-  loop's outcomes (`out/review/`, none on the laptop), which patch the clean copy and should write the file the
-  same way when that loop runs again; and which of two entries of one word is served (duplicates, aliases),
-  which is a question about several entries and not a fact of one.
+- **A sense from our books is in its file** (same day, evening). When a book uses a word in a meaning its entry
+  lacks, an editor model approves a new sense for an existing lexeme (`answer_book_gaps.py`). The sense was kept
+  under `out/enrichment/` and ingest glued it onto the clean copy. It is now written into the word's own file:
+  by the editor as it approves it (`in_place.add_sense`), and by ingest before it derives the entry, for one that
+  is not there yet (`in_place.current`, `with_sense`: at the end of the lexeme that holds the sense it was set
+  beside). The 31 standing ones were written into their files that day (English 23, Spanish 6, French 2; the
+  served entry of each is the same). The records under `out/enrichment/` stay as the account of what was asked
+  and approved: a request asked again gets the first approved wording, and the editor can offer a sense that is
+  not published yet. A sense that finds no lexeme in the file is counted and reported by ingest.
+- **Still beside the file**: the review loop's outcomes (`out/review/`, none on the laptop), which patch the clean
+  copy and should write the file the same way when that loop runs again; and which of two entries of one word is
+  served (duplicates, aliases), which is a question about several entries and not a fact of one. `clean_entry`
+  still calls the rules, sets the decisions and adds the book senses on the clean copy; on a file ingest has just
+  brought up to date each of these finds nothing to do.
 
 ## Prompt v4.21: what stands beside a word, what it is said of, and fifteen more things the notes said (24 December 2026)
 

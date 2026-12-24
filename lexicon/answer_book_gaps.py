@@ -8,6 +8,7 @@ import requests
 
 import answer_wanted
 import book_additions
+import in_place
 import ingest_v4
 import review_v4
 
@@ -110,6 +111,10 @@ def answer(job, backend, secret, studio_secret=None):
         job["key"],
         {"lexeme": parent["id"], "anchor": anchor, "sense": sense},
     )
+    try:  # the sense belongs in the word's own file; ingest puts it there too if this cannot
+        in_place.add_sense(lang, parent_word, record, entry)
+    except OSError as refused:
+        print(f"Book enrichment: {lang}/{parent_word}: the sense could not be written into the entry's file: {refused}", flush=True)
     return dict(
         state="waiting",
         sense=ingest_v4.sense_id(record["lexeme"], record["sense"]["definition"]),
