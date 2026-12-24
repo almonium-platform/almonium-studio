@@ -479,7 +479,7 @@ FACTORY_ENABLED = env_bool("FACTORY_ENABLED", False)
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.
 BOOK_EXAMPLES_AUTO = env_bool("BOOK_EXAMPLES_AUTO", False)
-# who is asked, in order: the first whose plan did not refuse in the last hours
+# who is asked, all at the same time: every one whose plan did not refuse in the last half hour
 BOOK_EXAMPLES_SEATS = [
     seat.strip()
     for seat in os.getenv(

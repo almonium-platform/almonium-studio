@@ -2715,12 +2715,13 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,500, Claude 400
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 1,500, Claude 1,500
 words of a language in unanswered calls; the first release asked 200 words a pass and only
 once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
 `HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
 `ROUNDS = 3` and after that is asked only about books added since. Seats:
-`BOOK_EXAMPLES_SEATS`, GPT first and Claude Sonnet when GPT's plan has refused; Claude
+`BOOK_EXAMPLES_SEATS`, GPT and Claude Sonnet at the same time, each about other words (in
+the first release Claude only when GPT's plan had refused); Claude
 carries a note of its own (`NOTES`), measured against GPT on 406 sentences. On only where
 `BOOK_EXAMPLES_AUTO` is set, which is production.
 
@@ -2748,6 +2749,15 @@ In order and Balanced: **Side by side** (`PlanRouting.Mode.SPREAD`, `plan_pause.
 draws the order of the plan accounts anew for every call, so the workers' calls fall on all of
 them at once. Set for Codex on production that day; it holds for every Codex caller.
 Measured after: 33 to 40 calls a minute on the two accounts together, 26 seconds a call.
+
+The second Codex account, a Plus plan, filled its 5-hour window after some 240 calls (17% of
+its week) and refused for the rest of it; the owner called it worthless and named Claude as the
+second plan to use up ("i have a fuckton of claude plans and resets"). So the seats are no
+longer first and fallback: both are asked at the same time, each up to its own
+`AUTO_WORDS_UNDER_WAY`, their calls queued in turn (`tick`), Claude's accounts side by side
+as well, and `ask_places` is 20 with 7 GB. Left that afternoon: 111,000 words never asked
+about, some 21,000 calls, about nine hours at the 35 to 40 calls a minute this host gives;
+the 35,000 words found in ten sentences or more come first and are some three hours.
 
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.

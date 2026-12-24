@@ -379,7 +379,7 @@ for a model:
 
 | Constant (`catalog/book_examples.py`) | Value | What it limits |
 |---|---|---|
-| `AUTO_WORDS_UNDER_WAY` | Codex 2,500, Claude 400 | words of one language in calls not yet answered, by the plan asked. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Codex's is more than 16 workers on two accounts answer in 15 minutes (about 540 calls of ten words; three languages have that many words open); Claude's is smaller because the owner works on those plans |
+| `AUTO_WORDS_UNDER_WAY` | Codex 1,500, Claude 1,500 | words of one language in calls not yet answered, on each plan. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Each is more than its plan answers in 15 minutes (Codex about 270 calls of ten words, Claude about 400 with the workers to itself) |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
 | `HELD_REST` | 30 minutes | how long a seat is left alone after its plan refused a call (6 hours until 24 December 2026: a refusal is free, and a plan refilled within the day should be used at once) |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
@@ -401,9 +401,18 @@ seconds instead of 23): one Codex account answers only so many calls a minute. W
 set to **Side by side** on the dashboard (every call starts at another account) the two
 accounts answered 33 to 40 calls a minute together, 26 seconds a call.
 
-Who is asked is `BOOK_EXAMPLES_SEATS`, in order: `codex:gpt-6.2-sol:low`, then
-`claude-code:claude-sonnet-5-6:low` while the first one's plan has refused. The plans'
-own reserve for the owner's work applies as to every queued call.
+The second Codex account is a Plus plan with a 5-hour window besides its week: some 240
+calls (17% of the week) filled it, and it refused until the window reset. The owner's
+second plan to use up is Claude, of which there are many: so both seats are asked at once,
+Claude's accounts side by side too, with 20 workers. What was left that afternoon: 111,000
+words never asked about (10,000 done, the commonest first), some 21,000 calls; the words
+found in ten sentences or more are 35,000 of them, some 6,600 calls.
+
+Who is asked is `BOOK_EXAMPLES_SEATS`: `codex:gpt-6.2-sol:low` and
+`claude-code:claude-sonnet-5-6:low`, both at the same time since 24 December 2026 (until
+then Claude only while Codex's plan had refused), each about other words, their calls
+queued in turn so that the workers are on both plans at once. A seat whose plan refused is
+left out for `HELD_REST`.
 
 `BOOK_EXAMPLES_AUTO` is on only in production's Studio (the infra Compose template). The
 laptop runs the same pass over a stale copy of the library and must not pay for it.

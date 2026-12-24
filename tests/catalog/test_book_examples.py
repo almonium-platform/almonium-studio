@@ -692,12 +692,31 @@ def test_a_pass_tops_the_queue_up_and_leaves_alone_the_words_under_way(
 def test_a_plan_has_no_more_words_under_way_than_its_share(
     shelf, dictionary, sentence_pipeline, monkeypatch
 ):
-    monkeypatch.setattr(book_examples, "AUTO_WORDS_UNDER_WAY", {"codex": 1, "claude-code": 2})
+    monkeypatch.setattr(book_examples, "AUTO_WORDS_UNDER_WAY", {"codex": 1, "claude-code": 0})
     shelf.tick()
     zebras(dictionary, sentence_pipeline)
 
     assert shelf.tick() == {"waiting": 1}
     assert len(shelf.requests) == 1
+
+
+@pytest.mark.django_db
+def test_the_plans_are_asked_at_the_same_time_each_about_other_words(
+    shelf, dictionary, sentence_pipeline, monkeypatch
+):
+    monkeypatch.setattr(book_examples, "BATCH", 1)
+    zebras(dictionary, sentence_pipeline)
+
+    assert shelf.tick() == {"queued": 2}
+    first, second = shelf.requests.values()
+    assert {first["seat"], second["seat"]} == {
+        "codex:gpt-6.2-sol:low",
+        "claude-code:claude-sonnet-5-6:low",
+    }
+    assert ("bank" in first["input"]) != ("bank" in second["input"])
+    # each plan has its own share under way: one full does not stop the other
+    monkeypatch.setattr(book_examples, "AUTO_WORDS_UNDER_WAY", {"codex": 1, "claude-code": 1})
+    assert shelf.tick() == {"waiting": 2}
 
 
 @pytest.mark.django_db

@@ -945,12 +945,12 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
 - Spend: no limit by the day (the 4,000 word rounds a language a day of the first release
   were removed the same day, 24 December 2026, at the owner's word: the first fill is done
   once and should not be slowed). Every pass tops each language up to
-  `AUTO_WORDS_UNDER_WAY` words in unanswered calls (Codex 2,500, Claude 400), ten words a
+  `AUTO_WORDS_UNDER_WAY` words in unanswered calls (Codex 1,500 and Claude 1,500, both plans asked at once), ten words a
   call; a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
-  prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the next
-  seat asked meanwhile.
-- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 16 since 24 December 2026,
-  a call takes 23 s) and the Codex accounts working at once (Codex set to "Side by side"
+  prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the other
+  asked meanwhile.
+- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 20 since 24 December 2026,
+  a Codex call takes 23 s, a Claude Sonnet call 43 s) and the Codex accounts working at once (Codex set to "Side by side"
   on the dashboard: one account answers about 18 calls a minute, two about 35). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
   with every other question, which waits behind what is queued (up to a quarter of an hour).
 - A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
