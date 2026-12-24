@@ -9,6 +9,14 @@ keeps only what is open. Cross-repository work names its repository.
 - A paragraph that the source file lacks can be put into a finished book, in every edition at
   once and without paying for the rest again (`text_cleanup.Cleaning.inserts`); the new
   paragraphs go to both editors. Made for six paragraphs of *Le Rouge et le Noir*, chapter XI.
+- A paid chapter of a translation is found by what was asked, whichever run asked it
+  (`ai_translation._chapter_request`, `_paid_before`). A run is named by the whole source, so
+  a page cleaned out of a book or one paragraph mended used to cost every chapter again; now
+  only the chapters whose own paragraphs changed are asked for. A chapter taken from a run
+  that stopped part way brings its tokens along, once.
+- The laptop's ledger is put right for the translations counted more than once: 52 rows,
+  $73.09 to $14.54, each keeping what it said before under `recounted` (pipeline decisions,
+  "A translation started again was counted again").
 - A translation started again no longer counts its kept chapters again. The ledger added the
   tokens of every kept chapter at each start, though nothing was asked: Buddenbrooks stood at
   eleven times what was paid, and November's translations at about $60 too much. This

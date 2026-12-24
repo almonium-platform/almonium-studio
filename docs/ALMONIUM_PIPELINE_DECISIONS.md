@@ -2506,10 +2506,10 @@ finish"; it now ends with the chapters the checks refused and why
 
 What was really paid twice. A refused attempt keeps its good chapters for the next attempt of
 the same run (`run_translation_inline`), and the run is named by the source's text, the model
-and the prompt. An attempt after the source was touched starts from nothing: on 24 to 26
-November six refused books were translated whole a second time, about $2 counted once. The
-chapters are not yet found by what was asked of them, whichever run asked; that is the open
-piece.
+and the prompt. An attempt after the source was touched started from nothing: on 24 to 26
+November six refused books were translated whole a second time, about $2 counted once. Since
+the same day a chapter is found by what was asked of it, whichever run asked ("A paid chapter
+is found by what was asked", below).
 
 Six translations stand refused on production: Buddenbrooks in English, French and Spanish,
 The Golem in English, Quincas Borba and Os Maias in Spanish. Nothing found here would refuse
@@ -2539,10 +2539,9 @@ ledger says $81.26.
 
 What follows from it:
 
-- The ledger's November figure for translations is too high by about $60, and with it every
+- The ledger's November figure for translations was too high by about $60, and with it every
   sum built on it: the Codex line of the spending page, a book's cost, and the provider's
-  monthly cap, which a book is held against. The rows are left as they are. The refused ones
-  could be put right to the token; the finished ones only by the estimate.
+  monthly cap, which a book is held against. The rows were put right the same day (below).
 - Where the review of a translation was measured against the ledger's translation figures
   ("3.34 times the translation"), the translation side was overstated, so the true ratio is
   higher, not lower.
@@ -2554,6 +2553,66 @@ only until they are added, and the next attempt needs to ask nothing about the r
 `test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have` counts the
 ledger's tokens across two restarts. Offline alignment keeps answers the same way and counts
 them only when the run succeeds; it has no such fault.
+
+The old rows, put right on the laptop, where they are (production's translations came over
+without tokens or cost and had nothing to correct). The owner asked for it. Each corrected
+row keeps what it said before under `response_payload["recounted"]`, with how often it had
+been counted and how that was found, so the correction can be read and undone.
+
+| Rows | How | Before | After |
+|---|---|---|---|
+| 30 refused runs that still held their chapters | from the chapters | $43.32 | $9.85 |
+| 22 finished runs | estimate | $29.77 | $4.69 |
+| All 52 | | $73.09 | $14.54 |
+
+- A refused run held, counted N times, its kept chapters and N attempts' asks of the refused
+  ones. N is the run's tokens over its stored chapters' tokens, rounded (2, 8, 10, 11: whole
+  numbers in all but a few); the run now holds the kept chapters once and every ask of the
+  refused ones. The cost falls in the same proportion at the run's own prices. The chapters
+  of these runs are stored without their tokens now, as a run that ends today leaves them.
+- A finished run has no chapters left to count. It was taken as counted N times where it had
+  been started again more than five minutes after it began, went through direct calls and not
+  the Batch service (whose retry was a real second payment), and carries more than 1.5 times
+  the median output tokens per translated word of its model and language; N is that ratio,
+  rounded, and tokens and cost are divided by it. Voyage au centre de la Terre in English had
+  fourteen times the median: it was refused from 24 November and passed on 2 December, when
+  the rule changed.
+- Left as they were: one run that stopped part way with $3.03 on it (The Three-Cornered Hat in
+  English, no longer in the library), whose tokens do not fit the pattern; two Ukrainian
+  translations of 5 October, begun before chapters were kept across restarts, when a restart
+  was paid for; and the seven of October whose chapters are gone ($4.49).
+
+The ledger's translation rows now stand at $73.53 finished, $14.34 refused and $3.03 stopped,
+where they said $98.61, $47.82 and $3.03.
+
+## A paid chapter is found by what was asked (24 December 2026)
+
+A translation run is named by the whole source, the model and the prompt, and it kept its
+chapters only for another attempt of the same run. Touch the source anywhere (a page cleaned
+out, one paragraph mended, a chapter renumbered) and the next attempt was a new run that had
+nothing, so every chapter was asked for again. That is what happened to six refused books in
+November, and it is what a restart of the six translations refused on production would do.
+
+Each chapter now carries a fingerprint of its own request in the run's manifest
+(`_chapter_request`, the manifest's `request`): the model, the prompt's version, the system
+prompt with all that is written into it (the work, the register, the two languages, the
+writer's note), and the chapter's paragraphs as they stand. The chapter's number and title
+are not part of it. A run that starts looks for the chapters it still needs among the earlier
+runs of the same translation that did not finish (`_paid_before`), takes the ones with the
+same fingerprint, and checks each as it checks any answer before using it.
+
+The tokens follow the answer once. A run that reached its end has counted its chapters, and
+they are taken without tokens. A run that stopped part way never counted anything, so its
+chapters bring their tokens to the run that uses them and are left without them where they
+were. A run another worker is writing at that moment (touched within `DIRECT_RUN_STALL`) is
+left alone.
+
+What it does not do. A paragraph whose text changed is a new request, and so is another model
+or prompt: the German respelling changed 1,460 paragraphs of Buddenbrooks and 782 of The
+Golem, the recut of Os Maias most of its paragraphs, and their chapters would be asked for
+again. The runs of November carry no fingerprint, so their chapters are not found this way
+either; writing those six translations from their stored chapters, matched by paragraph id,
+would be a tool of its own.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 
