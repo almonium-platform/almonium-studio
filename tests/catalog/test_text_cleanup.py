@@ -324,3 +324,142 @@ def test_marks_go_from_every_edition_and_the_letter_in_the_picture_comes_back(fa
         level.pk: "Cuándo sucedió",
         translation.pk: "Of when it happened.",
     }
+
+
+def _new(family, *texts):
+    """The words of new paragraphs, by edition, as (original, level, translation) each."""
+
+    return [{one.pk: text for one, text in zip(family, words, strict=True)} for words in texts]
+
+
+def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read_it(
+    family,  # noqa: F811
+    django_capture_on_commit_callbacks,
+    monkeypatch,
+):
+    from almonium_studio.catalog import tasks
+
+    original, level, translation = family
+    read, linked = [], []
+    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    monkeypatch.setattr(
+        "almonium_studio.catalog.text_cleanup._link_again", lambda source: linked.append(source.pk)
+    )
+    monkeypatch.setattr("celery.canvas._chain.apply_async", lambda self: None)
+    before = {one.pk: _described(one) for one in family}
+    standing = judged_as_it_stands(level)
+    paid = AIRun.objects.count()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        counts = clean(
+            original,
+            Cleaning(
+                reason="missing in the file",
+                inserts=[
+                    (
+                        "c2.p1",
+                        _new(
+                            family,
+                            ("Falta uno. Y otro.", "Falta uno.", "One is missing."),
+                            ("Falta dos.", "Falta dos.", "Two is missing."),
+                        ),
+                    )
+                ],
+            ),
+            apply=True,
+        )
+
+    assert counts["paragraphs put in"] == 2
+    placed = {
+        one.pk: list(
+            one.blocks.filter(chapter__sequence=2)
+            .order_by("sequence")
+            .values_list("block_id", "sequence", "text")
+        )
+        for one in family
+    }
+    assert placed[original.pk] == [
+        ("c2.p1", 1, "Ere, D. José."),
+        ("c2.p3", 2, "Falta uno. Y otro."),
+        ("c2.p4", 3, "Falta dos."),
+        ("c2.p2", 4, "Dedico esta obra."),
+    ]
+    assert [text for *_, text in placed[translation.pk]] == [
+        "Mr José.",
+        "One is missing.",
+        "Two is missing.",
+        "I dedicate this work.",
+    ]
+    # one paragraph in every edition: the same name, the same place in the family
+    assert len({one.blocks.get(block_id="c2.p3").align_group for one in family}) == 1
+    assert original.blocks.get(block_id="c2.p3").sentences[0]["id"] == "c2.p3.s1"
+    # what was made from the rest stands
+    assert {one.pk: _described(one) for one in family} == before
+    assert judged_as_it_stands(level) == standing
+    review = translation.pipeline_runs.get(processor_version=REVIEW_VERSION)
+    assert review.input_hash == review_plan(translation)["hash"]
+    status = pair_status(original, translation)
+    assert status["state"] == "stale" and status["total"] - status["current"] == 2
+    # nobody has read the new ones: the editors are asked, for that chapter only
+    assert read == [(str(translation.pk), [2])] and linked == [original.pk]
+    assert AIRun.objects.count() == paid
+    kept = translation.pipeline_runs.get(summary__reason="missing in the file").summary
+    assert kept["blocks_inserted"] == [
+        ["c2.p1", "c2.p3", "One is missing."],
+        ["c2.p1", "c2.p4", "Two is missing."],
+    ]
+
+
+def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(family):
+    from almonium_studio.catalog.models import ModelConfiguration, PromptTemplate
+
+    original, _, translation = family
+    model = ModelConfiguration.objects.create(
+        name="editor", provider="test", model="editor", purpose="review"
+    )
+    prompt = PromptTemplate.objects.create(
+        name="editor", version=1, purpose="review", system_prompt="s", user_template="u"
+    )
+    answers = {
+        window["data"]["chapter_sequence"]: AIRun.objects.create(
+            edition=translation,
+            model_configuration=model,
+            prompt_template=prompt,
+            status="succeeded",
+            input_hash=window["hash"],
+        )
+        for window in review_plan(translation)["windows"]
+    }
+
+    clean(
+        original,
+        Cleaning(
+            reason="missing in the file",
+            inserts=[("c2.p1", _new(family, ("Falta uno.", "Falta uno.", "One is missing.")))],
+        ),
+        apply=True,
+    )
+
+    now = {
+        window["data"]["chapter_sequence"]: window["hash"]
+        for window in review_plan(translation)["windows"]
+    }
+    for chapter, answer in answers.items():
+        answer.refresh_from_db()
+        assert (answer.input_hash == now[chapter]) is (chapter != 2)
+
+
+def test_a_new_paragraph_needs_its_words_in_every_edition(family):
+    original, level, translation = family
+    whole = _new(family, ("Falta uno.", "Falta uno.", "One is missing."))
+    for inserts, why in (
+        ([("c2.p1", [{original.pk: "Falta uno."}])], "every edition"),
+        ([("c2.p1", [{**whole[0], level.pk: " "}])], "every edition"),
+        ([("c9.p9", whole)], "a block that stays"),
+        ([("c2.p1", whole), ("c2.p1", whole)], "given together"),
+    ):
+        with pytest.raises(ValueError, match=why):
+            clean(original, Cleaning(reason="test", inserts=inserts), apply=True)
+    Edition.objects.filter(pk=translation.pk).update(reader_supplements={"chapters": []})
+    with pytest.raises(ValueError, match="light copy"):
+        clean(original, Cleaning(reason="test", inserts=[("c2.p1", whole)]), apply=True)

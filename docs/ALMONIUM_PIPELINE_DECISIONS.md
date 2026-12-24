@@ -2614,3 +2614,25 @@ carries a note of its own (`NOTES`), measured against GPT on 406 sentences. On o
 
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.
+
+## Paragraphs a source file lacks are put in everywhere at once (24 December 2026)
+
+Project Gutenberg's file of *Le Rouge et le Noir* (#798) lacks six paragraphs of chapter XI, "Une
+soirée", between "l'emporte sur tout" and "Quand l'affreuse idée de l'adultère". It came to light when a
+sentence that broke off there was mended. The owner had them copied from French Wikisource
+(`Le_Rouge_et_le_Noir/Chapitre_XI`), spelled and pointed as our text is.
+
+`text_cleanup.clean` could change, remove and join paragraphs and not add one. It can now
+(`Cleaning.inserts`): the block they follow, and for each new paragraph its words in every
+edition.
+
+- It goes into the original and everything made from it in one transaction, with one name and one
+  `align_group`, split into sentences. A paragraph without its words in some edition is refused,
+  and so is a book with a light copy or a chapter whose words were given their meanings.
+- The readings, levels, reviews and links of the rest are filed under the new text, as for any
+  clean-up, and the book is left as it was if one of them would be lost.
+- What nobody has read is not passed off as read: an editor's or auditor's answer about that
+  chapter is not carried, and in every translation that had passed the new paragraphs go to both
+  editors by themselves (`_have_read`). They are asked about those paragraphs only.
+- The local job links the new sentences. What was put in is in the edition's `ingest` run
+  (`blocks_inserted`).

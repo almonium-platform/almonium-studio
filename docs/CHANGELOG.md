@@ -6,6 +6,9 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- A paragraph that the source file lacks can be put into a finished book, in every edition at
+  once and without paying for the rest again (`text_cleanup.Cleaning.inserts`); the new
+  paragraphs go to both editors. Made for six paragraphs of *Le Rouge et le Noir*, chapter XI.
 - A translation started again no longer counts its kept chapters again. The ledger added the
   tokens of every kept chapter at each start, though nothing was asked: Buddenbrooks stood at
   eleven times what was paid, and November's translations at about $60 too much. This

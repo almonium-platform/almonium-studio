@@ -17,6 +17,10 @@ A paragraph it cut in pieces is one paragraph again (``joins``): the pieces afte
 into it with their sentences and findings, in every edition. The sentence links of a joined
 paragraph are the one thing not carried: they were made for the pieces, and the local job that
 links sentences makes them again for the whole, at no cost.
+
+A paragraph the source file lacks goes in the same way (``inserts``), with its words in every
+edition: the readings, levels and links of the rest stand. The new paragraphs themselves have
+been read by nobody, so both editors read them in each translation that had passed.
 """
 
 from __future__ import annotations
@@ -86,6 +90,9 @@ class Cleaning:
     # paragraphs the import cut in pieces: the block that stays, the blocks after it that go
     # into it, and what stands between two pieces
     joins: list[tuple[str, list[str], str]] = field(default_factory=list)
+    # paragraphs the source file lacks: the block they follow, and for each of them its words
+    # in every edition, by the edition's primary key
+    inserts: list[tuple[str, list[dict]]] = field(default_factory=list)
 
 
 def lineage(source: Edition) -> list[Edition]:
@@ -153,6 +160,8 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
         raise ValueError("Joining would leave a chapter without text.")
     if cleaning.joins and any(edition.reader_supplements is not None for edition in editions):
         raise ValueError("A light copy cannot have its paragraphs joined.")
+    if cleaning.inserts:
+        _check_inserts(editions, cleaning, set(ours), tails)
     leaving = Q(block_id__in=cleaning.remove) | Q(chapter__sequence__in=cleaning.chapters)
     if not source.blocks.exclude(text="").exclude(leaving).exists():
         raise ValueError(f"Nothing would be left of {source.slug}.")
@@ -167,6 +176,48 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
         block__edition__in=editions, block__block_id__in=cleaning.remove | tails
     ).exists():
         raise ValueError("A block to remove or to join has an explicit gloss.")
+
+
+def _check_inserts(editions: list[Edition], cleaning: Cleaning, ours: set, tails: set) -> None:
+    after = [block for block, _ in cleaning.inserts]
+    if set(after) - ours or set(after) & (cleaning.remove | cleaning.keep | tails):
+        raise ValueError("A new paragraph has to follow a block that stays.")
+    if len(after) != len(set(after)):
+        raise ValueError("The paragraphs that follow one block are given together.")
+    everyone = {edition.pk for edition in editions}
+    for block, paragraphs in cleaning.inserts:
+        for words in paragraphs:
+            if set(words) != everyone or not all(text.strip() for text in words.values()):
+                raise ValueError(f"A new paragraph after {block} needs its words in every edition.")
+    if any(edition.reader_supplements is not None for edition in editions):
+        raise ValueError("A light copy cannot be given a paragraph.")
+    if EditionArtifact.objects.filter(
+        edition__in=editions,
+        kind=KINDS.BOOK_SENSES,
+        is_current=True,
+        chapter__blocks__block_id__in=after,
+    ).exists():
+        raise ValueError("The words of the chapter were given their meanings; the new would lack.")
+
+
+def _named(source: Edition, inserts: list) -> list[tuple[str, list[tuple]]]:
+    """Give each new paragraph the next free name of its chapter, and one place in the family."""
+
+    names = set(source.blocks.values_list("block_id", flat=True))
+    named = []
+    for after, paragraphs in inserts:
+        stem = after.rstrip("0123456789")
+        found = []
+        for words in paragraphs:
+            number = 1 + max(
+                int(name.removeprefix(stem))
+                for name in names
+                if name.startswith(stem) and name.removeprefix(stem).isdigit()
+            )
+            names.add(f"{stem}{number}")
+            found.append((f"{stem}{number}", uuid.uuid4(), words))
+        named.append((after, found))
+    return named
 
 
 def _reader_view(edition: Edition) -> dict:
@@ -291,7 +342,12 @@ class _Edition:
     # -- the text ---------------------------------------------------------------------------
 
     def change_text(
-        self, cleaning: Cleaning, removed_chapters: set[int], edits: dict, joined: dict
+        self,
+        cleaning: Cleaning,
+        removed_chapters: set[int],
+        edits: dict,
+        joined: dict,
+        new: list,
     ) -> None:
         edition = self.edition
         self.archive = {
@@ -319,6 +375,7 @@ class _Edition:
             "blocks_edited": [],
             "blocks_joined": [],
             "blocks_retyped": [],
+            "blocks_inserted": [],
             "titles": [],
         }
         self._keep(removed_chapters, cleaning.keep)
@@ -366,6 +423,7 @@ class _Edition:
         self._edit(edits)
         self._join(cleaning.joins, joined)
         self._retype(cleaning.kinds)
+        self._insert(new)
         after = dict(edition.chapters.values_list("pk", "sequence"))
         self.numbers = {number: after[pk] for pk, number in self.sequences.items() if pk in after}
 
@@ -497,6 +555,37 @@ class _Edition:
             changed.append(block)
         ContentBlock.objects.bulk_update(changed, ["block_type", "attributes", "updated_at"])
         self.retyped = len(changed)
+
+    def _insert(self, new: list) -> None:
+        """Put each new paragraph after its block, with its sentences."""
+
+        from almonium_studio.catalog.page_cleanup import _spans
+
+        self.grown = set()  # the chapters that hold words nobody has read yet
+        for after, paragraphs in new:
+            before = self.edition.blocks.get(block_id=after)
+            following = self.edition.blocks.filter(
+                chapter_id=before.chapter_id, sequence__gt=before.sequence
+            )
+            for block in following.order_by("-sequence"):  # from the end: each place is free
+                ContentBlock.objects.filter(pk=block.pk).update(
+                    sequence=block.sequence + len(paragraphs)
+                )
+            for place, (name, group, words) in enumerate(paragraphs, before.sequence + 1):
+                block = ContentBlock(
+                    edition=self.edition,
+                    chapter_id=before.chapter_id,
+                    block_id=name,
+                    sequence=place,
+                    block_type=ContentBlock.BlockType.PARAGRAPH,
+                    text=words[self.edition.pk].strip(),
+                    align_group=group,
+                    source_ref=before.source_ref,
+                )
+                block.sentences = _spans(block, self.edition.language)
+                block.save()
+                self.archive["blocks_inserted"].append([after, name, block.text])
+            self.grown.add(str(before.chapter_id))
 
     def _rename(self, chapter_id, old: str, new: str) -> None:
         """A chapter named after a heading is named after it still."""
@@ -694,7 +783,7 @@ class _Edition:
             if new == old:
                 continue
             for was, now in zip(before, after, strict=True):
-                for old_window, new_window in _same_windows(was, now):
+                for old_window, new_window in _same_windows(was, now, self.grown):
                     AIRun.objects.filter(edition=self.edition, input_hash=old_window).update(
                         input_hash=new_window, updated_at=timezone.now()
                     )
@@ -871,8 +960,11 @@ class _Edition:
             )
 
 
-def _same_windows(before: dict, after: dict):
-    """The windows of two plans of one edition that are the same stretch of it."""
+def _same_windows(before: dict, after: dict, grown: set[str] = frozenset()):
+    """The windows of two plans of one edition that are the same stretch of it.
+
+    Those of a chapter that was given a paragraph are not: their answers say nothing of it.
+    """
 
     def by_place(plan):
         chapters = {row["sequence"]: row["id"] for row in plan["chapters"]}
@@ -883,6 +975,8 @@ def _same_windows(before: dict, after: dict):
 
     now = by_place(after)
     for chapter, windows in by_place(before).items():
+        if chapter in grown:
+            continue
         if len(windows) == len(now.get(chapter, ())):
             yield from zip(windows, now[chapter], strict=True)
 
@@ -1087,9 +1181,12 @@ def clean(
     counts["paragraphs edited"] = len(edits)
     if cleaning.joins:
         counts["paragraphs joined"] = len(cleaning.joins)
+    new = _named(source, cleaning.inserts)
+    if new:
+        counts["paragraphs put in"] = sum(len(paragraphs) for _, paragraphs in new)
 
     for state in states:
-        state.change_text(cleaning, removed_chapters, edits, joined)
+        state.change_text(cleaning, removed_chapters, edits, joined, new)
         counts["blocks of another kind"] += state.retyped
     _carry_links(
         editions,
@@ -1109,9 +1206,31 @@ def clean(
     for state in states:
         if state.changed:
             _follow_up(state, counts)
-    if cleaning.joins:
+    if cleaning.joins or new:
         transaction.on_commit(lambda: _link_again(source))
+    for state in states:
+        _have_read(state, counts)
     return counts
+
+
+def _have_read(state: _Edition, counts: Counter) -> None:
+    """Send the new paragraphs of a translation that had passed to both editors.
+
+    What they read before they are not asked again (``translation_review.read_by_both``), and a
+    serious mistake they agree on is put right by the timer that looks after every translation.
+    """
+
+    from almonium_studio.catalog.tasks import review_edition_translation
+    from almonium_studio.catalog.translation_gate import read_since_written
+
+    if not state.grown or not read_since_written(state.edition):
+        return
+    chapters = sorted(
+        state.edition.chapters.filter(pk__in=state.grown).values_list("sequence", flat=True)
+    )
+    edition_id = str(state.edition.pk)
+    transaction.on_commit(lambda: review_edition_translation.delay(edition_id, chapters))
+    counts["translations sent to the editors"] += 1
 
 
 def _link_again(source: Edition) -> None:
