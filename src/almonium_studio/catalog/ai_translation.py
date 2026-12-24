@@ -743,6 +743,12 @@ def _complete_translation_batch_locked(
         ai_run.status = AIRun.Status.FAILED
         ai_run.error = json.dumps(invalid, ensure_ascii=False)[:10000]
         ai_run.response_payload = {**ai_run.response_payload, "invalid_outputs": invalid}
+        # The chapters kept for the next attempt have been counted now, and are kept without
+        # their tokens: a kept chapter carries tokens only until they are added to the run.
+        if kept := ai_run.response_payload.get("direct_lines"):
+            ai_run.response_payload["direct_lines"] = {
+                custom_id: _without_usage(line) for custom_id, line in kept.items()
+            }
         ai_run.save(
             update_fields=[
                 "status",
@@ -889,10 +895,13 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     edition = Edition.objects.select_related("source_edition").get(id=ai_run.edition_id)
     # Chapters an earlier attempt at this same translation got back usable are kept: a
     # translation that failed on one chapter, or whose worker died, is not paid for twice.
-    # An attempt that reached its end counted its tokens then; one that did not, never did.
-    counted = ai_run.status == AIRun.Status.FAILED
+    # An attempt that reached its end counted its tokens then and took them off the chapters
+    # it kept; one that did not reach its end counted nothing, and its chapters still carry
+    # theirs. Until 24 December 2026 this asked whether the run had failed, after preparing
+    # the run had already marked it queued, so every restart added the whole book's tokens
+    # again: Buddenbrooks stood in the ledger at eleven times what was paid.
     kept = {
-        custom_id: line if not counted else _without_usage(line)
+        custom_id: line
         for custom_id, line in ((ai_run.response_payload or {}).get("direct_lines") or {}).items()
         if custom_id in manifest and _usable(line, manifest, edition)
     }

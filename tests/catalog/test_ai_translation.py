@@ -711,6 +711,17 @@ def test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have
         run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=failing)
     # the bad chapter was asked for twice, the good one once
     assert sorted(failing.asked) == [1, 2, 2]
+    run = AIRun.objects.get(edition=edition)
+    assert run.status == "failed" and run.output_tokens == 3 * 1100
+
+    # started again while the chapter still fails: only that chapter is asked, and the tokens
+    # of the chapter that was kept are not added to the run a second time
+    still_failing = SecondChapterFails(broken=True)
+    with pytest.raises(ValueError, match="1 chapter translation"):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=still_failing)
+    assert still_failing.asked == [2, 2]
+    run.refresh_from_db()
+    assert run.output_tokens == 5 * 1100 and run.input_tokens == 5 * 900
 
     working = SecondChapterFails(broken=False)
     run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=working)
@@ -718,6 +729,8 @@ def test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have
     # started again, the chapter it already had is not paid for a second time
     assert working.asked == [2]
     run.refresh_from_db()
+    # six calls were made in all, and six are in the ledger
+    assert run.output_tokens == 6 * 1100
     assert run.status == "succeeded" and "direct_lines" not in run.response_payload
     assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
     assert edition.blocks.get(block_id="c2.p1").text == "Дощ сумно стукав у шибки."
