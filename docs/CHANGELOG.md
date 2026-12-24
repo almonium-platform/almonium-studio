@@ -30,6 +30,9 @@ keeps only what is open. Cross-repository work names its repository.
     (`queue_pilot(settled=BLOCK_ID_ERROR)`);
   - a level's auditors are sent the changed paragraphs of a chapter, not the chapter
     (`fidelity_audit.read_by_all`, `CHANGED_ONLY_NOTE`), and findings on the rest are kept;
+  - a judge's reading of a level is kept by window (`pilot_difficulty.window_hash`,
+    `WINDOW_READING`), so a changed paragraph has only its window read again, and a chapter
+    written from a pilot keeps the pilot's readings; readings made before are still found;
   - a translation's reading level keeps the good ratings of a batch and asks about the missing
     passages only (`translation_cefr.FOLLOW_UPS = 2`, `FAILED_CALL_WAIT = 300`), and a failed
     assessment is started again (`assess <language>`);

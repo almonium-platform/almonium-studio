@@ -3115,6 +3115,46 @@ the carried paragraphs once. The price on the audit button (`estimates.fidelity_
 stale-audit cost on the edition page still price whole chapters, so they overstate a re-read.
 Not yet measured on production.
 
+### A judge's reading is kept by window, not by chapter
+
+A long chapter is read by the level judges in windows of `MAX_WINDOW_BYTES = 24_000` bytes,
+each sent alone, one to three times (`DIFFICULTY_READINGS`). A window's reading was filed under
+the whole chapter's text, so one corrected paragraph (a fidelity correction, a rewrite of the
+paragraphs a judge cited) had both judges read every window of the chapter again; windows that
+had not changed and had passed were paid for twice and could come out differently by chance.
+
+A reading is now filed under what the judge was asked for that window
+(`pilot_difficulty.window_hash`, `WINDOW_READING = "window-reading-v1"`): the judge's spec
+without prices, the language, whether the window is marked `partial`, the window's own
+paragraphs, and the reading's number for a second or third reading. `chapter_sequence`,
+`window` and `window_count` are still sent but are not in the name, because the prompt gives
+the judge nothing to do with them; the number of readings asked for is not in it either. A
+paragraph whose length moves a later window's cut makes those windows new requests.
+
+Readings made before this stay in use and nothing stored is rewritten: each window is looked
+for under the new name, then under the old one (`legacy_hash`), then among the judge's finished
+readings of the chapter's earlier texts by the request kept with each
+(`pilot_difficulty._read_before`). A stored reading is found by its name alone, no longer also
+by the judge's `ModelConfiguration` row, so a price change does not hide it.
+
+A window is also looked for under the edition the book was adapted from
+(`pilot_difficulty._stored`), so a chapter written from a pilot, or a probe's chapter handed to
+the book, keeps the readings the judges made of the pilot; such a reading is used for readers
+only when its prose passes `validate_analysis_language`. Only pilot readings made from this
+release on are shared.
+
+**What changes for a book.** A window read above the target stays there until its text
+changes; before, a whole-chapter re-read gave it another chance to come out lower. A revision
+returned in the draft's own words keeps the draft's reading. Unchanged:
+`carry_wording_forward(max_change=0.02)`, "only a reading at the target is carried",
+`ABANDONED = 5 minutes`.
+
+**Not covered.** Workers still on the release before do not know the new names, so a chapter
+in hand on both sides at the release may buy a window twice. The spend guard counts an
+unchanged window asked again under the new name with its first reading; when a pilot's reading
+fails the language check, the chapter's own reading has the same request and shows there as
+paid twice. `estimates._judges_estimate` still prices a changed chapter whole.
+
 ### Reading level of a translation: one bad rating no longer parks the book
 
 Two judges rate a translation in batches of up to `MAX_SECTIONS = 12` passages /
