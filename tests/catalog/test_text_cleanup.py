@@ -1,5 +1,6 @@
 """What is not the author's leaves every edition; what was made from the rest stands as it was."""
 
+import re
 from uuid import uuid4
 
 import pytest
@@ -326,6 +327,16 @@ def test_marks_go_from_every_edition_and_the_letter_in_the_picture_comes_back(fa
     }
 
 
+@pytest.fixture
+def splits(monkeypatch):
+    """Cut sentences at their full stops: the build runs the tests without spaCy."""
+
+    monkeypatch.setattr(
+        "almonium_studio.catalog.page_cleanup.split_sentences",
+        lambda text, language: re.split(r"(?<=[.]) ", text),
+    )
+
+
 def _new(family, *texts):
     """The words of new paragraphs, by edition, as (original, level, translation) each."""
 
@@ -333,7 +344,8 @@ def _new(family, *texts):
 
 
 def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read_it(
-    family,  # noqa: F811
+    family,
+    splits,
     django_capture_on_commit_callbacks,
     monkeypatch,
 ):
@@ -392,7 +404,10 @@ def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read
     ]
     # one paragraph in every edition: the same name, the same place in the family
     assert len({one.blocks.get(block_id="c2.p3").align_group for one in family}) == 1
-    assert original.blocks.get(block_id="c2.p3").sentences[0]["id"] == "c2.p3.s1"
+    assert original.blocks.get(block_id="c2.p3").sentences == [
+        {"id": "c2.p3.s1", "start": 0, "end": 10},
+        {"id": "c2.p3.s2", "start": 11, "end": 18},
+    ]
     # what was made from the rest stands
     assert {one.pk: _described(one) for one in family} == before
     assert judged_as_it_stands(level) == standing
@@ -410,7 +425,7 @@ def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read
     ]
 
 
-def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(family):
+def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(family, splits):
     from almonium_studio.catalog.models import ModelConfiguration, PromptTemplate
 
     original, _, translation = family
