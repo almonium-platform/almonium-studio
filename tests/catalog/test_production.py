@@ -917,6 +917,47 @@ def test_a_finding_no_replacement_can_place_has_its_translated_paragraph_rewritt
     assert run.summary["repaired"]["uk"] == ["c1.p7"]
 
 
+def test_a_reading_of_rewritten_chapters_has_its_own_starts(translating, monkeypatch):
+    """A first reading that needed both its starts leaves the reading after a rewrite its own."""
+
+    world = translating
+    monkeypatch.setattr(
+        f"{CATALOG}.translation_review.review_plan",
+        lambda edition, chapters=None: {"hash": "again" if chapters else "h"},
+    )
+    run = _unplaceable_translation_finding(world, monkeypatch, fixes=True)
+    edition = Edition.objects.get(slug="book-uk")
+    edition.blocks.create(
+        chapter=edition.chapters.get(sequence=1),
+        sequence=7,
+        block_id="c1.p7",
+        block_type="paragraph",
+        text="Переписаний абзац.",
+    )
+    run.refresh_from_db()
+    run.summary["starts"]["review uk"] = 2
+    run.save(update_fields=["summary"])
+
+    for _ in range(10):
+        assert not advance(run.id)
+        run.refresh_from_db()
+        if "review uk after 1 rewritten" in run.summary["starts"]:
+            break
+
+    assert run.status != "failed"
+    assert run.summary["starts"]["review uk after 1 rewritten"] == 1
+    PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.TRANSLATE,
+        processor_version="translation-review-v3",
+        input_hash="again",
+        idempotency_key="review-book-uk-again",
+        status=PipelineRun.Status.SUCCEEDED,
+    )
+    run = run_to_the_end(run)
+    assert run.status == "succeeded" and run.summary["outcomes"]["uk"]["outcome"] == "ready"
+
+
 def test_a_paragraph_is_rewritten_once_and_what_is_still_agreed_holds_it(translating, monkeypatch):
     world = translating
     run = run_to_the_end(_unplaceable_translation_finding(world, monkeypatch, fixes=False))

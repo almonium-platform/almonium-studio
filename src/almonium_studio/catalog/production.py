@@ -1710,7 +1710,13 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     # later, and since 24 December 2026 as "started again 10 times" five minutes later.
     if review is not None and review.status in ACTIVE and not _stalled(review, REVIEW_STALL):
         return ("wait", "The editors are reading the translation.")
-    _started(state, f"review {language}", interrupted=_interrupted(review, REVIEW_STALL))
+    # a reading is counted per text, as a level's is: the first reading and each reading of
+    # rewritten chapters have their own starts. They shared two until 24 December 2026, so a
+    # first reading that needed both left none for the chapters rewritten after it.
+    reading = f"review {language}"
+    if chapters is not None:
+        reading += f" after {len(rewritten)} rewritten"
+    _started(state, reading, interrupted=_interrupted(review, REVIEW_STALL))
     transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
     return ("wait", "The editors are reading the translation.")
 
