@@ -3535,6 +3535,11 @@ and the server does not wait for the laptop. Two things hold it:
 Records are in the data repository and every machine's ingest reads them.
 `out/repair/_summary.json` counts the outcomes and lists the words that are not in the dictionary;
 `lexicon_status.py` carries it to the books dashboard's Entries section.
+The summary is each machine's own and is not in the data repository (since 24 December 2026,
+`lexicon_data_sync.OWN`). Both machines wrote it every ten minutes with the time in it, so the sync always found
+it changed on both sides and put the merge off to the next run; that day the host, slow under load, took nothing
+in from the laptop for an hour and could not push what it had written. Each machine makes the same summary from
+the shared records and the shared tallies of what was mended (`out/repair/_mended.<machine>.json`).
 
 ## Entries written on request
 

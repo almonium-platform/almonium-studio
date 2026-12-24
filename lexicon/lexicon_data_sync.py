@@ -63,7 +63,10 @@ A review folder marked `written-for-the-dictionary` also contributes entries.
 
 # what each machine keeps for itself: which files it has read already, by their time on this disk. Shared, one
 # machine's marks would make the other read everything again, and both writing them is a merge that cannot be made.
-OWN = ("ingest-state", "repair-state")
+# The repair step's summary is each machine's too: both write it every ten minutes with the time in it, so it was
+# always "changed here since the commit and there too", and on 24 December 2026 the host, slow under load, took
+# nothing in from the laptop for that reason. Each machine counts the same records and tallies and makes its own.
+OWN = ("ingest-state", "repair-state", "repair/_summary.json")
 
 
 def entry_dirs():
@@ -180,10 +183,11 @@ def main():
         sys.exit(f"no data repository at {DATA}: git clone git@github.com:almonium-platform/almonium-lexicon-data.git next to almonium-studio")
     (OUT / ".gitignore").write_text(
         "/*\n!/.gitignore\n!/README.md\n" + "".join(f"!/{name}/\n" for name in entry_dirs()) + f"/{CLEAN}/_published/\n"
+        + "".join(f"/{name}\n" for name in OWN if "/" in name)  # a machine's own file inside a shared folder
     )
     (OUT / "README.md").write_text(README)
     name_the_machine()
-    git("rm", "-r", "-q", "--cached", "--ignore-unmatch", *OWN, check=False)  # they were shared until 3 December 2026
+    git("rm", "-r", "-q", "--cached", "--ignore-unmatch", *OWN, check=False)  # they were shared once, the last until 24 December 2026
     git("add", "-A")
     held = hold_back()
     if held:

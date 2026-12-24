@@ -76,11 +76,11 @@ def test_a_broken_entry_written_here_is_kept_back_until_it_is_mended(tmp_path, m
     assert {"en/lamp.json", "en/lamp.meta.json", "en/hush.json", "en/hush.meta.json"} <= set(shared)
     assert not (tmp_path / "repair" / "cc-claude-opus-5-5-v4" / "en" / "hush.json").exists()
 
+    # mended, the entry is in its own file and its record is gone: the file is shared
     record = repair_v4.record_path(tmp_path, "cc-claude-opus-5-5-v4", "en", "mute")
-    mended = json.loads(record.read_text())
-    record.write_text(json.dumps({**mended, "state": repair_v4.AMENDED, "entry": entry("mute")}))
+    repair_v4.into_file(tmp_path, json.loads(record.read_text()), entry("mute"), repair_v4.AMENDED)
     held, shared = staged()
-    assert held == 0 and {"en/mute.json", "en/mute.meta.json", "cc-claude-opus-5-5-v4/en/mute.json"} <= set(shared)
+    assert held == 0 and {"en/mute.json", "en/mute.meta.json"} <= set(shared) and not record.exists()
 
 
 def test_a_merge_git_would_refuse_is_left_to_the_next_run(tmp_path, monkeypatch, capsys):
@@ -96,32 +96,59 @@ def test_a_merge_git_would_refuse_is_left_to_the_next_run(tmp_path, monkeypatch,
     git = lexicon_data_sync.git
     for key, value in (("user.email", "t@t"), ("user.name", "t")):
         git("config", key, value)
-    (here / "repair").mkdir()
-    (here / "repair" / "_summary.json").write_text("one\n")
+    (here / "lexicon-s4").mkdir()
+    (here / "lexicon-s4" / "_report.json").write_text("one\n")
     (here / "yézidi.json").write_text("old\n")
     git("add", "-A")
     git("commit", "-q", "-m", "base")
     git("push", "-q", "origin", "HEAD:main")
     other = tmp_path / "other"
     subprocess.run(["git", "clone", "-q", str(there), str(other)], check=True, capture_output=True)
-    (other / "repair" / "_summary.json").write_text("theirs\n")
+    (other / "lexicon-s4" / "_report.json").write_text("theirs\n")
     subprocess.run(["git", "-C", str(other), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "theirs"], check=True)
     subprocess.run(["git", "-C", str(other), "push", "-q", "origin", "HEAD:main"], check=True, capture_output=True)
     (here / "new.json").write_text("ours\n")
     git("add", "-A")
     git("commit", "-q", "-m", "ours")
-    (here / "repair" / "_summary.json").write_text("ours, after the commit\n")  # the repair step, beside the sync
-    (here / "yézidi.json").write_text("new\n")  # ingest, beside the sync
+    (here / "lexicon-s4" / "_report.json").write_text("ours, after the commit\n")  # ingest, beside the sync
+    (here / "yézidi.json").write_text("new\n")  # and an entry it derived
     before = (here / "yézidi.json").stat().st_mtime_ns
 
     assert lexicon_data_sync.take_in("main") is False
-    assert "did not merge main: 1 file(s) changed here since the commit and there too (repair/_summary.json)" in capsys.readouterr().out
+    assert "did not merge main: 1 file(s) changed here since the commit and there too (lexicon-s4/_report.json)" in capsys.readouterr().out
     assert (here / "yézidi.json").stat().st_mtime_ns == before and (here / "yézidi.json").read_text() == "new\n"
 
     git("add", "-A")
     git("commit", "-q", "-m", "ours again")
     assert lexicon_data_sync.take_in("main") is True
-    assert (here / "repair" / "_summary.json").read_text() == "ours, after the commit\n"  # written on both sides: ours
+    assert (here / "lexicon-s4" / "_report.json").read_text() == "ours, after the commit\n"  # written on both sides: ours
+
+
+def test_the_repair_steps_summary_is_each_machines_own_and_is_not_shared(tmp_path, monkeypatch):
+    """Both machines write it every ten minutes, so shared it stopped every merge (24 December 2026)."""
+    import subprocess
+
+    here = tmp_path / "here"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(here)], check=True)
+    monkeypatch.setattr(lexicon_data_sync, "OUT", here)
+    monkeypatch.setattr(lexicon_data_sync, "DATA", here / ".git")
+    git = lexicon_data_sync.git
+    for key, value in (("user.email", "t@t"), ("user.name", "t")):
+        git("config", key, value)
+    (here / "repair").mkdir()
+    (here / "repair" / "_summary.json").write_text("{}\n")
+    (here / "repair" / "_mended.yoga.json").write_text("{}\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "as it was shared")
+    monkeypatch.setattr(sys, "argv", ["lexicon_data_sync.py", "--no-push"])
+
+    lexicon_data_sync.main()
+
+    tracked = git("ls-files").stdout.split()
+    assert "repair/_summary.json" not in tracked and "repair/_mended.yoga.json" in tracked
+    assert (here / "repair" / "_summary.json").is_file()  # still on this disk, for this machine's status page
+    (here / "repair" / "_summary.json").write_text('{"updated_at": "later"}\n')
+    assert "repair/_summary.json" not in lexicon_data_sync.written_since_the_commit()
 
 
 def test_git_has_packed_its_loose_files_when_the_command_returns(tmp_path, monkeypatch):
