@@ -14,11 +14,15 @@ from __future__ import annotations
 import json
 import logging
 import time
+from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
+from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_output_language
 from almonium_studio.ai.seats import Seat
@@ -55,6 +59,11 @@ TITLE_PAGE_PROMPT = ("literary-title-page", 2)
 CHAPTER_SUMMARY_PROMPT = ("literary-chapter-summary", 1)
 TITLE_PAGE_WARNING = "translation_title_page"
 KIND = EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
+# How often one chapter's descriptions are asked for in one run: the first time and, when
+# the answer fails its check or the call breaks, once more by itself.
+CHAPTER_ATTEMPTS = 2
+# How long after a run left chapters without their descriptions the timer asks for them again.
+RETRY_MISSING_AFTER = timedelta(days=1)
 
 
 def _template(name: str, version: int, system_prompt: str, user_template: str, schema: dict):
@@ -180,13 +189,21 @@ def translated_summaries(
 
 
 def title_page_current(edition: Edition) -> bool:
-    """Whether the edition's name and blurb come from its source's current ones."""
+    """Whether the edition's name and blurb come from its source's current ones.
 
-    return edition.pipeline_runs.filter(
-        stage=PipelineRun.Stage.TRANSLATE_METADATA,
-        status=PipelineRun.Status.SUCCEEDED,
-        summary__title_page_hash=title_page_hash(edition),
-    ).exists()
+    A run writes them as soon as the title page has its own answer and says so in its
+    summary, whatever becomes of the chapter descriptions after it. A run from before
+    24 December 2026 wrote them last, so it counts once it has succeeded.
+    """
+
+    return (
+        edition.pipeline_runs.filter(
+            stage=PipelineRun.Stage.TRANSLATE_METADATA,
+            summary__title_page_hash=title_page_hash(edition),
+        )
+        .filter(Q(status=PipelineRun.Status.SUCCEEDED) | Q(summary__title_page_written=True))
+        .exists()
+    )
 
 
 def _plan(edition: Edition) -> dict:
@@ -287,6 +304,44 @@ def queue_for_translations_of(source: Edition) -> list[PipelineRun]:
     return runs
 
 
+def retry_missing_summaries() -> list[PipelineRun]:
+    """Ask again for the chapter descriptions a finished run left out; the timer's pass.
+
+    Only the newest run of an edition, and only ``RETRY_MISSING_AFTER`` after it finished.
+    The run is queued again as it is: the title page and every chapter that has its
+    descriptions are found again, and only the chapters without them are paid for.
+
+    Only where the library is kept, like ``production.check_translations``.
+    """
+
+    if not settings.FACTORY_ENABLED or settings.FACTORY_LIVE_FROM:
+        return []
+    metadata_runs = PipelineRun.objects.filter(
+        stage=PipelineRun.Stage.TRANSLATE_METADATA, processor_version=VERSION
+    )
+    due = metadata_runs.filter(
+        status=PipelineRun.Status.SUCCEEDED,
+        summary__has_key="chapters_failed",
+        finished_at__lt=timezone.now() - RETRY_MISSING_AFTER,
+        edition__status__in=[
+            Edition.Status.REVIEW,
+            Edition.Status.READY,
+            Edition.Status.PUBLISHED,
+        ],
+        edition__withdrawal_requested_at=None,
+    )
+    started = []
+    for run in due.order_by("finished_at"):
+        newest = metadata_runs.filter(edition_id=run.edition_id).order_by("-created_at").first()
+        if newest.pk != run.pk:
+            continue
+        try:
+            started.append(queue_metadata_translation(str(run.edition_id)))
+        except ValueError:
+            logger.info("Metadata translation not queued for %s", run.edition_id, exc_info=True)
+    return started
+
+
 # The provider has answered a bare, empty 404 to a request it completes a
 # moment later. Its own client retries 408/409/429 and 5xx; these are ours.
 TRANSIENT_STATUSES = {404, 408, 409, 429, 500, 502, 503, 504}
@@ -306,6 +361,25 @@ def _respond(provider, body: dict) -> dict:
     raise AssertionError("unreachable")
 
 
+def _check_language(edition, result) -> None:
+    """Refuse an answer that is not in the edition's language.
+
+    All of it, read together, must read as the edition's language. The source's language is
+    named, as it is for the book's text, so a long description judged on its own is refused
+    only when it reads as the source, left untranslated. One the detector takes for a third
+    language is let through: without the source named, any long description the detector
+    takes for another language, a close neighbour of the edition's among them, fails.
+    """
+
+    validate_output_language(
+        result.descriptions
+        if isinstance(result, ChapterSummaryTranslation)
+        else [result.description],
+        edition.language,
+        source_language=edition.source_edition.language,
+    )
+
+
 def _call(edition, run, key, configuration, template, body, model_class, provider):
     """One checkpointed direct call: a finished result is reused, never paid for again."""
 
@@ -322,12 +396,7 @@ def _call(edition, run, key, configuration, template, body, model_class, provide
     )
     if not created and ai_run.status == AIRun.Status.SUCCEEDED:
         result = model_class.model_validate(ai_run.response_payload["result"])
-        validate_output_language(
-            result.descriptions
-            if isinstance(result, ChapterSummaryTranslation)
-            else [result.description],
-            edition.language,
-        )
+        _check_language(edition, result)
         return ai_run, result
     ai_run.status = AIRun.Status.SUBMITTED
     ai_run.pipeline_run = run
@@ -340,12 +409,7 @@ def _call(edition, run, key, configuration, template, body, model_class, provide
         if response.get("status") != "completed":
             raise ValueError("Provider did not complete the request.")
         result = model_class.model_validate_json(response_output_text(response))
-        validate_output_language(
-            result.descriptions
-            if isinstance(result, ChapterSummaryTranslation)
-            else [result.description],
-            edition.language,
-        )
+        _check_language(edition, result)
     except Exception as error:
         AIRun.objects.filter(pk=ai_run.id).update(
             status=AIRun.Status.FAILED,
@@ -431,11 +495,55 @@ def _chapter(edition, run, item, spec, configuration, template, provider):
             "chapter_id": item["chapter_id"],
             "pipeline_run": run,
             "payload": payload,
-            # Served only once the whole run lands, together with the title page.
+            # Served once the run has been through every chapter.
             "is_current": False,
         },
     )
     return artifact
+
+
+def _chapter_asked_twice(edition, run, item, spec, configuration, template, provider):
+    """One chapter's descriptions and None, or None and what went wrong.
+
+    A chapter whose answer fails its check, or whose call breaks, is asked once more by
+    itself. A plan or a network that refused says nothing about the chapter: it is not
+    asked a second time, and the caller stops asking for the chapters after it.
+    """
+
+    for _ in range(CHAPTER_ATTEMPTS):
+        try:
+            return _chapter(edition, run, item, spec, configuration, template, provider), None
+        except (AllowanceUsedUp, NetworkDown) as error:
+            return None, error
+        except Exception as error:  # noqa: BLE001 - whatever broke, the other chapters go on
+            failure = error
+    return None, failure
+
+
+def _name_edition(run: PipelineRun, edition_id, title_page: TitlePageTranslation) -> None:
+    """Write the translated title, author and blurb, and say in the run that they are in.
+
+    This is done as soon as the title page has its own answer. The chapter descriptions
+    are many small calls, and one of them failing must not keep the edition's name back.
+    """
+
+    with transaction.atomic():
+        edition = Edition.objects.select_for_update().get(pk=edition_id)
+        if _plan_hash(_plan(edition)) != run.input_hash:
+            raise ValueError("The source changed during metadata translation.")
+        edition.title = title_page.title.strip()[:500]
+        edition.author = title_page.author.strip()[:300]
+        edition.description = title_page.description.strip()
+        edition.save(update_fields=["title", "author", "description", "updated_at"])
+        edition.warnings.filter(code=TITLE_PAGE_WARNING, resolved_at=None).delete()
+        run.summary = {
+            **run.summary,
+            "title_page_written": True,
+            "title": edition.title,
+            "author": edition.author,
+            "note": title_page.note,
+        }
+        run.save(update_fields=["summary", "updated_at"])
 
 
 def _naming(edition: Edition) -> dict:
@@ -479,17 +587,28 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
         provider = provider or gateway.SmallCall(Seat(configuration.provider, configuration.model))
         title_template, summary_template = _templates()
         _, title_page = _title_page(edition, run, plan, configuration, title_template, provider)
+        _name_edition(run, edition.id, title_page)
         # A retry or a reverted summary can reuse a completed translation even
         # when the original AI ledger wasn't copied along with the edition.
         saved = translated_summaries(edition, include_inactive=True)
         artifacts = []
+        # the chapters left without descriptions, and the refusal after which no more are asked
+        failed = []
+        refused = None
         for index, item in enumerate(plan["chapters"], start=1):
             artifact = saved.get((item["source_chapter_id"], digest(item["descriptions"])))
             if artifact is None:
-                artifact = _chapter(
-                    edition, run, item, plan["spec"], configuration, summary_template, provider
-                )
-            artifacts.append(artifact)
+                error = refused
+                if error is None:
+                    artifact, error = _chapter_asked_twice(
+                        edition, run, item, plan["spec"], configuration, summary_template, provider
+                    )
+                    if isinstance(error, (AllowanceUsedUp, NetworkDown)):
+                        refused = error
+            if artifact is None:
+                failed.append({"sequence": item["sequence"], "error": _describe(error)[:300]})
+            else:
+                artifacts.append(artifact)
             PipelineRun.objects.filter(pk=run.id).update(
                 progress=int(100 * index / (len(plan["chapters"]) + 1))
             )
@@ -497,28 +616,33 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
             edition = Edition.objects.select_for_update().get(pk=edition.id)
             if _plan_hash(_plan(edition)) != run.input_hash:
                 raise ValueError("The source changed during metadata translation.")
-            edition.title = title_page.title.strip()[:500]
-            edition.author = title_page.author.strip()[:300]
-            edition.description = title_page.description.strip()
-            edition.save(update_fields=["title", "author", "description", "updated_at"])
-            edition.warnings.filter(code=TITLE_PAGE_WARNING, resolved_at=None).delete()
-            # A partial source analysis must not retire other chapters.
+            # A partial source analysis must not retire other chapters. Nor does a chapter
+            # that failed: it has no descriptions of its own and keeps nothing of another's.
             selected = [artifact.id for artifact in artifacts]
             edition.artifacts.filter(
                 kind=KIND, is_current=True, chapter_id__in=[a.chapter_id for a in artifacts]
             ).exclude(id__in=selected).update(is_current=False)
             edition.artifacts.filter(id__in=selected, is_current=False).update(is_current=True)
+            # The run has done what it could: the title page is in, and the chapters that
+            # have their descriptions show them. The chapters it names as failed have none;
+            # the timer asks for them again (``retry_missing_summaries``), and so does any
+            # later queueing, which finds a succeeded run without all its chapters.
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100
             run.finished_at = timezone.now()
             run.error = ""
-            run.summary = {
-                **run.summary,
-                "title": edition.title,
-                "author": edition.author,
-                "note": title_page.note,
-                "chapters": len(artifacts),
-            }
+            summary = {**run.summary, "chapters": len(artifacts)}
+            summary.pop("chapters_failed", None)
+            if failed:
+                summary["chapters_failed"] = failed
+                logger.warning(
+                    "%s: %d chapter(s) have no translated descriptions and are asked again "
+                    "later: %s",
+                    edition.slug,
+                    len(failed),
+                    failed[0]["error"],
+                )
+            run.summary = summary
             run.save(
                 update_fields=[
                     "status",

@@ -9,6 +9,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
+from almonium_studio.catalog import metadata_translation
 from almonium_studio.catalog.chapter_analysis import (
     _hash,
     analysis_spec,
@@ -21,6 +23,7 @@ from almonium_studio.catalog.chapter_projections import (
 from almonium_studio.catalog.metadata_translation import (
     queue_for_translations_of,
     queue_metadata_translation,
+    retry_missing_summaries,
     run_metadata_translation,
     title_page_current,
 )
@@ -162,10 +165,22 @@ UK_DESCRIPTIONS = {
 class Provider:
     """Answers each request from its schema name; counts what it was asked."""
 
-    def __init__(self, *, fail_chapter=None, flaky_calls=0):
+    def __init__(
+        self,
+        *,
+        fail_chapter=None,
+        flaky_calls=0,
+        refuse_chapter=None,
+        untranslated_chapter=None,
+        untranslated_times=0,
+    ):
         self.calls = []
         self.fail_chapter = fail_chapter
         self.flaky_calls = flaky_calls
+        # a chapter the plan refuses, and one answered in the source's language so many times
+        self.refuse_chapter = refuse_chapter
+        self.untranslated_chapter = untranslated_chapter
+        self.untranslated_times = untranslated_times
 
     def respond(self, body):
         name = body["text"]["format"]["name"]
@@ -187,7 +202,12 @@ class Provider:
             descriptions = json.loads(body["input"].split("DESCRIPTIONS\n", 1)[1])
             if self.fail_chapter and f"Chapter {self.fail_chapter}" in body["input"]:
                 raise RuntimeError("provider down")
+            if self.refuse_chapter and f"Chapter {self.refuse_chapter}" in body["input"]:
+                raise AllowanceUsedUp("The plan's allowance is used up.")
             result = {"descriptions": [UK_DESCRIPTIONS[text] for text in descriptions]}
+            if self.untranslated_times and f"Chapter {self.untranslated_chapter}" in body["input"]:
+                self.untranslated_times -= 1
+                result = {"descriptions": descriptions}
         return {
             "id": f"resp_{len(self.calls)}",
             "status": "completed",
@@ -396,32 +416,181 @@ def test_a_translated_description_is_served_only_for_the_summary_it_came_from(so
     ]
 
 
-def test_a_failed_run_flags_the_edition_and_a_retry_reuses_finished_calls(source, ukrainian):
+def test_a_failed_title_page_flags_the_edition_and_asks_for_no_chapter(
+    source, ukrainian, monkeypatch
+):
+    monkeypatch.setattr("almonium_studio.catalog.metadata_translation.time.sleep", lambda _: None)
     analysed(source, 1, ["Walton writes home."])
     analysed(source, 2, ["The expedition waits."])
     run = queue_metadata_translation(str(ukrainian.id))
-    provider = Provider(fail_chapter=2)
+    provider = Provider(flaky_calls=3)
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(Flaky):
         run_metadata_translation(run.id, provider=provider)
 
     run.refresh_from_db()
     ukrainian.refresh_from_db()
     assert run.status == PipelineRun.Status.FAILED
-    # The title page answered, but the edition is named only when the run completes.
-    assert ukrainian.title == source.title
+    assert provider.calls == ["title_page"] * 3
+    assert ukrainian.title == source.title and not title_page_current(ukrainian)
     warning = ukrainian.warnings.get(code="translation_title_page", resolved_at=None)
     assert "still in the source language" in warning.message
-    assert public_chapters(ukrainian)[0]["descriptions"] == []
 
     provider = Provider()
     retried = queue_metadata_translation(str(ukrainian.id))
     assert retried.id == run.id
     run_metadata_translation(run.id, provider=provider)
     ukrainian.refresh_from_db()
-    assert provider.calls == ["chapter_summary"]
+    assert provider.calls == ["title_page", "chapter_summary", "chapter_summary"]
     assert ukrainian.title == "Франкенштейн, або Сучасний Прометей"
     assert not ukrainian.warnings.filter(code="translation_title_page", resolved_at=None).exists()
+
+
+def test_a_chapter_that_fails_twice_is_left_out_and_holds_nothing_else_back(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    analysed(source, 2, ["The expedition waits."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider(fail_chapter=1)
+
+    run_metadata_translation(run.id, provider=provider)
+
+    run.refresh_from_db()
+    ukrainian.refresh_from_db()
+    # the first chapter was asked once more by itself, and the second went on regardless
+    assert provider.calls == ["title_page", "chapter_summary", "chapter_summary", "chapter_summary"]
+    assert run.status == PipelineRun.Status.SUCCEEDED and run.error == ""
+    assert run.summary["chapters"] == 1 and run.summary["chapters_available"] == 2
+    assert run.summary["chapters_failed"] == [
+        {"sequence": 1, "error": "RuntimeError: provider down"}
+    ]
+    assert ukrainian.title == "Франкенштейн, або Сучасний Прометей"
+    assert title_page_current(ukrainian)
+    assert not publication_blocker(ukrainian).startswith("Translate the title")
+    assert not ukrainian.warnings.filter(code="translation_title_page", resolved_at=None).exists()
+    chapters = public_chapters(ukrainian)
+    assert chapters[0]["descriptions"] == []
+    assert chapters[1]["descriptions"] == [UK_DESCRIPTIONS["The expedition waits."]]
+
+    # Asked again, only the chapter left out is paid for.
+    provider = Provider()
+    retried = queue_metadata_translation(str(ukrainian.id))
+    assert retried.id == run.id and retried.status == PipelineRun.Status.QUEUED
+    run_metadata_translation(run.id, provider=provider)
+    run.refresh_from_db()
+    assert provider.calls == ["chapter_summary"]
+    assert run.summary["chapters"] == 2 and "chapters_failed" not in run.summary
+    assert public_chapters(ukrainian)[0]["descriptions"] == [UK_DESCRIPTIONS["Walton writes home."]]
+
+
+def test_a_summary_left_in_the_source_language_is_asked_again_and_never_shown(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    analysed(source, 2, ["The expedition waits."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider(untranslated_chapter=2, untranslated_times=2)
+
+    run_metadata_translation(run.id, provider=provider)
+
+    run.refresh_from_db()
+    assert provider.calls == ["title_page", "chapter_summary", "chapter_summary", "chapter_summary"]
+    assert run.status == PipelineRun.Status.SUCCEEDED
+    [failed] = run.summary["chapters_failed"]
+    assert failed["sequence"] == 2 and "did not validate as uk" in failed["error"]
+    chapters = public_chapters(ukrainian)
+    assert chapters[0]["descriptions"] == [UK_DESCRIPTIONS["Walton writes home."]]
+    assert chapters[1]["descriptions"] == []
+    assert not ukrainian.artifacts.filter(
+        kind=EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION, chapter__sequence=2
+    ).exists()
+
+    # One wrong answer is not the end of the chapter: the second answer is taken.
+    source.artifacts.filter(chapter__sequence=1).update(is_current=False)
+    analysed(source, 1, ["Walton writes to his sister."])
+    rerun = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider(untranslated_chapter=1, untranslated_times=1)
+    run_metadata_translation(rerun.id, provider=provider)
+    rerun.refresh_from_db()
+    assert provider.calls == ["chapter_summary", "chapter_summary", "chapter_summary"]
+    assert "chapters_failed" not in rerun.summary
+    assert [row["descriptions"] for row in public_chapters(ukrainian)] == [
+        [UK_DESCRIPTIONS["Walton writes to his sister."]],
+        [UK_DESCRIPTIONS["The expedition waits."]],
+    ]
+
+
+def test_the_title_page_is_written_before_any_chapter_is_asked_for(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    seen = []
+
+    class Watching(Provider):
+        def respond(self, body):
+            if body["text"]["format"]["name"] == "chapter_summary":
+                edition = Edition.objects.get(pk=ukrainian.pk)
+                seen.append((edition.title, title_page_current(edition)))
+            return super().respond(body)
+
+    run_metadata_translation(run.id, provider=Watching())
+
+    assert seen == [("Франкенштейн, або Сучасний Прометей", True)]
+
+
+def test_a_refused_plan_ends_the_asking_and_keeps_the_title_page(source, ukrainian):
+    analysed(source, 1, ["Walton writes home."])
+    analysed(source, 2, ["The expedition waits."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    provider = Provider(refuse_chapter=1)
+
+    run_metadata_translation(run.id, provider=provider)
+
+    run.refresh_from_db()
+    # a refusal says nothing about the chapter: it is not asked twice, nor is the next one
+    assert provider.calls == ["title_page", "chapter_summary"]
+    assert run.status == PipelineRun.Status.SUCCEEDED
+    assert [row["sequence"] for row in run.summary["chapters_failed"]] == [1, 2]
+    assert all("AllowanceUsedUp" in row["error"] for row in run.summary["chapters_failed"])
+    assert title_page_current(ukrainian)
+
+
+def test_the_timer_asks_a_day_later_for_the_chapters_a_run_left_out(source, ukrainian, settings):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    settings.FACTORY_ENABLED = True
+    settings.FACTORY_LIVE_FROM = []
+    analysed(source, 1, ["Walton writes home."])
+    analysed(source, 2, ["The expedition waits."])
+    run = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(run.id, provider=Provider(fail_chapter=2))
+    assert retry_missing_summaries() == []
+
+    long_ago = timezone.now() - metadata_translation.RETRY_MISSING_AFTER - timedelta(minutes=1)
+    PipelineRun.objects.filter(pk=run.pk).update(finished_at=long_ago)
+    settings.FACTORY_ENABLED = False
+    assert retry_missing_summaries() == []
+    settings.FACTORY_ENABLED = True
+    [queued] = retry_missing_summaries()
+    assert queued.id == run.id and queued.status == PipelineRun.Status.QUEUED
+
+    provider = Provider()
+    run_metadata_translation(run.id, provider=provider)
+    assert provider.calls == ["chapter_summary"]
+    PipelineRun.objects.filter(pk=run.pk).update(finished_at=long_ago)
+    assert retry_missing_summaries() == []
+
+
+def test_the_language_check_is_told_the_language_the_text_came_from(source, ukrainian, monkeypatch):
+    analysed(source, 1, ["Walton writes home."])
+    told = []
+    monkeypatch.setattr(
+        metadata_translation,
+        "validate_output_language",
+        lambda texts, language, **named: told.append((language, named)),
+    )
+    run = queue_metadata_translation(str(ukrainian.id))
+    run_metadata_translation(run.id, provider=Provider())
+
+    assert told == [("uk", {"source_language": "en"})] * 2
 
 
 def test_a_transient_provider_error_is_retried_within_the_call(source, ukrainian, monkeypatch):
@@ -439,15 +608,18 @@ def test_a_transient_provider_error_is_retried_within_the_call(source, ukrainian
     assert provider.calls == ["title_page", "title_page", "title_page", "chapter_summary"]
     assert ukrainian.title == "Франкенштейн, або Сучасний Прометей"
 
-    # A third refusal is the provider's answer, not a blip: the run fails and says so.
+    # A third refusal is the provider's answer, not a blip. The chapter is asked once more,
+    # refused three times again, and left out: the run says which chapter and why.
     source.artifacts.filter(chapter__sequence=1).update(is_current=False)
     analysed(source, 1, ["Walton writes to his sister."])
     rerun = queue_metadata_translation(str(ukrainian.id))
-    with pytest.raises(Flaky):
-        run_metadata_translation(rerun.id, provider=Provider(flaky_calls=3))
+    provider = Provider(flaky_calls=6)
+    run_metadata_translation(rerun.id, provider=provider)
     rerun.refresh_from_db()
-    assert rerun.status == PipelineRun.Status.FAILED
-    assert rerun.error.startswith("Flaky: Error code: 404")
+    assert provider.calls == ["chapter_summary"] * 6
+    assert rerun.status == PipelineRun.Status.SUCCEEDED
+    [failed] = rerun.summary["chapters_failed"]
+    assert failed["sequence"] == 1 and failed["error"].startswith("Flaky: Error code: 404")
 
 
 def test_only_a_parallel_translation_is_named_from_its_source(source, ukrainian):

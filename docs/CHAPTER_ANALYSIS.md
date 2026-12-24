@@ -225,6 +225,19 @@ changes, the chapter shows "pending" until its new translation is ready.
 Publication of a parallel translation requires
 its title page to be current. Point 1, the readiness condition, is still open.
 
+Since 2026-12-24 one chapter's descriptions cannot hold the rest back. The
+title, author and blurb are written as soon as the title page has its own
+answer, and the title page counts as current from then on
+(`title_page_written` in the run's summary). A chapter whose answer fails its
+check or whose call breaks is asked once more by itself
+(`CHAPTER_ATTEMPTS = 2`) and the other chapters go on; a plan or a network
+that refuses ends the asking for that run. The run then succeeds and names
+the chapters it left out in `chapters_failed`. Those chapters show no
+description, never one that failed its check, and the quarter-hour timer
+queues the run again a day later (`RETRY_MISSING_AFTER`), which pays only for
+the chapters still missing. The language check is told the source's language,
+as the check on the book's text is.
+
 Open follow-ups: point 1 above, the readiness condition for translation. A
 text correction on a judged public edition has refreshed its analysis by
 itself since 2026-09-19 (see "Retries, concurrency and revisions").

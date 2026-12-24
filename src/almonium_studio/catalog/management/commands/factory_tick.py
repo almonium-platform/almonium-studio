@@ -8,6 +8,7 @@ from almonium_studio.catalog import (
     book_gap_rechecks,
     book_senses,
     book_summaries,
+    metadata_translation,
     translation_cefr,
 )
 from almonium_studio.catalog.factory import tick
@@ -37,6 +38,13 @@ class Command(BaseCommand):
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "
             f"started {result['started'] or 'nothing'}: {result['reason']}"
         )
+        # chapter descriptions a translation's metadata run left out are asked for again; a
+        # failure here must not cost the pass its books either
+        try:
+            if again := metadata_translation.retry_missing_summaries():
+                self.stdout.write(f"chapter descriptions asked again for {len(again)} edition(s)")
+        except Exception:
+            logger.exception("The retry of missing chapter descriptions failed")
         # which meaning the new book sentences show (docs/BOOK_EXAMPLES.md); it only queues
         # and collects, and a failure here must not cost the pass its books
         try:
