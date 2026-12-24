@@ -1,4 +1,4 @@
-"""A broken written entry is found, mended the cheapest way that works, and kept out of the dictionary until then."""
+"""A broken written entry is found, mended in its own file the cheapest way that works, and kept out of the dictionary until then."""
 import json
 import sys
 from pathlib import Path
@@ -54,6 +54,18 @@ def record(out, headword, writer=WRITER):
     return json.loads((out / "repair" / writer / "en" / f"{headword}.json").read_text())
 
 
+def written(out, headword, writer=WRITER):
+    return json.loads((out / writer / "en" / f"{headword}.json").read_text())
+
+
+def meta(out, headword, writer=WRITER):
+    return json.loads((out / writer / "en" / f"{headword}.meta.json").read_text())
+
+
+def recorded(out, headword, writer=WRITER):
+    return (out / "repair" / writer / "en" / f"{headword}.json").exists()
+
+
 def test_a_rule_renames_and_takes_out_and_never_writes_a_value():
     old = entry("lamp", lexeme("lamp", pos="INTERJ", spellings=[{"spelling": "lamp"}, {"spelling": "lampe"}]))
     old["lexemes"][0]["senses"][0]["mood"] = "cheerful"  # no such field
@@ -68,7 +80,7 @@ def test_a_rule_renames_and_takes_out_and_never_writes_a_value():
     assert done == [] and len(still["lexemes"]) == 1 and repair_v4.faults("en", still)
 
 
-def test_a_scan_writes_a_record_for_each_broken_file_and_reads_a_file_once(out, monkeypatch):
+def test_a_scan_mends_by_rule_in_the_file_records_what_still_waits_and_reads_a_file_once(out, monkeypatch):
     write(out, "lamp", entry("lamp"))  # healthy
     write(out, "nope", {"language": "en", "headword": "nope", "lexemes": [], "reject": "not a word"})  # a refusal stands
     kept = entry("colour", lexeme("colour", spellings=[{"spelling": "colour"}, {"spelling": "color"}]))
@@ -78,9 +90,10 @@ def test_a_scan_writes_a_record_for_each_broken_file_and_reads_a_file_once(out, 
 
     assert dict(repair_v4.scan("en", out)) == {repair_v4.MENDED: 1, repair_v4.WAITING: 2}
     assert not (out / "repair" / WRITER / "en" / "lamp.json").exists() and not (out / "repair" / WRITER / "en" / "nope.json").exists()
-    mended = record(out, "colour")
-    assert mended["state"] == repair_v4.MENDED and mended["entry"]["lexemes"][0]["spellings"][0] == {"text": "colour"}
-    assert mended["was"] == "an answer kept as an error"
+    # what a rule mends is mended in the written file, which is the entry from now on: no record stands beside it
+    assert written(out, "colour")["lexemes"][0]["spellings"][0] == {"text": "colour"} and "error" not in written(out, "colour")
+    assert not recorded(out, "colour")
+    assert meta(out, "colour")["repair"] == repair_v4.MENDED and meta(out, "colour")["model"] == "claude-opus-5-5"
     assert record(out, "mute")["state"] == repair_v4.WAITING and "pronunciations" in record(out, "mute")["left"][0]
     assert record(out, "lost")["state"] == repair_v4.WAITING and "entry" not in record(out, "lost")
 
@@ -127,11 +140,13 @@ def test_an_amend_mends_only_what_is_named_and_is_one_call(out):
 
     calls, counts = mend(out, asking)
 
-    kept = record(out, "mute")
     assert calls == 1 and asking.asked == ["lexicon_repair"] and dict(counts) == {repair_v4.AMENDED: 1}
-    assert kept["state"] == repair_v4.AMENDED and kept["entry"]["lexemes"][0]["pronunciations"][0]["ipa"] == "/mjuːt/"
-    assert kept["steps"][0]["kind"] == "amend" and kept["steps"][0]["ok"] and kept["steps"][0]["cost_usd"] == 0.004
-    assert json.loads((out / WRITER / "en" / "mute.json").read_text()) == silent("mute")  # the written file is as it was
+    # the amended entry is in the written file, its meta says how it came there and what that cost, and no record is left
+    assert written(out, "mute")["lexemes"][0]["pronunciations"][0]["ipa"] == "/mjuːt/" and not recorded(out, "mute")
+    told = meta(out, "mute")
+    assert told["repair"] == repair_v4.AMENDED and told["repair_cost_usd"] == 0.004 and told["repaired_by"] == repair_v4.SEAT
+    assert told["faults"] == [] and told["prompt_version"] == "v4"
+    assert repair_v4.calls_today(("en",), out) == 1  # the day's allowance still counts the call
 
     # nothing is waiting any more, and nothing more is asked
     assert mend(out, said_by())[0] == 0
@@ -148,8 +163,10 @@ def test_a_failed_amend_is_followed_by_one_rewrite_and_then_the_word_is_given_up
     calls, counts = mend(out, asking)
 
     assert calls == 5 and asking.asked == ["lexicon_repair", "lexicon_entry", "lexicon_entry", "lexicon_repair", "lexicon_entry"]
-    assert record(out, "hush")["state"] == repair_v4.REWRITTEN and [s["kind"] for s in record(out, "hush")["steps"]] == ["amend", "rewrite"]
-    assert record(out, "lost")["state"] == repair_v4.REWRITTEN and [s["kind"] for s in record(out, "lost")["steps"]] == ["rewrite"]
+    assert meta(out, "hush")["repair"] == repair_v4.REWRITTEN and meta(out, "hush")["repair_cost_usd"] == 0.008  # an amend and a rewrite
+    assert meta(out, "lost")["repair"] == repair_v4.REWRITTEN and meta(out, "lost")["repair_cost_usd"] == 0.004
+    assert written(out, "hush") == entry("hush") and written(out, "lost") == entry("lost")
+    assert not recorded(out, "hush") and not recorded(out, "lost")
     given_up = record(out, "mute")
     assert given_up["state"] == repair_v4.GIVEN_UP and "entry" not in given_up and "pronunciations" in given_up["left"][0]
     assert mend(out, said_by())[0] == 0  # a word given up is not asked for again
@@ -171,10 +188,11 @@ def test_a_run_stops_at_its_number_of_calls_and_a_held_gateway_counts_nothing(ou
     assert record(out, "hush")["steps"] == [] and record(out, "hush")["state"] == repair_v4.WAITING
 
     assert mend(out, said_by(SPOKEN), limit=1)[0] == 1
-    assert sorted(record(out, word)["state"] for word in ("hush", "mute")) == [repair_v4.AMENDED, repair_v4.WAITING]
+    assert meta(out, "hush")["repair"] == repair_v4.AMENDED and not recorded(out, "hush")
+    assert record(out, "mute")["state"] == repair_v4.WAITING
 
 
-def test_ingest_takes_the_mended_entry_and_keeps_a_broken_word_out(out):
+def test_ingest_reads_a_mended_entry_from_its_own_file_and_keeps_a_broken_word_out(out):
     write(out, "lamp", entry("lamp"))
     kept = entry("colour", lexeme("colour", spellings=[{"spelling": "colour"}, {"spelling": "color"}]))
     write(out, "colour", {"error": "not valid", "raw": json.dumps(kept)})
@@ -192,13 +210,13 @@ def test_ingest_takes_the_mended_entry_and_keeps_a_broken_word_out(out):
     assert counts["kept out until mended"] == 1
     assert list(json.loads((out / "ingest-state" / "en.withheld.json").read_text())) == ["mute"]
 
-    # mended, the word comes in; written again, well, the record is gone and the written entry stands
+    # mended, the word comes in, from its own file: no record stands between the file and the dictionary
     mend(out, said_by(SPOKEN))
+    assert not recorded(out, "mute") and not recorded(out, "colour")
     ingest_v4.ingest("en")
-    assert (clean / "mute.json").is_file()
-    write(out, "mute", entry("mute"))
-    repair_v4.scan("en", out)
-    assert not (out / "repair" / WRITER / "en" / "mute.json").exists()
+    assert json.loads((clean / "mute.json").read_text())["lexemes"][0]["pronunciations"][0]["ipa"] == "/mjuːt/"
+    # the repair step finds nothing broken in them; the one record left is the broken hush another writer covers
+    assert repair_v4.scan("en", out, everything=True) == {repair_v4.WAITING: 1} and recorded(out, "hush")
 
 
 def test_ingest_keeps_out_an_entry_that_would_be_refused_even_before_the_repair_step_has_seen_it(out):
@@ -280,10 +298,12 @@ def test_a_machine_mends_only_what_it_wrote(out, monkeypatch):
 
     monkeypatch.setattr(socket, "gethostname", lambda: "almonium")
     assert dict(repair_v4.scan("en", out)) == {repair_v4.WAITING: 1}
-    assert mend(out, said_by(SPOKEN))[0] == 1 and record(out, "hush")["state"] == repair_v4.AMENDED
-    assert record(out, "hush")["steps"][0]["on"] == "almonium"
+    assert mend(out, said_by(SPOKEN))[0] == 1 and meta(out, "hush")["repair"] == repair_v4.AMENDED
+    assert json.loads((out / "repair" / "_mended.almonium.json").read_text())["mended"] == {"en": {repair_v4.AMENDED: 1}}
 
     # the laptop has its own and what cloud sessions wrote
     monkeypatch.setattr(socket, "gethostname", lambda: "yoga")
     assert dict(repair_v4.scan("en", out, everything=True)) == {repair_v4.WAITING: 2}
-    assert mend(out, said_by(SPOKEN, SPOKEN))[0] == 2 and record(out, "hush")["steps"][0]["on"] == "almonium"
+    assert mend(out, said_by(SPOKEN, SPOKEN))[0] == 2
+    assert json.loads((out / "repair" / "_mended.yoga.json").read_text())["mended"] == {"en": {repair_v4.AMENDED: 2}}
+    assert repair_v4.summary(out, langs=("en",))["total"] == {repair_v4.AMENDED: 3}  # both machines' mends are counted

@@ -362,8 +362,9 @@ def kept(lang):
 
 def apply_decisions(lang, entry, decisions):
     """Sets each decided fact where the entry still has the value the decision was made about, so that a decision
-    never lands on an entry written again since. The written entry is not touched: this is the published copy.
-    Says how many facts it set."""
+    never lands on an entry written again since.
+    Says how many facts it set. Ingest writes the result into the written file before it derives the entry
+    (in_place.current), so here, on the clean copy, a decision finds its fact already set."""
     done = 0
     lexemes = entry.get("lexemes") or []
     for decision in decisions:
@@ -1161,10 +1162,11 @@ def ingest(lang, dry_run=False, everything=False):
     uses, or its clean file (another machine's, come in by the sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
     everything=True, or a lost file, derives them all. The whole language is still read each time, since which
     words are one word under two spellings is a question about all of them."""
-    import repair_v4  # here, since it reads clean_entry from this module
+    import in_place  # here, since they read clean_entry from this module
+    import repair_v4
 
     raw = load_raw(lang)
-    # a broken entry gives way to its mended one, and a word not mended yet is kept out (repair_v4.py)
+    # a word still broken is kept out; a mended one is mended in its own file (repair_v4.py)
     raw, withheld = repair_v4.apply_records(lang, raw, OUT)
     duplicates, aliases = find_duplicates(raw, zipf_of(lang))
     covered_by = defaultdict(set)
@@ -1182,16 +1184,37 @@ def ingest(lang, dry_run=False, everything=False):
         path = target / f"{headword}.json"
         additions = book_additions.read(OUT, lang, headword)
         phrases = note_links.linked(entry, lang, written)
-        mark = hashlib.sha256(json.dumps(
-            [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword), outcomes.get(headword),
-             phrases],
-            ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+        def marked(entry):
+            return hashlib.sha256(json.dumps(
+                [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword),
+                 outcomes.get(headword), phrases],
+                ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+        mark = marked(entry)
         known = state.get(headword)
         if known and known["mark"] == mark and path.exists() and file_mark(path) == known["file"]:
             counts.update(known["counts"])  # nothing it is made from has changed since it was made
             skipped += 1
             made[headword] = known
             continue
+        if not dry_run:
+            # The file is the entry: what the rules and a second look change in it is written into the written
+            # file first, and the clean entry is derived from that. A file that cannot be written (another
+            # user's) is left to the machine that can, and the entry is served in today's shape all the same.
+            try:
+                fresh = in_place.current(lang, entry, phrases, decided.get(headword), duplicates.get(headword))
+                written_at = in_place.file_of(lang, headword, entry) if fresh is not None else None
+                if written_at is not None:
+                    written_at.write_text(in_place.text_of(fresh), encoding="utf-8")
+                    entry, mark = fresh, marked(fresh)
+                    counts["written entries brought to today's shape in their own files"] += 1
+                elif fresh is not None:
+                    counts["written entries not in today's shape, and no file of them to write"] += 1
+            except OSError as refused:
+                counts["written entries not in today's shape whose file could not be written"] += 1
+                print(f"{lang}/{headword}: the written file could not be brought to today's shape: {refused}", file=sys.stderr)
+            except Exception as unread:  # an entry the rules cannot read is the repair step's
+                print(f"{lang}/{headword}: {type(unread).__name__}: {str(unread)[:120]}", file=sys.stderr)
         own = Counter()
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         conflict = False

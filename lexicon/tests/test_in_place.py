@@ -50,3 +50,39 @@ def test_the_file_knows_no_identifiers_and_keeps_its_senses_in_order():
     assert [sense["definition"] for sense in new["lexemes"][0]["senses"]] == ["a thing of some kind or other", "another thing altogether"]
     assert new["lexemes"][0]["forms"][0] == {"form": "things", "features": {"Number": "Plur"}, "senses": [1]}
     assert json.loads(in_place.text_of(new)) == new and in_place.text_of(new).endswith("}\n")
+
+
+def test_a_decision_of_the_second_look_is_set_in_the_entry_itself_counting_only_the_lexemes_ingest_keeps():
+    zeta = entry("en", "zeta", "NOUN", grammar={"gender": "Masc"})
+    zeta["lexemes"].insert(0, {**copy.deepcopy(zeta["lexemes"][0]), "lemma": "another word"})  # not the headword's: ingest drops it
+    decision = {"fact": "gender", "lexeme": 0, "was": "Masc", "now": "Fem", "verdict": "keep"}
+    new = in_place.current("en", zeta, decisions=[decision])
+    assert [lexeme["grammar"]["gender"] for lexeme in new["lexemes"]] == ["Masc", "Fem"]
+    assert in_place.current("en", new, decisions=[decision]) is None  # set once, the decision finds nothing to do
+
+
+def test_ingest_writes_what_the_rules_change_into_the_written_file_before_it_derives_the_entry(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest_v4, "OUT", tmp_path)
+    monkeypatch.setattr(ingest_v4, "CLEAN", tmp_path / "lexicon-s4")
+    monkeypatch.setattr(ingest_v4, "HERE", tmp_path)
+    monkeypatch.setattr(ingest_v4, "_settled", {})
+    monkeypatch.setattr(ingest_v4, "_reviewed", {})
+    (tmp_path / "headwords").mkdir()
+    folder = tmp_path / "cc-claude-opus-5-5-v4" / "en"
+    folder.mkdir(parents=True)
+    bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural"})
+    (folder / "handlebar.json").write_text(json.dumps(bar), encoding="utf-8")
+    (folder / "handlebar.meta.json").write_text(json.dumps({"model": "claude-opus-5-5", "prompt_version": "v4"}), encoding="utf-8")
+
+    counts, _, _ = ingest_v4.ingest("en")
+
+    in_file = json.loads((folder / "handlebar.json").read_text(encoding="utf-8"))
+    assert in_file["lexemes"][0]["grammar"] == {"countability": "Count", "number": "Plur", "mainly": ["number"]}
+    assert counts["written entries brought to today's shape in their own files"] == 1
+    clean = json.loads((tmp_path / "lexicon-s4" / "en" / "handlebar.json").read_text(encoding="utf-8"))
+    assert clean["lexemes"][0]["grammar"]["number"] == "Plur"
+    assert not [name for name in ingest_v4.REPORTED if name in clean]  # nothing was left for a rule to do on the clean copy
+
+    # the next run finds the file as it left it: nothing is derived again and nothing is written
+    counts, _, _ = ingest_v4.ingest("en")
+    assert counts["unchanged, not derived again"] == 1 and not counts["written entries brought to today's shape in their own files"]

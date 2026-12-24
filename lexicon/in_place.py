@@ -16,11 +16,15 @@ left alone, and counted, when:
   - the entry the dictionary would be sent is not the same before and after (the pass moves what ingest did into
     the file; it must not change what is served);
   - the dictionary's check would keep the new entry out and takes the old one;
-  - the repair step has a record of the file (a broken entry it mended or is mending: its record stands for the
-    file's text, so changing the text here would have the mend paid for again).
+  - the repair step has a record of the file (a broken entry it is still mending: its record names the file by
+    its text, so changing the text here would have the mend paid for again).
 
 Run it after a change to the schema or to a rule, and after a pass that writes into the notes. It asks nothing of
 a model and costs nothing.
+
+Ingest does the same for one entry at a time (current, file_of): before it derives a new or changed entry it
+brings the written file to today's shape and writes into it what a second look decided about the entry
+(ingest_v4.apply_decisions), so that an entry is never served in a shape its file does not have.
 
 Usage (from the studio repository root):
   in_place.py [--langs en,de,fr,es,it,pt] [--dry-run] [--show N]
@@ -58,6 +62,35 @@ def shaped(lang, entry, phrases=None):
             if isinstance(form, dict) and "sense_ids" in form:
                 form["senses"] = sorted({*(form.get("senses") or []), *(int(i[1:]) for i in form.pop("sense_ids"))})
     return new, +done
+
+
+def current(lang, entry, phrases=None, decisions=None, duplicates=None):
+    """The entry as its file should hold it now, or None when the file is current: what a second look decided
+    about it set where the entry still has the value the decision was made about, and the rules run. A decision
+    names a lexeme by its place among the ones ingest keeps, so the ones ingest drops (not the headword's, or
+    written under another headword: duplicates) are counted out. None, too, when a second run would change the
+    entry again."""
+    new = copy.deepcopy(entry)
+    if decisions:
+        kept = [lexeme for index, lexeme in enumerate(new.get("lexemes") or [])
+                if isinstance(lexeme, dict) and ingest_v4.is_own(new["headword"], lexeme) and not (duplicates and index in duplicates)]
+        ingest_v4.apply_decisions(lang, {"lexemes": kept}, decisions)
+    new, _ = shaped(lang, new, phrases)
+    if new == entry or shaped(lang, new, phrases)[0] != new:
+        return None
+    return new
+
+
+def file_of(lang, headword, entry):
+    """The written file that holds exactly this entry, if one does."""
+    for folder in dictionary_folders(lang, ingest_v4.OUT):
+        path = folder / f"{headword}.json"
+        try:
+            if path.is_file() and json.loads(path.read_text(encoding="utf-8")) == entry:
+                return path
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 def served(lang, entry, meta, phrases):

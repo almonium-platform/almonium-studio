@@ -49,9 +49,9 @@ The code that writes and checks them is `lexicon/` in `almonium-studio`.
   the runner and model (`cc-` the Claude Code CLI, `codex-` the Codex CLI).
 - `mend-claude-opus-5-5-v4/`: older entries once mended into schema 4. The older entries themselves
   (schema 2, prompt v3 and before) and the mender were removed on 17 December 2026; the history has them.
-- `repair/<writer>/<lang>/<headword>.json`: a written entry the dictionary's schema does not allow, and
-  how it was mended (`repair_v4.py`): by a rule, by a small call for the broken places, by writing the word
-  again, or not at all. Ingest takes the mended entry in place of the written one.
+- `repair/<writer>/<lang>/<headword>.json`: a written entry the dictionary's schema does not allow and that
+  is not mended yet (`repair_v4.py`): waiting for a paid call, or given up. A mended entry is in its own file,
+  whose meta says how it was mended; `repair/_mended.<machine>.json` counts them.
 - `lexicon-s4/<lang>/<headword>.json`: the clean entry `ingest_v4.py` derives from the written one,
   which is what a backend is sent. Derived, and kept here because it holds the ids of senses: a
   rewritten sense keeps its id only when ingest finds its last clean entry.

@@ -14,14 +14,20 @@ dictionary and nothing said so. This step looks at every written file and, for a
                     operations on those places only (entry_patch.py), which are applied and checked again.
   a rewrite         the word is asked for once more, whole, as a writer asks.
 
-and gives the word up, on record, when the rewrite is broken too. The written file is never touched: the
-outcome is a record, out/repair/<writer>/<lang>/<headword>.json, which holds the mended entry, and
-ingest_v4.py takes that entry in place of the written one (apply_records). A word still waiting, or given
-up, is left out of the dictionary until it is mended, so a backend is sent healthy entries only.
+and gives the word up, on record, when the rewrite is broken too.
 
-Records are shared through the data repository. One machine writes them, the one whose timer runs this,
-so that a word is not paid for twice; every machine's ingest reads them. What this machine has checked is
-remembered in out/repair-state/, its own.
+A mended entry is written into the written file itself, in today's shape, in place of the broken one, and the
+file's meta says how it was mended and what that cost (into_file). The file is the entry: nothing beside it
+makes it one (the owner, 24 December 2026: "no permanently broken entries that are only displayed correctly
+because we have some rule"; until that day the mended entry lived in a record and ingest took it in place of
+the file). What the file held before is in the data repository's history.
+
+A record, out/repair/<writer>/<lang>/<headword>.json, stands only for a word that is still broken: waiting
+for a paid mend, with what was tried and paid so far, or given up. Such a word is left out of the dictionary
+(apply_records), so a backend is sent healthy entries only. Records are shared through the data repository.
+One machine mends a file, the one that wrote it, so that a word is not paid for twice. How many were mended,
+by which step and at what cost is counted in out/repair/_mended.<machine>.json; what this machine has checked
+is remembered in out/repair-state/, its own.
 
 Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-opus-5-6:high] [--all]
        (run from the studio repository root; without --mend nothing is paid for. --mend is the most calls
@@ -29,7 +35,7 @@ Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-o
        systemd/almonium-lexicon-repair.* runs it every ten minutes on the machine that mends.
 """
 import argparse, copy, hashlib, json, os, sys, time
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,7 +46,7 @@ from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
-RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository
+RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository: the words still broken
 CHECKED = "repair-state"  # out/repair-state/<lang>.json, this machine's
 LANGS = TARGET_LANGUAGES
 SEAT = "claude:claude-opus-5-6:high"  # the dictionary's writer: one model for every mend, whatever it is
@@ -269,8 +275,9 @@ def records(lang, out=None):
 
 
 def apply_records(lang, raw, out=None):
-    """For ingest: raw (headword -> (entry, meta)) with a mended entry in place of each broken one, and the
-    words still broken taken out. Also says which were taken out: {headword: its faults}."""
+    """For ingest: raw (headword -> (entry, meta)) with the words still broken taken out, another writer's
+    healthy entry standing in where there is one. Also says which were taken out: {headword: its faults}.
+    A mended word needs nothing here: its file holds the mended entry."""
     out = out or OUT
     withheld = {}
     for record in records(lang, out):
@@ -278,10 +285,7 @@ def apply_records(lang, raw, out=None):
         standing = raw.get(headword)
         if standing is not None and standing[1].get("writer") != writer:
             continue  # another writer's entry is the word's
-        if record["state"] in HEALTHY and record.get("entry"):
-            meta = {**(standing[1] if standing else {}), **(record.get("meta") or {}), "writer": writer, "repair": record["state"]}
-            raw[headword] = (record["entry"], meta)
-        elif standing is not None:
+        if standing is not None:
             del raw[headword]
             other = another_writers(lang, headword, writer, out)
             if other:
@@ -350,9 +354,58 @@ def mine(written):
     return named is None or KEEPER.get(named, named) == here()
 
 
+def tally_path(out):
+    return out / RECORDS / f"_mended.{here()}.json"
+
+
+def tally(out):
+    """What this machine has mended and written into files: {"mended": {lang: {outcome: n}}, "cost_usd": x,
+    "calls": {day: paid calls of the mends that day}}."""
+    try:
+        return json.loads(tally_path(out).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"mended": {}, "cost_usd": 0.0, "calls": {}}
+
+
+def into_file(out, record, entry, state, told=None):
+    """The mended entry takes the broken one's place in the written file, in today's shape (in_place.shaped), and
+    the file's meta says how it was mended and what the mend cost. No record is left: the file is the entry.
+    Returns the file's path."""
+    import in_place  # here, since it reads this module
+
+    lang, written = record["language"], out / record["of"]["path"]
+    meta_path = written.with_name(written.stem + ".meta.json")
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        meta = {}
+    try:
+        shaped, _ = in_place.shaped(lang, entry)
+        if not faults(lang, shaped, {**meta, "writer": record["writer"]}):
+            entry = shaped
+    except Exception:  # an entry the rules cannot read stands as it was mended
+        pass
+    steps = record.get("steps") or []
+    cost = sum(one.get("cost_usd") or 0 for one in steps)
+    meta = {**meta, **(told or {}), "repair": state, **({"repair_cost_usd": round(cost, 6)} if cost else {}), "faults": []}
+    written.write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    record_path(out, record["writer"], lang, record["headword"]).unlink(missing_ok=True)
+    counted = tally(out)
+    of_lang = counted["mended"].setdefault(lang, {})
+    of_lang[state] = of_lang.get(state, 0) + 1
+    counted["cost_usd"] = round(counted.get("cost_usd", 0) + cost, 6)
+    for one in steps:
+        day = str(one.get("at"))[:10]
+        counted["calls"][day] = counted["calls"].get(day, 0) + 1
+    tally_path(out).parent.mkdir(parents=True, exist_ok=True)
+    tally_path(out).write_text(json.dumps(counted, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return written
+
+
 def scan(lang, out=None, everything=False):
-    """Look at every written file of the language that changed since it was last looked at, and write a
-    record for each broken one: mended by a rule where a rule can, waiting otherwise. Counts by outcome."""
+    """Look at every written file of the language that changed since it was last looked at. A broken one a rule
+    can mend is mended in its file; for any other a record is written: waiting. Counts by outcome."""
     out = out or OUT
     seen_path = out / CHECKED / f"{lang}.json"
     code = sha((HERE / "entry.schema.v4.json").read_bytes() + Path(__file__).read_bytes())
@@ -389,8 +442,8 @@ def scan(lang, out=None, everything=False):
                 continue
             of = {"path": relative, "sha": sha(data)}
             old = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else None
-            if old and old.get("of") == of and (old.get("steps") or old.get("state") == MENDED):
-                counts[old["state"]] += 1  # what was paid for it, or settled, stands
+            if old and old.get("of") == of and old.get("steps"):
+                counts[old["state"]] += 1  # what was paid for it stands
                 files[relative] = mark
                 continue
             record = {"headword": path.stem, "language": lang, "writer": writer, "of": of, "found": now(), "steps": [],
@@ -403,8 +456,11 @@ def scan(lang, out=None, everything=False):
                 record.update(state=WAITING if left else MENDED, faults=said(faults(lang, entry)), rules=done)
                 if left:
                     record["left"] = said(left)
-                else:
-                    record["entry"] = mended
+                else:  # a rule mended it: the file holds the mended entry from now on
+                    stat = into_file(out, record, mended, MENDED).stat()
+                    counts[MENDED] += 1
+                    files[relative] = [stat.st_mtime_ns, stat.st_size]
+                    continue
             write_record(out, record)
             counts[record["state"]] += 1
             files[relative] = mark
@@ -478,6 +534,7 @@ def mend(lang, limit, seat=SEAT, out=None, asking=ask):
             continue
         written = json.loads((out / record["of"]["path"]).read_text(encoding="utf-8"))
         entry = candidate(written)
+        healthy = None
         while record["state"] == WAITING and calls < limit:
             kinds = [one["kind"] for one in record["steps"]]
             system = system or system_prompt(lang)
@@ -508,16 +565,18 @@ def mend(lang, limit, seat=SEAT, out=None, asking=ask):
             record["steps"].append(step(kind, seat, usage, left))
             if not left:
                 record["state"] = AMENDED if kind == "amend" else REWRITTEN
-                record["entry"] = mended
-                record["meta"] = {"repaired_by": seat, "repaired_at": now()}
                 record.pop("left", None)
+                healthy = mended
             elif kind == "rewrite":
                 record["state"] = GIVEN_UP
                 record["left"] = left
             print(f"repair {lang} {record['headword']:22} {kind:8} {'ok' if not left else 'still broken: ' + left[0][:80]}", flush=True)
         if record["state"] == WAITING and [one["kind"] for one in record["steps"]][-1:] == ["rewrite"]:
             record["state"] = GIVEN_UP
-        write_record(out, record)
+        if record["state"] in HEALTHY:  # the file holds the mended entry from now on, and no record is left
+            into_file(out, record, healthy, record["state"], {"repaired_by": seat, "repaired_at": now()})
+        else:
+            write_record(out, record)
         counts[record["state"]] += 1
         if calls >= limit:
             break
@@ -527,15 +586,25 @@ def mend(lang, limit, seat=SEAT, out=None, asking=ask):
 def calls_today(langs, out=None):
     """How many paid calls the records show for today: a run's allowance is what the day's leaves."""
     today = now()[:10]
-    return sum(str(one.get("at"))[:10] == today and one.get("on", here()) == here() for lang in langs for record in records(lang, out) for one in record["steps"])
+    standing = sum(str(one.get("at"))[:10] == today and one.get("on", here()) == here() for lang in langs for record in records(lang, out) for one in record["steps"])
+    return standing + tally(out or OUT)["calls"].get(today, 0)  # and the calls of the words mended today, which have no record any more
 
 
 def summary(out=None, langs=LANGS):
-    """What stands, by language and outcome, for a page to show: out/repair/_summary.json."""
+    """What stands, by language and outcome, for a page to show: out/repair/_summary.json. The words still broken
+    are counted from their records, the mended ones from what each machine counted as it wrote them into files."""
     out = out or OUT
-    by_lang, cost, words = {}, 0.0, []
+    by_lang, cost, words, mended = {}, 0.0, [], defaultdict(Counter)
+    for path in sorted((out / RECORDS).glob("_mended.*.json")):
+        try:
+            counted = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        cost += counted.get("cost_usd") or 0
+        for lang, states in (counted.get("mended") or {}).items():
+            mended[lang].update(states)
     for lang in langs:
-        counts = Counter()
+        counts = Counter(mended.get(lang) or {})
         for record in records(lang, out):
             cost += sum(one.get("cost_usd") or 0 for one in record["steps"])
             if record["state"] in (WAITING, GIVEN_UP) and another_writers(lang, record["headword"], record["writer"], out):

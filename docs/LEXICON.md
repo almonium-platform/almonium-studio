@@ -1506,8 +1506,8 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   rest) are 0 for such a file.
 - **What the pass will not do**, counted and named with `--show`: write a file whose served entry would differ
   from the one served before (the pass moves work, it does not change the dictionary), write one the
-  dictionary's check would newly keep out, or touch a file the repair step has a record of (the record names the
-  file by its text, so the mend would be bought again).
+  dictionary's check would newly keep out, or touch a file the repair step has a record of (a word still being
+  mended: the record names the file by its text, so the mend would be bought again).
 - **The first run**, 24 December 2026: 57,998 files changed (English 17,249, Spanish 12,283, Italian 7,329,
   German 7,323, French 6,941, Portuguese 6,873; most of the English ones were written by a first run that was
   stopped to be started again as a process a language), 78 left because of a repair record, and none whose served
@@ -1517,11 +1517,32 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
 - **When to run it**: after a change to the schema or to a rule, and after any pass that writes into the notes.
   A new key ships with the pass that writes it into the entries that lack it; it does not ship with a rule that
   reads old entries at ingest.
-- **Not done yet, and of the same kind**: the rules still run inside ingest, where they now find nothing to do
-  in the files brought into shape; the writers should shape an entry as they save it, and then ingest can stop
-  calling them. The repair step still keeps a mended entry in a record beside the file (some 500 words), the
-  second look its decisions under `out/review-settle/`, and a book's added senses under their own folder; each
-  of these is an entry that is right only with something beside it, and each should be written into the file.
+- **Ingest writes the file first** (same day, later). Before ingest derives a new or changed entry it runs the
+  same rules on the written entry and, where they change anything, writes the result into the written file
+  (`in_place.current`, `in_place.file_of`; counted as "written entries brought to today's shape in their own
+  files"). The clean entry is derived from that file. So an entry a writer has just saved is in today's shape in
+  its own file before it is first served, and a rule added tomorrow reaches the files in the next pass of ingest.
+  `clean_entry` still calls `settle_lexeme` on the clean copy and finds nothing there. A file ingest cannot write
+  (another user's) is counted and reported, and the machine that can write it does.
+- **A mended entry is in its file** (same day). The repair step kept a mended entry in a record beside the broken
+  file, and ingest took the record's entry in place of the file's: 524 words were right only through a record.
+  `repair_v4.into_file` now writes the mended entry into the written file, in today's shape, and the file's meta
+  says how (`repair`: mended by a rule, amended, rewritten; `repaired_by`, `repaired_at`, `repair_cost_usd`). A
+  record stands only for a word that is still broken: waiting for a paid mend, or given up. The 524 were moved on
+  24 December 2026 (513 mended by a rule, 11 amended; the served entry of each was the same before and after), and
+  4 records remain, all waiting. The counts and the cost of what was mended are kept in
+  `out/repair/_mended.<machine>.json`, which the summary adds to the records it counts.
+- **A decision of the second look is in its file** (same day). `out/review-settle/` holds what a second look
+  decided about a gender, a plural or a transcription the sources contradict; ingest set those facts on the clean
+  copy at every run. Ingest now sets them in the written file (`in_place.current`, which counts a decision's
+  lexeme among the lexemes ingest keeps), and the 30 standing decisions were set in their 15 files that day. For
+  14 the served entry is the same; for *caméraman* the note lost "plural caméramans", which the form now says.
+  The decision files stay as the account of what was asked and paid for; nothing reads them to make an entry right.
+- **Still beside the file**: a book's added sentences (`out/enrichment/`, `book_additions.py`), which are not a
+  correction of the entry but content from another source that changes as books are published; the review
+  loop's outcomes (`out/review/`, none on the laptop), which patch the clean copy and should write the file the
+  same way when that loop runs again; and which of two entries of one word is served (duplicates, aliases),
+  which is a question about several entries and not a fact of one.
 
 ## Prompt v4.21: what stands beside a word, what it is said of, and fifteen more things the notes said (24 December 2026)
 
@@ -3476,12 +3497,12 @@ machine that writes sums its own entries: a timer runs `lexicon_status.py` on th
 unit) and, since 4 December 2026, on the Oracle host (the infra repository's
 `almonium-lexicon-status.timer`), where production's books dashboard reads the file.
 
-The repair step does not touch the written file (other passes do, since 24 December 2026: see "An entry file is
-the entry", which also says this record is to go into the file). The outcome is a record,
-`out/repair/<writer>/<lang>/<headword>.json`: what was wrong, what a rule did, each paid step with
-its cost, and the mended entry. Ingest takes that entry in place of the written one
-(`repair_v4.apply_records`), and keeps a word that is waiting or given up out of the clean
-entries, so a backend is sent healthy entries only. Ingest also judges every clean entry it
+Since 24 December 2026 the repair step writes a mended entry into the written file itself
+(`repair_v4.into_file`; see "An entry file is the entry"), and the file's meta says how it was mended and what
+that cost. Until that day the outcome was a record holding the mended entry, which ingest took in place of the
+written one. A record, `out/repair/<writer>/<lang>/<headword>.json`, now stands only for a word that is still
+broken: what was wrong, what a rule did, each paid step with its cost. Ingest keeps such a word, waiting or
+given up, out of the clean entries (`repair_v4.apply_records`), so a backend is sent healthy entries only. Ingest also judges every clean entry it
 derives, so a broken one is held back even before the repair step has seen it
 (`out/ingest-state/<lang>.withheld.json`).
 
