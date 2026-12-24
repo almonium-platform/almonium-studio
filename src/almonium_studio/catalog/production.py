@@ -164,8 +164,8 @@ def queue_production(
     held production of the same source: what it already rewrote, repaired and settled is
     not paid for again. ``origin`` says who started it when that is not a person or a
     want (``"live"``: a book a reader opened as it arrived). ``editions`` names the edition
-    of a level or a language that is written already. Where that is all there is to do, the
-    source is only read, so its light copy will do.
+    of a level or a language that is written already. The source is only read, whatever is
+    made from it, so a reading copy of it will do.
     """
 
     from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
@@ -464,7 +464,7 @@ def requeue_held(
             )
             continue
         # a translation that is written is named, as the production that checked it named it
-        # (``check_translation``): its source is then only read, and its light copy will do
+        # (``check_translation``), so it is checked and not written again
         written = {
             language: edition
             for language, edition in (state.get("editions") or {}).items()
@@ -489,8 +489,8 @@ def requeue_held(
         except ValueError as refused:
             # One book that cannot be started is that book's matter. Until 24 December 2026
             # it stopped the pass: of thirteen books held by circumstance on production,
-            # eight had a source with no working copy, and the first of them kept every book
-            # after it held, the timer's own restarts among them.
+            # eight had a reading copy for a source, which was refused then, and the first of
+            # them kept every book after it held, the timer's own restarts among them.
             logger.error(
                 "The held production of %s could not be started again: %s",
                 run.edition.slug,
