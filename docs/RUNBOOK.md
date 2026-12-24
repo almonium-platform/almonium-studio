@@ -1019,9 +1019,12 @@ about 20.
   and `.venv`; `ASKS_PLACES` is the number of calls at once (8).
 - As user services, so they outlive a terminal and are easy to stop:
   `systemd-run --user --unit almonium-asks-tunnel -p Restart=always ./asks-tunnel` and
-  `systemd-run --user --unit almonium-asks-laptop -p StandardOutput=append:<log> ./asks-for-production`.
-  Stop: `systemctl --user stop almonium-asks-laptop almonium-asks-tunnel`. They do not come
-  back after a reboot.
+  `systemd-run --user --unit almonium-asks-laptop -p KillMode=mixed -p TimeoutStopSec=300
+  -p StandardOutput=append:<log> ./asks-for-production`. Stop the worker first, then the
+  tunnel: `systemctl --user stop almonium-asks-laptop`, then `... stop almonium-asks-tunnel`.
+  With `KillMode=mixed` the stop waits, up to five minutes, for the calls in hand; without
+  it the calls are cut off and asked, and paid for, again. They do not come back after a
+  reboot.
 - Before trusting it, look at its first answers on production (`OutsideRequest` rows that
   failed in the last minutes): in its first twelve minutes every Codex call it took failed
   for want of `node` on a service's PATH, 110 of the book examples' and 23 of other

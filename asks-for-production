@@ -25,7 +25,10 @@ export FACTORY_ENABLED=false BOOK_EXAMPLES_AUTO=false
 export PATH="$(dirname "$CODEX_BINARY"):$PATH"
 command -v node >/dev/null || { echo "node not found beside $CODEX_BINARY"; exit 1; }
 cd "$code"; export PYTHONPATH="$code/src"
-exec systemd-inhibit --what=idle:sleep --why="Almonium question worker for production" \
-  "$studio/.venv/bin/python" -m celery -A almonium_studio.config worker \
+# Keeps the machine awake. The worker itself is the service's main process, so that a stop
+# with KillMode=mixed tells only it, and it finishes the calls in hand before it goes: a
+# plain stop cut off the calls in hand twice on 24 December 2026, and they were paid again.
+systemd-inhibit --what=idle:sleep --why="Almonium question worker for production" sleep infinity &
+exec "$studio/.venv/bin/python" -m celery -A almonium_studio.config worker \
   --queues asks --hostname "asks-laptop@%h" --loglevel INFO \
   --concurrency "${ASKS_PLACES:-8}" --prefetch-multiplier=1
