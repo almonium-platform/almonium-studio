@@ -921,7 +921,40 @@ def _settle_once(lang, lexeme, phrases):
     done["frames_split"] += split_frames(lang, lexeme)
     done["frames_moved_to_collocations"] += sort_frames(lang, lexeme)
     normalize_regions(lang, lexeme)
+    done["stand_ins_removed"] += stand_ins(lexeme)
     return done
+
+
+STAND_IN = re.compile(r"\W*placeholder\W*", re.I)
+SAYS_WHY = ("note", "why", "context")
+
+
+def stand_ins(lexeme):
+    """Take out what a writer put where it had nothing to say: the word "placeholder" as the whole of a note, a
+    context or a reason. A relation whose reason is one goes whole, because it was made to have something there
+    (17 of them on 25 December 2026, each a word "confused" with itself or with a misspelling of itself); a note
+    goes alone. How many places."""
+    def empty(value):
+        return isinstance(value, str) and STAND_IN.fullmatch(value) is not None
+
+    def visit(node):
+        n = 0
+        if isinstance(node, list):
+            return sum(visit(item) for item in node)
+        if not isinstance(node, dict):
+            return 0
+        if isinstance(relations := node.get("relations"), list):
+            kept = [r for r in relations if not (isinstance(r, dict) and empty(r.get("why")))]
+            n += len(relations) - len(kept)
+            if kept:
+                node["relations"] = kept
+            elif n:
+                del node["relations"]
+        for key in SAYS_WHY:
+            if empty(node.get(key)):
+                del node[key]; n += 1
+        return n + sum(visit(value) for value in node.values())
+    return visit(lexeme)
 
 
 def unidentified(raw):

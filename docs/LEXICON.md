@@ -1503,6 +1503,11 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   lexeme that reads the lexeme alone. It runs until nothing moves (one rule's result can be what another reads:
   "usually reflexive", then the auxiliary of a pronominal verb). Only `in_place.py` calls it (`shaped`), to write
   the result into the file; on a file that is in shape it does nothing.
+- **A writer's stand-in is taken out** (`ingest_v4.stand_ins`, 25 December 2026): where the whole of a note, a
+  context or a relation's reason is the word "placeholder", the writer had nothing to say and filled the place.
+  A note goes alone; a relation goes whole, because it was made to have something there. 21 files held one when
+  the rule was written: 17 "confusable" relations of a word with itself or with a misspelling of itself (враг
+  with враг, prelegent with "preligent") and 4 Polish form notes.
 - **What the pass will not do**, counted and named with `--show`: write a file the dictionary's check would newly
   keep out, or touch a file the repair step has a record of (a word still being mended: the record names the
   file by its text, so the mend would be bought again). Until the rules left the step that derives the clean

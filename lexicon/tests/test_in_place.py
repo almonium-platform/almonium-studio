@@ -27,6 +27,20 @@ def test_what_a_rule_did_at_every_ingest_stands_in_the_entry():
     assert bar["lexemes"][0]["grammar"] == {"countability": "Count", "note": "usually plural"}  # the entry given is not touched
 
 
+def test_the_word_placeholder_a_writer_left_for_a_note_or_a_reason_is_taken_out_of_the_file():
+    word = entry("en", "placeholder", "NOUN",
+                 forms=[{"form": "placeholders", "features": {"Number": "Plur"}, "note": "PLACEHOLDER"}],
+                 relations=[{"type": "confusable", "lemma": "placeholder", "pos": "NOUN", "why": "placeholder"},
+                            {"type": "synonym", "lemma": "stand-in", "pos": "NOUN", "why": "a placeholder is a stand-in"}])
+    new, done = in_place.shaped("en", word)
+    lexeme = new["lexemes"][0]
+    assert lexeme["lemma"] == "placeholder" and lexeme["forms"] == [{"form": "placeholders", "features": {"Number": "Plur"}}]
+    assert lexeme["relations"] == [{"type": "synonym", "lemma": "stand-in", "pos": "NOUN", "why": "a placeholder is a stand-in"}]
+    assert done["stand_ins_removed"] == 2 and in_place.shaped("en", new)[1] == {}
+    alone = entry("en", "thing", "NOUN", relations=[{"type": "confusable", "lemma": "thing", "pos": "NOUN", "why": "placeholder"}])
+    assert "relations" not in in_place.shaped("en", alone)[0]["lexemes"][0]
+
+
 def test_the_rules_run_on_an_entry_that_holds_its_ids_and_leave_them_as_they_were():
     bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural"})
     named = ingest_v4.identified("en", bar)
