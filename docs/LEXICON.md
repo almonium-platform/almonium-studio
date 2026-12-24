@@ -1761,10 +1761,8 @@ note or not at all, each about how a word meets the word beside it or how it is 
 - **`reformed`** is not `pre_reform`. A `pre_reform` spelling is no longer taught (*daß*, *acção*); a `reformed`
   one is the newer of two that are both correct today, and the traditional one says nothing. A pair the
   rectifications did not make (*clé* and *clef*) has neither.
-- **Spanish *el agua*** needs no key: that a feminine noun beginning with a stressed a takes *el* and *un* in the
-  singular follows from its gender and its first sound. Only the few that take *la* all the same state it, with
-  `initial: Cons`. The notes that say the rule of an ordinary noun ("takes el and un in the singular") are still
-  in some 160 entries; a client that makes the sentence from the gender and the sound is not built.
+- **Spanish *el agua*** had no key in this version, only the few nouns that take *la* all the same
+  (`initial: Cons`). That lasted an hour: see v4.25 below, where both kinds state it.
 - **The entries written before** get the values from `lexicon/next_word_pass.py`, which writes into the files as
   the passes before it did: two models that do not see each other's answers, a value only where both give the
   same one and the entry can take it, a note shortened only where both leave the same words. Both models are on
@@ -1774,6 +1772,35 @@ note or not at all, each about how a word meets the word beside it or how it is 
   *dei*); a form that is itself a 1990 spelling (*il clot*, *des après-midis*) says so in its note; the
   established dictionaries also have synonyms, the word's origin, full conjugation tables and entries for
   abbreviations (*usw.*, *etc.*) and for prefixes and suffixes, none of which the entries have.
+
+## Prompt v4.25: a Spanish feminine noun in stressed a states its article (25 December 2026)
+
+v4.24 left *el agua* to a rule: a feminine noun whose first syllable is a stressed a takes *el* and *un* in the
+singular, which its gender and its first sound say, so only the exceptions (*la hache*) had a key. Looking at the
+entries before the fill showed why that does not hold:
+
+- **The rule was a note in most of them.** Of 113 feminine nouns in stressed a, some 85 said "takes el and un in
+  the singular" in the note, each in its own words, which is a fact a program should read and a sentence that
+  should be made from a field.
+- **A client cannot work it out.** Gender and transcription say *el* for *la alta costura* and *la alta mar*
+  (the first word is an adjective), *la app* and *la arqui* (shortenings keep the article of the full word), *las
+  arras* and *las aguas termales* (no singular), and the names of letters.
+
+So `initial` is stated on both kinds, on a feminine noun whose first syllable is a stressed a and on no other
+Spanish word:
+
+| Value | Means | Examples | The clients say |
+|---|---|---|---|
+| `Vowel` | *el* and *un* stand directly before it in the singular | *el agua*, *un hacha*, *el águila*, *el área* | takes el and un in the singular |
+| `Cons` | *la* and *una* do all the same | *la a*, *la hache*, *la alfa*, *la app*, *la alta costura* | takes la, not el |
+
+The prompt's Spanish sentence asks for the key and for no note that repeats it; the other languages' prompts are
+v4.24's to the letter. The entries written before get it from `next_word_pass.py el`, by the same two models and
+the same rule as the three kinds of v4.24: the key where both name the same article, nothing where either says
+neither can be said (a plural, a name without an article), and a note shortened only where both leave the same
+words ("adjectives are feminine: el asma alérgica" stays). A noun of common gender (*el árabe*, *la árabe*) and a
+masculine with a feminine form (*árbitro*, *árbitra*) state nothing: the feminine there is a form or a use, and
+neither can carry the key yet.
 
 ## The identifiers are in the entry's file (25 December 2026)
 

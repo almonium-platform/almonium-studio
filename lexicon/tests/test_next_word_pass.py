@@ -1,4 +1,4 @@
-"""The pass that writes what prompt v4.24 asks for into the entries written before: which words are asked about,
+"""The pass that writes what prompts v4.24 and v4.25 ask for into the entries written before: which words are asked about,
 what an answer may say, and that a value is written only where two models give the same one."""
 import sys
 from collections import Counter
@@ -108,3 +108,48 @@ def test_an_example_left_alone_is_no_note():
     lexeme = copy(tercero)
     assert pass_.mend("forms", "es", lexeme, shown, got, got, Counter()) == 1
     assert lexeme["forms"][0] == {"form": "tercer", "features": {"Gender": "Masc", "Placement": "Pre"}, "note": tercero["forms"][0]["note"]}
+
+
+def _noun(lemma, ipa, note=None, **grammar):
+    return {"lemma": lemma, "pos": "NOUN", "pronunciations": [{"variety": "es-ES", "ipa": ipa}], "senses": [{"definition": "x"}],
+            "grammar": {"gender": "Fem", **grammar, **({"note": note} if note else {})}}
+
+
+def test_the_spanish_nouns_asked_about_are_feminine_and_begin_with_a_stressed_a():
+    assert pass_.candidate("el", "es", _noun("agua", "/ˈa.ɡwa/", "takes el and un in the singular: el agua"))["note"].startswith("takes el")
+    assert pass_.candidate("el", "es", _noun("hache", "/ˈa.tʃe/")) is not None
+    assert pass_.candidate("el", "es", _noun("a", "/a/")) is not None
+    assert pass_.candidate("el", "es", _noun("amiga", "/a.ˈmi.ɣa/")) is None  # the a is not stressed
+    assert pass_.candidate("el", "es", _noun("agua", "/ˈa.ɡwa/", initial="Vowel")) is None  # said already
+    assert pass_.candidate("el", "es", {**_noun("árabe", "/ˈa.ɾa.βe/"), "grammar": {"gender": "Com"}}) is None
+    assert pass_.candidate("el", "es", {**_noun("alto", "/ˈal.to/"), "grammar": {"gender": "Masc"}}) is None
+
+
+def test_a_spanish_noun_gets_the_article_both_models_name_and_loses_only_the_note_both_leave_alike():
+    note = "takes el and un in the singular because of the stressed a: el agua fría, las aguas"
+    agua = _noun("agua", "/ˈa.ɡwa/", note)
+    shown = pass_.candidate("el", "es", agua)
+    assert pass_.read("el", "es", shown, {"article": "el", "note_rest": ""}) == ("Vowel", "")
+    assert pass_.read("el", "es", shown, {"article": "none", "note_rest": note}) == (None, note)
+    area = pass_.candidate("el", "es", _noun("área", "/ˈa.ɾe.a/", "takes el and un in the singular (el área, un área) but stays feminine"))
+    assert pass_.read("el", "es", area, {"article": "el", "note_rest": "but stays feminine"}) == ("Vowel", "stays feminine")
+    assert pass_.read("el", "es", area, {"article": "el", "note_rest": "stays feminine."}) == ("Vowel", "stays feminine")
+    assert pass_.read("el", "es", shown, {"article": "el", "note_rest": "always masculine article"}) == ("Vowel", False)
+    counts = Counter()
+    assert pass_.mend("el", "es", agua, shown, ("Vowel", ""), ("Vowel", ""), counts) == 1
+    assert agua["grammar"] == {"gender": "Fem", "initial": "Vowel"}
+
+    haz = _noun("haz", "/ˈaθ/", "takes el in the singular: el haz, la haz is also found")
+    assert pass_.mend("el", "es", haz, pass_.candidate("el", "es", haz), ("Vowel", "la haz is also found"), ("Vowel", ""), counts) == 1
+    assert haz["grammar"]["initial"] == "Vowel" and haz["grammar"]["note"].startswith("takes el")  # the two leave different words
+
+    hache = _noun("hache", "/ˈa.tʃe/", "takes the article la despite the stressed initial a: la hache")
+    assert pass_.mend("el", "es", hache, pass_.candidate("el", "es", hache), ("Cons", ""), ("Cons", ""), counts) == 1
+    assert hache["grammar"] == {"gender": "Fem", "initial": "Cons"}
+
+    alfa = _noun("alfa", "/ˈal.fa/", "takes el and un in the singular: el alfa")
+    assert pass_.mend("el", "es", alfa, pass_.candidate("el", "es", alfa), ("Vowel", ""), ("Cons", ""), counts) == 0
+    assert "initial" not in alfa["grammar"] and alfa["grammar"]["note"]
+    arras = _noun("arras", "/ˈa.ras/")
+    assert pass_.mend("el", "es", arras, pass_.candidate("el", "es", arras), (None, None), (None, None), counts) == 0
+    assert counts["the two name different articles"] == 1 and counts["neither article can be said"] == 1

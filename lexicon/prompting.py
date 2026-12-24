@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.24")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.25")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -672,6 +672,13 @@ EXTRA_GRAMMAR_V4[("es", "v4.24")] = (
     " initial (Cons, only on a feminine noun that begins with a stressed a and takes la and una all the same: la a, la hache, "
     "la árbitra. That an ordinary one takes el and un in the singular, el agua, un hacha, follows from its gender and its "
     "first sound and is not said, in a key or in the note),")
+# v4.25: the Spanish article is a key on both kinds of noun. Some 85 entries said "takes el and un in the singular" in a
+# note, each in its own words, and a client that worked it out from the gender and the transcription would get la alta
+# costura, la app and las arras wrong.
+EXTRA_GRAMMAR_V4[("es", "v4.25")] = (
+    " initial (on a feminine noun whose first syllable is a stressed a, and on no other word: Vowel when el and un stand "
+    "directly before it in the singular, as with nearly all of them (el agua, un hacha, el águila, el área, el alma), Cons when "
+    "la and una do all the same (la a, la hache, la app, la alta costura). The key says it, so the note does not),")
 
 
 def fill_v4(table, lang, version):
@@ -706,7 +713,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.24")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.25")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]

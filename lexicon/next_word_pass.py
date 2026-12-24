@@ -1,7 +1,7 @@
-"""What prompt v4.24 asks a writer for, written into the entries written before it: one pass of two models.
+"""What prompts v4.24 and v4.25 ask a writer for, written into the entries written before them: one pass of two models.
 
-Three facts that the dictionaries of the languages print and an older entry says in a note or not at all
-(docs/LEXICON.md, "Prompt v4.24"):
+Four facts that the dictionaries of the languages print and an older entry says in a note or not at all
+(docs/LEXICON.md, "Prompt v4.24" and "Prompt v4.25"):
 
   forms      a form that is chosen by how the next word begins (French bel, cet; Italian quel, quell', quegli) says so
              in its features, Before, and a form a word takes only directly before its noun (Spanish gran, buen) says
@@ -9,6 +9,9 @@ Three facts that the dictionaries of the languages print and an older entry says
   double     an Italian word after which the next word's first consonant is said double (a casa, è vero, tre cani)
              says next_start: Double in its grammar
   reformed   a French spelling the rectifications of 1990 introduced beside the traditional one says reformed: true
+  el         a Spanish feminine noun that begins with a stressed a says which article stands directly before it in the
+             singular: initial Vowel where it is el and un (el agua, un hacha), Cons where it is la and una all the
+             same (la a, la hache); the note that said so goes or is shortened
 
 The steps are the ones of form_note_pass.py, and so is the rule: a value is written only where two models that do
 not see each other's answers give the same one, the entry can take it, and the dictionary's own check still takes
@@ -20,10 +23,10 @@ the entry afterwards. Both models are on the Claude plan (the first Opus, the se
   apply     what both gave is written into the entries' files
 
 Usage (from the studio repository root; ask and check are paid, on a plan):
-  next_word_pass.py forms|double|reformed collect
-  next_word_pass.py forms|double|reformed ask [--model opus] [--effort medium] [--workers 6]
-  next_word_pass.py forms|double|reformed check [--model sonnet] [--workers 6]
-  next_word_pass.py forms|double|reformed apply [--dry-run]     (LEXICON_NEXT_WORD_PASS_DIR names the work folder)
+  next_word_pass.py forms|double|reformed|el collect
+  next_word_pass.py forms|double|reformed|el ask [--model opus] [--effort medium] [--workers 6]
+  next_word_pass.py forms|double|reformed|el check [--model sonnet] [--workers 6]
+  next_word_pass.py forms|double|reformed|el apply [--dry-run]     (LEXICON_NEXT_WORD_PASS_DIR names the work folder)
 """
 import argparse, json, os, re, subprocess, sys, time
 from collections import Counter
@@ -38,15 +41,17 @@ from prompting import LANG_NAME  # noqa: E402
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_NEXT_WORD_PASS_DIR", Path.home() / ".cache/almonium-next-word-pass"))
-LANGS = {"forms": ("fr", "it", "es", "pt"), "double": ("it",), "reformed": ("fr",)}
-BATCH = {"forms": 15, "double": 40, "reformed": 40}
+LANGS = {"forms": ("fr", "it", "es", "pt"), "double": ("it",), "reformed": ("fr",), "el": ("es",)}
+BATCH = {"forms": 15, "double": 40, "reformed": 40, "el": 30}
+ARTICLE = {"el": "Vowel", "la": "Cons"}  # the article a Spanish feminine noun in stressed a takes, as its initial
 # the parts of speech whose forms the next word chooses
 CHOSEN = ("ADJ", "DET", "PRON", "NUM", "ADP")
 BEFORE = ("Vowel", "Cons", "Impure")  # the order they are written in
 # the Italian words of two syllables stressed on the first that double the next consonant; every other candidate is
 # a word of one syllable that ends in a vowel
 LONGER = ("come", "dove", "ove", "qualche", "sopra", "sovra")
-JOINING = ("and", "or", "but", "which", "that", "who", "e", "o", "ma", "et", "ou", "mais", "y", "pero", "que", "che")
+JOINING = ("and", "or", "but", "which", "that", "who", "though", "although", "e", "o", "ma", "et", "ou", "mais", "y", "pero", "aunque",
+           "sino", "que", "che")
 
 SYSTEM = {
     "forms": """You read entries of a learner's dictionary of French, Italian, Spanish or Portuguese. Each item is one word with the forms its entry lists, the features each form has now, the note on the word and the note on each form (a note is in English or in the language of the entry). Some of these forms are used only because of the word that follows, and the entry says so in a note or not at all. For each form that is so, say it in two features. A program writes your answer into the entry, so a value you give wrongly becomes a wrong fact about the word: when in doubt, give nothing for the form.
@@ -75,6 +80,13 @@ Return JSON only: {"items": [{"n": 1, "double": true}]}""",
 For each item, name the spellings in its list that are the ones the 1990 rectifications introduced. Most pairs of spellings are not of this kind and get an empty list: clé and clef, cuiller and cuillère, bistro and bistrot, yaourt and yogourt, a spelling used in Quebec or Belgium, an elided form (que and qu'), a word written with or without a capital, an old spelling no longer in use. A program marks what you name as the reformed spelling in the dictionary, so name a spelling only when you are sure it is the rectified one and the other is the traditional one; when in doubt, give an empty list.
 
 Return JSON only: {"items": [{"n": 1, "reformed": ["évènement"]}]}""",
+    "el": """You read entries of a learner's dictionary of Spanish. Each item is one feminine noun whose first syllable is a stressed a (written a or ha), with its transcription, its first definition and the note its entry has (a note is in English or in Spanish). A feminine noun of this kind takes el and un directly before it in the singular (el agua, un hacha, el águila, el área, el alma), and a few take la and una all the same: the names of letters (la a, la hache, la alfa), a shortening or initialism that keeps the article of its full word (la app), a noun that names a woman beside a masculine of the same form (la árabe), a name of a woman or a company, and an expression of several words whose first word is an adjective (la alta costura, la alta mar: alta is an adjective there, while the noun alta, a discharge, takes el).
+
+For each item give "article": the article that stands directly before the noun in the singular, as the Diccionario panhispánico de dudas and the Nueva gramática have it: "el", "la", or "none" when neither can be said of this word: it has no singular (las arras, las aguas termales), it is a name that takes no article, usage is divided, or you are not sure. A program writes your answer into the dictionary as a fact, so give "el" or "la" only where you are sure.
+
+"note_rest": what is left of the note once the dictionary itself says, beside the word, "takes el and un in the singular" (for "el") or "takes la, not el" (for "la"): the note's own words, as they stand, with nothing reworded and nothing added; an empty string when the note says only that, its reason (the stressed a) and examples of it (el agua fría, las aguas); the whole note unchanged when you give "none", when any other fact would be lost, or when you are not sure; null when the word has no note. Words that say something else stay ("la haz is also found", "usually un, sometimes una").
+
+Return JSON only: {"items": [{"n": 1, "article": "el", "note_rest": ""}]}""",
 }
 
 _FORM = {"type": "object", "additionalProperties": False, "required": ["i", "before", "placement", "rest"], "properties": {
@@ -87,6 +99,8 @@ _ITEM = {
         "n": {"type": "integer"}, "double": {"type": "boolean"}}},
     "reformed": {"type": "object", "additionalProperties": False, "required": ["n", "reformed"], "properties": {
         "n": {"type": "integer"}, "reformed": {"type": "array", "items": {"type": "string"}}}},
+    "el": {"type": "object", "additionalProperties": False, "required": ["n", "article", "note_rest"], "properties": {
+        "n": {"type": "integer"}, "article": {"type": "string", "enum": ["el", "la", "none"]}, "note_rest": {"type": ["string", "null"]}}},
 }
 ANSWER = {kind: {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {"items": {"type": "array", "items": item}}}
           for kind, item in _ITEM.items()}
@@ -97,9 +111,18 @@ def _cell(form):
 
 
 def _one_syllable_in_a_vowel(lexeme):
-    ipa = next((p.get("ipa") for p in lexeme.get("pronunciations") or [] if isinstance(p, dict) and p.get("ipa")), None)
-    body = (ipa or "").strip("/").replace("ˈ", "").replace("ˌ", "")
+    body = (_ipa(lexeme) or "").strip("/").replace("ˈ", "").replace("ˌ", "")
     return bool(body) and "." not in body and " " not in body and re.search(r"[aeiouɛɔ]ː?$", body) is not None
+
+
+def _ipa(lexeme):
+    return next((p.get("ipa") for p in lexeme.get("pronunciations") or [] if isinstance(p, dict) and p.get("ipa")), None)
+
+
+def _stressed_a(lexeme):
+    """Whether the word's first syllable is a stressed a, by its transcription: /ˈa.ɡwa/, /ˈa/, and not /a.ˈmi.ɣa/."""
+    body = (_ipa(lexeme) or "").strip("/[]")
+    return body.startswith("ˈa") or (body.startswith("a") and not re.search(r"[ˈ. ]", body))
 
 
 def candidate(kind, lang, lexeme):
@@ -126,9 +149,13 @@ def candidate(kind, lang, lexeme):
             return None
         if not (_one_syllable_in_a_vowel(lexeme) or lexeme.get("lemma") in LONGER):
             return None
-        ipa = next((p.get("ipa") for p in lexeme.get("pronunciations") or [] if isinstance(p, dict) and p.get("ipa")), None)
         senses = [s for s in lexeme.get("senses") or [] if isinstance(s, dict)]
-        return {**shown, "ipa": ipa, "definition": senses[0].get("definition") if senses else None}
+        return {**shown, "ipa": _ipa(lexeme), "definition": senses[0].get("definition") if senses else None}
+    if kind == "el":
+        if lexeme.get("pos") not in ("NOUN", "PROPN") or grammar.get("gender") != "Fem" or "initial" in grammar or not _stressed_a(lexeme):
+            return None
+        senses = [s for s in lexeme.get("senses") or [] if isinstance(s, dict)]
+        return {**shown, "ipa": _ipa(lexeme), "definition": senses[0].get("definition") if senses else None, "note": grammar.get("note")}
     spellings = [s for s in lexeme.get("spellings") or [] if isinstance(s, dict)]
     if len(spellings) < 2 or any(s.get("reformed") for s in spellings):
         return None
@@ -215,7 +242,8 @@ def read(kind, lang, shown, said):
     """One answer as the values it gives, or None when it says what cannot be.
 
     forms: ({form index: (Before as written, Placement or None, what is left of the form's note)}, what is left of
-    the word's note); double: True or False; reformed: the set of spellings named."""
+    the word's note); double: True or False; reformed: the set of spellings named; el: (the value of initial or None,
+    what is left of the word's note)."""
     if kind == "double":
         return said.get("double") is True
     if kind == "reformed":
@@ -225,6 +253,13 @@ def read(kind, lang, shown, said):
         if any(s.get("pre_reform") for s in shown["spellings"] if s.get("text") in named):
             return None
         return frozenset(named)
+    if kind == "el":
+        note, rest = shown.get("note"), _rest_of(shown.get("note"), said.get("note_rest"))
+        if rest and rest != note:
+            # "but stays feminine" and "stays feminine" leave the same words: the word that joined them to the rule goes
+            start, _, tail = rest.partition(" ")
+            rest = tail.strip() if start.lower().strip(",;") in JOINING and tail.strip() else rest
+        return ARTICLE.get(said.get("article")), rest
     forms = {}
     for given in said.get("forms") or []:
         i, before, placement = given.get("i"), given.get("before") or [], given.get("placement")
@@ -240,14 +275,18 @@ def read(kind, lang, shown, said):
         if not before and not placement:
             continue  # nothing given: the form stays as it is, note and all
         forms[i] = (",".join(value for value in BEFORE if value in before) or None, placement, rest.rstrip(".").strip() if rest != note else note)
-    note, note_rest = shown.get("note"), said.get("note_rest")
-    if note_rest is None or not note:
-        note_rest = note
-    elif note_rest.strip() and not note_pass.own_words(note_rest, note):
-        return None
-    else:
-        note_rest = note_rest.strip() if note_rest.strip() == note.strip() else note_rest.strip().rstrip(".").strip()
-    return forms, note_rest
+    note_rest = _rest_of(shown.get("note"), said.get("note_rest"))
+    return None if note_rest is False else (forms, note_rest)
+
+
+def _rest_of(note, rest):
+    """What an answer leaves of the word's note: the note itself when it leaves all of it or there is none, and False
+    when it puts in words the writer did not write."""
+    if rest is None or not note:
+        return note
+    if rest.strip() and not note_pass.own_words(rest, note):
+        return False
+    return rest.strip() if rest.strip() == note.strip() else rest.strip().rstrip(".").strip()
 
 
 def answers(kind, which):
@@ -298,6 +337,28 @@ def mend(kind, lang, lexeme, shown, first, second, counts):
                 spelling["reformed"] = True
                 counts["  reformed"] += 1
         return len(first)
+    if kind == "el":
+        (initial, rest), (initial2, rest2) = first, second
+        if initial != initial2:
+            counts["the two name different articles"] += 1
+            return 0
+        if not initial:
+            counts["neither article can be said"] += 1
+            return 0
+        if lang != "es" or "initial" in grammar or grammar.get("gender") != "Fem":
+            return 0
+        note = grammar.get("note")
+        lexeme["grammar"] = grammar = {**grammar, "initial": initial}
+        counts[f"  initial {initial}"] += 1
+        if note and rest is not False and rest == rest2 and rest != note and _stands_alone(rest or "", note):
+            if rest:
+                grammar["note"] = rest
+            else:
+                grammar.pop("note")
+            counts["  notes the key now says" if not rest else "  notes shortened"] += 1
+        elif note:
+            counts["  notes kept whole"] += 1
+        return 1
     if first is None or second is None:
         counts["an answer the forms do not allow"] += 1
         return 0

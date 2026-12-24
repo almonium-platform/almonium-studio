@@ -109,6 +109,11 @@ PINNED = {
     # that the 1990 rectifications introduced it (reformed), and Spanish la hache its initial. 25 December 2026
     ("en", "v4.24"): "b8f89c87aeb5", ("de", "v4.24"): "f6cdcc911805", ("fr", "v4.24"): "9567f266ffdd", ("es", "v4.24"): "341e5de240ea", ("it", "v4.24"): "0bb6eaf4cf1b", ("pt", "v4.24"): "c6f05c5e52df",
     ("ru", "v4.24"): "2cb61751c24e", ("uk", "v4.24"): "f397d5486f81", ("pl", "v4.24"): "65b463707612", ("nl", "v4.24"): "9a481aae3868",
+    # v4.25 is v4.24 with the Spanish sentence on the article changed and nothing else: a feminine noun in stressed a
+    # says which article it takes in initial, Vowel for el agua and Cons for la hache, and not in a note. The other
+    # languages' prompts are v4.24's to the letter. 25 December 2026
+    ("en", "v4.25"): "b8f89c87aeb5", ("de", "v4.25"): "f6cdcc911805", ("fr", "v4.25"): "9567f266ffdd", ("es", "v4.25"): "5ce03fc42f1a", ("it", "v4.25"): "0bb6eaf4cf1b", ("pt", "v4.25"): "c6f05c5e52df",
+    ("ru", "v4.25"): "2cb61751c24e", ("uk", "v4.25"): "f397d5486f81", ("pl", "v4.25"): "65b463707612", ("nl", "v4.25"): "9a481aae3868",
 }
 ANSWER = """# Review
 
