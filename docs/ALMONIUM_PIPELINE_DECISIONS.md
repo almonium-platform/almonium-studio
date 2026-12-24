@@ -2663,13 +2663,21 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_A_PASS = 200`,
-`AUTO_WORD_ROUNDS_A_DAY = 4000` for each language, `AUTO_MIN_EDITIONS = 20`,
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_A_PASS = 400` for each language
+(200 in the first release), `AUTO_MIN_EDITIONS = 20`,
 `HELD_REST = 6 hours`, `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
 `ROUNDS = 3` and after that is asked only about books added since. Seats:
 `BOOK_EXAMPLES_SEATS`, GPT first and Claude Sonnet when GPT's plan has refused; Claude
 carries a note of its own (`NOTES`), measured against GPT on 406 sentences. On only where
 `BOOK_EXAMPLES_AUTO` is set, which is production.
+
+No limit by the day. The first release held each language to 4,000 word rounds in 24 hours
+(`AUTO_WORD_ROUNDS_A_DAY`); the owner had it removed the same day: the first fill of the
+library is done once, and a cap only makes it take weeks. A pass asks about as much as
+production's model workers answer before the next one, and what stops the asking is a
+plan's own allowance: the second seat takes over, and when both have refused it starts
+again by itself `HELD_REST` later. Once the fill is done only new books' words are left,
+so no cap by the day is needed then either.
 
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.

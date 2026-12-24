@@ -898,8 +898,12 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
 - Hurry a language: `manage.py book_examples --tag --language de --words 2000
   [--seat claude-code:claude-sonnet-5-6:low]`. It waits for its answers, so run it where a
   release will not cut it off, or start it again.
-- Spend: `AUTO_WORD_ROUNDS_A_DAY = 4000` word rounds a language a day, ten words a call;
-  a call is about 0.3 to 0.5 cents as the plan ledger counts (6 cents at list prices).
+- Spend: no limit by the day (the 4,000 word rounds a language a day of the first release
+  were removed the same day, 24 December 2026, at the owner's word: the first fill is done
+  once and should not be slowed). `AUTO_WORDS_A_PASS = 400` words a language a pass, ten
+  words a call; a call is about 0.3 to 0.5 cents as the plan ledger counts (6 cents at
+  list prices). What stops it is a plan's own allowance: the next seat takes over, and
+  when every seat has refused it starts again by itself `HELD_REST` later.
 - A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
 - The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
   read; never a queue for the writers without the owner's yes.

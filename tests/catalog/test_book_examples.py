@@ -1,7 +1,6 @@
 import json
 import re
 from collections import Counter
-from datetime import timedelta
 from io import StringIO
 from uuid import UUID
 
@@ -660,18 +659,16 @@ def test_a_refusing_plan_rests_and_the_next_seat_is_asked(shelf):
 
 
 @pytest.mark.django_db
-def test_a_language_is_asked_about_no_more_than_its_share_of_a_day(shelf, monkeypatch):
-    monkeypatch.setattr(book_examples, "AUTO_WORD_ROUNDS_A_DAY", 1)
+def test_a_language_is_asked_again_the_same_day_with_no_limit_by_the_day(shelf):
     shelf.tick()
     shelf.answer_all()
 
     told = shelf.tick()
 
-    assert told == {"placed": 3, "words": 1}
-    assert len(shelf.requests) == 1
-    # a day later the next round is asked
-    later = ExampleAsk.objects.get().created_at + timedelta(days=1, minutes=1)
-    assert shelf.tick(now=later) == {"queued": 1}
+    # the pass that keeps the first answers queues the next round at once
+    assert told == {"placed": 3, "words": 1, "queued": 1}
+    assert len(shelf.requests) == 2
+    assert not hasattr(book_examples, "AUTO_WORD_ROUNDS_A_DAY")
 
 
 @pytest.mark.django_db

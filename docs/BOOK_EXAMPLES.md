@@ -379,12 +379,16 @@ for a model:
 
 | Constant (`catalog/book_examples.py`) | Value | What it limits |
 |---|---|---|
-| `AUTO_WORDS_A_PASS` | 200 | words of one language asked about in one pass |
-| `AUTO_WORD_ROUNDS_A_DAY` | 4000 | word rounds of one language in 24 hours (about 400 calls) |
+| `AUTO_WORDS_A_PASS` | 400 | words of one language asked about in one pass (40 calls): about what production's model workers answer before the next pass |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
 | `HELD_REST` | 6 hours | how long a seat is left alone after its plan refused a call |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
 | `AUTO_FAILURES_AN_HOUR` | 3 | a language with this many failed calls in an hour waits |
+
+There is no limit by the day. The first release had one (4,000 word rounds a language in
+24 hours); it was removed the same day, 24 December 2026, at the owner's word, because the
+first fill is done once. The plans' own allowance is the limit: a seat whose plan refuses
+rests `HELD_REST` and the next one is asked.
 
 Who is asked is `BOOK_EXAMPLES_SEATS`, in order: `codex:gpt-6.2-sol:low`, then
 `claude-code:claude-sonnet-5-6:low` while the first one's plan has refused. The plans'

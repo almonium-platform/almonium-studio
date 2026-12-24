@@ -20,7 +20,7 @@ from typing import Any
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count
 from django.utils import timezone
 
 from almonium_studio.catalog import outside_calls, sense_candidates
@@ -66,12 +66,12 @@ LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 # what a public answer holds for one meaning at most; the product shows fewer
 PER_MEANING = 12
 WORD = re.compile(r"[^\W\d_]+")
-# The pipeline's own asking (``tick``): words a language may be asked about in one pass and
-# in a day, how many editions a language needs before it is asked at all (one sentence a book:
-# a thin shelf spends a word's rounds on a poor choice), how long a seat rests after its plan
-# refused, and after how long a call without an answer is given up.
-AUTO_WORDS_A_PASS = 200
-AUTO_WORD_ROUNDS_A_DAY = 4000
+# The pipeline's own asking (``tick``): words a language may be asked about in one pass (about
+# what the model workers answer before the next one; there is no limit by the day, the plans'
+# own allowance is the limit), how many editions a language needs before it is asked at all
+# (one sentence a book: a thin shelf spends a word's rounds on a poor choice), how long a seat
+# rests after its plan refused, and after how long a call without an answer is given up.
+AUTO_WORDS_A_PASS = 400
 AUTO_MIN_EDITIONS = 20
 HELD_REST = timedelta(hours=6)
 AUTO_FAILURES_AN_HOUR = 3
@@ -719,7 +719,7 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
 
     Nothing here waits for a model. A language is asked about again only when its earlier
     calls are all answered, so that no word is asked the same thing twice; at most
-    ``AUTO_WORDS_A_PASS`` words a pass and ``AUTO_WORD_ROUNDS_A_DAY`` a day for each language.
+    ``AUTO_WORDS_A_PASS`` words a pass for each language, and no limit by the day.
     """
 
     if not settings.BOOK_EXAMPLES_AUTO:
@@ -753,15 +753,7 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
         # calls that keep failing are not asked again every quarter of an hour
         if failing[language] >= AUTO_FAILURES_AN_HOUR:
             continue
-        today = ExampleAsk.objects.filter(
-            language=language,
-            created_at__gt=now - timedelta(days=1),
-            status__in=[ExampleAsk.Status.PENDING, ExampleAsk.Status.RECORDED],
-        ).aggregate(n=Sum("word_count"))["n"]
-        left = AUTO_WORD_ROUNDS_A_DAY - (today or 0)
-        if left <= 0:
-            continue
-        ready, closed = _ready(language, min(AUTO_WORDS_A_PASS, left), frequency or _zipf(language))
+        ready, closed = _ready(language, AUTO_WORDS_A_PASS, frequency or _zipf(language))
         told["closed"] += closed
         for start in range(0, len(ready), BATCH):
             group = ready[start : start + BATCH]
