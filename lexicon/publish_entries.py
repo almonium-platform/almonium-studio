@@ -17,11 +17,14 @@ since the backend took it is not even read (<backend>.files.json, the dates of t
 remembered and is sent again next time. Without the flag everything is sent, and what is accepted is remembered
 all the same. What a backend refused in the pass, with its reason, is left beside it in
 <backend>.refused.json: the words that are missing from that backend's dictionary until they are mended.
+What a backend has taken is written down as the pass goes (every 5,000 entries) and when the pass is stopped, so
+a pass that is cut off owes only what it had not sent. Until 24 December 2026 it was written once, at the end: a
+pass of 80,000 changed entries that met the unit's three hours sent all of them again at the next.
 Usage: publish_entries.py [--langs en,de] --backend URL [--words lead,program]
                           [--limit N] [--workers 4] [--batch 50] [--changed-only]
 (run from the studio repository root)
 """
-import argparse, hashlib, hmac, json, os, re, sys, threading, time
+import argparse, hashlib, hmac, json, os, re, signal, sys, threading, time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from pathlib import Path
@@ -39,6 +42,7 @@ CLEAN = OUT / "lexicon-s4"
 PUBLISHED = CLEAN / "_published"
 PATH = "/internal/lexicon/entries"
 TIMEOUT = 300
+KEEP_EVERY = 5000  # entries answered between two writings of what the backend has taken
 
 
 def publications(langs, limit, words=(), untouched=None, observed=None):
@@ -107,6 +111,14 @@ def remember(backend, taken):
     scratch = path.with_suffix(".tmp")
     scratch.write_text(json.dumps(taken, ensure_ascii=False, sort_keys=True), encoding="utf-8")
     scratch.replace(path)
+
+
+def keep(backend, taken, seen_path, seen):
+    """Write down what the backend has taken, and the dates of the files it took them from."""
+    remember(backend, taken)
+    scratch = seen_path.with_suffix(".tmp")
+    scratch.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
+    scratch.replace(seen_path)
 
 
 def to_send(items, taken, changed_only, same=None):
@@ -228,14 +240,22 @@ def main():
             done = accepted + rejected
             if done % 500 < len(batch):
                 print(f"{done} entries in {time.time() - started:.0f}s: {accepted} accepted, {rejected} rejected", flush=True)
+            if done // KEEP_EVERY > (done - len(batch)) // KEEP_EVERY:
+                keep(args.backend, taken, seen_path, seen)
 
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed)
-        owed = to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path)))
-        dispatch(pool, work, batched(owed, args.batch), args.workers)
+    def stopped(*_):
+        raise SystemExit(143)  # the unit's time is up, or the host goes down: what was taken is written below
 
-    remember(args.backend, taken)
-    seen_path.write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, stopped)
+    try:
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed)
+            owed = to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path)))
+            dispatch(pool, work, batched(owed, args.batch), args.workers)
+    finally:
+        with lock:
+            keep(args.backend, taken, seen_path, seen)
     if not words and not args.limit and args.langs == parser.get_default("langs"):  # a whole pass: all that is refused
         remembered_path(args.backend).with_suffix(".refused.json").write_text(
             json.dumps(refused, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8"

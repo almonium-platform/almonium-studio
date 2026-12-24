@@ -121,3 +121,45 @@ def test_a_slow_service_does_not_queue_the_whole_dictionary():
     with ThreadPoolExecutor(max_workers=2) as pool:
         publish_entries.dispatch(pool, processed.append, batches(), 2)
     assert sorted(processed) == list(range(20))
+
+
+def test_a_pass_that_is_cut_off_has_written_down_what_the_backend_took(tmp_path, monkeypatch):
+    """The unit's three hours ended a pass of 58,000 changed entries on 24 December 2026, and since what was
+    taken was written only at the end, the next pass sent every one of them again."""
+    import json
+
+    monkeypatch.setattr(publish_entries, "OUT", tmp_path)
+    monkeypatch.setattr(publish_entries, "CLEAN", tmp_path / "lexicon-s4")
+    monkeypatch.setattr(publish_entries, "PUBLISHED", tmp_path / "lexicon-s4" / "_published")
+    monkeypatch.setattr(publish_entries, "publisher_secret", lambda: "secret")
+    folder = tmp_path / "lexicon-s4" / "en"
+    folder.mkdir(parents=True)
+    for word in ("lead", "sign", "wind"):
+        entry = {"headword": word, "source": {"writer": "cc-x-v4"}, "lexemes": [{"lemma": word, "senses": [{"definition": f"what {word} means"}]}]}
+        (folder / f"{word}.json").write_text(json.dumps(entry), encoding="utf-8")
+    sent = []
+
+    def send(backend, token, batch):
+        if sent:  # the second batch: the pass is stopped while it waits for the answer
+            raise SystemExit(143)
+        sent.append([item[2] for item in batch])
+        return [{"accepted": True} for _ in batch]
+
+    monkeypatch.setattr(publish_entries, "send", send)
+    monkeypatch.setattr(sys, "argv", ["publish_entries.py", "--backend", "https://dictionary.test/v1", "--langs", "en", "--batch", "2", "--workers", "1", "--changed-only"])
+    try:
+        publish_entries.main()
+    except SystemExit as stop:
+        assert stop.code == 143
+    assert sent == [["en/lead", "en/sign"]]
+    assert sorted(publish_entries.remembered("https://dictionary.test/v1")) == ["en/lead", "en/sign"]
+
+    # the next pass sends only what the first had not: the third word
+    again = []
+    monkeypatch.setattr(publish_entries, "send", lambda backend, token, batch: again.append([item[2] for item in batch]) or [{"accepted": True} for _ in batch])
+    try:
+        publish_entries.main()
+    except SystemExit as end:
+        assert end.code == 0
+    assert again == [["en/wind"]]
+    assert sorted(publish_entries.remembered("https://dictionary.test/v1")) == ["en/lead", "en/sign", "en/wind"]
