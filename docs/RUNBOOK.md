@@ -1022,6 +1022,11 @@ about 20.
   `systemd-run --user --unit almonium-asks-laptop -p StandardOutput=append:<log> ./asks-for-production`.
   Stop: `systemctl --user stop almonium-asks-laptop almonium-asks-tunnel`. They do not come
   back after a reboot.
+- Before trusting it, look at its first answers on production (`OutsideRequest` rows that
+  failed in the last minutes): in its first twelve minutes every Codex call it took failed
+  for want of `node` on a service's PATH, 110 of the book examples' and 23 of other
+  callers', and three failures in an hour make the examples' pass skip a language. The
+  script now puts Codex's directory on the PATH and refuses to start without `node`.
 - It answers every question on that queue, not only book examples, with the laptop's own
   sign-ins. On 24 December 2026 those were the same two Claude accounts and two Codex
   accounts as the server's: the laptop adds cores, not allowance.

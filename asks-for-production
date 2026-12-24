@@ -20,6 +20,10 @@ case "$DATABASE_URL" in *@127.0.0.1:56432/*) ;; *) echo "database address not as
 case "$CELERY_BROKER_URL" in *@127.0.0.1:56720/*) ;; *) echo "queue address not as expected"; exit 1;; esac
 # nothing here starts books or asks by itself: that is production's planner
 export FACTORY_ENABLED=false BOOK_EXAMPLES_AUTO=false
+# Codex's program is a Node script, and a service has no nvm on its PATH: without this every
+# Codex call it took failed ("env: 'node': No such file or directory", 24 December 2026)
+export PATH="$(dirname "$CODEX_BINARY"):$PATH"
+command -v node >/dev/null || { echo "node not found beside $CODEX_BINARY"; exit 1; }
 cd "$code"; export PYTHONPATH="$code/src"
 exec systemd-inhibit --what=idle:sleep --why="Almonium question worker for production" \
   "$studio/.venv/bin/python" -m celery -A almonium_studio.config worker \
