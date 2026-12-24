@@ -3,7 +3,8 @@
 Status on 24 December 2026: **built.** The rules were measured for English and German on
 23 December (the scripts and results of the trials are in `calibration/book_examples/`);
 the build is described in "How it is built" below. French, Spanish, Italian and
-Portuguese run on the English rules with their own small words and are not measured.
+Portuguese run on the English rules with their own small words; French and Spanish were
+read by hand once the first answers came, Italian and Portuguese wait for more books.
 
 ## What it is for
 
@@ -167,6 +168,25 @@ What differs from English:
   under `Schloss`. The meaning call still places those sentences correctly, under the
   verb.
 - One round for one word costs the same as in English, 0.27 cents.
+
+## German on Claude, and French and Spanish, first answers (24 December 2026)
+
+Read by hand on production, clear placed sentences of randomly chosen words with the
+meaning each was put under:
+
+| Language | Asked by | Read | Under a wrong meaning |
+|---|---|---|---|
+| German | Claude Sonnet, strict note | about 40 sentences of 20 words | none |
+| French | GPT | 32 sentences of 16 words | none |
+| Spanish | GPT | 30 sentences of 16 words | none (one noun use of `joven` under the adjective's meaning) |
+
+The splits that matter came out right: `halten` (a promise, a train stopping), `leiden`
+(to suffer, to like), `gagner` (to reach a place, to earn), `devoir` (noun and "was to"),
+`caer` ("caer en" for understanding, "caer en sus manos"), `aire` (a look, the air). One
+German sentence in dialect the rules did not catch ("Wenn ich nu nach Hause komm").
+First shares: French 2,364 placed, 371 "no meaning fits", 196 "cannot tell"; Spanish
+2,226, 336 and 91. The "no meaning fits" answers name real gaps and fixed phrases
+(`tomber` for falling in battle, `tout à fait`, `tener` an intuition).
 
 ## Cost
 
@@ -386,6 +406,9 @@ chapter and finds the sentence by its text; the paragraphs carry no ids there.
 
 ## Not decided yet
 
-- French, Spanish, Italian and Portuguese: not measured.
+- French and Spanish have no measured rules of their own (they run on the English rules
+  with their own small words) and no count of meanings covered; see "German on Claude,
+  and French and Spanish, first answers" for what was read. Italian and Portuguese wait
+  for more books.
 - The 9-of-15 limit on one written form caps a word with a single form (an adverb) at
   nine sentences a round. Measured that way; not revisited.
