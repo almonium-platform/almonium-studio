@@ -1,7 +1,7 @@
 """Live adaptation gates: editorial labels cannot override current text assessments."""
 
 from almonium_studio.catalog.chapter_projections import LEVELS
-from almonium_studio.catalog.models import Edition, PipelineRun, ReviewDecision
+from almonium_studio.catalog.models import Chapter, Edition, PipelineRun, ReviewDecision
 
 DIFFICULTY_WARNING = "adaptation_difficulty_gate"
 
@@ -169,7 +169,10 @@ def finished(edition) -> bool:
 
 
 def judged_as_it_stands(edition) -> bool:
-    """Whether every chapter's latest complete difficulty was read from its present text."""
+    """Whether every chapter's latest complete difficulty was read from its present text.
+
+    A chapter around the story that nobody has read holds nothing back: no level is held to it.
+    """
     from almonium_studio.catalog.chapter_analysis import chapter_blocks, chapter_hash
     from almonium_studio.catalog.chapter_projections import DIFFICULTY_VERSION, KINDS
 
@@ -189,6 +192,7 @@ def judged_as_it_stands(edition) -> bool:
         chapter.id: chapter_hash(edition, chapter, blocks)
         for chapter in edition.chapters.prefetch_related("blocks")
         if (blocks := chapter_blocks(chapter))
+        and (chapter.id in read or chapter.analysis_role == Chapter.AnalysisRole.BODY)
     }
     return bool(present) and all(read.get(key) == digest for key, digest in present.items())
 

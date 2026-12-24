@@ -2889,6 +2889,24 @@ and a level keeps the author's verse), and **a light copy is given its words too
 on a light copy, so the editors cannot be asked about it; the translations were read by a second model
 before they went in.
 
+## What a book's file never had is put in too, a preface as front matter (24 December 2026)
+
+Every original was compared with a second public-domain copy. Thirteen lack something their own
+file never had: chapter titles (Verne), verses (*Through the Looking-Glass*, *Alice*, *Little
+Women*), notes, single paragraphs, and the author's preface of five books. The owner had all of it
+put in, in every edition. What the two copies merely word differently is the author's own
+revision and was left alone (*Les Trois Mousquetaires*, *Voyage au centre de la terre*, *Vingt
+mille lieues sous les mers*).
+
+- **A preface opens a chapter of its own** (`text_cleanup.Cleaning.opening`): its passages, the
+  first a heading that names the chapter, go before the first chapter of every edition. The
+  chapter is front matter (`AnalysisRole.FRONT`), so the book still opens at the story. The
+  chapters behind it move up by one and keep their names, readings, reviews and links; what a
+  level or a light copy files by chapter number moves with them.
+- **Nobody has read that chapter, and it does not hold the book back**:
+  `adaptation_quality.judged_as_it_stands` leaves out front and back chapters that have no
+  reading yet. A chapter of the story without one still counts as unread.
+
 ## A release, a bad answer or a lost lock no longer stops a book (24 December 2026)
 
 The B2 of *Os Maias* was ordered at 09:30 UTC and had not passed its first step, the reading of

@@ -578,3 +578,85 @@ def test_a_new_passage_needs_its_words_in_every_edition(family):
     )
     with pytest.raises(ValueError, match="their meanings"):
         clean(original, Cleaning(reason="test", inserts=[("c2.p1", whole)]), apply=True)
+
+
+@pytest.mark.parametrize("light", [False, True])
+def test_a_preface_opens_a_chapter_before_the_first_in_every_edition(family, light, monkeypatch):
+    from almonium_studio.catalog import tasks, translation_cefr
+
+    original, level, translation = family
+    monkeypatch.setattr("almonium_studio.catalog.text_cleanup._link_again", lambda source: None)
+    read = []
+    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    rows = translation_cefr.chapters(translation)
+    judges = [{"model": "reader"}]
+    key = translation_cefr.fingerprint(rows, judges)
+    run = PipelineRun.objects.create(
+        edition=translation,
+        stage="chapter_analysis",
+        status="succeeded",
+        processor_version=translation_cefr.VERSION,
+        input_hash=key,
+        idempotency_key=f"level:{key}",
+        summary={"judges": judges},
+    )
+    EditionArtifact.objects.create(
+        edition=translation,
+        kind="difficulty",
+        processor_version=translation_cefr.VERSION,
+        input_hash=key,
+        pipeline_run=run,
+        payload={"chapters": {str(n): {"cefr_estimate": f"B{1 + n % 2}"} for n, _ in rows}},
+    )
+    if light:
+        for one in family:
+            Edition.objects.filter(pk=one.pk).update(
+                reader_supplements=promotion.reader_copy.supplements(one)
+            )
+        original, level, translation = family = [Edition.objects.get(pk=one.pk) for one in family]
+    before = {one.pk: public_chapters(one) for one in family}
+    paid = AIRun.objects.count()
+    standing = judged_as_it_stands(level)
+
+    counts = clean(
+        original,
+        Cleaning(
+            reason="the author's preface",
+            opening=[
+                *_new(family, ("PRÓLOGO", "PRÓLOGO", "PREFACE"), kind="heading"),
+                *_new(family, ("Escribí esto.", "Escribí esto.", "I wrote this.")),
+            ],
+        ),
+        apply=True,
+    )
+
+    assert counts["chapters opened"] == 1 and AIRun.objects.count() == paid
+    for one in family:
+        one = Edition.objects.get(pk=one.pk)
+        new, *rest = public_chapters(one)
+        first = before[one.pk][0]["sequence"]
+        assert (new["sequence"], new["cefrEstimate"], new["descriptions"]) == (first, None, [])
+        assert new["title"] == ("PREFACE" if one.pk == translation.pk else "PRÓLOGO")
+        # every chapter has what it had, and is one further on
+        assert rest == [{**row, "sequence": row["sequence"] + 1} for row in before[one.pk]]
+        chapter = one.chapters.get(sequence=first)
+        assert chapter.analysis_role == Chapter.AnalysisRole.FRONT
+        names = list(chapter.blocks.order_by("sequence").values_list("block_id", flat=True))
+        assert len(names) == 2 and not set(names) & {
+            f"c{n}.{kind}" for n in range(5) for kind in ("h1", "p2")
+        }
+    if not light:
+        # nobody has read the preface, and no level is held to it
+        assert judged_as_it_stands(level) == standing
+        saved = translation_cefr.current(translation)
+        now = translation_cefr.chapters(translation)
+        assert saved.input_hash == translation_cefr.fingerprint(now, judges)
+
+
+def test_a_new_first_chapter_begins_with_its_heading(family):
+    with pytest.raises(ValueError, match="begins with its heading"):
+        clean(
+            family[0],
+            Cleaning(reason="x", opening=_new(family, ("Escribí.", "Escribí.", "I wrote."))),
+            apply=True,
+        )

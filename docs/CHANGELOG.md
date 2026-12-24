@@ -107,6 +107,9 @@ keeps only what is open. Cross-repository work names its repository.
   title page beside a table cut by size.
 - The passages fourteen books had lost at import are back in every edition of them, light copies
   too. A passage put in has a kind now (`text_cleanup.Passage`).
+- A preface a book lacks can open it as front matter, in every edition at once
+  (`text_cleanup.Cleaning.opening`); a front or back chapter nobody has read no longer makes a
+  level count as unjudged.
 - A paragraph that the source file lacks can be put into a finished book, in every edition at
   once and without paying for the rest again (`text_cleanup.Cleaning.inserts`); the new
   paragraphs go to both editors. Made for six paragraphs of *Le Rouge et le Noir*, chapter XI.

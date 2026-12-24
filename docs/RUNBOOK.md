@@ -431,6 +431,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   results, and the new passages of a translation that had passed go to both editors by themselves.
   A light copy cannot be sent to them: have its words checked before they go in
   (24 December 2026).
+  A preface the book lacks is a chapter of its own: `Cleaning(opening=[Passage(words, "heading"), ...])`
+  opens it before the first chapter of every edition, as front matter (24 December 2026).
   Small findings do not run out: each audit pass raises new ones, and the two
   auditors sometimes want opposite things. `produce` settles the ones both
   stand behind; what one auditor alone raised is optional reading, not a queue
