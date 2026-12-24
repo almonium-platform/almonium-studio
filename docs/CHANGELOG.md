@@ -27,6 +27,15 @@ keeps only what is open. Cross-repository work names its repository.
   18,377 words in five languages on the first count. German is looked up in the German Wiktionary too, and its
   transparent compounds are not queued; Portuguese is held for its old spellings. See `docs/LEXICON.md`, "The words our
   books use".
+- A production waits for a step that is still being worked on: `STEP_TIMEOUT` (3 hours)
+  counts from the last sign of work on the step's jobs, not from its start, and
+  `STEP_LONGEST` (24 hours) is the most any step is waited for. A long book's reading was
+  held part read and asked about again a day later.
+- A translation names the model that wrote it. Chapters taken from another run name that
+  run's model in their blocks, a tier given another model no longer renames the runs made
+  before, and the translator the editors are ranked against is the translation's own run.
+  The six carried translations name gpt-6.1-sol (12 runs and 21,126 blocks put right on
+  production).
 - The six translations that stood failed are written from the chapters paid for in November
   (`carry_translation`, `catalog/carried_translation.py`): the answers are read out of the
   laptop's ledger by paragraph and held against production's text as it stands, 21,126

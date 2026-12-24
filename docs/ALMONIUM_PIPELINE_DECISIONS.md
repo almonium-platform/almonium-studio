@@ -2662,9 +2662,44 @@ and then both editors read the whole translation against today's text, as they r
 translation, and their agreed findings are written in before it is published.
 
 What it does not do. It does not match a paragraph whose words changed, and it does not move
-an answer to a paragraph with another id. The run that writes the translation names
-production's present model as the translator; which model wrote the chapters is in the
-carried run's `request_payload["carried"]["runs"]`.
+an answer to a paragraph with another id.
+
+Who wrote it. The chapters are filed under the model that wrote them
+(`_writer_configuration`: a row named `codex-translation-gpt-6.1-sol-v1`), each block of the
+translation names the model of its own chapter (`attributes["translation"]["model"]`), and
+the run that writes the translation names the model most of its chapters came from. The six
+translations were written before this and named gpt-6.2-astra; their two runs each and
+their 21,126 blocks were put right on production the same day.
+
+Two faults found on the way, both fixed:
+
+- A plan tier had one configuration row (`codex-translation-v1`), and `_configuration` gave
+  it the tier's new model whenever the setting changed. Every translation written before
+  then read as written by the new model. A tier given another model now gets a row of its
+  own and the old row keeps its runs' model. The rows on production were not gone through:
+  translations written by Codex before the tier moved to gpt-6.2-astra still read as astra.
+- `translation_review._translated_by` took the newest succeeded run of the purpose
+  `literary_translation`, which is the chapter summaries translated after the book (another
+  model, sometimes another vendor), not the translation. It decides which editor counts as
+  the translator's own when the two disagree. It reads the translation's own run now.
+
+## A step is held for silence, not for taking long (24 December 2026)
+
+`production.STEP_TIMEOUT` (3 hours) was the time a step may take from its start. The comment
+beside it said a whole book is written in half an hour and audited in a quarter; the editors'
+reading of The Golem was held at three hours on 30 November with the reading under way, and
+a translation held that way is asked about again only after `CHECK_RETRY`, a day. On
+24 December production's four processors were all busy (load 47, sixteen question workers
+and four book jobs), a reading made one window in a minute and a half at best, and
+Buddenbrooks is 96 windows or more in each of three languages.
+
+The limit now counts from the last sign of work (`production._last_work`): the newest save of
+a running job of the target's edition, or the newest change of a model call filed for it. A
+reading saves its run after every window, a translation after every chapter, and every answer
+is a row. A step is held when that is older than `STEP_TIMEOUT` (or `QUEUED_TIMEOUT`, 12
+hours, while its job waits for a worker), and in any case after `STEP_LONGEST` = 24 hours:
+a job that keeps saying it lives and finishes nothing is stuck. The two queries are made only
+once a step is over its time.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 

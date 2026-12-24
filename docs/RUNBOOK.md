@@ -145,7 +145,10 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   the step is tried again every 30 minutes with no start counted.
 - **Many books under way.** A step whose job is still queued for a worker is
   given 12 hours (`production.QUEUED_TIMEOUT`) instead of 3 before the book
-  is held as "Nothing finished".
+  is held as "Nothing finished". Since 24 December 2026 both count from the
+  last sign of work on the step's jobs (a run saved, a model's answer filed),
+  so a long reading that is moving is waited for, a day at most
+  (`production.STEP_LONGEST`).
 - **The dictionary's state.** Operations → Entries shows what the entry writers
   have written. The host timer `almonium-lexicon-status.timer` (a user unit in
   `~/.config/systemd/user`, every 5 minutes since 3 December 2026; a run takes about
@@ -342,7 +345,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   ready level is signed off with no person recorded (`--no-sign-off` stops at
   the verdict); it is promoted only with `--promote-to <target>`. A held
   level stops the levels below it. A failed step is started once more; a step
-  nobody finishes in three hours holds the book. The page shows where it is
+  nobody has worked on for three hours holds the book, and so does one that
+  is not finished after a day. The page shows where it is
   and what it did. It is a run on the source edition that a short task moves
   forward every half minute, so it survives a restart of the worker.
   `--languages uk,de` adds translations, made beside the levels on a track of
