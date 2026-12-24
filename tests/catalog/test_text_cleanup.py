@@ -31,6 +31,19 @@ from tests.catalog.test_panel_analysis import edition  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 
+
+@pytest.fixture(autouse=True)
+def sentences_without_the_language_library(monkeypatch):
+    """The build that checks a release has no spaCy; a new paragraph is cut at its full stops."""
+
+    monkeypatch.setattr(
+        "almonium_studio.catalog.page_cleanup.split_sentences",
+        lambda text, language: [
+            part.strip() for part in re.findall(r"[^.!?]+[.!?]*", text) if part.strip()
+        ],
+    )
+
+
 WORDS = {
     "Ere, el sombrero.": "The hat.",
     "Ere the author was born in Guadix.": "The author was born in Guadix.",
