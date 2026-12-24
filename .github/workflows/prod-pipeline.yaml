@@ -30,6 +30,19 @@ on:
         description: "Optional immutable image digest to promote or re-deploy"
         required: false
         type: string
+      # The studio is moving to a server of its own (andromeda, December 2026). Until its
+      # address is switched over, a deploy there is made by hand, with `standby` on.
+      host:
+        description: "The host to deploy to (a push deploys to almonium)"
+        type: choice
+        options:
+          - almonium
+          - andromeda
+        default: almonium
+      standby:
+        description: "Start the web container alone: no workers, no planner (a host not serving yet)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # the deploy moves main to the commit production runs
@@ -43,4 +56,6 @@ jobs:
       environment_name: prod
       source_branch: develop
       image_digest: ${{ inputs.image_digest }}
+      host: ${{ inputs.host || 'almonium' }}
+      standby: ${{ inputs.standby || false }}
     secrets: inherit

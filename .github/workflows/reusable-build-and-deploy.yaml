@@ -12,6 +12,14 @@ on:
       image_digest:
         required: false
         type: string
+      host:
+        required: false
+        type: string
+        default: almonium
+      standby:
+        required: false
+        type: boolean
+        default: false
     outputs:
       deployed_image_digest:
         description: The immutable image digest that was deployed
@@ -81,4 +89,6 @@ jobs:
     with:
       environment_name: ${{ inputs.environment_name }}
       image_digest: ${{ needs.resolve-image.outputs.image_digest || needs.build.outputs.image_digest }}
+      host: ${{ inputs.host }}
+      standby: ${{ inputs.standby }}
     secrets: inherit

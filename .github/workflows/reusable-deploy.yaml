@@ -9,6 +9,16 @@ on:
       image_digest:
         required: true
         type: string
+      # the inventory group of almonium-infra to deploy to
+      host:
+        required: false
+        type: string
+        default: almonium
+      # the web container alone, on a host that is not serving yet (infra: studio_standby)
+      standby:
+        required: false
+        type: boolean
+        default: false
     outputs:
       deployed_image_digest:
         value: ${{ jobs.deploy.outputs.deployed_image_digest }}
@@ -32,7 +42,7 @@ jobs:
     timeout-minutes: 15
     environment: ${{ inputs.environment_name }}
     concurrency:
-      group: deploy-almonium-studio-${{ inputs.environment_name }}
+      group: deploy-almonium-studio-${{ inputs.environment_name }}-${{ inputs.host }}
       cancel-in-progress: false
     outputs:
       deployed_image_digest: ${{ inputs.image_digest }}
@@ -74,10 +84,17 @@ jobs:
           playbook: playbook-deploy-almonium-studio.yaml
           directory: almonium-infra/ansible
           key: ${{ secrets.CLOUD_KEY }}
-          known_hosts: ${{ secrets.CLOUD_KNOWN_HOSTS }}
+          # almonium's host keys are the secret's; andromeda's are written here, being public
+          known_hosts: |
+            ${{ secrets.CLOUD_KNOWN_HOSTS }}
+            130.61.85.26 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLrojJpN0RSbYrJJ4H4KchUmLoPjTYmgBvqpUwPrddCnV20TFG5B1SFFNqYlq7xnwqsUkrgMOO3gPHrrVgpMKT0=
+            130.61.85.26 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINGCNGcw1J+4NW6zOBB031NoEnea6eMpgZoj1l9r5yMD
+            130.61.85.26 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCqma91et59reDddAcn0Fc89gnrNEne7HooqDo4UYI5RP2Bvdi2BiagyLZt+q7uTdAa1+sJ9uz3+u4c5rLNJ3mNIdUv+kIFwWYcCxW6ucU1ZYmLYvDF7pzqS0VRjJbkPY9OzNRHqaXy5WAmylRwSOp4Pd1wpwBLtakDi0iT2/Y60w2GZ3u8Jx3krgXVEXfv7JpW0stbzM3fVfhsxRvueCoJ3QU6yN6iHypgJ4Edz4HQqED8cKV/b/9XxEqF8Yr7DtGyON6VHFqPMvN6ZA/JLxR6RSud/rLvkYQ87Mu/UM3cDQ7YSe92H5YIu9DKv6mR4GLCu51QwC/qG3xquOl46+a+bTSE5k/u24ndojpl2iToV1d9AOP2x5nQ5TC9sio3RWpJNsDpFf/WhzNkIiSp5wyqbroJcYcFADT29jaTYV5S6gbxmaWFVThpte+ECY0cVMUViGxOFjrxpvM3HsgX8vj7g1rr/HD2ges0v+Ur5Yrrl8ckzBNCpUIWICLjJ+jkM7M=
           options: |
             -i inventory/hosts.ini
-            --limit almonium
+            --limit ${{ inputs.host }}
+            --extra-vars target_host=${{ inputs.host }}
+            --extra-vars studio_standby=${{ inputs.standby }}
             --vault-id almonium_shared@/home/runner/.ansible/vault-almonium-shared
             --vault-id ${{ env.ALMONIUM_ENV_VAULT_ID }}@/home/runner/.ansible/vault-almonium-env
             --extra-vars deploy_environment=${{ inputs.environment_name }}
@@ -90,7 +107,8 @@ jobs:
   # revision label, which is why a digest re-deploy can still find it.
   record-main:
     needs: deploy
-    if: inputs.environment_name == 'prod'
+    # a standby deploy changes nothing about what production runs
+    if: inputs.environment_name == 'prod' && !inputs.standby
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
