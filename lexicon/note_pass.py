@@ -740,7 +740,7 @@ if __name__ == "__main__":
     elif a.step == "check":
         names = sorted(p.name for p in (WORK / "first").glob("*.json"))
         step = max(1, len(names) // a.batches) if a.batches else 1
-        run("second", ask_codex, names[::step][:a.batches or None], min(a.workers, 4))
+        run("second", ask_codex, names[::step][:a.batches or None], a.workers)
         second = {(name, n): got for name, n, _, _, got in answers("second")}
         agree = Counter()
         for name, n, _, item, got in answers("first"):
