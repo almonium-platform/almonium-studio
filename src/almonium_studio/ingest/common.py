@@ -8,6 +8,7 @@ import posixpath
 import re
 import statistics
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -132,6 +133,13 @@ def is_page_mark(tag: Tag, markers: set[str] | None = None) -> bool:
     )
 
 
+def is_printed_mark(tag: Tag) -> bool:
+    """Whether the element is a page number and no more: a paragraph named after the page it
+    opens (``<p id="Page_12">``) is the author's."""
+
+    return is_page_mark(tag) and len(normalize_text(tag)) <= PRINTED_MARK_CHARS
+
+
 class BlockBuilder:
     """Assign deterministic IDs and chapter-local sequence numbers."""
 
@@ -188,6 +196,30 @@ class BlockBuilder:
             )
         )
 
+    def put_in(self, index: int, *, chapter: int, texts: list[str], source_ref: str) -> None:
+        """Set paragraphs before the block at ``index`` and number their chapter again."""
+
+        self.blocks[index:index] = [
+            ContentBlock(
+                edition_slug=self.edition_slug,
+                block_id=f"c{chapter}.p0",
+                chapter=chapter,
+                seq=1,
+                type=BlockType.PARAGRAPH,
+                text=text,
+                source_ref=source_ref,
+                attributes={"without_a_rule": True},
+            )
+            for text in texts
+        ]
+        seq = 0
+        for place, block in enumerate(self.blocks):
+            if block.chapter == chapter:
+                seq += 1
+                name = f"c{chapter}.{BLOCK_PREFIX[block.type]}{seq}"
+                self.blocks[place] = block.model_copy(update={"seq": seq, "block_id": name})
+        self._sequence_by_chapter[chapter] = seq
+
 
 def extract_blocks(
     root: Tag,
@@ -198,6 +230,8 @@ def extract_blocks(
     resolve_image: Callable[[str], str] | None = None,
 ) -> None:
     """Walk a content root once, emitting presentation-independent blocks."""
+
+    counting: dict[int, set[int]] = {}
 
     def reference(tag: Tag) -> str:
         anchor = tag.get("id")
@@ -286,14 +320,24 @@ def extract_blocks(
             )
             return
         if tag.name == "tr":
-            # a row of a book laid out as a table: its cells are one line, a cell that is only
-            # a number is the line number of a poem and not its words
-            cells = [normalize_text(cell) for cell in tag.find_all(["td", "th"], recursive=False)]
-            words = [
-                cell for cell in cells if cell and not re.fullmatch(r"[\d.,;:()\[\]\s-]+", cell)
+            # a row of a book laid out as a table: its cells are one line
+            table = tag.find_parent("table") or root  # a table cut by size has lost its frame
+            if id(table) not in counting:  # once for a table: the Iliad is one of 13,989 rows
+                counting[id(table)] = _numbering(table)
+            cells = [
+                cell
+                for cell in tag.find_all(["td", "th"], recursive=False)
+                if normalize_text(cell) and id(cell) not in counting[id(table)]
             ]
+            if len(cells) == 1 and cells[0].find("br"):
+                lines = verse_lines(cells[0])
+                if looks_like_verse(lines):  # a stanza set whole into one cell (Poe's palace)
+                    emit_verse(cells[0])
+                    return
+            words = [normalize_text(cell) for cell in cells]
             if words:
-                line = " ".join(words)
+                # a sum is set a digit to a cell (Humpty Dumpty's 365 - 1)
+                line = ("" if all(len(word) == 1 for word in words) else " ").join(words)
                 builder.add(
                     chapter=chapter,
                     block_type=BlockType.VERSE_LINE
@@ -305,6 +349,10 @@ def extract_blocks(
             else:
                 for image in tag.find_all("img"):
                     visit(image)
+            return
+
+        if is_set_by_lines(tag):
+            emit_verse(tag)
             return
 
         if tag.name in HEADING_TAGS:
@@ -358,7 +406,7 @@ def extract_blocks(
             return
 
         if tag.name in TEXT_TAGS:
-            if is_page_mark(tag) or PAGE_NUMBER_LINE.match(normalize_text(tag)):
+            if is_printed_mark(tag) or PAGE_NUMBER_LINE.match(normalize_text(tag)):
                 return  # a printed page number set as its own paragraph
             images = tag.find_all("img")
             if images:
@@ -407,7 +455,7 @@ def extract_blocks(
             for child in tag.children
         )
         for child in tag.children:
-            if isinstance(child, Tag) and is_page_mark(child):
+            if isinstance(child, Tag) and is_printed_mark(child):
                 loose.append(PAGE_MARK)  # a page number of the printed book, not its words
                 continue
             if isinstance(child, NavigableString) or (
@@ -465,6 +513,7 @@ VERSE_LINE_CHARS = 60
 # Gutenberg keeps the printed page numbers in the text as "[pg 5]" or "[5]" spans and anchors.
 # A school edition also numbers every fifth line, "1-15", in the middle of its sentences.
 PAGE_MARKERS = {"pagenum", "pageno", "pagenumber", "page-number", "folio", "linenum", "lineno"}
+PRINTED_MARK_CHARS = 12  # "[Page 1024]"
 # A bracketed number, or one that says it is a page; a bare "1" between stanzas is the stanza's.
 PAGE_NUMBER_LINE = re.compile(
     r"^\[\s*(?:pg\.?|p\.|page)?\s*[0-9ivxlc]+\s*\]$|^(?:pg\.?|page)\s*\d+$", re.IGNORECASE
@@ -531,6 +580,60 @@ def loose_paragraphs(nodes: list, *, breaks_marked: bool | None = None) -> list[
         if lines:
             paragraphs.append(lines)
     return paragraphs
+
+
+_NUMBER = re.compile(r"[\d.,;:()\[\]\s-]+")
+_WHOLE_NUMBER = re.compile(r"[(\[]?\s*(\d+)\s*[.)\]]?")
+
+
+def _numbering(table: Tag) -> set[int]:
+    """The cells at the ends of a table's rows that only count its lines: 5, 10, 15.
+
+    A number is a line's number when the ones in its column go up, row after row. Any other
+    is what the table says: the hours of young Gatsby's day were taken for line numbers.
+    """
+
+    counting: set[int] = set()
+    rows = [
+        [cell for cell in row.find_all(["td", "th"], recursive=False)]
+        for row in table.find_all("tr")
+    ]
+    for end in (0, -1):
+        cells = [row[end] for row in rows if len(row) > 1 and _NUMBER.fullmatch(row[end].text)]
+        cells = [cell for cell in cells if cell.text.strip()]
+        numbers = [_WHOLE_NUMBER.fullmatch(cell.text.strip()) for cell in cells]
+        if len(cells) < 2 or not all(numbers):
+            continue
+        values = [int(number[1]) for number in numbers if number]
+        if all(first < second for first, second in pairwise(values)):
+            counting |= {id(cell) for cell in cells}
+    return counting
+
+
+def is_set_by_lines(tag: Tag) -> bool:
+    """Whether this is one stanza with an element to every line of it.
+
+    `<div class="poetry"><div class="verse">` (Le Grand Meaulnes), `<div class="vers">` in a
+    poem (Jules Verne) and `tei-l` in `tei-lg` (Der Untertan) came in as a paragraph a line.
+    """
+
+    if tag.name not in {"div", "section"}:
+        return False
+    values = marker_values(tag)
+    if not (values & VERSE_MARKERS or "tei-lg" in values):
+        return False
+    lines = [child for child in tag.children if isinstance(child, Tag) and child.name != "br"]
+    if not lines or any(
+        isinstance(child, NavigableString) and child.strip() for child in tag.children
+    ):
+        return False
+    return all(
+        line.name in {"div", "span"}
+        and not (marker_values(line) & {"stanza", "tei-lg"})
+        and all(inner.name in INLINE_TAGS for inner in line.find_all(True))
+        and len(normalize_text(line)) < 2 * VERSE_LINE_CHARS
+        for line in lines
+    )
 
 
 def looks_like_verse(lines: list[str]) -> bool:

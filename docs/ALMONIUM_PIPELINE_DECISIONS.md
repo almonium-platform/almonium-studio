@@ -2762,7 +2762,7 @@ edition.
 
 - It goes into the original and everything made from it in one transaction, with one name and one
   `align_group`, split into sentences. A paragraph without its words in some edition is refused,
-  and so is a book with a light copy or a chapter whose words were given their meanings.
+  and so is a chapter whose words were given their meanings.
 - The readings, levels, reviews and links of the rest are filed under the new text, as for any
   clean-up, and the book is left as it was if one of them would be lost.
 - What nobody has read is not passed off as read: an editor's or auditor's answer about that
@@ -2770,3 +2770,39 @@ edition.
   editors by themselves (`_have_read`). They are asked about those paragraphs only.
 - The local job links the new sentences. What was put in is in the edition's `ingest` run
   (`blocks_inserted`).
+
+## No text of a file is left out in silence (24 December 2026)
+
+The hole in *Le Rouge et le Noir* led to a comparison of 116 originals with their own files. Fourteen
+books had lost passages at import: songs, epitaphs and quotations set in tables or in bare `<div>`
+lines (*Boule de Suif*, *Ethan Frome*, *Der Untertan*, "The Haunted Palace" in *Usher*), young
+Gatsby's schedule, the three poems in *Frankenstein*. The reader had read "she thought of these
+lines:" and then no lines. Most of those rules were mended on 24 October 2026 (`d1393ef`), after
+these books had come in; nobody compared the older books, and nothing would have said so.
+
+A rule covers the markup somebody has seen. So the import no longer rests on its rules alone:
+
+- **What no rule placed is kept** (`ingest/completeness.py`). The letters of each document, less
+  page marks and hidden text, are compared with the letters of the blocks made from it. A stretch
+  of `MIN_LETTERS` (3) or more that no block holds becomes a paragraph where it stands. The log has
+  an ERROR with the words, so the markup gets a rule; the book does not wait for a person
+  (`text_without_a_rule`, severity info). If a block is not in the file word for word, the comparison
+  says that too (`text_not_compared`). Over the 116 files the check adds nothing and no block is
+  unaccounted for, once the rules below are in.
+- **A number in a table is dropped only when it counts lines.** It was dropped wherever a cell held
+  digits, for the Iliad's line numbers, and with it went 6:00 a.m. and Humpty Dumpty's 365 - 1. Now the
+  numbers at one end of the rows must go up from row to row (`_numbering`).
+- **Verse keeps its lines** when each line has its own element (`poetry`/`verse`, `poem`/`vers`,
+  `tei-lg`/`tei-l`) or a stanza stands whole in one table cell. In TEI, what stands between the lines
+  of a song is part of it ("CHORUS. (In which the cook and the baby joined):—"), and so is the
+  poet's name after it.
+- **What stands beside a text that is cut by size stays**: a title page before the one table a poem is
+  laid out in was thrown away with the table's frame (`split_by_size`).
+- A paragraph named after its page (`<p id="Page_12">`) is the author's; only a short label is a
+  page number.
+
+The lost passages went back into every edition of the fourteen books with `Cleaning.inserts`, which
+learned two things for it: a passage has a kind (`Passage(words, kind)`: a song goes in as a song,
+and a level keeps the author's verse), and **a light copy is given its words too**. No paid job may run
+on a light copy, so the editors cannot be asked about it; the translations were read by a second model
+before they went in.

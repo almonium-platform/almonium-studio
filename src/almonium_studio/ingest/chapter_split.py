@@ -139,6 +139,10 @@ def split_by_size(root: Tag, target: int = SIZE_SPLIT_TARGET_CHARS) -> list[Tag]
         return [root]
     container = root
     total = document_length(root)
+    # what stands beside the element that holds the text: a title page before it, a closing
+    # line after it. It was dropped with the frame until December 2026.
+    before: list = []
+    after: list = []
     while True:
         # the element holding the text is the container, whatever it is called and whatever
         # stands beside it: a div, a section, or the table, body and rows a book was laid out
@@ -155,6 +159,10 @@ def split_by_size(root: Tag, target: int = SIZE_SPLIT_TARGET_CHARS) -> list[Tag]
         )
         if dominant is None:
             break
+        beside = list(container.children)
+        place = next(index for index, child in enumerate(beside) if child is dominant)
+        before += beside[:place]
+        after = beside[place + 1 :] + after
         container = dominant
     parts: list[list] = [[]]
     size = 0
@@ -179,6 +187,8 @@ def split_by_size(root: Tag, target: int = SIZE_SPLIT_TARGET_CHARS) -> list[Tag]
             previous = child
     if len(parts) < 2:
         return [root]
+    parts[0] = before + parts[0]
+    parts[-1] = parts[-1] + after
     segments: list[Tag] = []
     for group in parts:
         segment = Tag(name="div")

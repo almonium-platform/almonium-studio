@@ -167,6 +167,8 @@ class IngestionWarningCode(StrEnum):
     EMPTY_TEI_SECTION = "empty_tei_section"
     BLANK_TEI_SECTION = "blank_tei_section"
     UNEXPECTED_CHAPTER_COUNT = "unexpected_chapter_count"
+    TEXT_WITHOUT_A_RULE = "text_without_a_rule"
+    TEXT_NOT_COMPARED = "text_not_compared"
 
 
 class IngestionWarningSeverity(StrEnum):
@@ -190,6 +192,9 @@ INGESTION_WARNING_SEVERITIES: dict[str, IngestionWarningSeverity] = {
     IngestionWarningCode.EMPTY_TEI_SECTION: IngestionWarningSeverity.WARNING,
     IngestionWarningCode.BLANK_TEI_SECTION: IngestionWarningSeverity.INFO,
     IngestionWarningCode.UNEXPECTED_CHAPTER_COUNT: IngestionWarningSeverity.WARNING,
+    # both are written to the log as errors; neither keeps the book waiting for a person
+    IngestionWarningCode.TEXT_WITHOUT_A_RULE: IngestionWarningSeverity.INFO,
+    IngestionWarningCode.TEXT_NOT_COMPARED: IngestionWarningSeverity.INFO,
 }
 
 

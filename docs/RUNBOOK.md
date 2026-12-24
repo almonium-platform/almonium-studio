@@ -414,10 +414,11 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   behind it (minor ones since 24 December 2026). A doubled word that is
   already in a finished text is taken out in place with `text_cleanup.clean`
   and an `Edit`, which keeps the paid readings; never by editing the block.
-  A paragraph the source file lacks goes in with the same call and
-  `Cleaning(inserts=[(block it follows, [{edition pk: words, ...}, ...])])`: its words in every
-  edition made from the original, never in one alone. The rest keeps its paid results, and the
-  new paragraphs of a translation that had passed go to both editors by themselves
+  A passage the book lacks goes in with the same call and
+  `Cleaning(inserts=[(block it follows, [Passage({edition pk: words, ...}, kind), ...])])`: its
+  words in every edition made from the original, never in one alone. The rest keeps its paid
+  results, and the new passages of a translation that had passed go to both editors by themselves.
+  A light copy cannot be sent to them: have its words checked before they go in
   (24 December 2026).
   Small findings do not run out: each audit pass raises new ones, and the two
   auditors sometimes want opposite things. `produce` settles the ones both
@@ -553,6 +554,13 @@ line: the review item `source_unreadable` says it of a file that was handed in, 
 that fails with "Protected block changed" on a block that is no verse says it of a book already
 in the library. A download never gets this far: it refuses such a file and takes the next
 library's text.
+
+An ERROR "Kept text no import rule had a place for" names markup the import does not know. The
+words are in the book, as paragraphs where they stood; give the markup a rule in
+`ingest/common.py` or `ingest/tei.py` so that the next book gets the right kind of block.
+"block(s) are not in the file as they stand" means the comparison could not be made for that
+document: look at it by hand. For a book already in Studio, `paragraph_mend.plan(source).new` lists
+what its file has and the book lacks.
 
 For a fresh import, take the book from another source. Where the file itself holds the
 paragraphs and the reader of the file does not see them, teach `ingest/common.py` the markup

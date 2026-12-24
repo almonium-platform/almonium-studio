@@ -26,6 +26,7 @@ from almonium_studio.ingest.common import (
     parse_html,
     sha256_file,
 )
+from almonium_studio.ingest.completeness import html_text, keep_what_is_left_out
 from almonium_studio.ingest.digital_wrappers import is_digital_wrapper
 from almonium_studio.ingest.gutenberg import trim_gutenberg_boilerplate
 from almonium_studio.ingest.page_markers import remove_page_markers
@@ -172,6 +173,7 @@ def ingest_epub(
             )
             continue
         first_chapter = chapter
+        said, already = html_text(root), len(builder.blocks)
         length = document_length(root)
         continues = previous_was_long and chapter > 0 and opens_without_heading(root)
         previous_was_long = length > LONG_DOCUMENT_CHARS
@@ -207,6 +209,9 @@ def ingest_epub(
                 builder.mark(target_chapter, since=previous_count, cut="size")
             if len(builder.blocks) > previous_count and not (continues and index == 0):
                 chapter += 1
+        keep_what_is_left_out(
+            builder, said, since=already, source_ref=document_name, chapter=first_chapter
+        )
         produced = chapter - first_chapter
         if continues and len(segments) == 1:
             continue

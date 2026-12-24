@@ -1402,3 +1402,156 @@ def test_epub_drops_digital_notice_before_chapter_splitting(tmp_path):
         "Transcriber's Note: The original spelling is retained.",
         "Actual prose.",
     ]
+
+
+def _kept(artifact) -> list[str]:
+    return [notice.message for notice in artifact.warnings if notice.code == "text_without_a_rule"]
+
+
+def test_the_hours_of_a_day_set_in_a_table_are_words_and_not_line_numbers(tmp_path) -> None:
+    # The Great Gatsby: young Gatsby's schedule came in as "Rise from bed a.m."
+    rows = (("Rise from bed", "6:00", "a.m."), ("Work", "8:30–4:30", "p.m."))
+    table = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>" for cells in rows
+    )
+    source = _book(tmp_path, [f"<h2>IX</h2><p>And underneath:</p><table>{table}</table>"])
+
+    artifact = ingest_epub(source, edition_slug="gatsby-en", work_slug="gatsby")
+
+    assert [block.text for block in artifact.blocks][2:] == [
+        "Rise from bed 6:00 a.m.",
+        "Work 8:30–4:30 p.m.",
+    ]
+
+
+def test_a_sum_set_in_a_table_is_kept(tmp_path) -> None:
+    # Through the Looking-Glass: Alice works 365 - 1 for Humpty Dumpty, a digit to a cell
+    source = _book(
+        tmp_path,
+        [
+            "<h2>VI</h2><p>She worked the sum for him:</p><table>"
+            "<tr><td>3</td><td>6</td><td>5</td></tr><tr><td/><td/><td>1</td></tr>"
+            '<tr><td colspan="3"/></tr><tr><td>3</td><td>6</td><td>4</td></tr></table>'
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="alice-en", work_slug="alice")
+
+    assert [block.text for block in artifact.blocks][2:] == ["365", "1", "364"]
+
+
+def test_a_stanza_set_whole_into_a_table_cell_keeps_its_lines(tmp_path) -> None:
+    # The Fall of the House of Usher: "The Haunted Palace"
+    source = _book(
+        tmp_path,
+        [
+            "<h2>USHER</h2><table><tr><td>I.</td><td/></tr><tr><td> </td>"
+            "<td>In the greenest of our valleys,<br/> By good angels tenanted,<br/>"
+            " Once a fair and stately palace—</td></tr></table>"
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="usher-en", work_slug="usher")
+
+    stanza = artifact.blocks[-1]
+    assert stanza.type == BlockType.VERSE_STANZA
+    assert stanza.text.split("\n") == [
+        "In the greenest of our valleys,",
+        "By good angels tenanted,",
+        "Once a fair and stately palace—",
+    ]
+    assert stanza.attributes["line_count"] == 3
+
+
+@pytest.mark.parametrize(
+    ("stanza", "line"), [("poetry", "verse"), ("poem", "vers"), ("tei tei-lg", "tei tei-l")]
+)
+def test_a_song_with_an_element_to_every_line_is_one_stanza(tmp_path, stanza, line) -> None:
+    source = _book(
+        tmp_path,
+        [
+            "<h2>II</h2><p>Il chantait:</p>"
+            f'<div class="{stanza}"><div class="{line}">Mes souliers sont rouges…</div>'
+            f'<div class="{line}">Adieu, <i>mes amours</i>…</div></div><p>Puis il se tut.</p>'
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="song-fr", work_slug="song")
+
+    assert [(block.type.value, block.text) for block in artifact.blocks][2:] == [
+        ("verse_stanza", "Mes souliers sont rouges…\nAdieu, mes amours…"),
+        ("paragraph", "Puis il se tut."),
+    ]
+
+
+def test_a_paragraph_named_after_its_printed_page_is_the_authors(tmp_path) -> None:
+    source = _book(
+        tmp_path,
+        [
+            '<h2>I</h2><p id="Page_12">He went out and did not come back.</p>'
+            '<p id="Page_13">[13]</p>'
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="page-en", work_slug="page")
+
+    assert [block.text for block in artifact.blocks][1:] == ["He went out and did not come back."]
+    assert not _kept(artifact)
+
+
+def test_text_no_rule_has_a_place_for_is_kept_where_it_stands(
+    tmp_path, monkeypatch, caplog
+) -> None:
+    from almonium_studio.ingest import common
+
+    # a rule that forgets: every row of a table is passed over, as the songs of Rouge were
+    monkeypatch.setattr(common, "normalize_text", _without_songs(common.normalize_text))
+    source = _book(
+        tmp_path,
+        [
+            "<h2>I</h2><p>Oui.</p><table><tr><td>Souvent femme varie,</td></tr>"
+            "<tr><td>Bien fol qui s'y fie.</td></tr></table><p>Oui.</p><p>Il se tut.</p>",
+            "<h2>II</h2><p>Le lendemain.</p><table><tr><td>Souvent femme varie.</td></tr></table>",
+        ],
+    )
+
+    artifact = ingest_epub(source, edition_slug="rouge-fr", work_slug="rouge")
+
+    assert [(block.block_id, block.seq, block.text) for block in artifact.blocks] == [
+        ("c0.h1", 1, "I"),
+        ("c0.p2", 2, "Oui."),
+        ("c0.p3", 3, "Souvent femme varie,"),
+        ("c0.p4", 4, "Bien fol qui s'y fie."),
+        ("c0.p5", 5, "Oui."),
+        ("c0.p6", 6, "Il se tut."),
+        ("c1.h1", 1, "II"),
+        ("c1.p2", 2, "Le lendemain."),
+        ("c1.p3", 3, "Souvent femme varie."),
+    ]
+    assert len(_kept(artifact)) == 2
+    assert "Bien fol qui s'y fie." in caplog.text  # and somebody hears of it
+
+
+def _without_songs(read):
+    def forgetful(tag):
+        return "" if tag.name == "td" else read(tag)
+
+    return forgetful
+
+
+def test_what_stands_beside_a_text_cut_by_size_stays_with_it(tmp_path) -> None:
+    # the title page before the one table the Iliad is laid out in, and a line after it
+    rows = "".join(
+        f"<tr><td>Line {n} of the song of wrath and helms</td></tr>" for n in range(2000)
+    )
+    source = _book(
+        tmp_path,
+        [f"<p>HOMER</p><p>THE ILIAD</p><table><tbody>{rows}</tbody></table><p>THE END</p>"],
+    )
+
+    artifact = ingest_epub(source, edition_slug="iliad-en", work_slug="iliad")
+
+    texts = [block.text for block in artifact.blocks]
+    assert texts[:3] == ["HOMER", "THE ILIAD", "Line 0 of the song of wrath and helms"]
+    assert texts[-1] == "THE END"
+    assert not _kept(artifact)

@@ -22,7 +22,7 @@ from almonium_studio.catalog.offline_sentence_alignment import _digest, processo
 from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.parallel_status import pair_status
 from almonium_studio.catalog.public_chapters import chapter_rows, public_chapters
-from almonium_studio.catalog.text_cleanup import Cleaning, clean
+from almonium_studio.catalog.text_cleanup import Cleaning, Passage, clean
 from almonium_studio.catalog.translation_review import REVIEW_VERSION, review_plan
 from almonium_studio.processing.sentence_correspondence import VERSION
 from almonium_studio.processing.text_edits import Edit
@@ -340,25 +340,17 @@ def test_marks_go_from_every_edition_and_the_letter_in_the_picture_comes_back(fa
     }
 
 
-@pytest.fixture
-def splits(monkeypatch):
-    """Cut sentences at their full stops: the build runs the tests without spaCy."""
+def _new(family, *texts, kind="paragraph"):
+    """New passages, each given as its words in the (original, level, translation)."""
 
-    monkeypatch.setattr(
-        "almonium_studio.catalog.page_cleanup.split_sentences",
-        lambda text, language: re.split(r"(?<=[.]) ", text),
-    )
-
-
-def _new(family, *texts):
-    """The words of new paragraphs, by edition, as (original, level, translation) each."""
-
-    return [{one.pk: text for one, text in zip(family, words, strict=True)} for words in texts]
+    return [
+        Passage({one.pk: text for one, text in zip(family, words, strict=True)}, kind)
+        for words in texts
+    ]
 
 
 def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read_it(
     family,
-    splits,
     django_capture_on_commit_callbacks,
     monkeypatch,
 ):
@@ -438,7 +430,7 @@ def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read
     ]
 
 
-def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(family, splits):
+def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(family):
     from almonium_studio.catalog.models import ModelConfiguration, PromptTemplate
 
     original, _, translation = family
@@ -477,17 +469,112 @@ def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(
         assert (answer.input_hash == now[chapter]) is (chapter != 2)
 
 
-def test_a_new_paragraph_needs_its_words_in_every_edition(family):
+def test_a_song_goes_in_as_a_song_and_a_light_copy_gets_its_words_too(
+    family, django_capture_on_commit_callbacks, monkeypatch
+):
+    from almonium_studio.catalog import tasks
+
+    original, level, translation = family
+    picture = original.blocks.get(block_id="c2.p2")
+    ContentBlock.objects.filter(pk=picture.pk).update(sequence=9)
+    ContentBlock.objects.create(
+        edition=original,
+        chapter=picture.chapter,
+        block_id="c2.sep7",
+        sequence=2,
+        block_type="separator",
+    )
+    supplements = {
+        "provisional_level": False,
+        "chapters": [
+            {"id": str(chapter.pk), "sequence": chapter.sequence, "title": chapter.title}
+            for chapter in translation.chapters.all()
+        ],
+    }
+    Edition.objects.filter(pk=translation.pk).update(reader_supplements=supplements)
+    read = []
+    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    monkeypatch.setattr("almonium_studio.catalog.text_cleanup._link_again", lambda source: None)
+    monkeypatch.setattr("celery.canvas._chain.apply_async", lambda self: None)
+    standing = judged_as_it_stands(level)
+    song = (
+        "Mi sombrero\ntiene tres picos.",
+        "Mi sombrero\ntiene tres picos.",
+        "My hat\nhas three.",
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        clean(
+            original,
+            Cleaning(
+                reason="lost at import",
+                inserts=[("c2.sep7", _new(family, song, kind="verse_stanza"))],
+            ),
+            apply=True,
+        )
+
+    for one, words in zip(family, song, strict=True):
+        block = one.blocks.get(block_id="c2.vs8")  # after the last number of the chapter
+        assert (block.block_type, block.text) == ("verse_stanza", words)
+        assert block.attributes == {"line_count": 2}
+    order = [row.block_id for row in original.blocks.filter(chapter__sequence=2)]
+    assert order == ["c2.p1", "c2.sep7", "c2.vs8", "c2.p2"]
+    # a translation has no block for the separator: the song follows what stands before it
+    order = [row.block_id for row in translation.blocks.filter(chapter__sequence=2)]
+    assert order == ["c2.p1", "c2.vs8", "c2.p2"]
+    assert judged_as_it_stands(level) == standing
+    translation.refresh_from_db()
+    assert translation.reader_supplements == supplements  # a light copy still, and not sent out
+    assert not read
+
+
+def test_a_line_put_into_a_stanza_is_counted_and_belongs_to_the_sentence_after_it(family):
+    original, _, translation = family
+    song = "Y pégale al niño.\n¡Ay!"
+    ContentBlock.objects.filter(block_id="c2.p2", edition__in=family).update(
+        block_type="verse_stanza",
+        text=song,
+        attributes={"line_count": 2},
+        sentences=[
+            {"id": "c2.p2.s1", "start": 0, "end": 17},
+            {"id": "c2.p2.s2", "start": 18, "end": 22},
+        ],
+    )
+    blocks = ContentBlock.objects.filter(block_id="c2.p2", edition__in=family)
+
+    clean(
+        original,
+        Cleaning(reason="lost at import", edits={b.pk: [Edit(18, 18, "CORO.\n")] for b in blocks}),
+        apply=True,
+    )
+
+    block = translation.blocks.get(block_id="c2.p2")
+    assert block.text == "Y pégale al niño.\nCORO.\n¡Ay!"
+    assert block.attributes == {"line_count": 3}
+    assert [block.text[s["start"] : s["end"]] for s in block.sentences] == [
+        "Y pégale al niño.",
+        "CORO.\n¡Ay!",
+    ]
+
+
+def test_a_new_passage_needs_its_words_in_every_edition(family):
     original, level, translation = family
     whole = _new(family, ("Falta uno.", "Falta uno.", "One is missing."))
     for inserts, why in (
-        ([("c2.p1", [{original.pk: "Falta uno."}])], "every edition"),
-        ([("c2.p1", [{**whole[0], level.pk: " "}])], "every edition"),
+        ([("c2.p1", [Passage({original.pk: "Falta uno."})])], "every edition"),
+        ([("c2.p1", [Passage({**whole[0].words, level.pk: " "})])], "every edition"),
+        ([("c2.p1", [Passage(whole[0].words, "song")])], "kind of block"),
         ([("c9.p9", whole)], "a block that stays"),
         ([("c2.p1", whole), ("c2.p1", whole)], "given together"),
     ):
         with pytest.raises(ValueError, match=why):
             clean(original, Cleaning(reason="test", inserts=inserts), apply=True)
-    Edition.objects.filter(pk=translation.pk).update(reader_supplements={"chapters": []})
-    with pytest.raises(ValueError, match="light copy"):
+    chapter = translation.chapters.get(sequence=2)
+    Edition.objects.filter(pk=translation.pk).update(
+        reader_supplements={
+            "chapters": [],
+            "book_senses": {str(chapter.pk): {"fingerprint": "f", "blocks": {}}},
+        }
+    )
+    with pytest.raises(ValueError, match="their meanings"):
         clean(original, Cleaning(reason="test", inserts=[("c2.p1", whole)]), apply=True)

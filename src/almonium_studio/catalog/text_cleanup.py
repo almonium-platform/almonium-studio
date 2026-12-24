@@ -18,9 +18,11 @@ into it with their sentences and findings, in every edition. The sentence links 
 paragraph are the one thing not carried: they were made for the pieces, and the local job that
 links sentences makes them again for the whole, at no cost.
 
-A paragraph the source file lacks goes in the same way (``inserts``), with its words in every
-edition: the readings, levels and links of the rest stand. The new paragraphs themselves have
-been read by nobody, so both editors read them in each translation that had passed.
+A passage the book lacks, because the source file or the import left it out, goes in the same
+way (``inserts``), with its words in every edition and as the kind of block it is: the readings,
+levels and links of the rest stand. The new passages themselves have been read by nobody, so
+both editors read them in each translation that had passed. A light copy is given its words like
+the others; no paid job runs on one, so whoever writes them has them checked first.
 """
 
 from __future__ import annotations
@@ -55,6 +57,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
 )
 from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.ingest.common import BLOCK_PREFIX
 from almonium_studio.processing.text_edits import (
     Edit,
     applied,
@@ -68,6 +71,14 @@ KINDS = EditionArtifact.Kind
 READINGS = (KINDS.DIFFICULTY, KINDS.CHAPTER_SUMMARY)
 _ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 _PER_QUERY = 5000
+
+
+@dataclass
+class Passage:
+    """A block to put into a book: its words in every edition, by the edition's primary key."""
+
+    words: dict
+    kind: str = ContentBlock.BlockType.PARAGRAPH
 
 
 @dataclass
@@ -90,9 +101,8 @@ class Cleaning:
     # paragraphs the import cut in pieces: the block that stays, the blocks after it that go
     # into it, and what stands between two pieces
     joins: list[tuple[str, list[str], str]] = field(default_factory=list)
-    # paragraphs the source file lacks: the block they follow, and for each of them its words
-    # in every edition, by the edition's primary key
-    inserts: list[tuple[str, list[dict]]] = field(default_factory=list)
+    # passages the book lacks: the block of the original they follow, and the passages in order
+    inserts: list[tuple[str, list[Passage]]] = field(default_factory=list)
 
 
 def lineage(source: Edition) -> list[Edition]:
@@ -181,42 +191,52 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
 def _check_inserts(editions: list[Edition], cleaning: Cleaning, ours: set, tails: set) -> None:
     after = [block for block, _ in cleaning.inserts]
     if set(after) - ours or set(after) & (cleaning.remove | cleaning.keep | tails):
-        raise ValueError("A new paragraph has to follow a block that stays.")
+        raise ValueError("A new passage has to follow a block that stays.")
     if len(after) != len(set(after)):
-        raise ValueError("The paragraphs that follow one block are given together.")
+        raise ValueError("The passages that follow one block are given together.")
     everyone = {edition.pk for edition in editions}
-    for block, paragraphs in cleaning.inserts:
-        for words in paragraphs:
-            if set(words) != everyone or not all(text.strip() for text in words.values()):
-                raise ValueError(f"A new paragraph after {block} needs its words in every edition.")
-    if any(edition.reader_supplements is not None for edition in editions):
-        raise ValueError("A light copy cannot be given a paragraph.")
-    if EditionArtifact.objects.filter(
-        edition__in=editions,
-        kind=KINDS.BOOK_SENSES,
-        is_current=True,
-        chapter__blocks__block_id__in=after,
-    ).exists():
+    for block, passages in cleaning.inserts:
+        for new in passages:
+            if set(new.words) != everyone or not all(text.strip() for text in new.words.values()):
+                raise ValueError(f"A new passage after {block} needs its words in every edition.")
+            if new.kind not in ContentBlock.BlockType.values:
+                raise ValueError("No such kind of block.")
+    chapters = set(
+        ContentBlock.objects.filter(edition__in=editions, block_id__in=after).values_list(
+            "chapter_id", flat=True
+        )
+    )
+    if any(str(pk) in book_senses.reader_maps(one) for one in editions for pk in chapters):
         raise ValueError("The words of the chapter were given their meanings; the new would lack.")
 
 
-def _named(source: Edition, inserts: list) -> list[tuple[str, list[tuple]]]:
-    """Give each new paragraph the next free name of its chapter, and one place in the family."""
+def _named(source: Edition, inserts: list) -> list[tuple[list[str], list[tuple]]]:
+    """Give each new passage the next free name of its chapter, and one place in the family.
 
-    names = set(source.blocks.values_list("block_id", flat=True))
+    With it the blocks it may follow, nearest first: a translation has none for a picture or a
+    separator, and follows what stands before that.
+    """
+
+    chapters = defaultdict(list)
+    taken = defaultdict(int)
+    for name, inside in source.blocks.order_by("chapter__sequence", "sequence").values_list(
+        "block_id", "chapter_id"
+    ):
+        chapters[inside].append(name)
+        chapter, _, rest = name.partition(".")
+        number = rest.lstrip("abcdefghijklmnopqrstuvwxyz")
+        if number.isdigit():
+            taken[chapter] = max(taken[chapter], int(number))
     named = []
-    for after, paragraphs in inserts:
-        stem = after.rstrip("0123456789")
+    for after, passages in inserts:
+        chapter = after.partition(".")[0]
         found = []
-        for words in paragraphs:
-            number = 1 + max(
-                int(name.removeprefix(stem))
-                for name in names
-                if name.startswith(stem) and name.removeprefix(stem).isdigit()
-            )
-            names.add(f"{stem}{number}")
-            found.append((f"{stem}{number}", uuid.uuid4(), words))
-        named.append((after, found))
+        for new in passages:
+            taken[chapter] += 1
+            name = f"{chapter}.{BLOCK_PREFIX[new.kind]}{taken[chapter]}"
+            found.append((name, uuid.uuid4(), new))
+        order = next(names for names in chapters.values() if after in names)
+        named.append((order[order.index(after) :: -1], found))
     return named
 
 
@@ -467,10 +487,12 @@ class _Edition:
                 block.block_id, text, edits[block.pk], block.sentences
             )
             block.text, block.updated_at = text, timezone.now()
+            if "line_count" in block.attributes:  # a stanza that was given a line it lacked
+                block.attributes = {**block.attributes, "line_count": text.count("\n") + 1}
             changed.append(block)
             if block.block_type == ContentBlock.BlockType.HEADING:
                 self._rename(block.chapter_id, self.moves[block.block_id][0], text)
-        ContentBlock.objects.bulk_update(changed, ["text", "sentences", "updated_at"])
+        ContentBlock.objects.bulk_update(changed, ["text", "sentences", "attributes", "updated_at"])
 
     def _join(self, joins: list, joined: dict) -> None:
         """Put the pieces of each cut paragraph into its first block, which ``_edit`` gave
@@ -557,31 +579,42 @@ class _Edition:
         self.retyped = len(changed)
 
     def _insert(self, new: list) -> None:
-        """Put each new paragraph after its block, with its sentences."""
+        """Put each new passage after its block, with its sentences."""
 
         from almonium_studio.catalog.page_cleanup import _spans
 
         self.grown = set()  # the chapters that hold words nobody has read yet
-        for after, paragraphs in new:
-            before = self.edition.blocks.get(block_id=after)
+        ours = {
+            block.block_id: block
+            for block in self.edition.blocks.filter(
+                block_id__in={name for names, _ in new for name in names}
+            )
+        }
+        for names, passages in new:
+            after = next((name for name in names if name in ours), None)
+            if after is None:
+                raise ValueError(f"{self.edition.slug} has nothing before {names[0]}.")
+            before = self.edition.blocks.get(pk=ours[after].pk)
             following = self.edition.blocks.filter(
                 chapter_id=before.chapter_id, sequence__gt=before.sequence
             )
             for block in following.order_by("-sequence"):  # from the end: each place is free
                 ContentBlock.objects.filter(pk=block.pk).update(
-                    sequence=block.sequence + len(paragraphs)
+                    sequence=block.sequence + len(passages)
                 )
-            for place, (name, group, words) in enumerate(paragraphs, before.sequence + 1):
+            for place, (name, group, passage) in enumerate(passages, before.sequence + 1):
                 block = ContentBlock(
                     edition=self.edition,
                     chapter_id=before.chapter_id,
                     block_id=name,
                     sequence=place,
-                    block_type=ContentBlock.BlockType.PARAGRAPH,
-                    text=words[self.edition.pk].strip(),
+                    block_type=passage.kind,
+                    text=passage.words[self.edition.pk].strip(),
                     align_group=group,
                     source_ref=before.source_ref,
                 )
+                if passage.kind == ContentBlock.BlockType.VERSE_STANZA:
+                    block.attributes = {"line_count": block.text.count("\n") + 1}
                 block.sentences = _spans(block, self.edition.language)
                 block.save()
                 self.archive["blocks_inserted"].append([after, name, block.text])
@@ -1183,7 +1216,7 @@ def clean(
         counts["paragraphs joined"] = len(cleaning.joins)
     new = _named(source, cleaning.inserts)
     if new:
-        counts["paragraphs put in"] = sum(len(paragraphs) for _, paragraphs in new)
+        counts["paragraphs put in"] = sum(len(passages) for _, passages in new)
 
     for state in states:
         state.change_text(cleaning, removed_chapters, edits, joined, new)
@@ -1218,12 +1251,13 @@ def _have_read(state: _Edition, counts: Counter) -> None:
 
     What they read before they are not asked again (``translation_review.read_by_both``), and a
     serious mistake they agree on is put right by the timer that looks after every translation.
+    A light copy cannot be sent: a paid job would take it for the working copy.
     """
 
     from almonium_studio.catalog.tasks import review_edition_translation
     from almonium_studio.catalog.translation_gate import read_since_written
 
-    if not state.grown or not read_since_written(state.edition):
+    if state.light or not state.grown or not read_since_written(state.edition):
         return
     chapters = sorted(
         state.edition.chapters.filter(pk__in=state.grown).values_list("sequence", flat=True)

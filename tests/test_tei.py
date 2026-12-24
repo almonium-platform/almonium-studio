@@ -125,7 +125,7 @@ def test_a_page_break_only_division_is_a_notice_and_claims_no_chapter(tmp_path) 
     assert ingestion_warning_severity("blank_tei_section") == IngestionWarningSeverity.INFO
 
 
-def test_a_division_whose_text_was_lost_still_needs_review(tmp_path) -> None:
+def test_the_text_of_a_division_no_rule_could_read_is_kept(tmp_path) -> None:
     source = tmp_path / "novel.xml"
     source.write_text(
         _tei_with_body(
@@ -136,9 +136,10 @@ def test_a_division_whose_text_was_lost_still_needs_review(tmp_path) -> None:
 
     artifact = ingest_tei(source, edition_slug="tei-novel-en-orig", work_slug="tei-novel")
 
-    lost = [w for w in artifact.warnings if w.code == "empty_tei_section"]
-    assert [w.source_ref for w in lost] == ["ENG-TEST#odd"]
-    assert ingestion_warning_severity("empty_tei_section") == IngestionWarningSeverity.WARNING
+    assert artifact.blocks[-1].text == "Unplaced words"
+    said = [w for w in artifact.warnings if w.code == "text_without_a_rule"]
+    assert len(said) == 1 and "Unplaced words" in said[0].message
+    assert ingestion_warning_severity("text_without_a_rule") == IngestionWarningSeverity.INFO
 
 
 def test_a_group_heading_does_not_count_nested_chapter_text_as_its_own(tmp_path) -> None:
@@ -179,3 +180,49 @@ def test_tei_rejects_entity_expansion(tmp_path) -> None:
 
     with pytest.raises(DefusedXmlException):
         ingest_tei(source, edition_slug="unsafe-en-orig", work_slug="unsafe")
+
+
+def test_what_stands_between_the_lines_of_a_song_is_kept(tmp_path) -> None:
+    # Alice lost the line "CHORUS. (In which the cook and the baby joined):—", and The
+    # Shadow-Line the name of the poet under its epigraph
+    path = tmp_path / "song.xml"
+    path.write_text(
+        _tei_with_body(
+            "<div><head>VI</head><quote><l>And beat him when he sneezes:</l>"
+            "<label>CHORUS. (In which the cook joined):—</label><l>Wow! wow! wow!</l></quote>"
+            "<quote>—<l>D'autre fois, calme plat, grand miroir</l>"
+            "<l>De mon desespoir</l>. —BAUDELAIRE</quote><p>Only the young.</p></div>"
+        ),
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(path, edition_slug="song-en", work_slug="song")
+
+    assert [block.text for block in artifact.blocks][1:] == [
+        "VI",
+        "And beat him when he sneezes:\nCHORUS. (In which the cook joined):—\nWow! wow! wow!",
+        "D'autre fois, calme plat, grand miroir\nDe mon desespoir\n—BAUDELAIRE",
+        "Only the young.",
+    ]
+    assert not [notice for notice in artifact.warnings if notice.code.startswith("text_")]
+
+
+def test_text_outside_every_tei_section_is_kept(tmp_path) -> None:
+    path = tmp_path / "list.xml"
+    path.write_text(
+        _tei_with_body(
+            "<div><p>He made a list.</p></div>"
+            "<div><list><item>Rise from bed</item><item>Work</item></list></div>"
+            "<div><p>He kept to it.</p></div>"
+        ),
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(path, edition_slug="list-en", work_slug="list")
+
+    assert [block.text for block in artifact.blocks][1:] == [
+        "He made a list.",
+        "Rise from bed",
+        "Work",
+        "He kept to it.",
+    ]

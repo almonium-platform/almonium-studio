@@ -11,6 +11,7 @@ from defusedxml import ElementTree
 
 from almonium_studio import ingest_processor_version
 from almonium_studio.ingest.common import BlockBuilder, sha256_file
+from almonium_studio.ingest.completeness import keep_what_is_left_out, tei_text
 from almonium_studio.ingest.text_marks import without_marks
 from almonium_studio.models import (
     BlockType,
@@ -87,6 +88,35 @@ def _own_text(section: Element) -> str:
     return re.sub(r"\s+", " ", "".join(parts)).strip()
 
 
+def _verse(element: Element) -> list[str]:
+    """The lines of a song or poem with what stands between them: its title, "CHORUS.", or the
+    name of its author written straight after the last line."""
+
+    lines: list[str] = []
+    verse = False
+
+    def loose(text: str | None) -> None:
+        text = re.sub(r"\s+", " ", text or "").strip(" .")
+        if any(character.isalpha() for character in text):
+            lines.append(text)
+
+    def collect(container: Element) -> None:
+        nonlocal verse
+        loose(container.text)
+        for child in container:
+            name = _local_name(child)
+            if name in {"l", "label", "stage", "speaker", "head"}:
+                verse = verse or name == "l"
+                if text := _normalized_text(child):
+                    lines.append(text)
+            elif name != "p":  # a paragraph of its own
+                collect(child)
+            loose(child.tail)
+
+    collect(element)
+    return lines if verse else []
+
+
 def _section_ref(section: Element, *, source_name: str, position: int) -> str:
     identifier = section.get(XML_ID)
     if identifier:
@@ -142,11 +172,7 @@ def _extract_section(
             add_text(element, BlockType.PARAGRAPH)
             return
         if tag in {"quote", "lg"}:
-            lines = [
-                _normalized_text(line)
-                for line in element.iter()
-                if _local_name(line) == "l" and _normalized_text(line)
-            ]
+            lines = _verse(element)
             if lines:
                 builder.add(
                     chapter=chapter,
@@ -286,28 +312,22 @@ def ingest_tei(
             continue
         # An empty division must not claim a chapter number, or the book ends
         # up with a gap that alignment and the reader both trip over.
-        section_ref = _section_ref(section, source_name=source_name, position=position)
-        if _own_text(section):
-            builder.warnings.append(
-                IngestionWarning(
-                    code="empty_tei_section",
-                    message="TEI section has text the importer could not place in any block",
-                    source_ref=section_ref,
-                    chapter=chapter,
-                )
-            )
-        else:
+        # Text it holds that no rule placed is kept below, and said there.
+        if not _own_text(section):
             builder.warnings.append(
                 IngestionWarning(
                     code="blank_tei_section",
                     message="Skipped a TEI section with no readable text (page breaks only)",
-                    source_ref=section_ref,
+                    source_ref=_section_ref(section, source_name=source_name, position=position),
                     chapter=chapter,
                 )
             )
 
     if not builder.blocks:
         raise ValueError("TEI document contains no supported content blocks")
+    keep_what_is_left_out(
+        builder, tei_text(text), since=0, source_ref=source_name, chapter=builder.blocks[0].chapter
+    )
     actual_chapters = len({block.chapter for block in builder.blocks})
     if expected_chapters is not None and actual_chapters != expected_chapters:
         builder.warnings.append(

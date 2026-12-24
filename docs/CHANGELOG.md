@@ -13,6 +13,13 @@ keeps only what is open. Cross-repository work names its repository.
   quotation marks and the recut paragraphs of Os Maias keep their answers; both editors read
   each translation before it is published (pipeline decisions, "Chapters written in another
   Studio are carried by paragraph").
+- No text of an imported file is left out in silence: the words of the file are compared with the
+  blocks made from it, and what no rule placed is kept as a paragraph and logged as an error
+  (`ingest/completeness.py`). Mended with it: clock times and sums in tables, verse with an
+  element to a line, a stanza in one table cell, the lines between the lines of a TEI song, and the
+  title page beside a table cut by size.
+- The passages fourteen books had lost at import are back in every edition of them, light copies
+  too. A passage put in has a kind now (`text_cleanup.Passage`).
 - A paragraph that the source file lacks can be put into a finished book, in every edition at
   once and without paying for the rest again (`text_cleanup.Cleaning.inserts`); the new
   paragraphs go to both editors. Made for six paragraphs of *Le Rouge et le Noir*, chapter XI.
