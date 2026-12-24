@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- The studio can run on a server of its own (`almonium-infra`, "More than one host"): it asks
+  the dictionary service for senses over HTTPS (`LEXICON_URL`, `LEXICON_SECRET`) wherever
+  that is set, production included, and a dictionary that is away is waited out by the jobs
+  that look words up (`sense_candidates.DictionaryAway`, as a database that is away was
+  before). Both ways gave the same rows for 51 words of four languages that day.
 - A plan call cut off with its worker is counted (pipeline decisions, "A call cut off with its
   worker is counted"). Each call is noted while it is made (`cut_off.in_flight`, table
   `PlanCall`); one that has not returned after 75 minutes (`cut_off.longest_call()`) is kept as

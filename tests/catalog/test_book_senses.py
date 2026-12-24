@@ -243,6 +243,8 @@ def test_a_studio_told_where_the_dictionary_is_asks_it_and_not_a_database(settin
         def __init__(self, words):
             self.words = words
 
+        status_code = 200
+
         def raise_for_status(self):
             pass
 
@@ -268,3 +270,57 @@ def test_a_studio_told_where_the_dictionary_is_asks_it_and_not_a_database(settin
     assert jobs.sense_candidates.lookup("de", ["haus"])["haus"] == [
         ("s1", "Haus", "NOUN", "A building.")
     ]
+
+
+def test_a_dictionary_that_is_away_is_waited_out_and_a_refusal_is_not(settings, monkeypatch):
+    import requests
+
+    from almonium_studio.catalog.sense_candidates import DictionaryAway
+
+    settings.LEXICON_URL = "https://lexicon.example.test/v1"
+    settings.LEXICON_SECRET = "asker"
+
+    def unreachable(*args, **kwargs):
+        raise requests.ConnectionError("connection refused")
+
+    monkeypatch.setattr(jobs.sense_candidates.requests, "post", unreachable)
+    with pytest.raises(DictionaryAway):
+        jobs.sense_candidates.lookup("de", ["haus"])
+
+    class Answer:
+        def __init__(self, status):
+            self.status_code = status
+
+        def raise_for_status(self):
+            raise requests.HTTPError(f"{self.status_code}")
+
+    monkeypatch.setattr(jobs.sense_candidates.requests, "post", lambda *a, **k: Answer(502))
+    with pytest.raises(DictionaryAway):
+        jobs.sense_candidates.lookup("de", ["haus"])
+
+    # a wrong key is not a passing state: waiting would never end
+    monkeypatch.setattr(jobs.sense_candidates.requests, "post", lambda *a, **k: Answer(401))
+    with pytest.raises(requests.HTTPError):
+        jobs.sense_candidates.lookup("de", ["haus"])
+
+
+def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
+    from celery.exceptions import Retry
+
+    from almonium_studio.catalog import tasks
+    from almonium_studio.catalog.sense_candidates import DictionaryAway
+
+    def away(run_id):
+        raise DictionaryAway("The dictionary answered 502.")
+
+    monkeypatch.setattr(jobs, "advance", away)
+    retried = []
+
+    def retry(self=None, exc=None, countdown=None, **kwargs):
+        retried.append(countdown)
+        return Retry()
+
+    monkeypatch.setattr(tasks.resolve_book_chapter, "retry", retry)
+    with pytest.raises(Retry):
+        tasks.resolve_book_chapter.run("00000000-0000-0000-0000-000000000000")
+    assert retried == [60]

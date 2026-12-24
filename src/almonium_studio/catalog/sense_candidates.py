@@ -1,6 +1,16 @@
-"""Batch reads of the published dictionary: through Studio's read-only database connection, or,
-where LEXICON_URL is set (the owner's laptop), from the dictionary service, which runs the same
-query (its SenseCandidateStore; a change here belongs there too)."""
+"""Batch reads of the published dictionary: from the dictionary service where LEXICON_URL is
+set, which runs the same query (its SenseCandidateStore; a change here belongs there too), or
+through a read-only connection to its database where only that is.
+
+The service is asked wherever Studio and the dictionary are not on one host: the owner's
+laptop, and the deployed Studio since it moved to a server of its own (December 2026). On
+24 December 2026 both ways gave the same rows for 51 words of four languages.
+
+A dictionary that cannot be reached, or answers with a server error, raises
+``DictionaryAway``: a passing state, which the jobs that look words up wait out the way they
+wait out a database that is away. An answer that refuses the request (a wrong key, a request
+it cannot read) is not one, and is raised as it came.
+"""
 
 import hashlib
 import hmac
@@ -15,22 +25,31 @@ from django.db import connections
 WORDS_AT_ONCE = 500
 
 
+class DictionaryAway(RuntimeError):
+    """The dictionary service could not be reached or failed in passing; ask again later."""
+
+
 def _ask(language, words):
     body = json.dumps({"language": language, "words": words}, ensure_ascii=False).encode()
     timestamp = str(int(time.time()))
     signed = hmac.new(
         settings.LEXICON_SECRET.encode(), f"{timestamp}.".encode() + body, hashlib.sha256
     )
-    response = requests.post(
-        f"{settings.LEXICON_URL}/internal/lexicon/sense-candidates",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "X-Almonium-Studio-Timestamp": timestamp,
-            "X-Almonium-Studio-Signature": signed.hexdigest(),
-        },
-        timeout=60,
-    )
+    try:
+        response = requests.post(
+            f"{settings.LEXICON_URL}/internal/lexicon/sense-candidates",
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "X-Almonium-Studio-Timestamp": timestamp,
+                "X-Almonium-Studio-Signature": signed.hexdigest(),
+            },
+            timeout=60,
+        )
+    except (requests.ConnectionError, requests.Timeout) as error:
+        raise DictionaryAway(f"The dictionary did not answer: {error}") from error
+    if response.status_code >= 500:
+        raise DictionaryAway(f"The dictionary answered {response.status_code}.")
     response.raise_for_status()
     return response.json()["candidates"]
 

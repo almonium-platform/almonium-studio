@@ -65,7 +65,10 @@ here. The laptop and production each show their own.
   again" there does that. The laptop's page offers nothing to publish
   to (`LEXICON_PUBLISH_TARGETS` is empty there since 16 December 2026): the laptop keeps no
   dictionary, its studio looks senses up in the live one (`LEXICON_URL`, `LEXICON_SECRET`: a key
-  that cannot publish), and one place decides what the dictionary holds. The clean entries with
+  that cannot publish), and one place decides what the dictionary holds. Production's studio
+  asks the same way since 24 December 2026 and no longer reads the dictionary's database, so
+  that it can run on a server of its own; a dictionary that does not answer is waited out
+  (`sense_candidates.DictionaryAway`), a refused key fails the job. The clean entries with
   the sense ids (`out/lexicon-s4`) are in the data repository since
   3 December 2026 and reach every machine with the sync.
 - **Single questions have their own lane where `ASK_QUEUE` is set.**

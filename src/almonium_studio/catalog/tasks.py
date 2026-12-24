@@ -970,10 +970,12 @@ def resolve_passage(self, key):
     from django.db import OperationalError
 
     from almonium_studio.catalog.passage_resolution import advance
+    from almonium_studio.catalog.sense_candidates import DictionaryAway
 
     try:
         delay = advance(key)
-    except OperationalError as error:
+    except (OperationalError, DictionaryAway) as error:
+        # the database or the dictionary is away for a moment; the passage is asked again
         raise self.retry(exc=error, countdown=10) from error
     if delay is not None:
         raise self.retry(countdown=delay)
@@ -991,10 +993,12 @@ def resolve_book_chapter(self, run_id):
     from django.db import OperationalError
 
     from almonium_studio.catalog.book_senses import advance
+    from almonium_studio.catalog.sense_candidates import DictionaryAway
 
     try:
         delay = advance(run_id)
-    except OperationalError as exc:
+    except (OperationalError, DictionaryAway) as exc:
+        # the database or the dictionary is away for a moment; the chapter is not failed for it
         raise self.retry(exc=exc, countdown=60) from exc
     except Exception as exc:
         PipelineRun.objects.filter(pk=run_id, status__in=["queued", "running"]).update(
