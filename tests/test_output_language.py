@@ -3,6 +3,7 @@ import pytest
 from almonium_studio.ai.output_language import (
     OutputLanguageError,
     _identifier,
+    reads_as,
     validate_output_language,
     validate_rewritten_language,
 )
@@ -192,3 +193,40 @@ def test_danish_prose_split_between_danish_and_norwegian_passes_for_a_danish_boo
     monkeypatch.setattr(output_language, "_classify", lambda text, expected: ("sv", 0.5))
     with pytest.raises(OutputLanguageError):
         validate_output_language(["Hun gik langsomt op ad vejen i den stille formiddag."], "da")
+
+
+MISREAD_AS_GALICIAN = (
+    "O sentido de «padrinhos» depende do costume dos duelos. A segunda frase retoma a ideia "
+    "de os enviar sem repetir o complemento, e a identidade de «elle» só se esclarece mais "
+    "adiante."
+)
+PORTUGUESE = (
+    "Carlos regressa a Lisboa depois de muitos anos e procura os amigos de outrora. A cidade "
+    "parece-lhe a mesma, e ele percebe que a vida que planeou ficou toda por fazer."
+)
+SPANISH = (
+    "El sentido de la palabra depende de la costumbre de los duelos. La segunda frase retoma "
+    "la idea de enviarlos sin repetir el complemento, y la identidad se aclara más adelante."
+)
+
+
+def test_portuguese_read_as_galician_is_portuguese():
+    # A judge's explanation of a word in Os Maias, 143 letters, read as Galician at 0.667 on
+    # 24 December 2026: the reading of the whole book failed at window 29 of 102.
+    assert _identifier().classify(MISREAD_AS_GALICIAN)[0] == "gl"
+    validate_output_language([PORTUGUESE, MISREAD_AS_GALICIAN], "pt")
+    assert reads_as(MISREAD_AS_GALICIAN, "pt")
+
+
+def test_a_reading_as_galician_does_not_pass_the_other_neighbour(monkeypatch):
+    from almonium_studio.ai import output_language
+
+    # Spanish where Portuguese is expected is refused however the first detector names it
+    monkeypatch.setattr(output_language, "_classify", lambda text, expected: ("gl", 0.9))
+    with pytest.raises(OutputLanguageError, match="detected gl"):
+        validate_output_language([SPANISH], "pt")
+    assert not reads_as(SPANISH, "pt")
+    validate_output_language([SPANISH], "es")
+    # and Galician is no one's neighbour but theirs
+    with pytest.raises(OutputLanguageError, match="detected gl"):
+        validate_output_language([PORTUGUESE], "fr")

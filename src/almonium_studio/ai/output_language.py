@@ -31,6 +31,14 @@ MIN_ASSESSABLE_LETTERS = 40
 MIN_FIELD_LETTERS = 100
 # Danish and the Norwegian of Undset's day are one written language to the detectors.
 SAME_WRITTEN_PAIR = {"da", "no"}
+# Galician lies between Portuguese and Spanish, and the first detector knows it by name while
+# no book here is written in it. It read a judge's 143-letter Portuguese explanation of a
+# word in Os Maias as Galician at 0.667 on 24 December 2026, which failed the reading of a
+# 51-chapter book at window 29 of 102; twice before, a Spanish text had been refused the same
+# way. A reading as Galician is settled by the second detector, choosing between the two
+# neighbours alone: the text is taken for the expected one only when that detector says so.
+GALICIAN = "gl"
+GALICIAN_NEIGHBOURS = {"pt": "es", "es": "pt"}
 # Text set in capitals is a title page, a dedication or a list of names and addresses, not
 # prose: the detector read Candide's English title page ("WORKS OF VOLTAIRE ... PARIS, LEFÈVRE,
 # BOOKSELLER") as French at 0.54 and once as Lao at 0.94, and a second translation of the
@@ -101,6 +109,16 @@ def _is_rather(text: str, language: str, other: str) -> bool:
     return found is not None and found.iso_code_639_1.name.lower() == language
 
 
+def _galician_for(text: str, expected: str, detected: str) -> bool:
+    """Whether a text read as Galician is the expected Portuguese or Spanish after all."""
+
+    return (
+        detected == GALICIAN
+        and expected in GALICIAN_NEIGHBOURS
+        and _is_rather(text, expected, GALICIAN_NEIGHBOURS[expected])
+    )
+
+
 def set_in_capitals(text: str) -> bool:
     """Whether the text is a title, a name or a label set in capitals rather than prose."""
 
@@ -116,6 +134,8 @@ def reads_as(text: str, language: str) -> bool:
     detected, confidence = _classify(text, expected)
     detected = {"nb": "no", "nn": "no"}.get(detected, detected)
     if expected in SAME_WRITTEN_PAIR and detected in SAME_WRITTEN_PAIR:
+        return True
+    if _galician_for(text, expected, detected):
         return True
     return detected == expected and confidence >= 0.8
 
@@ -162,6 +182,10 @@ def validate_output_language(
         # Ved Vejen's B2 was refused at "detected da, confidence 0.547". For either language of
         # that written pair, a reading as either is a reading as the expected one.
         if expected in SAME_WRITTEN_PAIR and detected in SAME_WRITTEN_PAIR:
+            detected, confidence = expected, max(confidence, 0.8)
+        # Portuguese or Spanish read as Galician, and the second detector takes it for the
+        # expected one of the two: the expected language, as surely as the gate asks
+        if _galician_for(text, expected, detected):
             detected, confidence = expected, max(confidence, 0.8)
         # The gate is against prose in the wrong language. The whole text must be read as
         # the expected language with confidence; one block of it, short and without the
