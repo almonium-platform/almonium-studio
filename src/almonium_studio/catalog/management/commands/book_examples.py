@@ -7,6 +7,7 @@ from collections import Counter
 from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count
 
+from almonium_studio.ai.seats import parse_seat
 from almonium_studio.catalog import book_examples
 from almonium_studio.catalog.models import (
     BookExample,
@@ -41,8 +42,15 @@ class Command(BaseCommand):
         parser.add_argument(
             "--wait", type=int, default=1800, help="--tag: seconds to wait for a group's answer"
         )
+        parser.add_argument(
+            "--seat",
+            default=book_examples.SEAT,
+            help="--tag: who is asked, as provider:model:effort (default %(default)s)",
+        )
 
-    def handle(self, *args, build, tag, missing, language, only, force, words, wait, **options):
+    def handle(
+        self, *args, build, tag, missing, language, only, force, words, wait, seat, **options
+    ):
         if language:
             try:
                 language = normalize_language_code(language)
@@ -57,7 +65,7 @@ class Command(BaseCommand):
         if tag or missing:
             if not language:
                 raise CommandError("Name the language: --language en.")
-            return self._tag(language, words, wait) if tag else self._missing(language)
+            return self._tag(language, words, wait, seat) if tag else self._missing(language)
         return self._status()
 
     def _build(self, language, only, force):
@@ -80,7 +88,11 @@ class Command(BaseCommand):
             kept = book_examples.build(edition, force=force, known=known)
             self.stdout.write(f"{number}/{len(editions)} {edition.slug}: {kept} sentences")
 
-    def _tag(self, language, words, wait):
+    def _tag(self, language, words, wait, seat):
+        try:
+            parse_seat(seat)
+        except ValueError as error:
+            raise CommandError(str(error)) from error
         total = {"words": 0, "asked": 0, "placed": 0, "closed": 0, "unanswered": 0}
         while total["words"] < words:
             try:
@@ -89,6 +101,7 @@ class Command(BaseCommand):
                     limit=min(200, words - total["words"]),
                     wait=wait,
                     report=self.stdout.write,
+                    seat=seat,
                 )
             except book_examples.Held as held:
                 self.stdout.write(self.style.WARNING(f"Stopped, nothing lost: {held}"))

@@ -213,9 +213,42 @@ night). Of 27,918 sentences asked about, 22,783 were placed under 3,510 meanings
 English has 26,032 headwords with a candidate sentence in 184 editions, German 41,457
 in 124.
 
-Two ways to make it cheaper, neither measured: more words a call (the CLI's tokens are
-two thirds of a call of ten), and no model call for a word whose entry has one meaning for
-its part of speech.
+### One-meaning words (measured 24 December 2026)
+
+From the 27,918 English sentences already answered:
+
+| The word's entry has | Sentences | "No meaning fits" | "Cannot tell" | Placed, hard to follow |
+|---|---|---|---|---|
+| one meaning | 338 | 0.6% | 1.8% | 41% |
+| several, one for the sentence's part of speech | 1,380 | 14.1% | 1.4% | 29% |
+| several | 26,178 | 11.1% | 7.6% | 24% |
+
+For a one-meaning word the model hardly ever changes where a sentence goes; what it
+adds is the "hard to follow" mark. A word with one meaning for a part of speech is not
+safe to place without it. The model is kept for every word (owner, 24 December: quota is
+not the constraint). More words a call is still unmeasured.
+
+### Claude as a second reader (24 December 2026)
+
+`--seat` names who is asked; the default stays `codex:gpt-6.2-sol:low`. Thirty words
+GPT had answered (406 sentences) were asked again of `claude-code:claude-sonnet-5-6:low`:
+
+| | Same instructions | With the strict note |
+|---|---|---|
+| Both placed, same meaning | 332 | 317 |
+| Both placed, different meaning | 5 | 3 |
+| Only Claude placed | 29 | 20 |
+| Only GPT placed | 3 | 20 |
+| Neither | 37 | 46 |
+| Called clear by GPT only / by Claude only | 0 / 82 | 89 / 23 |
+
+On the same instructions Claude was bolder ("if I only knew" under "no more than") and
+called a sentence hard to follow a seventh as often ("Their bodies covered her" passed).
+With the note in `NOTES["claude-code"]` the two are about as careful as each other; the
+differing placements are between near-identical meanings (a door as the opening and as
+the panel). A Claude call carries no 14,500 tokens of its own: about 6,900 tokens in and
+4,500 out for ten words, 0.3 cents as the plan ledger counts, 5.9 cents at list prices.
+Which model answered a sentence is in the AI run ledger, not on the sentence.
 
 ## Meanings the dictionary lacks
 
@@ -257,7 +290,7 @@ Only headwords the dictionary has an entry for become candidates. `BookExample` 
 every answer, also "no meaning fits" and "cannot tell", so that a sentence is asked about
 once; only `placed` rows are ever shown.
 
-The constants, all in `catalog/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"`,
+The constants, all in `catalog/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"` (the default of `--seat`),
 `SHORTLIST = 15`, `BATCH = 10` words a call, `ROUNDS = 3`, `FLOOR = 0.6`,
 `TRANSLATED = 0.85`, `PER_MEANING = 12` (the most the public route returns for one
 meaning; the product shows three). A shortlist ranks a sentence by its free score times
@@ -301,6 +334,7 @@ manage.py book_examples                         # where it stands, by language
 manage.py book_examples --build --language en   # editions not built yet; no model call
 manage.py book_examples --build --only <slug>,<slug> [--force]
 manage.py book_examples --tag --language en --words 2000
+manage.py book_examples --tag --language de --words 2000 --seat claude-code:claude-sonnet-5-6:low
 manage.py book_examples --missing --language en > missing.tsv
 ```
 

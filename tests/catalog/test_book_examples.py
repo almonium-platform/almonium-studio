@@ -6,6 +6,7 @@ from uuid import UUID
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
 
 from almonium_studio.catalog import book_examples, tasks
 from almonium_studio.catalog.models import (
@@ -523,3 +524,22 @@ def test_the_command_goes_on_past_words_that_close_without_a_question(monkeypatc
     assert calls == [5, 5, 3]
     assert "2 word rounds, 20 sentences asked about, 9 placed" in out.getvalue()
     assert "200 words closed without a question, 10 left unanswered" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_a_claude_seat_is_told_to_be_strict_and_the_default_seat_is_not(library):
+    model = Model()
+
+    book_examples.tag("en", ask=model, frequency=common, seat="claude-code:claude-sonnet-5-6:low")
+
+    (request,) = model.requests
+    assert request["seat"] == "claude-code:claude-sonnet-5-6:low"
+    assert request["instructions"].startswith(book_examples.INSTRUCTIONS)
+    assert "a wrong placement is worse than none" in request["instructions"]
+    group = [("bank", [(RIVER, "NOUN", "land beside a river")], [])]
+    assert book_examples.request_for(group)["instructions"] == book_examples.INSTRUCTIONS
+
+
+def test_the_command_refuses_a_seat_it_cannot_read():
+    with pytest.raises(CommandError, match="seat"):
+        call_command("book_examples", "--tag", "--language", "en", "--seat", "claude")

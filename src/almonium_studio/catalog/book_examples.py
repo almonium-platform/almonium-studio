@@ -110,6 +110,21 @@ SCHEMA = {
 }
 
 
+# What a model of another provider is told besides: measured against the GPT seat on 30 words
+# (docs/BOOK_EXAMPLES.md, "Claude as a second reader"). Without it Claude placed sentences
+# GPT left out and called hardly any sentence hard to follow.
+NOTES = {
+    "claude-code": (
+        "Be strict; a wrong placement is worse than none. Answer -1 whenever you would have to "
+        "guess, whenever the use is figurative or part of a fixed phrase that no listed meaning "
+        "names, and whenever two listed meanings are close and the sentence does not tell them "
+        "apart. Put a sentence in `unclear` when its subject or object is a pronoun (he, she, "
+        "it, they, this, that) or a bare name whose referent the sentence itself does not "
+        "give, or when it is a short reply that only makes sense after the line before it.\n"
+    )
+}
+
+
 class Held(Exception):
     """A plan's allowance or a cap refused: nothing was paid, ask again later."""
 
@@ -463,14 +478,14 @@ def _block(word: str, senses, picked) -> str:
     return f"Word: {word}\nMeanings:\n{listed}\nSentences:\n{lines}\n"
 
 
-def request_for(group) -> dict[str, Any]:
+def request_for(group, seat: str = SEAT) -> dict[str, Any]:
     """One model call for up to ``BATCH`` words: (word, its meanings, its shortlist) each."""
 
     return {
-        "seat": SEAT,
+        "seat": seat,
         "purpose": "book_examples",
         "caller": CALLER,
-        "instructions": INSTRUCTIONS,
+        "instructions": INSTRUCTIONS + NOTES.get(seat.partition(":")[0], ""),
         "input": "\n".join(_block(word, senses, picked) for word, senses, picked in group),
         "schema": SCHEMA,
     }
@@ -574,6 +589,7 @@ def tag(
     ask=None,
     frequency=None,
     report=lambda line: None,
+    seat: str = SEAT,
 ) -> dict[str, int]:
     """One round for up to ``limit`` words whose search is open, commonest words first.
 
@@ -611,7 +627,7 @@ def tag(
         ready.append((state, senses[word], picked))
     groups = [ready[start : start + BATCH] for start in range(0, len(ready), BATCH)]
     requests = [
-        request_for([(state.word, meant, picked) for state, meant, picked in group])
+        request_for([(state.word, meant, picked) for state, meant, picked in group], seat)
         for group in groups
     ]
     for group, text in zip(groups, ask(requests), strict=True):
