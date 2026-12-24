@@ -811,6 +811,53 @@ def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reaso
     assert "chapter 97: Block c97.p39 was copied in the source language" in run.error
 
 
+def test_a_translation_a_full_plan_cut_short_waits_and_is_not_counted(translating):
+    """The plan refusing a chapter's call says nothing about the book: the language waits and
+    is started again, however often that happens."""
+
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+
+    world = translating
+    run = queue_production(world.source.id, [], languages=["uk"])
+    assert not advance(run.id)  # being written
+    writing = AIRun.objects.create(
+        edition=Edition.objects.get(slug="book-uk"),
+        model_configuration=ModelConfiguration.objects.create(
+            name="translator", provider="codex", model="gpt", purpose="translation"
+        ),
+        prompt_template=PromptTemplate.objects.create(
+            name="translation",
+            version=1,
+            purpose="translation",
+            system_prompt="x",
+            user_template="y",
+        ),
+        input_hash="h",
+        idempotency_key="translation-uk",
+        status=AIRun.Status.FAILED,
+        error="Allowance used up: You've hit your usage limit",
+        finished_at=timezone.now(),
+    )
+
+    for _ in range(4):
+        assert not advance(run.id)
+        run.refresh_from_db()
+        assert run.status != "failed"
+        assert "Allowance used up" in run.summary["log"][-1]["note"]
+        # half an hour on the plan refuses again
+        seen = run.summary["refusals"]
+        run.summary["refusals"] = {
+            key: (timezone.now() - timedelta(hours=1)).isoformat() for key in seen
+        }
+        run.save(update_fields=["summary"])
+        assert not advance(run.id)  # started again
+        writing.finished_at = timezone.now()
+        writing.save(update_fields=["finished_at", "updated_at"])
+
+    run.refresh_from_db()
+    assert run.status != "failed" and run.summary["starts"].get("translation uk", 0) <= 1
+
+
 def test_a_production_started_again_writes_in_the_corrections_of_a_later_reading(translating):
     """A held production carried ``settled`` for the language; the editors then read the text
     again. Their agreed corrections are written in, not taken for ones already settled."""

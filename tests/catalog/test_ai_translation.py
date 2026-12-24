@@ -738,6 +738,74 @@ def test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have
     assert edition.blocks.get(block_id="c2.p1").text == "Дощ сумно стукав у шибки."
 
 
+def test_a_plan_that_refuses_part_way_makes_the_translation_wait_and_fails_no_chapter() -> None:
+    """An allowance used up is no answer about a chapter: nothing is refused, what was
+    written is kept and counted once, and the next start asks only for the rest."""
+
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.catalog.production import REFUSALS
+
+    source = canonical_edition()
+    for number in (2, 3):
+        chapter = Chapter.objects.create(edition=source, sequence=number, title=f"Chapter {number}")
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=chapter,
+            block_id=f"c{number}.p1",
+            sequence=1,
+            block_type=ContentBlock.BlockType.PARAGRAPH,
+            text="The rain pattered dismally against the panes.",
+            align_group=uuid.uuid4(),
+        )
+    edition = create_parallel_translation(
+        source_edition=source, target_language="uk", register="period-faithful", tier=CODEX_TIER
+    )
+    status = edition.status
+
+    class Plan:
+        name = "codex"
+
+        def __init__(self, full: bool):
+            self.full, self.asked = full, []
+
+        def respond(self, body):
+            chapter = next((n for n in (2, 3) if f"c{n}.p1" in body["input"]), 1)
+            self.asked.append(chapter)
+            if chapter == 1:
+                blocks = [
+                    translated("c1.h1", "Розділ I"),
+                    translated("c1.p2", "Похмурої листопадової ночі я побачив завершення трудів."),
+                ]
+            elif self.full:
+                raise AllowanceUsedUp("You've hit your usage limit · resets 9pm")
+            else:
+                blocks = [translated(f"c{chapter}.p1", "Дощ сумно стукав у шибки.")]
+            return output_line(f"chapter-{chapter}", blocks)["response"]["body"]
+
+    full = Plan(full=True)
+    with pytest.raises(AllowanceUsedUp):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=full)
+
+    # the plan was not asked again after it refused, and the refused chapter not a second time
+    assert full.asked == [1, 2]
+    run = AIRun.objects.get(edition=edition)
+    assert run.status == "failed" and any(run.error.startswith(words) for words in REFUSALS)
+    assert "invalid_outputs" not in run.response_payload
+    assert list(run.response_payload["direct_lines"]) == ["chapter-1"]
+    assert run.output_tokens == 1100
+    edition.refresh_from_db()
+    assert edition.status == status
+
+    answering = Plan(full=False)
+    run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=answering)
+
+    assert sorted(answering.asked) == [2, 3]
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.output_tokens == 3 * 1100
+    assert edition.blocks.get(block_id="c3.p1").text == "Дощ сумно стукав у шибки."
+
+
 def _two_chapters():
     """A source of two chapters, its Ukrainian translation, and a provider that says which
     chapter it was asked for and can be told to leave the second one empty."""

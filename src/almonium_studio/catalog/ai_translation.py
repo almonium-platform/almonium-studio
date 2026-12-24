@@ -23,7 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
-from almonium_studio.ai.cli_calls import spent_by
+from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
 from almonium_studio.ai.output_language import (
     reads_as,
     set_in_capitals,
@@ -707,6 +707,69 @@ def _record_chapter_warnings(edition: Edition, summary: dict[str, Any]) -> int:
     return actionable
 
 
+def _count(ai_run: AIRun, lines, *, discounted: bool) -> None:
+    """Add what these answers cost to the run. The caller saves ``USAGE_FIELDS``."""
+
+    input_tokens = cached_tokens = output_tokens = reasoning_tokens = 0
+    for line in lines:
+        usage = ((line.get("response") or {}).get("body") or {}).get("usage") or {}
+        input_tokens += usage.get("input_tokens", 0)
+        output_tokens += usage.get("output_tokens", 0)
+        cached_tokens += (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
+        reasoning_tokens += (usage.get("output_tokens_details") or {}).get("reasoning_tokens", 0)
+    ai_run.add_attempt_usage(
+        input_tokens=input_tokens,
+        cached_input_tokens=cached_tokens,
+        output_tokens=output_tokens,
+        reasoning_tokens=reasoning_tokens,
+        estimated_cost_usd=_estimated_cost(
+            ai_run.model_configuration,
+            ai_run.request_payload["tier"],
+            input_tokens,
+            cached_tokens,
+            output_tokens,
+            discounted=discounted,
+        ),
+    )
+
+
+def _wait_for_the_plan(ai_run: AIRun, refusal: Exception) -> None:
+    """End an attempt a plan or the network cut short, with the refusal's own words.
+
+    The run is failed as any attempt that reached its end: the chapters it has are counted
+    now and kept without their tokens, so the next start asks only for the rest. Its error is
+    what the plan said ("Allowance used up ...", "Network unreachable ..."), which is how a
+    production knows to wait and count nothing against the book (``production._refusal``).
+    No chapter is named as refused and the edition is not failed: nothing was wrong with it.
+    """
+
+    with transaction.atomic():
+        run = (
+            AIRun.objects.select_for_update()
+            .select_related("model_configuration")
+            .get(id=ai_run.id)
+        )
+        lines = (run.response_payload or {}).get("direct_lines") or {}
+        _count(run, lines.values(), discounted=False)
+        run.status = AIRun.Status.FAILED
+        run.error = str(refusal)[:10000]
+        run.finished_at = timezone.now()
+        run.response_payload = {
+            **run.response_payload,
+            "direct_lines": {custom_id: _without_usage(line) for custom_id, line in lines.items()},
+        }
+        run.save(
+            update_fields=[
+                "status",
+                "error",
+                *AIRun.USAGE_FIELDS,
+                "response_payload",
+                "finished_at",
+                "updated_at",
+            ]
+        )
+
+
 def complete_translation_batch(
     ai_run: AIRun, output_lines: list[dict[str, Any]], *, discounted: bool = True
 ) -> dict[str, Any]:
@@ -732,7 +795,6 @@ def _complete_translation_batch_locked(
     ai_run: AIRun, output_lines: list[dict[str, Any]], *, discounted: bool = True
 ) -> tuple[dict[str, Any], str]:
     manifest = ai_run.request_payload["manifest"]
-    tier = ai_run.request_payload["tier"]
     model = ai_run.model_configuration.model
     edition = Edition.objects.select_related("source_edition", "work").get(id=ai_run.edition_id)
 
@@ -741,7 +803,6 @@ def _complete_translation_batch_locked(
     writers: dict[str, str] = {}
     invalid: dict[str, str] = {}
     seen: set[str] = set()
-    input_tokens = cached_tokens = output_tokens = reasoning_tokens = 0
 
     for line in output_lines:
         custom_id = line["custom_id"]
@@ -752,11 +813,6 @@ def _complete_translation_batch_locked(
         seen.add(custom_id)
         response = line.get("response") or {}
         body = response.get("body") or {}
-        usage = body.get("usage") or {}
-        input_tokens += usage.get("input_tokens", 0)
-        output_tokens += usage.get("output_tokens", 0)
-        cached_tokens += (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
-        reasoning_tokens += (usage.get("output_tokens_details") or {}).get("reasoning_tokens", 0)
         try:
             if response.get("status_code") != 200:
                 raise ValueError(f"Batch request failed with HTTP {response.get('status_code')}")
@@ -776,20 +832,7 @@ def _complete_translation_batch_locked(
     for custom_id in sorted(set(manifest) - seen):
         invalid[custom_id] = "Batch output omitted this request"
 
-    ai_run.add_attempt_usage(
-        input_tokens=input_tokens,
-        cached_input_tokens=cached_tokens,
-        output_tokens=output_tokens,
-        reasoning_tokens=reasoning_tokens,
-        estimated_cost_usd=_estimated_cost(
-            ai_run.model_configuration,
-            tier,
-            input_tokens,
-            cached_tokens,
-            output_tokens,
-            discounted=discounted,
-        ),
-    )
+    _count(ai_run, output_lines, discounted=discounted)
     ai_run.finished_at = timezone.now()
 
     # A partially translated book is not a book. Refuse to materialize one.
@@ -919,24 +962,6 @@ def last_translation_mode(edition: Edition) -> str:
 DIRECT_TRANSLATION_WORKERS = 4
 
 
-def _direct_output_line(provider, request: dict[str, Any]) -> dict[str, Any]:
-    """Execute one Batch-shaped request directly, in Batch output-line shape."""
-
-    try:
-        body = provider.respond(request["body"])
-    except Exception as error:  # recorded per chapter; the run fails as a whole
-        # a CLI call that failed after the model answered was paid for all the same
-        spent = (spent_by(error) or {}).get("usage") or {}
-        return {
-            "custom_id": request["custom_id"],
-            "response": {
-                "status_code": 502,
-                "body": {"error": str(error)[:500], "usage": spent},
-            },
-        }
-    return {"custom_id": request["custom_id"], "response": {"status_code": 200, "body": body}}
-
-
 def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=None) -> AIRun:
     """Translate without the Batch API, using direct calls.
 
@@ -998,16 +1023,41 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         ai_run.response_payload = {**ai_run.response_payload, "direct_lines": lines}
         ai_run.save(update_fields=["response_payload", "updated_at"])
 
+    # A plan that refused, or a network that is down, is no answer about a chapter: the calls
+    # still in flight are waited for and kept, no further one is made, and the run waits.
+    # Until 24 December 2026 it was written down as a chapter that failed with "HTTP 502",
+    # which refused the translation and counted a start against the book: 42 of November's
+    # 77 refused translations.
+    refused: list[Exception] = []
+
+    def ask(request: dict[str, Any]) -> dict[str, Any] | None:
+        if refused:
+            return None
+        try:
+            return gateway.direct_line(provider, request)
+        except (AllowanceUsedUp, NetworkDown) as error:
+            refused.append(error)
+            return None
+
     # Threads only make provider calls; every database write happens on this thread, and
     # each chapter is saved as it arrives.
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for line in pool.map(lambda request: _direct_output_line(provider, request), todo):
-            keep(line)
+        for line in pool.map(ask, todo):
+            if line is not None:
+                keep(line)
         # One unusable chapter fails the whole translation. A chapter that came back unusable
         # is asked for once more by itself.
-        again = [r for r in todo if not _usable(lines[r["custom_id"]], manifest, edition)]
-        for line in pool.map(lambda request: _direct_output_line(provider, request), again):
-            keep(_with_usage_of(line, lines[line["custom_id"]]))
+        again = [
+            r
+            for r in todo
+            if r["custom_id"] in lines and not _usable(lines[r["custom_id"]], manifest, edition)
+        ]
+        for line in pool.map(ask, again):
+            if line is not None:
+                keep(_with_usage_of(line, lines[line["custom_id"]]))
+    if refused:
+        _wait_for_the_plan(ai_run, refused[0])
+        raise refused[0]
     complete_translation_batch(
         ai_run, [lines[request["custom_id"]] for request in requests], discounted=False
     )
