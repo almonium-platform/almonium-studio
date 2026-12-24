@@ -554,9 +554,13 @@ a lost lock no longer stops a book"):
   that first. No timer starts such a hold again.
 - A probe that shows five chapters read two more because one of its three
   read one level above the target (`adaptation_floor.EXTRA_SAMPLE`); it passes
-  with one chapter in five a level above, as a finished book may. A level an
-  older probe closed on one chapter stays closed: no page has a button for
-  it. To try one again, delete that probe's run in a shell (`PipelineRun`,
+  with one chapter in five a level above, as a finished book may.
+- A failed probe closes its level only while its settings are today's
+  (`adaptation_floor.probe_spec`: the writer, the judge, the auditor and their
+  prompts). One made with other models shows on the source's page as untried,
+  "Earlier probe ran under a superseded configuration", and ordering the
+  level probes it again. A level closed by a probe with today's settings has
+  no button: delete that probe's run in a shell (`PipelineRun`,
   `processor_version = "floor-probe-v1"`, the source edition, its
   `summary.target_level`) and order the level; the three chapters it wrote
   are found again and only the two new ones are paid for.

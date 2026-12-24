@@ -3249,11 +3249,20 @@ lets through as many chapters one level above as the book's gate would
 (`_allowed_above`: none of three, one of five). A chapter two levels above, an unfaithful
 chapter, or a book with fewer than five chapters to read closes the level as before. The
 chapters let through are named in the probe (`summary.tolerated`), and the book's own gate
-still decides the finished level. `probe_spec` did not change: every past verdict stands as it
-was saved, and the 24 levels closed on one chapter stay closed. No page has a button for
-that: a level is tried again by deleting its probe's run and ordering it (RUNBOOK). That
-costs two more chapters, a few cents, and a level that then passes costs a whole book to
-write, so it is the owner's to order.
+still decides the finished level. `probe_spec` did not change, so a verdict saved under
+today's settings stands as it was saved.
+
+The levels closed on one chapter were not closed under today's settings, though (looked at
+later the same day; this paragraph first said they stay closed, which was wrong). Counting
+each book's latest B1 probe, 21 failed on one chapter of three, and every one of them was
+made with another writer, judge and auditor than today's (`generation_model`, `judge_model`
+and `audit_model` of the saved spec; the prompt versions are the same). The ladder calls a
+failed probe closed only while its spec is today's (`ladder`, `probe_current`), so all 21
+read as untried, "Earlier probe ran under a superseded configuration", and ordering B1 for
+the book probes it again, with five chapters where one wavers. The owner ordered that on 24
+December 2026. A probe costs a few cents; a level that then passes costs a whole book to
+write. A level closed by a probe with today's settings is tried again by deleting that
+probe's run and ordering the level (RUNBOOK).
 
 Considered and left: stopping a probe as soon as its verdict is certain. All the failed probes
 together cost $7.09, of which $2.34 went on chapters read after the first bad one, and the
