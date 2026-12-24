@@ -63,6 +63,19 @@ def test_dashboard(admin_client, api):
     assert admin_client.post(reverse("catalog:demand")).status_code == 405
 
 
+def test_language_filter_includes_all_discover_languages_without_lookups(admin_client, api):
+    api.return_value.update(rows=[], daily=[], more=False)
+    response = admin_client.get(reverse("catalog:demand"), {"language": "nl", "days": "1"})
+
+    assert response.context["languages"] == sorted(
+        demand.DISCOVER_LANGUAGES.items(), key=lambda item: item[1]
+    )
+    html = response.content.decode()
+    assert 'value="NL" selected>Dutch · NL' in html
+    for label in ("Ukrainian · UK", "Russian · RU", "Polish · PL"):
+        assert label in html
+
+
 def test_empty_and_unavailable(admin_client, api):
     api.return_value.update(rows=[], daily=[], more=False)
     response = admin_client.get(

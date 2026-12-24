@@ -52,7 +52,9 @@ def _report(filters):
     today = date.fromisoformat(data["today"])
     start = today - timedelta(days=filters["days"] - 1)
     selected = filters["language"]
-    languages = {selected} if selected else set()
+    languages = set(DISCOVER_LANGUAGES)
+    if selected:
+        languages.add(selected)
     days = {start + timedelta(days=i): {"misses": 0, "lookups": 0} for i in range(filters["days"])}
     for item in data["daily"]:
         languages.add(item["language"])
