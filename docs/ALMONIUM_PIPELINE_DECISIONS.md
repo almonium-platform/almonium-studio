@@ -2801,7 +2801,14 @@ its week) and refused for the rest of it; the owner called it worthless and name
 second plan to use up ("i have a fuckton of claude plans and resets"). So the seats are no
 longer first and fallback: both are asked at the same time, each up to its own
 `AUTO_WORDS_UNDER_WAY`, their calls queued in turn (`tick`), Claude's accounts side by side
-as well. `ask_places` stays 16 (7 GB): 20 were tried and taken back within the half hour, since the host had 4.5 GB free with its swap half full and a Claude call holds 0.19 GB where a Codex call holds 0.1. A queue is first in, first out, so calls queued before a change are answered before it shows: Claude's first calls waited 40 minutes behind Codex's. Left that afternoon: 111,000 words never asked
+as well. `ask_places` stays 16 (7 GB): 20 were tried and taken back within the half hour, since the host had 4.5 GB free with its swap half full and a Claude call holds 0.19 GB where a Codex call holds 0.1. A queue is first in, first out, so calls queued before a change are answered before it shows: Claude's first calls waited 40 minutes behind Codex's.
+
+What limits the speed after that is the host's four cores, not the plans: with everybody's
+jobs on it the load was 54, and a Claude call took 96 seconds, most of them waiting for a
+core to start on. So a Claude call asks about 30 words, not ten (`BATCH_OF` in
+`catalog/book_examples.py`): the same answers on 195 of 205 sentences in a trial of 30
+French words, no meaning changed for another, 63 seconds for one call where three took 87.
+More workers were not the answer; `ask_places` stays 16. Left that afternoon: 111,000 words never asked
 about, some 21,000 calls, about nine hours at the 35 to 40 calls a minute this host gives;
 the 35,000 words found in ten sentences or more come first and are some three hours.
 

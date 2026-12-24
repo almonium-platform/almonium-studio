@@ -700,11 +700,17 @@ def test_a_plan_has_no_more_words_under_way_than_its_share(
     assert len(shelf.requests) == 1
 
 
+def test_a_claude_call_asks_about_more_words_than_a_codex_call():
+    assert book_examples.batch_of("codex:gpt-6.2-sol:low") == book_examples.BATCH == 10
+    assert book_examples.batch_of("claude-code:claude-sonnet-5-6:low") == 30
+
+
 @pytest.mark.django_db
 def test_the_plans_are_asked_at_the_same_time_each_about_other_words(
     shelf, dictionary, sentence_pipeline, monkeypatch
 ):
     monkeypatch.setattr(book_examples, "BATCH", 1)
+    monkeypatch.setattr(book_examples, "BATCH_OF", {})
     zebras(dictionary, sentence_pipeline)
 
     assert shelf.tick() == {"queued": 2}

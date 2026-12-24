@@ -311,7 +311,7 @@ every answer, also "no meaning fits" and "cannot tell", so that a sentence is as
 once; only `placed` rows are ever shown.
 
 The constants, all in `catalog/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"` (the default of `--seat`),
-`SHORTLIST = 15`, `BATCH = 10` words a call, `ROUNDS = 3`, `FLOOR = 0.6`,
+`SHORTLIST = 15`, `BATCH = 10` words a call (30 on Claude, `BATCH_OF`), `ROUNDS = 3`, `FLOOR = 0.6`,
 `TRANSLATED = 0.85`, `PER_MEANING = 12` (the most the public route returns for one
 meaning; the product shows three). A shortlist ranks a sentence by its free score times
 how well the book's level suits a learner around B1 (B1 and unlabelled easier books 1.0
@@ -407,6 +407,15 @@ second plan to use up is Claude, of which there are many: so both seats are aske
 Claude's accounts side by side too. The workers stayed at 16: 20 were tried and taken back within the half hour, the host having 4.5 GB free and a Claude call being twice a Codex call's 0.1 GB. What was left that afternoon: 111,000
 words never asked about (10,000 done, the commonest first), some 21,000 calls; the words
 found in ten sentences or more are 35,000 of them, some 6,600 calls.
+
+Claude's first calls then took 96 seconds where they had taken 43: the host's four cores
+were full (load 54, nothing idle), and a call's program stood ready to run for most of its
+time, having used two seconds of a core in a minute. More workers would only have made
+that worse, so a Claude call asks about 30 words instead of ten (`BATCH_OF`). Measured on 30
+French words, 205 sentences: one call of 30 and three calls of ten gave the same answer for
+195; the ten others were "cannot tell" against an answer, never one meaning against
+another. The call of 30 took 63 seconds, the three 87 together; 15,500 tokens in and 9,200
+out against 18,700 and 10,400. Codex stays at ten, which is what was measured there.
 
 Who is asked is `BOOK_EXAMPLES_SEATS`: `codex:gpt-6.2-sol:low` and
 `claude-code:claude-sonnet-5-6:low`, both at the same time since 24 December 2026 (until

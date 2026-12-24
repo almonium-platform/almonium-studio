@@ -44,6 +44,17 @@ CALLER = "book-examples-v1"
 SHORTLIST = 15
 # words in one model call: a plan's command line carries 14,500 tokens of its own with each
 BATCH = 10
+# Words a call on a plan other than Codex's. Claude answered 30 words in one call as it did in
+# three calls of ten (195 of 205 sentences alike, the rest "cannot tell" against an answer,
+# never one meaning against another; 24 December 2026), in 63 seconds for their 87, and one
+# program started where there were three: on a host whose cores are full that is what counts.
+BATCH_OF = {"claude-code": 30}
+
+
+def batch_of(seat: str) -> int:
+    return BATCH_OF.get(seat.split(":")[0], BATCH)
+
+
 ROUNDS = 3
 # a later round prefers sentences that share a word with an empty meaning's definition, but
 # only among sentences the free rules rate at least this
@@ -647,7 +658,8 @@ def tag(
     ask = ask or (lambda requests: _answers(requests, wait, pause))
     ready, closed = _ready(language, limit, frequency)
     told = {"words": 0, "asked": 0, "placed": 0, "closed": closed, "unanswered": 0}
-    groups = [ready[start : start + BATCH] for start in range(0, len(ready), BATCH)]
+    size = batch_of(seat)
+    groups = [ready[start : start + size] for start in range(0, len(ready), size)]
     requests = [
         request_for([(state.word, meant, picked) for state, meant, picked in group], seat)
         for group in groups
@@ -776,12 +788,10 @@ def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, i
             language, sum(room.values()), frequency or _zipf(language), under_way[language]
         )
         told["closed"] += closed
-        for start in range(0, len(ready), BATCH):
-            group = ready[start : start + BATCH]
-            if not room:
-                break
+        while ready and room:
             # the seat with the largest share of its room left: the seats take turns
             seat = max(room, key=lambda one: room[one] / most[one])
+            group, ready = ready[: batch_of(seat)], ready[batch_of(seat) :]
             room[seat] -= len(group)
             if room[seat] <= 0:
                 del room[seat]
