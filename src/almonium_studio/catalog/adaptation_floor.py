@@ -431,7 +431,7 @@ OUTCOME_VERSION = "level-outcome-v1"
 
 
 def record_unreached(source: Edition, level: str, reason: str, *, production=None) -> PipelineRun:
-    """Keep that ``level`` was tried for ``source`` and not reached, after its edition is gone.
+    """Keep that ``level`` was tried for ``source`` and not reached; its edition stays unpublished.
 
     The ladder reads this record like a probe's verdict, so no production tries the level
     again and the factory never queues it; a person can purge the record to try once more.

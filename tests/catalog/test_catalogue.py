@@ -594,6 +594,38 @@ def test_an_adaptation_a_live_production_is_judging_reads_as_processing_not_revi
     assert "need review" not in page and "needs review" not in page
 
 
+def test_a_level_that_was_not_reached_is_kept_and_waits_for_nobody(client, staff):
+    work = _work("jane-eyre", "Jane Eyre", "Charlotte Brontë")
+    original = _edition(work, "en", cefr_level="C1")
+    level = _edition(
+        work,
+        "en",
+        Edition.Status.REVIEW,
+        source_edition=original,
+        edition_type=Edition.EditionType.ADAPTATION,
+    )
+    PipelineRun.objects.create(
+        edition=level,
+        stage=PipelineRun.Stage.ADAPT,
+        status=PipelineRun.Status.SUCCEEDED,
+        processor_version="b1-book-v1",
+        input_hash="",
+        idempotency_key="jane-eyre:b1",
+        summary={"target_level": "B1"},
+    )
+    assert catalogue_groups(Work.Visibility.PUBLIC)[0].needs_attention
+
+    Work.objects.filter(pk=work.pk).update(
+        adaptation_evidence={"levels": {"B1": {"state": "not_reached", "level": "B1"}}}
+    )
+    (group,) = catalogue_groups(Work.Visibility.PUBLIC)
+    page = client.get(reverse("catalog:dashboard")).content.decode()
+
+    assert not group.needs_attention and group.rollup is None
+    assert catalogue_summary([group]).review == 0
+    assert "Kept · level not reached" in page and "status-review" not in page
+
+
 def test_the_level_filter_and_the_floor_badge_tell_a_final_floor_from_one_still_open(client, staff):
     final = _work("germinal", "Germinal", "Émile Zola")
     _edition(final, "fr", Edition.Status.READY)

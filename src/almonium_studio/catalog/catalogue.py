@@ -28,6 +28,10 @@ from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, Work
 from almonium_studio.catalog.release_state import PromotionToken
 from almonium_studio.languages import LANGUAGES
 
+# A written level that did not come down to its target (``production._drop``). The text is kept
+# and never published, and nothing waits for a person, so its row is not one to review.
+KEPT = "kept"
+
 # Most urgent first. Failed and review need a person; processing and queued
 # need time; draft needs an upload to finish; ready and published need nothing.
 STATUS_URGENCY: tuple[str, ...] = (
@@ -38,10 +42,11 @@ STATUS_URGENCY: tuple[str, ...] = (
     Edition.Status.DRAFT,
     Edition.Status.READY,
     Edition.Status.PUBLISHED,
+    KEPT,
 )
 
 # Statuses a work's rollup does not mention: nothing is waiting on anyone.
-SETTLED_STATUSES = frozenset({Edition.Status.READY, Edition.Status.PUBLISHED})
+SETTLED_STATUSES = frozenset({Edition.Status.READY, Edition.Status.PUBLISHED, KEPT})
 
 # Statuses the rollup reports as "processing" in muted text rather than a pill.
 IN_FLIGHT_STATUSES = frozenset({Edition.Status.PROCESSING, Edition.Status.QUEUED})
@@ -118,15 +123,21 @@ class EditionRow:
     # Whether another edition of the work has this one's language, type and level,
     # so the row names its slug to tell them apart.
     twin: bool = False
+    # Whether this is a level that was tried and not reached, kept unpublished.
+    kept: bool = False
 
     @property
     def status(self) -> str:
         if self.production is not None and self.edition.status == Edition.Status.REVIEW:
             return Edition.Status.PROCESSING
+        if self.kept:
+            return KEPT
         return self.edition.status
 
     @property
     def status_label(self) -> str:
+        if self.status == KEPT:
+            return "Kept · level not reached"
         if self.status != self.edition.status:
             return Edition.Status(self.status).label
         return self.edition.get_status_display()
@@ -175,7 +186,7 @@ class EditionRow:
 
         if self.run or self.status in IN_FLIGHT_STATUSES:
             return "processing"
-        if self.status in SETTLED_STATUSES:
+        if self.status in SETTLED_STATUSES and self.status != KEPT:
             return "settled"
         return self.status
 
@@ -533,6 +544,7 @@ def catalogue_groups(visibility: str) -> list[WorkGroup]:
             from almonium_studio.catalog.adaptation_quality import adaptation_target
 
             row.target_level = adaptation_target(edition)
+        row.kept = _kept(edition)
         group.rows.append(row)
         moments = [edition.updated_at, last_runs.get(edition.id)]
         group.last_activity = max(
@@ -550,6 +562,23 @@ def catalogue_groups(visibility: str) -> list[WorkGroup]:
         groups.values(),
         key=lambda group: (group.urgency, _surname(group.work.author), group.title.casefold()),
     )
+
+
+def _kept(edition: Edition) -> bool:
+    """Whether the edition is a level the work's ladder remembers as tried and not reached."""
+
+    if (
+        edition.edition_type != Edition.EditionType.ADAPTATION
+        or edition.status != Edition.Status.REVIEW
+    ):
+        return False
+    levels = (edition.work.adaptation_evidence or {}).get("levels") or {}
+    missed = {level for level, row in levels.items() if row.get("state") == "not_reached"}
+    if not missed:
+        return False
+    from almonium_studio.catalog.adaptation_quality import adaptation_target
+
+    return adaptation_target(edition) in missed
 
 
 def _failed_stages(edition_ids) -> dict:

@@ -60,7 +60,6 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     ProductionTick,
     QAWarning,
-    RemovalReason,
     TextQualityFinding,
 )
 from almonium_studio.catalog.only_started import NOT_STARTED, begun, only_started
@@ -1459,29 +1458,26 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _drop(run: PipelineRun, state: dict, level: str, edition: Edition, reason: str) -> tuple:
-    """The book does not come down to ``level``: its edition goes, and the ladder remembers.
+    """The book does not come down to ``level``: its edition is kept and never published, and
+    the ladder remembers.
 
-    Holding it would ask a person to read what the adapter could not bring down, and nobody
-    reads the books at the scale they are made. The record on the source keeps the level
-    from being tried again; a person who disagrees purges the record and starts the book.
+    The text was paid for, so it is never purged here: a later rule, judge or rewrite may
+    bring it down, and it is then judged as it stands instead of written again (``_written``).
+    Until 25 December 2026 the edition was purged, and seven written B1 levels were lost. The
+    record on the source keeps the level from being tried again by itself and the edition out
+    of the review list (``catalogue.EditionRow.kept``): it does not wait for a person.
     """
 
     from almonium_studio.catalog.adaptation_floor import (
         record_unreached,
         refresh_adaptation_floor,
     )
-    from almonium_studio.catalog.purge import purge_edition
 
-    # the edition goes first: a purge that is refused leaves no record saying the level failed
-    purge_edition(
-        edition,
-        reason=RemovalReason.OTHER,
-        notes=f"The production {run.id} dropped {level}: {reason}",
-    )
     record_unreached(run.edition, level, reason, production=run)
+    # this production is done with it; the edition itself stays in review, unpublished
     state["editions"].pop(level, None)
     refresh_adaptation_floor(run.edition.work)
-    return ("dropped", reason)
+    return ("dropped", f"{reason} The text is kept, unpublished: {edition.slug}.")
 
 
 def _list(numbers: list) -> str:

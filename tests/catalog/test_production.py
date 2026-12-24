@@ -337,9 +337,7 @@ def test_a_level_the_ladder_remembers_as_not_reached_is_not_tried_again(world):
     assert "probe B2" not in world.calls
 
 
-def test_a_chapter_above_the_target_is_mended_by_paragraph_then_whole_then_the_level_is_dropped(
-    world,
-):
+def test_a_chapter_above_the_target_is_mended_twice_then_the_level_is_kept_unpublished(world):
     world.above = [[2], [2], [2]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2", "B1"]))
@@ -350,15 +348,19 @@ def test_a_chapter_above_the_target_is_mended_by_paragraph_then_whole_then_the_l
     ]
     # every change sends the edition back to the judges before anything else looks at it
     assert world.calls.count("analysis") == 3
-    # the book does not come down to B2: the edition goes, the ladder remembers, B1 is not tried
+    # the book does not come down to B2: the ladder remembers it and B1 is not tried
     assert run.status == "succeeded"
     reason = (
         "Chapter(s) 2 still read above B2 after the cited paragraphs and the whole chapter "
         "were each rewritten once."
     )
-    assert run.summary["outcomes"]["B2"] == {"outcome": "not reached", "reasons": [reason]}
+    kept = f"{reason} The text is kept, unpublished: book-b2."
+    assert run.summary["outcomes"]["B2"] == {"outcome": "not reached", "reasons": [kept]}
     assert world.dropped == [("B2", reason)]
-    assert "purge book-b2" in world.calls
+    # what was paid for stays, out of readers' sight
+    edition = Edition.objects.get(slug="book-b2")
+    assert edition.status == Edition.Status.REVIEW and edition.chapters.count() == 2
+    assert not any(call.startswith("purge") for call in world.calls)
     assert run.summary["outcomes"]["B1"]["outcome"] == "not reached"
     assert "probe B1" not in world.calls
 

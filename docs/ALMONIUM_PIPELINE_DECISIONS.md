@@ -658,7 +658,8 @@ this are over." The rules, with their numbers:
   Those still above after both tries are *tolerated up to a fifth of the body
   chapters* (`adaptation_quality.ABOVE_CHAPTER_SHARE = 0.20`) and shown to the
   reader at their own level, which every chapter carries anyway. More of them, or
-  one chapter two levels above, *drop the level*: the edition is purged, a record
+  one chapter two levels above, *drop the level*: the edition is kept unpublished
+  (it was purged until 25 December 2026, see the end of this document), a record
   on the source says the level was tried and not reached
   (`adaptation_floor.record_unreached`, processor version `level-outcome-v1`),
   and the ladder shows `not_reached` so no production or factory run tries it
@@ -904,9 +905,8 @@ rule below names its constant or function.
   rewrite that broke on the way (timeout, refused plan, lost worker) is made
   again and is never the reason a written book is dropped; a chapter too long
   to rewrite whole holds the book instead of dropping it; a revision pilot
-  that did not come back is tried again, not counted. `_drop` purges the
-  edition before it records the level as not reached, so a refused purge
-  leaves no false record. Before this, two broken calls purged a finished
+  that did not come back is tried again, not counted. (`_drop` purged the
+  edition until 25 December 2026; it keeps it now.) Before this, two broken calls purged a finished
   adaptation and marked the level unreachable for the work.
 - **A re-queued production keeps its mend history**
   (`queue_production(carried=)`, used by `requeue_held`): `mended`,
@@ -3377,6 +3377,7 @@ a tenth of a book out.
   (`production._drop`). Seven levels went this way in two months, all B1, each with between two
   and twenty-eight chapters above; none was closed by a single chapter two levels above.
   Keeping such an edition unpublished would leave a written book for the timers to find.
+  (Changed the next day: the edition is kept, see "A level that is not reached keeps its text".)
 - *One serious finding both editors stand behind holds a translation.* That is the check doing
   its work.
 
@@ -3530,3 +3531,23 @@ One thing found on the way: `check_translation` did not send the new translation
 editors, because the book's held production of that afternoon counts as asked for a day
 (`CHECK_RETRY`). The timer would have taken it the next evening; the reading was ordered by
 hand with the same `queue_production` call.
+
+## A level that is not reached keeps its text (25 December 2026)
+
+The owner, on hearing that a production deleted a level it could not bring down: "you mean we
+are purging paid work? let's not do that".
+
+- `production._drop` no longer purges. The edition stays in review with its text, its judges'
+  readings and its paid answers, and is never published: the publication gate still says which
+  chapters read above the level. `record_unreached` is written as before, so no production or
+  factory run tries the level again by itself, and the levels below are not reached with it.
+- It does not wait for a person. The catalogue shows it as "Kept · level not reached"
+  (`catalogue.KEPT`), outside "Needs attention" and the count of reviews.
+- If its text passes both gates later, under other judges or after a rewrite, the ladder reads
+  it as reached: `refresh_adaptation_floor` puts a passed edition before the record.
+- A person who purges the record and starts the book gets the kept text judged
+  (`production._written`), not a second one written.
+- Seven levels were purged under the old rule, all B1, between 26 October and 29 November 2026:
+  *A Christmas Carol*, *Wuthering Heights*, *Trafalgar*, *Jane Eyre*, *Le Fantôme de l'Opéra*,
+  *Au Bonheur des Dames* and *A Pál utcai fiúk*. A purge empties the stored answers too, so their
+  text is not in the ledger.
