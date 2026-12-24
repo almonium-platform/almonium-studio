@@ -185,15 +185,17 @@ class AntigravityProvider:
 
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
         from almonium_studio.catalog import budgets
+        from almonium_studio.catalog.cut_off import in_flight
 
         budgets.check("antigravity")  # the owner's monthly cap, before the plan is asked
-        return on_open_account(
-            "Gemini",
-            self.accounts(),
-            lambda account: self._ask(body),  # noqa: ARG005 - one login a machine
-            pause=self.pause,
-            clock=self.clock,
-        )
+        with in_flight("antigravity", body):
+            return on_open_account(
+                "Gemini",
+                self.accounts(),
+                lambda account: self._ask(body),  # noqa: ARG005 - one login a machine
+                pause=self.pause,
+                clock=self.clock,
+            )
 
     def _ask(self, body: dict[str, Any]) -> dict[str, Any]:
         schema = ((body.get("text") or {}).get("format") or {}).get("schema")

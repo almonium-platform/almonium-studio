@@ -2944,3 +2944,42 @@ each is put right where it arose.
 **What it does not do.** A worker killed by the host still loses the calls in flight: the
 windows a judge was reading are asked for again, and their tokens were paid for twice. The
 reading itself, and every window already validated, is kept.
+
+## A call cut off with its worker is counted (24 December 2026)
+
+What was wrong. A call to a plan that is killed with its worker left nothing to count. The
+tokens it had sent were charged to the plan; the count of them comes back only with the
+answer, so the ledger row stayed "submitted" with no tokens and no cost. When the work was
+asked again the same row was used again and ended "succeeded". On 24 December, after 101
+releases in three days, 66 such rows were left from the two days before; how many more had
+been lost and asked again could not be said, and no report added any of them up.
+
+What changed (`catalog/cut_off.py`):
+
+- Every plan call is written down before its CLI starts and the note is removed when the CLI
+  returns, with an answer or an error (`in_flight`, around `on_open_account` in the three
+  plan providers; table `PlanCall`: provider, model, characters sent, container and process).
+  The note is written in its own short transaction and never fails a call.
+- A note still there after the longest a call can take is a call that never returned
+  (`longest_call()`: the CLI's timeout, 30 minutes, tried twice, plus 15 minutes, so 75
+  minutes). `mark_cut_off` dates it and keeps it. The meter's timer runs it every quarter of
+  an hour (`plan_meter --record`) and the spend guard runs it before it reads.
+- The ledger's own row is dated too (`AIRun.cut_off_at`, the time it was last touched) once a
+  plan call has been "submitted" and silent for as long as the janitor waits
+  (`janitor.abandoned_after()`, 2 hours). Its status is not changed: the steps read it to
+  tell work in progress from work to start again. A Batch waiting at the provider is not a
+  plan call and is left alone.
+- The spend guard reports them: `cut_off_calls` and `cut_off_sent_usd` for its 24 hours,
+  `cut_off_days` for the last `cut_off.DAYS` (7) days, and `cut_off_unfinished` with
+  `cut_off_work`, the ledger rows lost in the window and not asked again since, by kind of
+  work. The dashboard line says "N call(s) cut off with their worker (at least $X already
+  sent)" and is red from `CUT_OFF_ALARM_CALLS` (10) lost calls in the window.
+
+What the dollar figure is. The least the lost calls used: what they sent, counted as
+characters over `CHARS_A_TOKEN` (4), priced as fresh input at the model's rate and the
+plan's share. What the model had already written when it was killed is not known and not
+guessed.
+
+What it does not do. It does not stop a call being lost; the release changes of the same day
+do most of that. Calls lost before this was released have no note: of those only the rows
+still "submitted" are dated, by the first run.

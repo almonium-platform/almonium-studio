@@ -319,15 +319,17 @@ class ClaudeCodeProvider:
         """
 
         from almonium_studio.catalog import budgets
+        from almonium_studio.catalog.cut_off import in_flight
 
         budgets.check("claude-code")  # the owner's monthly cap, before any account is asked
-        return on_open_account(
-            "Claude",
-            self.accounts(),
-            lambda account: self._ask(body, account, preview=preview),
-            pause=self.pause,
-            clock=self.clock,
-        )
+        with in_flight("claude-code", body):
+            return on_open_account(
+                "Claude",
+                self.accounts(),
+                lambda account: self._ask(body, account, preview=preview),
+                pause=self.pause,
+                clock=self.clock,
+            )
 
     def _ask(
         self, body: dict[str, Any], account: Path | None = None, *, preview=None

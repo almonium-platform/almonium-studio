@@ -16,6 +16,9 @@ The payloads are compared where they are kept. The database hashes each one and 
 only the calls whose request was made more than once; no payload is loaded here. Until
 24 December 2026 every call was loaded with its payload and held to the end, which took
 13 GB for 376,000 calls on the owner's laptop every morning.
+
+A call killed with its worker is in none of those numbers: it has no cost and no answer.
+Those are counted from the notes kept of calls in flight (``catalog/cut_off.py``).
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from django.db.models import Count, F, Sum, TextField, Window
 from django.db.models.functions import MD5, Cast, Coalesce
 from django.utils import timezone
 
+from almonium_studio.catalog.cut_off import cut_off_report, mark_cut_off
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -116,6 +120,8 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
     """The numbers, and what is behind them, without any book text."""
 
     since = timezone.now() - window
+    # the calls that never returned are dated first, so the day's count is the day's
+    mark_cut_off()
     checked = AIRun.objects.exclude(request_payload={}).count()
     groups: dict[tuple, list] = defaultdict(list)
     for row in _asked_again().iterator(chunk_size=2000):
@@ -208,6 +214,7 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
         "purged": purged,
         "purged_usd": str(purged_usd.quantize(Decimal("0.0001"))),
         **_refused(since),
+        **cut_off_report(since),
         "modal_embeddings": _modal_embeddings(since),
     }
 
@@ -291,6 +298,12 @@ def summary_line(report: SpendGuardReport) -> str:
     refused = Decimal(report.report.get("refused_usd") or "0")
     if refused > 0:
         parts.append(f"${refused:.2f} paid for answers that were refused")
+    lost = report.report.get("cut_off_calls", 0)
+    if lost:
+        sent = Decimal(report.report.get("cut_off_sent_usd") or "0")
+        parts.append(
+            f"{lost} call(s) cut off with their worker (at least ${sent:.2f} already sent)"
+        )
     modal = report.report.get("modal_embeddings") or {}
     if modal.get("runs"):
         part = f"Modal GPU ${Decimal(modal['usd']):.2f} over {modal['runs']} alignment run(s)"

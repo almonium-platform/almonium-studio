@@ -255,3 +255,8 @@ class Command(BaseCommand):
 
             for run in requeue_held(interrupted_only=True):
                 self.stdout.write(f"{run.edition.slug}: started again after its worker stopped")
+            # calls that never returned are dated while the day they were lost is still known
+            from almonium_studio.catalog.cut_off import mark_cut_off
+
+            if lost := mark_cut_off():
+                self.stdout.write(f"{lost} plan call(s) cut off with their worker")

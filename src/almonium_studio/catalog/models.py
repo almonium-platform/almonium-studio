@@ -1265,6 +1265,9 @@ class AIRun(TimestampedModel):
     error = models.TextField(blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    # When the worker making this call was last alive on it, where the call never returned
+    # (``catalog/cut_off.py``). The status is left as it was: the steps read it.
+    cut_off_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-created_at"]
@@ -1477,7 +1480,8 @@ class SpendGuardReport(TimestampedModel):
     @property
     def clean(self) -> bool:
         """Nothing new was paid twice, no twin stands, nothing paid was purged, and no more
-        was paid for refused answers than a model's slips cost."""
+        was paid for refused answers than a model's slips cost, and no more calls were lost
+        with their workers than a stopped worker or two loses."""
 
         return not (
             self.new_duplicate_calls
@@ -1485,10 +1489,36 @@ class SpendGuardReport(TimestampedModel):
             or self.reasked_windows
             or self.purged_usd > 0
             or self.report.get("refused_alarm")
+            or self.report.get("cut_off_alarm")
         )
 
     def __str__(self) -> str:
         return f"Spend guard {self.created_at:%Y-%m-%d %H:%M}: {'clean' if self.clean else 'waste'}"
+
+
+class PlanCall(models.Model):
+    """One call to a plan's CLI, for as long as it is being made (``catalog/cut_off.py``).
+
+    Written before the CLI starts and removed when it returns. A row still here after the
+    longest a call can take is a call that was cut off with its worker; it is dated and kept,
+    as the only lasting record that the call was made.
+    """
+
+    provider = models.CharField(max_length=20)
+    model = models.CharField(max_length=100, blank=True)
+    # what was sent, in characters: the tokens are counted only in the answer that never came
+    input_chars = models.PositiveIntegerField(default=0)
+    # the container and process that made the call
+    worker = models.CharField(max_length=120, blank=True)
+    started_at = models.DateTimeField(default=timezone.now, db_index=True)
+    cut_off_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self) -> str:
+        state = "cut off" if self.cut_off_at else "in flight"
+        return f"{self.provider} {self.model} {self.started_at:%Y-%m-%d %H:%M} ({state})"
 
 
 class PlanWorker(TimestampedModel):

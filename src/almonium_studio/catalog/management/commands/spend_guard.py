@@ -32,6 +32,21 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"  x{entry['calls']} {entry['work']} {entry['model']} ${entry['usd']}"
                 )
+        if report["cut_off_days"] or report["cut_off_unfinished"]:
+            self.stdout.write(
+                f"Cut off with their worker: {report['cut_off_calls']} call(s) in the window, "
+                f"at least ${report['cut_off_sent_usd']} already sent; "
+                f"{report['cut_off_unfinished']} left unfinished in the ledger."
+            )
+            for day in report["cut_off_days"]:
+                self.stdout.write(
+                    f"  {day['day']}  {day['calls']} call(s)  about {day['sent_tokens']} tokens "
+                    f"sent  ${day['sent_usd']}"
+                )
+            for entry in report["cut_off_work"][:5]:
+                self.stdout.write(
+                    f"  unfinished x{entry['calls']} {entry['work']} {entry['model']}"
+                )
         modal = report["modal_embeddings"]
         if modal["runs"]:
             self.stdout.write(

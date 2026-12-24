@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- A plan call cut off with its worker is counted (pipeline decisions, "A call cut off with its
+  worker is counted"). Each call is noted while it is made (`cut_off.in_flight`, table
+  `PlanCall`); one that has not returned after 75 minutes (`cut_off.longest_call()`) is kept as
+  lost, and the ledger row it left "submitted" is dated (`AIRun.cut_off_at`). The spend guard
+  lists them by day for a week with what they had sent and is red from
+  `CUT_OFF_ALARM_CALLS` (10) in a day.
 - A release no longer stops a book, and neither does one bad answer (pipeline decisions, "A
   release, a bad answer or a lost lock no longer stops a book"). A start that follows a job cut
   off by its worker is counted apart from the two a step has (`production.INTERRUPTIONS = 10`);
