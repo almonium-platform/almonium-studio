@@ -833,14 +833,52 @@ def test_a_level_is_made_from_a_reading_copy_and_the_copy_stays_as_it_was_publis
     assert world.source.reader_supplements == shown
 
 
-def test_a_reading_copy_that_came_without_its_chapters_levels_holds_the_level(world):
-    _reading_copy(world.source, [{"id": "1", "analysisStatus": "pending"}])
+def test_a_reading_copy_with_a_chapter_nobody_has_read_still_gives_a_level(world):
+    # a preface put back after the book was published, and a chapter corrected since
+    shown = _reading_copy(
+        world.source,
+        [
+            {"id": "0", "analysisStatus": "pending"},
+            {"id": "1", "analysisStatus": "complete"},
+            {"id": "2", "analysisStatus": "stale"},
+        ],
+    )
+    world.analysis[str(world.source.id)] = "pending"
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == ["probe B2", "book B2", "analysis", "audit"]
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+    world.source.refresh_from_db()
+    assert world.source.reader_supplements == shown
+
+
+@pytest.mark.parametrize("provisional", [False, True])
+def test_a_reading_copy_that_came_without_its_level_holds_the_level(world, provisional):
+    shown = _reading_copy(world.source, [{"id": "1", "analysisStatus": "complete"}])
+    if provisional:
+        # published before anybody judged it: the level it shows is a guess
+        shown["provisional_level"] = True
+        Edition.objects.filter(pk=world.source.pk).update(reader_supplements=shown)
+    else:
+        Edition.objects.filter(pk=world.source.pk).update(cefr_level=None)
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
     assert world.calls == []
     assert run.summary["outcomes"]["B2"]["outcome"] == "held"
-    assert "without its chapters' levels" in run.summary["outcomes"]["B2"]["reasons"][0]
+    assert "without its level" in run.summary["outcomes"]["B2"]["reasons"][0]
+
+
+def test_a_level_from_an_edition_that_stands_alone_is_held_before_anything_is_bought(world):
+    # a translation somebody else made, taken in by itself: nothing lines it up with the original
+    Edition.objects.filter(pk=world.source.pk).update(parallel_role=Edition.ParallelRole.STANDALONE)
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == []
+    assert run.summary["outcomes"]["B2"]["outcome"] == "held"
+    assert "not lined up paragraph by paragraph" in run.summary["outcomes"]["B2"]["reasons"][0]
 
 
 def test_what_only_reads_a_reading_copy_leaves_it_and_what_works_on_it_is_refused(world):

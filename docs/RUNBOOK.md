@@ -547,6 +547,13 @@ a lost lock no longer stops a book"):
   readers. "Import the working copy before running AI jobs for this edition"
   now only answers work on the reading copy's own text or readings (chapter
   analysis, cast, a rewrite of a level that is itself a reading copy).
+  A level asks a reading copy only for the book's own level
+  (`reader_copy.published_level`); a chapter that reads "pending" or "stale"
+  there does not hold it.
+- A hold that reads "This edition is not lined up paragraph by paragraph with
+  the work's original" (`book_adaptation.STANDS_ALONE`) is a level ordered
+  from an edition that stands by itself (a translation taken in on its own).
+  No level can be written from it and starting it again changes nothing.
 - A hold that reads "'<step>' kept breaking: <error>" (`production.BROKEN_HOLD`)
   is a step that raised an error four times running (`production.BROKEN = 3`
   retries). Read the error: when it was the database or another job's row,

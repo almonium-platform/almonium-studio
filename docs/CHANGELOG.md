@@ -18,9 +18,15 @@ keeps only what is open. Cross-repository work names its repository.
   laptop's, are older than the library: of 32 sources compared, 2 read the same. So nothing is
   imported: a production, a probe, a pilot and their judges read the source and leave it as
   published (`PipelineRun.reads_its_edition`), the source step takes a reading copy's
-  chapter levels as published (`reader_copy.published_levels`), and prepared lists name
+  level as published (`reader_copy.published_level`), and prepared lists name
   reading copies. `import_working_copy` refuses to put an archive's words over a reading
   copy that reads differently (`--replace-text`).
+- The same evening, of the 33 productions started from reading copies, 3 were held. The
+  source step asked for every chapter's level and held *A Tale of Two Cities* for a preface
+  put back that day; it now asks for the book's level only (8 of 88 reading copies have such
+  a chapter). A level ordered from an edition that is not lined up with its original is held
+  at once and its probe is refused (`book_adaptation.STANDS_ALONE`; the French
+  *Frankenstein* a translator made had a probe bought before the book could fail).
 - The studio can run on a server of its own (`almonium-infra`, "More than one host"): it asks
   the dictionary service for senses over HTTPS (`LEXICON_URL`, `LEXICON_SECRET`) wherever
   that is set, production included, and a dictionary that is away is waited out by the jobs

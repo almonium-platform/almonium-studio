@@ -1222,10 +1222,14 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
     """
 
     from almonium_studio.catalog import source_check
+    from almonium_studio.catalog.book_adaptation import STANDS_ALONE
     from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
-    from almonium_studio.catalog.reader_copy import needs_working_copy, published_levels
+    from almonium_studio.catalog.reader_copy import needs_working_copy, published_level
 
     source = run.edition
+    if not source.supports_parallel_reading:
+        # said here, before a probe is bought: the book could not be written from it
+        raise Held(STANDS_ALONE)
     if source_check.applies(source):
         check = source_check.latest(source)
         if check is None or check.status == PipelineRun.Status.FAILED or _stalled(check):
@@ -1237,15 +1241,15 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
         if question := source_check.open_question(source):
             raise Held(question)
     if needs_working_copy(source):
-        # a reading copy is read as it was published: it brings each chapter's level, and
-        # nothing on this host could read it again
-        if published_levels(source):
+        # a reading copy is read as it was published: it brings the book's level, and nothing
+        # on this host could read it again
+        if published_level(source):
             return (
                 "goto",
                 _first_step(state, level),
-                "The source is a reading copy; its chapters have the levels it was published with.",
+                "The source is a reading copy; it has the level it was published with.",
             )
-        raise Held("The source is a reading copy that came without its chapters' levels.")
+        raise Held("The source is a reading copy that came without its level.")
     context = analysis_context(source)
     reading = context.get("projection_state")
     if reading == "complete":

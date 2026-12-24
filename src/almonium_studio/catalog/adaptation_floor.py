@@ -266,6 +266,7 @@ def _wavering(results: list[dict], level: str) -> bool:
 
 @transaction.atomic
 def queue_probe(source_id, target_level: str, *, dispatch: bool = True) -> PipelineRun:
+    from almonium_studio.catalog.book_adaptation import STANDS_ALONE
     from almonium_studio.catalog.tasks import run_floor_probe
 
     if reason := gateway.unavailable(generator_seat()):
@@ -277,6 +278,9 @@ def queue_probe(source_id, target_level: str, *, dispatch: bool = True) -> Pipel
         raise ValueError("Floor probes support public catalogue sources only.")
     if source.edition_type == Edition.EditionType.ADAPTATION:
         raise ValueError("Probe from the original edition, not from an adaptation.")
+    if not source.supports_parallel_reading:
+        # the book could not be written from it, so its probe would be paid for nothing
+        raise ValueError(STANDS_ALONE)
     active = source.pipeline_runs.filter(
         processor_version=PROBE_VERSION,
         summary__target_level=target_level,

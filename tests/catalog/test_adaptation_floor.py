@@ -348,6 +348,15 @@ def test_probe_samples_first_middle_and_last_substantive_chapters(source):
     assert [c.sequence for c in probe_sample(source)] == [1, 3, 4]
 
 
+def test_no_probe_is_bought_for_an_edition_no_level_can_be_written_from(source):
+    Edition.objects.filter(pk=source.pk).update(parallel_role=Edition.ParallelRole.STANDALONE)
+
+    with pytest.raises(ValueError, match="not lined up paragraph by paragraph"):
+        queue_probe(source.id, "B2", dispatch=False)
+
+    assert not source.pipeline_runs.exists()
+
+
 def test_probe_never_samples_a_chapter_that_is_only_verse(source):
     # a dedication poem is kept whole by rule: the probe could not adapt it
     source.blocks.filter(chapter__sequence=1).update(block_type="verse_line")

@@ -3333,8 +3333,10 @@ The rule now:
 - `queue_production`, `queue_book` and `create_parallel_translation` start from a reading copy
   as from any other source.
 - The production's source step reads a reading copy as it was published
-  (`reader_copy.published_levels`: every chapter "complete") and goes on. One that came
-  without its chapters' levels is held with that reason; nothing on this host could read it.
+  (`reader_copy.published_level`: the book has its level and it is not a provisional one)
+  and goes on. One that came without its level is held with that reason; nothing on this
+  host could read it. The first rule of that day asked for every chapter to read
+  "complete"; see "What the first evening showed" below.
 - Still refused on a reading copy, with "Import the working copy before running AI jobs for
   this edition": work on its own text or readings (chapter analysis, the cast, the source
   check, a rewrite of a level that is itself a reading copy). `check_translation` still
@@ -3348,3 +3350,33 @@ the adapter left word for word, and read those. In a level that is headings and 
 
 The reading copies stay reading copies. Their readers are shown what was published, and a
 clean-up moves that along with the text (`text_cleanup`), as before.
+
+### What the first evening showed
+
+The 13 held books were started again and B1 was ordered for 20 more sources the same
+afternoon (33 productions). Two hours later 30 were under way and 3 were held, each for a
+reason of its own:
+
+- **A preface nobody had read held a whole level.** *A Tale of Two Cities* got its preface
+  back that day (`text_cleanup`), and a chapter put in after publication has no level
+  ("pending"). The source step asked for every chapter to read "complete" and held the B1.
+  A level is made from the book's own level and its text; the chapters' rows are not used.
+  Counted on production: all 88 reading copies of an original have their level, none is
+  provisional, and 8 have a chapter that is not "complete" (three a preface put back, five
+  chapters corrected since, "stale"). The step now asks for the book's level only
+  (`published_level`).
+- **A level was ordered from an edition no level can be written from.** *Frankenstein* in
+  a translator's French (`shelley-frankenstein-fr-human`) is the library's one edition that
+  stands by itself: none of its 813 blocks is lined up with the original, and a level keeps
+  each paragraph's place in that line-up. Its B2 probe had been bought and had passed; the
+  book then failed twice with "The source must have canonical block correspondence" and the
+  hold said only "'book B2' was started 2 times and did not finish". The source step now
+  holds such an order at once, in plain words, and `queue_probe` refuses the probe
+  (`book_adaptation.STANDS_ALONE`). Making a level from that edition would need it lined up
+  first; that is not built.
+- **The model would not translate.** *Die Verwandlung* into French: gpt-6.2-astra answered
+  each of the three chapters with the heading alone and a note, "Un filtre de contenu a
+  bloqué la traduction intégrale du chapitre", on both starts (about three cents). It is the
+  only answer of that kind among December's translations on production. Nothing was changed
+  for it: the same request to the same model is the only thing the Studio can do today, and
+  the English and Spanish of the book stand.

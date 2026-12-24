@@ -38,6 +38,14 @@ BOOK_VERSIONS = (VERSION, "b1-book-v1", MODERNISATION_BOOK_VERSION)
 REVIEW_CODE = "adaptation_fidelity_review"
 
 
+# Why no level is written from an edition that is not lined up with its work's original: a
+# level keeps each paragraph's place in that line-up, and such an edition has none to keep.
+STANDS_ALONE = (
+    "This edition is not lined up paragraph by paragraph with the work's original; "
+    "a level is written only from one that is."
+)
+
+
 def generation_spec(target_level, language):
     prompt_version, system_prompt = pilot_prompt(target_level, language)
     seat = generator_seat()
@@ -62,7 +70,7 @@ def book_plan(source):
     if source.work.visibility != Work.Visibility.PUBLIC or source.withdrawal_requested_at:
         raise ValueError("Choose an available public source edition.")
     if not source.supports_parallel_reading:
-        raise ValueError("The source must have canonical block correspondence.")
+        raise ValueError(STANDS_ALONE)
     chapters, windows, signature = [], [], []
     count = 0
     for chapter in source.chapters.order_by("sequence").prefetch_related("blocks"):

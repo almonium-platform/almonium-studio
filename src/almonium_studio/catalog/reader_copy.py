@@ -122,11 +122,18 @@ def needs_working_copy(edition):
     return edition.reader_supplements is not None and not edition.working_copy
 
 
-def published_levels(edition):
-    """Whether a reading copy brings a level for every chapter it has."""
+def published_level(edition):
+    """Whether a reading copy brings the book's own level, which is what a level is made from.
 
-    rows = (edition.reader_supplements or {}).get("chapters") or []
-    return bool(rows) and all(row.get("analysisStatus") == "complete" for row in rows)
+    Its chapters' rows are not asked: a preface put back after publication has none
+    ("pending") and a chapter corrected since reads "stale", and neither changes what the
+    book is. On 24 December 2026 every one of production's 88 reading copies of an original
+    had its level, and 8 had such a chapter; A Tale of Two Cities was held for its preface.
+    """
+
+    return bool(edition.cefr_level) and not (edition.reader_supplements or {}).get(
+        "provisional_level"
+    )
 
 
 def can_work(edition):
