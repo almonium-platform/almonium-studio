@@ -550,6 +550,9 @@ a lost lock no longer stops a book"):
   A level asks a reading copy only for the book's own level
   (`reader_copy.published_level`); a chapter that reads "pending" or "stale"
   there does not hold it.
+- A level that production keeps as a reading copy is served and not worked
+  on: a production that asks for it answers "not needed: <slug> is published
+  and is served as it is" and makes the level below (`production._levels`).
 - A hold that reads "This edition is not lined up paragraph by paragraph with
   the work's original" (`book_adaptation.STANDS_ALONE`) is a level ordered
   from an edition that stands by itself (a translation taken in on its own).

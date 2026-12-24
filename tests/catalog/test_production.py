@@ -881,6 +881,37 @@ def test_a_level_from_an_edition_that_stands_alone_is_held_before_anything_is_bo
     assert "not lined up paragraph by paragraph" in run.summary["outcomes"]["B2"]["reasons"][0]
 
 
+def test_a_level_kept_only_for_its_readers_is_taken_as_done_and_the_one_below_is_made(world):
+    # B2 was made, judged and published elsewhere; here it is a reading copy
+    served = world.edition_for("B2")
+    shown = _reading_copy(served, [{"id": "1", "analysisStatus": "complete"}])
+    Edition.objects.filter(pk=served.pk).update(status=Edition.Status.PUBLISHED)
+    world.ladder["B2"] = "reached"
+    world.analysis[str(served.id)] = "pending"
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2", "B1"]))
+
+    assert world.calls == ["probe B1", "book B1", "analysis", "audit"]
+    assert run.status == "succeeded"
+    assert run.summary["outcomes"]["B2"]["outcome"] == "not needed"
+    assert "served as it is" in run.summary["outcomes"]["B2"]["note"]
+    assert run.summary["outcomes"]["B1"]["outcome"] == "ready"
+    served.refresh_from_db()
+    assert served.reader_supplements == shown and served.status == Edition.Status.PUBLISHED
+
+
+def test_a_reading_copy_of_a_level_that_was_never_published_is_held(world):
+    kept = world.edition_for("B2")
+    _reading_copy(kept, [{"id": "1", "analysisStatus": "complete"}])
+    world.ladder["B2"] = "generated"
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == []
+    assert run.summary["outcomes"]["B2"]["outcome"] == "held"
+    assert "never published" in run.summary["outcomes"]["B2"]["reasons"][0]
+
+
 def test_what_only_reads_a_reading_copy_leaves_it_and_what_works_on_it_is_refused(world):
     from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
 

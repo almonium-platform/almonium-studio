@@ -3420,6 +3420,17 @@ reason of its own:
   for it: the same request to the same model is the only thing the Studio can do today, and
   the English and Spanish of the book stand.
 
+- **A level kept only for its readers was sent to the judges.** *The Memoirs of Sherlock
+  Holmes* has its B2 on production as a reading copy, published. The production found it
+  ("A B2 edition exists already"), sent it to the judges as it would a level of its own
+  making, the reading copy refused them three times ("Import the working copy before running
+  AI jobs for this edition") and B1 was not attempted. The owner: "reading copy implies no
+  work can be done on purpose, only serving the user." So a production takes a level that is
+  a published reading copy as done ("not needed": "<slug> is published and is served as it
+  is", `production._levels`) and goes on to the level below. All 34 levels production keeps
+  as reading copies are published; one that was not would be held, since nothing here could
+  judge it.
+
 The owner asked for an experiment with that translation the same evening ("try to persuade
 the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 28
 times in the plans container, with the production's prompt and no row written:

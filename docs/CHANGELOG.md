@@ -43,6 +43,12 @@ keeps only what is open. Cross-repository work names its repository.
   a chapter). A level ordered from an edition that is not lined up with its original is held
   at once and its probe is refused (`book_adaptation.STANDS_ALONE`; the French
   *Frankenstein* a translator made had a probe bought before the book could fail).
+- A production takes a level that is a published reading copy as done and goes on to the
+  level below (`production._levels`); it used to send the judges to it, which a reading copy
+  refuses (*The Memoirs of Sherlock Holmes*, B2 held and B1 not attempted).
+- The French *Die Verwandlung*: the GPT models refuse it, whatever they are told (pipeline
+  decisions, "What the first evening showed"); on the owner's word Opus 5.6 wrote it, the
+  usual editors read it, 25 corrections, signed off.
 - The studio can run on a server of its own (`almonium-infra`, "More than one host"): it asks
   the dictionary service for senses over HTTPS (`LEXICON_URL`, `LEXICON_SECRET`) wherever
   that is set, production included, and a dictionary that is away is waited out by the jobs

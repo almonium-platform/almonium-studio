@@ -1342,8 +1342,17 @@ def _levels(run: PipelineRun, state: dict, level: str) -> tuple:
     """The judges' reading of the edition as it stands, once its other jobs are done."""
 
     from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
+    from almonium_studio.catalog.reader_copy import needs_working_copy
 
     edition = _edition(state, level)
+    if needs_working_copy(edition):
+        # a level kept here only for its readers: it was judged and published where it was
+        # made, and nothing here reads or mends it. Until 24 December 2026 the judges were
+        # sent to it, the reading copy refused them, and the levels below were not attempted
+        # (The Memoirs of Sherlock Holmes: B2 held three times, B1 never begun).
+        if edition.status == Edition.Status.PUBLISHED:
+            return ("skip", f"{edition.slug} is published and is served as it is.")
+        raise Held(f"{edition.slug} is a reading copy that was never published.")
     if busy := _busy(edition):
         return ("wait", f"The edition's own jobs are running: {busy}.")
     context = analysis_context(edition)
