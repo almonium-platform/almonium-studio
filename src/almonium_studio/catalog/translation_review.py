@@ -43,6 +43,7 @@ from almonium_studio.ai.cli_calls import recorded_error
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.pricing import call_cost, has_price, plan_priced
 from almonium_studio.ai.seats import Seat
+from almonium_studio.catalog.ai_translation import PROMPT_NAME as TRANSLATION_PROMPT
 from almonium_studio.catalog.ai_translation import language_name
 from almonium_studio.catalog.fidelity_audit import (
     FINDING_PREFIX,
@@ -176,11 +177,16 @@ def _seat(setting: str, name: str | None = None) -> dict:
 
 
 def _translated_by(edition: Edition) -> tuple[str, str]:
-    """The provider and the model of the run that wrote the translation, or empty strings."""
+    """The provider and the model of the run that wrote the translation, or empty strings.
+
+    The run of the translation's own prompt: the chapter summaries and the title page are
+    translated after it under the same purpose, by another model and sometimes another
+    vendor, and until 24 December 2026 the newest of those was taken for the translator.
+    """
 
     run = (
         edition.ai_runs.filter(
-            model_configuration__purpose="literary_translation", status=AIRun.Status.SUCCEEDED
+            prompt_template__name=TRANSLATION_PROMPT, status=AIRun.Status.SUCCEEDED
         )
         .select_related("model_configuration")
         .order_by("-created_at")

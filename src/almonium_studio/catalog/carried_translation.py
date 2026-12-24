@@ -43,6 +43,7 @@ from almonium_studio.catalog.ai_translation import (
     _register_of,
     _system_prompt,
     _validate_chapter,
+    _writer_configuration,
 )
 from almonium_studio.catalog.models import AIRun, Edition
 from almonium_studio.catalog.paragraph_mend import _key, _unwrapped
@@ -97,6 +98,7 @@ def stored(edition: Edition) -> dict[str, Any]:
             runs.append(
                 {
                     "id": str(run.id),
+                    "provider": run.model_configuration.provider,
                     "model": run.model_configuration.model,
                     "prompt": [run.prompt_template.name, run.prompt_template.version],
                     "created_at": run.created_at.isoformat(),
@@ -136,6 +138,14 @@ def carry(edition: Edition, answers: dict[str, Any], *, tier: str, apply: bool =
     source = edition.source_edition
     configuration, prompt_template = _configuration(tier)
     system_prompt = _system_prompt(prompt_template, edition, _register_of(edition))
+    # the chapters are filed under the model that wrote most of them, so the translation
+    # written from them names it and not the model this Studio would ask today
+    writer = max(answers["runs"], key=lambda run: run["paragraphs"], default={})
+    written_by = _writer_configuration(
+        writer.get("provider") or configuration.provider,
+        writer.get("model") or configuration.model,
+        configuration,
+    )
     paragraphs = answers["paragraphs"]
     place = {block_id: index for index, (block_id, _, _) in enumerate(paragraphs)}
     words = [_key(text) for _, text, _ in paragraphs]
@@ -177,7 +187,7 @@ def carry(edition: Edition, answers: dict[str, Any], *, tier: str, apply: bool =
             idempotency_key=f"{edition.id}:{EXECUTION}:{digest}",
             defaults={
                 "edition": edition,
-                "model_configuration": configuration,
+                "model_configuration": written_by,
                 "prompt_template": prompt_template,
                 "input_hash": digest,
                 # not finished and not to be counted: the Studio that asked has the bill

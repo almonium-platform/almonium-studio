@@ -457,3 +457,36 @@ def test_a_review_of_some_chapters_leaves_the_findings_of_the_others_open():
     review_translation(str(edition.id), chapters=[1], providers=quiet)
     finding.refresh_from_db()
     assert finding.status == TextQualityFinding.Status.SUPERSEDED
+
+
+def test_the_translator_is_the_model_of_the_translation_not_of_the_summaries_after_it() -> None:
+    from almonium_studio.catalog.ai_translation import PROMPT_NAME, create_parallel_translation
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+    from almonium_studio.catalog.translation_review import _translated_by
+
+    edition = create_parallel_translation(
+        source_edition=canonical_edition(),
+        target_language="uk",
+        register="period-faithful",
+        tier="quality",
+    )
+
+    def succeeded(prompt: str, provider: str, model: str) -> None:
+        AIRun.objects.create(
+            edition=edition,
+            status=AIRun.Status.SUCCEEDED,
+            model_configuration=ModelConfiguration.objects.create(
+                name=f"{provider}-{prompt}",
+                provider=provider,
+                model=model,
+                purpose="literary_translation",
+            ),
+            prompt_template=PromptTemplate.objects.create(
+                name=prompt, version=1, purpose="literary_translation"
+            ),
+        )
+
+    succeeded(PROMPT_NAME, "claude-code", "claude-opus-5-6")
+    succeeded("literary-chapter-summary", "codex", "gpt-5.6-terra")
+
+    assert _translated_by(edition) == ("claude-code", "claude-opus-5-6")

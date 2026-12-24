@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
@@ -146,8 +147,10 @@ def _configuration(tier: str) -> tuple[ModelConfiguration, PromptTemplate]:
         },
     )
     if configuration.model != model:
-        configuration.model = model
-        configuration.save(update_fields=["model", "updated_at"])
+        # The row keeps the model its runs were written with. Until 24 December 2026 it was
+        # given the tier's new model, and every translation written before read as written
+        # by it: November's, by gpt-6.1-sol, as by gpt-6.2-astra.
+        configuration = _writer_configuration(seat.provider, model, configuration)
     prompt, _ = PromptTemplate.objects.get_or_create(
         name=PROMPT_NAME,
         version=PROMPT_VERSION,
@@ -160,6 +163,25 @@ def _configuration(tier: str) -> tuple[ModelConfiguration, PromptTemplate]:
         },
     )
     return configuration, prompt
+
+
+def _writer_configuration(
+    provider: str, model: str, like: ModelConfiguration
+) -> ModelConfiguration:
+    """The row of the translations ``model`` wrote, where that is not the row's own model."""
+
+    if (like.provider, like.model) == (provider, model):
+        return like
+    configuration, _ = ModelConfiguration.objects.get_or_create(
+        name=f"{provider}-translation-{model}-v1"[:120],
+        defaults={
+            "provider": provider,
+            "model": model,
+            "purpose": like.purpose,
+            "parameters": like.parameters,
+        },
+    )
+    return configuration
 
 
 def _unique_slug(base: str) -> str:
@@ -715,6 +737,8 @@ def _complete_translation_batch_locked(
     edition = Edition.objects.select_related("source_edition", "work").get(id=ai_run.edition_id)
 
     validated: dict[str, ChapterTranslation] = {}
+    # a chapter taken from another run names the model that wrote it (``_paid_before``)
+    writers: dict[str, str] = {}
     invalid: dict[str, str] = {}
     seen: set[str] = set()
     input_tokens = cached_tokens = output_tokens = reasoning_tokens = 0
@@ -747,6 +771,7 @@ def _complete_translation_batch_locked(
             invalid[custom_id] = str(error)[:2000]
             continue
         validated[custom_id] = translation
+        writers[custom_id] = (line.get("written_by") or {}).get("model") or model
 
     for custom_id in sorted(set(manifest) - seen):
         invalid[custom_id] = "Batch output omitted this request"
@@ -806,7 +831,11 @@ def _complete_translation_batch_locked(
         for custom_id in sorted(validated, key=lambda key: manifest[key]["chapter_sequence"]):
             chapter_summaries.append(
                 _materialize_chapter(
-                    edition, validated[custom_id], manifest[custom_id], model=model, ai_run=ai_run
+                    edition,
+                    validated[custom_id],
+                    manifest[custom_id],
+                    model=writers[custom_id],
+                    ai_run=ai_run,
                 )
             )
         actionable = sum(_record_chapter_warnings(edition, item) for item in chapter_summaries)
@@ -983,12 +1012,24 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         ai_run, [lines[request["custom_id"]] for request in requests], discounted=False
     )
     # the chapters are the edition's blocks now; their copies here have done their work
-    done = AIRun.objects.get(id=ai_run.id)
+    done = AIRun.objects.select_related("model_configuration").get(id=ai_run.id)
     if done.status == AIRun.Status.SUCCEEDED and "direct_lines" in (done.response_payload or {}):
         done.response_payload = {
             key: value for key, value in done.response_payload.items() if key != "direct_lines"
         }
-        done.save(update_fields=["response_payload", "updated_at"])
+        # the run is the translation's record of who wrote it: where most chapters came from
+        # another model's run, it names that model, and each block names its own
+        own = done.model_configuration
+        written = Counter(
+            (
+                (line.get("written_by") or {}).get("provider") or own.provider,
+                (line.get("written_by") or {}).get("model") or own.model,
+            )
+            for line in lines.values()
+        )
+        provider_name, model = written.most_common(1)[0][0]
+        done.model_configuration = _writer_configuration(provider_name, model, own)
+        done.save(update_fields=["response_payload", "model_configuration", "updated_at"])
     return ai_run
 
 
@@ -1015,6 +1056,7 @@ def _paid_before(
         AIRun.objects.filter(edition=edition, prompt_template=ai_run.prompt_template)
         .exclude(pk=ai_run.pk)
         .exclude(status=AIRun.Status.SUCCEEDED)
+        .select_related("model_configuration")
         .order_by("-created_at")
     )
     for run in earlier:
@@ -1029,6 +1071,11 @@ def _paid_before(
             if custom_id is None or custom_id in found:
                 continue
             answer = {**(_without_usage(line) if counted else line), "custom_id": custom_id}
+            if run.model_configuration_id != ai_run.model_configuration_id:
+                answer["written_by"] = {
+                    "provider": run.model_configuration.provider,
+                    "model": run.model_configuration.model,
+                }
             if _usable(answer, manifest, edition):
                 found[custom_id] = answer
                 taken[their_id] = _without_usage(line)

@@ -161,6 +161,29 @@ def test_chapters_written_elsewhere_are_not_asked_for_when_the_translation_is_st
     assert edition.blocks.get(block_id="c3.p1").text == UKRAINIAN["c3.p1"]
 
 
+def test_a_translation_written_from_carried_chapters_names_the_model_that_wrote_them(
+    monkeypatch,
+) -> None:
+    source, edition, answers = _written_elsewhere(monkeypatch)
+    third = Chapter.objects.create(edition=source, sequence=3, title="Chapter III")
+    _block(source, third, "c3.p1", "The next morning I left the house and walked the streets.")
+    # the other Studio wrote with the model of that month
+    answers["runs"][0].update(provider="codex", model="gpt-6.1-sol")
+
+    found = carry(edition, answers, tier=CODEX_TIER, apply=True)
+    assert found.run.model_configuration.model == "gpt-6.1-sol"
+
+    run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=Translator())
+
+    run.refresh_from_db()
+    # two chapters of three are the other model's, and the run says so; each block names its own
+    assert run.status == "succeeded" and run.model_configuration.model == "gpt-6.1-sol"
+    assert run.model_configuration.purpose == "literary_translation"
+    asked_today = edition.blocks.get(block_id="c3.p1")
+    assert edition.blocks.get(block_id="c1.p2").attributes["translation"]["model"] == "gpt-6.1-sol"
+    assert asked_today.attributes["translation"]["model"] != "gpt-6.1-sol"
+
+
 def test_a_paragraph_that_holds_other_words_today_has_its_chapter_asked_again(
     monkeypatch,
 ) -> None:

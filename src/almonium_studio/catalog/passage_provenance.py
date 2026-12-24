@@ -54,9 +54,10 @@ def passage_provenance(blocks):
             else "Translation"
             if translation
             else "Imported source",
-            "model": run.model_configuration.model
-            if run
-            else metadata.get("model", "Not recorded"),
+            # a translated block names the model that wrote it; its run names the one that
+            # wrote most of the translation
+            "model": translation.get("model")
+            or (run.model_configuration.model if run else metadata.get("model", "Not recorded")),
             "prompt": f"{run.prompt_template.name} v{run.prompt_template.version}"
             if run
             else (

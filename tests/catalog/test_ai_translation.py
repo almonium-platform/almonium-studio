@@ -894,6 +894,27 @@ def test_codex_tier_translates_with_the_codex_model_for_a_share_of_the_plan(sett
     assert bodies[0]["model"] == "gpt-6-sol"
 
 
+def test_a_tier_given_another_model_leaves_the_earlier_runs_their_own(settings) -> None:
+    """The plan's row was given the tier's new model, and every translation written before
+    read as written by it."""
+
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, _configuration
+
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
+    november, _ = _configuration(CODEX_TIER)
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.2-astra"
+    december, _ = _configuration(CODEX_TIER)
+
+    november.refresh_from_db()
+    assert (november.name, november.model) == ("codex-translation-v1", "gpt-6.1-sol")
+    assert (december.name, december.model) == (
+        "codex-translation-gpt-6.2-astra-v1",
+        "gpt-6.2-astra",
+    )
+    assert december.parameters == november.parameters
+    assert _configuration(CODEX_TIER)[0].pk == december.pk
+
+
 def test_plan_tiers_are_not_offered_by_the_admin() -> None:
     from almonium_studio.catalog.ai_translation import PLAN_TIERS
     from almonium_studio.catalog.translation_jobs import TRANSLATION_TIERS
