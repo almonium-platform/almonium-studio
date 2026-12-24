@@ -2693,13 +2693,23 @@ a translation held that way is asked about again only after `CHECK_RETRY`, a day
 and four book jobs), a reading made one window in a minute and a half at best, and
 Buddenbrooks is 96 windows or more in each of three languages.
 
-The limit now counts from the last sign of work (`production._last_work`): the newest save of
-a running job of the target's edition, or the newest change of a model call filed for it. A
-reading saves its run after every window, a translation after every chapter, and every answer
-is a row. A step is held when that is older than `STEP_TIMEOUT` (or `QUEUED_TIMEOUT`, 12
-hours, while its job waits for a worker), and in any case after `STEP_LONGEST` = 24 hours:
-a job that keeps saying it lives and finishes nothing is stuck. The two queries are made only
-once a step is over its time.
+The limit now counts from the last thing that got done (`production._last_work`): the newest
+change among the model calls filed for the target's edition. Every answer is a row, and a
+translation's run is saved with each chapter. A job's own run is not asked, because the long
+jobs save it every minute to say that they live, and a stuck job does that too. A step is
+held when the last answer is older than `STEP_TIMEOUT` (or `QUEUED_TIMEOUT`, 12 hours, while
+its job waits for a worker), and in any case after `STEP_LONGEST` = 24 hours. The query is
+made only once a step is over its time.
+
+The same day, a second clock. The editors' reading takes over a run its worker left after
+`translation_review.REVIEW_STALL` (45 minutes of silence), and a translation after
+`ai_translation.DIRECT_RUN_STALL` (45 minutes); a task sent sooner returns at once. The
+production called both left after its own `STALL` (30 minutes) and from then on sent a task
+every half minute, each counted as a start. So a reading whose worker a release had stopped
+was held one minute later as "'review fr' was started 2 times and did not finish" (Quincas
+Borba, French and German, 2 December), and since the morning of 24 December as "started
+again 10 times after its worker stopped", five minutes later. `production._review` and
+`_translate` now wait as long as the job itself does.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 

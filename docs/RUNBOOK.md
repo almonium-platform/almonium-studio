@@ -146,9 +146,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
 - **Many books under way.** A step whose job is still queued for a worker is
   given 12 hours (`production.QUEUED_TIMEOUT`) instead of 3 before the book
   is held as "Nothing finished". Since 24 December 2026 both count from the
-  last sign of work on the step's jobs (a run saved, a model's answer filed),
-  so a long reading that is moving is waited for, a day at most
-  (`production.STEP_LONGEST`).
+  last answer a model gave for the step's edition, so a long reading that is
+  moving is waited for, a day at most (`production.STEP_LONGEST`).
 - **The dictionary's state.** Operations → Entries shows what the entry writers
   have written. The host timer `almonium-lexicon-status.timer` (a user unit in
   `~/.config/systemd/user`, every 5 minutes since 3 December 2026; a run takes about

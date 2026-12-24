@@ -420,6 +420,28 @@ def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world
     assert run.status == "failed" and "Nothing finished 'probe'" in run.error
 
 
+def _answer_filed(world, minutes_ago: int):
+    """A model's answer filed for the source that long ago."""
+
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+
+    answer = AIRun.objects.create(
+        edition=world.source,
+        model_configuration=ModelConfiguration.objects.get_or_create(
+            name="judge", defaults={"provider": "codex", "model": "gpt", "purpose": "judging"}
+        )[0],
+        prompt_template=PromptTemplate.objects.get_or_create(
+            name="judging",
+            version=1,
+            defaults={"purpose": "judging", "system_prompt": "x", "user_template": "y"},
+        )[0],
+        status=AIRun.Status.SUCCEEDED,
+    )
+    AIRun.objects.filter(pk=answer.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=minutes_ago)
+    )
+
+
 def test_a_step_that_is_still_being_worked_on_is_waited_for(world):
     """The editors' reading of a long book takes more than three hours on a busy server. It
     was held while they read, and asked about again a day later."""
@@ -428,25 +450,18 @@ def test_a_step_that_is_still_being_worked_on_is_waited_for(world):
     run = queue_production(world.source.id, ["B2"])
     advance(run.id)
     assert not advance(run.id)
-    reading = PipelineRun.objects.create(
-        edition=world.source,
-        stage=PipelineRun.Stage.ADAPT,
-        processor_version="pilot-v1",
-        input_hash="",
-        idempotency_key="a-long-job-that-moves",
-        status=PipelineRun.Status.RUNNING,
-    )
     run.refresh_from_db()
     run.summary["tracks"]["levels"]["since"] = (timezone.now() - timedelta(hours=4)).isoformat()
     run.save()
+    _answer_filed(world, minutes_ago=5)
 
-    # the job saved its run a moment ago: the step is over its time and is not held
+    # an answer came in five minutes ago: the step is over its time and is not held
     assert not advance(run.id)
 
-    # the job has been silent as long as a step may be: nobody is working on it
-    PipelineRun.objects.filter(pk=reading.pk).update(
-        updated_at=timezone.now() - timedelta(hours=3, minutes=5)
-    )
+    # nothing has come in for as long as a step may be silent: nobody is working on it
+    from almonium_studio.catalog.models import AIRun
+
+    AIRun.objects.update(updated_at=timezone.now() - timedelta(hours=3, minutes=5))
     assert advance(run.id)
     run.refresh_from_db()
     assert run.status == "failed" and "Nothing finished 'probe' in 3:00:00" in run.error
@@ -457,21 +472,51 @@ def test_a_step_that_only_looks_busy_is_not_waited_for_longer_than_a_day(world):
     run = queue_production(world.source.id, ["B2"])
     advance(run.id)
     assert not advance(run.id)
-    PipelineRun.objects.create(
-        edition=world.source,
-        stage=PipelineRun.Stage.ADAPT,
-        processor_version="pilot-v1",
-        input_hash="",
-        idempotency_key="a-job-that-says-it-lives",
-        status=PipelineRun.Status.RUNNING,
-    )
     run.refresh_from_db()
     run.summary["tracks"]["levels"]["since"] = (timezone.now() - timedelta(hours=25)).isoformat()
     run.save()
+    _answer_filed(world, minutes_ago=5)
 
     assert advance(run.id)
     run.refresh_from_db()
     assert run.status == "failed" and "Nothing finished 'probe' in 1 day" in run.error
+
+
+def test_a_reading_is_not_started_again_before_it_would_take_itself_over(translating):
+    """The reading takes over a run its worker left after 45 minutes of silence. The
+    production called it left after 30 and sent it a task every half minute, each counted as
+    a start: two used to hold the language, ten do now."""
+
+    world = translating
+    run = queue_production(world.source.id, [], languages=["uk"])
+    assert not advance(run.id)  # being written
+    edition = world.written("uk")
+    reading = PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.TRANSLATE,
+        processor_version="translation-review-v3",
+        input_hash="h",
+        idempotency_key="reading-uk",
+        status=PipelineRun.Status.RUNNING,
+    )
+    PipelineRun.objects.filter(pk=reading.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=35)
+    )
+
+    for _ in range(12):
+        assert not advance(run.id)
+
+    run.refresh_from_db()
+    assert "review uk" not in run.summary["starts"]
+    assert not run.summary.get("interruptions")
+
+    # silent for longer than the reading itself waits: its worker stopped, and it is started
+    PipelineRun.objects.filter(pk=reading.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=50)
+    )
+    assert not advance(run.id)
+    run.refresh_from_db()
+    assert run.summary["interruptions"] == {"review uk": 1}
 
 
 def test_a_step_whose_job_waits_for_a_worker_is_given_longer(world):

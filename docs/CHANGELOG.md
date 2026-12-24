@@ -28,9 +28,12 @@ keeps only what is open. Cross-repository work names its repository.
   transparent compounds are not queued; Portuguese is held for its old spellings. See `docs/LEXICON.md`, "The words our
   books use".
 - A production waits for a step that is still being worked on: `STEP_TIMEOUT` (3 hours)
-  counts from the last sign of work on the step's jobs, not from its start, and
-  `STEP_LONGEST` (24 hours) is the most any step is waited for. A long book's reading was
+  counts from the last answer a model gave for the step's edition, not from the step's start,
+  and `STEP_LONGEST` (24 hours) is the most any step is waited for. A long book's reading was
   held part read and asked about again a day later.
+- A reading or a translation whose worker stopped is started again once, when the job itself
+  would take the run over (45 minutes), not every half minute from 30 minutes on: those
+  starts did nothing and used up the two a step has, then the ten of an interrupted one.
 - A translation names the model that wrote it. Chapters taken from another run name that
   run's model in their blocks, a tier given another model no longer renames the runs made
   before, and the translator the editors are ranked against is the translation's own run.

@@ -682,7 +682,7 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                 limit = QUEUED_TIMEOUT if _waits_for_a_worker(run, state, target) else STEP_TIMEOUT
                 waited = timezone.now() - parse_datetime(track["since"])
                 if waited > limit:
-                    # looked up only once the step is over its time: two queries a tick
+                    # looked up only once the step is over its time: one query a tick
                     worked = _last_work(run, state, target)
                     quiet = timezone.now() - worked if worked else waited
                     if waited > STEP_LONGEST:
@@ -1048,23 +1048,17 @@ def _waits_for_a_worker(run: PipelineRun, state: dict, target: str) -> bool:
 
 
 def _last_work(run: PipelineRun, state: dict, target: str):
-    """When a job of the target last showed that it is being worked on, or None.
+    """When something was last got done for the target, or None.
 
-    A reading saves its run after every window, a translation after every chapter, and each
-    answer a model gives is a row of its own, so the newest change among them is the last
-    thing that got done. The target's own edition is looked at where it has one; before that
-    its jobs are the source's.
+    Every answer a model gives is a row, and a translation's run is saved with each chapter,
+    so the newest change among the model calls of the target's edition is the last thing
+    that got done. A job's own run is not asked: the long ones save it every minute to say
+    that they live, which a stuck job does as well. The target's edition is looked at where
+    it has one; before that its jobs are the source's.
     """
 
     edition = state.get("editions", {}).get(target) or run.edition_id
-    jobs = PipelineRun.objects.filter(
-        edition_id=edition, status=PipelineRun.Status.RUNNING
-    ).exclude(processor_version=VERSION)
-    newest = [
-        jobs.aggregate(newest=Max("updated_at"))["newest"],
-        AIRun.objects.filter(edition_id=edition).aggregate(newest=Max("updated_at"))["newest"],
-    ]
-    return max((moment for moment in newest if moment), default=None)
+    return AIRun.objects.filter(edition_id=edition).aggregate(newest=Max("updated_at"))["newest"]
 
 
 def _edition(state: dict, level: str) -> Edition:
@@ -1108,20 +1102,20 @@ def _written(source: Edition, level: str) -> Edition | None:
     return next((e for e in standing if adaptation_target(e) == level and e.blocks.exists()), None)
 
 
-def _stalled(job: PipelineRun | None) -> bool:
+def _stalled(job: PipelineRun | None, after: timedelta = STALL) -> bool:
     return (
         job is not None
         and job.status == PipelineRun.Status.RUNNING
-        and job.updated_at < timezone.now() - STALL
+        and job.updated_at < timezone.now() - after
     )
 
 
-def _interrupted(job: PipelineRun | None) -> bool:
+def _interrupted(job: PipelineRun | None, after: timedelta = STALL) -> bool:
     """Whether a job ended, or fell silent, because its worker stopped under it."""
 
     if job is None:
         return False
-    return _stalled(job) or (
+    return _stalled(job, after) or (
         job.status == PipelineRun.Status.FAILED
         and any(words in (job.error or "") for words in INTERRUPTED_WORDS)
     )
@@ -1599,7 +1593,10 @@ def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
 def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     """A parallel translation into ``language``: the one that exists, or a new one."""
 
-    from almonium_studio.catalog.ai_translation import create_parallel_translation
+    from almonium_studio.catalog.ai_translation import (
+        DIRECT_RUN_STALL,
+        create_parallel_translation,
+    )
     from almonium_studio.catalog.tasks import translate_edition_on_plan
 
     source = run.edition
@@ -1632,7 +1629,9 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     ):
         return ("goto", "review", f"The translation is written: {edition.slug}.")
     writing = edition.ai_runs.order_by("-created_at").first()
-    fresh = writing is not None and writing.updated_at > timezone.now() - STALL
+    # the run is its own judge of when a worker left it (DIRECT_RUN_STALL): a task sent before
+    # that returns at once, and each one sent counted as a start (see ``_review``)
+    fresh = writing is not None and writing.updated_at > timezone.now() - DIRECT_RUN_STALL
     if writing is not None and writing.status in ("queued", "submitted") and fresh:
         return ("wait", "The translation is being written.")
     _started(
@@ -1672,7 +1671,11 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
 
     from almonium_studio.catalog.tasks import review_edition_translation
     from almonium_studio.catalog.translation_gate import read_since_written
-    from almonium_studio.catalog.translation_review import REVIEW_VERSION, review_plan
+    from almonium_studio.catalog.translation_review import (
+        REVIEW_STALL,
+        REVIEW_VERSION,
+        review_plan,
+    )
 
     edition = _edition(state, language)
     if busy := _busy(edition):
@@ -1700,9 +1703,14 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     )
     if review is not None and review.status == PipelineRun.Status.SUCCEEDED:
         return ("goto", "corrections", "Both editors have read the translation.")
-    if review is not None and review.status in ACTIVE and not _stalled(review):
+    # The reading is its own judge of when a worker left it (REVIEW_STALL), and a task sent
+    # before that does nothing. This step called it left after STALL, a quarter of an hour
+    # sooner, and sent a task every half minute until then: each one counted as a start, so
+    # a reading whose worker a release had stopped was held as "started 2 times" a minute
+    # later (Quincas Borba, 2 December 2026), or since that morning as started again 10 times.
+    if review is not None and review.status in ACTIVE and not _stalled(review, REVIEW_STALL):
         return ("wait", "The editors are reading the translation.")
-    _started(state, f"review {language}", interrupted=_interrupted(review))
+    _started(state, f"review {language}", interrupted=_interrupted(review, REVIEW_STALL))
     transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
     return ("wait", "The editors are reading the translation.")
 
