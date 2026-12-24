@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- The question "which senses can these words have" (`catalog/sense_candidates.py`, the
+  dictionary service's `SenseCandidateStore`) no longer reads `lexeme.spellings`: another
+  spelling is already an alias of its entry, and that part cost the service 400 ms a question
+  whatever was asked (10 words: 351 ms to 1 ms; 500 words: 1,446 ms to 21 ms, on the live
+  dictionary, the same rows for five sets of words). Found when the dictionary's database
+  stood at 1.9 cores on the first server after the studio had left it; the other cause, two
+  foreign keys without an index, is fixed in `almonium-lexicon`.
 - On its own server the studio runs 12 book jobs and 24 questions at once (`plan_places`,
   `ask_places` in `almonium-infra`; 4 and 8 before), at the owner's word, from what a place
   measured on andromeda (pipeline decisions, "On its own server").

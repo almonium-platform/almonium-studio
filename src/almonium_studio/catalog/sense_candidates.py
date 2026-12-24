@@ -6,6 +6,11 @@ The service is asked wherever Studio and the dictionary are not on one host: the
 laptop, and the deployed Studio since it moved to a server of its own (December 2026). On
 24 December 2026 both ways gave the same rows for 51 words of four languages.
 
+Another spelling of a lexeme (colour beside color) is an alias of its entry, so the query
+reads no ``lexeme.spellings``: the part that did walked every lexeme of the language and
+cost the service 400 ms a question. It was dropped from both on 24 December 2026, with the
+same rows for five sets of words on the live dictionary.
+
 A dictionary that cannot be reached, or answers with a server error, raises
 ``DictionaryAway``: a passing state, which the jobs that look words up wait out the way they
 wait out a database that is away. An answer that refuses the request (a wrong key, a request
@@ -80,11 +85,6 @@ def lookup(language, words, *, with_headword=False):
                   ON a.language=%s AND a.normalized_alias=w.word
                   JOIN lexicon.lexeme l ON l.language=a.language AND l.headword=a.headword
                 UNION
-                SELECT w.word, l.id FROM lexicon.lexeme l
-                  CROSS JOIN LATERAL jsonb_array_elements(l.spellings) v
-                  JOIN wanted w ON w.word=lower(v->>'text')
-                  WHERE l.language=%s AND l.spellings IS NOT NULL
-                UNION
                 SELECT w.word, l.id FROM wanted w JOIN lexicon.spelling sp
                   ON sp.language=%s AND sp.spelling=w.word
                   CROSS JOIN LATERAL jsonb_array_elements_text(sp.lemmas) base(lemma)
@@ -95,7 +95,7 @@ def lookup(language, words, *, with_headword=False):
             FROM hits h JOIN lexicon.lexeme l ON l.id=h.id
             JOIN lexicon.sense s ON s.lexeme_id=h.id
         """,
-            [words, language, language, language, language, language],
+            [words, language, language, language, language],
         )
         for word, key, lemma, pos, definition, headword in cursor:
             row = (str(key), lemma, pos, definition)
