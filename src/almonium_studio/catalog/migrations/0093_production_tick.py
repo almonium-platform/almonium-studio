@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0091_example_asks'),
+        ('catalog', '0092_plan_routing_side_by_side'),
     ]
 
     operations = [

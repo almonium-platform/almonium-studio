@@ -2866,7 +2866,7 @@ each is put right where it arose.
   therefore not started by this: they would write levels and translations nobody ordered today.
   The dashboard's button still starts them.
 - *The lock.* The tick's claim on its production is a row with an end (`ProductionTick`,
-  migration `0092_production_tick`), taken and given back by single statements, which hold
+  migration `0093_production_tick`), taken and given back by single statements, which hold
   through the pooler. It ends five minutes after it was last renewed (`production.TICK_CLAIM`)
   and is renewed every minute while the tick works (`TICK_RENEW_SECONDS = 60`), since a tick that
   mends a chapter runs for minutes. A worker that dies leaves it for five minutes at most.
