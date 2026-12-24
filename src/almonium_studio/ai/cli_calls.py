@@ -26,7 +26,8 @@ logger = logging.getLogger(__name__)
 
 RETRY_PAUSE_SECONDS = 15.0
 _ALLOWANCE_USED_UP = re.compile(
-    r"usage limit|limit reached|usage_limit|rate limit|quota|hit your (?:weekly |session )?limit"
+    r"usage limit|limit reached|usage_limit|rate limit|quota"
+    r"|hit your (?:weekly |session |5-hour )?limit"
     r"|out of (?:credits|quota)",
     re.IGNORECASE,
 )
