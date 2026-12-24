@@ -2712,7 +2712,7 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 1,500, Claude 400
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,500, Claude 400
 words of a language in unanswered calls; the first release asked 200 words a pass and only
 once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
 `HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
@@ -2744,6 +2744,7 @@ account answers only so many calls a minute. Hence a third way to use a plan's a
 In order and Balanced: **Side by side** (`PlanRouting.Mode.SPREAD`, `plan_pause.call_order`)
 draws the order of the plan accounts anew for every call, so the workers' calls fall on all of
 them at once. Set for Codex on production that day; it holds for every Codex caller.
+Measured after: 33 to 40 calls a minute on the two accounts together, 26 seconds a call.
 
 Meanings the books use and the entries lack are a list to read
 (`manage.py book_examples --missing`); nothing queues them for the writers.

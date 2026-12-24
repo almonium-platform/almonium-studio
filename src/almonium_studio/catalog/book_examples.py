@@ -68,13 +68,13 @@ PER_MEANING = 12
 WORD = re.compile(r"[^\W\d_]+")
 # The pipeline's own asking (``tick``). Words of one language under way at once, by the plan
 # asked: every pass tops the queue up to this, so the model workers never stand idle between
-# passes, and there is no limit by the day. Codex's is what sixteen workers answer in a quarter
-# of an hour for the four languages together; Claude's is smaller, since the owner works on
-# those plans. Then: how many editions a language needs before it is asked at all (one sentence
+# passes, and there is no limit by the day. Codex's is more than sixteen workers on two accounts
+# answer in a quarter of an hour (some 540 calls, 24 December 2026) for the languages together;
+# Claude's is smaller, since the owner works on those plans. Then: how many editions a language needs before it is asked at all (one sentence
 # a book: a thin shelf spends a word's rounds on a poor choice), how long a seat is left alone
 # after its plan refused (a refusal is free, and a plan can be refilled within the day), and
 # after how long a call without an answer is given up.
-AUTO_WORDS_UNDER_WAY = {"codex": 1500, "claude-code": 400}
+AUTO_WORDS_UNDER_WAY = {"codex": 2500, "claude-code": 400}
 AUTO_MIN_EDITIONS = 20
 HELD_REST = timedelta(minutes=30)
 AUTO_FAILURES_AN_HOUR = 3

@@ -379,7 +379,7 @@ for a model:
 
 | Constant (`catalog/book_examples.py`) | Value | What it limits |
 |---|---|---|
-| `AUTO_WORDS_UNDER_WAY` | Codex 1,500, Claude 400 | words of one language in calls not yet answered, by the plan asked. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Codex's is what 16 workers answer in 15 minutes for four languages (a call takes 23 s); Claude's is smaller because the owner works on those plans |
+| `AUTO_WORDS_UNDER_WAY` | Codex 2,500, Claude 400 | words of one language in calls not yet answered, by the plan asked. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Codex's is more than 16 workers on two accounts answer in 15 minutes (about 540 calls of ten words; three languages have that many words open); Claude's is smaller because the owner works on those plans |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
 | `HELD_REST` | 30 minutes | how long a seat is left alone after its plan refused a call (6 hours until 24 December 2026: a refusal is free, and a plan refilled within the day should be used at once) |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
@@ -395,6 +395,11 @@ How fast it goes is the question workers (`ask_places` in the infra `vars.yaml`,
 32 at the ninth decile), 573 calls in 95 minutes, 3% of the Pro Codex week, $1.00 as the
 ledger counts. The owner wanted both Codex accounts used up within the day, their banked
 resets expiring: hence 16 workers and a queue that is never empty.
+
+Sixteen workers on one account were no faster than eight (18 calls a minute, each call 54
+seconds instead of 23): one Codex account answers only so many calls a minute. With Codex
+set to **Side by side** on the dashboard (every call starts at another account) the two
+accounts answered 33 to 40 calls a minute together, 26 seconds a call.
 
 Who is asked is `BOOK_EXAMPLES_SEATS`, in order: `codex:gpt-6.2-sol:low`, then
 `claude-code:claude-sonnet-5-6:low` while the first one's plan has refused. The plans'
