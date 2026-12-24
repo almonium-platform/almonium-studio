@@ -422,7 +422,7 @@ def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world
 
 def test_a_step_that_is_still_being_worked_on_is_waited_for(world):
     """The editors' reading of a long book takes more than three hours on a busy server. It
-    was held with two thirds read, and asked about again a day later."""
+    was held while they read, and asked about again a day later."""
 
     world.ladder["B2"] = "probing"
     run = queue_production(world.source.id, ["B2"])

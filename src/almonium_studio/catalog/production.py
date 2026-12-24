@@ -71,9 +71,9 @@ VERSION = "production-v1"
 TICK_SECONDS = 30
 # How long a step may go without a sign of work on it before the book is held. It was the
 # time a step may take, start to end ("a whole book is written in about half an hour and
-# audited in a quarter"): the editors' reading of The Golem was held at three hours with
-# two thirds read, and a held translation is asked about again a day later. Since
-# 24 December 2026 a step that is still being worked on is waited for.
+# audited in a quarter"): the editors' reading of The Golem was held at three hours on
+# 30 November 2026 while they were reading, and a held translation is asked about again a
+# day later. Since 24 December 2026 a step that is still being worked on is waited for.
 STEP_TIMEOUT = timedelta(hours=3)
 # However busy it looks, a step is not waited for longer than this: a job that keeps saying
 # it lives and finishes nothing is stuck.
