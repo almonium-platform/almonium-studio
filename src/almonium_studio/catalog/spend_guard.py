@@ -24,8 +24,8 @@ from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, F, TextField, Window
-from django.db.models.functions import MD5, Cast
+from django.db.models import Count, F, Sum, TextField, Window
+from django.db.models.functions import MD5, Cast, Coalesce
 from django.utils import timezone
 
 from almonium_studio.catalog.models import (
@@ -39,6 +39,9 @@ from almonium_studio.catalog.models import (
 WINDOW = timedelta(hours=24)
 # a window asked more often than this with the same failure is asked on every tick
 REASKED_AFTER = 2
+# Answers paid for and then refused. A few cents a day is what a model's slips cost; from a
+# dollar a day something is being refused in bulk, as whole translations were in November 2026.
+REFUSED_ALARM_USD = Decimal("1")
 
 
 def _asked_again():
@@ -72,6 +75,41 @@ def _asked_again():
             named=True,
         )
     )
+
+
+def _refused(since) -> dict:
+    """What the window paid for answers that were not used, by kind of work, largest first.
+
+    A call that failed after the model answered was billed all the same: an answer a check
+    refused, one that could not be read. The guard's other numbers do not see these, since a
+    failed answer asked again is counted as the price of the failure and not as waste. A
+    run's cost is the sum of its attempts, so a run refused again in the window is counted
+    whole.
+    """
+
+    rows = list(
+        AIRun.objects.filter(status=AIRun.Status.FAILED, estimated_cost_usd__gt=0)
+        .annotate(ended=Coalesce("finished_at", "updated_at"))
+        .filter(ended__gte=since)
+        .values("prompt_template__name", "model_configuration__name")
+        .annotate(calls=Count("id"), usd=Sum("estimated_cost_usd"))
+        .order_by("-usd")
+    )
+    usd = sum((row["usd"] for row in rows), Decimal("0"))
+    return {
+        "refused_calls": sum(row["calls"] for row in rows),
+        "refused_usd": str(usd.quantize(Decimal("0.0001"))),
+        "refused_alarm": usd >= REFUSED_ALARM_USD,
+        "refused": [
+            {
+                "work": row["prompt_template__name"],
+                "model": str(row["model_configuration__name"])[:60],
+                "calls": row["calls"],
+                "usd": str(row["usd"].quantize(Decimal("0.0001"))),
+            }
+            for row in rows[:10]
+        ],
+    }
 
 
 def guard_report(*, window: timedelta = WINDOW) -> dict:
@@ -169,6 +207,7 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
         "twins": twins,
         "purged": purged,
         "purged_usd": str(purged_usd.quantize(Decimal("0.0001"))),
+        **_refused(since),
         "modal_embeddings": _modal_embeddings(since),
     }
 
@@ -249,6 +288,9 @@ def summary_line(report: SpendGuardReport) -> str:
         parts.append(f"{retries} retr{'y' if retries == 1 else 'ies'} after a failed answer")
     if report.purged_usd > 0:
         parts.append(f"${report.purged_usd:.2f} of paid text purged")
+    refused = Decimal(report.report.get("refused_usd") or "0")
+    if refused > 0:
+        parts.append(f"${refused:.2f} paid for answers that were refused")
     modal = report.report.get("modal_embeddings") or {}
     if modal.get("runs"):
         part = f"Modal GPU ${Decimal(modal['usd']):.2f} over {modal['runs']} alignment run(s)"

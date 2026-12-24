@@ -174,7 +174,9 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   laptop `almonium-spend-guard.timer` at 06:30; "Run now" reads it again,
   `./plan-manage spend_guard` prints it. Since 24 December 2026 the database
   hashes the payloads and the reading takes under a minute and about 170 MB;
-  before that it took 13 GB and was not safe to start by hand. A red line means something
+  before that it took 13 GB and was not safe to start by hand. It also says what the day
+  paid for answers that were refused (red from `REFUSED_ALARM_USD`, $1): the newest report's
+  `refused` names the kind of work. A red line means something
   was paid twice in the last day, a twin edition stands, a window is asked on
   every tick, or paid text was purged: open the newest report
   (`SpendGuardReport.report`) for the stage, model and count behind each

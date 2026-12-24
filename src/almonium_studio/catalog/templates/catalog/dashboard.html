@@ -42,7 +42,7 @@
   </form>
 
   <div class="catalogue-line spend-guard{% if guard and not guard.clean %} spend-guard-waste{% endif %}">
-    <span title="The ledger read for money paid twice: identical requests, twin editions, windows re-asked, paid text purged. The host runs it daily.">Spend guard{% if guard %} · {{ guard.report.created_at|timesince }} ago · {{ guard.line }}{% else %} · not run yet{% endif %}</span>
+    <span title="The ledger read for money paid twice: identical requests, twin editions, windows re-asked, paid text purged, answers paid for and refused. Read once a day.">Spend guard{% if guard %} · {{ guard.report.created_at|timesince }} ago · {{ guard.line }}{% else %} · not run yet{% endif %}</span>
     <form method="post" action="{% url 'catalog:run-spend-guard' %}">{% csrf_token %}<button class="button button-small button-secondary" type="submit">Run now</button></form>
   </div>
   <section class="catalogue-line" id="sentence-alignment" aria-label="Offline sentence alignment">

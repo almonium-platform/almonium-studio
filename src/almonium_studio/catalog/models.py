@@ -1476,13 +1476,15 @@ class SpendGuardReport(TimestampedModel):
 
     @property
     def clean(self) -> bool:
-        """Nothing new was paid twice, no twin stands, and nothing paid was purged."""
+        """Nothing new was paid twice, no twin stands, nothing paid was purged, and no more
+        was paid for refused answers than a model's slips cost."""
 
         return not (
             self.new_duplicate_calls
             or self.twin_editions
             or self.reasked_windows
             or self.purged_usd > 0
+            or self.report.get("refused_alarm")
         )
 
     def __str__(self) -> str:

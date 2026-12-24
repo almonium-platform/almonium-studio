@@ -28,6 +28,7 @@ from almonium_studio.catalog.spend_guard import (
     latest_report,
     record_if_due,
     record_report,
+    summary_line,
 )
 
 pytestmark = pytest.mark.django_db
@@ -174,6 +175,35 @@ def test_a_window_that_failed_for_good_long_ago_is_no_alarm_today(ledger):
     call({"body": "a title page"}, input_hash="t", status="failed")
     report = record_report()
     assert report.reasked_windows == 1 and not report.clean
+
+
+def test_answers_paid_for_and_refused_are_reported_and_a_dollar_of_them_is_an_alarm(ledger):
+    _source, call = ledger
+    # a model's slip: a few cents, reported and no alarm
+    call({"body": "a chapter"}, input_hash="a", status="failed", cost="0.04")
+    # refused long ago: not this window's
+    old = call({"body": "old"}, input_hash="o", status="failed", cost="9.00")
+    AIRun.objects.filter(pk=old.pk).update(
+        updated_at=timezone.now() - timedelta(days=30),
+        finished_at=timezone.now() - timedelta(days=30),
+    )
+    # a failure that cost nothing (a used-up allowance) is not a refused answer
+    call({"body": "no answer"}, input_hash="n", status="failed", cost="0")
+
+    slip = record_report()
+    assert slip.report["refused_calls"] == 1 and slip.report["refused_usd"] == "0.0400"
+    assert slip.clean and "$0.04 paid for answers that were refused" in summary_line(slip)
+
+    # a whole translation refused on one chapter
+    call({"body": "a book"}, input_hash="b", status="failed", cost="2.50")
+    report = record_report()
+    assert report.report["refused_usd"] == "2.5400" and not report.clean
+    assert report.report["refused"][0] == {
+        "work": "judge",
+        "model": "judge",
+        "calls": 2,
+        "usd": "2.5400",
+    }
 
 
 def test_the_ledger_is_read_once_a_day_where_no_timer_does_it(ledger):

@@ -23,6 +23,15 @@ class Command(BaseCommand):
             f"{len(report['twins'])} twin edition group(s); {report['reasked_windows']} window(s) "
             f"re-asked; ${report['purged_usd']} of paid text purged in the window."
         )
+        if report["refused_calls"]:
+            self.stdout.write(
+                f"Paid for answers that were refused: ${report['refused_usd']} over "
+                f"{report['refused_calls']} call(s) in the window."
+            )
+            for entry in report["refused"][:5]:
+                self.stdout.write(
+                    f"  x{entry['calls']} {entry['work']} {entry['model']} ${entry['usd']}"
+                )
         modal = report["modal_embeddings"]
         if modal["runs"]:
             self.stdout.write(
