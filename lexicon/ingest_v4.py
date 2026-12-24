@@ -59,7 +59,7 @@ import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
 from entry_patch import PatchError  # noqa: E402
-from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
+from prompting import SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
 LANGS = TARGET_LANGUAGES
@@ -926,69 +926,142 @@ def _settle_once(lang, lexeme, phrases):
     return done
 
 
+def unidentified(raw):
+    """The written entry as its writer returned it: without what ingest wrote into its file. A review names the
+    entry it read by this (raw_sha), so that an entry given its identifiers is not one written again."""
+    def bare(lexeme):
+        if not isinstance(lexeme, dict):
+            return lexeme
+        new = {key: value for key, value in lexeme.items() if key not in SET_BY_INGEST["lexeme"]}
+        if isinstance(lexeme.get("senses"), list):
+            new["senses"] = [{key: value for key, value in sense.items() if key not in SET_BY_INGEST["sense"]} if isinstance(sense, dict) else sense
+                             for sense in lexeme["senses"]]
+        return new
+
+    entry = {key: value for key, value in raw.items() if key not in SET_BY_INGEST["entry"]}
+    if isinstance(raw.get("lexemes"), list):
+        entry["lexemes"] = [bare(lexeme) for lexeme in raw["lexemes"]]
+    return entry
+
+
+def raw_sha_of(raw):
+    return hashlib.sha256(json.dumps(unidentified(raw), ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+
+
+def by_id(*lists):
+    """The items of the lists in order, each identifier once."""
+    seen, kept = set(), []
+    for item in (item for items in lists for item in items or []):
+        if item["id"] not in seen:
+            seen.add(item["id"])
+            kept.append(item)
+    return kept
+
+
+def identified(lang, raw, previous=None, duplicates=None, outcomes=None):
+    """The written entry with the identifiers of its own lexemes and senses in it, as its file holds them.
+
+    The file is where an identifier lives (since 25 December 2026; until then only the clean entry of the last
+    ingest had it, and the clean entries were shared between the machines for that alone). One the file has is
+    kept, whatever was rewritten around it. A lexeme or a sense without one (a word written again, a sense added)
+    takes the identifier of the one it matches in previous, the clean entry this machine last derived, if there is
+    one, and a new one otherwise. A sense previous had and the entry has no more is listed under the lexeme's
+    "retired", a lexeme under the entry's "retired_lexemes", so what hangs on it can follow. A lexeme that is not
+    the headword's, or is written under another headword (duplicates), has no identifier: one it had is retired.
+
+    Nothing else of the entry is touched; a second run changes nothing."""
+    headword = raw["headword"]
+    new = json.loads(json.dumps(raw))
+    lexemes = new.get("lexemes") or []
+    kept, left = [], []
+    for index, lexeme in enumerate(lexemes):
+        if is_own(headword, lexeme) and not (duplicates and index in duplicates):
+            kept.append(index)
+        elif lexeme.get("id"):  # it was the headword's own once
+            left.append({"id": lexeme["id"], "lemma": lexeme.get("lemma"), "pos": lexeme.get("pos")})
+            lexemes[index] = unidentified({"lexemes": [lexeme]})["lexemes"][0]
+    old = (previous or {}).get("lexemes") or []
+    if old and outcomes:
+        old = before_definition_edits(old, outcomes, raw_sha_of(raw))
+    places = {o["id"]: i for i, o in enumerate(old)}
+    pairs = {j: places[lexemes[index]["id"]] for j, index in enumerate(kept) if lexemes[index].get("id") in places}
+    free_old = [i for i in range(len(old)) if i not in pairs.values()]
+    free_new = [j for j, index in enumerate(kept) if not lexemes[index].get("id")]
+    for i, j in match_lexemes([old[i] for i in free_old], [lexemes[kept[j]] for j in free_new]):
+        pairs[free_new[j]] = free_old[i]
+    used = {(group(o), o.get("homograph")) for o in old} | {(group(lexemes[index]), lexemes[index].get("homograph")) for index in kept}
+    retired_lexemes = [{"id": o["id"], "lemma": o.get("lemma"), "pos": o.get("pos")} for i, o in enumerate(old) if i not in pairs.values()]
+    for j, index in enumerate(kept):
+        lexeme = lexemes[index]
+        before = old[pairs[j]] if j in pairs else None
+        uid, homograph = lexeme.get("id"), lexeme.get("homograph")
+        if not uid and before:
+            homograph, uid = before["homograph"], before["id"]
+        if not homograph:
+            homograph = (before or {}).get("homograph") or next(n for n in range(1, 1000) if (group(lexeme), n) not in used)
+        uid = uid or lexeme_id(lang, headword, lexeme, homograph)
+        used.add((group(lexeme), homograph))
+        senses = lexeme.get("senses") or []
+        seen = {sense["id"] for sense in senses if sense.get("id")}
+        unnamed = [k for k, sense in enumerate(senses) if not sense.get("id")]
+        same, gone = match_senses([s for s in before.get("senses") or [] if s["id"] not in seen], [senses[k] for k in unnamed]) if before else ({}, [])
+        for n, k in enumerate(unnamed):
+            sense = senses[k]
+            sense_uid = same[n]["id"] if n in same else sense_id(uid, sense.get("definition"))
+            suffix = 1
+            while sense_uid in seen:
+                suffix += 1
+                sense_uid = sense_id(uid, f"{sense.get('definition')}|#{suffix}")
+            seen.add(sense_uid)
+            senses[k] = {"id": sense_uid, **{key: value for key, value in sense.items() if key != "id"}}
+        retired = by_id([{"id": s["id"], "definition": s.get("definition")} for s in gone], lexeme.get("retired"), (before or {}).get("retired"))
+        lexemes[index] = {"id": uid, "homograph": homograph, **{key: value for key, value in lexeme.items() if key not in SET_BY_INGEST["lexeme"]},
+                          **({"retired": retired} if retired else {})}
+    retired_lexemes = by_id(retired_lexemes, left, new.get("retired_lexemes"), (previous or {}).get("retired_lexemes"))
+    new.pop("retired_lexemes", None)
+    if retired_lexemes:
+        new["retired_lexemes"] = retired_lexemes
+    return new
+
+
 def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), review=True):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
     duplicates maps the index of a lexeme to the headword that already has it.
 
     Nothing here mends or reshapes the entry: it is read as its file holds it (in_place.py keeps the file in
-    today's shape). What is added is what only the dictionary as a whole can say: the identifiers, which lexemes
-    are another word's, the spellings the entry covers, what an earlier ingest retired, and each frame as its
-    parts."""
+    today's shape), identifiers and all (identified, which ingest writes into the file; an entry not yet given
+    them is given them here the same way). What is added is what only the dictionary as a whole can say: which
+    lexemes are another word's, the spellings the entry covers, and each frame as its parts."""
     headword = raw["headword"]
     outcomes = reviewed(lang).get(headword) if review or previous else None
-    raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
+    raw_sha = raw_sha_of(raw) if outcomes else None
+    raw = identified(lang, raw, previous, duplicates, outcomes)
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
-    dropped, kept = [], []
+    dropped = []
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
-        elif duplicates and index in duplicates:
+            continue
+        if duplicates and index in duplicates:
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": f"written under {duplicates[index]}"})
-        else:
-            kept.append(json.loads(json.dumps(lexeme)))
-    old = (previous or {}).get("lexemes") or []
-    if old and outcomes:
-        old = before_definition_edits(old, outcomes, raw_sha)
-    pairs = dict((j, i) for i, j in match_lexemes(old, kept))
-    used = {(group(o), o.get("homograph")) for o in old}
-    retired_lexemes = [{"id": o["id"], "lemma": o.get("lemma"), "pos": o.get("pos")} for i, o in enumerate(old) if i not in pairs.values()]
-    for j, lexeme in enumerate(kept):
-        before = old[pairs[j]] if j in pairs else None
-        if before:
-            homograph, uid = before["homograph"], before["id"]
-        else:
-            homograph = next(n for n in range(1, 1000) if (group(lexeme), n) not in used)
-            uid = lexeme_id(lang, headword, lexeme, homograph)
-        used.add((group(lexeme), homograph))
+            continue
+        retired = lexeme.pop("retired", None)
         senses = lexeme.get("senses") or []
-        same, gone = match_senses(before.get("senses") or [], senses) if before else ({}, [])
-        seen_sense_ids = set()
-        for k, sense in enumerate(senses):
-            sense_uid = same[k]["id"] if k in same else sense_id(uid, sense.get("definition"))
-            suffix = 1
-            while sense_uid in seen_sense_ids:
-                suffix += 1
-                sense_uid = sense_id(uid, f"{sense.get('definition')}|#{suffix}")
-            seen_sense_ids.add(sense_uid)
-            senses[k] = {"id": sense_uid, **sense}
         for form in lexeme.get("forms") or []:
             if "senses" in form:
                 form["sense_ids"] = [senses[n - 1]["id"] for n in form.pop("senses") if 0 < n <= len(senses)]
         read_frames(lang, lexeme)
-        cleaned = {"id": uid, "homograph": homograph, **lexeme}
-        retired = [{"id": s["id"], "definition": s.get("definition")} for s in gone] + list((before or {}).get("retired") or [])
         if retired:
-            cleaned["retired"] = retired
-        entry["lexemes"].append(cleaned)
+            lexeme["retired"] = retired
+        entry["lexemes"].append(lexeme)
     if raw.get("reject") and not raw.get("lexemes"):
         entry["reject"] = raw["reject"]
     if aliases:
         entry["aliases"] = sorted(aliases)
     if dropped:
         entry["dropped"] = dropped
-    retired_lexemes += list((previous or {}).get("retired_lexemes") or [])
-    if retired_lexemes:
-        entry["retired_lexemes"] = retired_lexemes
+    if raw.get("retired_lexemes"):
+        entry["retired_lexemes"] = raw["retired_lexemes"]
     entry["source"] = {"writer": meta.get("writer"), "model": meta.get("model"), "effort": meta.get("effort"),
                        "prompt_version": meta.get("prompt_version"),
                        "prompt_sha": meta.get("prompt_sha") or (V4_SHA.get(lang) if meta.get("prompt_version") == "v4" else None)}
@@ -1215,6 +1288,22 @@ def ingest(lang, dry_run=False, everything=False):
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         conflict = False
         try:
+            # The identifiers are the file's too: given once, written into it, and read from it ever after, so that
+            # no machine needs another's clean entries to keep them.
+            named = identified(lang, entry, previous, duplicates.get(headword), outcomes.get(headword))
+            if named != entry:
+                written_at = in_place.file_of(lang, headword, entry) if not dry_run else None
+                try:
+                    if written_at is not None:
+                        written_at.write_text(in_place.text_of(named), encoding="utf-8")
+                        mark = marked(named)
+                        counts["written entries given identifiers in their own files"] += 1
+                    elif not dry_run:
+                        counts["written entries without their identifiers, and no file of them to write"] += 1
+                except OSError as refused:
+                    counts["written entries whose file could not be given its identifiers"] += 1
+                    print(f"{lang}/{headword}: the written file could not be given its identifiers: {refused}", file=sys.stderr)
+                entry = named
             clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()))
         except PatchError as error:
             # Keep the last good publication and retry on the next run. Withheld entries are deleted.

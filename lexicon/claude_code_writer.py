@@ -36,7 +36,7 @@ sys.path.insert(0, "lexicon")
 import lemma_gate
 import repair_v4
 import review_v4
-from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_PATH, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt
+from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt, writer_schema
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
@@ -45,11 +45,11 @@ EMPTY.mkdir(parents=True, exist_ok=True)
 # the CLI's words for a plan's 5-hour or weekly wall (also "rate limit", "usage limit")
 PLAN_LIMIT = re.compile(r"limit|usage|quota", re.I)
 # the CLI's validator takes draft-07 shapes: no $schema keyword, definitions instead of $defs
-_schema = json.loads(SCHEMA_PATH.read_text())
+_schema = writer_schema()  # without the identifiers, which ingest sets
 _schema.pop("$schema", None)
 _schema["definitions"] = _schema.pop("$defs")
 SCHEMA = json.dumps(_schema).replace("#/$defs/", "#/definitions/")
-GATEWAY_SCHEMA = json.loads(SCHEMA_PATH.read_text())  # the gateway takes the schema as written and fits it to the CLI itself
+GATEWAY_SCHEMA = writer_schema()  # the gateway takes the schema as written and fits it to the CLI itself
 DIRECT = bool(os.environ.get("LEXICON_DIRECT"))
 UNUSABLE = re.compile(r"does not fit the schema|no structured output|not JSON", re.I)  # the gateway's words for an answer that is no entry
 

@@ -26,6 +26,36 @@
   "reject": {
    "type": "string",
    "description": "Set, with lexemes empty, when the headword is not a lemma: an inflected form, an abbreviation, a foreign word, a misspelling, a pre-reform spelling (name the lemma)."
+  },
+  "retired_lexemes": {
+   "type": "array",
+   "minItems": 1,
+   "description": "Lexemes an earlier version of the entry had and this one has not. Set by ingest in the entry's file, never by a writer.",
+   "items": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+     },
+     "lemma": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "pos": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
   }
  },
  "$defs": {
@@ -40,6 +70,16 @@
    ],
    "additionalProperties": false,
    "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+     "description": "The lexeme's identifier. Set by ingest in the entry's file, never by a writer: it stays the lexeme's whatever is rewritten around it."
+    },
+    "homograph": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Which of the headword's lexemes of this part of speech and lemma this is, from 1. Set by ingest in the entry's file, never by a writer."
+    },
     "lemma": {
      "type": "string",
      "minLength": 1
@@ -763,6 +803,30 @@
      "items": {
       "$ref": "#/$defs/relation"
      }
+    },
+    "retired": {
+     "type": "array",
+     "minItems": 1,
+     "description": "Senses an earlier version of the lexeme had and this one has not, so that what was saved against one can still be found. Set by ingest in the entry's file, never by a writer.",
+     "items": {
+      "type": "object",
+      "required": [
+       "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+       },
+       "definition": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     }
     }
    }
   },
@@ -990,6 +1054,11 @@
    ],
    "additionalProperties": false,
    "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+     "description": "The sense's identifier. Set by ingest in the entry's file, never by a writer: a sense keeps it when its definition is reworded."
+    },
     "definition": {
      "type": "string",
      "minLength": 10

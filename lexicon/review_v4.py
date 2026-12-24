@@ -783,7 +783,7 @@ def written_items(lang, version, take, model=None, draw=None, words=None):
         previous = json.loads(prior.read_text(encoding="utf-8")) if prior.is_file() else None
         clean = ingest_v4.clean_entry(lang, copy.deepcopy(raw), meta, previous=previous, review=False)
         if clean.get("lexemes"):
-            items.append({"lang": lang, "headword": headword, "entry": clean, "entry_sha": sha_of(clean), "raw_sha": sha_of(raw), "prompt_version": meta.get("prompt_version")})
+            items.append({"lang": lang, "headword": headword, "entry": clean, "entry_sha": sha_of(clean), "raw_sha": ingest_v4.raw_sha_of(raw), "prompt_version": meta.get("prompt_version")})
     return items
 
 

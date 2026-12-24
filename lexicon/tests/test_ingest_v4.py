@@ -85,6 +85,62 @@ def test_a_form_tied_to_senses_names_them_by_id():
     assert lx["forms"][0] == {"form": "braccia", "features": {"Number": "Plur"}, "sense_ids": [lx["senses"][0]["id"]]}
 
 
+def test_an_id_the_file_holds_is_kept_whatever_is_rewritten_around_it():
+    raw = entry("camp", lexeme("camp", senses=[sense("a place where people live in tents for a short time"),
+                                               sense("a group of people who share the same opinions")]))
+    named = ingest_v4.identified("en", raw)
+    lx = named["lexemes"][0]
+    a, b = [s["id"] for s in lx["senses"]]
+    assert list(lx)[:2] == ["id", "homograph"] and list(lx["senses"][0])[0] == "id"
+    assert ingest_v4.identified("en", named) == named  # a second run changes nothing
+    assert ingest_v4.unidentified(named) == raw and ingest_v4.raw_sha_of(named) == ingest_v4.raw_sha_of(raw)  # and a review of the entry still names it
+    # a definition written anew, a sense added before it, and no clean entry of an earlier run to look at
+    lx["senses"][0]["definition"] = "tents put up together for a night or a season"
+    lx["senses"].insert(0, sense("a style that is funny because it is deliberately too much"))
+    again = ingest_v4.clean_entry("en", named, META)["lexemes"][0]
+    assert again["id"] == lx["id"] and [s["id"] for s in again["senses"]][1:] == [a, b]
+    assert again["senses"][0]["id"] not in (a, b)
+
+
+def test_a_sense_taken_out_of_the_file_is_retired_in_the_file():
+    raw = entry("camp", lexeme("camp", senses=[sense("a place where people live in tents for a short time"),
+                                               sense("a group of people who share the same opinions")]))
+    first = ingest_v4.clean_entry("en", raw, META)
+    named = ingest_v4.identified("en", raw)
+    gone = named["lexemes"][0]["senses"].pop()
+    now = ingest_v4.identified("en", named, previous=first)
+    assert now["lexemes"][0]["retired"] == [{"id": gone["id"], "definition": "a group of people who share the same opinions"}]
+    # the file says it from then on: a machine without that clean entry publishes the same
+    assert ingest_v4.clean_entry("en", now, META) == ingest_v4.clean_entry("en", now, META, previous=first)
+    assert ingest_v4.clean_entry("en", now, META)["lexemes"][0]["retired"] == now["lexemes"][0]["retired"]
+
+
+def test_a_lexeme_that_is_another_headwords_now_gives_up_its_id():
+    raw = entry("colour", lexeme("colour"), lexeme("colour", "VERB"))
+    named = ingest_v4.identified("en", raw)
+    uid = named["lexemes"][1]["id"]
+    now = ingest_v4.identified("en", named, duplicates={1: "color"})
+    assert "id" not in now["lexemes"][1] and "id" not in now["lexemes"][1]["senses"][0]
+    assert now["retired_lexemes"] == [{"id": uid, "lemma": "colour", "pos": "VERB"}]
+    assert ingest_v4.clean_entry("en", now, META, duplicates={1: "color"})["retired_lexemes"] == now["retired_lexemes"]
+
+
+def test_no_writer_is_asked_for_an_id_and_a_file_may_hold_one():
+    import jsonschema
+
+    import prompting
+
+    whole = json.loads((Path(__file__).resolve().parents[1] / "entry.schema.v4.json").read_text(encoding="utf-8"))
+    asked = prompting.writer_schema(whole)
+    assert "id" in whole["$defs"]["sense"]["properties"] and "id" not in asked["$defs"]["sense"]["properties"]
+    assert not {"id", "homograph", "retired"} & set(asked["$defs"]["lexeme"]["properties"]) and "retired_lexemes" not in asked["properties"]
+    raw = entry("camp", lexeme("camp", pronunciations=[{"variety": "en-US", "ipa": "/kæmp/"}]))
+    named = ingest_v4.identified("en", raw)
+    assert not list(jsonschema.Draft202012Validator(whole).iter_errors(named))
+    assert not list(jsonschema.Draft202012Validator(asked).iter_errors(raw))
+    assert list(jsonschema.Draft202012Validator(asked).iter_errors(named))
+
+
 # ---------------------------------------------------------------- leaks and duplicates
 
 
@@ -178,8 +234,31 @@ def test_ingest_writes_clean_entries_and_a_second_run_writes_nothing(out):
     assert json.loads((out / "lexicon-s4" / "en" / "_aliases.json").read_text()) == {"colour": {"to": "color", "as": "spelling"}}
     assert not (out / "lexicon-s4" / "en" / "broken.json").exists()
     assert ingest_v4.ingest("en")[0]["files written"] == 0
-    # the written entries are never touched
-    assert "id" not in json.loads((out / "cc-claude-opus-5-5-v4" / "en" / "color.json").read_text())["lexemes"][0]
+    # the identifiers are in the written file, the same ones the clean entry has
+    written = json.loads((out / "cc-claude-opus-5-5-v4" / "en" / "color.json").read_text())["lexemes"][0]
+    assert (written["id"], written["senses"][0]["id"]) == (clean["lexemes"][0]["id"], clean["lexemes"][0]["senses"][0]["id"])
+    # a lexeme that is another headword's has none
+    assert "id" not in json.loads((out / "cc-claude-opus-5-5-v4" / "en" / "colour.json").read_text())["lexemes"][0]
+
+
+def test_the_ids_in_the_files_are_all_a_machine_needs_to_keep_them(out):
+    """The clean entries are not shared: a machine that has only the written files derives the same identifiers,
+    also for a sense whose definition was rewritten since."""
+    import shutil
+
+    ingest_v4.ingest("en")
+    clean = out / "lexicon-s4" / "en" / "color.json"
+    before = json.loads(clean.read_text())
+    written = out / "cc-claude-opus-5-5-v4" / "en" / "color.json"
+    held = json.loads(written.read_text())
+    held["lexemes"][0]["senses"][0]["definition"] = "what the eye tells apart in red, green and blue things"  # not a word of the old one
+    written.write_text(json.dumps(held, ensure_ascii=False))
+    shutil.rmtree(out / "lexicon-s4")
+    shutil.rmtree(out / "ingest-state")
+    ingest_v4.ingest("en")
+    after = json.loads(clean.read_text())
+    assert [(lx["id"], [s["id"] for s in lx["senses"]]) for lx in after["lexemes"]] == [(lx["id"], [s["id"] for s in lx["senses"]]) for lx in before["lexemes"]]
+    assert after["lexemes"][0]["senses"][0]["definition"].startswith("what the eye")
 
 
 def test_ingest_takes_the_entries_written_for_the_dictionary_on_another_plan(out):
@@ -519,7 +598,9 @@ def test_an_entry_is_derived_again_only_when_something_it_is_made_from_changed(o
     assert first["unchanged, not derived again"] == 0
     def report():
         counted = json.loads((out / "lexicon-s4" / "en" / "_report.json").read_text())
-        return {name: count for name, count in counted.items() if name != "files written" and count}
+        # but for what a run wrote, which is that run's
+        return {name: count for name, count in counted.items()
+                if name not in ("files written", "written entries given identifiers in their own files") and count}
 
     whole = report()
     derived = []
@@ -563,7 +644,6 @@ def test_an_entry_is_derived_again_only_when_something_it_is_made_from_changed(o
 
 
 def test_conflicting_review_preserves_publication_and_retries_one_word(out, monkeypatch):
-    from entry_patch import sha_of
 
     first, _, _ = ingest_v4.ingest("en")
     path = out / "lexicon-s4/en/color.json"
@@ -572,7 +652,7 @@ def test_conflicting_review_preserves_publication_and_retries_one_word(out, monk
     op = {"n": 1, "op": "replace", "path": "/lexemes/0/senses/0/definition",
           "senseId": sense["id"], "was": sense["definition"], "value": "Editorial revision"}
     raw = ingest_v4.load_raw("en")["color"][0]
-    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"color": [{"raw_sha": sha_of(raw), "ops": [op]}]})
+    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"color": [{"raw_sha": ingest_v4.raw_sha_of(raw), "ops": [op]}]})
     sense["definition"] = "A concurrent revision"
     previous = json.dumps(clean)
     path.write_text(previous)

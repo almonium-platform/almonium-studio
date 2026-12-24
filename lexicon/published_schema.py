@@ -10,10 +10,13 @@ Usage: published_schema.py   (needs almonium-lexicon checked out beside this rep
        files: the schema it validates a publication against, and the one it serves for download beside the Lexicon
        API page, see public())
 """
-import copy, json
+import json, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from prompting import writer_schema  # noqa: E402
+
 WRITTEN = HERE / "entry.schema.v4.json"
 # the dictionary service's repository, checked out beside this one
 SERVICE = HERE.resolve().parents[1] / "almonium-lexicon"
@@ -31,7 +34,8 @@ def closed(required, properties):
 
 
 def published():
-    schema = copy.deepcopy(json.loads(WRITTEN.read_text(encoding="utf-8")))
+    # from what a writer returns: the identifiers are said here as the published entry has them, every one required
+    schema = writer_schema(json.loads(WRITTEN.read_text(encoding="utf-8")))
     schema["title"] = ("Lexicon entry as it is published, schema version 4: the entry a writer returned "
                        "(lexicon/entry.schema.v4.json) as ingest_v4.py cleans it. "
                        "Derived by published_schema.py; never edited by hand")

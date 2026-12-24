@@ -1,10 +1,20 @@
 {
   "internal": {
     "entry.reject": "Studio uses the reason for redirects and misses. Discover checks the resulting lookup.",
+    "entry.retired_lexemes": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
+    "entry.retired_lexemes.id": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
+    "entry.retired_lexemes.lemma": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
+    "entry.retired_lexemes.pos": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
     "lexeme.grammar.h_aspire": "Studio converts the legacy French flag to initial before publication.",
+    "lexeme.homograph": "Ingest's number that tells two lexemes of one lemma and part of speech apart. The clients order by it and show nothing of it.",
+    "lexeme.id": "An identifier ingest sets in the entry's file. The clients use it as a key and show nothing of it.",
+    "lexeme.retired": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
+    "lexeme.retired.definition": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
+    "lexeme.retired.id": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
     "pronunciation.before": "The backend uses this condition to match a reading in context. Discover receives the resulting selection and the text in context.",
     "pronunciation.weak": "The backend uses this flag for contextual selection. The standalone lookup shows the context text.",
-    "sense.from": "Studio removes evidence identifiers during ingestion."
+    "sense.from": "Studio removes evidence identifiers during ingestion.",
+    "sense.id": "An identifier ingest sets in the entry's file. The clients use it as a key and show nothing of it."
   },
   "tested": {
     "component.inflects": "au-dessus de / lexemes.0.components.0.inflects",

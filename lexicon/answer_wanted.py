@@ -235,6 +235,10 @@ def derive(lang, word):
         if fresh is not None:
             found[2].write_text(in_place.text_of(fresh), encoding="utf-8")
             entry = fresh
+        named = ingest_v4.identified(lang, entry, previous)  # its identifiers are the file's from its first publication
+        if named != entry:
+            found[2].write_text(in_place.text_of(named), encoding="utf-8")
+            entry = named
     except (in_place.Unsettled, OSError) as held:
         raise Later(f"the written entry could not be brought to today's shape in its file: {held}"[:300]) from held
     clean = ingest_v4.clean_entry(lang, entry, meta, previous)

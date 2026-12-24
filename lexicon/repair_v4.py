@@ -509,10 +509,10 @@ def rewrite(lang, headword, seat, system, asking=ask):
     """(the word written again, whole, as a writer asks for it; what the call used)."""
     from wordfreq import zipf_frequency
 
-    from prompting import SCHEMA_PATH, user_prompt
+    from prompting import user_prompt, writer_schema
 
     row = {"headword": headword, "zipf": round(zipf_frequency(headword, lang), 2), "set": "repair"}
-    return asking(seat, user_prompt(lang, row), system, json.loads(SCHEMA_PATH.read_text(encoding="utf-8")), "lexicon_entry")
+    return asking(seat, user_prompt(lang, row), system, writer_schema(), "lexicon_entry")
 
 
 def step(kind, seat, usage, left):

@@ -27,6 +27,18 @@ def test_what_a_rule_did_at_every_ingest_stands_in_the_entry():
     assert bar["lexemes"][0]["grammar"] == {"countability": "Count", "note": "usually plural"}  # the entry given is not touched
 
 
+def test_the_rules_run_on_an_entry_that_holds_its_ids_and_leave_them_as_they_were():
+    bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural"})
+    named = ingest_v4.identified("en", bar)
+    new, done = in_place.shaped("en", named)
+    assert done["note_clauses_read_into_fields"] == 1 and new["lexemes"][0]["grammar"]["number"] == "Plur"
+    assert (new["lexemes"][0]["id"], new["lexemes"][0]["senses"][0]["id"]) == (named["lexemes"][0]["id"], named["lexemes"][0]["senses"][0]["id"])
+    assert list(new["lexemes"][0]["senses"][0])[0] == "id"
+    # the same entry, whichever came first: the rules or the identifiers
+    assert new == ingest_v4.identified("en", in_place.shaped("en", bar)[0])
+    assert in_place.shaped("en", new) == (new, {})
+
+
 def test_a_second_run_changes_nothing():
     bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural"})
     new, _ = in_place.shaped("en", bar)

@@ -1707,8 +1707,68 @@ language writes:
   animate, inanimate), which decides which plural it takes and is `Anim` or `Inan` today; the depreciative
   plural (`depr`: te profesory); "only" or "usually in the short form" of a Russian adjective (только кратк.,
   обычно кратк.); a spelling the 2019 Ukrainian rules allow as a variant; the Russian forms a dictionary marks
-  as avoided. The audit's sources are in the session notes of that day; sjp.pwn.pl, wsjp.pl entry pages and
-  the 2019 rules' own text could not be reached and were read through other sites.
+  as avoided. The audit read: the abbreviation list of the Polish Wiktionary (`pl.wiktionary.org/wiki/Aneks:Skróty`),
+  the WSJP editing rules (`pliki.wsjp.pl/zasady_opracowania_wsjp.pdf`), the NKJP tagset
+  (`nkjp.pl/poliqarp/help/ense2.html`), entries of the Russian and Ukrainian Wiktionaries and of slovnyk.ua, and
+  the Universal Dependencies pages of the three treebanks (`universaldependencies.org/treebanks/pl_pdb`,
+  `ru_syntagrus`, `uk_iu`) and of the features (`/ru/feat/Variant.html`, `/ru/feat/Number.html`,
+  `/u/feat/Number.html`). sjp.pwn.pl, wsjp.pl entry pages and the 2019 rules' own text could not be reached and
+  were read through other sites.
+
+### The fill over the entries written before (25 December 2026)
+
+`form_note_pass.py` read every note on a Polish, Russian or Ukrainian form once per wording (1,478 wordings on
+9,036 forms), by Claude Opus and blind again by GPT 6.3 Astra, and wrote what both read the same: 8,029 forms
+in 5,289 entries now say it as a feature (`Gender=Vir` 4,136, `Gender=Nvir` 1,021, `Variant=Short` 2,103,
+`Case=Loc2` 153, `Case=Par` 112, `Number=Count` 61, `PrepCase` 63, `Case=Voc` 21) and 410 of them how often the
+form is the one used. Left as notes: 883 forms whose note names no feature, 84 whose other features cannot take
+the one read, 22 the second model read otherwise, 3 answers the schema does not allow. Where the two models
+left different words of a note (78 forms), or what was left is half a sentence ("which stand in the genitive",
+6 forms), the feature is set and the note stays whole. A dry run of `in_place.py` over the three languages
+afterwards changes no file.
+
+## The identifiers are in the entry's file (25 December 2026)
+
+Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives
+(`out/lexicon-s4/`). The written file had none, so a sense kept its id across a rewrite only because ingest
+found the clean entry of its last run and matched the new senses against it by their definitions; and the
+clean entries, some 449,000 files that could otherwise be derived again anywhere, were shared between the
+machines for that alone (every entry stored and sent a second time, and a new version of it on every change of
+a rule). The owner: "why are they separate, not baked in".
+
+Now the file holds them. `entry.schema.v4.json` has `id` and `homograph` on a lexeme, `id` on a sense, `retired`
+on a lexeme (senses an earlier version had) and `retired_lexemes` on the entry. Ingest sets them
+(`ingest_v4.identified`) and writes them into the file, as it writes what the rules change, and from then on
+reads them from it:
+
+- An identifier the file has is kept, whatever is rewritten around it: a definition reworded in place, a sense
+  moved, a lexeme reordered.
+- A lexeme or a sense without one (a word written again by a writer, a sense added) takes the identifier of the
+  one it matches in the clean entry this machine last derived, exactly as before, and a new one otherwise. So
+  the clean entries are still read where they exist, but only for that; a machine that has none derives every
+  identifier the files hold.
+- A sense or a lexeme that had an identifier and is gone is listed under `retired` / `retired_lexemes` in the
+  file. A lexeme that turns out to be another headword's (a duplicate spelling) gives its identifier up the
+  same way.
+- No writer is asked for one. `prompting.writer_schema()` is the schema without these keys, and it is what
+  every call that returns an entry is given (`claude_code_writer.py`, `seat_writer.py`, `repair_v4.rewrite`);
+  the prompt does not name them and its hash is unchanged. `in_place.shaped` sets the identifiers aside while
+  the rules run and puts them back, and a review names the entry it read without them
+  (`ingest_v4.raw_sha_of`), so giving an entry its identifiers is not writing it again.
+- The published entry is the same: `published_schema.py` derives the service's schema from the writers' one,
+  and its two files did not change.
+
+Checked on copies of the real entries before release (a scratch `LEXICON_OUT`): Dutch (31,006 entries) and
+English (113,138, the language with the most rewrites, several writers and 1,779 retired senses) were ingested
+once with the old clean entries beside them and once more after deleting every clean entry and the ingest
+state. With the old clean entries: every Dutch clean entry came out byte for byte as it was, and 113,132 English
+ones; the other six had listed one retired lexeme twice and now list it once. From the files alone: all 31,006
+and all 113,138 byte for byte the same again. 30,895 Dutch and 95,661 English files were given identifiers (the
+rest are refusals and words written under another spelling), and a dry run of `in_place.py` afterwards changes
+none of them.
+
+The clean entries are still shared for now; they leave the data repository once the server's first ingest
+under this code has written the identifiers into every file.
 
 ## What the six reviews say about the entries
 

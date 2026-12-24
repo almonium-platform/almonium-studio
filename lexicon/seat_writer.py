@@ -28,10 +28,10 @@ sys.path.insert(0, str(HERE))
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_PATH, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt  # noqa: E402
+from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt, writer_schema  # noqa: E402
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
-SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+SCHEMA = writer_schema()  # without the identifiers, which ingest sets
 _lock, _spent, _stop = threading.Lock(), [0.0], []
 
 

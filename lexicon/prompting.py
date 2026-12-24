@@ -40,6 +40,23 @@ SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA_PATH = HERE / ("entry.schema.v4.json" if SCHEMA_VERSION == "4" else "entry.schema.json")
 WRITER_SUFFIX = "-v4" if SCHEMA_VERSION == "4" else ""
+# What ingest writes into an entry's file and no writer returns (ingest_v4.identified): the identifier of a lexeme
+# and of a sense, the number that tells homographs apart, and the identifiers an earlier version of the entry had.
+SET_BY_INGEST = {"entry": ("retired_lexemes",), "lexeme": ("id", "homograph", "retired"), "sense": ("id",)}
+
+
+def writer_schema(schema=None):
+    """The schema a writer answers to: the entry's (SCHEMA_PATH) without the keys ingest sets, so that no model is
+    asked for an identifier or offered one to make up."""
+    schema = json.loads(json.dumps(schema)) if schema is not None else json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    for key in SET_BY_INGEST["entry"]:
+        schema.get("properties", {}).pop(key, None)
+    for name in ("lexeme", "sense"):
+        for key in SET_BY_INGEST[name]:
+            schema.get("$defs", {}).get(name, {}).get("properties", {}).pop(key, None)
+    return schema
+
+
 # The normal writers, checks, ingest and automatic publication all use this list.
 TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl")
 # Trial writers must use an unmarked review folder.
