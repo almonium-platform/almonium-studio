@@ -1707,7 +1707,7 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     # before that does nothing. This step called it left after STALL, a quarter of an hour
     # sooner, and sent a task every half minute until then: each one counted as a start, so
     # a reading whose worker a release had stopped was held as "started 2 times" a minute
-    # later (Quincas Borba, 2 December 2026), or since that morning as started again 10 times.
+    # later, and since 24 December 2026 as "started again 10 times" five minutes later.
     if review is not None and review.status in ACTIVE and not _stalled(review, REVIEW_STALL):
         return ("wait", "The editors are reading the translation.")
     _started(state, f"review {language}", interrupted=_interrupted(review, REVIEW_STALL))

@@ -2706,10 +2706,11 @@ The same day, a second clock. The editors' reading takes over a run its worker l
 `ai_translation.DIRECT_RUN_STALL` (45 minutes); a task sent sooner returns at once. The
 production called both left after its own `STALL` (30 minutes) and from then on sent a task
 every half minute, each counted as a start. So a reading whose worker a release had stopped
-was held one minute later as "'review fr' was started 2 times and did not finish" (Quincas
-Borba, French and German, 2 December), and since the morning of 24 December as "started
-again 10 times after its worker stopped", five minutes later. `production._review` and
-`_translate` now wait as long as the job itself does.
+was held one minute later as "'review fr' was started 2 times and did not finish", and since
+the morning of 24 December as "started again 10 times after its worker stopped", five minutes
+later. Quincas Borba's French and German readings were held with the first wording on
+2 December; whether a stopped worker was behind those two was not traced. `production._review`
+and `_translate` now wait as long as the job itself does.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 
