@@ -87,7 +87,7 @@ WORD = re.compile(r"[^\W\d_]+")
 # a poor choice), how long a seat is left alone after its plan refused (a refusal is free, and
 # a plan can be refilled within the day), and after how long a call without an answer is given
 # up.
-AUTO_WORDS_UNDER_WAY = {"codex": 1500, "claude-code": 1500}
+AUTO_WORDS_UNDER_WAY = {"codex": 2000, "claude-code": 4000}
 AUTO_MIN_EDITIONS = 20
 HELD_REST = timedelta(minutes=30)
 AUTO_FAILURES_AN_HOUR = 3

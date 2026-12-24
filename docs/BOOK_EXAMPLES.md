@@ -379,7 +379,7 @@ for a model:
 
 | Constant (`catalog/book_examples.py`) | Value | What it limits |
 |---|---|---|
-| `AUTO_WORDS_UNDER_WAY` | Codex 1,500, Claude 1,500 | words of one language in calls not yet answered, on each plan. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Each is more than its plan answers in 15 minutes (Codex about 270 calls of ten words, Claude about 400 with the workers to itself) |
+| `AUTO_WORDS_UNDER_WAY` | Codex 2,000, Claude 4,000 (1,500 each until the laptop answered too: two Codex accounts then took 36 calls a minute and Claude 20 calls of 30 words, and both queues ran empty between passes) | words of one language in calls not yet answered, on each plan. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Each is more than its plan answers in 15 minutes (Codex about 270 calls of ten words, Claude about 400 with the workers to itself) |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
 | `HELD_REST` | 30 minutes | how long a seat is left alone after its plan refused a call (6 hours until 24 December 2026: a refusal is free, and a plan refilled within the day should be used at once) |
 | `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |

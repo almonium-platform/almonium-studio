@@ -2762,7 +2762,7 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 1,500, Claude 1,500
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,000, Claude 4,000
 words of a language in unanswered calls; the first release asked 200 words a pass and only
 once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
 `HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
