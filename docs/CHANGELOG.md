@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- The studio runs on a server of its own, andromeda, since this day
+  (`ssh almonium@130.61.85.26`; `almonium-infra` README, "Moving the studio to another
+  host"): its database, queue, workers, plan sign-ins and the dictionary's writers and timers
+  moved together, and a push releases there (`prod-pipeline.yaml`, `host`). The backend and
+  the dictionary service stay on the first server and are reached over HTTPS. The jobs
+  waiting in the old server's queue were carried over message by message, so nothing queued
+  was lost.
 - A level or a translation is made from a reading copy (pipeline decisions, section of that
   name). Production keeps most originals as reading copies, and the only working copies, the
   laptop's, are older than the library: of 32 sources compared, 2 read the same. So nothing is

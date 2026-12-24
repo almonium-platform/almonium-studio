@@ -13,7 +13,7 @@ on:
       host:
         required: false
         type: string
-        default: almonium
+        default: andromeda
       # the web container alone, on a host that is not serving yet (infra: studio_standby)
       standby:
         required: false

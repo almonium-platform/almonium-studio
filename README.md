@@ -386,9 +386,11 @@ production while the repository variable `PROD_FOLLOWS_STAGING` is `true` (the
 name is older than the decision to drop staging); a push of docs, tests or the
 dictionary's host scripts alone releases nothing (`prod-pipeline.yaml`,
 `paths`). `prod-pipeline.yaml` is also the manual path for re-deploying a
-known digest. Editions reach production as promotion bundles (`docs/PROMOTION.md`), never by reprocessing. Run by hand it also takes the host (`almonium`, or `andromeda`, the
-server the studio is moving to) and `standby`, which starts the web container alone on a
-host that is not serving yet.
+known digest. Editions reach production as promotion bundles (`docs/PROMOTION.md`), never by reprocessing. Since 24 December 2026 the studio runs on
+a server of its own, `andromeda` (`ssh almonium@130.61.85.26`; the backend and the dictionary
+service stay on the first server, `ssh oci`), and a push deploys there. Run by hand the
+pipeline also takes the host and `standby`, which starts the web container alone; a host
+that is not the infra repository's `studio_live_host` gets the web container alone anyway.
 
 Infrastructure vault values must be populated before the first deployment.
 Never commit `.env`, provider keys, Django secrets, or database credentials.

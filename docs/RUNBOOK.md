@@ -12,7 +12,7 @@ on the production host. No password, Django shell, local app, publisher key
 or AI call is involved.
 
 ```sh
-ssh oci 'docker exec -i postgres psql -Xw -U studio_reader -d almonium_studio -v ON_ERROR_STOP=1' <<'SQL'
+ssh almonium@130.61.85.26 'docker exec -i postgres psql -Xw -U studio_reader -d almonium_studio -v ON_ERROR_STOP=1' <<'SQL'
 SELECT id, edition, created_at, status, error, summary
 FROM summary_runs ORDER BY created_at DESC LIMIT 5;
 SQL
@@ -630,7 +630,7 @@ Production holds the one library. The laptop's sync is switched off since 22 Dec
 (`docs/SYNC.md`); correct a published book in production's Studio.
 
 Backups (checked 28 November 2026): production's books database is dumped daily at about
-03:20 UTC to Backblaze B2 (7 daily, 4 weekly, 3 monthly; `ssh oci 'sudo journalctl -u
+03:20 UTC to Backblaze B2 (7 daily, 4 weekly, 3 monthly; `ssh almonium@130.61.85.26 'sudo journalctl -u
 db-backup.service -n 50'`). The same snapshot holds production's media directory, the original
 book files, since 23 December 2026. The laptop's unfinished book work and required sources are backed up daily (`laptop-backup`, docs/SYNC.md, Backups).
 
@@ -746,7 +746,7 @@ that asks of a reader. It runs for every new or corrected text, translations and
   the command again. The useful words have their own version and are not retired by it.
 - The library is counted where it lives. On production, in the containers that have a worker's
   memory, at low priority (22 December 2026: 289 editions in three processes):
-  `ssh oci 'docker exec -d -e OMP_NUM_THREADS=1 almonium_studio_worker_prod_<slot> sh -c
+  `ssh almonium@130.61.85.26 'docker exec -d -e OMP_NUM_THREADS=1 almonium_studio_worker_prod_<slot> sh -c
   "nice -n 15 python manage.py count_words --shard 1/3 > /tmp/count_words.log 2>&1"'`, with `2/3`
   in `plans` and `3/3` in `aligner`. A deploy replaces the containers; run it again and it carries on.
 - Editions whose last publication predates the counts are not announced by themselves. To send every
