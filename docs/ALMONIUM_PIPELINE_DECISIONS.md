@@ -3397,13 +3397,14 @@ reason of its own:
   the English and Spanish of the book stand.
 
 The owner asked for an experiment with that translation the same evening ("try to persuade
-the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 26
+the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 28
 times in the plans container, with the production's prompt and no row written:
 
 | Asked | Of | Answer |
 |---|---|---|
 | The whole chapter, with a note that the work is in the public domain | gpt-6.2-astra | refused |
 | The whole chapter | gpt-6.3-astra, gpt-6.2-sol | refused, both |
+| The whole chapter, a second time, the owner asking whether sol would do | gpt-6.1-sol, gpt-6.2-sol | refused, both |
 | The whole chapter | Claude Opus 5.6, Claude Sonnet 5.6 | translated, 30 of 30 blocks, both |
 | The whole chapter | Gemini 4 Neon | no answer: the plan's allowance was used up |
 | Blocks 1 to 5, in French, English and Italian | gpt-6.2-astra | translated, all three |
@@ -3423,7 +3424,17 @@ English and Italian. Kafka died in 1924 and the German text of 1915 is free ever
 well-known French translation (Alexandre Vialatte, who died in 1971) is not, which may be
 what a filter at the provider reads a long French stretch of this book as. That is a guess.
 
-What the Studio lacks is a second translator for a chapter the first will not write. The
+Sol is no way round it: gpt-6.1-sol, which wrote the book's English and Spanish in November,
+refuses the French chapter like the others. What we know of sol as a translator is above
+("The writers rank each other", the two Gemini comparisons and the two whole books): a fifth
+of a rank behind astra on passages at a fifth of the price, and fewer editors' findings in
+whole books than Neon. All of it is on the models of October and November and mostly into
+Ukrainian; nothing compares gpt-6.2-astra with gpt-6.2-sol, and nothing is French.
+
+What the Studio lacks is a second translator for a chapter the first will not write. Gemini 4
+Neon has a tier already (`translate_on_plan --through antigravity`) and was kept in November
+"as a spare when the Codex plan is held"; its allowance was used up until 27 December, so
+only five blocks of it were seen here. The
 Claude tier (`subscription`, Opus 5.6) would write this book, but Opus is also one of the two
 editors (`TRANSLATION_REVIEWERS`), and "the writer never checks its own work". Not decided
 and not built on 24 December; the French translation stays held.
