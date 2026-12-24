@@ -1523,6 +1523,46 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   second look its decisions under `out/review-settle/`, and a book's added senses under their own folder; each
   of these is an entry that is right only with something beside it, and each should be written into the file.
 
+## Prompt v4.21: what stands beside a word, what it is said of, and fifteen more things the notes said (24 December 2026)
+
+After v4.20 and the first model pass the entries still held 35,629 note clauses. Sorted by what they say (a rough
+count by key words, one clause under the first group it fits): what stands beside the word about 6,000, plural
+forms 2,500, region 1,900, who or what the word is said of 1,850, how it is written 1,600, its kind and class
+1,600, what the pronoun of a reflexive verb means 1,570, register 1,150, verb class 1,050, the gender of words
+for persons 890, sounds 620, a case or mood it takes 600; 12,565 fit no group. The owner: "I'm glad you found more
+ideas on how to categorize notes, so please proceed with that."
+
+- **New grammar keys** (the word's grammar and a sense's):
+  - `beside`: what stands next to the word. A list of items, each a `side` (Before: the word stands before it;
+    After; With: together, in no fixed order), then `kinds` (a part of speech, or Inf, Part, Ger, Comp, Sup, Poss,
+    Neg, Clause, Bare, Plur, Sing) or `words` (words of the entry's language), and a `level` where it does not
+    always hold. *rabidly*, usually before an adjective: `[{side: Before, kinds: [ADJ], level: mainly}]`.
+  - `said_of`: who or what the word is said of. Items with a `role` (Subject or Object of a verb; none for what an
+    adjective describes or a noun names), `kinds` (Person, Man, Woman, Child, Animal, Plant, Thing, Place, Group)
+    or, where none fits, `words` in English, and a `level`.
+  - `reflexive_meaning`: Self, Each (each other), Change (it changes or happens by itself), Fixed (the pronoun
+    has no meaning of its own), Passive, NotSelf (not an action on oneself, no more known).
+  - `not_used_in`: the mirror of `used_in` ("not used in the progressive"); with `mainly` it is "not usually".
+  - `gender_fixed`, `collective`, `address`, `title`, `stands_alone`, `proverb`, `defective`: true.
+  - `num_type` (Card, Ord, Frac, Mult), `also_as` (the other parts of speech the word is used as),
+    `object_case` and `reflexive_case` (German), `mood_after` (Sub, Ind).
+  - The level lists `mainly`, `often` and `sometimes` take the new keys that can be hedged, and `invariable`.
+- **Elsewhere in the entry**: a form has `frequency` (mainly, often, sometimes) where the word has two forms for
+  one place ("plural usually Zaghawa, sometimes Zaghawas"); the relation types `short_form` and `short_for`.
+- **The prompt** (v4.21) names each key with an example and tells the writer that the note never says what one
+  of them says, nor where or in what register a word is used (the sense's regions and labels say that).
+- **No rule at ingest reads these.** Entries written before v4.21 get them from a pass that writes into the
+  files: `note_pass.py`, the same two models reading blind, now asked about every key (the 17 of v4.20 and
+  these) and about a plural, a feminine, a spelling, a short form, a region by country and a label of register.
+  A region within a country (Scotland, the north of Germany) and a subject field outside the list (heraldry,
+  poker) have no place in the schema yet and stay notes.
+- **A trial on 120 clauses** (40 English, Spanish and German, picked across the groups): both models gave no
+  field for 61, the same fields for 50, different ones for 3, and one model alone for 6.
+- **The dictionary service** took the keys first (`f207a5d`), as it must: it validates every publication.
+- **The cross-client contract** (`tests/discover/fields.json`) lists the 49 new fields as unsupported until the
+  pass has written them into entries and the web and mobile clients show them; then each is named with the
+  entry that shows it, as every other field is.
+
 ## What the six reviews say about the entries
 
 118 entries written under v4, all faultless to the audit and all of plain common words, were read

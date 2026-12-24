@@ -297,7 +297,17 @@
          "italics",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after",
+         "invariable"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
@@ -321,7 +331,17 @@
          "italics",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after",
+         "invariable"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -441,10 +461,268 @@
          "italics",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after",
+         "invariable"
         ]
        },
        "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
+      },
+      "not_used_in": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "#/$defs/features"
+       },
+       "description": "The form or the kind of sentence the word is not used in, written as used_in is: Aspect Prog (not in the progressive: know, consist), Voice Pass (not in the passive). With \"mainly\" it is \"not usually\"."
+      },
+      "reflexive_meaning": {
+       "enum": [
+        "Self",
+        "Each",
+        "Change",
+        "Fixed",
+        "Passive",
+        "NotSelf"
+       ],
+       "description": "What the reflexive pronoun of the verb means: Self (the subject acts on itself: se laver), Each (each other: se rencontrer), Change (something changes or happens by itself, with no one doing it: s'ouvrir, enfadarse), Fixed (the pronoun belongs to the verb and has no meaning of its own: se souvenir), Passive (the passive with se or si), NotSelf (not an action on oneself, with no more known)."
+      },
+      "gender_fixed": {
+       "type": "boolean",
+       "description": "true for a noun for a person or an animal that keeps its one gender whether it is said of a male or a female (un génie, una vecchia volpe, das Mitglied)."
+      },
+      "collective": {
+       "type": "boolean",
+       "description": "true for a collective noun (burguesía, clergy)."
+      },
+      "address": {
+       "type": "boolean",
+       "description": "true for a word used to address someone (yaar, bomboncito); with \"mainly\" or \"often\" where that is not its only use."
+      },
+      "title": {
+       "type": "boolean",
+       "description": "true for a word used as a title before a name (Doctor, don)."
+      },
+      "stands_alone": {
+       "type": "boolean",
+       "description": "true for a word or phrase used alone as a whole sentence, a reply or an exclamation."
+      },
+      "proverb": {
+       "type": "boolean",
+       "description": "true for a proverb or saying."
+      },
+      "defective": {
+       "type": "boolean",
+       "description": "true for a verb that lacks some of its forms (falir, gésir)."
+      },
+      "num_type": {
+       "enum": [
+        "Card",
+        "Ord",
+        "Frac",
+        "Mult"
+       ],
+       "description": "The kind of number word: Card (three), Ord (third), Frac (a third), Mult (triple, thrice)."
+      },
+      "also_as": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "NOUN",
+         "ADJ",
+         "ADV",
+         "VERB",
+         "INTJ",
+         "PRON",
+         "DET",
+         "ADP",
+         "CONJ",
+         "NUM"
+        ]
+       },
+       "description": "The other parts of speech the word is also used as without being another entry: an adjective mostly used as an adverb is also_as [ADV] with mainly [also_as]."
+      },
+      "object_case": {
+       "enum": [
+        "Acc",
+        "Dat",
+        "Gen"
+       ],
+       "description": "The case of the object the verb, adjective or preposition takes, where it is not the accusative of a plain transitive verb (beitreten: Dat; kundig: Gen)."
+      },
+      "reflexive_case": {
+       "enum": [
+        "Acc",
+        "Dat"
+       ],
+       "description": "German: the case of the verb's reflexive pronoun (sich etwas ausrechnen: Dat)."
+      },
+      "mood_after": {
+       "enum": [
+        "Sub",
+        "Ind"
+       ],
+       "description": "The mood of the verb in the clause that follows the word (bien que: Sub)."
+      },
+      "beside": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "side"
+        ],
+        "anyOf": [
+         {
+          "required": [
+           "kinds"
+          ]
+         },
+         {
+          "required": [
+           "words"
+          ]
+         }
+        ],
+        "properties": {
+         "side": {
+          "enum": [
+           "Before",
+           "After",
+           "With"
+          ],
+          "description": "Before: the word stands before it (it follows the word). After: the word stands after it. With: used together with it, in no fixed order."
+         },
+         "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "enum": [
+            "NOUN",
+            "ADJ",
+            "ADV",
+            "VERB",
+            "NUM",
+            "PRON",
+            "PROPN",
+            "ADP",
+            "Inf",
+            "Part",
+            "Ger",
+            "Comp",
+            "Sup",
+            "Poss",
+            "Neg",
+            "Clause",
+            "Bare",
+            "Plur",
+            "Sing"
+           ]
+          },
+          "description": "The kind of word that stands there, as alternatives: a part of speech, or Inf (an infinitive), Part (a past participle), Ger (an -ing form or gerund), Comp (a comparative), Sup (a superlative), Poss (a possessive), Neg (a negative word), Clause (a clause), Bare (a noun without an article), Plur (a plural noun), Sing (a singular noun)."
+         },
+         "words": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 40
+          },
+          "description": "The words of the entry's own language that stand there, as alternatives (de; hardly)."
+         },
+         "level": {
+          "enum": [
+           "mainly",
+           "often",
+           "sometimes"
+          ],
+          "description": "How far it holds: mainly (usually), often, sometimes (also). Left out when it always holds."
+         }
+        }
+       },
+       "description": "What stands next to the word, where a frame of a sense does not show it: rabidly, usually before an adjective, is [{side Before, kinds [ADJ], level mainly}]; a lo largo, always followed by de, is [{side Before, words [de]}]. Each item is one thing said; the kinds and words of one item are alternatives."
+      },
+      "said_of": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "anyOf": [
+         {
+          "required": [
+           "kinds"
+          ]
+         },
+         {
+          "required": [
+           "words"
+          ]
+         }
+        ],
+        "properties": {
+         "role": {
+          "enum": [
+           "Subject",
+           "Object"
+          ],
+          "description": "Whose kind is said: the verb's subject or its object. Left out for what an adjective describes, what a noun names, and a verb or adverb with no role given."
+         },
+         "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "enum": [
+            "Person",
+            "Man",
+            "Woman",
+            "Child",
+            "Animal",
+            "Plant",
+            "Thing",
+            "Place",
+            "Group"
+           ]
+          }
+         },
+         "words": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          },
+          "description": "What it is said of, in English, where no kind fits (fruit; clothes; a mistake)."
+         },
+         "level": {
+          "enum": [
+           "mainly",
+           "often",
+           "sometimes"
+          ],
+          "description": "How far it holds: mainly (usually), often, sometimes (also). Left out when it always holds."
+         }
+        }
+       },
+       "description": "Who or what the word is said of: prestar, the subject is usually a thing, is [{role Subject, kinds [Thing], level mainly}]; pintão, said of fruit, is [{words [fruit]}]."
       }
      }
     },
@@ -664,6 +942,14 @@
      "type": "string",
      "maxLength": 80,
      "description": "Where the form is used, in one short clause, when features cannot say it (electo: only in the passive)."
+    },
+    "frequency": {
+     "enum": [
+      "mainly",
+      "often",
+      "sometimes"
+     ],
+     "description": "How usual this form is, where the word has another for the same place: plural usually Zaghawa (mainly), sometimes Zaghawas (sometimes). Left out where it is the only one or no more is known."
     }
    }
   },
@@ -849,7 +1135,16 @@
          "reflexive",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after"
         ]
        },
        "description": "The keys of this grammar whose value holds for most uses but not all: position Attr with mainly [position] is \"usually before a noun\". A key not named holds without exception. The same word as a region's extent."
@@ -872,7 +1167,16 @@
          "reflexive",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -979,10 +1283,267 @@
          "reflexive",
          "sentence_place",
          "parenthetical",
-         "copula"
+         "copula",
+         "not_used_in",
+         "reflexive_meaning",
+         "gender_fixed",
+         "address",
+         "title",
+         "stands_alone",
+         "also_as",
+         "object_case",
+         "mood_after"
         ]
        },
        "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
+      },
+      "not_used_in": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "$ref": "#/$defs/features"
+       },
+       "description": "The form or the kind of sentence the word is not used in, written as used_in is: Aspect Prog (not in the progressive: know, consist), Voice Pass (not in the passive). With \"mainly\" it is \"not usually\"."
+      },
+      "reflexive_meaning": {
+       "enum": [
+        "Self",
+        "Each",
+        "Change",
+        "Fixed",
+        "Passive",
+        "NotSelf"
+       ],
+       "description": "What the reflexive pronoun of the verb means: Self (the subject acts on itself: se laver), Each (each other: se rencontrer), Change (something changes or happens by itself, with no one doing it: s'ouvrir, enfadarse), Fixed (the pronoun belongs to the verb and has no meaning of its own: se souvenir), Passive (the passive with se or si), NotSelf (not an action on oneself, with no more known)."
+      },
+      "gender_fixed": {
+       "type": "boolean",
+       "description": "true for a noun for a person or an animal that keeps its one gender whether it is said of a male or a female (un génie, una vecchia volpe, das Mitglied)."
+      },
+      "collective": {
+       "type": "boolean",
+       "description": "true for a collective noun (burguesía, clergy)."
+      },
+      "address": {
+       "type": "boolean",
+       "description": "true for a word used to address someone (yaar, bomboncito); with \"mainly\" or \"often\" where that is not its only use."
+      },
+      "title": {
+       "type": "boolean",
+       "description": "true for a word used as a title before a name (Doctor, don)."
+      },
+      "stands_alone": {
+       "type": "boolean",
+       "description": "true for a word or phrase used alone as a whole sentence, a reply or an exclamation."
+      },
+      "proverb": {
+       "type": "boolean",
+       "description": "true for a proverb or saying."
+      },
+      "defective": {
+       "type": "boolean",
+       "description": "true for a verb that lacks some of its forms (falir, gésir)."
+      },
+      "num_type": {
+       "enum": [
+        "Card",
+        "Ord",
+        "Frac",
+        "Mult"
+       ],
+       "description": "The kind of number word: Card (three), Ord (third), Frac (a third), Mult (triple, thrice)."
+      },
+      "also_as": {
+       "type": "array",
+       "minItems": 1,
+       "uniqueItems": true,
+       "items": {
+        "enum": [
+         "NOUN",
+         "ADJ",
+         "ADV",
+         "VERB",
+         "INTJ",
+         "PRON",
+         "DET",
+         "ADP",
+         "CONJ",
+         "NUM"
+        ]
+       },
+       "description": "The other parts of speech the word is also used as without being another entry: an adjective mostly used as an adverb is also_as [ADV] with mainly [also_as]."
+      },
+      "object_case": {
+       "enum": [
+        "Acc",
+        "Dat",
+        "Gen"
+       ],
+       "description": "The case of the object the verb, adjective or preposition takes, where it is not the accusative of a plain transitive verb (beitreten: Dat; kundig: Gen)."
+      },
+      "reflexive_case": {
+       "enum": [
+        "Acc",
+        "Dat"
+       ],
+       "description": "German: the case of the verb's reflexive pronoun (sich etwas ausrechnen: Dat)."
+      },
+      "mood_after": {
+       "enum": [
+        "Sub",
+        "Ind"
+       ],
+       "description": "The mood of the verb in the clause that follows the word (bien que: Sub)."
+      },
+      "beside": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "side"
+        ],
+        "anyOf": [
+         {
+          "required": [
+           "kinds"
+          ]
+         },
+         {
+          "required": [
+           "words"
+          ]
+         }
+        ],
+        "properties": {
+         "side": {
+          "enum": [
+           "Before",
+           "After",
+           "With"
+          ],
+          "description": "Before: the word stands before it (it follows the word). After: the word stands after it. With: used together with it, in no fixed order."
+         },
+         "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "enum": [
+            "NOUN",
+            "ADJ",
+            "ADV",
+            "VERB",
+            "NUM",
+            "PRON",
+            "PROPN",
+            "ADP",
+            "Inf",
+            "Part",
+            "Ger",
+            "Comp",
+            "Sup",
+            "Poss",
+            "Neg",
+            "Clause",
+            "Bare",
+            "Plur",
+            "Sing"
+           ]
+          },
+          "description": "The kind of word that stands there, as alternatives: a part of speech, or Inf (an infinitive), Part (a past participle), Ger (an -ing form or gerund), Comp (a comparative), Sup (a superlative), Poss (a possessive), Neg (a negative word), Clause (a clause), Bare (a noun without an article), Plur (a plural noun), Sing (a singular noun)."
+         },
+         "words": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 40
+          },
+          "description": "The words of the entry's own language that stand there, as alternatives (de; hardly)."
+         },
+         "level": {
+          "enum": [
+           "mainly",
+           "often",
+           "sometimes"
+          ],
+          "description": "How far it holds: mainly (usually), often, sometimes (also). Left out when it always holds."
+         }
+        }
+       },
+       "description": "What stands next to the word, where a frame of a sense does not show it: rabidly, usually before an adjective, is [{side Before, kinds [ADJ], level mainly}]; a lo largo, always followed by de, is [{side Before, words [de]}]. Each item is one thing said; the kinds and words of one item are alternatives."
+      },
+      "said_of": {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "anyOf": [
+         {
+          "required": [
+           "kinds"
+          ]
+         },
+         {
+          "required": [
+           "words"
+          ]
+         }
+        ],
+        "properties": {
+         "role": {
+          "enum": [
+           "Subject",
+           "Object"
+          ],
+          "description": "Whose kind is said: the verb's subject or its object. Left out for what an adjective describes, what a noun names, and a verb or adverb with no role given."
+         },
+         "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "enum": [
+            "Person",
+            "Man",
+            "Woman",
+            "Child",
+            "Animal",
+            "Plant",
+            "Thing",
+            "Place",
+            "Group"
+           ]
+          }
+         },
+         "words": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          },
+          "description": "What it is said of, in English, where no kind fits (fruit; clothes; a mistake)."
+         },
+         "level": {
+          "enum": [
+           "mainly",
+           "often",
+           "sometimes"
+          ],
+          "description": "How far it holds: mainly (usually), often, sometimes (also). Left out when it always holds."
+         }
+        }
+       },
+       "description": "Who or what the word is said of: prestar, the subject is usually a thing, is [{role Subject, kinds [Thing], level mainly}]; pintão, said of fruit, is [{words [fruit]}]."
       }
      }
     },
@@ -1184,9 +1745,11 @@
       "form_of",
       "only_in",
       "mainly_in",
-      "inflects_like"
+      "inflects_like",
+      "short_form",
+      "short_for"
      ],
-     "description": "only_in and mainly_in point from a word to the phrase it lives in, which is a headword of its own (Garaus only_in den Garaus machen; beck mainly_in at someone's beck and call). inflects_like points from a verb to the verb whose forms show how its own are made (entreprendre inflects_like prendre)."
+     "description": "only_in and mainly_in point from a word to the phrase it lives in, which is a headword of its own (Garaus only_in den Garaus machen; beck mainly_in at someone's beck and call). inflects_like points from a verb to the verb whose forms show how its own are made (entreprendre inflects_like prendre). short_form points from a word to the shorter word or abbreviation used for it (journal télévisé short_form JT); short_for points from a short word to the longer one it stands for (maçon short_for franc-maçon)."
     },
     "lemma": {
      "type": "string",

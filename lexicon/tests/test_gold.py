@@ -89,6 +89,11 @@ PINNED = {
     # reflexive takes too. 23 December 2026
     ("en", "v4.20"): "5c49fbd2f214", ("de", "v4.20"): "bd11f5a16b7d", ("fr", "v4.20"): "897d95d0f13e", ("es", "v4.20"): "5b850a5aa76a", ("it", "v4.20"): "17ae5d731a6b", ("pt", "v4.20"): "358f5042a144",
     ("ru", "v4.20"): "22d23ddeada3", ("uk", "v4.20"): "254e6251e087", ("pl", "v4.20"): "8d9f59b7e7f4", ("nl", "v4.20"): "d41ec6fa0286",
+    # v4.21 is v4.20 with the keys for what the notes still said: beside, said_of, reflexive_meaning, not_used_in,
+    # gender_fixed, collective, address, title, stands_alone, proverb, defective, num_type, also_as, object_case,
+    # reflexive_case and mood_after, a form's "frequency", and the relations short_form and short_for. 24 December 2026
+    ("en", "v4.21"): "a71bf28b526d", ("de", "v4.21"): "da35fa56bb80", ("fr", "v4.21"): "c98460aebd48", ("es", "v4.21"): "373e70a504f2", ("it", "v4.21"): "17679c2b74a8", ("pt", "v4.21"): "0b138fbe059d",
+    ("ru", "v4.21"): "a06bd15a75e9", ("uk", "v4.21"): "b3409e31508f", ("pl", "v4.21"): "ab4a4c83fc5d", ("nl", "v4.21"): "f504774f411b",
 }
 ANSWER = """# Review
 

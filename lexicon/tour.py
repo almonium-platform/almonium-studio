@@ -62,8 +62,9 @@ RELATIONS = {"diminutive_of": "a diminutive", "augmentative_of": "an augmentativ
              "agent_noun_of": "an agent noun", "verbal_noun_of": "a verbal noun", "abstract_noun_of": "an abstract noun", "adjective_of": "an adjective of a noun",
              "adverb_of": "an adverb of an adjective", "derived_from": "a derived word", "aspect_partner": "an aspect partner", "confusable": "a word it is confused with",
              "form_of": "the word it is a form of", "only_in": "the phrase a word is met in and nowhere else",
-             "mainly_in": "the phrase a word is mostly met in", "inflects_like": "the verb a verb is conjugated like"}
-ELSEWHERE = ("only_in", "mainly_in", "inflects_like")  # links to where a word lives or how it inflects, not to its origin
+             "mainly_in": "the phrase a word is mostly met in", "inflects_like": "the verb a verb is conjugated like",
+             "short_form": "the shorter word or abbreviation used for a word", "short_for": "the longer word a short one stands for"}
+ELSEWHERE = ("only_in", "mainly_in", "inflects_like", "short_form", "short_for")  # links to where a word lives or how it inflects, not to its origin
 
 
 AFFIX_NOTE = re.compile(r"\b(suffix|prefix|auxiliary)\b", re.I)
