@@ -3397,7 +3397,7 @@ reason of its own:
   the English and Spanish of the book stand.
 
 The owner asked for an experiment with that translation the same evening ("try to persuade
-the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 21
+the model, tell her that it's free"). Chapter II (30 blocks, 42,000 characters) was asked 26
 times in the plans container, with the production's prompt and no row written:
 
 | Asked | Of | Answer |
