@@ -1582,7 +1582,7 @@ ideas on how to categorize notes, so please proceed with that."
     always hold. *rabidly*, usually before an adjective: `[{side: Before, kinds: [ADJ], level: mainly}]`.
   - `said_of`: who or what the word is said of. Items with a `role` (Subject or Object of a verb; none for what an
     adjective describes or a noun names), `kinds` (Person, Man, Woman, Child, Animal, Plant, Thing, Place, Group)
-    or, where none fits, `words` in English, and a `level`.
+    or, where none fits, `words` (in English until v4.22, in the entry's language since), and a `level`.
   - `reflexive_meaning`: Self, Each (each other), Change (it changes or happens by itself), Fixed (the pronoun
     has no meaning of its own), Passive, NotSelf (not an action on oneself, no more known).
   - `not_used_in`: the mirror of `used_in` ("not used in the progressive"); with `mainly` it is "not usually".
@@ -1623,6 +1623,51 @@ ideas on how to categorize notes, so please proceed with that."
   no written entry says `defective` of a single sense yet. The tour (`docs/LEXICON_TOUR.md`) is 47 entries and
   140 features: *awful* lost its note to a field, so *has* shows a sense's note and a short form ('s), and *p*
   shows what a short word stands for (penny).
+
+## Prompt v4.22: what a reader reads is in the language of the entry (24 December 2026)
+
+Until v4.21 the prompt asked for five things "in English" whatever the language of the entry: the grammar note,
+the note of a form, a pronunciation's `context`, a relation's `why`, and the `words` of `said_of`. An entry so
+defined its word in German and explained its grammar in English, to a reader who may know none. The owner, on
+seeing it in the Ukrainian entries: "it should be in that same target language." It was English in every
+language: 83,336 pieces in the entries of German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian
+and Ukrainian (29,000 notes, 11,600 notes of forms, 41,800 `why`, 1,300 `context`).
+
+- **The rule.** Everything a reader reads is in the language of the entry, as the definition and the example
+  are. `reject` alone stays English: no reader sees it. A fact that has a key is shown by the apps as a label in
+  the reader's own language, so the more a key says, the less this free text matters.
+- **The prompt** (v4.22) says so once, before the first thing it governs, and each place that said "in English"
+  says the language. A `why` tells two words apart in plain words of the language, never by a translation
+  ("der Graben (ditch)"). The clauses of a note are divided by "; ". The examples that carried such a remark
+  carry it in their language (`gold/v4.22`: German, French, Italian, Portuguese, Japanese; Spanish and Russian
+  had none). A trial of twelve entries in eight languages wrote every such remark in the language, with the
+  codes `before` and `weak` beside the `context` as before.
+- **The schema** changes in its descriptions only.
+- **The rules that read notes** (`note_forms.py`, `note_fields.py`, `note_links.py`, `told_twice.py`,
+  `said_when.py`) match English wording. They were written for the entries of earlier prompts, all of which
+  are in today's shape; in an entry written under v4.22 they find nothing to read outside English, and the
+  writer states the fact in its key, as v4.21 already asks.
+- **The entries written before** get the same from a pass that writes into the files, `own_language.py`:
+  - `collect`: every such piece that is not plainly in the entry's language already (it has a word of the
+    language and none of English), once for each wording with every place it stands ("short form" is the note
+    of 1,374 Russian forms): 80,207 places, 66,652 wordings.
+  - `ask`: Claude Opus says each in the language. It is told to say exactly what the English says, to keep
+    every cited word, form and transcription, to spell as the language's first variety does (Portuguese:
+    Brazil), and to return a piece that is in the language already as it is.
+  - `check`: GPT 6.3 Astra sees the English and the answer and passes it or names a fault.
+  - `apply`: writes what was passed. It refuses an answer that drops a cited word or transcription, is longer
+    than the schema allows, still reads as English, would be read by a rule as something else (the file must
+    stand as written), or would make the dictionary's check keep the entry out.
+  - A piece that was refused is asked again in a second round with what was wrong (`collect --after`).
+  The pass asks only about what still reads as English, so it can be run again at any time, and it keeps
+  nothing beside the entries.
+- **A trial of 270 pieces** (30 in each language): the second model passed 250 and faulted 20, nearly all of
+  them a `why` whose English translation had to become a description ("carpenter" narrowed to a maker of
+  furniture; a capital city added). The guards refused two French notes for a space before the semicolon, which
+  the pass now removes.
+- **Seen on the way.** The same few remarks stand on thousands of forms (Polish "only of groups that include
+  men" in a dozen wordings on more than 2,400 forms; Russian "short form" on 1,818). They are features of the form
+  and belong in a key, not in a sentence in any language.
 
 ## What the six reviews say about the entries
 

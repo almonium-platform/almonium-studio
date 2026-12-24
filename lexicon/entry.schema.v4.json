@@ -192,7 +192,7 @@
       "note": {
        "type": "string",
        "maxLength": 120,
-       "description": "Anything the keys above cannot say, for a human reader."
+       "description": "Anything the keys above cannot say, for a human reader, in the language of the entry; two things are divided by \"; \"."
       },
       "initial": {
        "enum": [
@@ -710,7 +710,7 @@
            "minLength": 1,
            "maxLength": 80
           },
-          "description": "What it is said of, in English, where no kind fits (fruit; clothes; a mistake)."
+          "description": "What it is said of, in the language of the entry, where no kind fits (in an English entry: fruit; clothes; a mistake)."
          },
          "level": {
           "enum": [
@@ -846,7 +846,7 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 80,
-     "description": "When or where this way of saying the word is the one used, in one short clause in English, on any reading it holds for: what follows the word (before a vowel sound), how the word stands (weak form, usual in running speech), the part of a variety (north of England). Left out when nothing decides between the readings."
+     "description": "When or where this way of saying the word is the one used, in one short clause in the language of the entry, on any reading it holds for: what follows the word (before a vowel sound), how the word stands (weak form, usual in running speech), the part of a variety (north of England). Left out when nothing decides between the readings."
     },
     "before": {
      "enum": [
@@ -941,7 +941,7 @@
     "note": {
      "type": "string",
      "maxLength": 80,
-     "description": "Where the form is used, in one short clause, when features cannot say it (electo: only in the passive)."
+     "description": "Where the form is used, in one short clause in the language of the entry, when features cannot say it (electo: solo en la pasiva)."
     },
     "frequency": {
      "enum": [
@@ -1112,7 +1112,7 @@
       "note": {
        "type": "string",
        "maxLength": 120,
-       "description": "Anything the keys above cannot say, for a human reader."
+       "description": "Anything the keys above cannot say, for a human reader, in the language of the entry; two things are divided by \"; \"."
       },
       "comparable": {
        "type": "boolean"
@@ -1531,7 +1531,7 @@
            "minLength": 1,
            "maxLength": 80
           },
-          "description": "What it is said of, in English, where no kind fits (fruit; clothes; a mistake)."
+          "description": "What it is said of, in the language of the entry, where no kind fits (in an English entry: fruit; clothes; a mistake)."
          },
          "level": {
           "enum": [

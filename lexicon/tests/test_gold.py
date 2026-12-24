@@ -94,6 +94,11 @@ PINNED = {
     # reflexive_case and mood_after, a form's "frequency", and the relations short_form and short_for. 24 December 2026
     ("en", "v4.21"): "a71bf28b526d", ("de", "v4.21"): "da35fa56bb80", ("fr", "v4.21"): "c98460aebd48", ("es", "v4.21"): "373e70a504f2", ("it", "v4.21"): "17679c2b74a8", ("pt", "v4.21"): "0b138fbe059d",
     ("ru", "v4.21"): "a06bd15a75e9", ("uk", "v4.21"): "b3409e31508f", ("pl", "v4.21"): "ab4a4c83fc5d", ("nl", "v4.21"): "f504774f411b",
+    # v4.22 is v4.21 with every remark a reader reads written in the language of the entry, as the definition is: the
+    # note, a form's note, a pronunciation's "context", a relation's "why" and the "words" of said_of were asked for in
+    # English until now. The examples that carried such a remark say it in their language (gold/v4.22). 24 December 2026
+    ("en", "v4.22"): "e56fb2505cc7", ("de", "v4.22"): "d38ec74d2901", ("fr", "v4.22"): "3410758decaf", ("es", "v4.22"): "defe3c7a09e9", ("it", "v4.22"): "3208405ed7ef", ("pt", "v4.22"): "702321396aa4",
+    ("ru", "v4.22"): "de48eee88240", ("uk", "v4.22"): "f078b6d1550c", ("pl", "v4.22"): "8ecf8836f2af", ("nl", "v4.22"): "493a51223a7a",
 }
 ANSWER = """# Review
 
