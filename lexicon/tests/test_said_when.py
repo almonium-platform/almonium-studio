@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import ingest_v4  # noqa: E402
+from as_ingested import published, ruled  # noqa: E402
 import said_when  # noqa: E402
 
 META = {"writer": "cc-claude-opus-5-5-v4", "model": "claude-opus-5-5", "effort": "high", "prompt_version": "v4.11"}
@@ -65,6 +65,6 @@ def test_ingest_publishes_the_code_and_the_dictionary_takes_it():
 
     raw = {"language": "fr", "headword": "grand", "lexemes": [word("grand", "ADJ", said("fr-FR", "/ˈɡʁɑ̃/"),
                                                                        said("fr-FR", "/ˈɡʁɑ̃t/", "before a vowel sound"))]}
-    clean = ingest_v4.clean_entry("fr", raw, META)
-    assert clean["readings_coded"] == 1 and clean["lexemes"][0]["pronunciations"][1]["before"] == "Vowel"
+    clean = published("fr", raw, META)
+    assert ruled("fr", raw)["readings_coded"] == 1 and clean["lexemes"][0]["pronunciations"][1]["before"] == "Vowel"
     assert repair_v4.clean_faults("fr", clean) == []

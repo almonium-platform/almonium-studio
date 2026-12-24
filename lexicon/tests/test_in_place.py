@@ -27,19 +27,24 @@ def test_what_a_rule_did_at_every_ingest_stands_in_the_entry():
     assert bar["lexemes"][0]["grammar"] == {"countability": "Count", "note": "usually plural"}  # the entry given is not touched
 
 
-def test_a_second_run_changes_nothing_and_ingest_finds_nothing_left_to_do():
+def test_a_second_run_changes_nothing():
     bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural"})
     new, _ = in_place.shaped("en", bar)
     again, done = in_place.shaped("en", new)
     assert again == new and not done
-    clean = ingest_v4.clean_entry("en", copy.deepcopy(new), {"writer": "w"}, additions=[], review=False)
-    assert not [name for name in ingest_v4.REPORTED if name in clean]
 
 
-def test_the_entry_the_dictionary_is_sent_is_the_same_before_and_after():
+def test_the_step_that_derives_the_clean_entry_runs_no_rule():
+    """The file is the entry: what is served is what the file holds, and an entry not in today's shape is not
+    mended on its way out (the owner, 24 December 2026: "no permanently broken entries that are only displayed
+    correctly because we have some rule")."""
     bar = entry("en", "handlebar", "NOUN", grammar={"countability": "Count", "note": "usually plural; made of steel"})
+    clean = ingest_v4.clean_entry("en", copy.deepcopy(bar), {"writer": "w"}, review=False)
+    assert clean["lexemes"][0]["grammar"] == bar["lexemes"][0]["grammar"]  # as written: nothing read out of the note
     new, _ = in_place.shaped("en", bar)
-    assert in_place.served("en", bar, {"writer": "w"}, None) == in_place.served("en", new, {"writer": "w"}, None)
+    clean = ingest_v4.clean_entry("en", copy.deepcopy(new), {"writer": "w"}, review=False)
+    assert clean["lexemes"][0]["grammar"] == new["lexemes"][0]["grammar"] == {"countability": "Count", "number": "Plur", "mainly": ["number"], "note": "made of steel"}
+    assert set(clean) == {"schema", "language", "headword", "lexemes", "source"}  # and no count of work a rule did
 
 
 def test_the_file_knows_no_identifiers_and_keeps_its_senses_in_order():
@@ -81,7 +86,8 @@ def test_ingest_writes_what_the_rules_change_into_the_written_file_before_it_der
     assert counts["written entries brought to today's shape in their own files"] == 1
     clean = json.loads((tmp_path / "lexicon-s4" / "en" / "handlebar.json").read_text(encoding="utf-8"))
     assert clean["lexemes"][0]["grammar"]["number"] == "Plur"
-    assert not [name for name in ingest_v4.REPORTED if name in clean]  # nothing was left for a rule to do on the clean copy
+    assert set(clean) == {"schema", "language", "headword", "lexemes", "source"}  # the clean copy carries no count of a rule's work
+    assert counts["clauses of a note read into a field (a form, a gender, a number, how the word is used, a spelling, a link)"] == 1
 
     # the next run finds the file as it left it: nothing is derived again and nothing is written
     counts, _, _ = ingest_v4.ingest("en")

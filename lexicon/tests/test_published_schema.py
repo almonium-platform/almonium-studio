@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ingest_v4  # noqa: E402
+from as_ingested import published  # noqa: E402
 import prompting  # noqa: E402
 import published_schema  # noqa: E402
 
@@ -60,7 +61,7 @@ def test_ingest_normalizes_writer_component_fields_and_single_style():
                     "example": "We came home at sundown.", "cefr": "B2",
                     "labels": {"style": "literary"}}],
     }]}
-    clean = ingest_v4.clean_entry("en", raw, META)
+    clean = published("en", raw, META)
     VALID.validate(clean)
     lexeme = clean["lexemes"][0]
     assert lexeme["components"] == [{"text": "sun", "lemma": "sun", "inflects": "fixed"},
@@ -77,7 +78,7 @@ def test_ingest_normalizes_alternate_spelling_and_coordinating_conjunction_keys(
         "senses": [{"definition": "used to give a choice",
                     "example": "Would you like tea or coffee?", "cefr": "A1"}],
     }]}
-    clean = ingest_v4.clean_entry("en", raw, META)
+    clean = published("en", raw, META)
     VALID.validate(clean)
     lexeme = clean["lexemes"][0]
     assert lexeme["pos"] == "CONJ"

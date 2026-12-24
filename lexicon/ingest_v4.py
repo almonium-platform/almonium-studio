@@ -1,8 +1,9 @@
 """From the entries the writers wrote to the lexicon that is published: rules only, no model call.
 
 A written entry (out/<writer>-v4/<lang>/<headword>.json) is the entry, kept in today's shape in its own file
-by in_place.py (settle_lexeme below holds the rules that do it; on a file in shape they do nothing here). This
-step derives the clean entry from it, into out/lexicon-s4/<lang>/<headword>.json, and can be rerun at no cost:
+by in_place.py (settle_lexeme below holds the rules that do it; ingest has in_place.py run them on a new or
+changed entry and write the result into the file before it reads it, and runs none itself). This step derives
+the clean entry from it, into out/lexicon-s4/<lang>/<headword>.json, and can be rerun at no cost:
 
   ids         every lexeme gets an id and a homograph number, every sense an id; a form tied to senses
               names them by id ("sense_ids") instead of by position
@@ -363,8 +364,8 @@ def kept(lang):
 def apply_decisions(lang, entry, decisions):
     """Sets each decided fact where the entry still has the value the decision was made about, so that a decision
     never lands on an entry written again since.
-    Says how many facts it set. Ingest writes the result into the written file before it derives the entry
-    (in_place.current), so here, on the clean copy, a decision finds its fact already set."""
+    Says how many facts it set. Only in_place.current calls this, on the written entry: the decided fact is in
+    the word's own file, and the clean copy is derived from that."""
     done = 0
     lexemes = entry.get("lexemes") or []
     for decision in decisions:
@@ -868,20 +869,15 @@ def before_definition_edits(lexemes, outcomes, raw_sha):
     return prior
 
 
-REPORTED = (*(name.replace(" ", "_").lower() for name in SOUND_FIXES), "pronominal_auxiliaries_set", "initials_set", "readings_coded",
-            "forms_given_their_sound", "note_clauses_a_field_says", "note_clauses_read_into_fields", "notes_on_sound",
-            "word_grammar_moved_to_senses", "stress_marks_moved_to_readings", "stressed_spellings_rebuilt", "frames_respelled",
-            "frames_moved_to_collocations", "frames_split")
-
-
 def settle_lexeme(lang, lexeme, phrases=None):
     """Bring one lexeme to today's shape, reading nothing but the lexeme (and, for a link, the phrases that have an
     entry): a key under the name it has now, the sounds as the dictionary writes them, a note's clause in the
-    field that says it, the frames respelled and split. Says what it did, under the names of REPORTED.
+    field that says it, the frames respelled and split. Says what it did, by name.
 
-    in_place.py writes the result into the written file, and a second run on that file does nothing: the entry
-    in the file is the entry that is served, and no rule stands between them (the owner, 24 December 2026: "no
-    permanently broken entries that are only displayed correctly because we have some rule")."""
+    Only in_place.py calls this (shaped), to write the result into the written file; a second run on that file
+    does nothing. The step that derives the clean entry does not: the entry in the file is the entry that is
+    served, and no rule stands between them (the owner, 24 December 2026: "no permanently broken entries that
+    are only displayed correctly because we have some rule")."""
     done = Counter()
     for _ in range(4):  # until nothing moves: one rule's result can be what another reads ("usually reflexive", then its auxiliary)
         before = json.dumps(lexeme, ensure_ascii=False, sort_keys=True)
@@ -930,26 +926,26 @@ def _settle_once(lang, lexeme, phrases):
     return done
 
 
-def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None, phrases=None):
+def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), review=True):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
-    duplicates maps the index of a lexeme to the headword that already has it."""
+    duplicates maps the index of a lexeme to the headword that already has it.
+
+    Nothing here mends or reshapes the entry: it is read as its file holds it (in_place.py keeps the file in
+    today's shape). What is added is what only the dictionary as a whole can say: the identifiers, which lexemes
+    are another word's, the spellings the entry covers, what an earlier ingest retired, and each frame as its
+    parts."""
     headword = raw["headword"]
-    if additions is None:
-        additions = book_additions.read(OUT, lang, headword)
     outcomes = reviewed(lang).get(headword) if review or previous else None
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
-    dropped, kept, told = [], [], Counter()
+    dropped, kept = [], []
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
         elif duplicates and index in duplicates:
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": f"written under {duplicates[index]}"})
         else:
-            copy = json.loads(json.dumps(lexeme))
-            if copy.get("pos") == "CCONJ":
-                copy["pos"] = "CONJ"
-            kept.append(copy)
+            kept.append(json.loads(json.dumps(lexeme)))
     old = (previous or {}).get("lexemes") or []
     if old and outcomes:
         old = before_definition_edits(old, outcomes, raw_sha)
@@ -965,11 +961,6 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
             uid = lexeme_id(lang, headword, lexeme, homograph)
         used.add((group(lexeme), homograph))
         senses = lexeme.get("senses") or []
-        for addition in additions:
-            sense = addition["sense"]
-            if addition["lexeme"] == uid and not any(norm(s["definition"]) == norm(sense["definition"]) for s in senses):
-                senses.append(dict(sense))
-                lexeme["senses"] = senses
         same, gone = match_senses(before.get("senses") or [], senses) if before else ({}, [])
         seen_sense_ids = set()
         for k, sense in enumerate(senses):
@@ -983,8 +974,6 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         for form in lexeme.get("forms") or []:
             if "senses" in form:
                 form["sense_ids"] = [senses[n - 1]["id"] for n in form.pop("senses") if 0 < n <= len(senses)]
-        told.update(settle_lexeme(lang, lexeme, phrases))
-        told["notes_on_sound"] += told_twice.speaks_of_sound(lexeme)
         read_frames(lang, lexeme)
         cleaned = {"id": uid, "homograph": homograph, **lexeme}
         retired = [{"id": s["id"], "definition": s.get("definition")} for s in gone] + list((before or {}).get("retired") or [])
@@ -997,17 +986,12 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         entry["aliases"] = sorted(aliases)
     if dropped:
         entry["dropped"] = dropped
-    for name in REPORTED:  # what the rules still had to do: nothing, once in_place.py has written it into the file
-        if told[name]:
-            entry[name] = told[name]
     retired_lexemes += list((previous or {}).get("retired_lexemes") or [])
     if retired_lexemes:
         entry["retired_lexemes"] = retired_lexemes
     entry["source"] = {"writer": meta.get("writer"), "model": meta.get("model"), "effort": meta.get("effort"),
                        "prompt_version": meta.get("prompt_version"),
                        "prompt_sha": meta.get("prompt_sha") or (V4_SHA.get(lang) if meta.get("prompt_version") == "v4" else None)}
-    if settle and (facts := apply_decisions(lang, entry, settled(lang).get(headword, []))):
-        entry["facts_settled"] = facts
     if review and outcomes:
         from entry_patch import sha_of
         read_as = sha_of(entry)  # the entry as the review loop was shown it: before its patches and without its stamp
@@ -1197,36 +1181,41 @@ def ingest(lang, dry_run=False, everything=False):
             skipped += 1
             made[headword] = known
             continue
-        if not dry_run:
-            # The file is the entry: what the rules and a second look change in it is written into the written
-            # file first, and the clean entry is derived from that. A file that cannot be written (another
-            # user's) is left to the machine that can, and the entry is served in today's shape all the same.
-            try:
-                unplaced = []
-                last = json.loads(path.read_text(encoding="utf-8")) if additions and path.exists() else None
-                fresh = in_place.current(lang, entry, phrases, decided.get(headword), duplicates.get(headword), additions, last, unplaced)
-                if unplaced:
-                    counts["senses from our books with no lexeme in the written file"] += len(unplaced)
-                    print(f"{lang}/{headword}: {len(unplaced)} sense(s) an editor approved from our books found no lexeme in the written file",
-                          file=sys.stderr)
-                written_at = in_place.file_of(lang, headword, entry) if fresh is not None else None
-                if written_at is not None:
-                    written_at.write_text(in_place.text_of(fresh), encoding="utf-8")
-                    entry, mark = fresh, marked(fresh)
-                    counts["written entries brought to today's shape in their own files"] += 1
-                elif fresh is not None:
-                    counts["written entries not in today's shape, and no file of them to write"] += 1
-            except OSError as refused:
-                counts["written entries not in today's shape whose file could not be written"] += 1
-                print(f"{lang}/{headword}: the written file could not be brought to today's shape: {refused}", file=sys.stderr)
-            except Exception as unread:  # an entry the rules cannot read is the repair step's
-                print(f"{lang}/{headword}: {type(unread).__name__}: {str(unread)[:120]}", file=sys.stderr)
+        # The file is the entry: what the rules and a second look change in it is written into the written file,
+        # and the clean entry is derived from what the file then holds. Nothing is mended on the clean copy. A
+        # file that cannot be written (another user's) is left to the machine that can; the entry is derived in
+        # today's shape all the same, and counted, so that it is never served in a shape of yesterday.
+        told = Counter()
+        try:
+            unplaced = []
+            last = json.loads(path.read_text(encoding="utf-8")) if additions and path.exists() else None
+            fresh = in_place.current(lang, entry, phrases, decided.get(headword), duplicates.get(headword), additions, last, unplaced, told)
+            if unplaced:
+                counts["senses from our books with no lexeme in the written file"] += len(unplaced)
+                print(f"{lang}/{headword}: {len(unplaced)} sense(s) an editor approved from our books found no lexeme in the written file",
+                      file=sys.stderr)
+            if fresh is not None:
+                written_at = in_place.file_of(lang, headword, entry) if not dry_run else None
+                try:
+                    if written_at is not None:
+                        written_at.write_text(in_place.text_of(fresh), encoding="utf-8")
+                        mark = marked(fresh)
+                        counts["written entries brought to today's shape in their own files"] += 1
+                    elif not dry_run:
+                        counts["written entries not in today's shape, and no file of them to write"] += 1
+                except OSError as refused:
+                    counts["written entries not in today's shape whose file could not be written"] += 1
+                    print(f"{lang}/{headword}: the written file could not be brought to today's shape: {refused}", file=sys.stderr)
+                entry = fresh
+        except Exception as unread:  # an entry the rules cannot read, or that they do not settle, is the repair step's
+            told.clear()
+            counts["written entries the rules could not bring to today's shape"] += 1
+            print(f"{lang}/{headword}: {type(unread).__name__}: {str(unread)[:120]}", file=sys.stderr)
         own = Counter()
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
         conflict = False
         try:
-            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()), additions=additions,
-                                phrases=phrases)
+            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()))
         except PatchError as error:
             # Keep the last good publication and retry on the next run. Withheld entries are deleted.
             print(f"{lang}/{headword}: {error}", file=sys.stderr)
@@ -1239,23 +1228,24 @@ def ingest(lang, dry_run=False, everything=False):
         for d in clean.get("dropped", []):
             own["leaked lexemes dropped" if d["reason"].startswith("not the") else "duplicate lexemes dropped"] += 1
         own["senses retired"] += sum(len(lx.get("retired") or []) for lx in clean["lexemes"])
+        # what this run wrote into the written file on the entry's way in; nothing, for a file in shape
         for name in SOUND_FIXES:
-            own[name] += clean.get(name.replace(" ", "_").lower(), 0)
-        own["pronominal senses given their auxiliary"] += clean.get("pronominal_auxiliaries_set", 0)
-        own["words told how the word before treats their start"] += clean.get("initials_set", 0)
-        own["readings told in code when they are the one said"] += clean.get("readings_coded", 0)
-        own["forms listed with the sound the headword does not give"] += clean.get("forms_given_their_sound", 0)
-        own["clauses taken out of a note because a field says them"] += clean.get("note_clauses_a_field_says", 0)
-        own["clauses of a note read into a field (a form, a gender, a number, how the word is used, a spelling, a link)"] += clean.get("note_clauses_read_into_fields", 0)
-        own["notes that still speak of how the word is said"] += clean.get("notes_on_sound", 0)
-        own["word-level grammar moved to the senses"] += clean.get("word_grammar_moved_to_senses", 0)
-        own["stress marks moved from a form to its reading"] += clean.get("stress_marks_moved_to_readings", 0)
-        own["stressed spellings rebuilt from the spelling"] += clean.get("stressed_spellings_rebuilt", 0)
-        own["facts set by a second look the sources confirm"] += clean.get("facts_settled", 0)
+            own[name] += told[name.replace(" ", "_").lower()]
+        own["pronominal senses given their auxiliary"] += told["pronominal_auxiliaries_set"]
+        own["words told how the word before treats their start"] += told["initials_set"]
+        own["readings told in code when they are the one said"] += told["readings_coded"]
+        own["forms listed with the sound the headword does not give"] += told["forms_given_their_sound"]
+        own["clauses taken out of a note because a field says them"] += told["note_clauses_a_field_says"]
+        own["clauses of a note read into a field (a form, a gender, a number, how the word is used, a spelling, a link)"] += told["note_clauses_read_into_fields"]
+        own["notes that still speak of how the word is said"] += sum(told_twice.speaks_of_sound(lx) for lx in clean["lexemes"])
+        own["word-level grammar moved to the senses"] += told["word_grammar_moved_to_senses"]
+        own["stress marks moved from a form to its reading"] += told["stress_marks_moved_to_readings"]
+        own["stressed spellings rebuilt from the spelling"] += told["stressed_spellings_rebuilt"]
+        own["facts set by a second look the sources confirm"] += told["facts_settled"]
         own["faults a second model found and the review loop mended"] += clean.get("faults_mended", 0)
-        own["frames with an open place respelled"] += clean.get("frames_respelled", 0)
-        own["frames without an open place moved to the collocations"] += clean.get("frames_moved_to_collocations", 0)
-        own["frames and collocations with a choice of words split"] += clean.get("frames_split", 0)
+        own["frames with an open place respelled"] += told["frames_respelled"]
+        own["frames without an open place moved to the collocations"] += told["frames_moved_to_collocations"]
+        own["frames and collocations with a choice of words split"] += told["frames_split"]
         if conflict:
             counts.update(own)
             continue

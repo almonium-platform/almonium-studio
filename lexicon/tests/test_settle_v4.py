@@ -1,9 +1,11 @@
 """The second look at a fact the sources contradict: what is asked, what is kept of the answer, where it lands."""
 import json
+from collections import Counter
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import in_place  # noqa: E402
 import ingest_v4  # noqa: E402
 import settle_v4  # noqa: E402
 
@@ -50,11 +52,14 @@ def test_a_decision_lands_only_where_the_entry_still_says_what_it_was_about(tmp_
     disputed = {**change, "variety": "es-MX", "now": "/pa.la.ˈbɾa/", "verified": False}
     (tmp_path / "es" / "palabra.abc.json").write_text(json.dumps({"headword": "palabra", "decisions": [change, disputed, {"fact": "gender", "lexeme": 0, "was": "Fem", "verdict": "keep"}]}))
     raw = {**word(), "language": "es"}
-    assert ingest_v4.clean_entry("es", json.loads(json.dumps(raw)), {})["lexemes"][0]["pronunciations"][0]["ipa"] == "/pa.ˈla.bɾa/"
-    assert ingest_v4.clean_entry("es", json.loads(json.dumps(raw)), {}).get("facts_settled") == 1
-    untouched = ingest_v4.clean_entry("es", json.loads(json.dumps(raw)), {}, settle=False)
-    assert untouched["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈpa.la.bɾa/" and "facts_settled" not in untouched
-    assert raw["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈpa.la.bɾa/"  # the written entry is as it was
+    # the verified decision goes into the word's own file (in_place.current, as ingest calls it); the disputed one
+    # and the "keep" change nothing, and the step that derives the clean entry sets nothing by itself
+    told = Counter()
+    in_file = in_place.current("es", raw, decisions=ingest_v4.settled("es")["palabra"], told=told)
+    assert in_file["lexemes"][0]["pronunciations"][0]["ipa"] == "/pa.ˈla.bɾa/" and told["facts_settled"] == 1
+    assert in_place.current("es", in_file, decisions=ingest_v4.settled("es")["palabra"]) is None  # set once
+    assert ingest_v4.clean_entry("es", json.loads(json.dumps(in_file)), {})["lexemes"][0]["pronunciations"][0]["ipa"] == "/pa.ˈla.bɾa/"
+    assert ingest_v4.clean_entry("es", json.loads(json.dumps(raw)), {})["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈpa.la.bɾa/"
     assert ingest_v4.kept("es")["palabra"] == {("gender", 0, None, "Fem", 1)}
 
 

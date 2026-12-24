@@ -85,10 +85,12 @@ def validator():
 
 
 def cleaned(lang, entry, meta=None):
-    """The clean entry ingest derives from a written one, by itself: what a backend would be sent. Ingest
-    already reads the shapes of older prompts, so an entry is judged by this and not as it was written."""
+    """The clean entry ingest derives from a written one, by itself: what a backend would be sent. The entry is
+    judged in today's shape (in_place.shaped: what ingest writes into its file before it derives it), so a key an
+    older prompt named otherwise is not a fault to pay a mend for."""
+    import in_place
     import ingest_v4
-    return ingest_v4.clean_entry(lang, copy.deepcopy(entry), meta or {"writer": "repair"})
+    return ingest_v4.clean_entry(lang, in_place.shaped(lang, entry)[0], meta or {"writer": "repair"})
 
 
 def pointer(path):

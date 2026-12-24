@@ -209,6 +209,7 @@ def write(lang, word, model, effort):
 
 def derive(lang, word):
     """The publication of the word's written entry, made as ingest makes it for one word."""
+    import in_place
     import ingest_v4
     import repair_v4
     from wordfreq import zipf_frequency
@@ -228,6 +229,14 @@ def derive(lang, word):
         raise Refused("the writer answered that this is not a word to write an entry for")
     previous_path = ingest_v4.CLEAN / lang / f"{word}.json"
     previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.is_file() else None
+    # the file is the entry: it is brought to today's shape in its own file, and the clean entry derived from that
+    try:
+        fresh = in_place.current(lang, entry)
+        if fresh is not None:
+            found[2].write_text(in_place.text_of(fresh), encoding="utf-8")
+            entry = fresh
+    except (in_place.Unsettled, OSError) as held:
+        raise Later(f"the written entry could not be brought to today's shape in its file: {held}"[:300]) from held
     clean = ingest_v4.clean_entry(lang, entry, meta, previous)
     if not clean.get("lexemes"):
         raise Refused("nothing of the written entry is the word's own")

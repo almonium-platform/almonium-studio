@@ -14,9 +14,9 @@ such entry, showing it the lexeme, what the entry has and what every source has,
 
 Code then decides, not the model. A change is applied to a copy of the entry as published and held against the
 sources again: it stands only if they now agree with it (verified). One that still differs is kept on file as
-disputed and applied nowhere. The written entry is never edited: decisions live under out/review-settle/<lang>/,
-and ingest_v4.clean_entry sets a verified one on the published copy, only while the entry still has the value
-the decision was made about. A "keep" is on file too, so the same question is not bought twice; the witness
+disputed and applied nowhere. Decisions live under out/review-settle/<lang>/ as the account of what was asked,
+and ingest writes a verified one into the word's own written file (in_place.current), only while the entry still
+has the value the decision was made about. A "keep" is on file too, so the same question is not bought twice; the witness
 stops listing a kept fact that one source alone contradicted, and goes on listing one that two or more do:
 the model is of the writer's family and has defended a mistake of the writer's (Russian "тема" with a hard т).
 
@@ -241,7 +241,7 @@ def main():
             written, meta = raw[headword]
             if not written.get("lexemes"):
                 continue
-            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta, settle=False)
+            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)
             leads = leads_of(lang, entry, table)
             if leads:
                 asked.append((headword, entry, leads))

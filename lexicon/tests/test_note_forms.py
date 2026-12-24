@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import ingest_v4  # noqa: E402
+from as_ingested import published, ruled  # noqa: E402
 import note_forms  # noqa: E402
 
 META = {"writer": "cc-claude-opus-5-5-v4", "model": "claude-opus-5-5", "effort": "high", "prompt_version": "v4.11"}
@@ -132,8 +132,8 @@ def test_ingest_reads_the_note_and_the_dictionary_takes_the_entry():
         **word("puntual", "ADJ", "same form for masculine and feminine; plural puntuales"),
         "pronunciations": [{"variety": "es-ES", "ipa": "/pun.ˈtwal/"}, {"variety": "es-MX", "ipa": "/pun.ˈtwal/"}],
         "senses": [{"definition": "que llega o hace algo a la hora debida", "example": "Es muy puntual.", "cefr": "B1"}]}]}
-    clean = ingest_v4.clean_entry("es", raw, META)
+    clean = published("es", raw, META)
     lexeme = clean["lexemes"][0]
-    assert clean["note_clauses_read_into_fields"] == 2 and lexeme["grammar"] == {"gender": "Com"}
+    assert ruled("es", raw)["note_clauses_read_into_fields"] == 2 and lexeme["grammar"] == {"gender": "Com"}
     assert [(f["form"], f["features"]) for f in lexeme["forms"]] == [("puntuales", PLUR)]
     assert repair_v4.clean_faults("es", clean) == []

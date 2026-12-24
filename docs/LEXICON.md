@@ -941,8 +941,8 @@ lexeme lists with its transcription and every vowel it names is the stressed vow
 or of the lemma: 377 clauses in 376 Portuguese notes. "g becomes gu before e" beside it stays, and
 so does the whole note of a word that lists no such form.
 
-Ingest also counts the notes that still speak of how the word is said, which is what the notes
-carry that no field holds yet:
+Ingest also counts the notes that still speak of how the word is said (in the entries it derives in a
+run), which is what the notes carry that no field holds yet:
 
 | language | notes | what they say |
 |---|---|---|
@@ -1501,13 +1501,13 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   What an entry was before is the data repository's history. It asks nothing of a model.
 - **One function holds the rules**: `ingest_v4.settle_lexeme(lang, lexeme, phrases)`, everything ingest did to a
   lexeme that reads the lexeme alone. It runs until nothing moves (one rule's result can be what another reads:
-  "usually reflexive", then the auxiliary of a pronominal verb). `clean_entry` still calls it, and on a file that
-  is in shape it does nothing: the counts it reports (`REPORTED`: "clauses of a note read into a field" and the
-  rest) are 0 for such a file.
-- **What the pass will not do**, counted and named with `--show`: write a file whose served entry would differ
-  from the one served before (the pass moves work, it does not change the dictionary), write one the
-  dictionary's check would newly keep out, or touch a file the repair step has a record of (a word still being
-  mended: the record names the file by its text, so the mend would be bought again).
+  "usually reflexive", then the auxiliary of a pronominal verb). Only `in_place.py` calls it (`shaped`), to write
+  the result into the file; on a file that is in shape it does nothing.
+- **What the pass will not do**, counted and named with `--show`: write a file the dictionary's check would newly
+  keep out, or touch a file the repair step has a record of (a word still being mended: the record names the
+  file by its text, so the mend would be bought again). Until the rules left the step that derives the clean
+  entry (below) it also refused a file whose served entry would differ; that check compared the two ways of
+  reaching one entry, and there is one way now.
 - **The first run**, 24 December 2026: 57,998 files changed (English 17,249, Spanish 12,283, Italian 7,329,
   German 7,323, French 6,941, Portuguese 6,873; most of the English ones were written by a first run that was
   stopped to be started again as a process a language), 78 left because of a repair record, and none whose served
@@ -1522,8 +1522,8 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   (`in_place.current`, `in_place.file_of`; counted as "written entries brought to today's shape in their own
   files"). The clean entry is derived from that file. So an entry a writer has just saved is in today's shape in
   its own file before it is first served, and a rule added tomorrow reaches the files in the next pass of ingest.
-  `clean_entry` still calls `settle_lexeme` on the clean copy and finds nothing there. A file ingest cannot write
-  (another user's) is counted and reported, and the machine that can write it does.
+  A file ingest cannot write (another user's) is counted and reported, and the machine that can write it does;
+  its entry is derived from the shaped text all the same.
 - **A mended entry is in its file** (same day). The repair step kept a mended entry in a record beside the broken
   file, and ingest took the record's entry in place of the file's: 524 words were right only through a record.
   `repair_v4.into_file` now writes the mended entry into the written file, in today's shape, and the file's meta
@@ -1547,11 +1547,24 @@ frames respelled and split), so 57,998 of the 297,237 entries on disk were only 
   served entry of each is the same). The records under `out/enrichment/` stay as the account of what was asked
   and approved: a request asked again gets the first approved wording, and the editor can offer a sense that is
   not published yet. A sense that finds no lexeme in the file is counted and reported by ingest.
+- **The step that derives the clean entry runs no rule** (same day, night). `ingest_v4.clean_entry` no longer
+  calls `settle_lexeme`, sets no decision and adds no book sense: it reads the entry as its file holds it. What
+  it adds is what only the dictionary as a whole can say: the identifiers of lexemes and senses, which lexemes
+  are another word's (dropped), the spellings the entry covers, what an earlier ingest retired, the source, and
+  each frame as its parts (`patterns`, made from `frames` for matching a reader's text). The counts ingest
+  reports ("clauses of a note read into a field" and the rest) are now what it wrote into the files on the
+  entries' way in, and the clean entry carries none of them. Whoever judges a written entry before ingest has
+  seen it shapes it first: the repair step (`repair_v4.cleaned`, so a key an older prompt named otherwise is not
+  a fault to pay a mend for) and the step that publishes one asked-for word at once (`answer_wanted.derive`,
+  which writes the file). An entry the rules cannot settle is derived as it stands, counted ("written entries
+  the rules could not bring to today's shape") and named in the log. Before the change the old and the new step
+  were run over every written entry on the laptop (390,853 in nine languages) and what each would send the
+  dictionary compared: not one differs. 2,279 files were not yet in today's shape (Ukrainian 1,181, Russian 772,
+  Japanese 145, which the pass had not been run over, and 181 new ones in the six others); ingest writes those
+  as it meets them, and `in_place.py --langs` takes any language.
 - **Still beside the file**: the review loop's outcomes (`out/review/`, none on the laptop), which patch the clean
   copy and should write the file the same way when that loop runs again; and which of two entries of one word is
-  served (duplicates, aliases), which is a question about several entries and not a fact of one. `clean_entry`
-  still calls the rules, sets the decisions and adds the book senses on the clean copy; on a file ingest has just
-  brought up to date each of these finds nothing to do.
+  served (duplicates, aliases), which is a question about several entries and not a fact of one.
 
 ## Prompt v4.21: what stands beside a word, what it is said of, and fifteen more things the notes said (24 December 2026)
 

@@ -366,7 +366,7 @@ def survey(lang, show, leads):
         written, meta = raw[headword]
         if not written.get("lexemes"):
             continue
-        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)  # as it is published, the free rules applied
+        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)  # as it is published
         for finding in findings(lang, entry, table):
             fact, verdict, detail, sources = finding["fact"], finding["verdict"], finding["detail"], finding["sources"]
             counts[fact][verdict] += 1

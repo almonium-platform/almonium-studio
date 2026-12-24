@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ingest_v4  # noqa: E402
+from as_ingested import published, ruled  # noqa: E402
 import lemma_gate  # noqa: E402
 
 
@@ -233,10 +234,10 @@ def test_a_transcription_gets_the_dot_it_lacks_before_a_stress_mark():
         assert ingest_v4.dotted(already) == already
     raw = entry("allow", lexeme("allow", "VERB", pronunciations=[{"variety": "en-US", "ipa": "/əˈlaʊ/"}, {"variety": "en-GB", "ipa": "/ə.ˈlaʊ/"}],
                                 forms=[{"form": "allowed", "features": {"Tense": "Past"}, "ipa": {"en-US": "/əˈlaʊd/"}}]))
-    clean = ingest_v4.clean_entry("en", raw, META)
+    clean = published("en", raw, META)
     assert [p["ipa"] for p in clean["lexemes"][0]["pronunciations"]] == ["/ə.ˈlaʊ/", "/ə.ˈlaʊ/"]
-    assert clean["lexemes"][0]["forms"][0]["ipa"] == {"en-US": "/ə.ˈlaʊd/"} and clean["syllable_dots_added"] == 2
-    assert raw["lexemes"][0]["pronunciations"][0]["ipa"] == "/əˈlaʊ/"  # the written entry is left as it was
+    assert clean["lexemes"][0]["forms"][0]["ipa"] == {"en-US": "/ə.ˈlaʊd/"} and ruled("en", raw)["syllable_dots_added"] == 2
+    assert raw["lexemes"][0]["pronunciations"][0]["ipa"] == "/əˈlaʊ/"  # the entry handed in is not changed under the caller
 
 
 def test_a_french_or_italian_pronominal_sense_gets_the_auxiliary_it_is_conjugated_with():
@@ -245,15 +246,15 @@ def test_a_french_or_italian_pronominal_sense_gets_the_auxiliary_it_is_conjugate
                           sense("dire clairement ce que l'on pense ou veut", grammar={"valency": "Refl"}),
                           sense("se disputer avec une personne pour régler un désaccord", grammar={"reflexive": True, "auxiliary": "be"})])
     raw = entry("expliquer", verb, lang="fr")
-    clean = ingest_v4.clean_entry("fr", raw, META)
+    clean = published("fr", raw, META)
     assert [s.get("grammar") for s in clean["lexemes"][0]["senses"]] == [{"auxiliary": "have"}, {"valency": "Refl", "auxiliary": "be"}, {"reflexive": True, "auxiliary": "be"}]
     # the word no longer says "have" for all its senses: that value went to the one sense it is true of
-    assert clean["pronominal_auxiliaries_set"] == 1 and clean["lexemes"][0]["grammar"] == {"conjugation": "1"}
-    assert "auxiliary" not in raw["lexemes"][0]["senses"][1]["grammar"]  # the written entry is left as it was
+    assert ruled("fr", raw)["pronominal_auxiliaries_set"] == 1 and clean["lexemes"][0]["grammar"] == {"conjugation": "1"}
+    assert "auxiliary" not in raw["lexemes"][0]["senses"][1]["grammar"]  # the entry handed in is not changed under the caller
     # a verb that is pronominal throughout already says so once; German and Spanish have no such rule
     whole = entry("évanouir", lexeme("évanouir", "VERB", grammar={"auxiliary": "be", "reflexive": True}, senses=[sense("perdre connaissance pendant un court moment", grammar={"valency": "Refl"})]), lang="fr")
-    assert "pronominal_auxiliaries_set" not in ingest_v4.clean_entry("fr", whole, META)
-    assert "pronominal_auxiliaries_set" not in ingest_v4.clean_entry("de", entry("regeln", verb, lang="de"), META)
+    assert not ruled("fr", whole)["pronominal_auxiliaries_set"]
+    assert not ruled("de", entry("regeln", verb, lang="de"))["pronominal_auxiliaries_set"]
 
 
 def french(lemma, ipa, pos="NOUN", example="Elle en parle souvent à ses amis.", **more):
@@ -262,8 +263,9 @@ def french(lemma, ipa, pos="NOUN", example="Elle en parle souvent à ses amis.",
 
 
 def initial_of(word, lang="fr", **more):
-    clean = ingest_v4.clean_entry(lang, entry(word.get("lemma"), word, lang=lang), META, **more)
-    return (clean["lexemes"][0].get("grammar") or {}).get("initial"), clean
+    raw = entry(word.get("lemma"), word, lang=lang)
+    clean = published(lang, raw, META, **more)
+    return (clean["lexemes"][0].get("grammar") or {}).get("initial"), {**clean, "initials_set": ruled(lang, raw)["initials_set"]}
 
 
 def test_a_french_word_is_told_how_the_word_before_treats_its_start():
@@ -304,10 +306,10 @@ def test_a_french_word_is_told_how_the_word_before_treats_its_start():
     # nothing is said where the first sound decides, where nothing tells, or of another language
     assert initial_of(french("ami", "/a.ˈmi/"))[0] is None and initial_of(french("livre", "/ˈlivʁ/"))[0] is None
     value, clean = initial_of(french("hetman", "/ɛt.ˈmɑ̃/"))
-    assert value is None and "initials_set" not in clean
+    assert value is None and not clean["initials_set"]
     # what a writer of v4.12 states is kept, whatever the rules would have said
     assert initial_of(french("ouate", "/ˈwat/", grammar={"initial": "Cons"}))[0] == "Cons"
-    german = ingest_v4.clean_entry("de", entry("Held", lexeme("Held", grammar={"gender": "Masc", "h_aspire": True}), lang="de"), META)
+    german = published("de", entry("Held", lexeme("Held", grammar={"gender": "Masc", "h_aspire": True}), lang="de"), META)
     assert german["lexemes"][0]["grammar"] == {"gender": "Masc"}
 
 
@@ -362,40 +364,40 @@ def test_an_italian_double_consonant_is_written_twice_however_it_was_written():
         assert ingest_v4.dotted(ingest_v4.italian_doubles(written)) == printed
     raw = entry("fatto", lexeme("fatto", pronunciations=[{"variety": "it-IT", "ipa": "/ˈfatːo/", "reading": "fàtto"}],
                                 forms=[{"form": "fatti", "features": {"Number": "Plur"}, "ipa": {"it-IT": "/ˈfat.ti/"}}]), lang="it")
-    clean = ingest_v4.clean_entry("it", raw, META)
+    clean = published("it", raw, META)
     assert clean["lexemes"][0]["pronunciations"][0] == {"variety": "it-IT", "ipa": "/ˈfat.to/", "reading": "fàtto"}
-    assert clean["double_consonants_rewritten"] == 1 and "syllable_dots_added" not in clean
-    assert ingest_v4.clean_entry("en", entry("fatto", lexeme("fatto", pronunciations=[{"variety": "en-US", "ipa": "/ˈfɑːtoʊ/"}])), META)["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈfɑːtoʊ/"
+    assert ruled("it", raw)["double_consonants_rewritten"] == 1 and not ruled("it", raw)["syllable_dots_added"]
+    assert published("en", entry("fatto", lexeme("fatto", pronunciations=[{"variety": "en-US", "ipa": "/ˈfɑːtoʊ/"}])), META)["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈfɑːtoʊ/"
 
 
 def test_the_ll_of_spain_is_written_as_most_of_spain_says_it():
     raw = entry("calle", lexeme("calle", pronunciations=[{"variety": "es-ES", "ipa": "/ˈka.ʎe/"}, {"variety": "es-MX", "ipa": "/ˈka.ʝe/"}]), lang="es")
-    clean = ingest_v4.clean_entry("es", raw, META)
-    assert [p["ipa"] for p in clean["lexemes"][0]["pronunciations"]] == ["/ˈka.ʝe/", "/ˈka.ʝe/"] and clean["ll_of_spain_rewritten"] == 1
+    clean = published("es", raw, META)
+    assert [p["ipa"] for p in clean["lexemes"][0]["pronunciations"]] == ["/ˈka.ʝe/", "/ˈka.ʝe/"] and ruled("es", raw)["ll_of_spain_rewritten"] == 1
     italian = entry("figlio", lexeme("figlio", pronunciations=[{"variety": "it-IT", "ipa": "/ˈfiʎ.ʎo/"}]), lang="it")
-    assert ingest_v4.clean_entry("it", italian, META)["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈfiʎ.ʎo/"
+    assert published("it", italian, META)["lexemes"][0]["pronunciations"][0]["ipa"] == "/ˈfiʎ.ʎo/"
 
 
 def test_a_value_stated_for_the_word_that_one_sense_overrides_is_moved_to_the_other_senses():
     noun = lexeme("unidade", grammar={"gender": "Fem", "countability": "Count"},
                   senses=[sense("uma coisa só, considerada à parte das outras"), sense("o que faz de várias partes um todo", grammar={"countability": "Mass"}),
                           sense("parte de uma organização com função própria", grammar={"note": "often part of a name"})])
-    clean = ingest_v4.clean_entry("pt", entry("unidade", noun, lang="pt"), META)
+    clean = published("pt", entry("unidade", noun, lang="pt"), META)
     got = clean["lexemes"][0]
-    assert got["grammar"] == {"gender": "Fem"} and clean["word_grammar_moved_to_senses"] == 1
+    assert got["grammar"] == {"gender": "Fem"} and ruled("pt", entry("unidade", noun, lang="pt"))["word_grammar_moved_to_senses"] == 1
     assert [s.get("grammar") for s in got["senses"]] == [{"countability": "Count"}, {"countability": "Mass"}, {"countability": "Count", "note": "often part of a name"}]
-    assert noun["grammar"] == {"gender": "Fem", "countability": "Count"}  # the written entry is left as it was
+    assert noun["grammar"] == {"gender": "Fem", "countability": "Count"}  # the entry handed in is not changed under the caller
     agreed = lexeme("lake", grammar={"countability": "Count"}, senses=[sense("a large area of water with land around it", grammar={"countability": "Count"})])
-    assert "word_grammar_moved_to_senses" not in ingest_v4.clean_entry("en", entry("lake", agreed), META)
+    assert not ruled("en", entry("lake", agreed))["word_grammar_moved_to_senses"]
     # a word said to be both, whose senses say which, is as the prompt asks: nothing to move
     both = lexeme("study", "VERB", grammar={"valency": "Both"}, senses=[sense("to learn about a subject at school", grammar={"valency": "Tr"}), sense("to spend time learning", grammar={"valency": "Intr"})])
-    assert ingest_v4.clean_entry("en", entry("study", both), META)["lexemes"][0]["grammar"] == {"valency": "Both"}
+    assert published("en", entry("study", both), META)["lexemes"][0]["grammar"] == {"valency": "Both"}
 
 
 def test_a_value_that_holds_mainly_keeps_that_when_it_moves_to_the_senses():
     noun = lexeme("soap", grammar={"countability": "Mass", "mainly": ["countability"]},
                   senses=[sense("a substance used with water for washing"), sense("a television story told in many parts", grammar={"countability": "Count"})])
-    got = ingest_v4.clean_entry("en", entry("soap", noun), META)["lexemes"][0]
+    got = published("en", entry("soap", noun), META)["lexemes"][0]
     assert "grammar" not in got
     assert [s.get("grammar") for s in got["senses"]] == [{"countability": "Mass", "mainly": ["countability"]}, {"countability": "Count"}]
 
@@ -404,18 +406,18 @@ def test_a_stress_mark_written_into_a_form_goes_to_its_reading():
     noun = lexeme("год", pronunciations=[{"variety": "ru-RU", "ipa": "/ˈɡot/"}],
                   forms=[{"form": "го́да", "features": {"Case": "Gen", "Number": "Sing"}, "reading": "го́да"},
                          {"form": "году́", "features": {"Case": "Loc", "Number": "Sing"}}, {"form": "лет", "features": {"Case": "Gen", "Number": "Plur"}}])
-    clean = ingest_v4.clean_entry("ru", entry("год", noun, lang="ru"), META)
+    clean = published("ru", entry("год", noun, lang="ru"), META)
     assert [(f["form"], f.get("reading")) for f in clean["lexemes"][0]["forms"]] == [("года", "го́да"), ("году", "году́"), ("лет", None)]
-    assert clean["stress_marks_moved_to_readings"] == 2
+    assert ruled("ru", entry("год", noun, lang="ru"))["stress_marks_moved_to_readings"] == 2
 
 
 def test_the_open_places_of_a_frame_are_written_the_one_way_the_language_has():
     verb = lexeme("geben", "VERB", senses=[sense("einer Person etwas in die Hand legen, damit sie es hat", frames=["jdm etw geben", "jmdm. etw. geben", "etwas von sich geben"]),
                                             sense("sagen, dass etwas so ist", frames=["zu verstehen geben, dass …"])])
-    clean = ingest_v4.clean_entry("de", entry("geben", verb, lang="de"), META)
+    clean = published("de", entry("geben", verb, lang="de"), META)
     # Duden's abbreviations, as the reviewed examples have them; the frame that became a copy is gone; the word "etwas" of an idiom stays
     assert [s["frames"] for s in clean["lexemes"][0]["senses"]] == [["jmdm. etw. geben", "etwas von sich geben"], ["zu verstehen geben, dass ..."]]
-    assert clean["frames_respelled"] == 2 and verb["senses"][0]["frames"][0] == "jdm etw geben"  # the written entry is left as it was
+    assert ruled("de", entry("geben", verb, lang="de"))["frames_respelled"] == 2 and verb["senses"][0]["frames"][0] == "jdm etw geben"  # the entry handed in is not changed under the caller
     for lang, written, settled in (("it", "dare qc a qn", "dare qcs a qcn"), ("it", "corsa a qlco", "corsa a qcs"), ("fr", "donner qch à qn", "donner qqch à qqn"),
                                    ("es", "estar unido a algn", "estar unido a alguien"), ("de", "auf jdn/etw. warten", "auf jmdn./etw. warten")):
         one = lexeme("x", "VERB", senses=[sense("eine Sache tun, die man tun muss", frames=[written])])
@@ -428,18 +430,18 @@ def test_the_open_places_of_a_frame_are_written_the_one_way_the_language_has():
 def test_a_frame_without_an_open_place_is_the_words_company_and_moves_to_the_collocations():
     noun = lexeme("lead", senses=[sense("the first position in a race or a competition", frames=["in the lead", "lead over sb", "take the lead"],
                                         labels={"domain": ["sport"]})])
-    clean = ingest_v4.clean_entry("en", entry("lead", noun), META)
+    clean = published("en", entry("lead", noun), META)
     got = clean["lexemes"][0]["senses"][0]
-    assert got["frames"] == ["lead over sb"] and got["collocations"] == ["in the lead", "take the lead"] and clean["frames_moved_to_collocations"] == 2
+    assert got["frames"] == ["lead over sb"] and got["collocations"] == ["in the lead", "take the lead"] and ruled("en", entry("lead", noun))["frames_moved_to_collocations"] == 2
     assert list(got)[:6] == ["id", "definition", "example", "cefr", "frames", "collocations"]  # they stand where the frames stood
-    assert noun["senses"][0]["frames"] == ["in the lead", "lead over sb", "take the lead"]  # the written entry is left as it was
+    assert noun["senses"][0]["frames"] == ["in the lead", "lead over sb", "take the lead"]  # the entry handed in is not changed under the caller
     # every frame gone: no empty list is left; a sense holds ten collocations and the eleventh stays where it was
     ten = [f"rain {n}" for n in range(9)]
     full = lexeme("rain", senses=[sense("water that falls from clouds in drops", frames=["heavy rain", "in the rain"], collocations=ten)])
-    got = ingest_v4.clean_entry("en", entry("rain", full), META)["lexemes"][0]["senses"][0]
+    got = published("en", entry("rain", full), META)["lexemes"][0]["senses"][0]
     assert got["collocations"] == ten + ["heavy rain"] and got["frames"] == ["in the rain"]
     gone = lexeme("lake", senses=[sense("a large area of water with land around it", frames=["on the lake"])])
-    assert "frames" not in ingest_v4.clean_entry("en", entry("lake", gone), META)["lexemes"][0]["senses"][0]
+    assert "frames" not in published("en", entry("lake", gone), META)["lexemes"][0]["senses"][0]
     # an old abbreviation is an open place too, one word alone is the form of a pattern, and an open clause is open
     for lang, frame in (("de", "jdn abschieben"), ("it", "evadere da qc"), ("es", "suicidarse"), ("en", "ask if"), ("ja", "AはBだ"), ("ru", "платить кому за что")):
         one = lexeme("x", "VERB", senses=[sense("eine Sache tun, die man tun muss", frames=[frame])])
@@ -451,9 +453,9 @@ def test_a_frame_without_an_open_place_is_the_words_company_and_moves_to_the_col
 def test_one_frame_is_one_pattern_and_a_program_reads_its_parts():
     noun = lexeme("decision", senses=[sense("a choice that you make after thinking about what is best", frames=["decision on/about sth", "decision to do sth"],
                                             collocations=["a tough/difficult decision"])])
-    clean = ingest_v4.clean_entry("en", entry("decision", noun), META)
+    clean = published("en", entry("decision", noun), META)
     got = clean["lexemes"][0]["senses"][0]
-    assert got["frames"] == ["decision on sth", "decision about sth", "decision to do sth"] and clean["frames_split"] == 2
+    assert got["frames"] == ["decision on sth", "decision about sth", "decision to do sth"] and ruled("en", entry("decision", noun))["frames_split"] == 2
     assert got["collocations"] == ["a tough decision", "a difficult decision"]
     assert got["patterns"][0] == {"frame": "decision on sth", "parts": [{"head": "decision"}, {"word": "on"}, {"slot": ["thing"]}]}
     assert got["patterns"][2]["parts"] == [{"head": "decision"}, {"slot": ["verb"], "form": "to-inf"}]
@@ -478,7 +480,7 @@ def test_one_frame_is_one_pattern_and_a_program_reads_its_parts():
 
 def test_a_collocation_with_an_open_place_is_a_frame_and_moves_there():
     verb = lexeme("copy", "VERB", senses=[sense("to make something that is the same as another thing", collocations=["copy sb's style", "copy a file", "keep sth safely"])])
-    clean = ingest_v4.clean_entry("en", entry("copy", verb), META)
+    clean = published("en", entry("copy", verb), META)
     got = clean["lexemes"][0]["senses"][0]
     assert got["frames"] == ["copy sb's style", "keep sth safely"] and got["collocations"] == ["copy a file"]
     assert [p["frame"] for p in got["patterns"]] == ["copy sb's style"]  # the one with the headword in it is read into parts

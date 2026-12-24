@@ -655,7 +655,7 @@ def healthy(lang, path, entry):
     meta_path = path.with_name(path.stem + ".meta.json")
     meta = {**(json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}), "writer": path.parent.parent.name}
     try:
-        return not repair_v4.clean_faults(lang, ingest_v4.clean_entry(lang, copy.deepcopy(entry), meta, additions=[]))
+        return not repair_v4.clean_faults(lang, repair_v4.cleaned(lang, entry, meta))
     except Exception:
         return False
 

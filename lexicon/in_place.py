@@ -13,8 +13,6 @@ left alone, and counted, when:
 
   - the rules change nothing (it is in shape already);
   - a second run would change it again (a rule that does not settle is a fault of the rule, not of the file);
-  - the entry the dictionary would be sent is not the same before and after (the pass moves what ingest did into
-    the file; it must not change what is served);
   - the dictionary's check would keep the new entry out and takes the old one;
   - the repair step has a record of the file (a broken entry it is still mending: its record names the file by
     its text, so changing the text here would have the mend paid for again).
@@ -24,8 +22,9 @@ a model and costs nothing.
 
 Ingest does the same for one entry at a time (current, file_of): before it derives a new or changed entry it
 brings the written file to today's shape and writes into it what a second look decided about the entry
-(ingest_v4.apply_decisions) and the senses an editor approved for it from our books (with_sense), so that an
-entry is never served in a shape its file does not have. The editor writes such a sense into the file itself the
+(ingest_v4.apply_decisions) and the senses an editor approved for it from our books (with_sense). The step that
+derives the clean entry runs no rule of its own (since 24 December 2026): it reads the file, so an entry is
+never served in a shape its file does not have. The editor writes such a sense into the file itself the
 moment it approves it (add_sense, from answer_book_gaps.py).
 
 Usage (from the studio repository root):
@@ -89,13 +88,18 @@ def with_sense(entry, record, clean):
     return True
 
 
-def current(lang, entry, phrases=None, decisions=None, duplicates=None, additions=None, clean=None, left=None):
+class Unsettled(ValueError):
+    """A second run of the rules would change the entry again: a fault of a rule, not of the file."""
+
+
+def current(lang, entry, phrases=None, decisions=None, duplicates=None, additions=None, clean=None, left=None, told=None):
     """The entry as its file should hold it now, or None when the file is current: what a second look decided
     about it set where the entry still has the value the decision was made about, the senses an editor approved
     for it from our books put in (with_sense; clean is the entry's last clean copy, which names their lexeme), and
     the rules run. A decision names a lexeme by its place among the ones ingest keeps, so the ones ingest drops
     (not the headword's, or written under another headword: duplicates) are counted out. An approved sense that
-    finds no lexeme is added to left, if given. None, too, when a second run would change the entry again."""
+    finds no lexeme is added to left, if given, and what the rules and the decisions did is added to told
+    (a Counter), if given. Unsettled when a second run would change the entry again."""
     new = copy.deepcopy(entry)
     for record in additions or []:
         if not with_sense(new, record, clean) and left is not None:
@@ -103,10 +107,16 @@ def current(lang, entry, phrases=None, decisions=None, duplicates=None, addition
     if decisions:
         kept = [lexeme for index, lexeme in enumerate(new.get("lexemes") or [])
                 if isinstance(lexeme, dict) and ingest_v4.is_own(new["headword"], lexeme) and not (duplicates and index in duplicates)]
-        ingest_v4.apply_decisions(lang, {"lexemes": kept}, decisions)
-    new, _ = shaped(lang, new, phrases)
-    if new == entry or shaped(lang, new, phrases)[0] != new:
+        facts = ingest_v4.apply_decisions(lang, {"lexemes": kept}, decisions)
+        if told is not None and facts:
+            told["facts_settled"] += facts
+    new, done = shaped(lang, new, phrases)
+    if new == entry:
         return None
+    if shaped(lang, new, phrases)[0] != new:
+        raise Unsettled("a second run of the rules would change the entry again")
+    if told is not None:
+        told.update(done)
     return new
 
 
@@ -155,10 +165,13 @@ def file_of(lang, headword, entry):
     return None
 
 
-def served(lang, entry, meta, phrases):
-    """What the dictionary would be sent for the entry, without the counts of what the rules still had to do."""
-    clean = ingest_v4.clean_entry(lang, copy.deepcopy(entry), meta, additions=[], review=False, phrases=phrases)
-    return {key: value for key, value in clean.items() if key not in ingest_v4.REPORTED}
+def refused(lang, entry, meta):
+    """Whether the dictionary's check would keep out the clean entry of this written one; an entry that cannot be
+    derived at all is one it would."""
+    try:
+        return bool(repair_v4.clean_faults(lang, ingest_v4.clean_entry(lang, copy.deepcopy(entry), meta, review=False)))
+    except Exception:
+        return True
 
 
 def text_of(entry):
@@ -196,12 +209,7 @@ def run(langs, dry_run=False, show=0):
                         continue
                     meta_path = path.with_name(path.stem + ".meta.json")
                     meta = {**(json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}), "writer": writer}
-                    was, now = served(lang, entry, meta, phrases), served(lang, new, meta, phrases)
-                    if was != now:
-                        counts[lang, "left: what is served would change"] += 1
-                        shown.append((lang, path.stem, "served"))
-                        continue
-                    if repair_v4.clean_faults(lang, now) and not repair_v4.clean_faults(lang, was):
+                    if refused(lang, new, meta) and not refused(lang, entry, meta):
                         counts[lang, "left: the dictionary's check would keep it out"] += 1
                         continue
                 except Exception as broken:  # an entry the rules cannot read is the repair step's

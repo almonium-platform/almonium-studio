@@ -21,7 +21,6 @@ import jsonschema
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ingest_v4  # noqa: E402
-import note_links  # noqa: E402
 from prompting import HERE, LANG_NAME, PILOT_LANGUAGES  # noqa: E402
 
 VALID = jsonschema.Draft202012Validator(json.loads((HERE / "entry.schema.v4.json").read_text()))
@@ -365,11 +364,10 @@ def select(langs, extra=(), afresh=False):
         for folder in extra:
             for headword, pair in load_extra(folder, lang).items():
                 raw_entries.setdefault(headword, pair)
-        written = note_links.known((headword, raw) for headword, (raw, _) in raw_entries.items())
         for headword, (raw, meta) in raw_entries.items():
             if not VALID.is_valid(raw):
                 continue  # an entry that breaks the shape shows nothing of it
-            clean = ingest_v4.clean_entry(lang, raw, meta, phrases=note_links.linked(raw, lang, written))
+            clean = ingest_v4.clean_entry(lang, raw, meta)
             got = features(lang, clean)
             if got and headword.replace(" ", "").replace("'", "").replace("-", "").isalpha():
                 pool.append((lang, headword, zipf.get(headword.lower(), 0), got, clean))

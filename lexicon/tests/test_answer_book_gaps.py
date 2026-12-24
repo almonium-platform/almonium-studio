@@ -50,7 +50,10 @@ def test_approved_addition_survives_ingest_and_waits_for_publication(tmp_path, m
             }
         ],
     }
-    clean = ingest.clean_entry("en", raw, {}, settle=False, review=False)
+    written = tmp_path / "w-v4" / "en" / "turn down.json"
+    written.parent.mkdir(parents=True)
+    written.write_text(json.dumps(raw))
+    clean = ingest.clean_entry("en", raw, {}, review=False)
     parent = clean["lexemes"][0]
     anchor = parent["senses"][0]["id"]
     folder = ingest.CLEAN / "en"
@@ -77,7 +80,9 @@ def test_approved_addition_survives_ingest_and_waits_for_publication(tmp_path, m
     result = books.answer(job, "", "")
     assert result["state"] == "waiting"
     assert result == books.answer(job, "", "")
-    rebuilt = ingest.clean_entry("en", raw, {}, clean, settle=False, review=False)
+    # the approved sense is in the word's own file, and ingest reads it there: nothing is added on the clean copy
+    assert [s["definition"] for s in json.loads(written.read_text())["lexemes"][0]["senses"]] == ["to reduce the volume", verdict["definition"]]
+    rebuilt = ingest.clean_entry("en", json.loads(written.read_text()), {}, clean, review=False)
     assert [s["id"] for s in rebuilt["lexemes"][0]["senses"]] == [anchor, result["sense"]]
     job["awaiting"] = result["sense"]
     assert books.answer(job, "", "")["state"] == "waiting"
