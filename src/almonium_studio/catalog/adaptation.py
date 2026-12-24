@@ -101,14 +101,14 @@ def queue_pilot(
     block_ids=None,
     dispatch=True,
     editorial_feedback="",
-    settled="",
+    settled=(),
 ):
     """Queue the adaptation of a chapter, or of the paragraphs named, and return its run.
 
     A run that failed is asked again, and paid for again unless its answer still stands.
-    ``settled`` names the first words of a failure the caller has another way round (a book
-    asks a window the adapter mangled over its halves): a run that failed so is returned as
-    it failed, and nothing is bought.
+    ``settled`` names the first words of the failures the caller has another way round (a
+    book asks a window the adapter mangled, or that got no answer in time, over its halves):
+    a run that failed so is returned as it failed, and nothing is bought.
     """
 
     from almonium_studio.catalog.tasks import adapt_chapter_pilot
@@ -250,7 +250,7 @@ def queue_pilot(
     )
     if not created and run.status != PipelineRun.Status.FAILED:
         return run
-    if not created and settled and (run.error or "").startswith(settled):
+    if not created and settled and (run.error or "").startswith(tuple(settled)):
         return run
     previous = run.ai_runs.order_by("-created_at").first()
     reusable = _answers(previous, source)
@@ -363,11 +363,33 @@ def _paid_answer(source_edition, identity: str, source: dict, processor_version:
     return None
 
 
+# How many blocks the adapter may not touch (headings, verse, empty blocks) are put back as
+# the source has them when it touched them all the same, in one window. What such a block
+# must say is known, so the rest of a window of up to a hundred paragraphs is not thrown away
+# for it. An answer that touched more has not kept to its task, and is refused as before.
+RESTORED_PROTECTED = 3
+
+
 def validate_result(result, source):
     if [b.block_id for b in result.blocks] != [b["block_id"] for b in source["blocks"]]:
         raise ValueError("Adaptation must preserve all source block IDs and their order.")
     warnings = list(result.review_notes)
+    restored = 0
     for block, original in zip(result.blocks, source["blocks"], strict=True):
+        protected = (
+            not original["text"].strip()
+            or original["type"] == "heading"
+            or original["type"] in ContentBlock.PROTECTED_VERSE
+        )
+        if protected and block.text != original["text"]:
+            restored += 1
+            if restored > RESTORED_PROTECTED:
+                raise ValueError(f"Protected block changed: {block.block_id}")
+            block.text = original["text"]
+            warnings.append(
+                f"{block.block_id}: the adapter changed a block it may not touch; "
+                "the source's text was put back."
+            )
         unchanged = block.text == original["text"]
         if (block.decision == "kept") != unchanged:
             warnings.append(
@@ -376,12 +398,6 @@ def validate_result(result, source):
         block.decision = "kept" if unchanged else "adapted"
         if original["text"].strip() and not block.text.strip():
             raise ValueError(f"Empty adapted block: {block.block_id}")
-        if (
-            not original["text"].strip()
-            or original["type"] == "heading"
-            or original["type"] in ContentBlock.PROTECTED_VERSE
-        ) and not unchanged:
-            raise ValueError(f"Protected block changed: {block.block_id}")
         if not unchanged and not block.reason.strip():
             warnings.append(
                 f"{block.block_id}: model omitted the change reason; inspect this edit."

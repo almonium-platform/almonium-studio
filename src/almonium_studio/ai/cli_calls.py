@@ -94,6 +94,15 @@ class KeyRefused(AllowanceUsedUp):
     """
 
 
+class NoAnswerInTime(CallFailed):
+    """The plan CLI was killed at its timeout and gave no answer.
+
+    A job keeps only the type of an error like this one, never its words (they may quote the
+    book), so the type is the name a caller goes by: a book asks a window that got no answer
+    in time over its halves (``book_adaptation.SPLIT_ERRORS``).
+    """
+
+
 class NetworkDown(CallFailed):
     """The provider could not be reached: the machine's network, not the plan or the book.
 
@@ -186,7 +195,7 @@ def tried_twice(
         # for it; asking again pays twice for the slowest call of the book. The window fails,
         # and the next attempt reuses every answer that was kept.
         _raise_if_used_up(error)
-        raise CallFailed(
+        raise NoAnswerInTime(
             "The plan CLI gave no answer within its timeout; not asked again in this call.",
             spent_by(error),
         ) from error

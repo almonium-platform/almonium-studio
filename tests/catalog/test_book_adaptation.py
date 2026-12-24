@@ -406,3 +406,82 @@ def test_a_book_started_again_does_not_buy_the_mangled_window_a_second_time(sour
     again.refresh_from_db()
     assert again.status == "succeeded" and again.edition.blocks.count() == 9
     assert second.calls == 1
+
+
+def _long_chapter(source, kinds):
+    chapter = Chapter.objects.create(edition=source, sequence=5, title="Chapter 5")
+    for n, kind in enumerate(kinds, start=1):
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=chapter,
+            sequence=n,
+            block_id=f"c5.b{n}",
+            block_type=kind,
+            align_group=uuid.uuid4(),
+            text=f"Line {n} of chapter five.",
+        )
+    return chapter
+
+
+class Touching(Provider):
+    """Rewrites every block of the long chapter, the ones it may not touch among them."""
+
+    def respond(self, body):
+        response = super().respond(body)
+        answer = json.loads(response["output"][0]["content"][0]["text"])
+        for block in answer["blocks"]:
+            if block["block_id"].startswith("c5."):
+                block.update(text=block["text"] + " Rewritten.", decision="adapted", reason="x")
+        response["output"][0]["content"][0]["text"] = json.dumps(answer)
+        return response
+
+
+def test_a_heading_the_adapter_touched_is_put_back_and_the_window_is_kept(source):
+    """What a heading or a verse line must say is known: the window is not thrown away."""
+
+    _long_chapter(source, ["heading", "paragraph", "verse_line", "paragraph"])
+    run = queue_book(source.id, target_level="B2")
+    provider = Touching()
+
+    run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded" and provider.calls == 5
+    written = {b.block_id: b.text for b in run.edition.blocks.filter(block_id__startswith="c5.")}
+    assert written["c5.b1"] == "Line 1 of chapter five."
+    assert written["c5.b3"] == "Line 3 of chapter five."
+    assert written["c5.b2"] == "Line 2 of chapter five. Rewritten."
+    warned = AIRun.objects.get(response_payload__adaptation__blocks__0__block_id="c5.b1")
+    assert sum("put back" in w for w in warned.response_payload["warnings"]) == 2
+
+
+def test_an_adapter_that_touched_many_protected_blocks_is_still_refused(source):
+    _long_chapter(source, ["heading", "verse_line", "verse_line", "verse_line", "paragraph"])
+    run = queue_book(source.id, target_level="B2")
+
+    with pytest.raises(ValueError, match="Protected block changed: c5.b4"):
+        run_book(run.id, provider=Touching())
+
+
+def test_a_window_that_got_no_answer_in_time_is_asked_over_its_halves(source):
+    """Asked whole again it timed out again, and the book was held with the rest written."""
+
+    from almonium_studio.ai.cli_calls import NoAnswerInTime
+
+    _long_chapter(source, ["paragraph"] * 4)
+
+    class Slow(Provider):
+        def respond(self, body):
+            if len(json.loads(body["input"])["blocks"]) == 4:
+                self.calls += 1
+                raise NoAnswerInTime("The plan CLI gave no answer within its timeout.", None)
+            return super().respond(body)
+
+    run = queue_book(source.id, target_level="B2")
+    provider = Slow()
+    run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.edition.blocks.count() == 8
+    # four one-block chapters, the window that got no answer, its two halves
+    assert provider.calls == 4 + 1 + 2

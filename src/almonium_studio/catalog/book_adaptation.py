@@ -286,6 +286,13 @@ def _run_children(children, provider, workers: int) -> None:
 
 # What the adapter says when it loses or reorders block ids over a long window.
 BLOCK_ID_ERROR = "Adaptation must preserve all source block IDs"
+# What a window's run says when the plan CLI was killed at its timeout: the type of the error,
+# which is all a run keeps of one that is not about the text (``cli_calls.NoAnswerInTime``).
+NO_ANSWER_IN_TIME = "NoAnswerInTime"
+# The failures a smaller window may get round. A window of a hundred paragraphs that got no
+# answer in time was asked for whole again at the book's next start, and timed out again: the
+# book was held as "started 2 times" with every other window written.
+SPLIT_ERRORS = (BLOCK_ID_ERROR, NO_ANSWER_IN_TIME)
 # A window asked again over its halves, then its quarters, before the book gives up on it.
 SPLIT_DEPTH = 2
 
@@ -296,22 +303,24 @@ def _splits(block_ids, depth: int) -> bool:
     return len(block_ids or []) > 1 and depth < SPLIT_DEPTH
 
 
-def _settled(block_ids, depth: int) -> str:
-    """The failure of a window that is not paid for a second time (``queue_pilot``).
+def _settled(block_ids, depth: int) -> tuple[str, ...]:
+    """The failures of a window that is not paid for a second time (``queue_pilot``).
 
-    A window the adapter mangled is answered through its halves. A book started again found
+    A window the adapter mangled, or that got no answer in time, is answered through its
+    halves. A book started again found
     the window failed and bought it whole once more, at every start, before reading the
     halves it already had (until 24 December 2026). The smallest piece has no halves to fall
     back on, so that one is asked again.
     """
 
-    return BLOCK_ID_ERROR if _splits(block_ids, depth) else ""
+    return SPLIT_ERRORS if _splits(block_ids, depth) else ()
 
 
 def _collect(run, source, child, results: dict, provider, workers: int, depth: int = 0) -> None:
-    """Take a window's answer into ``results``; a window the adapter mangled is asked over
-    its halves. Anything else that did not finish stops the book with the child's own words,
-    so a used-up allowance is named and holds the production without a start."""
+    """Take a window's answer into ``results``; a window the adapter mangled, or that got no
+    answer in time, is asked over its halves. Anything else that did not finish stops the book
+    with the child's own words, so a used-up allowance is named and holds the production
+    without a start."""
 
     child.refresh_from_db()
     if child.status == PipelineRun.Status.SUCCEEDED:
@@ -323,7 +332,7 @@ def _collect(run, source, child, results: dict, provider, workers: int, depth: i
     error = child.error or ""
     if (
         child.status == PipelineRun.Status.FAILED
-        and error.startswith(BLOCK_ID_ERROR)
+        and error.startswith(SPLIT_ERRORS)
         and _splits(block_ids, depth)
     ):
         chapter = source.chapters.get(pk=child.summary["chapter_id"])
