@@ -40,7 +40,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -69,8 +69,15 @@ logger = logging.getLogger(__name__)
 
 VERSION = "production-v1"
 TICK_SECONDS = 30
-# A whole book is written in about half an hour and audited in a quarter.
+# How long a step may go without a sign of work on it before the book is held. It was the
+# time a step may take, start to end ("a whole book is written in about half an hour and
+# audited in a quarter"): the editors' reading of The Golem was held at three hours with
+# two thirds read, and a held translation is asked about again a day later. Since
+# 24 December 2026 a step that is still being worked on is waited for.
 STEP_TIMEOUT = timedelta(hours=3)
+# However busy it looks, a step is not waited for longer than this: a job that keeps saying
+# it lives and finishes nothing is stuck.
+STEP_LONGEST = timedelta(hours=24)
 # A step whose job waits in the queue for a worker gets this long instead: with thirty books
 # under way the workers are the bottleneck, not the step (16 November 2026).
 QUEUED_TIMEOUT = timedelta(hours=12)
@@ -673,8 +680,15 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                 move = STEPS[step](run, state, target)
             if move[0] == "wait" and not waiting:
                 limit = QUEUED_TIMEOUT if _waits_for_a_worker(run, state, target) else STEP_TIMEOUT
-                if timezone.now() - parse_datetime(track["since"]) > limit:
-                    raise Held(f"Nothing finished '{step}' in {limit}: {move[1]}")
+                waited = timezone.now() - parse_datetime(track["since"])
+                if waited > limit:
+                    # looked up only once the step is over its time: two queries a tick
+                    worked = _last_work(run, state, target)
+                    quiet = timezone.now() - worked if worked else waited
+                    if waited > STEP_LONGEST:
+                        raise Held(f"Nothing finished '{step}' in {STEP_LONGEST}: {move[1]}")
+                    if quiet > limit:
+                        raise Held(f"Nothing finished '{step}' in {limit}: {move[1]}")
         except Held as held:
             move = ("hold", held.reasons)
         except (AllowanceUsedUp, NetworkDown) as error:
@@ -1031,6 +1045,26 @@ def _waits_for_a_worker(run: PipelineRun, state: dict, target: str) -> bool:
         .exists()
         or AIRun.objects.filter(edition_id__in=editions, status=AIRun.Status.QUEUED).exists()
     )
+
+
+def _last_work(run: PipelineRun, state: dict, target: str):
+    """When a job of the target last showed that it is being worked on, or None.
+
+    A reading saves its run after every window, a translation after every chapter, and each
+    answer a model gives is a row of its own, so the newest change among them is the last
+    thing that got done. The target's own edition is looked at where it has one; before that
+    its jobs are the source's.
+    """
+
+    edition = state.get("editions", {}).get(target) or run.edition_id
+    jobs = PipelineRun.objects.filter(
+        edition_id=edition, status=PipelineRun.Status.RUNNING
+    ).exclude(processor_version=VERSION)
+    newest = [
+        jobs.aggregate(newest=Max("updated_at"))["newest"],
+        AIRun.objects.filter(edition_id=edition).aggregate(newest=Max("updated_at"))["newest"],
+    ]
+    return max((moment for moment in newest if moment), default=None)
 
 
 def _edition(state: dict, level: str) -> Edition:

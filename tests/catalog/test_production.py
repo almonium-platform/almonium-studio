@@ -420,6 +420,60 @@ def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world
     assert run.status == "failed" and "Nothing finished 'probe'" in run.error
 
 
+def test_a_step_that_is_still_being_worked_on_is_waited_for(world):
+    """The editors' reading of a long book takes more than three hours on a busy server. It
+    was held with two thirds read, and asked about again a day later."""
+
+    world.ladder["B2"] = "probing"
+    run = queue_production(world.source.id, ["B2"])
+    advance(run.id)
+    assert not advance(run.id)
+    reading = PipelineRun.objects.create(
+        edition=world.source,
+        stage=PipelineRun.Stage.ADAPT,
+        processor_version="pilot-v1",
+        input_hash="",
+        idempotency_key="a-long-job-that-moves",
+        status=PipelineRun.Status.RUNNING,
+    )
+    run.refresh_from_db()
+    run.summary["tracks"]["levels"]["since"] = (timezone.now() - timedelta(hours=4)).isoformat()
+    run.save()
+
+    # the job saved its run a moment ago: the step is over its time and is not held
+    assert not advance(run.id)
+
+    # the job has been silent as long as a step may be: nobody is working on it
+    PipelineRun.objects.filter(pk=reading.pk).update(
+        updated_at=timezone.now() - timedelta(hours=3, minutes=5)
+    )
+    assert advance(run.id)
+    run.refresh_from_db()
+    assert run.status == "failed" and "Nothing finished 'probe' in 3:00:00" in run.error
+
+
+def test_a_step_that_only_looks_busy_is_not_waited_for_longer_than_a_day(world):
+    world.ladder["B2"] = "probing"
+    run = queue_production(world.source.id, ["B2"])
+    advance(run.id)
+    assert not advance(run.id)
+    PipelineRun.objects.create(
+        edition=world.source,
+        stage=PipelineRun.Stage.ADAPT,
+        processor_version="pilot-v1",
+        input_hash="",
+        idempotency_key="a-job-that-says-it-lives",
+        status=PipelineRun.Status.RUNNING,
+    )
+    run.refresh_from_db()
+    run.summary["tracks"]["levels"]["since"] = (timezone.now() - timedelta(hours=25)).isoformat()
+    run.save()
+
+    assert advance(run.id)
+    run.refresh_from_db()
+    assert run.status == "failed" and "Nothing finished 'probe' in 1 day" in run.error
+
+
 def test_a_step_whose_job_waits_for_a_worker_is_given_longer(world):
     """Thirty books under way share a few workers (16 November 2026): a queued job is no stall."""
 
