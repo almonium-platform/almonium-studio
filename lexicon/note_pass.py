@@ -21,7 +21,7 @@ pass that writes it into the entries that lack it").
 Nothing here is read by ingest: after apply the work folder can be deleted.
 
 Usage (from the studio repository root; ask and check are paid, on a plan):
-  note_pass.py collect [--langs en,de,fr,es,it,pt]
+  note_pass.py collect [--langs en,de,fr,es,it,pt] [--without-trigger]   (LEXICON_NOTE_PASS_DIR names the work folder)
   note_pass.py ask [--model opus] [--effort medium] [--workers 6] [--limit N]
   note_pass.py check [--batches 12]      (0: every batch)
   note_pass.py apply [--dry-run] [--agreed-only]
@@ -49,8 +49,8 @@ VALID = jsonschema.Draft202012Validator(json.loads((HERE / "entry.schema.v4.json
 BATCH = 40
 NOUNS, VERBS, MODIFIERS = ("NOUN", "PROPN"), ("VERB", "AUX"), ("ADJ", "ADV", "NUM", "DET")
 # which parts of speech a key is said of, and in which languages; None is any
-FITS = {"number": (NOUNS, None), "countability": (("NOUN",), None), "article": (NOUNS, None), "agreement": (NOUNS, None),
-        "position": (("ADJ", "NOUN", "PROPN", "ADV"), None), "placement": (MODIFIERS, note_fields.SIDES), "used_in": (None, None),
+FITS = {"number": (NOUNS, None), "countability": (("NOUN",), None), "article": (NOUNS, None), "agreement": (NOUNS + ("PRON",), None),
+        "position": (("ADJ", "NOUN", "PROPN", "ADV"), None), "placement": (MODIFIERS + NOUNS, note_fields.SIDES), "used_in": (None, None),
         "comparable": (("ADJ", "ADV"), None), "reflexive": (VERBS, None), "gender_also": (NOUNS, None), "loan": (None, None),
         "trademark": (None, None), "italics": (None, None), "sentence_place": (None, None), "parenthetical": (None, None),
         "copula": (("ADJ", "ADV"), ("es", "pt")), "respelling": (note_fields.INFLECTS, None)}
@@ -155,9 +155,9 @@ def left(lang, lexeme, phrases):
     return [clauses((holder.get("grammar") or {}).get("note")) for holder in holders(trial)]
 
 
-def collect(langs):
+def collect(langs, triggered=True):
     """Write the batches: every clause the rules leave, that stands word for word in the written note and has a
-    word of TRIGGERS in it."""
+    word of TRIGGERS in it; or, for the second round, has none (one in fourteen of those states a key all the same)."""
     (WORK / "batches").mkdir(parents=True, exist_ok=True)
     counts = Counter()
     for lang in langs:
@@ -175,8 +175,8 @@ def collect(langs):
                         counts[lang, "left"] += 1
                         if clause not in own:
                             counts[lang, "not the writer's words any more"] += 1
-                        elif not TRIGGERS.search(clause):
-                            counts[lang, "no word a key could say"] += 1
+                        elif bool(TRIGGERS.search(clause)) != triggered:
+                            counts[lang, "no word a key could say" if triggered else "asked about in the first round"] += 1
                         else:
                             grammar = {k: v for k, v in {**(lexeme.get("grammar") or {}), **((holder.get("grammar") or {}) if hi else {})}.items()
                                        if k not in ("note", "by_variety")}
@@ -338,14 +338,19 @@ def put(lang, lexeme, holder, key, value, level):
     elif key == "loan" and value == lang:
         return False
     elif key == "reflexive" and (note_fields._is_reflexive(own) or "reflexive" in own):
-        return False
+        told = "reflexive" if "reflexive" in own else "valency"
+        stands = next((name for name in note_fields.LEVEL_KEYS if told in (own.get(name) or [])), None)
+        return own.get("reflexive") is not False and stands == level  # said already, and as far: the clause goes, nothing is added
     elif key == "respelling":
         lemma = note_forms._plain(lexeme.get("lemma") or "")
         starts = {note_forms._plain(word)[:1] for word in re.findall(note_fields.WORD, lexeme.get("lemma") or "")}
+        if "examples" in value and not value.get("optional"):  # a form shown for contrast (ruedo, rodamos) is not an example of the change
+            value = {**value, "examples": [e for e in value["examples"] if value["to"].casefold() in e.casefold()]}
         if (not (1 <= len(value["change"]) <= 3 and 1 <= len(value["to"]) <= 3) or value["change"] == value["to"]
                 or note_forms._plain(value["change"]) not in lemma or any(not 1 <= len(b) <= 2 for b in value.get("before") or [])
-                or any(len(e.split()) > 3 or not any(note_forms._plain(w)[:1] in starts for w in re.findall(note_fields.WORD, e))
-                       or not (value.get("optional") or value["to"].casefold() in e.casefold()) for e in value.get("examples") or [])):
+                or value.get("examples") == []
+                or any(len(e.split()) > 3 or not any(note_forms._plain(w)[:1] in starts for w in re.findall(note_fields.WORD, re.sub("['’]", " ", e)))
+                       for e in value.get("examples") or [])):
             return False
         listed = target.setdefault("grammar", {}).setdefault("respelling", [])
         if not any((each["change"], each["to"]) == (value["change"], value["to"]) for each in listed):
@@ -390,6 +395,20 @@ def same(a, b):
     return a is not None and b is not None and norm(a[0]) == norm(b[0])
 
 
+def shared(a, b):
+    """The fields two answers both give, where they do not say the same of a clause."""
+    return [f for f in a[0] if f in b[0]] if a is not None and b is not None else []
+
+
+def there(entry, item):
+    """Whether the clause still stands in the note it was read from."""
+    try:
+        holder = holders(entry["lexemes"][item["lexeme"]])[item["holder"]]
+    except (IndexError, KeyError):
+        return False
+    return item["clause"] in clauses((holder.get("grammar") or {}).get("note"))
+
+
 def answers(kind):
     """(batch name, item, what the answer says of it) for every answered clause."""
     for path in sorted((WORK / kind).glob("*.json")):
@@ -411,7 +430,8 @@ def healthy(lang, path, entry):
 
 
 def apply(dry_run=False, agreed_only=False):
-    """Write the first model's answers into the written files. Says what was done, by key."""
+    """Write the first model's answers into the written files. Says what was done, by key. Where the second model
+    gives other fields, only those both give are written, and the clause stays whole."""
     second = {(name, n): got for name, n, _, _, got in answers("second")} if (WORK / "second").exists() else {}
     counts, files = Counter(), {}
     for name, n, lang, item, got in answers("first"):
@@ -422,15 +442,23 @@ def apply(dry_run=False, agreed_only=False):
         if not fields:
             counts["no field"] += 1
             continue
+        part = False
         if (name, n) in second and not same(got, second[name, n]):
-            counts["the second model reads it otherwise"] += 1
-            continue
+            fields, rest, part = shared(got, second[name, n]), item["clause"], True  # what both give, beside the clause as it stands
+            if not fields:
+                counts["the second model reads it otherwise"] += 1
+                continue
         if agreed_only and (name, n) not in second:
             counts["not read by the second model"] += 1
             continue
         path = OUT / item["writer"] / lang / f"{item['headword']}.json"
         if path not in files:
             files[path] = (lang, json.loads(path.read_text(encoding="utf-8")), [])
+        if not there(files[path][1], item):
+            counts["not in the note any more"] += 1
+            continue
+        if part:
+            counts["the two differ: the fields both give, beside the clause as it stands"] += 1
         mended = mend(lang, files[path][1], item, fields, rest)
         if mended is None:
             counts["refused by a guard"] += 1
@@ -465,11 +493,12 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0, help="ask: the most batches of this run")
     ap.add_argument("--batches", type=int, default=12, help="check: how many batches the second model reads, spread over the languages; 0 is all")
+    ap.add_argument("--without-trigger", action="store_true", help="collect: the clauses with no trigger word (into a folder of their own)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--agreed-only", action="store_true", help="apply: only the clauses the second model read too, and read the same")
     a = ap.parse_args()
     if a.step == "collect":
-        for (lang, what), n in sorted(collect(a.langs.split(",")).items()):
+        for (lang, what), n in sorted(collect(a.langs.split(","), not a.without_trigger).items()):
             print(f"{lang} {what}: {n}")
     elif a.step == "ask":
         names = sorted(p.name for p in (WORK / "batches").glob("*.json"))

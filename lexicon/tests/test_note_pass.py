@@ -10,7 +10,7 @@ import note_pass  # noqa: E402
 def entry(lang, lemma, pos, note, senses=None, **grammar):
     return {"language": lang, "headword": lemma, "lexemes": [{
         "lemma": lemma, "pos": pos, "kind": "word", "grammar": {**grammar, "note": note},
-        "pronunciations": [{"variety": {"en": "en-US", "es": "es-ES", "de": "de-DE", "fr": "fr-FR"}[lang], "ipa": "/ˈa/"}],
+        "pronunciations": [{"variety": {"en": "en-US", "es": "es-ES", "de": "de-DE", "fr": "fr-FR", "it": "it-IT"}[lang], "ipa": "/ˈa/"}],
         "senses": senses or [{"definition": "a thing of some kind or other", "example": "This is a thing of that kind.", "cefr": "B1"}]}]}
 
 
@@ -75,6 +75,25 @@ def test_what_cannot_be_so_changes_nothing():
     assert note_pass.mend("es", reflexive, item(reflexive, "also used reflexively"), [("reflexive", True, "sometimes")], "") is None
 
 
+def test_a_clause_the_grammar_says_already_goes_and_adds_nothing():
+    tire = entry("it", "affaticare", "VERB", "pronominal form affaticarsi, meaning to get tired", valency="Refl")
+    mended = note_pass.mend("it", tire, item(tire, "pronominal form affaticarsi, meaning to get tired"), [("reflexive", True, None)], "meaning to get tired")
+    assert mended["lexemes"][0]["grammar"] == {"valency": "Refl", "note": "meaning to get tired"}
+
+
+def test_a_respelling_keeps_the_examples_that_show_it():
+    roll = entry("es", "rodar", "VERB", "o to ue when stressed: ruedo, rodamos")
+    change = {"change": "o", "to": "ue", "when": "stressed", "examples": ["ruedo", "rodamos"]}
+    mended = note_pass.mend("es", roll, item(roll, "o to ue when stressed: ruedo, rodamos"), [("respelling", change, None)], "")
+    assert mended["lexemes"][0]["grammar"] == {"respelling": [{"change": "o", "to": "ue", "when": "stressed", "examples": ["ruedo"]}]}
+    bore = entry("fr", "ennuyer", "VERB", "y becomes i before a silent e: j'ennuie")
+    change = {"change": "y", "to": "i", "before": ["e"], "when": "silent", "examples": ["j'ennuie"]}
+    mended = note_pass.mend("fr", bore, item(bore, "y becomes i before a silent e: j'ennuie"), [("respelling", change, None)], "")
+    assert mended["lexemes"][0]["grammar"]["respelling"] == [change]
+    none = {"change": "o", "to": "ue", "examples": ["rodamos"]}
+    assert note_pass.mend("es", roll, item(roll, "o to ue when stressed: ruedo, rodamos"), [("respelling", none, None)], "") is None
+
+
 def test_only_a_clause_a_key_could_say_is_asked_about():
     for clause in ["usually plural, even for one bar", "gu > g before a and o", "town name, used without an article", "often at the start of a clause",
                    "an unadapted French word", "usually with estar"]:
@@ -87,3 +106,23 @@ def test_two_answers_agree_when_their_fields_do():
     a = ([("number", "Plur", "mainly")], "even for one bar")
     assert note_pass.same(a, ([("number", "Plur", "mainly")], "for one bar"))
     assert not note_pass.same(a, ([("number", "Plur", "often")], "even for one bar")) and not note_pass.same(a, None)
+
+
+def test_where_two_answers_differ_only_what_both_give_is_kept():
+    first = ([("placement", "Post", "often"), ("position", "Attr", "often")], "")
+    assert note_pass.shared(first, ([("placement", "Post", "often")], "")) == [("placement", "Post", "often")]
+    assert note_pass.shared(first, ([("placement", "Post", None)], "")) == [] and note_pass.shared(first, None) == []
+    formal = entry("es", "de etiqueta", "ADJ", "follows the noun or a verb such as ser, ir or vestir")
+    clause = item(formal, "follows the noun or a verb such as ser, ir or vestir")
+    mended = note_pass.mend("es", formal, clause, [("placement", "Post", None)], clause["clause"])
+    assert mended["lexemes"][0]["grammar"] == {"note": "follows the noun or a verb such as ser, ir or vestir", "placement": "Post"}
+    assert note_pass.there(mended, clause) and not note_pass.there(mended, item(formal, "another clause"))
+
+
+def test_a_noun_that_follows_another_and_a_pronouns_verb_have_their_keys():
+    spy = entry("es", "espía", "NOUN", "also used after a noun: un avión espía", gender="Com")
+    mended = note_pass.mend("es", spy, item(spy, "also used after a noun: un avión espía"), [("placement", "Post", "sometimes")], "")
+    assert mended["lexemes"][0]["grammar"] == {"gender": "Com", "placement": "Post", "sometimes": ["placement"]}
+    each = entry("en", "everyone", "PRON", "takes a singular verb")
+    assert note_pass.mend("en", each, item(each, "takes a singular verb"), [("agreement", "Sing", None)], "")["lexemes"][0]["grammar"] == {"agreement": "Sing"}
+    assert note_pass.mend("en", each, item(each, "takes a singular verb"), [("placement", "Post", None)], "") is None  # English has no such side
