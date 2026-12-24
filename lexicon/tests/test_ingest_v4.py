@@ -579,3 +579,18 @@ def test_conflicting_review_preserves_publication_and_retries_one_word(out, monk
         assert counts["editorial conflicts"] == 1 and counts["senses"] == first["senses"]
         assert counts["unchanged, not derived again"] == 1
         assert path.read_text() == previous
+
+
+def test_only_the_scripts_that_make_an_entry_have_it_made_again():
+    """Every script the pass really loads counts, and one that only reads entries does not."""
+    import subprocess
+
+    used = {script.stem for script in ingest_v4.scripts_used()}
+    folder = Path(ingest_v4.__file__).resolve().parent
+    loaded = subprocess.run(
+        [sys.executable, "-c", "import sys; sys.path.insert(0, 'lexicon'); import ingest_v4, repair_v4\n"
+         "print(*[getattr(m, '__file__', None) or '' for m in list(sys.modules.values())], sep='\\n')"],
+        capture_output=True, text=True, check=True, cwd=folder.parent).stdout.split("\n")
+    here = {Path(name).stem for name in loaded if name and Path(name).resolve().parent == folder}
+    assert {"ingest_v4", "repair_v4", "note_forms"} <= here <= used
+    assert not used & {"lexicon_status", "check_v4", "publish_entries", "lexicon_data_sync"}

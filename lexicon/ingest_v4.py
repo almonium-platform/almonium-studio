@@ -43,7 +43,7 @@ spelling to the headword that holds its lexemes; _report.json counts what happen
 
 Usage: ingest_v4.py [--langs en,de] [--dry-run]   (run from the studio repository root)
 """
-import argparse, hashlib, json, os, re, sys, unicodedata, uuid
+import argparse, ast, hashlib, json, os, re, sys, unicodedata, uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -1117,10 +1117,28 @@ def file_mark(path):
     return [stat.st_mtime_ns, stat.st_size]
 
 
+def scripts_used():
+    """This script and every script of this folder it imports, itself or through another."""
+    folder, found, left = Path(__file__).resolve().parent, set(), [Path(__file__).stem]
+    while left:
+        script = folder / f"{left.pop()}.py"
+        if script in found or not script.is_file():
+            continue
+        found.add(script)
+        for node in ast.walk(ast.parse(script.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                left += [name.name.split(".")[0] for name in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                left.append(node.module.split(".")[0])
+    return sorted(found)
+
+
 def code_mark():
-    """Changes whenever any script here does: a rule of ingest may have, so every entry is derived again."""
+    """Changes whenever a script that makes an entry does: one of its rules may have, so every entry is derived
+    again. Until 24 December 2026 any script of the folder counted, the status page's and the publisher's too:
+    32 changes in a week each had the host derive 420,000 entries before it published a new one."""
     digest = hashlib.sha256()
-    for script in sorted(Path(__file__).resolve().parent.glob("*.py")):
+    for script in scripts_used():
         digest.update(script.read_bytes())
     return digest.hexdigest()[:16]
 
@@ -1135,8 +1153,8 @@ CODE_MARK = code_mark()
 def ingest(lang, dry_run=False, everything=False):
     """Derive the clean entries of a language. An entry is derived again only when something it is made from
     has changed: the written entry or its meta, a spelling it shares or covers, a decision of the second look or
-    the review loop about it, a phrase its notes name that has an entry now (note_links.py), any script of this
-    folder, or its clean file (another machine's, come in by the sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
+    the review loop about it, a phrase its notes name that has an entry now (note_links.py), a script this one
+    uses, or its clean file (another machine's, come in by the sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
     everything=True, or a lost file, derives them all. The whole language is still read each time, since which
     words are one word under two spellings is a question about all of them."""
     import repair_v4  # here, since it reads clean_entry from this module
