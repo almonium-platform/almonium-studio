@@ -498,9 +498,12 @@ a lost lock no longer stops a book"):
   that first. No timer starts such a hold again.
 - A probe that shows five chapters read two more because one of its three
   read one level above the target (`adaptation_floor.EXTRA_SAMPLE`); it passes
-  with one chapter in five a level above, as a finished book may. To have a
-  level tried again that an older probe closed on one chapter, purge that
-  probe's run on the source's page and order the level.
+  with one chapter in five a level above, as a finished book may. A level an
+  older probe closed on one chapter stays closed: no page has a button for
+  it. To try one again, delete that probe's run in a shell (`PipelineRun`,
+  `processor_version = "floor-probe-v1"`, the source edition, its
+  `summary.target_level`) and order the level; the three chapters it wrote
+  are found again and only the two new ones are paid for.
 - A translation whose plan refused part way shows a failed writing run whose
   error starts with "Allowance used up", "Budget reached" or "Network
   unreachable". Nothing is wrong with the book: the language waits 30 minutes

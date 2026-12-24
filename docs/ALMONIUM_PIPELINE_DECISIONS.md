@@ -3183,9 +3183,10 @@ lets through as many chapters one level above as the book's gate would
 chapter, or a book with fewer than five chapters to read closes the level as before. The
 chapters let through are named in the probe (`summary.tolerated`), and the book's own gate
 still decides the finished level. `probe_spec` did not change: every past verdict stands as it
-was saved, and the 24 levels closed on one chapter stay closed until somebody orders them
-again by purging the probe (two more chapters each, a few cents; the level then costs a whole
-book to write, which is the owner's to order).
+was saved, and the 24 levels closed on one chapter stay closed. No page has a button for
+that: a level is tried again by deleting its probe's run and ordering it (RUNBOOK). That
+costs two more chapters, a few cents, and a level that then passes costs a whole book to
+write, so it is the owner's to order.
 
 Considered and left: stopping a probe as soon as its verdict is certain. All the failed probes
 together cost $7.09, of which $2.34 went on chapters read after the first bad one, and the
