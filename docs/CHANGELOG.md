@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- The six translations that stood failed are written from the chapters paid for in November
+  (`carry_translation`, `catalog/carried_translation.py`): the answers are read out of the
+  laptop's ledger by paragraph and held against production's text as it stands, 21,126
+  paragraphs in 558 chapters, none left to ask on the words alone. Respelled German, other
+  quotation marks and the recut paragraphs of Os Maias keep their answers; both editors read
+  each translation before it is published (pipeline decisions, "Chapters written in another
+  Studio are carried by paragraph").
 - A paragraph that the source file lacks can be put into a finished book, in every edition at
   once and without paying for the rest again (`text_cleanup.Cleaning.inserts`); the new
   paragraphs go to both editors. Made for six paragraphs of *Le Rouge et le Noir*, chapter XI.

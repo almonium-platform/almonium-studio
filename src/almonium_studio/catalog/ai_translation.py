@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
@@ -259,6 +258,53 @@ def _chapter_request(model: str, prompt_version: int, system_prompt: str, rows) 
     return hashlib.sha256(json.dumps(asked, ensure_ascii=False).encode()).hexdigest()
 
 
+def _chapters_to_translate(source: Edition) -> list[tuple[Chapter, list[ContentBlock]]]:
+    """The source's chapters that hold words, each with its blocks: one request apiece."""
+
+    asked = []
+    for chapter in source.chapters.order_by("sequence"):
+        rows = list(chapter.blocks.exclude(text="").order_by("sequence"))
+        if rows:
+            asked.append((chapter, rows))
+    return asked
+
+
+def _system_prompt(prompt_template: PromptTemplate, edition: Edition, register: str) -> str:
+    source = edition.source_edition
+    year = source.work.publication_year
+    system_prompt = prompt_template.system_prompt.format(
+        source_language_name=language_name(source.language),
+        target_language_name=language_name(edition.language),
+        work_title=source.work.title,
+        author=source.author,
+        year_clause=f", published {year}" if year else "",
+        register=register,
+    )
+    if note := writer_note(source, edition.language):
+        # which English, German or Portuguese to write; no part of the saved prompt
+        system_prompt += "\n\n" + note
+    return system_prompt
+
+
+def _manifest_entry(
+    chapter: Chapter,
+    rows: list[ContentBlock],
+    configuration: ModelConfiguration,
+    prompt_template: PromptTemplate,
+    system_prompt: str,
+) -> dict[str, Any]:
+    return {
+        "source_chapter_id": str(chapter.id),
+        "chapter_sequence": chapter.sequence,
+        "chapter_title": chapter.title,
+        "block_ids": [block.block_id for block in rows],
+        "source_chars": sum(len(block.text) for block in rows),
+        "request": _chapter_request(
+            configuration.model, prompt_template.version, system_prompt, rows
+        ),
+    }
+
+
 def _prepare_translation_run(
     edition_id: str, *, tier: str
 ) -> AIRun | tuple[AIRun, list[dict[str, Any]]]:
@@ -275,13 +321,8 @@ def _prepare_translation_run(
     if edition.parallel_role != Edition.ParallelRole.PARALLEL:
         raise ValueError("Only a parallel edition can be filled by translation")
 
-    chapters = list(source.chapters.order_by("sequence"))
-    blocks_by_chapter: dict[uuid.UUID, list[ContentBlock]] = {}
-    for chapter in chapters:
-        rows = list(chapter.blocks.exclude(text="").order_by("sequence"))
-        if rows:
-            blocks_by_chapter[chapter.id] = rows
-    if not blocks_by_chapter:
+    chapters = _chapters_to_translate(source)
+    if not chapters:
         raise ValueError("The canonical edition has no translatable blocks")
 
     register = _register_of(edition)
@@ -293,9 +334,7 @@ def _prepare_translation_run(
         "register": register,
         "target_language": edition.language,
         "blocks": [
-            [block.block_id, block.updated_at.isoformat()]
-            for rows in blocks_by_chapter.values()
-            for block in rows
+            [block.block_id, block.updated_at.isoformat()] for _, rows in chapters for block in rows
         ],
     }
     input_hash = hashlib.sha256(json.dumps(digest_payload, sort_keys=True).encode()).hexdigest()
@@ -319,25 +358,10 @@ def _prepare_translation_run(
         if not direct or ai_run.updated_at > timezone.now() - DIRECT_RUN_STALL:
             return ai_run
 
-    year = source.work.publication_year
-    system_prompt = prompt_template.system_prompt.format(
-        source_language_name=language_name(source.language),
-        target_language_name=language_name(edition.language),
-        work_title=source.work.title,
-        author=source.author,
-        year_clause=f", published {year}" if year else "",
-        register=register,
-    )
-    if note := writer_note(source, edition.language):
-        # which English, German or Portuguese to write; no part of the saved prompt
-        system_prompt += "\n\n" + note
-
+    system_prompt = _system_prompt(prompt_template, edition, register)
     requests = []
     manifest = {}
-    for chapter in chapters:
-        rows = blocks_by_chapter.get(chapter.id)
-        if not rows:
-            continue
+    for chapter, rows in chapters:
         custom_id = f"chapter-{chapter.sequence}"
         user_prompt = prompt_template.user_template.format(
             chapter_sequence=chapter.sequence,
@@ -349,16 +373,9 @@ def _prepare_translation_run(
         requests.append(
             _response_request(configuration.model, system_prompt, user_prompt, custom_id)
         )
-        manifest[custom_id] = {
-            "source_chapter_id": str(chapter.id),
-            "chapter_sequence": chapter.sequence,
-            "chapter_title": chapter.title,
-            "block_ids": [block.block_id for block in rows],
-            "source_chars": sum(len(block.text) for block in rows),
-            "request": _chapter_request(
-                configuration.model, prompt_template.version, system_prompt, rows
-            ),
-        }
+        manifest[custom_id] = _manifest_entry(
+            chapter, rows, configuration, prompt_template, system_prompt
+        )
 
     ai_run.status = AIRun.Status.QUEUED
     ai_run.started_at = timezone.now()

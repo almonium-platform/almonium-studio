@@ -2611,8 +2611,57 @@ What it does not do. A paragraph whose text changed is a new request, and so is 
 or prompt: the German respelling changed 1,460 paragraphs of Buddenbrooks and 782 of The
 Golem, the recut of Os Maias most of its paragraphs, and their chapters would be asked for
 again. The runs of November carry no fingerprint, so their chapters are not found this way
-either; writing those six translations from their stored chapters, matched by paragraph id,
-would be a tool of its own.
+either. The next section is the tool that brings them over.
+
+## Chapters written in another Studio are carried by paragraph (24 December 2026)
+
+Six translations stood failed on production: Buddenbrooks into English, French and Spanish,
+The Golem into English, Quincas Borba and Os Maias into Spanish. Every chapter of each was
+written in November on the laptop (gpt-6.1-sol on the Codex plan) and is in the laptop's
+ledger; production's ledger never had them. Since then production's text moved on: 20
+paragraphs of publisher's and transcriber's matter left Buddenbrooks, 55 The Golem, 7
+Quincas Borba; the German was respelled; and Os Maias was recut from 6,538 blocks to 5,733
+(`paragraph_mend`). A restart would have paid for 558 chapters a second time.
+
+`catalog/carried_translation.py`, command `carry_translation`:
+
+- `stored(edition)` (`carry_translation FILE --read SLUG ...`, on the Studio whose ledger has
+  the answers) writes every answered paragraph beside the text it was written from. Only runs
+  made since the source last changed there are read.
+- `carry(edition, answers, tier=, apply=)` (`carry_translation FILE`, where the library is)
+  holds them against the book as it stands. A chapter whose every paragraph has its answer,
+  and whose answer passes the checks every answer passes (`_validate_chapter`), is filed as a
+  chapter of a run that did not finish, with today's fingerprint, so the translation finds it
+  when it starts (`_paid_before`). The run is marked `imported_answer` and carries no tokens:
+  the bill is in the ledger that asked. `--apply` files, `--start` files and queues the
+  translation; without either it only reports.
+
+When a paragraph has its answer:
+
+| How | Rule | Buddenbrooks | The Golem | Quincas Borba | Os Maias |
+|---|---|---|---|---|---|
+| same | the text is the text the answer was written from | 2,006 | 2,189 | 2,024 | 1,566 |
+| set otherwise | the same letters and digits (`paragraph_mend._key`): line ends, quotation marks, ß for ss | 1,422 | 778 | 0 | 3,479 |
+| respelled | at most `RESPELLED_LETTERS` = 2 letters differ (1 under 50 letters, none under `LETTERS_FOR_ONE` = 25, one in `RESPELLED_SHARE` = 100 of a long paragraph) | 38 | 4 | 0 | 0 |
+| joined | the words of several stored pieces that are one paragraph today | 0 | 0 | 0 | 688 |
+| asked again | anything else, with its whole chapter | 0 | 0 | 0 | 0 |
+
+The 42 respelled paragraphs were read one by one: "Thür" to "Tür", "giebt" to "gibt",
+"Aermel" to "Ärmel", one or two letters each. The answers of joined pieces are put together
+as `text_cleanup._joined` puts together a translation that exists: the lines of a paragraph
+become one line, its pieces stand a space apart (none before a comma), and the lines of a
+stanza stay lines. So Os Maias in Spanish comes out as its French, English and German did
+when the book was recut.
+
+Why this is safe to publish from: the answers are not trusted because they were paid for.
+Each chapter passes the same structural, copied-text and language checks as a fresh answer,
+and then both editors read the whole translation against today's text, as they read every
+translation, and their agreed findings are written in before it is published.
+
+What it does not do. It does not match a paragraph whose words changed, and it does not move
+an answer to a paragraph with another id. The run that writes the translation names
+production's present model as the translator; which model wrote the chapters is in the
+carried run's `request_payload["carried"]["runs"]`.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 
