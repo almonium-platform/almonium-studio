@@ -2817,7 +2817,14 @@ question workers, swap full, load 123, and the host with almonium.com on it sile
 ten minutes, as on 1 December. Running the release again removed the old set. `ask_places`
 is 8 again with 4 GB (infra `2b5e794`). The lesson kept: on this host the cores are the
 limit, a release doubles every worker for its length, and speed has to come from fewer
-and larger calls or from another machine, not from more workers here. Left that afternoon: 111,000 words never asked
+and larger calls or from another machine, not from more workers here.
+
+Another machine it was: the owner allowed a question worker on the laptop, 16 cores, that
+takes from production's `asks` queue through an SSH tunnel (`./asks-for-production`,
+`./asks-tunnel`; `docs/RUNBOOK.md`, "Question workers on another machine"). With 8 places
+there production's Claude calls went from 7 a minute to about 20. It uses the laptop's
+sign-ins, which were the same accounts as the server's: cores, not allowance. Codex's Pro
+account reached 100% of its week at 14:55 UTC that day. Left that afternoon: 111,000 words never asked
 about, some 21,000 calls, about nine hours at the 35 to 40 calls a minute this host gives;
 the 35,000 words found in ten sentences or more come first and are some three hours.
 

@@ -1002,6 +1002,32 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
 - The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
   read; never a queue for the writers without the owner's yes.
 
+## Question workers on another machine (24 December 2026)
+
+The server's four cores, not the plans, limit how fast single questions are answered: with
+them full a Claude call took 96 seconds for 43. The owner allowed a worker on the laptop
+(16 cores) that takes from production's `asks` queue: "yeah ofc u can use laptop it's more
+powerful than server". With 8 places there production went from 7 Claude calls a minute to
+about 20.
+
+- `./asks-tunnel` forwards production's RabbitMQ and PgBouncer to the laptop's loopback
+  (56720, 56432) over SSH; `./asks-for-production` starts the worker. Run both from a clean
+  checkout at production's commit, with `ASKS_STUDIO` naming the checkout that has `.env`
+  and `.venv`; `ASKS_PLACES` is the number of calls at once (8).
+- As user services, so they outlive a terminal and are easy to stop:
+  `systemd-run --user --unit almonium-asks-tunnel -p Restart=always ./asks-tunnel` and
+  `systemd-run --user --unit almonium-asks-laptop -p StandardOutput=append:<log> ./asks-for-production`.
+  Stop: `systemctl --user stop almonium-asks-laptop almonium-asks-tunnel`. They do not come
+  back after a reboot.
+- It answers every question on that queue, not only book examples, with the laptop's own
+  sign-ins. On 24 December 2026 those were the same two Claude accounts and two Codex
+  accounts as the server's: the laptop adds cores, not allowance.
+- It is the one exception to "the laptop never touches production": only this worker, only
+  that queue. It never migrates, never runs the planner (`FACTORY_ENABLED` and
+  `BOOK_EXAMPLES_AUTO` are forced off), and keeps no copy of the two addresses.
+- When the Studio moves to another server, the tunnel's host (`ASKS_HOST`) and the
+  container name in `asks-for-production` move with it.
+
 ## Paid jobs, where they start, what they cost
 
 | Job | Where | Tier | Recorded cost so far |

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Production's queue and database as this machine reaches them, for ./asks-for-production:
+# through SSH, bound to this machine's own loopback only. Keep it running beside the worker.
+exec ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+  -L 127.0.0.1:56720:127.0.0.1:5672 -L 127.0.0.1:56432:127.0.0.1:6432 "${ASKS_HOST:-oci}"

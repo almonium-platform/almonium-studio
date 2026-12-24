@@ -1,0 +1,27 @@
+#!/bin/bash
+# A question worker on the owner's machine for production's Studio (docs/RUNBOOK.md, "Question
+# workers on another machine"). It takes from production's `asks` queue and writes its answers
+# to production's database, through ./asks-tunnel. The owner allowed it on 24 December 2026:
+# the server's four cores were full. It is the only process here that may touch production.
+#
+# The two addresses are read from the running container each time and live only in this
+# process: never written to disk, never printed. The plans' sign-ins are this machine's
+# (ASKS_STUDIO's .env: CLAUDE_CONFIG_DIRS, CODEX_HOMES).
+set -euo pipefail
+code="$(cd "$(dirname "$0")" && pwd)"
+studio="${ASKS_STUDIO:-$code}"   # the checkout that holds .env, plan-env and .venv
+host="${ASKS_HOST:-oci}"
+cd "$studio"; source ./plan-env
+urls=$(ssh -o ConnectTimeout=30 "$host" 'a=$(docker ps --format "{{.Names}}" | grep almonium_studio_asks_prod | head -1); docker exec $a sh -c "echo \$DATABASE_URL; echo \$CELERY_BROKER_URL"')
+export DATABASE_URL=$(sed -n 1p <<<"$urls" | sed 's#@pgbouncer:6432/#@127.0.0.1:56432/#')
+export CELERY_BROKER_URL=$(sed -n 2p <<<"$urls" | sed 's#@rabbitmq:5672/#@127.0.0.1:56720/#')
+unset urls
+case "$DATABASE_URL" in *@127.0.0.1:56432/*) ;; *) echo "database address not as expected"; exit 1;; esac
+case "$CELERY_BROKER_URL" in *@127.0.0.1:56720/*) ;; *) echo "queue address not as expected"; exit 1;; esac
+# nothing here starts books or asks by itself: that is production's planner
+export FACTORY_ENABLED=false BOOK_EXAMPLES_AUTO=false
+cd "$code"; export PYTHONPATH="$code/src"
+exec systemd-inhibit --what=idle:sleep --why="Almonium question worker for production" \
+  "$studio/.venv/bin/python" -m celery -A almonium_studio.config worker \
+  --queues asks --hostname "asks-laptop@%h" --loglevel INFO \
+  --concurrency "${ASKS_PLACES:-8}" --prefetch-multiplier=1
