@@ -11,6 +11,7 @@ from almonium_studio.ai.seats import parse_seat
 from almonium_studio.catalog import book_examples
 from almonium_studio.catalog.models import (
     BookExample,
+    ExampleAsk,
     ExampleBuild,
     ExampleCandidate,
     ExampleWord,
@@ -129,6 +130,11 @@ class Command(BaseCommand):
     def _status(self):
         built = dict(ExampleBuild.objects.values_list("edition__language").annotate(n=Count("pk")))
         waiting = Counter(book_examples.language_of(edition) for edition in book_examples.unbuilt())
+        under_way = dict(
+            ExampleAsk.objects.filter(status=ExampleAsk.Status.PENDING)
+            .values_list("language")
+            .annotate(n=Count("pk"))
+        )
         for language in RULES:
             names = [code for code in built if _same(code, language)]
             words = ExampleWord.objects.filter(language=language)
@@ -141,7 +147,8 @@ class Command(BaseCommand):
                 f"{ExampleCandidate.objects.filter(language=language).count()} candidate "
                 f"sentences; {words.count()} words, {words.filter(done=False).count()} still "
                 f"open; {placed.count()} sentences placed under "
-                f"{placed.values('sense_key').distinct().count()} meanings."
+                f"{placed.values('sense_key').distinct().count()} meanings; "
+                f"{under_way.get(language, 0)} calls under way."
             )
 
 

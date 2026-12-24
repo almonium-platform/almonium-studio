@@ -15,10 +15,13 @@ import json
 import re
 import time
 from collections import Counter, defaultdict
+from datetime import timedelta
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Sum
+from django.utils import timezone
 
 from almonium_studio.catalog import outside_calls, sense_candidates
 from almonium_studio.catalog.models import (
@@ -26,6 +29,7 @@ from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
     Edition,
+    ExampleAsk,
     ExampleBuild,
     ExampleCandidate,
     ExampleWord,
@@ -62,6 +66,20 @@ LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 # what a public answer holds for one meaning at most; the product shows fewer
 PER_MEANING = 12
 WORD = re.compile(r"[^\W\d_]+")
+# The pipeline's own asking (``tick``): words a language may be asked about in one pass and
+# in a day, how many editions a language needs before it is asked at all (one sentence a book:
+# a thin shelf spends a word's rounds on a poor choice), how long a seat rests after its plan
+# refused, and after how long a call without an answer is given up.
+AUTO_WORDS_A_PASS = 200
+AUTO_WORD_ROUNDS_A_DAY = 4000
+AUTO_MIN_EDITIONS = 20
+HELD_REST = timedelta(hours=6)
+AUTO_FAILURES_AN_HOUR = 3
+ASK_GIVEN_UP = timedelta(hours=6)
+ROW_FIELDS = (
+    "pos", "score", "chapter", "block_id", "start", "end",
+    "word_start", "word_end", "text", "before", "after",
+)  # fmt: skip
 
 INSTRUCTIONS = (
     "You match uses of a word in book sentences to the meanings of its dictionary entry. "
@@ -526,22 +544,7 @@ def record(state: ExampleWord, senses, picked, reply: dict[str, Any] | None) -> 
                     clear=index not in unclear,
                     gloss=str(glosses.get(index, ""))[:300] if answer == 0 else "",
                     round=number,
-                    **{
-                        name: row[name]
-                        for name in (
-                            "pos",
-                            "score",
-                            "chapter",
-                            "block_id",
-                            "start",
-                            "end",
-                            "word_start",
-                            "word_end",
-                            "text",
-                            "before",
-                            "after",
-                        )
-                    },
+                    **{name: row[name] for name in ROW_FIELDS},
                 )
             )
         BookExample.objects.bulk_create(rows, ignore_conflicts=True)
@@ -580,6 +583,36 @@ def _answers(requests: list[dict[str, Any]], wait: int, pause: float) -> list[st
     return texts
 
 
+def _ready(language: str, limit: int, frequency) -> tuple[list, int]:
+    """The next sentences to ask about for the commonest open words, and how many words closed.
+
+    Each entry is (the word's state, its meanings, its shortlist). A word with nothing left to
+    ask is closed here, without a question.
+    """
+
+    open_words = ExampleWord.objects.filter(language=language, done=False)
+    counts = dict(
+        ExampleCandidate.objects.filter(language=language, word__in=open_words.values("word"))
+        .values_list("word")
+        .annotate(n=Count("pk"))
+        .order_by("-n", "word")[:limit]
+    )
+    states = {state.word: state for state in open_words.filter(word__in=counts.keys())}
+    senses = meanings(language, list(counts))
+    ready, closed = [], 0
+    for word in counts:
+        state = states[word]
+        picked = _prepare(state, senses.get(word, []), frequency)
+        if picked is None:
+            state.done = True
+            # not ``updated_at``: it says when the word was last asked about
+            state.save(update_fields=["senses", "rounds", "done"])
+            closed += 1
+            continue
+        ready.append((state, senses[word], picked))
+    return ready, closed
+
+
 def tag(
     language: str,
     *,
@@ -604,27 +637,8 @@ def tag(
             return _word_frequency(word, language)
 
     ask = ask or (lambda requests: _answers(requests, wait, pause))
-    open_words = ExampleWord.objects.filter(language=language, done=False)
-    counts = dict(
-        ExampleCandidate.objects.filter(language=language, word__in=open_words.values("word"))
-        .values_list("word")
-        .annotate(n=Count("pk"))
-        .order_by("-n", "word")[:limit]
-    )
-    states = {state.word: state for state in open_words.filter(word__in=counts.keys())}
-    senses = meanings(language, list(counts))
-    ready = []
-    told = {"words": 0, "asked": 0, "placed": 0, "closed": 0, "unanswered": 0}
-    for word in counts:
-        state = states[word]
-        picked = _prepare(state, senses.get(word, []), frequency)
-        if picked is None:
-            state.done = True
-            # not ``updated_at``: it says when the word was last asked about
-            state.save(update_fields=["senses", "rounds", "done"])
-            told["closed"] += 1
-            continue
-        ready.append((state, senses[word], picked))
+    ready, closed = _ready(language, limit, frequency)
+    told = {"words": 0, "asked": 0, "placed": 0, "closed": closed, "unanswered": 0}
     groups = [ready[start : start + BATCH] for start in range(0, len(ready), BATCH)]
     requests = [
         request_for([(state.word, meant, picked) for state, meant, picked in group], seat)
@@ -646,6 +660,138 @@ def tag(
             told["placed"] += placed
         report(f"{', '.join(state.word for state, _, _ in group)}")
     return told
+
+
+def _zipf(language: str):
+    from almonium_studio.processing.lexical import _word_frequency
+
+    return lambda word: _word_frequency(word, language)
+
+
+def _settle(now, answer_of) -> Counter:
+    """Keep the answers that have come for calls an earlier pass queued."""
+
+    told = Counter()
+    for ask in ExampleAsk.objects.filter(status=ExampleAsk.Status.PENDING).order_by("created_at"):
+        said = answer_of(str(ask.request_id)) or {"status": "failed"}
+        status = said.get("status")
+        if status == "queued":
+            if ask.created_at > now - ASK_GIVEN_UP:
+                told["waiting"] += 1
+                continue
+            status = "failed"
+        if status == "completed":
+            try:
+                replies = {r["word"]: r for r in json.loads(said["text"])["words"]}
+            except (ValueError, KeyError, TypeError):
+                replies = {}
+            for asked in ask.words:
+                state = ExampleWord.objects.filter(
+                    language=ask.language, word=asked["word"]
+                ).first()
+                # the entry was rewritten, or a run by hand answered this round meanwhile
+                if not state or state.senses != asked["senses"] or state.rounds != asked["round"]:
+                    continue
+                meant = [tuple(sense) for sense in asked["meanings"]]
+                told["placed"] += record(state, meant, asked["picked"], replies.get(state.word))
+                told["words"] += 1
+            ask.status = ExampleAsk.Status.RECORDED
+        else:
+            ask.status = ExampleAsk.Status.HELD if status == "held" else ExampleAsk.Status.FAILED
+            told[ask.status] += 1
+        ask.save(update_fields=["status", "updated_at"])
+    return told
+
+
+def _seat(now) -> str | None:
+    """The first seat whose plan did not refuse a call of ours in the last hours."""
+
+    resting = set(
+        ExampleAsk.objects.filter(
+            status=ExampleAsk.Status.HELD, updated_at__gt=now - HELD_REST
+        ).values_list("seat", flat=True)
+    )
+    return next((seat for seat in settings.BOOK_EXAMPLES_SEATS if seat not in resting), None)
+
+
+def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, int]:
+    """The pipeline's own asking, one pass: keep the answers that came, queue the next calls.
+
+    Nothing here waits for a model. A language is asked about again only when its earlier
+    calls are all answered, so that no word is asked the same thing twice; at most
+    ``AUTO_WORDS_A_PASS`` words a pass and ``AUTO_WORD_ROUNDS_A_DAY`` a day for each language.
+    """
+
+    if not settings.BOOK_EXAMPLES_AUTO:
+        return {}
+    now = now or timezone.now()
+    queue = queue or outside_calls.queue
+    told = _settle(now, answer_of or outside_calls.answer_of)
+    seat = _seat(now)
+    ExampleAsk.objects.exclude(status=ExampleAsk.Status.PENDING).filter(
+        created_at__lt=now - timedelta(days=14)
+    ).delete()
+    if seat is None:
+        return {name: count for name, count in told.items() if count}
+    waiting = set(
+        ExampleAsk.objects.filter(status=ExampleAsk.Status.PENDING).values_list(
+            "language", flat=True
+        )
+    )
+    built = Counter(
+        language_of(edition)
+        for edition in open_editions().filter(example_build__isnull=False).only("language")
+    )
+    failing = Counter(
+        ExampleAsk.objects.filter(
+            status=ExampleAsk.Status.FAILED, updated_at__gt=now - timedelta(hours=1)
+        ).values_list("language", flat=True)
+    )
+    for language in RULES:
+        if language in waiting or built[language] < AUTO_MIN_EDITIONS:
+            continue
+        # calls that keep failing are not asked again every quarter of an hour
+        if failing[language] >= AUTO_FAILURES_AN_HOUR:
+            continue
+        today = ExampleAsk.objects.filter(
+            language=language,
+            created_at__gt=now - timedelta(days=1),
+            status__in=[ExampleAsk.Status.PENDING, ExampleAsk.Status.RECORDED],
+        ).aggregate(n=Sum("word_count"))["n"]
+        left = AUTO_WORD_ROUNDS_A_DAY - (today or 0)
+        if left <= 0:
+            continue
+        ready, closed = _ready(language, min(AUTO_WORDS_A_PASS, left), frequency or _zipf(language))
+        told["closed"] += closed
+        for start in range(0, len(ready), BATCH):
+            group = ready[start : start + BATCH]
+            request = request_for([(s.word, meant, picked) for s, meant, picked in group], seat)
+            words = []
+            for state, meant, picked in group:
+                # what the word was asked as: an answer is read against exactly this
+                state.save(update_fields=["senses", "rounds"])
+                words.append(
+                    {
+                        "word": state.word,
+                        "senses": state.senses,
+                        "round": state.rounds,
+                        "meanings": [list(sense) for sense in meant],
+                        "picked": [
+                            {"edition_id": str(row["edition_id"])}
+                            | {name: row[name] for name in ROW_FIELDS}
+                            for row in picked
+                        ],
+                    }
+                )
+            ExampleAsk.objects.create(
+                language=language,
+                seat=seat,
+                request_id=queue(request).pk,
+                word_count=len(words),
+                words=words,
+            )
+            told["queued"] += len(words)
+    return {name: count for name, count in told.items() if count}
 
 
 def public_examples(language: str, word: str) -> dict[str, Any]:

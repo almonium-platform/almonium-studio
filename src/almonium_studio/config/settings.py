@@ -475,6 +475,18 @@ CODEX_HOMES = [home.strip() for home in os.getenv("CODEX_HOMES", "").split(",") 
 # The factory: the host's timer starts the next wanted book while the plan accounts have room
 # (catalog/factory.py). Off unless this host makes the books; the dashboard then starts it.
 FACTORY_ENABLED = env_bool("FACTORY_ENABLED", False)
+# Book sentences as dictionary examples (catalog/book_examples.py): whether the 15-minute pass
+# asks, by itself, which meaning the new sentences show. Only where the one library lives:
+# the laptop runs the same pass over a stale copy and must not pay for it.
+BOOK_EXAMPLES_AUTO = env_bool("BOOK_EXAMPLES_AUTO", False)
+# who is asked, in order: the first whose plan did not refuse in the last hours
+BOOK_EXAMPLES_SEATS = [
+    seat.strip()
+    for seat in os.getenv(
+        "BOOK_EXAMPLES_SEATS", "codex:gpt-6.2-sol:low,claude-code:claude-sonnet-5-6:low"
+    ).split(",")
+    if seat.strip()
+]
 # The dictionary's state as lexicon/lexicon_status.py writes it, shown on the Operations
 # page's Entries tab.
 LEXICON_STATUS_FILE = os.getenv("LEXICON_STATUS_FILE", "")

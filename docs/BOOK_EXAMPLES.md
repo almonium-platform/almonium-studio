@@ -278,7 +278,7 @@ looked up.
 |---|---|---|
 | Free rules | `processing/example_sentences.py` (`VERSION`, `KEEP = 5`, `RULES` for each language) | — |
 | Candidates of one edition | `book_examples.build`, rows in `ExampleCandidate`, one `ExampleBuild` an edition | queued after every publication (`tasks.queue_book_examples`); skipped when the text did not change |
-| Which meaning | `book_examples.tag`, answers in `BookExample`, a word's progress in `ExampleWord` | by hand: `manage.py book_examples --tag` |
+| Which meaning | `book_examples.tick` (and `tag` by hand), answers in `BookExample`, a word's progress in `ExampleWord`, calls under way in `ExampleAsk` | by itself, in the pipeline's 15-minute pass (`factory_tick`), where `BOOK_EXAMPLES_AUTO` is on |
 | What readers get | `book_examples.public_examples`, `GET /api/v1/public/examples/?language=en&word=bank` | on every lookup, no model call |
 
 The public route answers a headword from the stored rows alone (measured on production,
@@ -345,8 +345,35 @@ plan workers' queue (`outside_calls`), and goes on to the next round of the same
 before taking new ones; `--words` is how many word rounds it may ask. This is the step
 that costs (see "Cost").
 
-Tagging is not scheduled. A newly published book gets its candidates by itself, and its
-sentences are asked about the next time `--tag` is run.
+### It runs by itself (24 December 2026)
+
+Nothing is asked when a reader looks a word up: a lookup reads stored answers. The asking
+is part of the pipeline (owner, 24 December: "maybe just make it a part of the pipeline?").
+A published book's candidates are chosen at once; the 15-minute pass that drives the
+productions (`manage.py factory_tick`) then calls `book_examples.tick`, which never waits
+for a model:
+
+1. it keeps the answers that have come for calls an earlier pass queued;
+2. for each language with no call still under way, it queues the next round for the
+   commonest open words, ten words a call.
+
+| Constant (`catalog/book_examples.py`) | Value | What it limits |
+|---|---|---|
+| `AUTO_WORDS_A_PASS` | 200 | words of one language asked about in one pass |
+| `AUTO_WORD_ROUNDS_A_DAY` | 4000 | word rounds of one language in 24 hours (about 400 calls) |
+| `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |
+| `HELD_REST` | 6 hours | how long a seat is left alone after its plan refused a call |
+| `ASK_GIVEN_UP` | 6 hours | a call without an answer is given up and its words asked again |
+| `AUTO_FAILURES_AN_HOUR` | 3 | a language with this many failed calls in an hour waits |
+
+Who is asked is `BOOK_EXAMPLES_SEATS`, in order: `codex:gpt-6.2-sol:low`, then
+`claude-code:claude-sonnet-5-6:low` while the first one's plan has refused. The plans'
+own reserve for the owner's work applies as to every queued call.
+
+`BOOK_EXAMPLES_AUTO` is on only in production's Studio (the infra Compose template). The
+laptop runs the same pass over a stale copy of the library and must not pay for it.
+`manage.py book_examples` shows the calls under way; `--tag` by hand still works and is
+only needed to hurry a language along.
 
 ### What the product does with it
 
@@ -359,7 +386,6 @@ chapter and finds the sentence by its text; the paragraphs carry no ids there.
 
 ## Not decided yet
 
-- Whether `--tag` should run by itself after a publication, and with what weekly limit.
 - French, Spanish, Italian and Portuguese: not measured.
 - The 9-of-15 limit on one written form caps a word with a single form (an adverb) at
   nine sentences a round. Measured that way; not revisited.

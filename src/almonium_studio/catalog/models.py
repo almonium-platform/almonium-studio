@@ -2043,3 +2043,31 @@ class DemandHeadword(models.Model):
             models.UniqueConstraint(fields=["language", "normalized"], name="demand_unique_word"),
             models.UniqueConstraint(fields=["language", "query"], name="demand_unique_miss"),
         ]
+
+
+class ExampleAsk(TimestampedModel):
+    """One model call the pipeline queued about book examples, until its answer is kept.
+
+    The 15-minute pass queues a call and returns; a later pass finds the answer and records it
+    (``book_examples.tick``). ``words`` holds what was asked, so the answer can be read against
+    exactly the meanings and sentences that were sent.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for its answer"
+        RECORDED = "recorded", "Answer kept"
+        FAILED = "failed", "No usable answer"
+        HELD = "held", "The plan's allowance was used up"
+
+    language = models.CharField(max_length=10)
+    seat = models.CharField(max_length=120)
+    request_id = models.UUIDField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    word_count = models.PositiveSmallIntegerField(default=0)
+    words = models.JSONField(default=list)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["status", "language"], name="catalog_exask_status_idx"),
+            models.Index(fields=["language", "created_at"], name="catalog_exask_day_idx"),
+        ]

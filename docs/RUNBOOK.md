@@ -873,6 +873,24 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     the editor's brief does not name, add it to `variety_rewrite.EDITORS` first: the brief is
     part of what an answer is kept by, so a changed brief asks again about whatever is sent.
 
+## Book examples (24 December 2026)
+
+Sentences from the books under a word's meanings in Discover. It runs by itself in
+production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measurements.
+
+- Where it stands: `manage.py book_examples` (editions chosen from, words open, sentences
+  placed, calls under way).
+- Stop it: set `BOOK_EXAMPLES_AUTO` to false in the infra Compose template and release.
+  Stored sentences stay and are still shown.
+- Hurry a language: `manage.py book_examples --tag --language de --words 2000
+  [--seat claude-code:claude-sonnet-5-6:low]`. It waits for its answers, so run it where a
+  release will not cut it off, or start it again.
+- Spend: `AUTO_WORD_ROUNDS_A_DAY = 4000` word rounds a language a day, ten words a call;
+  a call is about 0.3 to 0.5 cents as the plan ledger counts (6 cents at list prices).
+- A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
+- The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
+  read; never a queue for the writers without the owner's yes.
+
 ## Paid jobs, where they start, what they cost
 
 | Job | Where | Tier | Recorded cost so far |

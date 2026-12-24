@@ -3,7 +3,12 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from almonium_studio.catalog import book_gap_rechecks, book_senses, translation_cefr
+from almonium_studio.catalog import (
+    book_examples,
+    book_gap_rechecks,
+    book_senses,
+    translation_cefr,
+)
 from almonium_studio.catalog.factory import tick
 from almonium_studio.catalog.outside_calls import recover_due
 from almonium_studio.catalog.production import check_translations
@@ -31,6 +36,15 @@ class Command(BaseCommand):
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "
             f"started {result['started'] or 'nothing'}: {result['reason']}"
         )
+        # which meaning the new book sentences show (docs/BOOK_EXAMPLES.md); it only queues
+        # and collects, and a failure here must not cost the pass its books
+        try:
+            if told := book_examples.tick():
+                self.stdout.write(
+                    "book examples: " + ", ".join(f"{name} {n}" for name, n in told.items())
+                )
+        except Exception:
+            logger.exception("The book examples pass failed")
         # once a day, the ledger read for money paid twice; the books come first, so a
         # guard that cannot read the ledger costs the pass nothing
         try:

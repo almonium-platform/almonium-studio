@@ -1,6 +1,7 @@
 import json
 import re
 from collections import Counter
+from datetime import timedelta
 from io import StringIO
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
     Edition,
+    ExampleAsk,
     ExampleBuild,
     ExampleCandidate,
     ExampleWord,
@@ -447,7 +449,7 @@ def test_the_command_says_where_the_examples_stand(library):
 
     assert (
         "en: 3 editions chosen from, 0 waiting; 4 candidate sentences; 1 words, 0 still open; "
-        "2 sentences placed under 2 meanings." in out.getvalue()
+        "2 sentences placed under 2 meanings; 0 calls under way." in out.getvalue()
     )
 
 
@@ -543,3 +545,180 @@ def test_a_claude_seat_is_told_to_be_strict_and_the_default_seat_is_not(library)
 def test_the_command_refuses_a_seat_it_cannot_read():
     with pytest.raises(CommandError, match="seat"):
         call_command("book_examples", "--tag", "--language", "en", "--seat", "claude")
+
+
+class Queue:
+    """Stands in for the plan workers' queue: a call is answered when the test says so."""
+
+    def __init__(self):
+        self.requests = {}
+        self.said = {}
+        self.model = Model()
+
+    def queue(self, request):
+        from types import SimpleNamespace
+        from uuid import uuid4
+
+        row = SimpleNamespace(pk=uuid4())
+        self.requests[str(row.pk)] = request
+        return row
+
+    def answer_of(self, request_id):
+        return self.said.get(request_id, {"status": "queued"})
+
+    def answer_all(self, status="completed"):
+        for request_id, request in self.requests.items():
+            if request_id not in self.said:
+                self.said[request_id] = (
+                    {"status": "completed", "text": self.model.answer(request)}
+                    if status == "completed"
+                    else {"status": status}
+                )
+
+    def tick(self, **more):
+        return book_examples.tick(
+            queue=self.queue, answer_of=self.answer_of, frequency=common, **more
+        )
+
+
+@pytest.fixture
+def shelf(dictionary, sentence_pipeline, settings, monkeypatch):
+    """Three books, with the pipeline's own asking switched on for a shelf of that size."""
+
+    settings.BOOK_EXAMPLES_AUTO = True
+    settings.BOOK_EXAMPLES_SEATS = ["codex:gpt-6.2-sol:low", "claude-code:claude-sonnet-5-6:low"]
+    monkeypatch.setattr(book_examples, "AUTO_MIN_EDITIONS", 3)
+    books = [
+        ("Ann Author", "green", "of", "big", "near"),
+        ("Ben Writer", "steep", "beside", "small", "behind"),
+        ("Cy Penman", "muddy", "above", "grand", "beyond"),
+    ]
+    for number, (author, shore, by, house, at) in enumerate(books):
+        build(
+            book(
+                f"book{number}",
+                author,
+                f"The old man walked slowly along the {shore} bank {by} the river.",
+                f"And she kept all her money in the {house} bank {at} the square.",
+            ),
+            sentence_pipeline,
+        )
+    return Queue()
+
+
+@pytest.mark.django_db
+def test_the_pipeline_asks_nothing_where_it_is_not_switched_on(shelf, settings):
+    settings.BOOK_EXAMPLES_AUTO = False
+
+    assert shelf.tick() == {}
+    assert not shelf.requests and not ExampleAsk.objects.exists()
+
+
+@pytest.mark.django_db
+def test_a_pass_queues_and_a_later_pass_keeps_the_answers_and_asks_the_next_round(shelf):
+    assert shelf.tick() == {"queued": 1}
+    (request,) = shelf.requests.values()
+    assert request["seat"] == "codex:gpt-6.2-sol:low"
+
+    # no answer yet: nothing is asked twice, nothing is recorded
+    assert shelf.tick() == {"waiting": 1}
+    assert len(shelf.requests) == 1 and not BookExample.objects.exists()
+
+    shelf.answer_all()
+    told = shelf.tick()
+
+    assert told["words"] == 1 and told["placed"] == 3 and told["queued"] == 1
+    assert ExampleWord.objects.get().rounds == 1
+    assert len(shelf.requests) == 2
+    assert set(ExampleAsk.objects.values_list("status", flat=True)) == {"recorded", "pending"}
+
+    shelf.answer_all()
+    assert shelf.tick() == {"placed": 3, "words": 1}
+    state = ExampleWord.objects.get()
+    assert (state.rounds, state.done) == (2, True)
+    assert BookExample.objects.filter(verdict="placed").count() == 6
+    # every meaning has its sentence: the next pass has nothing to do
+    assert shelf.tick() == {}
+
+
+@pytest.mark.django_db
+def test_a_refusing_plan_rests_and_the_next_seat_is_asked(shelf):
+    shelf.tick()
+    shelf.answer_all("held")
+
+    told = shelf.tick()
+
+    assert told == {"held": 1, "queued": 1}
+    assert [r["seat"] for r in shelf.requests.values()] == [
+        "codex:gpt-6.2-sol:low",
+        "claude-code:claude-sonnet-5-6:low",
+    ]
+    assert (
+        "a wrong placement is worse than none" in list(shelf.requests.values())[1]["instructions"]
+    )
+    assert not BookExample.objects.exists() and ExampleWord.objects.get().rounds == 0
+
+
+@pytest.mark.django_db
+def test_a_language_is_asked_about_no_more_than_its_share_of_a_day(shelf, monkeypatch):
+    monkeypatch.setattr(book_examples, "AUTO_WORD_ROUNDS_A_DAY", 1)
+    shelf.tick()
+    shelf.answer_all()
+
+    told = shelf.tick()
+
+    assert told == {"placed": 3, "words": 1}
+    assert len(shelf.requests) == 1
+    # a day later the next round is asked
+    later = ExampleAsk.objects.get().created_at + timedelta(days=1, minutes=1)
+    assert shelf.tick(now=later) == {"queued": 1}
+
+
+@pytest.mark.django_db
+def test_a_thin_shelf_waits_and_calls_that_keep_failing_are_left_alone(shelf, monkeypatch):
+    monkeypatch.setattr(book_examples, "AUTO_MIN_EDITIONS", 4)
+    assert shelf.tick() == {}
+
+    monkeypatch.setattr(book_examples, "AUTO_MIN_EDITIONS", 3)
+    monkeypatch.setattr(book_examples, "AUTO_FAILURES_AN_HOUR", 1)
+    shelf.tick()
+    shelf.answer_all("failed")
+    assert shelf.tick() == {"failed": 1}
+    assert len(shelf.requests) == 1
+
+
+@pytest.mark.django_db
+def test_an_answer_about_an_entry_rewritten_meanwhile_is_dropped(shelf, dictionary):
+    shelf.tick()
+    dictionary["bank"] = [(RIVER, "bank", "NOUN", "the ground beside a river")]
+    ExampleWord.objects.update(senses="another entry")
+    shelf.answer_all()
+
+    told = shelf.tick()
+
+    assert told.get("words", 0) == 0 and not BookExample.objects.exists()
+    assert told["queued"] == 1
+
+
+@pytest.mark.django_db
+def test_the_quarter_hour_pass_runs_the_examples_and_survives_their_failure(
+    shelf, monkeypatch, settings
+):
+    from almonium_studio.catalog.management.commands import factory_tick
+
+    settings.FACTORY_ENABLED = False
+    for name in ("recover_due", "check_translations"):
+        monkeypatch.setattr(factory_tick, name, lambda: None)
+    monkeypatch.setattr(factory_tick.book_senses, "recover_due", lambda: None)
+    monkeypatch.setattr(factory_tick.translation_cefr, "dispatch_due", lambda: None)
+    monkeypatch.setattr(factory_tick, "record_if_due", lambda: None)
+    monkeypatch.setattr(factory_tick.book_examples, "tick", lambda: {"queued": 7})
+    out = StringIO()
+    call_command("factory_tick", stdout=out)
+    assert "book examples: queued 7" in out.getvalue()
+
+    def broken():
+        raise RuntimeError("no queue")
+
+    monkeypatch.setattr(factory_tick.book_examples, "tick", broken)
+    call_command("factory_tick", stdout=StringIO())

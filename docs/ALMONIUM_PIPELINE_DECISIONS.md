@@ -2508,3 +2508,22 @@ What changed (`catalog/spend_guard.py`):
   said "158 window(s) re-asked" in red whatever the day brought, and a line that is always red
   warns of nothing.
 
+## Book sentences as dictionary examples are asked about by the pipeline (24 December 2026)
+
+A lookup in Discover shows sentences from our books under the meaning each one shows
+(`docs/BOOK_EXAMPLES.md`). A published book's candidate sentences are chosen at once and
+free (`tasks.queue_book_examples`). Which meaning each shows is asked by the same
+15-minute pass that drives the productions: `factory_tick` calls `book_examples.tick`,
+which queues calls for the plan workers and keeps their answers on a later pass. The
+owner asked for it to be part of the pipeline rather than a command someone runs.
+
+Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_A_PASS = 200`,
+`AUTO_WORD_ROUNDS_A_DAY = 4000` for each language, `AUTO_MIN_EDITIONS = 20`,
+`HELD_REST = 6 hours`, `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3`; a word gets
+`ROUNDS = 3` and after that is asked only about books added since. Seats:
+`BOOK_EXAMPLES_SEATS`, GPT first and Claude Sonnet when GPT's plan has refused; Claude
+carries a note of its own (`NOTES`), measured against GPT on 406 sentences. On only where
+`BOOK_EXAMPLES_AUTO` is set, which is production.
+
+Meanings the books use and the entries lack are a list to read
+(`manage.py book_examples --missing`); nothing queues them for the writers.
