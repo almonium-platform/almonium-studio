@@ -273,7 +273,7 @@ def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
     sent = []
     monkeypatch.setattr(tasks.publish_edition, "delay", lambda pk: sent.append(pk))
     monkeypatch.setattr(
-        "almonium_studio.catalog.metadata_translation.title_page_current", lambda e: True
+        tasks, "publication_blocker", lambda e: "" if e.cefr_level else "A level is required."
     )
     with pytest.raises(Retry):
         tasks.publish_assessed_translation.run(str(target.pk))

@@ -304,6 +304,14 @@ Level adaptation can run on one of the owner's plans instead of the API: set
 - `./plan-manage <command>` runs `manage.py` on the host with the same
   settings, for the commands that call a plan's CLI: `plan_meter`,
   `translate_on_plan`, `review_translation`, `check_adaptation_wording`.
+- **A translation is checked by itself**, however it was ordered (the product, the
+  edition's page, `translate_on_plan`, a production). It stays in `review` until both
+  editors have read it and their corrections are in, and cannot be published before
+  (`translation_gate.translation_blocker` says why). The factory's timer takes what was left
+  behind, two at a time (`production.CHECKS_AT_ONCE`), and tries again after a day
+  (`CHECK_RETRY`) where a used-up plan stopped it. The log line "Published with a serious
+  finding both editors stand behind" names books that need a look at why the
+  production held them: its page says the reason.
 - **One button for a book's adaptations: a production.** On the source
   edition's page, "Produce" under Level adaptation, or
   `./plan-manage produce <source slug> --levels B2,B1 --languages uk --follow`. First it

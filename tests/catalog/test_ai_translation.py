@@ -168,7 +168,8 @@ def test_parallel_translation_inherits_canonical_block_groups(
         )
 
     edition.refresh_from_db()
-    assert edition.status == Edition.Status.READY
+    # Written is not checked: the editors' reading makes it ready.
+    assert edition.status == Edition.Status.REVIEW
     # The text is in French; its name, blurb and contents follow from the same event.
     assert named == [str(edition.id)]
     # A generated edition is keyed by its own text: publication refuses a blank hash.

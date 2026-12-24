@@ -190,13 +190,15 @@ def assess_translation(self, run_id: str) -> None:
 
 @shared_task(bind=True, acks_late=True, max_retries=720)
 def publish_assessed_translation(self, edition_id: str) -> None:
-    """An ordered publication waits for the independent metadata and CEFR jobs."""
-    from .metadata_translation import title_page_current
+    """Publish a checked translation that was ordered to go out, or one readers have already.
 
+    It waits for the jobs that finish on their own: the title page, the level, the sentences.
+    """
     edition = Edition.objects.get(pk=edition_id)
-    if not edition.auto_publish or edition.status != Edition.Status.READY:
+    ordered = edition.auto_publish and edition.status == Edition.Status.READY
+    if not ordered and not publication_stale(edition):
         return
-    if not edition.cefr_level or not title_page_current(edition):
+    if publication_blocker(edition):
         raise self.retry(countdown=60)
     publish_edition.delay(edition_id)
 
@@ -800,6 +802,10 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
 
         if blocker := adaptation_blocker(edition):
             return blocker
+    from almonium_studio.catalog.translation_gate import translation_blocker
+
+    if blocker := translation_blocker(edition):
+        return blocker
     if has_provisional_slug(edition) or not edition.title or not edition.author:
         return "Confirm the detected metadata before publication."
     if edition.cefr_level is None and not as_arrived:

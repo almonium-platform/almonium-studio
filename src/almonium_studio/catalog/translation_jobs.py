@@ -332,26 +332,19 @@ def cancel_translation(edition: Edition) -> Edition:
     return edition
 
 
-def continue_after_translation(edition_id: str) -> bool:
-    """Queue what follows a finished translation: enrichment, and publication if ordered.
+def continue_after_translation(edition_id: str) -> None:
+    """What follows a written translation, whoever ordered it and however it was written.
 
-    Returns whether publication was queued. A parallel edition is aligned by
-    construction, so it only needs sentence splitting before it may go out; the
-    chain runs that first because publication insists on a current split.
+    It is split into sentences and goes to the production, which has both editors read it,
+    writes in what they agree on and signs it off (``production.check_translation``). Only
+    then is it published.
     """
 
+    from almonium_studio.catalog.production import check_translation
     from almonium_studio.catalog.tasks import split_edition_sentences
 
-    edition = Edition.objects.get(id=edition_id)
-    if edition.auto_publish and edition.status == Edition.Status.READY:
-        from .tasks import publish_assessed_translation
-
-        (
-            split_edition_sentences.si(edition_id) | publish_assessed_translation.si(edition_id)
-        ).delay()
-        return True
     split_edition_sentences.delay(edition_id)
-    return False
+    check_translation(edition_id)
 
 
 # --- Library ingests -------------------------------------------------------

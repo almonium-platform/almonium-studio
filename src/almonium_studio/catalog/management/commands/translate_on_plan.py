@@ -9,6 +9,7 @@ from almonium_studio.catalog.ai_translation import (
     run_translation_inline,
 )
 from almonium_studio.catalog.models import Edition
+from almonium_studio.catalog.translation_jobs import continue_after_translation
 
 
 class Command(BaseCommand):
@@ -60,6 +61,8 @@ class Command(BaseCommand):
         after = codex_meter() if tier == CODEX_TIER else None
         # the run is completed under a lock on a fresh row; this instance is stale
         run.refresh_from_db()
+        if run.status == run.Status.SUCCEEDED:
+            continue_after_translation(str(edition.id))
         if before and after:
             # kept with the run: meter points beside the run's tokens are what the plan's
             # share of the list price is measured from

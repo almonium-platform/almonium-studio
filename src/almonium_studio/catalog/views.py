@@ -1514,10 +1514,11 @@ def queue_parallel_translation(request: HttpRequest, edition_id: str) -> HttpRes
     tier = form.cleaned_data["tier"]
     if form.cleaned_data["mode"] == "batch":
         prepare_translation.delay(str(edition.id), tier=tier)
-        note = "Batch results can take up to 24 hours; the edition fills in when they arrive."
+        note = "Batch results can take up to 24 hours; the edition fills in when they arrive. "
     else:
         translate_edition_inline.delay(str(edition.id), tier)
-        note = "Running directly; this usually finishes in a few minutes."
+        note = "Running directly; this usually finishes in a few minutes. "
+    note += "Two editors then read it and it is published once their corrections are in."
     messages.success(
         request,
         f"Queued a {edition.get_language_display()} parallel translation. {note}",

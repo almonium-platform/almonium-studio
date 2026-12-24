@@ -1376,6 +1376,10 @@ def test_publication_requires_source_release_before_queueing(client, monkeypatch
     reader_staff(client, "source-publication-gate")
     queued = []
     monkeypatch.setattr("almonium_studio.catalog.views.publish_edition.delay", queued.append)
+    assert publication_blocker(target) == "Both editors have to read this translation first."
+    monkeypatch.setattr(
+        "almonium_studio.catalog.translation_gate.read_since_written", lambda edition: True
+    )
     assert publication_blocker(target) == f"Publish the source edition first: {source.slug}."
     response = client.post(reverse("catalog:publish-edition", args=[target.id]), follow=True)
     assert "Publish the source edition first" in response.content.decode()

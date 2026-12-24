@@ -4,6 +4,7 @@ from django.utils import timezone
 from almonium_studio.catalog import book_gap_rechecks, book_senses, translation_cefr
 from almonium_studio.catalog.factory import tick
 from almonium_studio.catalog.outside_calls import recover_due
+from almonium_studio.catalog.production import check_translations
 from almonium_studio.catalog.tasks import recheck_book_gaps
 
 
@@ -17,6 +18,7 @@ class Command(BaseCommand):
         recover_due()
         book_senses.recover_due()
         translation_cefr.dispatch_due()
+        check_translations()
         if book_gap_rechecks.due(timezone.now()).exists():
             recheck_book_gaps.delay()
         result = tick()

@@ -437,63 +437,21 @@ def test_a_published_translation_cannot_be_cancelled() -> None:
 # --- auto-publish chain ------------------------------------------------------
 
 
-class FakeSignature:
-    def __init__(self, log, name, args):
-        self.log = log
-        self.steps = [(name, args)]
-
-    def __or__(self, other):
-        self.steps.extend(other.steps)
-        return self
-
-    def delay(self):
-        self.log.append(("chain", list(self.steps)))
-
-
-class FakeTask:
-    def __init__(self, log, name):
-        self.log = log
-        self.name = name
-
-    def si(self, *args):
-        return FakeSignature(self.log, self.name, args)
-
-    def delay(self, *args):
-        self.log.append((self.name, args))
-
-
-def test_an_ordered_translation_that_lands_clean_goes_out_after_its_split(monkeypatch) -> None:
+def test_an_ordered_translation_is_split_and_checked_before_it_goes_out(monkeypatch) -> None:
     log: list = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.split_edition_sentences", FakeTask(log, "split")
+        "almonium_studio.catalog.tasks.split_edition_sentences.delay",
+        lambda edition_id: log.append(("split", edition_id)),
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.publish_assessed_translation", FakeTask(log, "publish")
+        "almonium_studio.catalog.production.check_translation",
+        lambda edition_id: log.append(("check", edition_id)),
     )
-    edition = started_job(status=Edition.Status.READY)
+    edition = started_job(status=Edition.Status.REVIEW)
 
-    assert continue_after_translation(str(edition.id)) is True
-    assert log == [("chain", [("split", (str(edition.id),)), ("publish", (str(edition.id),))])]
+    continue_after_translation(str(edition.id))
 
-
-@pytest.mark.parametrize(
-    ("status", "auto_publish"),
-    [(Edition.Status.REVIEW, True), (Edition.Status.READY, False)],
-)
-def test_a_translation_that_needs_review_or_was_not_ordered_only_gets_its_split(
-    monkeypatch, status, auto_publish
-) -> None:
-    log: list = []
-    monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.split_edition_sentences", FakeTask(log, "split")
-    )
-    monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.publish_assessed_translation", FakeTask(log, "publish")
-    )
-    edition = started_job(status=status, auto_publish=auto_publish)
-
-    assert continue_after_translation(str(edition.id)) is False
-    assert log == [("split", (str(edition.id),))]
+    assert log == [("split", str(edition.id)), ("check", str(edition.id))]
 
 
 # --- A5/A6 library ingest ----------------------------------------------------

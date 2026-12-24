@@ -523,9 +523,10 @@ def complete_review(
         raise ValueError("Only editions awaiting review can be completed.")
 
     from almonium_studio.catalog.adaptation_quality import adaptation_quality
+    from almonium_studio.catalog.translation_gate import translation_blocker
 
     quality = adaptation_quality(edition)
-    if blocker := quality.get("adaptation_blocker"):
+    if blocker := quality.get("adaptation_blocker") or translation_blocker(edition):
         raise ValueError(blocker)
 
     unresolved_warnings = edition.warnings.exclude(severity=QAWarning.Severity.INFO).filter(

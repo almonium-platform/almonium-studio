@@ -2165,7 +2165,8 @@ published, keeps its five agreed findings for now.
 
 A public machine translation gets its own CEFR assessment. A production waits
 for the two fidelity editors and all their corrections before requesting it.
-An independently ordered translation requests it when the text is complete.
+Every translation goes through a production, whoever ordered it (next section
+but one), so none is judged before its corrections are in.
 Publication of a new order waits for the level, title page and sentence split.
 A change to the original's level leaves the translation alone. A text edit
 invalidates the translated assessment. An editor's explicit book level stands.
@@ -2191,6 +2192,35 @@ The job uses the chapter analysis stage with processor version
 job using saved calls. To queue a collection, pass `dispatch=False` for each
 edition, then call `translation_cefr.dispatch_due()` once. The factory tick
 recovers interrupted deliveries. Bulk work runs on three books at a time.
+
+## Every translation is checked, and publishing asks for it (24 December 2026)
+
+**What was wrong.** A translation marked itself `ready` when its text was written, and publishing asked
+a translation for nothing else. The editors' findings were a list on the edition's page. 117 serious
+ones they agreed on stood in 12 published translations
+([postmortem](POSTMORTEM_TRANSLATIONS.md)).
+
+**The owner's decision:** a fix applies everywhere, nothing waits for a person, and a book with a serious
+mistake is not published.
+
+**The rule.**
+
+- A written translation is in `review`. Only a sign-off makes it `ready`.
+- `continue_after_translation`, which every way of writing one ends in, gives it to a production
+  (`production.check_translation`) that reads, corrects, judges the level and signs off. A production
+  that wrote it already has it.
+- `translation_gate.translation_blocker` refuses publication and sign-off while both editors have not read
+  it since it was last written, or while a serious finding both stand behind (`fidelity_material`) is
+  open. A finding one editor raised and the other refused holds nothing. A light reading copy is held
+  for findings only, since it does not always bring the record of its reading.
+- The factory's timer runs `production.check_translations`: published ones first, `CHECKS_AT_ONCE` (2)
+  at the same time. A check that a used-up plan or a dead worker stopped is made again after
+  `CHECK_RETRY` (1 day); one held for the book itself is not, until somebody reads the text again.
+- A corrected translation that readers have already is published again by itself.
+
+**On what is published.** Of 338 published translations 326 pass as they stand. 7 were never read (3 full
+editions, 4 light copies) and 12 had serious findings open. The timer takes the full ones; the light
+copies were corrected with `text_cleanup.clean`.
 
 ## A translation's paragraph is read once (24 December 2026)
 

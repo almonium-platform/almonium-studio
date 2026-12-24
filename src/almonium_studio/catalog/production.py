@@ -33,6 +33,7 @@ started run on theirs, and it picks up where it was after a restart.
 from __future__ import annotations
 
 import hashlib
+import logging
 import uuid
 from contextlib import contextmanager
 from datetime import timedelta
@@ -57,8 +58,11 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     QAWarning,
     RemovalReason,
+    TextQualityFinding,
 )
 from almonium_studio.catalog.only_started import NOT_STARTED, begun, only_started
+
+logger = logging.getLogger(__name__)
 
 VERSION = "production-v1"
 TICK_SECONDS = 30
@@ -91,6 +95,12 @@ SETTLE_ROUNDS = 5
 STALL = timedelta(minutes=30)
 
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
+# how many translations the timer has checked at the same time, and how long after a stop that
+# was not the book's fault one is asked again
+CHECKS_AT_ONCE = 2
+CHECK_RETRY = timedelta(days=1)
+# a translation in one of these is written, and is either checked or has to be
+CHECKED_STATUSES = (Edition.Status.REVIEW, Edition.Status.READY, Edition.Status.PUBLISHED)
 FINISHED = (
     PipelineRun.Status.SUCCEEDED,
     PipelineRun.Status.FAILED,
@@ -117,6 +127,7 @@ def queue_production(
     publish: bool = False,
     carried: dict | None = None,
     origin: str = "",
+    editions: dict | None = None,
 ) -> PipelineRun:
     """Start a production from a source edition, or return the one under way.
 
@@ -124,7 +135,8 @@ def queue_production(
     ``register`` named or the first one the catalogue knows. ``carried`` is the state of a
     held production of the same source: what it already rewrote, repaired and settled is
     not paid for again. ``origin`` says who started it when that is not a person or a
-    want (``"live"``: a book a reader opened as it arrived).
+    want (``"live"``: a book a reader opened as it arrived). ``editions`` names the edition
+    of a level or a language that is written already.
     """
 
     from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
@@ -174,7 +186,7 @@ def queue_production(
                 "promote_to": promote_to,
                 "publish": publish,
                 "origin": origin,
-                "editions": {},
+                "editions": dict(editions or {}),
                 "starts": {},
                 "mended": dict((carried or {}).get("mended") or {}),
                 "repaired": dict((carried or {}).get("repaired") or {}),
@@ -186,6 +198,128 @@ def queue_production(
         )
         transaction.on_commit(lambda: produce_edition.delay(str(run.id)))
     return run
+
+
+def check_translation(edition_id) -> PipelineRun | None:
+    """Send a written translation through its editors and corrections, whoever ordered it.
+
+    There are several ways to write one (a production, the product's order, the edition's
+    page, a command), and this is where they meet. ``None`` where there is nothing to do: the
+    translation has passed, a production has it already, or its source's production is under
+    way, in which case the next pass of ``check_translations`` takes it.
+    """
+
+    from almonium_studio.catalog.reader_copy import needs_working_copy
+    from almonium_studio.catalog.translation_gate import last_reading, translation_blocker
+
+    edition = Edition.objects.select_related("source_edition").get(pk=edition_id)
+    source = edition.source_edition
+    if source is None or not edition.blocks.exists():
+        return None
+    if edition.status not in CHECKED_STATUSES:
+        return None
+    if edition.status != Edition.Status.REVIEW and not translation_blocker(edition):
+        return None
+    if needs_working_copy(edition) or needs_working_copy(source):
+        return None
+    productions = source.pipeline_runs.filter(processor_version=VERSION)
+    if productions.filter(status__in=ACTIVE).exists():
+        return None
+    tried = productions.filter(**{f"summary__editions__{edition.language}": str(edition.pk)})
+    reading = last_reading(edition)
+    if reading is not None:
+        tried = tried.filter(finished_at__gte=reading.created_at)
+    if any(_answered(run, edition.language) for run in tried):
+        return None
+    # what is written is work already started, so it is finished while nothing new is begun
+    return queue_production(
+        source.pk,
+        [],
+        languages=[edition.language],
+        register=edition.literary_register,
+        carried={},
+        origin="translation",
+        editions={edition.language: str(edition.pk)},
+    )
+
+
+def _answered(run: PipelineRun, language: str) -> bool:
+    """Whether this production already said what there is to say about its translation.
+
+    One held for the book itself would be held again for the same price. One that a used-up
+    plan or a dead worker stopped said nothing, so it is asked again, a day later.
+    """
+
+    outcome = (run.summary.get("outcomes") or {}).get(language) or {}
+    reasons = " ".join(outcome.get("reasons") or [])
+    if outcome and not any(cause in reasons for cause in CIRCUMSTANTIAL_HOLDS):
+        return True
+    return run.finished_at is not None and run.finished_at > timezone.now() - CHECK_RETRY
+
+
+def check_translations() -> list[PipelineRun]:
+    """Look for translations that are written and have not passed, and check them.
+
+    The timer's pass, so that nothing waits for somebody to press a button. What readers have
+    already goes first, and only ``CHECKS_AT_ONCE`` are under way together: a reading is paid
+    from the plans everything else uses. A published one with a serious finding that no
+    production is putting right is logged as an error, which the monitoring sends out.
+    """
+
+    from almonium_studio.catalog.translation_gate import SERIOUS
+    from almonium_studio.catalog.translation_review import REVIEW_VERSION
+
+    read = set(
+        PipelineRun.objects.filter(
+            processor_version=REVIEW_VERSION, status=PipelineRun.Status.SUCCEEDED
+        ).values_list("edition_id", flat=True)
+    )
+    serious = {
+        edition
+        for edition, evidence in TextQualityFinding.objects.filter(
+            code=SERIOUS,
+            status=TextQualityFinding.Status.OPEN,
+            edition__edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        ).values_list("edition_id", "evidence")
+        if backed(evidence)
+    }
+    waiting = (
+        Edition.objects.filter(
+            edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+            source_edition__isnull=False,
+            status__in=CHECKED_STATUSES,
+            keep_unpublished=False,
+            withdrawal_requested_at=None,
+        )
+        .filter(Q(status=Edition.Status.REVIEW) | ~Q(pk__in=read - serious))
+        .select_related("source_edition")
+        .order_by("created_at")
+    )
+    published = Edition.Status.PUBLISHED
+    ours = PipelineRun.objects.filter(processor_version=VERSION, status__in=ACTIVE)
+    room = CHECKS_AT_ONCE - ours.filter(summary__origin="translation").count()
+    started = []
+    for edition in sorted(
+        waiting, key=lambda one: (one.status != published, one.pk not in serious)
+    ):
+        if len(started) >= room:
+            break
+        if run := check_translation(edition.pk):
+            started.append(run)
+    under_way = set(ours.values_list("edition_id", flat=True))
+    stuck = [
+        edition.slug
+        for edition in waiting
+        if edition.status == published
+        and edition.pk in serious
+        and edition.source_edition_id not in under_way
+        and room > len(started)
+    ]
+    if stuck:
+        logger.error(
+            "Published with a serious finding both editors stand behind: %s", ", ".join(stuck)
+        )
+    return started
 
 
 # What holds a book without saying anything about the book: a step that broke too often, a
@@ -1244,6 +1378,11 @@ def _sign_off(edition: Edition, run: PipelineRun) -> None:
                 "passed. No person reviewed this edition."
             ),
         )
+    if edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION:
+        from almonium_studio.catalog.tasks import publish_assessed_translation
+
+        # one that was ordered goes out, and one readers have already is brought up to date
+        transaction.on_commit(lambda: publish_assessed_translation.delay(str(edition.id)))
 
 
 def _promote(run: PipelineRun, state: dict, level: str) -> tuple:

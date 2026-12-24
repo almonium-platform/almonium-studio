@@ -214,9 +214,12 @@ def _sentence_hash(edition):
     )
 
 
-def test_the_run_names_the_edition_and_translates_its_contents(source, ukrainian):
+def test_the_run_names_the_edition_and_translates_its_contents(source, ukrainian, monkeypatch):
     analysed(source, 1, ["Walton writes home from the far north."])
     analysed(source, 2, ["The expedition waits.", "A stranger is sighted."], level="B2")
+    monkeypatch.setattr(
+        "almonium_studio.catalog.translation_gate.read_since_written", lambda edition: True
+    )
     assert not title_page_current(ukrainian)
     PipelineRun.objects.create(
         edition=ukrainian,

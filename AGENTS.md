@@ -240,6 +240,24 @@ seams between them were not.
   `docker compose up -d --build web worker`. Environment-only changes need just
   `docker compose up -d web worker`. Report that you did it.
 
+## A check that does not block is not a check
+
+For four months translations went out with mistakes the checks had already found
+([the postmortem](docs/POSTMORTEM_TRANSLATIONS.md)). Whoever adds or changes a check:
+
+- Names in the change where it stops a book: `tasks.publication_blocker` is the one
+  place publishing asks. A check that only lists findings on a page is not finished.
+- Makes it hold for every way in: a production, the product's order, the edition's
+  page, a command, an import. Test the point they all pass through.
+- Runs it over what is already published in the same change, and says how much fails.
+- Leaves nothing for a person. The owner cannot read 600 books: a step ends in done,
+  refused, or tried again by a timer, never in "review this" or a button.
+- Sets a status only where it was proven. "Written" is not "ready".
+
+Before building a second way to do something, find the first one and change it. When
+the owner asks for a fix, it goes to every kind of book it applies to (levels,
+translations, originals, light copies), and the report names the ones it does not reach.
+
 ## Deliver quickly
 
 The owner waits on every change, so the time from request to running result

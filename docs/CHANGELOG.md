@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- Every translation is read by both editors and corrected before it can be published, whoever
+  ordered it. Until now one marked itself ready when its text was written, publishing asked for
+  nothing else, and 117 serious mistakes the editors had found stood in 12 published
+  translations (`translation_gate.translation_blocker`, `production.check_translation`, the
+  timer's `check_translations`). What happened and the rules that came of it:
+  [POSTMORTEM_TRANSLATIONS.md](POSTMORTEM_TRANSLATIONS.md).
 - Prose is no longer read as verse. Os Maias had come in as 4,572 "stanzas" (86% of the
   novel) with 667 paragraphs cut in two at page numbers, which is why its B2 failed on a
   protected block. Where a container of loose text ends a line with `<br>`, a newline is now

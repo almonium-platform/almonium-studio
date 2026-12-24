@@ -721,6 +721,8 @@ def review_translation(
                 "kind": "edition",
                 "reviewers": panel,
                 "windows": len(plan["windows"]),
+                # a reading of some chapters says nothing about the rest
+                "partial": bool(chapters),
             },
         },
     )

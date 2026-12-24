@@ -26,6 +26,7 @@ record is not updated when later work supersedes it; the backlog says so.
 
 ## Product delivery and dated evidence
 
+- [POSTMORTEM_TRANSLATIONS.md](POSTMORTEM_TRANSLATIONS.md) — how translations were published with mistakes the checks had found, and the rules that came of it, 2026-12-24.
 - [PRODUCT_READER_DELIVERY.md](PRODUCT_READER_DELIVERY.md) — processor → backend → web → mobile slices, as of 2026-09-16.
 - [PARALLEL_READING_NEXT.md](PARALLEL_READING_NEXT.md) — parallel reading coverage assessment, 2026-09-18.
 - [FRANKENSTEIN_TEXT_AND_CLAUSES.md](FRANKENSTEIN_TEXT_AND_CLAUSES.md) — legacy text defects, clause alignment and passage provenance.

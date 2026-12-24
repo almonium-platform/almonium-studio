@@ -777,13 +777,13 @@ def _complete_translation_batch_locked(
         actionable = sum(_record_chapter_warnings(edition, item) for item in chapter_summaries)
         edition.source_sha256 = _content_hash(edition)
         edition.word_count = sum(item["word_count"] for item in chapter_summaries)
-        edition.status = Edition.Status.REVIEW if actionable else Edition.Status.READY
+        # written is not checked: the editors' reading and its corrections make it ready
+        # (production.check_translation), as the gates do for a level
+        edition.status = Edition.Status.REVIEW
         edition.save(update_fields=["source_sha256", "word_count", "status", "updated_at"])
         # The text is in its language; now its name, blurb and contents follow.
+        # Its reading level is judged once the corrections are in (production._corrections).
         transaction.on_commit(lambda: _queue_metadata_translation(edition.id))
-        from .translation_cefr import queue
-
-        transaction.on_commit(lambda: queue(edition.id), robust=True)
 
     summary = {
         "chapters": len(chapter_summaries),
