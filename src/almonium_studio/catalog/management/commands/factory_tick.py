@@ -1,3 +1,5 @@
+import logging
+
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -5,7 +7,10 @@ from almonium_studio.catalog import book_gap_rechecks, book_senses, translation_
 from almonium_studio.catalog.factory import tick
 from almonium_studio.catalog.outside_calls import recover_due
 from almonium_studio.catalog.production import check_translations
+from almonium_studio.catalog.spend_guard import record_if_due
 from almonium_studio.catalog.tasks import recheck_book_gaps
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -26,3 +31,10 @@ class Command(BaseCommand):
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "
             f"started {result['started'] or 'nothing'}: {result['reason']}"
         )
+        # once a day, the ledger read for money paid twice; the books come first, so a
+        # guard that cannot read the ledger costs the pass nothing
+        try:
+            if report := record_if_due():
+                self.stdout.write(f"spend guard recorded as {report.id}")
+        except Exception:
+            logger.exception("The spend guard could not read the ledger")

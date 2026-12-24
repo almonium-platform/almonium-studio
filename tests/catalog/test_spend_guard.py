@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from almonium_studio.catalog.models import (
     AIRun,
@@ -16,9 +20,15 @@ from almonium_studio.catalog.models import (
     ModelConfiguration,
     PipelineRun,
     PromptTemplate,
+    SpendGuardReport,
     Work,
 )
-from almonium_studio.catalog.spend_guard import guard_report, latest_report, record_report
+from almonium_studio.catalog.spend_guard import (
+    guard_report,
+    latest_report,
+    record_if_due,
+    record_report,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -149,3 +159,48 @@ def test_the_dashboard_shows_the_newest_report_and_runs_the_guard_on_request(
     )
     response = client.post(reverse("catalog:run-spend-guard"))
     assert response.status_code == 302 and ran == [1]
+
+
+def test_a_window_that_failed_for_good_long_ago_is_no_alarm_today(ledger):
+    _source, call = ledger
+    old = [call({"body": "a title page"}, input_hash="t", status="failed") for _ in range(3)]
+    AIRun.objects.filter(pk__in=[run.pk for run in old]).update(
+        created_at=timezone.now() - timedelta(days=30)
+    )
+
+    assert record_report().clean
+
+    # asked once more today, with the same failure: it is being asked on every tick
+    call({"body": "a title page"}, input_hash="t", status="failed")
+    report = record_report()
+    assert report.reasked_windows == 1 and not report.clean
+
+
+def test_the_ledger_is_read_once_a_day_where_no_timer_does_it(ledger):
+    _source, call = ledger
+    call({"body": 1}, input_hash="a")
+    call({"body": 1}, input_hash="a")
+
+    first = record_if_due()
+    assert first is not None and first.new_duplicate_calls == 1
+    # the planner passes again a quarter of an hour later: the day's report stands
+    assert record_if_due() is None and SpendGuardReport.objects.count() == 1
+
+    SpendGuardReport.objects.update(created_at=timezone.now() - timedelta(hours=25))
+    assert record_if_due() is not None and SpendGuardReport.objects.count() == 2
+
+
+def test_the_payloads_are_compared_in_the_database_and_never_loaded(ledger):
+    _source, call = ledger
+    call({"body": "a chapter of text"}, input_hash="a")
+    call({"body": "a chapter of text"}, input_hash="a")
+    call({"body": "another"}, input_hash="b")
+
+    with CaptureQueriesContext(connection) as queries:
+        report = guard_report()
+
+    assert report["checked_runs"] == 3 and report["total_duplicate_calls"] == 1
+    # a payload is named only to be hashed or compared, never selected as it stands
+    for query in queries:
+        selected = query["sql"].split(" FROM ")[0]
+        assert '"request_payload",' not in selected and not selected.endswith('"request_payload"')

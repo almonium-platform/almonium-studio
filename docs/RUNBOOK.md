@@ -169,8 +169,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   switches itself off. `systemctl --user list-units 'almonium-lexicon-writer@*'` shows them
   on the host.
 - **Reading the ledger for waste.** The dashboard's "Spend guard" line is the
-  host's daily reading (`almonium-spend-guard.timer`, 06:30); "Run now" reads
-  it again, `./plan-manage spend_guard` prints it. A red line means something
+  day's reading: on production the planner makes it (`factory_tick` calls
+  `spend_guard.record_if_due` once the newest report is a day old), on the
+  laptop `almonium-spend-guard.timer` at 06:30; "Run now" reads it again,
+  `./plan-manage spend_guard` prints it. Since 24 December 2026 the database
+  hashes the payloads and the reading takes under a minute and about 170 MB;
+  before that it took 13 GB and was not safe to start by hand. A red line means something
   was paid twice in the last day, a twin edition stands, a window is asked on
   every tick, or paid text was purged: open the newest report
   (`SpendGuardReport.report`) for the stage, model and count behind each

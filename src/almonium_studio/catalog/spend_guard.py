@@ -11,16 +11,21 @@ judges deliberately read a disputed chapter three times with the same payload; t
 readings carry different input hashes and are not counted. A call made again after an
 earlier one had already succeeded is money paid twice; one made again after a failed
 answer is the price of the model's failure, reported apart and never counted as waste.
+
+The payloads are compared where they are kept. The database hashes each one and hands back
+only the calls whose request was made more than once; no payload is loaded here. Until
+24 December 2026 every call was loaded with its payload and held to the end, which took
+13 GB for 376,000 calls on the owner's laptop every morning.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
+from django.db.models import Count, F, TextField, Window
+from django.db.models.functions import MD5, Cast
 from django.utils import timezone
 
 from almonium_studio.catalog.models import (
@@ -36,37 +41,47 @@ WINDOW = timedelta(hours=24)
 REASKED_AFTER = 2
 
 
-def _payload_hash(payload: dict) -> str:
-    return hashlib.sha1(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+def _asked_again():
+    """The calls whose request was made more than once, oldest first, without their payloads.
+
+    The ledger's database keeps a payload in one form whatever order its keys were written
+    in, so equal payloads have equal text and one hash.
+    """
+
+    return (
+        AIRun.objects.exclude(request_payload={})
+        .annotate(payload_hash=MD5(Cast("request_payload", TextField())))
+        .annotate(
+            asked=Window(
+                Count("id"),
+                partition_by=[F("payload_hash"), F("model_configuration_id"), F("input_hash")],
+            )
+        )
+        .filter(asked__gt=1)
+        .order_by("created_at")
+        .values_list(
+            "payload_hash",
+            "model_configuration_id",
+            "input_hash",
+            "status",
+            "estimated_cost_usd",
+            "created_at",
+            "model_configuration__name",
+            "pipeline_run__stage",
+            "pipeline_run__processor_version",
+            named=True,
+        )
+    )
 
 
 def guard_report(*, window: timedelta = WINDOW) -> dict:
     """The numbers, and what is behind them, without any book text."""
 
     since = timezone.now() - window
+    checked = AIRun.objects.exclude(request_payload={}).count()
     groups: dict[tuple, list] = defaultdict(list)
-    checked = 0
-    runs = (
-        AIRun.objects.exclude(request_payload={})
-        .select_related("pipeline_run", "model_configuration")
-        .only(
-            "id",
-            "request_payload",
-            "input_hash",
-            "status",
-            "estimated_cost_usd",
-            "created_at",
-            "model_configuration__name",
-            "model_configuration__id",
-            "pipeline_run__stage",
-            "pipeline_run__processor_version",
-        )
-        .order_by("created_at")
-    )
-    for run in runs.iterator(chunk_size=500):
-        checked += 1
-        key = (_payload_hash(run.request_payload), run.model_configuration_id, run.input_hash)
-        groups[key].append(run)
+    for row in _asked_again().iterator(chunk_size=2000):
+        groups[(row.payload_hash, row.model_configuration_id, row.input_hash)].append(row)
 
     duplicates = []
     new_calls, new_usd, total_calls, total_usd = 0, Decimal("0"), 0, Decimal("0")
@@ -94,18 +109,23 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
         if not extras and len(rows) <= REASKED_AFTER:
             continue
         first = rows[0]
-        where = first.pipeline_run
         entry = {
-            "model": str(first.model_configuration.name)[:60],
-            "stage": where.stage if where else "",
-            "version": where.processor_version if where else "",
+            "model": str(first.model_configuration__name)[:60],
+            "stage": first.pipeline_run__stage or "",
+            "version": first.pipeline_run__processor_version or "",
             "calls": len(rows),
             "extra_usd": str(cost.quantize(Decimal("0.0001"))),
             "statuses": sorted({r.status for r in rows}),
             "last_at": rows[-1].created_at.isoformat(),
         }
         duplicates.append(entry)
-        if len(rows) > REASKED_AFTER and all(r.status == AIRun.Status.FAILED for r in rows):
+        # a window being asked now: one that failed for good weeks ago is no alarm, and counted
+        # for ever (158 on the laptop by 24 December 2026) it kept the line red whatever happened
+        if (
+            len(rows) > REASKED_AFTER
+            and all(r.status == AIRun.Status.FAILED for r in rows)
+            and rows[-1].created_at >= since
+        ):
             reasked.append(entry)
     duplicates.sort(key=lambda e: Decimal(e["extra_usd"]), reverse=True)
 
@@ -196,6 +216,19 @@ def record_report(report: dict | None = None) -> SpendGuardReport:
         purged_usd=Decimal(report["purged_usd"]),
         report=report,
     )
+
+
+def record_if_due(*, every: timedelta = WINDOW) -> SpendGuardReport | None:
+    """The day's report, where no timer of its own makes one.
+
+    Production has no host timer for the guard: its planner passes here every quarter of an
+    hour (``factory_tick``), and the ledger is read again once the newest report is a day old.
+    """
+
+    latest = latest_report()
+    if latest is not None and latest.created_at > timezone.now() - every:
+        return None
+    return record_report()
 
 
 def latest_report() -> SpendGuardReport | None:
