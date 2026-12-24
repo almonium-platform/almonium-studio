@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from django.utils import timezone
 
 from almonium_studio.catalog.ai_translation import (
     complete_translation_batch,
@@ -734,6 +736,122 @@ def test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have
     assert run.status == "succeeded" and "direct_lines" not in run.response_payload
     assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
     assert edition.blocks.get(block_id="c2.p1").text == "Дощ сумно стукав у шибки."
+
+
+def _two_chapters():
+    """A source of two chapters, its Ukrainian translation, and a provider that says which
+    chapter it was asked for and can be told to leave the second one empty."""
+
+    from almonium_studio.catalog.ai_translation import CODEX_TIER
+
+    source = canonical_edition()
+    second = Chapter.objects.create(edition=source, sequence=2, title="Chapter II")
+    ContentBlock.objects.create(
+        edition=source,
+        chapter=second,
+        block_id="c2.p1",
+        sequence=1,
+        block_type=ContentBlock.BlockType.PARAGRAPH,
+        text="The rain pattered dismally against the panes.",
+        align_group=uuid.uuid4(),
+    )
+    edition = create_parallel_translation(
+        source_edition=source, target_language="uk", register="period-faithful", tier=CODEX_TIER
+    )
+
+    class Translator:
+        name = "codex"
+
+        def __init__(self, second_fails: bool):
+            self.second_fails, self.asked = second_fails, []
+
+        def respond(self, body):
+            first = "c1.p2" in body["input"]
+            self.asked.append(1 if first else 2)
+            if first:
+                blocks = [
+                    translated("c1.h1", "Розділ I"),
+                    translated("c1.p2", "Похмурої листопадової ночі я побачив завершення трудів."),
+                ]
+            elif self.second_fails:
+                blocks = []
+            else:
+                blocks = [translated("c2.p1", "Дощ сумно стукав у шибки, і свічка догорала.")]
+            return output_line("", blocks)["response"]["body"]
+
+    return source, edition, Translator
+
+
+def test_a_chapter_paid_for_is_found_again_after_the_source_was_touched_elsewhere() -> None:
+    """A run is named by the whole source. One paragraph put right in chapter 2, and chapter 1
+    moved to another number, make a new run; chapter 1 is the same request and is not asked."""
+
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+
+    source, edition, Translator = _two_chapters()
+    with pytest.raises(ValueError, match="1 chapter translation"):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=Translator(True))
+    first = AIRun.objects.get(edition=edition)
+    assert first.status == "failed" and first.output_tokens == 3 * 1100
+
+    # the source is cleaned: a page before the story goes, and a paragraph of chapter 2 is mended
+    Chapter.objects.filter(edition=source, sequence=2).update(sequence=7)
+    Chapter.objects.filter(edition=source, sequence=1).update(sequence=4)
+    mended = ContentBlock.objects.get(edition=source, block_id="c2.p1")
+    mended.text = "The rain pattered dismally against the window panes."
+    mended.save()
+
+    working = Translator(False)
+    second = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=working)
+
+    second.refresh_from_db()
+    assert second.pk != first.pk and second.status == "succeeded"
+    # only the chapter whose text changed was asked for, and only it is in the new run's ledger
+    assert working.asked == [2]
+    assert second.output_tokens == 1100
+    first.refresh_from_db()
+    assert first.output_tokens == 3 * 1100
+    assert [chapter.sequence for chapter in edition.chapters.order_by("sequence")] == [4, 7]
+    assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
+    assert edition.blocks.get(block_id="c2.p1").text.startswith("Дощ сумно стукав")
+
+
+def test_a_chapter_of_a_run_that_stopped_part_way_brings_its_tokens_along(monkeypatch) -> None:
+    """A run whose worker died never counted what it had been paid for. Found again by a later
+    run, its chapters are counted there, once."""
+
+    from almonium_studio.catalog import ai_translation
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+
+    source, edition, Translator = _two_chapters()
+
+    def worker_dies(*args, **kwargs):
+        raise RuntimeError("the worker was restarted")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ai_translation, "complete_translation_batch", worker_dies)
+        with pytest.raises(RuntimeError, match="restarted"):
+            run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=Translator(False))
+    stopped = AIRun.objects.get(edition=edition)
+    assert stopped.status == "submitted" and stopped.output_tokens == 0
+
+    mended = ContentBlock.objects.get(edition=source, block_id="c2.p1")
+    mended.text = "The rain pattered dismally against the window panes."
+    mended.save()
+    # nothing has touched the stopped run for longer than a chapter takes
+    AIRun.objects.filter(pk=stopped.pk).update(updated_at=timezone.now() - timedelta(hours=2))
+
+    working = Translator(False)
+    run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=working)
+
+    run.refresh_from_db()
+    assert working.asked == [2] and run.status == "succeeded"
+    # chapter 1's call and chapter 2's new one; chapter 2's first call stays unpaid in the
+    # ledger, as it was before: a stopped run counts nothing
+    assert run.output_tokens == 2 * 1100
+    stopped.refresh_from_db()
+    kept = stopped.response_payload["direct_lines"]["chapter-1"]["response"]["body"]["usage"]
+    assert kept == {}
 
 
 def test_codex_tier_translates_with_the_codex_model_for_a_share_of_the_plan(settings) -> None:

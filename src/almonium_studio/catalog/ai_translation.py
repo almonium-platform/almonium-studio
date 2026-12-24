@@ -250,6 +250,15 @@ def _register_of(edition: Edition) -> str:
     return edition.literary_register
 
 
+def _chapter_request(model: str, prompt_version: int, system_prompt: str, rows) -> str:
+    """What was asked for one chapter, whichever run asks it and whatever the chapter is
+    numbered or called: the paragraphs as they stand, the model, and the prompt with all that
+    is written into it (the work, the register, the two languages, the writer's note)."""
+
+    asked = [model, prompt_version, system_prompt, [render_source_block(row) for row in rows]]
+    return hashlib.sha256(json.dumps(asked, ensure_ascii=False).encode()).hexdigest()
+
+
 def _prepare_translation_run(
     edition_id: str, *, tier: str
 ) -> AIRun | tuple[AIRun, list[dict[str, Any]]]:
@@ -346,6 +355,9 @@ def _prepare_translation_run(
             "chapter_title": chapter.title,
             "block_ids": [block.block_id for block in rows],
             "source_chars": sum(len(block.text) for block in rows),
+            "request": _chapter_request(
+                configuration.model, prompt_template.version, system_prompt, rows
+            ),
         }
 
     ai_run.status = AIRun.Status.QUEUED
@@ -905,6 +917,9 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         for custom_id, line in ((ai_run.response_payload or {}).get("direct_lines") or {}).items()
         if custom_id in manifest and _usable(line, manifest, edition)
     }
+    # and so are the chapters another run of this translation was paid for: a run is named by
+    # the whole source, so one page cleaned out of a book used to cost every chapter again
+    kept.update(_paid_before(ai_run, manifest, edition, set(manifest) - set(kept)))
 
     ai_run.status = AIRun.Status.SUBMITTED
     ai_run.provider_request_id = f"direct:{ai_run.id}"
@@ -958,6 +973,52 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         }
         done.save(update_fields=["response_payload", "updated_at"])
     return ai_run
+
+
+def _paid_before(
+    ai_run: AIRun, manifest: dict[str, Any], edition: Edition, wanted: set[str]
+) -> dict[str, dict[str, Any]]:
+    """The chapters this run still needs that an earlier run of the translation has an answer
+    for, found by what was asked and not by which run asked it.
+
+    A chapter is the same request while its paragraphs, the model and the prompt are the
+    same (``_chapter_request``); its number and title may have changed, and the answer is
+    checked as any other before it is taken. A run that reached its end has counted its
+    chapters, and they are taken without their tokens; one that stopped part way never did,
+    so its chapters bring their tokens along and leave none behind. A run another worker is
+    writing at this moment is left alone.
+    """
+
+    ours = {manifest[custom_id].get("request"): custom_id for custom_id in wanted}
+    ours.pop(None, None)
+    if not ours:
+        return {}
+    found: dict[str, dict[str, Any]] = {}
+    earlier = (
+        AIRun.objects.filter(edition=edition, prompt_template=ai_run.prompt_template)
+        .exclude(pk=ai_run.pk)
+        .exclude(status=AIRun.Status.SUCCEEDED)
+        .order_by("-created_at")
+    )
+    for run in earlier:
+        lines = (run.response_payload or {}).get("direct_lines") or {}
+        theirs = (run.request_payload or {}).get("manifest") or {}
+        counted = run.status == AIRun.Status.FAILED
+        if not lines or (not counted and run.updated_at > timezone.now() - DIRECT_RUN_STALL):
+            continue
+        taken = {}
+        for their_id, line in lines.items():
+            custom_id = ours.get((theirs.get(their_id) or {}).get("request"))
+            if custom_id is None or custom_id in found:
+                continue
+            answer = {**(_without_usage(line) if counted else line), "custom_id": custom_id}
+            if _usable(answer, manifest, edition):
+                found[custom_id] = answer
+                taken[their_id] = _without_usage(line)
+        if taken and not counted:
+            run.response_payload = {**run.response_payload, "direct_lines": {**lines, **taken}}
+            run.save(update_fields=["response_payload", "updated_at"])
+    return found
 
 
 def _without_usage(line: dict[str, Any]) -> dict[str, Any]:

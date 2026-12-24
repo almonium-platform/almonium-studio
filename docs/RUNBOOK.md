@@ -351,7 +351,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   (`adaptation_wording.repair_translation_chapter`, once per paragraph, kept
   in the production's `repaired` across restarts) and read again by the
   editors; only what they still both stand behind holds it. A language that already has a
-  translation in the same register is reviewed, not translated again. Since
+  translation in the same register is reviewed, not translated again. A
+  translation started again asks only for the chapters it has no answer for:
+  an answer is found by the chapter's own paragraphs, model and prompt
+  (`ai_translation._paid_before`, since 24 December 2026), also after the
+  source was cleaned or recut elsewhere, and one refused chapter still refuses
+  the whole translation, with the chapter and the reason in the hold. Since
   24 December 2026 a chapter that changed after its reading (a correction
   written in, a paragraph rewritten) sends the editors its changed paragraphs
   only, and what they found in the others is kept
