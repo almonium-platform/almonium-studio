@@ -1,8 +1,8 @@
 """From the entries the writers wrote to the lexicon that is published: rules only, no model call.
 
-A written entry (out/<writer>-v4/<lang>/<headword>.json) is the paid text and is never changed. This
-step derives the clean entry from it, into out/lexicon-s4/<lang>/<headword>.json, and can be rerun
-whenever a rule changes, at no cost:
+A written entry (out/<writer>-v4/<lang>/<headword>.json) is the entry, kept in today's shape in its own file
+by in_place.py (settle_lexeme below holds the rules that do it; on a file in shape they do nothing here). This
+step derives the clean entry from it, into out/lexicon-s4/<lang>/<headword>.json, and can be rerun at no cost:
 
   ids         every lexeme gets an id and a homograph number, every sense an id; a form tied to senses
               names them by id ("sense_ids") instead of by position
@@ -867,6 +867,68 @@ def before_definition_edits(lexemes, outcomes, raw_sha):
     return prior
 
 
+REPORTED = (*(name.replace(" ", "_").lower() for name in SOUND_FIXES), "pronominal_auxiliaries_set", "initials_set", "readings_coded",
+            "forms_given_their_sound", "note_clauses_a_field_says", "note_clauses_read_into_fields", "notes_on_sound",
+            "word_grammar_moved_to_senses", "stress_marks_moved_to_readings", "stressed_spellings_rebuilt", "frames_respelled",
+            "frames_moved_to_collocations", "frames_split")
+
+
+def settle_lexeme(lang, lexeme, phrases=None):
+    """Bring one lexeme to today's shape, reading nothing but the lexeme (and, for a link, the phrases that have an
+    entry): a key under the name it has now, the sounds as the dictionary writes them, a note's clause in the
+    field that says it, the frames respelled and split. Says what it did, under the names of REPORTED.
+
+    in_place.py writes the result into the written file, and a second run on that file does nothing: the entry
+    in the file is the entry that is served, and no rule stands between them (the owner, 24 December 2026: "no
+    permanently broken entries that are only displayed correctly because we have some rule")."""
+    done = Counter()
+    for _ in range(4):  # until nothing moves: one rule's result can be what another reads ("usually reflexive", then its auxiliary)
+        before = json.dumps(lexeme, ensure_ascii=False, sort_keys=True)
+        done.update(_settle_once(lang, lexeme, phrases))
+        if json.dumps(lexeme, ensure_ascii=False, sort_keys=True) == before:
+            break
+    return +done
+
+
+def _settle_once(lang, lexeme, phrases):
+    done = Counter()
+    if lexeme.get("pos") == "CCONJ":
+        lexeme["pos"] = "CONJ"
+    for sp in lexeme.get("spellings") or []:
+        if isinstance(sp, dict) and "text" not in sp:
+            for key in ("spelling", "form"):
+                if key in sp:
+                    sp["text"] = sp.pop(key)
+                    break
+    normalize_components(lexeme)
+    for sense in lexeme.get("senses") or []:
+        labels = sense.get("labels")
+        if isinstance(labels, dict) and isinstance(style := labels.get("style"), str):
+            labels["style"] = [style]
+        # "from" was the evidence pipeline's note of which evidence senses a sense covered (prompts v5 and v6); a
+        # writer of v4 that still returns the key returns it empty, and nothing published reads it
+        sense.pop("from", None)
+    for name, n in settle_sounds(lang, lexeme).items():
+        done[name.replace(" ", "_").lower()] += n
+    done["pronominal_auxiliaries_set"] += pronominal_auxiliary(lang, lexeme)
+    done["initials_set"] += bool(initial.settle(lang, lexeme))
+    done["readings_coded"] += said_when.settle(lang, lexeme)
+    done["forms_given_their_sound"] += form_sounds.settle(lang, lexeme)
+    note_fields.split(lexeme)
+    done["note_clauses_read_into_fields"] += note_forms.settle(lang, lexeme)
+    done["note_clauses_read_into_fields"] += note_fields.settle(lang, lexeme)
+    done["note_clauses_read_into_fields"] += note_links.settle(lang, lexeme, phrases)
+    done["note_clauses_a_field_says"] += told_twice.strip(lexeme)
+    done["word_grammar_moved_to_senses"] += settle_defaults(lexeme)
+    done["stress_marks_moved_to_readings"] += plain_forms(lexeme)
+    done["stressed_spellings_rebuilt"] += settle_readings(lang, lexeme)
+    done["frames_respelled"] += settle_frames(lang, lexeme)
+    done["frames_split"] += split_frames(lang, lexeme)
+    done["frames_moved_to_collocations"] += sort_frames(lang, lexeme)
+    normalize_regions(lang, lexeme)
+    return done
+
+
 def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), settle=True, review=True, additions=None, phrases=None):
     """The clean entry for one written entry. previous is the clean entry of an earlier ingest, if any;
     duplicates maps the index of a lexeme to the headword that already has it."""
@@ -876,8 +938,7 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
     outcomes = reviewed(lang).get(headword) if review or previous else None
     raw_sha = hashlib.sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12] if outcomes else None
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
-    dropped, kept, sounds, auxiliaries, defaults, marks, places, company, choices, readings = [], [], Counter(), 0, 0, 0, 0, 0, 0, 0
-    starts, coded, listed, twice, spoken, fielded = 0, 0, 0, 0, 0, 0
+    dropped, kept, told = [], [], Counter()
     for index, lexeme in enumerate(raw.get("lexemes") or []):
         if not is_own(headword, lexeme):
             dropped.append({"lemma": lexeme.get("lemma"), "pos": lexeme.get("pos"), "reason": "not the headword's lemma"})
@@ -902,13 +963,6 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
             homograph = next(n for n in range(1, 1000) if (group(lexeme), n) not in used)
             uid = lexeme_id(lang, headword, lexeme, homograph)
         used.add((group(lexeme), homograph))
-        for sp in lexeme.get("spellings") or []:
-            if isinstance(sp, dict) and "text" not in sp:
-                for key in ("spelling", "form"):
-                    if key in sp:
-                        sp["text"] = sp.pop(key)
-                        break
-        normalize_components(lexeme)
         senses = lexeme.get("senses") or []
         for addition in additions:
             sense = addition["sense"]
@@ -918,9 +972,6 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         same, gone = match_senses(before.get("senses") or [], senses) if before else ({}, [])
         seen_sense_ids = set()
         for k, sense in enumerate(senses):
-            labels = sense.get("labels")
-            if isinstance(labels, dict) and isinstance(style := labels.get("style"), str):
-                labels["style"] = [style]
             sense_uid = same[k]["id"] if k in same else sense_id(uid, sense.get("definition"))
             suffix = 1
             while sense_uid in seen_sense_ids:
@@ -931,25 +982,9 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         for form in lexeme.get("forms") or []:
             if "senses" in form:
                 form["sense_ids"] = [senses[n - 1]["id"] for n in form.pop("senses") if 0 < n <= len(senses)]
-        sounds += settle_sounds(lang, lexeme)
-        auxiliaries += pronominal_auxiliary(lang, lexeme)
-        starts += bool(initial.settle(lang, lexeme))
-        coded += said_when.settle(lang, lexeme)
-        listed += form_sounds.settle(lang, lexeme)
-        note_fields.split(lexeme)
-        fielded += note_forms.settle(lang, lexeme)
-        fielded += note_fields.settle(lang, lexeme)
-        fielded += note_links.settle(lang, lexeme, phrases)
-        twice += told_twice.strip(lexeme)
-        spoken += told_twice.speaks_of_sound(lexeme)
-        defaults += settle_defaults(lexeme)
-        marks += plain_forms(lexeme)
-        readings += settle_readings(lang, lexeme)
-        places += settle_frames(lang, lexeme)
-        choices += split_frames(lang, lexeme)
-        company += sort_frames(lang, lexeme)
+        told.update(settle_lexeme(lang, lexeme, phrases))
+        told["notes_on_sound"] += told_twice.speaks_of_sound(lexeme)
         read_frames(lang, lexeme)
-        normalize_regions(lang, lexeme)
         cleaned = {"id": uid, "homograph": homograph, **lexeme}
         retired = [{"id": s["id"], "definition": s.get("definition")} for s in gone] + list((before or {}).get("retired") or [])
         if retired:
@@ -961,43 +996,12 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), set
         entry["aliases"] = sorted(aliases)
     if dropped:
         entry["dropped"] = dropped
-    for name in SOUND_FIXES:
-        if sounds[name]:
-            entry[name.replace(" ", "_").lower()] = sounds[name]
-    if auxiliaries:
-        entry["pronominal_auxiliaries_set"] = auxiliaries
-    if starts:
-        entry["initials_set"] = starts
-    if coded:
-        entry["readings_coded"] = coded
-    if listed:
-        entry["forms_given_their_sound"] = listed
-    if twice:
-        entry["note_clauses_a_field_says"] = twice
-    if fielded:
-        entry["note_clauses_read_into_fields"] = fielded
-    if spoken:
-        entry["notes_on_sound"] = spoken
-    if defaults:
-        entry["word_grammar_moved_to_senses"] = defaults
-    if marks:
-        entry["stress_marks_moved_to_readings"] = marks
-    if readings:
-        entry["stressed_spellings_rebuilt"] = readings
-    if places:
-        entry["frames_respelled"] = places
-    if company:
-        entry["frames_moved_to_collocations"] = company
-    if choices:
-        entry["frames_split"] = choices
+    for name in REPORTED:  # what the rules still had to do: nothing, once in_place.py has written it into the file
+        if told[name]:
+            entry[name] = told[name]
     retired_lexemes += list((previous or {}).get("retired_lexemes") or [])
     if retired_lexemes:
         entry["retired_lexemes"] = retired_lexemes
-    # "from" was the evidence pipeline's note of which evidence senses a sense covered (prompts v5 and v6); a writer of
-    # v4 that still returns the key returns it empty, and nothing published reads it
-    for lexeme in entry.get("lexemes") or []:
-        for sense in lexeme.get("senses") or []:
-            sense.pop("from", None)
     entry["source"] = {"writer": meta.get("writer"), "model": meta.get("model"), "effort": meta.get("effort"),
                        "prompt_version": meta.get("prompt_version"),
                        "prompt_sha": meta.get("prompt_sha") or (V4_SHA.get(lang) if meta.get("prompt_version") == "v4" else None)}

@@ -124,7 +124,7 @@ of its exact text are in each entry's `.meta.json`. A prompt change never starts
 - Code: `lexicon/` of this repository, on `develop`. It runs on a host from a checkout, not in the
   studio's image, so a push changes nothing running until the host pulls.
 - Entries: the private repository `almonium-lexicon-data`, whose work tree is `out/` itself
-  (`lexicon_data_sync.py`, every five minutes). The written text is paid for and never edited.
+  (`lexicon_data_sync.py`, every five minutes). The written text is paid for. Until 24 December 2026 it was never edited; since then the file is the entry and is kept in today's shape ("An entry file is the entry").
   Its history is a safety net: it brings back an entry a job overwrote, and it is how git merges what
   two machines wrote. Git keeps each version of a changed file whole until its own clean-up packs
   them; the sync runs that clean-up in the foreground (since 23 December 2026), because systemd ends
@@ -1031,7 +1031,7 @@ was paid.
   examples and the spelling of a glide; `said_when.py` reads a reading's clause into its code; `form_sounds.py`
   builds an Italian verb's other five forms from the first person the entry lists. None of them names a word, and
   `tests/test_form_sounds.py` fails if a `.tsv` stands beside the scripts again.
-- **The rule this broke, once**: a written file is never edited (repair keeps a record beside it). These 4,093
+- **The rule this broke, once** (and which the owner ended a day later, see "An entry file is the entry"): a written file is never edited (repair keeps a record beside it). These 4,093
   were edited in place, on the owner's word, because the other way to be rid of the tables was to pay for the
   entries again. Their `.meta.json` still names the prompt the writer was given; the entry holds more than that
   prompt asked for.
@@ -1484,6 +1484,44 @@ kept; the work folder (`~/.cache/almonium-note-pass`) is outside the repositorie
   können"), a reflexive pronoun with a meaning of its own, "used with or without the", a question that is the
   whole phrase. The 30,446 clauses in which neither model found a field stay because no key says them: what a
   word is said of, the region, the register, a synonym, a pattern.
+
+## An entry file is the entry: kept in today's shape, in place (24 December 2026)
+
+The owner, 24 December 2026: "Those ingestion rules, I'm not sure why they even exist, like a temporary fallback
+... You had this notion that entries are immutable, and frankly, no. We need all those entries fixed in place,
+updated to the latest schema, and served without any additional structure, tables, rules. If we are releasing a
+new schema, we should just do a pass over existing entries and update them." And: "There should be no permanently
+broken entries that are only displayed correctly because we have some rule."
+
+Until that day a written file was "the paid text" and was not edited; ingest read it into today's shape at every
+pass (a key under its new name, the sounds as the dictionary prints them, a note's clause into its field, the
+frames respelled and split), so 57,998 of the 297,237 entries on disk were only right after ingest. That is over:
+
+- **The file is the entry.** `lexicon/in_place.py` runs the same rules once and writes the result into the file.
+  What an entry was before is the data repository's history. It asks nothing of a model.
+- **One function holds the rules**: `ingest_v4.settle_lexeme(lang, lexeme, phrases)`, everything ingest did to a
+  lexeme that reads the lexeme alone. It runs until nothing moves (one rule's result can be what another reads:
+  "usually reflexive", then the auxiliary of a pronominal verb). `clean_entry` still calls it, and on a file that
+  is in shape it does nothing: the counts it reports (`REPORTED`: "clauses of a note read into a field" and the
+  rest) are 0 for such a file.
+- **What the pass will not do**, counted and named with `--show`: write a file whose served entry would differ
+  from the one served before (the pass moves work, it does not change the dictionary), write one the
+  dictionary's check would newly keep out, or touch a file the repair step has a record of (the record names the
+  file by its text, so the mend would be bought again).
+- **The first run**, 24 December 2026: 57,998 files changed (English 17,249, Spanish 12,283, Italian 7,329,
+  German 7,323, French 6,941, Portuguese 6,873; most of the English ones were written by a first run that was
+  stopped to be started again as a process a language), 78 left because of a repair record, and none whose served
+  entry would change. Data commit `db5bc0673c4`. Before it, the new `clean_entry` gave byte for byte the old
+  one's entry for all 89,812 Italian and German words; after the change to run until nothing moves, two of 73,783
+  Italian and Portuguese words differ (*addobbare*, *gloriar*: the second rule's turn).
+- **When to run it**: after a change to the schema or to a rule, and after any pass that writes into the notes.
+  A new key ships with the pass that writes it into the entries that lack it; it does not ship with a rule that
+  reads old entries at ingest.
+- **Not done yet, and of the same kind**: the rules still run inside ingest, where they now find nothing to do
+  in the files brought into shape; the writers should shape an entry as they save it, and then ingest can stop
+  calling them. The repair step still keeps a mended entry in a record beside the file (some 500 words), the
+  second look its decisions under `out/review-settle/`, and a book's added senses under their own folder; each
+  of these is an entry that is right only with something beside it, and each should be written into the file.
 
 ## What the six reviews say about the entries
 
@@ -3362,8 +3400,8 @@ machine that writes sums its own entries: a timer runs `lexicon_status.py` on th
 unit) and, since 4 December 2026, on the Oracle host (the infra repository's
 `almonium-lexicon-status.timer`), where production's books dashboard reads the file.
 
-The written file is never touched (once it was: on 23 December 2026 the fill tables were written into 4,093
-files, see "The fill tables were written into the entries"). The outcome is a record,
+The repair step does not touch the written file (other passes do, since 24 December 2026: see "An entry file is
+the entry", which also says this record is to go into the file). The outcome is a record,
 `out/repair/<writer>/<lang>/<headword>.json`: what was wrong, what a rule did, each paid step with
 its cost, and the mended entry. Ingest takes that entry in place of the written one
 (`repair_v4.apply_records`), and keeps a word that is waiting or given up out of the clean
