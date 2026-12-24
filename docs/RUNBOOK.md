@@ -952,7 +952,7 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
   call; a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
   prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the other
   asked meanwhile.
-- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 20 since 24 December 2026,
+- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 16 since 24 December 2026, the most the host's memory allows,
   a Codex call takes 23 s, a Claude Sonnet call 43 s) and the Codex accounts working at once (Codex set to "Side by side"
   on the dashboard: one account answers about 18 calls a minute, two about 35). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
   with every other question, which waits behind what is queued (up to a quarter of an hour).

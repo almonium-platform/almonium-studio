@@ -404,7 +404,7 @@ accounts answered 33 to 40 calls a minute together, 26 seconds a call.
 The second Codex account is a Plus plan with a 5-hour window besides its week: some 240
 calls (17% of the week) filled it, and it refused until the window reset. The owner's
 second plan to use up is Claude, of which there are many: so both seats are asked at once,
-Claude's accounts side by side too, with 20 workers. What was left that afternoon: 111,000
+Claude's accounts side by side too. The workers stayed at 16: 20 were tried and taken back within the half hour, the host having 4.5 GB free and a Claude call being twice a Codex call's 0.1 GB. What was left that afternoon: 111,000
 words never asked about (10,000 done, the commonest first), some 21,000 calls; the words
 found in ten sentences or more are 35,000 of them, some 6,600 calls.
 
