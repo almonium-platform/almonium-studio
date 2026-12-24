@@ -158,8 +158,17 @@ class _LookAhead:
         self._pool.shutdown(wait=True, cancel_futures=True)
 
 
-def run_alignment(run_id):
-    claimed = PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
+def run_alignment(run_id, *, taken_over=False):
+    """Link the sentences of one pair.
+
+    ``taken_over``: the worker that had this job was stopped, so its run still says "running".
+    The paragraphs it finished are kept, and the job goes on from there.
+    """
+
+    open_to_us = [PipelineRun.Status.QUEUED]
+    if taken_over:
+        open_to_us.append(PipelineRun.Status.RUNNING)
+    claimed = PipelineRun.objects.filter(pk=run_id, status__in=open_to_us).update(
         status=PipelineRun.Status.RUNNING, started_at=timezone.now(), updated_at=timezone.now()
     )
     if not claimed:

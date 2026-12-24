@@ -474,6 +474,8 @@ a lost lock no longer stops a book"):
   says "is started again: its worker stopped". A hold that reads "was started
   again 10 times after its worker stopped" means the job itself kills its
   worker: look at the worker's memory before starting it again.
+- A sentence-linking job whose aligner was replaced goes on in the next one: its
+  message comes back, and the paragraphs already linked are kept.
 - A production the janitor closed ("Left behind") is started again by the
   meter's timer within the hour, up to ten times, if it was closed within
   twelve hours (`production.RESUMED_WITHIN`). An older one is started with the

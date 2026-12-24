@@ -51,6 +51,30 @@ def test_offline_job_caches_inverts_and_keeps_review_status(pair, monkeypatch): 
     assert inherited_payload(p, s)["blocks"][0]["sentence_alignment"] == []
 
 
+def test_a_job_whose_worker_was_stopped_goes_on_when_its_message_comes_back(pair):  # noqa: F811
+    from almonium_studio.catalog.tasks import align_edition_sentences
+
+    p, s = pair
+    run = queue_alignment(p.id, s.id)
+    PipelineRun.objects.filter(pk=run.pk).update(status=PipelineRun.Status.RUNNING)
+    assert align_edition_sentences.acks_late, "a message thrown away on pickup cannot come back"
+    with patch(
+        "almonium_studio.processing.sentence_correspondence.embed_texts",
+        side_effect=hello,
+    ):
+        # a second message for a job somebody is working on changes nothing
+        align_edition_sentences.apply(args=[str(run.pk)])
+        run.refresh_from_db()
+        assert run.status == PipelineRun.Status.RUNNING
+        align_edition_sentences.push_request(delivery_info={"redelivered": True})
+        try:
+            align_edition_sentences.run(str(run.pk))
+        finally:
+            align_edition_sentences.pop_request()
+    run.refresh_from_db()
+    assert run.status == PipelineRun.Status.SUCCEEDED
+
+
 def test_local_only_alignment_never_checks_modal(pair):  # noqa: F811
     p, s = pair
     run = queue_alignment(p.id, s.id, local_only=True)

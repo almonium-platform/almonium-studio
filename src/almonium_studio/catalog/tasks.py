@@ -91,11 +91,13 @@ from almonium_studio.processing.word_counts import (
 logger = logging.getLogger(__name__)
 
 
-@shared_task
-def align_edition_sentences(run_id):
+@shared_task(bind=True, acks_late=True)
+def align_edition_sentences(self, run_id):
     from almonium_studio.catalog.offline_sentence_alignment import run_alignment
 
-    return run_alignment(run_id)
+    # The broker gives the message out again when the worker holding it was stopped by a release.
+    given_again = (self.request.delivery_info or {}).get("redelivered")
+    return run_alignment(run_id, taken_over=bool(given_again))
 
 
 @shared_task(acks_late=True)

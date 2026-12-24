@@ -21,6 +21,11 @@ keeps only what is open. Cross-repository work names its repository.
   `production.RESUMED_WITHIN`); a judge's answer in another language is asked for once more
   (`chapter_analysis.LanguageRejected`); Portuguese or Spanish read as Galician is settled by
   the second detector (`output_language.GALICIAN_NEIGHBOURS`).
+- A sentence-linking job cut off by a release goes on in the next aligner
+  (`align_edition_sentences`, `acks_late`; `run_alignment(taken_over=True)`). Its message was
+  thrown away on pickup, so the run said "running" with nobody on it, kept every text change of the
+  book waiting, and was closed hours later without being started again: eight pairs on
+  24 December. The paragraphs already linked are kept.
 - A production's tick claims it with a row that ends by itself (`ProductionTick`,
   `production.TICK_CLAIM`), in place of a PostgreSQL session lock that PgBouncer's transaction
   pooling left behind: the production of *Os Maias* could not be moved for 25 minutes.
