@@ -1,7 +1,8 @@
 name: Deploy Studio to Production
 
-# Every push to `develop` builds and deploys production while the repository variable
-# PROD_FOLLOWS_STAGING is `true`; set it to anything else to hold pushes back. There is no
+# A push to `develop` that changes what the image holds builds and deploys production while
+# the repository variable PROD_FOLLOWS_STAGING is `true`; set it to anything else to hold
+# pushes back. There is no
 # staging processor since 3 December 2026 (staging's backend reads production's books), and the
 # variable keeps its older name. Dispatched by hand, this re-deploys a known digest to roll back
 # or builds the current `develop` head while pushes are held.
@@ -9,6 +10,20 @@ name: Deploy Studio to Production
 on:
   push:
     branches: [develop]
+    # Only what the image is built from, and the pipeline itself. A release replaces every
+    # container, and a job a plan worker was paid to start is cut off by it, so a push that
+    # changes none of these (docs, tests, the dictionary's host scripts, calibration files)
+    # releases nothing: on 24 December 2026 twelve releases in ninety minutes, three of them
+    # for files the image does not hold, stopped a book three times. `main` stays at the
+    # commit production runs. tests/test_release_paths.py holds this list to the Dockerfile.
+    paths:
+      - "src/**"
+      - "manage.py"
+      - "pyproject.toml"
+      - "README.md"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/**"
   workflow_dispatch:
     inputs:
       image_digest:

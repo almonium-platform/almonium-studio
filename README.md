@@ -381,9 +381,11 @@ deployment to `../almonium-infra`, where PostgreSQL/PgBouncer, RabbitMQ,
 Traefik/Porkbun TLS, persistent media, and blue/green web and worker containers
 are configured.
 
-A push to `develop` deploys production while the repository variable
-`PROD_FOLLOWS_STAGING` is `true` (the name is older than the decision to drop
-staging); `prod-pipeline.yaml` is also the manual path for re-deploying a
+A push to `develop` that changes what the image is built from deploys
+production while the repository variable `PROD_FOLLOWS_STAGING` is `true` (the
+name is older than the decision to drop staging); a push of docs, tests or the
+dictionary's host scripts alone releases nothing (`prod-pipeline.yaml`,
+`paths`). `prod-pipeline.yaml` is also the manual path for re-deploying a
 known digest. Editions reach production as promotion bundles (`docs/PROMOTION.md`), never by reprocessing.
 
 Infrastructure vault values must be populated before the first deployment.

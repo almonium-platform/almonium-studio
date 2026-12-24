@@ -263,10 +263,16 @@ translations, originals, light copies), and the report names the ones it does no
 The owner waits on every change, so the time from request to running result
 is a priority (4 December 2026, after a one-hour move that was mostly waiting).
 
-- A push to `develop` deploys production: 6 to 7 minutes when only `src/`
-  changed. One push per change. Fold follow-up fixes into the work before
-  pushing, and do not push a docs-only or cosmetic commit on its own; let it
-  ride with the next real change.
+- A push to `develop` that changes what the image is built from (`src/`,
+  `manage.py`, `pyproject.toml`, `README.md`, the `Dockerfile`, the workflows)
+  deploys production: 6 to 7 minutes when only `src/` changed. One push per
+  change; fold follow-up fixes into the work before pushing. A push of docs,
+  tests, `lexicon/` or `calibration/` alone releases nothing since 24 December
+  2026 (`prod-pipeline.yaml`, `paths`), so it can go out on its own.
+- A release replaces every container but the plans workers: each release
+  starts its own and the earlier ones finish their jobs (`almonium-infra`).
+  Other jobs in hand are cut off and taken up again, so a release still costs
+  the calls in flight on `worker`, `asks` and `aligner`.
 - A change to the `Dockerfile`, or to `dependencies` or the `worker` group in
   `pyproject.toml`, rebuilds the dependencies image (built on an ARM runner since
   4 December 2026; it took 30 minutes under emulation before). Say so before
