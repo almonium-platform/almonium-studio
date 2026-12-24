@@ -248,3 +248,10 @@ class Command(BaseCommand):
             )
             for run in requeue_held(allowance_only=True, not_held_for=waiting):
                 self.stdout.write(f"{run.edition.slug}: started again after the allowance hold")
+        if record:
+            # a production the janitor closed because its own worker stopped says nothing
+            # about the book: it goes on from where it stood, without anyone asking
+            from almonium_studio.catalog.production import requeue_held
+
+            for run in requeue_held(interrupted_only=True):
+                self.stdout.write(f"{run.edition.slug}: started again after its worker stopped")

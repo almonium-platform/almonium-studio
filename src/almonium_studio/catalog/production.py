@@ -32,14 +32,14 @@ started run on theirs, and it picks up where it was after a restart.
 
 from __future__ import annotations
 
-import hashlib
 import logging
+import threading
 import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -51,12 +51,14 @@ from almonium_studio.ai.cli_calls import (
     AllowanceUsedUp,
     NetworkDown,
 )
+from almonium_studio.catalog.chapter_analysis import ReadingBusy
 from almonium_studio.catalog.fidelity_audit import backed
 from almonium_studio.catalog.models import (
     AIRun,
     BookPause,
     Edition,
     PipelineRun,
+    ProductionTick,
     QAWarning,
     RemovalReason,
     TextQualityFinding,
@@ -86,11 +88,24 @@ REFUSALS = (
 )
 # How often one thing is started before the book is held: the first time and once more.
 STARTS = 2
+# How often one thing is started again after its worker stopped under it, before the book is
+# held. A worker that is killed, by a release or by the host, says nothing about the book, so
+# these starts are counted apart from STARTS: on 24 December 2026 twelve releases in ninety
+# minutes used up both starts of the reading of Os Maias. Ten is far more than any day of
+# releases cuts one job off, and still an end for a job that kills its own worker.
+INTERRUPTIONS = 10
+# The words of a job that ended because its worker stopped: closed by the janitor, or taken up
+# again while the dead worker's reading of a chapter still counted as running.
+INTERRUPTED_WORDS = ("Left behind", "already running")
 # How often corrections are applied and the changed chapters audited again. Each round
 # costs a re-read of the chapters the corrections touched, and the auditors usually find
 # something new there: The Sign of Four's B1 was held with two agreed, placeable corrections
 # left after two rounds. A round that applies nothing ends it earlier.
 SETTLE_ROUNDS = 5
+# How long a tick's claim on its production holds without being renewed, and how often the
+# tick renews it: a worker that dies leaves the production to the next tick after this long.
+TICK_CLAIM = timedelta(minutes=5)
+TICK_RENEW_SECONDS = 60
 # A job nobody has touched for this long was left behind by a worker that died. It is not
 # waited for: the step starts it again where it can, and other steps stop counting it.
 STALL = timedelta(minutes=30)
@@ -191,6 +206,8 @@ def queue_production(
                 "origin": origin,
                 "editions": dict(editions or {}),
                 "starts": {},
+                # how often a held production of this book was started again
+                "resumed": int((carried or {}).get("resumed", 0)) + (carried is not None),
                 "mended": dict((carried or {}).get("mended") or {}),
                 "repaired": dict((carried or {}).get("repaired") or {}),
                 "polished": dict((carried or {}).get("polished") or {}),
@@ -346,24 +363,38 @@ CIRCUMSTANTIAL_HOLDS = (
 )
 # The holds the meter's timer lifts by itself once a provider answers again.
 PROVIDER_HOLDS = (ALLOWANCE_USED_UP, BUDGET_REACHED, NETWORK_DOWN)
+# The hold of a production whose own worker stopped: the janitor closed it. The same timer
+# starts it again, up to INTERRUPTIONS times (``resumed`` in its state), and only one closed
+# within RESUMED_WITHIN: the timer runs every quarter of an hour, so an older one was left by a
+# person or from before this rule (five books from 3 December 2026), and starting those again
+# would spend on work nobody ordered today.
+INTERRUPTION_HOLDS = ("Left behind",)
+RESUMED_WITHIN = timedelta(hours=12)
 
 
 def held(
     *,
     allowance_only: bool = False,
+    interrupted_only: bool = False,
     older_than: timedelta = timedelta(minutes=30),
     not_held_for: tuple[str, ...] = (),
 ) -> list[PipelineRun]:
     """The newest production of each source that a circumstance holds and nothing has restarted.
 
     A hold names its cause in the run's error. With ``allowance_only`` only the ones a plan's
-    used-up allowance held; ``older_than`` keeps a book from being started twice in one bad
+    used-up allowance held, with ``interrupted_only`` only the ones left behind by a worker
+    that stopped; ``older_than`` keeps a book from being started twice in one bad
     hour, and a hold whose error holds any of ``not_held_for`` is left for later. The sources
     whose newest production is finished well or under way are left alone, and so is a book
     the owner paused: it is started again when resumed.
     """
 
-    causes = PROVIDER_HOLDS if allowance_only else CIRCUMSTANTIAL_HOLDS
+    if allowance_only:
+        causes = PROVIDER_HOLDS
+    elif interrupted_only:
+        causes = INTERRUPTION_HOLDS
+    else:
+        causes = CIRCUMSTANTIAL_HOLDS
     cutoff = timezone.now() - older_than
     paused = paused_books()
     newest_by_source: dict = {}
@@ -377,6 +408,8 @@ def held(
             continue
         if any(reason in (run.error or "") for reason in not_held_for):
             continue
+        if interrupted_only and run.finished_at < timezone.now() - RESUMED_WITHIN:
+            continue
         if run.edition_id in paused:
             continue
         waiting.append(run)
@@ -386,20 +419,35 @@ def held(
 def requeue_held(
     *,
     allowance_only: bool = False,
+    interrupted_only: bool = False,
     older_than: timedelta = timedelta(minutes=30),
     not_held_for: tuple[str, ...] = (),
 ):
     """Start again the productions that were held by circumstance, not by the book (``held``).
 
     With ``allowance_only`` only the ones a plan's used-up allowance held are started, which
-    the meter's timer does once an account answers again. Returns the runs.
+    the meter's timer does once an account answers again. With ``interrupted_only`` only the
+    ones left behind by a worker that stopped, which the same timer does without being asked;
+    one started again that way INTERRUPTIONS times is left for a person, and said so in the
+    log. Returns the runs.
     """
 
     started = []
     for run in held(
-        allowance_only=allowance_only, older_than=older_than, not_held_for=not_held_for
+        allowance_only=allowance_only,
+        interrupted_only=interrupted_only,
+        older_than=older_than,
+        not_held_for=not_held_for,
     ):
         state = run.summary
+        if interrupted_only and int(state.get("resumed", 0)) >= INTERRUPTIONS:
+            logger.error(
+                "The production of %s was left behind and started again %s times; it is "
+                "left for a person now.",
+                run.edition.slug,
+                state.get("resumed"),
+            )
+            continue
         started.append(
             queue_production(
                 run.edition_id,
@@ -526,22 +574,61 @@ def _resumed(state: dict) -> None:
 
 @contextmanager
 def _one_tick(run_id):
-    """A session lock on the production for the length of one tick, where the database has
-    one (PostgreSQL advisory locks); elsewhere the tick simply runs."""
+    """Claim the production for the length of one tick; yields whether the claim is ours.
 
-    if connection.vendor != "postgresql":
-        yield True
+    The claim is a row that ends by itself (``ProductionTick``), renewed every minute while the
+    tick works: a tick that mends a chapter runs for minutes. A worker that dies leaves its
+    claim for ``TICK_CLAIM`` at most, and the next tick takes it over.
+    """
+
+    token = uuid.uuid4()
+    if not _claim_tick(run_id, token):
+        yield False
         return
-    key = int.from_bytes(hashlib.sha1(str(run_id).encode()).digest()[:8], "big", signed=True)
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT pg_try_advisory_lock(%s)", [key])
-        held = bool(cursor.fetchone()[0])
+    done = threading.Event()
+
+    def renew():
+        try:
+            while not done.wait(TICK_RENEW_SECONDS):
+                ProductionTick.objects.filter(run_id=run_id, token=token).update(
+                    expires_at=timezone.now() + TICK_CLAIM
+                )
+        finally:
+            # the thread opened its own database connection
+            connection.close()
+
+    thread = threading.Thread(target=renew, daemon=True)
+    thread.start()
     try:
-        yield held
+        yield True
     finally:
-        if held:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_unlock(%s)", [key])
+        done.set()
+        thread.join()
+        ProductionTick.objects.filter(run_id=run_id, token=token).delete()
+
+
+def _claim_tick(run_id, token) -> bool:
+    """Take the production's claim where nobody holds one that has not ended.
+
+    Each statement stands alone, so it holds through a pooler that gives every statement
+    another server connection: a claim that ended is taken over by one update, and where
+    there is no row the first to write it has it.
+    """
+
+    until = timezone.now() + TICK_CLAIM
+    if ProductionTick.objects.filter(run_id=run_id, expires_at__lte=timezone.now()).update(
+        token=token, expires_at=until
+    ):
+        return True
+    try:
+        with transaction.atomic():
+            ProductionTick.objects.create(run_id=run_id, token=token, expires_at=until)
+    except IntegrityError:
+        # someone holds it; a production that is gone is said to be gone, as before
+        if not PipelineRun.objects.filter(pk=run_id).exists():
+            raise PipelineRun.DoesNotExist(f"No production {run_id}.") from None
+        return False
+    return True
 
 
 def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]:
@@ -600,6 +687,11 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             }
             retry_at = timezone.localtime(timezone.now() + REFUSAL_RETRY)
             move = ("wait", f"{str(error)[:300]} Trying again at {retry_at:%H:%M}.")
+        except ReadingBusy:
+            # a judge's reading of a chapter the step asked for counts as running: another
+            # worker makes it, or one died making it and it is free again within
+            # pilot_difficulty.ABANDONED. Nothing broke, so nothing is counted
+            move = ("wait", "A judge's reading of a chapter is running elsewhere; trying again")
         except Exception as error:
             # a step that breaks is started again on the next call, as often as its own
             # counters allow; one that keeps breaking holds the book with what it said
@@ -790,12 +882,33 @@ def _log(state: dict, level: str, step: str, note: str, *, repeat: bool = True) 
     state["log"].append(entry)
 
 
-def _started(state: dict, key: str, limit: int = STARTS, last: str | None = None) -> None:
+def _started(
+    state: dict,
+    key: str,
+    limit: int = STARTS,
+    last: str | None = None,
+    *,
+    interrupted: bool = False,
+) -> None:
     """Count a start of ``key``; hold the book rather than start it more than ``limit`` times.
 
     ``last`` is why the start before this one did not finish, where the caller knows.
+    ``interrupted`` says the start before this one was cut off by a worker that stopped
+    (``_interrupted``): this start is then counted apart, up to INTERRUPTIONS, and takes
+    nothing from the book's ``limit``.
     """
 
+    if interrupted:
+        cut = state.setdefault("interruptions", {})
+        again = cut.get(key, 0)
+        if again >= INTERRUPTIONS:
+            raise Held(
+                f"'{key}' was started again {again} times after its worker stopped, "
+                "and did not finish."
+            )
+        cut[key] = again + 1
+        _log(state, "book", key.split()[0], f"'{key}' is started again: its worker stopped.")
+        return
     count = state["starts"].get(key, 0)
     if count >= limit:
         # the last note logged for this step is the reason it did not finish, when there is one:
@@ -969,6 +1082,17 @@ def _stalled(job: PipelineRun | None) -> bool:
     )
 
 
+def _interrupted(job: PipelineRun | None) -> bool:
+    """Whether a job ended, or fell silent, because its worker stopped under it."""
+
+    if job is None:
+        return False
+    return _stalled(job) or (
+        job.status == PipelineRun.Status.FAILED
+        and any(words in (job.error or "") for words in INTERRUPTED_WORDS)
+    )
+
+
 # Steps. Each returns ("wait", why), ("goto", step, what happened), ("ready", note),
 # ("skip", why the target is not needed) or raises Held. The rights check comes before
 # them all, once for the production, and answers ("stop", reasons) to hold every target.
@@ -1012,7 +1136,7 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
     if source_check.applies(source):
         check = source_check.latest(source)
         if check is None or check.status == PipelineRun.Status.FAILED or _stalled(check):
-            _started(state, "source check")
+            _started(state, "source check", interrupted=_interrupted(check))
             source_check.queue_check(source)
             return ("wait", "The source is being checked for text that is not the author's.")
         if check.status in ACTIVE:
@@ -1028,7 +1152,7 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
     analysis = context.get("chapter_analysis_run")
     if analysis is not None and analysis.status in ACTIVE and not _stalled(analysis):
         return ("wait", "The source's chapters are being read.")
-    _started(state, "source analysis")
+    _started(state, "source analysis", interrupted=_interrupted(analysis))
     queue_analysis(str(source.id))
     return ("wait", "The source's chapters are being read.")
 
@@ -1086,7 +1210,7 @@ def _write(run: PipelineRun, state: dict, level: str) -> tuple:
         state["editions"][level] = str(written.id)
         return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
     if book is None or book.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
-        _started(state, f"book {level}")
+        _started(state, f"book {level}", interrupted=_interrupted(book))
         with transaction.atomic():
             book = queue_book(run.edition_id, target_level=level)
         books[level] = str(book.id)
@@ -1104,10 +1228,15 @@ def _levels(run: PipelineRun, state: dict, level: str) -> tuple:
     edition = _edition(state, level)
     if busy := _busy(edition):
         return ("wait", f"The edition's own jobs are running: {busy}.")
-    reading = analysis_context(edition).get("projection_state")
-    if reading == "complete":
+    context = analysis_context(edition)
+    if context.get("projection_state") == "complete":
         return ("goto", "mend", "Every chapter has the judges' reading.")
-    _started(state, f"levels {level} after {_changes(state, level)} changes", STARTS + 1)
+    _started(
+        state,
+        f"levels {level} after {_changes(state, level)} changes",
+        STARTS + 1,
+        interrupted=_interrupted(context.get("chapter_analysis_run")),
+    )
     queue_analysis(str(edition.id))
     return ("wait", "The judges are reading the edition.")
 
@@ -1244,7 +1373,11 @@ def _audit(run: PipelineRun, state: dict, level: str) -> tuple:
         return ("goto", "settle", "Both auditors have read the edition as it stands.")
     if audit in ACTIVE and not _stalled(context.get("fidelity_audit_run")):
         return ("wait", "The auditors are reading the edition.")
-    _started(state, f"audit {level} after {_changes(state, level)} changes")
+    _started(
+        state,
+        f"audit {level} after {_changes(state, level)} changes",
+        interrupted=_interrupted(context.get("fidelity_audit_run")),
+    )
     queue_edition_audit(edition.id)
     return ("wait", "The auditors are reading the edition.")
 
@@ -1468,7 +1601,14 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     fresh = writing is not None and writing.updated_at > timezone.now() - STALL
     if writing is not None and writing.status in ("queued", "submitted") and fresh:
         return ("wait", "The translation is being written.")
-    _started(state, f"translation {language}", last=_refused_chapters(writing))
+    _started(
+        state,
+        f"translation {language}",
+        last=_refused_chapters(writing),
+        # a call in flight that nobody has touched since: its worker stopped. One still
+        # queued may only be waiting for a worker, and is counted as before
+        interrupted=writing is not None and writing.status == "submitted",
+    )
     tier = settings.PRODUCTION_TRANSLATION_TIER
     transaction.on_commit(lambda: translate_edition_on_plan.delay(str(edition.id), tier))
     return ("wait", "The translation is being written.")
@@ -1528,7 +1668,7 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
         return ("goto", "corrections", "Both editors have read the translation.")
     if review is not None and review.status in ACTIVE and not _stalled(review):
         return ("wait", "The editors are reading the translation.")
-    _started(state, f"review {language}")
+    _started(state, f"review {language}", interrupted=_interrupted(review))
     transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
     return ("wait", "The editors are reading the translation.")
 

@@ -188,7 +188,11 @@ def test_a_reading_left_running_by_a_worker_that_died_is_taken_up_again(edition)
     # a reading someone is still making is left alone
     with pytest.raises(ValueError, match="already running"):
         judge_verdicts(edition, chapter, provider=judges)
-    PipelineRun.objects.filter(pk=reading.pk).update(updated_at=timezone.now() - timedelta(hours=1))
+    # a reading is marked alive every minute while its judge works, so one silent for longer
+    # than five was left by a worker that died
+    PipelineRun.objects.filter(pk=reading.pk).update(
+        updated_at=timezone.now() - timedelta(minutes=6)
+    )
 
     assert [v["max_level"] for v in judge_verdicts(edition, chapter, provider=judges)] == [
         "B2",
@@ -547,3 +551,32 @@ def test_gpts_new_note_asks_only_for_the_chapters_its_old_one_put_above_the_targ
     assert [kept["sequence"] for kept in carry_wording_forward(edition)] == [2]
     check_edition(edition, provider=now)
     assert len(now.bodies) == 1
+
+
+def test_a_judge_who_answers_in_another_language_is_asked_once_more(edition):
+    spanish = (
+        "Un viajero considera el camino antes del amanecer y piensa en todo lo que ha dejado "
+        "atrás, en la casa de su padre y en los años que no volverán."
+    )
+
+    class Slips(Judges):
+        def respond(self, body):
+            answer = super().respond(body)
+            if len(self.bodies) == 1:
+                result = json.loads(answer["output"][0]["content"][0]["text"])
+                result["spoiler_free_description"] = result["recap"] = spanish
+                answer["output"][0]["content"][0]["text"] = json.dumps(result)
+            return answer
+
+    judges = Slips({"claude-opus-5-5": "B2", "gpt-6.1-sol": "B2"})
+
+    run = queue_analysis(str(edition.id))
+    analyze_chapters(str(run.id), provider=judges)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded"
+    # two chapters by two judges, and the one answer that was not in English asked for again
+    assert len(judges.bodies) == 5
+    refused = edition.ai_runs.get(status="failed")
+    assert "did not validate as en" in refused.error
+    assert refused.response_payload["rejected_analysis"]["recap"] == spanish

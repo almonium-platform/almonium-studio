@@ -76,6 +76,15 @@ class CitationRejected(AnalysisRejected):
     """The judge cited words that are not in the text: one bad answer, asked for once more."""
 
 
+class LanguageRejected(AnalysisRejected):
+    """What the judge wrote for readers is not in the book's language: asked for once more."""
+
+
+class ReadingBusy(ValueError):
+    """Another worker is making this judge's reading of a chapter now, or died making it a
+    moment ago. The message carries no book text."""
+
+
 def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -691,11 +700,14 @@ def _attempt(
             updated_at=timezone.now(),
         )
         # each of these is handled by name above: a stale plan stops the run, a used-up
-        # allowance holds the book without a start, a bad citation is asked for once more
+        # allowance holds the book without a start, a bad citation or an answer in another
+        # language is asked for once more
         if isinstance(error, (StaleAnalysis, AllowanceUsedUp, NetworkDown)):
             raise
         if isinstance(error, CitationRejected):
             raise CitationRejected(f"{where}: {reason}") from None
+        if isinstance(error, OutputLanguageError):
+            raise LanguageRejected(f"{where}: {reason}") from None
         raise AnalysisRejected(f"{where}: {reason}") from None
 
 
@@ -703,7 +715,7 @@ def _named(error: Exception) -> str:
     """An error as a run records it: our own messages and a used-up allowance in full, since
     they carry no book text; anything else by type only."""
 
-    if isinstance(error, (AnalysisRejected, AllowanceUsedUp, NetworkDown)):
+    if isinstance(error, (AnalysisRejected, ReadingBusy, AllowanceUsedUp, NetworkDown)):
         return str(error)
     return type(error).__name__
 

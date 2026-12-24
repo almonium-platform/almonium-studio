@@ -1258,3 +1258,137 @@ def test_finishing_only_is_switched_on_and_off_on_the_dashboard(client, settings
 
     client.post(reverse("catalog:factory-switch"), {"action": "everything"})
     assert not only_started()
+
+
+def test_one_tick_moves_a_production_at_a_time_and_a_dead_workers_claim_ends(world):
+    import uuid
+
+    from almonium_studio.catalog.models import ProductionTick
+    from almonium_studio.catalog.production import TICK_CLAIM, _one_tick
+
+    run = queue_production(world.source.id, ["B2"])
+    with _one_tick(run.id) as ours:
+        assert ours
+        # a second tick beside the first is refused, and so starts nothing
+        with _one_tick(run.id) as second:
+            assert not second
+        assert not advance(run.id)
+        assert world.calls == []
+    # the claim goes with the tick
+    assert not ProductionTick.objects.exists()
+
+    # a worker that died left its claim: it stands for a few minutes and then it is over
+    ProductionTick.objects.create(
+        run=run, token=uuid.uuid4(), expires_at=timezone.now() + TICK_CLAIM
+    )
+    assert not advance(run.id)
+    assert world.calls == []
+    ProductionTick.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+
+    assert run_to_the_end(run).status == "succeeded"
+    assert not ProductionTick.objects.exists()
+
+
+def test_a_job_cut_off_by_a_worker_that_stopped_is_started_again_without_using_a_start(
+    world, monkeypatch
+):
+    from almonium_studio.catalog.production import INTERRUPTIONS
+
+    source = str(world.source.id)
+    world.analysis[source] = "partial"
+    # the reading's worker was killed by a release: the run says running and nobody touches it
+    world.analysis_runs[source] = SimpleNamespace(
+        status="running", updated_at=timezone.now() - timedelta(hours=1), error=""
+    )
+    monkeypatch.setattr(
+        f"{CATALOG}.chapter_analysis.queue_analysis",
+        lambda edition_id: world.calls.append("analysis"),
+    )
+    run = queue_production(world.source.id, ["B2"])
+
+    for _ in range(INTERRUPTIONS):
+        assert not advance(run.id)
+
+    run.refresh_from_db()
+    # every one of them started the reading again, and none was counted against the book
+    assert world.calls == ["analysis"] * INTERRUPTIONS
+    assert "source analysis" not in run.summary["starts"]
+    assert run.summary["interruptions"] == {"source analysis": INTERRUPTIONS}
+
+    # the janitor closing the job says the same thing; a job that kills its own worker ends
+    world.analysis_runs[source] = SimpleNamespace(
+        status="failed", updated_at=timezone.now(), error="Left behind: nothing worked on this."
+    )
+    run = run_to_the_end(run)
+    assert run.status == "failed"
+    assert f"was started again {INTERRUPTIONS} times after its worker stopped" in run.error
+
+
+def test_a_job_that_failed_by_itself_still_uses_a_start(world, monkeypatch):
+    source = str(world.source.id)
+    world.analysis[source] = "partial"
+    world.analysis_runs[source] = SimpleNamespace(
+        status="failed", updated_at=timezone.now(), error="Chapter 9 window 2/2: refused."
+    )
+    monkeypatch.setattr(
+        f"{CATALOG}.chapter_analysis.queue_analysis",
+        lambda edition_id: world.calls.append("analysis"),
+    )
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == ["analysis", "analysis"]
+    assert "'source analysis' was started 2 times and did not finish." in run.error
+    assert "interruptions" not in run.summary
+
+
+def test_a_judges_reading_running_elsewhere_is_waited_for_and_counts_nothing(world, monkeypatch):
+    from almonium_studio.catalog.chapter_analysis import ReadingBusy
+
+    busy = [True] * 5
+
+    def ladder(edition):
+        if busy and busy.pop():
+            raise ReadingBusy("Assessment already running; inspect its ledger before retrying.")
+        return [{"level": "B2", "state": "untried", "can_probe": True, "note": ""}]
+
+    monkeypatch.setattr(f"{CATALOG}.adaptation_floor.ladder", ladder)
+    run = queue_production(world.source.id, ["B2"])
+
+    for _ in range(5):
+        assert not advance(run.id)
+    run.refresh_from_db()
+
+    assert run.summary["starts"] == {}
+    assert "running elsewhere" in run.summary["log"][-1]["note"]
+
+
+def test_a_production_left_behind_goes_on_by_itself_a_few_times_and_an_old_one_does_not(world):
+    from almonium_studio.catalog.production import INTERRUPTIONS, VERSION, requeue_held
+
+    def left(slug, *, hours_ago=1.0, resumed=0, error="Left behind: nothing worked on this job."):
+        work = Work.objects.create(slug=f"left-{slug}", title=slug, author="Author")
+        source = Edition.objects.create(work=work, slug=f"left-{slug}-en", language="en")
+        return PipelineRun.objects.create(
+            edition=source,
+            stage=PipelineRun.Stage.ADAPT,
+            processor_version=VERSION,
+            status=PipelineRun.Status.FAILED,
+            input_hash="",
+            idempotency_key=f"{slug}:production",
+            error=error,
+            finished_at=timezone.now() - timedelta(hours=hours_ago),
+            summary={"levels": ["B2"], "languages": [], "resumed": resumed},
+        )
+
+    left("today")
+    left("weeks", hours_ago=24 * 21)
+    left("often", resumed=INTERRUPTIONS)
+    left("counter", error="B2 held: 'book B2' was started 2 times and did not finish.")
+
+    started = requeue_held(interrupted_only=True)
+
+    assert [run.edition.slug for run in started] == ["left-today-en"]
+    assert started[0].summary["resumed"] == 1 and started[0].summary["levels"] == ["B2"]
+    # asked again a quarter of an hour later, the one under way is not started twice
+    assert requeue_held(interrupted_only=True) == []

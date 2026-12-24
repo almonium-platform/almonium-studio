@@ -1,9 +1,12 @@
 """Worker-side, bounded blind assessment of a saved adaptation pilot."""
 
+import threading
+from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
+from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
@@ -22,6 +25,8 @@ from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.adaptation import PILOT_VERSIONS
 from almonium_studio.catalog.chapter_analysis import (
     CitationRejected,
+    LanguageRejected,
+    ReadingBusy,
     _attempt,
     _configuration,
     _hash,
@@ -34,8 +39,15 @@ from almonium_studio.catalog.chapter_analysis import (
 from almonium_studio.catalog.chapter_projections import LEVELS, percentile
 from almonium_studio.catalog.models import AIRun, PipelineRun
 
-# A judge's reading of one chapter is a handful of calls; none takes this long.
-ABANDONED = timedelta(minutes=45)
+# A reading is marked as alive every minute while its judge works (``_kept_alive``), so one
+# nobody has marked for this long was left by a worker that died, and is taken up again. It is
+# shorter than the ten minutes a whole reading of a book waits before another worker may take
+# it over (chapter_analysis.LEASE_DURATION), so that worker finds every chapter free. Until
+# 24 December 2026 a reading was not marked and counted as abandoned after 45 minutes: a worker
+# killed by a release left two chapters "running", the reading of Os Maias was taken up twice
+# within that time, failed twice on them, and the book was held.
+ALIVE_EVERY_SECONDS = 60
+ABANDONED = timedelta(minutes=5)
 
 
 def judge_specs(language: str, *, wording: bool = True) -> list[dict]:
@@ -168,20 +180,52 @@ def _middle(levels: list[str]) -> str:
     return sorted(levels, key=LEVELS.index)[len(levels) // 2]
 
 
+@contextmanager
+def _kept_alive(run: PipelineRun):
+    """Mark a reading as alive every minute while its judge works on it.
+
+    One call can take minutes, and nothing else touches the reading between calls; without the
+    mark a slow judge and a dead worker look the same for as long as the slowest call may take.
+    """
+
+    done = threading.Event()
+
+    def beat():
+        try:
+            while not done.wait(ALIVE_EVERY_SECONDS):
+                PipelineRun.objects.filter(pk=run.pk, status=PipelineRun.Status.RUNNING).update(
+                    updated_at=timezone.now()
+                )
+        finally:
+            # the thread opened its own database connection
+            connection.close()
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+
+
 def _read(run, window, spec, configuration, prompt, provider, reader_facing=False) -> AIRun:
     """One reading of one window. A rejected answer is asked for once more.
 
-    A judge is rejected when it cites words that are not in the text. A panel makes many
-    calls for one pilot, and one bad answer should cost a call, not the whole assessment.
+    A judge is rejected when it cites words that are not in the text, or when what it wrote
+    for readers is not in the book's language. A panel makes many calls for one book, and one
+    bad answer should cost a call, not the whole assessment: on 24 December 2026 a judge
+    answered one window of Os Maias with the letter "x" in every field, and the reading of
+    51 chapters failed for it.
     """
 
     try:
         return _attempt(
             run, window, spec, configuration, prompt, provider, reader_facing=reader_facing
         )
-    except CitationRejected:
-        # only a bad citation is asked for again here; a broken call was already tried twice
-        # on its way up, and a used-up allowance would refuse the same way
+    except (CitationRejected, LanguageRejected):
+        # only these are asked for again here; a broken call was already tried twice on its
+        # way up, and a used-up allowance would refuse the same way
         return _attempt(
             run, window, spec, configuration, prompt, provider, reader_facing=reader_facing
         )
@@ -257,56 +301,22 @@ def judge_text(
         error="",
         input_hash=plan["hash"],
     ):
-        raise ValueError("Assessment already running; inspect its ledger before retrying.")
+        raise ReadingBusy("Assessment already running; inspect its ledger before retrying.")
     run.refresh_from_db()
     try:
-        configuration, prompt = _configuration(spec)
-        if provider is None and spec["provider"] != "openai":
-            provider = gateway.provider(Seat(spec["provider"], spec["model"]))
-        taken = []
-        for reading in range(1, readings + 1):
-            results = []
-            for index, part in enumerate(parts, 1):
-                data = {
-                    "language": edition.language,
-                    "chapter_sequence": chapter_sequence,
-                    "window": index,
-                    "window_count": len(parts),
-                    "partial": len(parts) > 1,
-                    "blocks": part,
-                }
-                # A later reading is a new call, not the first one's cached answer. The first
-                # is the judge's single reading of this text where it has made one: a judge
-                # asked to read three times after disagreeing reads twice more.
-                key = [first, data] if reading == 1 else [identity, data, reading]
-                window = {"hash": _hash(key), "data": data}
-                results.append(
-                    _read(run, window, spec, configuration, prompt, provider, reader_facing)
-                )
-            levels = [r.response_payload["analysis"]["cefr_estimate"] for r in results]
-            taken.append({"results": results, "max_level": max(levels, key=LEVELS.index)})
-        level = _middle([reading["max_level"] for reading in taken])
-        # the reading that stands for the judge: the first whose highest window is its level
-        kept = next(reading for reading in taken if reading["max_level"] == level)["results"]
-        runs = [r for reading in taken for r in reading["results"]]
-        assessment = {
-            "prompt_version": spec["prompt_version"],
-            "model": spec["model"],
-            "cefr_estimate": percentile(
-                [r.response_payload["analysis"]["cefr_estimate"] for r in kept],
-                [sum(len(b["text"].split()) for b in p) for p in parts],
-            ),
-            "max_level": level,
-            "ai_run_ids": [str(r.id) for r in runs],
-            "windows": [r.response_payload["analysis"] for r in kept],
-            "cost_usd": str(sum(r.estimated_cost_usd or 0 for r in runs)),
-            **({"readings": [reading["max_level"] for reading in taken]} if readings > 1 else {}),
-        }
-        run.summary = {**run.summary, "assessment": assessment}
-        run.status = PipelineRun.Status.SUCCEEDED
-        run.finished_at = timezone.now()
-        run.save(update_fields=["summary", "status", "finished_at", "updated_at"])
-        return assessment
+        with _kept_alive(run):
+            return _judged(
+                run,
+                edition,
+                spec,
+                parts,
+                first,
+                identity,
+                readings,
+                chapter_sequence,
+                provider,
+                reader_facing,
+            )
     except Exception as error:
         PipelineRun.objects.filter(pk=run.id).update(
             status=PipelineRun.Status.FAILED,
@@ -318,6 +328,67 @@ def judge_text(
             ),
         )
         raise
+
+
+def _judged(
+    run: PipelineRun,
+    edition,
+    spec: dict,
+    parts: list[list[dict]],
+    first: str,
+    identity: str,
+    readings: int,
+    chapter_sequence: int,
+    provider,
+    reader_facing: bool,
+) -> dict:
+    """The readings themselves, and the assessment they add up to, kept on the run."""
+
+    configuration, prompt = _configuration(spec)
+    if provider is None and spec["provider"] != "openai":
+        provider = gateway.provider(Seat(spec["provider"], spec["model"]))
+    taken = []
+    for reading in range(1, readings + 1):
+        results = []
+        for index, part in enumerate(parts, 1):
+            data = {
+                "language": edition.language,
+                "chapter_sequence": chapter_sequence,
+                "window": index,
+                "window_count": len(parts),
+                "partial": len(parts) > 1,
+                "blocks": part,
+            }
+            # A later reading is a new call, not the first one's cached answer. The first
+            # is the judge's single reading of this text where it has made one: a judge
+            # asked to read three times after disagreeing reads twice more.
+            key = [first, data] if reading == 1 else [identity, data, reading]
+            window = {"hash": _hash(key), "data": data}
+            results.append(_read(run, window, spec, configuration, prompt, provider, reader_facing))
+        levels = [r.response_payload["analysis"]["cefr_estimate"] for r in results]
+        taken.append({"results": results, "max_level": max(levels, key=LEVELS.index)})
+    level = _middle([reading["max_level"] for reading in taken])
+    # the reading that stands for the judge: the first whose highest window is its level
+    kept = next(reading for reading in taken if reading["max_level"] == level)["results"]
+    runs = [r for reading in taken for r in reading["results"]]
+    assessment = {
+        "prompt_version": spec["prompt_version"],
+        "model": spec["model"],
+        "cefr_estimate": percentile(
+            [r.response_payload["analysis"]["cefr_estimate"] for r in kept],
+            [sum(len(b["text"].split()) for b in p) for p in parts],
+        ),
+        "max_level": level,
+        "ai_run_ids": [str(r.id) for r in runs],
+        "windows": [r.response_payload["analysis"] for r in kept],
+        "cost_usd": str(sum(r.estimated_cost_usd or 0 for r in runs)),
+        **({"readings": [reading["max_level"] for reading in taken]} if readings > 1 else {}),
+    }
+    run.summary = {**run.summary, "assessment": assessment}
+    run.status = PipelineRun.Status.SUCCEEDED
+    run.finished_at = timezone.now()
+    run.save(update_fields=["summary", "status", "finished_at", "updated_at"])
+    return assessment
 
 
 def assess_pilot(pilot_id, *, provider=None):

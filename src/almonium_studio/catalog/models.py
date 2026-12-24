@@ -1774,6 +1774,27 @@ class BookPause(TimestampedModel):
         return f"{self.edition_id} paused"
 
 
+class ProductionTick(models.Model):
+    """The worker moving a production now, and until when its claim holds.
+
+    One tick at a time moves a production: two would read the same state and start the same
+    paid step twice. The claim is a row with an end, renewed while the tick works, so a worker
+    that dies leaves it for minutes and not for ever. Until 24 December 2026 it was a
+    PostgreSQL session lock, which PgBouncer's transaction pooling took on one server
+    connection and tried to give back on another: the lock stayed, and the production of
+    Os Maias could not be moved by anyone. It is not promoted.
+    """
+
+    run = models.OneToOneField(
+        PipelineRun, on_delete=models.CASCADE, primary_key=True, related_name="tick"
+    )
+    token = models.UUIDField()
+    expires_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.run_id} until {self.expires_at:%H:%M:%S}"
+
+
 class EditionFingerprint(models.Model):
     """The digest an edition is advertised under to the environments it syncs with.
 
