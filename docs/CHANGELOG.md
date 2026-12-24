@@ -6,6 +6,16 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- A translation started again no longer counts its kept chapters again. The ledger added the
+  tokens of every kept chapter at each start, though nothing was asked: Buddenbrooks stood at
+  eleven times what was paid, and November's translations at about $60 too much. This
+  corrects the figures given earlier today for the refused translations, $47.82 in the ledger
+  and $12.43 counted once (pipeline decisions, "A translation started again was counted
+  again"). The ledger's old rows are left as they are.
+- The spend guard says what the day paid for answers that were refused, by kind of work, and
+  turns red from a dollar (`spend_guard._refused`, `REFUSED_ALARM_USD`).
+- A translation held because a check refused a chapter says which chapter and why, where it
+  said only "was started 2 times and did not finish" (`production._refused_chapters`).
 - Every translation is read by both editors and corrected before it can be published, whoever
   ordered it. Until now one marked itself ready when its text was written, publishing asked for
   nothing else, and 117 serious mistakes the editors had found stood in 12 published

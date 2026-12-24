@@ -2444,24 +2444,34 @@ Maias has not been written again.
 
 The owner asked whether the failed translations of November were quota trouble. They were
 not. The laptop's ledger holds every translation made before the library moved: 362 finished
-($98.61) and 77 refused ($47.82), so a third of the translation money bought no text.
+and 77 refused.
 
-| Why the translation was refused | Refusals | Paid |
-|---|---|---|
-| A provider outage (HTTP 502, 24 October and 18 November) | 42 | $1.49 |
-| A paragraph came back as the source has it ("copied in the source language") | 17 | $28.71 |
-| A paragraph or page read as the wrong language | 14 | $17.21 |
-| The paragraphs returned were not the chapter's | 4 | $0.40 |
+The first version of this section, written the same morning, took the ledger's dollars at
+their word: $47.82 for the refused translations, "a third of the translation money". That was
+wrong by a factor of four. The ledger had counted the same chapters again every time a
+translation was started again (next section), and the refused ones were started again most.
+Both figures are below; "counted once" is each stored chapter's tokens once.
 
-The outage is the only part that was a provider's trouble, and it cost almost nothing. The
-rest is one rule: one unusable chapter refuses the whole book (`ai_translation.py`, "A
-partially translated book is not a book"), and the chapters that refused books were mostly
-not the story. Buddenbrooks was refused in English, French and Spanish, twice each, $18.40,
-on the last paragraph of a transcriber's list of spellings ("Breite Straße/Breitestraße
-Comp./Komp. ..."), which can only come back unchanged. Bahnwärter Thiel was refused on its
-publisher's advertisements, Ein Landarzt on its title page, The Golem on its contents list.
-Voyage au centre de la Terre, Le Rouge et le Noir and Quincas Borba were refused on
-quotations in a third language.
+| Why the translation was refused | Refusals | In the ledger | Counted once |
+|---|---|---|---|
+| A provider outage (HTTP 502, 24 October and 18 November) | 42 | $1.49 | $0.72 |
+| A paragraph came back as the source has it ("copied in the source language") | 17 | $28.71 | $5.19 |
+| A paragraph or page read as the wrong language | 14 | $17.21 | $6.47 |
+| The paragraphs returned were not the chapter's | 4 | $0.40 | $0.05 |
+| All | 77 | $47.81 | $12.43 |
+
+$4.47 of the language row is four Ukrainian translations of October whose chapters are no
+longer stored, so it could not be counted again and stands as the ledger has it.
+
+The outage is the only part that was a provider's trouble. The rest is one rule: one unusable
+chapter refuses the whole book (`ai_translation.py`, "A partially translated book is not a
+book"), and the chapters that refused books were mostly not the story. Buddenbrooks was
+refused in English, French and Spanish on the last paragraph of a transcriber's list of
+spellings ("Breite Straße/Breitestraße Comp./Komp. ..."), which can only come back unchanged:
+the ledger says $18.40, and about $3.00 was paid, a whole pass over the book twice in each
+language. Bahnwärter Thiel was refused on its publisher's advertisements, Ein Landarzt on its
+title page, The Golem on its contents list. Voyage au centre de la Terre, Le Rouge et le Noir
+and Quincas Borba were refused on quotations in a third language.
 
 What has changed since. Quotations in another language and the pages around the story stopped
 being refused on 2 December (`_validate_chapter`, `reads_as`). The clean-up of 22 and 23
@@ -2471,10 +2481,10 @@ without asking a model: of twelve attempts refused only as copied, six pass toda
 they stand and the other six, all Buddenbrooks, fail only on the list production no longer
 has.
 
-One fault was left, and is mended today. The language check read a correct Spanish paragraph
-as Portuguese at 1.000 for the names in it ("Doctor, aquí está mi amigo Christiano de Almeida
-e Palha", Quincas Borba, chapter 54; one paragraph of Os Maias likewise) and refused each
-whole finished book, $5.85 between them. A lone paragraph read as the source language is now
+One fault in the checks was left, and is mended today. The language check read a correct
+Spanish paragraph as Portuguese at 1.000 for the names in it ("Doctor, aquí está mi amigo
+Christiano de Almeida e Palha", Quincas Borba, chapter 54; one paragraph of Os Maias likewise)
+and refused each whole finished book. A lone paragraph read as the source language is now
 refused only when a second detector, choosing between the two languages alone, also reads it
 as the source (`output_language._is_rather`, `_pair_identifier`). Measured on the laptop's
 text:
@@ -2486,18 +2496,64 @@ text:
 
 Norwegian has no second detector under that code and keeps the old rule.
 
+What asking again costs. A refused chapter is asked once more by itself, and again at each
+later start, with the same request. That is one or two cents a start, and it does not help
+where the check's verdict cannot change. It is left as it is: a third try sometimes does
+bring a whole chapter, and a book held for a person costs more attention than the cents. What
+was missing is the reason. The hold said "'translation en' was started 2 times and did not
+finish"; it now ends with the chapters the checks refused and why
+(`production._refused_chapters`).
+
+What was really paid twice. A refused attempt keeps its good chapters for the next attempt of
+the same run (`run_translation_inline`), and the run is named by the source's text, the model
+and the prompt. An attempt after the source was touched starts from nothing: on 24 to 26
+November six refused books were translated whole a second time, about $2 counted once. The
+chapters are not yet found by what was asked of them, whichever run asked; that is the open
+piece.
+
 Six translations stand refused on production: Buddenbrooks in English, French and Spanish,
 The Golem in English, Quincas Borba and Os Maias in Spanish. Nothing found here would refuse
-them again. They are not started again by this change: no translation has been made since
-30 November, and starting one is the owner's decision.
+them again. Every chapter of all six is stored in the laptop's ledger and belongs to a
+paragraph production still has under the same id: all 3,466 of Buddenbrooks and all 2,971 of
+The Golem (1,460 and 782 of them respelled since, the same paragraphs), all 2,024 of Quincas
+Borba, 5,045 of 5,733 of Os Maias, whose other 688 were recut on 24 December. No tool writes
+a translation from them yet. They are not started again by this change: no translation has
+been made since 30 November, and starting one is the owner's decision.
 
-Not covered. A refused attempt keeps its good chapters for the next attempt of the same run
-(`run_translation_inline`), and the run is named by the source's text, the model and the
-prompt, so an attempt after the source was cleaned starts from nothing. The second run of each
-Buddenbrooks translation carries five to six times the tokens of one pass over the book: a
-run's tokens are the sum of its attempts, and this one was attempted from 24 November to
-2 December inside one ledger row, where the spend guard does not see it. How many attempts
-that was is not recorded.
+## A translation started again was counted again (24 December 2026)
+
+`run_translation_inline` keeps the chapters an earlier attempt got back, so that they are not
+asked for twice, and meant to add their tokens to the run once. It asked whether the run had
+failed, to know whether those tokens were already counted. By then `_prepare_translation_run`
+had marked the run queued, so the answer was always no, and every start added the tokens of
+every kept chapter again. Nothing was asked and nothing was paid; the ledger said it was.
+
+How it shows: a run's tokens are a whole multiple of its stored chapters' tokens. The first
+run of Buddenbrooks in English has 4,026,778 input tokens, exactly twice its 98 chapters'
+2,013,389. The second has eleven times its chapters'. Of the refused runs that still hold
+their chapters the ledger says $46.36 and the chapters say $8.25. Finished translations lost
+their chapters when they finished, so theirs is an estimate from tokens per translated word:
+19 of the 325 written on the Codex plan since 1 November carry more than 1.6 times the median,
+$28.62 in the ledger and about $4.22 at one count, so those 325 cost about $57 where the
+ledger says $81.26.
+
+What follows from it:
+
+- The ledger's November figure for translations is too high by about $60, and with it every
+  sum built on it: the Codex line of the spending page, a book's cost, and the provider's
+  monthly cap, which a book is held against. The rows are left as they are. The refused ones
+  could be put right to the token; the finished ones only by the estimate.
+- Where the review of a translation was measured against the ledger's translation figures
+  ("3.34 times the translation"), the translation side was overstated, so the true ratio is
+  higher, not lower.
+- The spend guard did not see it and could not: it compares requests, and no request was made.
+
+The mend: the chapters kept by an attempt that reached its end are stored without their
+tokens from then on (`_complete_translation_batch_locked`), so a kept chapter carries tokens
+only until they are added, and the next attempt needs to ask nothing about the run's state.
+`test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have` counts the
+ledger's tokens across two restarts. Offline alignment keeps answers the same way and counts
+them only when the run succeeds; it has no such fault.
 
 ## The spend guard reads the ledger where it is kept (24 December 2026)
 
@@ -2529,6 +2585,11 @@ What changed (`catalog/spend_guard.py`):
   quarter of an hour, calls `record_if_due`, and the ledger is read once the newest report is
   a day old (`WINDOW`). A guard that fails is logged and costs the pass nothing. The laptop
   keeps its timer; a pass there finds the morning's report and does nothing.
+- Answers paid for and then refused are a number of their own (`_refused`,
+  `REFUSED_ALARM_USD` = $1): calls of the last day that failed after the model had answered,
+  by kind of work. A failed answer asked again was always "the price of the failure", never
+  waste, so a day of refused translations left the line green. A few cents a day is what a
+  model's slips cost; from a dollar the line is red.
 - A window asked again and again with the same failure is counted while it is being asked:
   its newest call is inside the last 24 hours. It was counted for ever, so the laptop's line
   said "158 window(s) re-asked" in red whatever the day brought, and a line that is always red

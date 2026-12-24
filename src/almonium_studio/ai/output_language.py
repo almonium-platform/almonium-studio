@@ -135,9 +135,9 @@ def validate_output_language(
     Between two close languages the detector's word for the source is not enough. It read a
     Spanish paragraph of Quincas Borba as Portuguese at 1.000 for the names in it ("Doctor,
     aquí está mi amigo Christiano de Almeida e Palha"), and one of Os Maias likewise; each
-    refused a whole finished book, $5.85 between them on 25 November 2026. A lone field read
-    as the source is refused only when a second detector, choosing between the two languages
-    alone, also reads it as the source.
+    refused a whole finished book on 25 November 2026. A lone field read as the source is
+    refused only when a second detector, choosing between the two languages alone, also reads
+    it as the source.
     """
 
     expected = normalize_language_code(language)
