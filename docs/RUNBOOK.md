@@ -1119,6 +1119,20 @@ about 20.
   questions in hand); the questions stay with andromeda's own workers. Look at its first
   answers the same way as the laptop's (`OutsideRequest` rows that failed in the last
   minutes).
+- **Since 25 December 2026 the first server is given work first and takes book jobs too:**
+  `reserve.ask_places` 20 and `reserve.plan_places` 6 in `almonium-infra`, both workers
+  started with `QUEUE_CONSUMER_PRIORITY=10` (`reserve.consumer_priority`), so the queue gives
+  a job to the first server while it has a free place and to andromeda when it is full. To
+  see it: `docker exec rabbitmq rabbitmqctl -q list_consumers -p /almonium_studio_prod` on
+  andromeda shows `x-priority` on the reserve's consumers. Its book-job worker is
+  `almonium_studio_plans_reserve_prod_r<time>` on `almonium`, one per release, the newest at
+  work and the earlier ones finishing; never remove an earlier one. To take book jobs off
+  the first server at once: `docker stop --time 21600 <the newest>` there (it finishes the
+  jobs in hand), and `reserve.plan_places: 0` to keep it off. If the tunnel dropped
+  (`systemctl status almonium-studio-reserve-tunnel` there), the jobs that were in hand have
+  failed: their calls show as cut off, and `manage.py requeue_held` on andromeda starts the
+  productions that were held for it. A plan job that reads a file under `MEDIA_ROOT` must be
+  named in `NEEDS_THE_STUDIO_DISK` (settings), or it runs where there is no such file.
 
 ## Paid jobs, where they start, what they cost
 

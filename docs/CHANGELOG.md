@@ -4,6 +4,16 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-25
+
+- The first server is given production's questions and book jobs first, and andromeda what
+  it has no place for (`QUEUE_CONSUMER_PRIORITY`, `config/celery.py` `prefer_this_worker`;
+  pipeline decisions, "The first server is given work first"). It runs book jobs too now, 6
+  at once, and 20 questions (16 before; `almonium-infra` `studio.shared.reserve`). The one
+  plan job that opens an uploaded file stays on andromeda (`LOCAL_PLAN_QUEUE`,
+  `NEEDS_THE_STUDIO_DISK`). Before, the queue shared by free places, andromeda kept three
+  questions in five and stood at a load of 7 to 19 beside a server at 1.
+
 ## 2026-12-24
 
 - The first server lends 16 question workers to production (`almonium-infra` 483a009,

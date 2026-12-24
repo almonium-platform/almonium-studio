@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 from celery import Celery
-from celery.signals import worker_ready
+from celery.signals import celeryd_after_setup, worker_ready
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "almonium_studio.config.settings")
 
@@ -11,6 +11,36 @@ app = Celery("almonium_studio")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 app.conf.imports = ("almonium_studio.catalog.sentence_alignment",)
+
+
+def prefer_this_worker(queues, priority: int) -> None:
+    """Ask the broker to give this worker's queues their jobs before a worker without the
+    number (RabbitMQ's ``x-priority`` on the consumer). Nothing changes with 0."""
+
+    if not priority:
+        return
+    for queue in queues:
+        queue.consumer_arguments = {**(queue.consumer_arguments or {}), "x-priority": priority}
+
+
+@celeryd_after_setup.connect
+def _take_jobs_first_where_asked(sender=None, instance=None, **_) -> None:
+    """The reserve's workers are given a queue's jobs first (settings.QUEUE_CONSUMER_PRIORITY).
+
+    Set on the queue objects the worker was started with, before it starts to consume. A queue
+    a pause takes away and gives back is the same object, so it keeps the number.
+    """
+
+    import logging
+
+    try:
+        from django.conf import settings
+
+        prefer_this_worker(
+            instance.app.amqp.queues.consume_from.values(), settings.QUEUE_CONSUMER_PRIORITY
+        )
+    except Exception:  # the worker must come up; without the number it shares evenly
+        logging.getLogger(__name__).exception("Could not set the consumer priority.")
 
 
 @worker_ready.connect

@@ -114,3 +114,45 @@ def test_a_question_somebody_waits_on_has_a_queue_of_its_own_only_where_one_is_n
     assert queue("", "") == PLAN_QUEUE
     assert queue("asks", "") == "asks"
     assert queue("asks", "asks-live") == "asks-live"
+
+
+def test_the_job_that_reads_an_upload_goes_to_the_studios_own_host_where_a_queue_is_named():
+    import os
+    import subprocess
+    import sys
+
+    read = (
+        "from almonium_studio.config import settings as s;"
+        "m = dict(quality='gpt-5.6-terra', draft='gpt-5.6-luna', primary='openai:gpt-5.6-luna',"
+        " escalation='openai:gpt-5.6-terra', metadata='gpt-5.6-luna');"
+        "r = s.step_task_routes(m, plans='codex');"
+        "t = 'almonium_studio.catalog.tasks.';"
+        "print(r[t + 'detect_edition_metadata']['queue'],"
+        " r[t + 'translate_edition_metadata']['queue'])"
+    )
+
+    def queues(named):
+        env = {**os.environ, "LOCAL_PLAN_QUEUE": named}
+        done = subprocess.run([sys.executable, "-c", read], env=env, capture_output=True, text=True)
+        return done.stdout.split()
+
+    # unset, as on the owner's machine, where the plan worker has the disk
+    assert queues("") == [PLAN_QUEUE, PLAN_QUEUE]
+    # production: workers on another host take `plans` too, and have no upload to open
+    assert queues("asks-live") == ["asks-live", PLAN_QUEUE]
+
+
+def test_a_worker_asked_to_take_jobs_first_tells_the_broker_so_on_each_of_its_queues():
+    from kombu import Queue
+
+    from almonium_studio.config.celery import prefer_this_worker
+
+    plans = Queue("plans")
+    asks = Queue("asks", consumer_arguments={"x-cancel-on-ha-failover": True})
+    prefer_this_worker([plans, asks], 0)
+    assert plans.consumer_arguments is None
+    assert asks.consumer_arguments == {"x-cancel-on-ha-failover": True}
+
+    prefer_this_worker([plans, asks], 10)
+    assert plans.consumer_arguments == {"x-priority": 10}
+    assert asks.consumer_arguments == {"x-cancel-on-ha-failover": True, "x-priority": 10}

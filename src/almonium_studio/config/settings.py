@@ -340,6 +340,18 @@ ASK_QUEUE = os.getenv("ASK_QUEUE", "").strip() or PLAN_QUEUE
 # and such a question never stands behind the list writers' (production's "asks_live"
 # container, one at a time). Unset, it goes where every question goes.
 LIVE_ASK_QUEUE = os.getenv("LIVE_ASK_QUEUE", "").strip() or ASK_QUEUE
+# A plan job that reads an edition's uploaded file has to run where the studio's disk is.
+# Production's plans queue is also taken by workers another host lends (the reserve), which
+# reach the database and the queue and have no such disk; a queue only the studio's own host
+# takes is named here for the one job that needs it (detect_edition_metadata, which opens a
+# reader's upload to see whether it carries a cover). Unset, it goes with the other plan jobs.
+LOCAL_PLAN_QUEUE = os.getenv("LOCAL_PLAN_QUEUE", "").strip() or PLAN_QUEUE
+NEEDS_THE_STUDIO_DISK = frozenset({"detect_edition_metadata"})
+# Which of two workers on one queue is given a job first (RabbitMQ's consumer priority): the
+# one with the higher number, while it has a free place; the others get what it cannot take.
+# The reserve's workers set it, so that the studio's own host keeps its processors for what
+# only it can do. 0, the default, is the broker's own even sharing.
+QUEUE_CONSUMER_PRIORITY = int(os.getenv("QUEUE_CONSUMER_PRIORITY", "0").strip() or 0)
 # Where a dictionary writer on this machine reaches this processor's API (lexicon_writers.py).
 # Empty, a writer starts ``manage.py ask`` for each word as before.
 LEXICON_GATEWAY_URL = os.getenv("LEXICON_GATEWAY_URL", "")
@@ -391,7 +403,9 @@ def step_task_routes(models: dict[str, str], plans: str = "") -> dict[str, dict[
     from almonium_studio.ai.gateway import on_plan
 
     return {
-        f"almonium_studio.catalog.tasks.{task}": {"queue": PLAN_QUEUE}
+        f"almonium_studio.catalog.tasks.{task}": {
+            "queue": LOCAL_PLAN_QUEUE if task in NEEDS_THE_STUDIO_DISK else PLAN_QUEUE
+        }
         for tasks, steps in STEP_TASKS
         if on_plan(*(models[step] for step in steps), plans=plans)
         for task in tasks

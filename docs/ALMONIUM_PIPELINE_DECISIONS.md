@@ -2294,6 +2294,44 @@ about one of its four.
 - Every release brings it to the release's image after the studio itself; "Prod Pipeline"
   run by hand with `reserve_only` and production's digest touches it alone.
 
+### The first server is given work first, and takes book jobs too (25 December 2026)
+
+The owner asked why the reserve was not taking the load off andromeda, and who balances it.
+Nobody did: the queue hands a job to whichever worker has a free place, andromeda had 24 of
+the 40 question places, so it kept three questions in five and stood at a load of 7 to 19
+while the first server stood at 1. The owner: "yes, do both, book jobs on old server too,
+increase reserve capacity to 20".
+
+- **The reserve first.** A worker started with `QUEUE_CONSUMER_PRIORITY` (settings; the
+  reserve's are started with 10, `studio.shared.reserve.consumer_priority` in
+  `almonium-infra`) tells the queue so for each of its queues (`config/celery.py`,
+  `prefer_this_worker`; RabbitMQ's consumer priority). The queue then gives a job to that
+  worker while it has a free place and to the others only when it is full. 0, the default
+  everywhere else, is the even sharing of before. Tried on a scratch queue with two workers
+  of three places: twelve jobs sent one after another all went to the worker with the
+  number; of a burst of twelve three-second jobs it took six and the other six.
+- **Book jobs.** The first server runs a `plans` worker too
+  (`almonium_studio_plans_reserve_prod_r<time>`, `studio.shared.reserve.plan_places`: 6,
+  which is this session's choice, half of andromeda's 12, and not a number the owner gave).
+  As on andromeda, each release starts its own and the earlier one finishes the job it has.
+  It keeps production's switches: `book_summaries.generate` does nothing where
+  `BOOK_SUMMARIES_AUTO` is off, and a book job must do the same wherever it runs. The passes
+  those switches start are the planner's, which runs on andromeda alone.
+- **The one job that needs andromeda's disk.** Of the jobs on `plans`, only
+  `detect_edition_metadata` opens a file there (a reader's upload, to see whether it carries
+  a cover; without the file it would say "no cover"). `NEEDS_THE_STUDIO_DISK` in settings
+  names it, and `LOCAL_PLAN_QUEUE` (production: `asks-live`, which only andromeda takes)
+  is where it goes. Unset, as on the laptop, it goes with the other plan jobs. A new plan
+  job that reads `MEDIA_ROOT` has to be added to that set.
+- **Places.** 20 questions and 6 book jobs at once on the first server (16 and none before);
+  andromeda keeps 24 and 12 and now gets what the first server has no place for.
+- **What it costs when the tunnel drops.** The jobs in hand on the first server fail: their
+  calls are marked cut off and asked again, and a production started too many times is held
+  until `requeue_held`. A question is seconds, a book job can be an hour of a plan. The
+  owner was told and took the risk.
+- If the first server's load stands above 6 or the site slows, lower
+  `reserve.plan_places` first (RUNBOOK, "Speed").
+
 ## A translation's paragraph is read once (24 December 2026)
 
 The owner asked why reviewing a translation costs 3.34 times what writing it does. Most of that
