@@ -2216,6 +2216,13 @@ mistake is not published.
 - The factory's timer runs `production.check_translations`: published ones first, `CHECKS_AT_ONCE` (2)
   at the same time. A check that a used-up plan or a dead worker stopped is made again after
   `CHECK_RETRY` (1 day); one held for the book itself is not, until somebody reads the text again.
+- Only the Studio that keeps the library does this: `FACTORY_ENABLED` on and `FACTORY_LIVE_FROM` empty.
+  The laptop's timer runs the same command over old copies of the same translations and would pay for
+  every reading twice.
+- The original is only read, so its light copy will do (88 of the 118 originals are light, and 9 of the
+  12 published translations with mistakes were made from one). Remaking the sentence links
+  (`ALIGN`, `sentence_adjudication`) leaves a light copy alone too. Making a level or a new translation
+  still needs the full original.
 - A corrected translation that readers have already is published again by itself.
 
 **On what is published.** Of 338 published translations 326 pass as they stand. 7 were never read (3 full

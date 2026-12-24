@@ -17,7 +17,13 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.production import VERSION, check_translation, check_translations
+from almonium_studio.catalog.production import (
+    VERSION,
+    check_translation,
+    check_translations,
+    queue_production,
+)
+from almonium_studio.catalog.sentence_adjudication import PURPOSE
 from almonium_studio.catalog.services import complete_review
 from almonium_studio.catalog.tasks import publication_blocker, publish_assessed_translation
 from almonium_studio.catalog.translation_gate import translation_blocker
@@ -25,6 +31,12 @@ from almonium_studio.catalog.translation_jobs import continue_after_translation
 
 pytestmark = pytest.mark.django_db
 CATALOG = "almonium_studio.catalog"
+
+
+@pytest.fixture(autouse=True)
+def where_the_library_is(settings):
+    settings.FACTORY_ENABLED = True
+    settings.FACTORY_LIVE_FROM = []
 
 
 @pytest.fixture(autouse=True)
@@ -247,6 +259,46 @@ def test_a_check_a_used_up_plan_stopped_is_made_again_a_day_later(source):
 
     PipelineRun.objects.filter(pk=run.pk).update(finished_at=timezone.now() - timedelta(days=2))
     assert check_translation(edition.pk) is not None
+
+
+def test_a_translation_of_a_light_original_is_checked_and_the_original_stays_as_it_is(source):
+    light = {"chapters": [], "provisional_level": False}
+    Edition.objects.filter(pk=source.pk).update(reader_supplements=light)
+    source.refresh_from_db()
+    edition = translation(source, status=Edition.Status.PUBLISHED)
+
+    (run,) = check_translations()
+    assert run.summary["editions"] == {"uk": str(edition.pk)}
+    # the corrected text gets its sentence links again, and they are read by a model
+    PipelineRun.objects.create(edition=source, stage="align", idempotency_key="links")
+    AIRun.objects.create(
+        edition=source,
+        model_configuration=ModelConfiguration.objects.create(
+            name="a", provider="codex", model="m", purpose=PURPOSE
+        ),
+        prompt_template=PromptTemplate.objects.create(
+            name="a", version=1, purpose=PURPOSE, system_prompt="s", user_template="u"
+        ),
+    )
+    source.refresh_from_db()
+    assert source.reader_supplements == light
+
+    # what would write from it still needs all of it
+    run.delete()
+    for levels, languages in ((["B2"], ["uk"]), ([], ["uk", "de"])):
+        with pytest.raises(ValueError, match="working copy"):
+            queue_production(
+                source.pk, levels, languages=languages, editions={"uk": str(edition.pk)}
+            )
+
+
+@pytest.mark.parametrize(("enabled", "live_from"), [(False, []), (True, ["prod"])])
+def test_only_the_studio_that_keeps_the_library_checks_it(source, settings, enabled, live_from):
+    translation(source, status=Edition.Status.PUBLISHED)
+    settings.FACTORY_ENABLED = enabled
+    settings.FACTORY_LIVE_FROM = live_from
+    assert check_translations() == []
+    assert not PipelineRun.objects.exists()
 
 
 def test_what_readers_have_is_checked_first_and_two_at_a_time(source, queued):

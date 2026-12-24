@@ -38,6 +38,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -136,7 +137,8 @@ def queue_production(
     held production of the same source: what it already rewrote, repaired and settled is
     not paid for again. ``origin`` says who started it when that is not a person or a
     want (``"live"``: a book a reader opened as it arrived). ``editions`` names the edition
-    of a level or a language that is written already.
+    of a level or a language that is written already. Where that is all there is to do, the
+    source is only read, so its light copy will do.
     """
 
     from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
@@ -158,7 +160,8 @@ def queue_production(
         source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
         from almonium_studio.catalog.reader_copy import can_work
 
-        can_work(source)
+        if levels or set(languages) - set(editions or {}):
+            can_work(source)
         if source.edition_type == Edition.EditionType.ADAPTATION:
             raise ValueError("Produce from the original edition, not from an adaptation.")
         if source.language in languages:
@@ -220,7 +223,7 @@ def check_translation(edition_id) -> PipelineRun | None:
         return None
     if edition.status != Edition.Status.REVIEW and not translation_blocker(edition):
         return None
-    if needs_working_copy(edition) or needs_working_copy(source):
+    if needs_working_copy(edition):
         return None
     productions = source.pipeline_runs.filter(processor_version=VERSION)
     if productions.filter(status__in=ACTIVE).exists():
@@ -264,7 +267,14 @@ def check_translations() -> list[PipelineRun]:
     already goes first, and only ``CHECKS_AT_ONCE`` are under way together: a reading is paid
     from the plans everything else uses. A published one with a serious finding that no
     production is putting right is logged as an error, which the monitoring sends out.
+
+    Only where the library is kept. A host that takes its books from another Studio
+    (``FACTORY_LIVE_FROM``: the owner's laptop) holds old copies of the same translations, and
+    would pay for the same readings a second time.
     """
+
+    if not settings.FACTORY_ENABLED or settings.FACTORY_LIVE_FROM:
+        return []
 
     from almonium_studio.catalog.translation_gate import SERIOUS
     from almonium_studio.catalog.translation_review import REVIEW_VERSION
@@ -691,8 +701,6 @@ def _read_meters(state: dict, label: str) -> None:
     list cost (``ai/pricing.py``). The Claude meter is the account's: the readings measure
     this production only if no other Claude Code session worked meanwhile.
     """
-
-    from django.conf import settings
 
     if not settings.CELERY_TASK_ROUTES:
         return
@@ -1420,8 +1428,6 @@ def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
 
 def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     """A parallel translation into ``language``: the one that exists, or a new one."""
-
-    from django.conf import settings
 
     from almonium_studio.catalog.ai_translation import create_parallel_translation
     from almonium_studio.catalog.tasks import translate_edition_on_plan

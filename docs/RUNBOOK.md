@@ -311,7 +311,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
 - **A translation is checked by itself**, however it was ordered (the product, the
   edition's page, `translate_on_plan`, a production). It stays in `review` until both
   editors have read it and their corrections are in, and cannot be published before
-  (`translation_gate.translation_blocker` says why). The factory's timer takes what was left
+  (`translation_gate.translation_blocker` says why). Production's factory timer takes what was left
   behind, two at a time (`production.CHECKS_AT_ONCE`), and tries again after a day
   (`CHECK_RETRY`) where a used-up plan stopped it. The log line "Published with a serious
   finding both editors stand behind" names books that need a look at why the

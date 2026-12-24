@@ -693,6 +693,7 @@ class PipelineRun(TimestampedModel):
             and not (
                 self.stage == self.Stage.CHAPTER_ANALYSIS and self.edition.is_parallel_translation
             )
+            and not self.only_checks_translations
             # These jobs can run on a reading copy. They leave its text, title
             # page and imported reader supplements intact.
             and self.stage
@@ -700,6 +701,7 @@ class PipelineRun(TimestampedModel):
                 self.Stage.PUBLISH,
                 self.Stage.PROMOTE,
                 self.Stage.LEXICAL,
+                self.Stage.ALIGN,
                 self.Stage.TRANSLATE_READER,
             )
         ):
@@ -711,6 +713,22 @@ class PipelineRun(TimestampedModel):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["status", "created_at"])]
+
+    @property
+    def only_checks_translations(self) -> bool:
+        """Whether this is a production that makes no level and writes no translation.
+
+        It runs on the original and reads it, and what it changes is the translation.
+        """
+
+        summary = self.summary or {}
+        languages = summary.get("languages")
+        return bool(
+            self.stage == self.Stage.ADAPT
+            and languages
+            and not summary.get("levels")
+            and set(languages) <= set(summary.get("editions") or {})
+        )
 
     @property
     def summary_note(self) -> str:
@@ -1270,6 +1288,8 @@ class AIRun(TimestampedModel):
                 and self.pipeline_run.edition_id == self.edition_id
                 and self.pipeline_run.stage == PipelineRun.Stage.TRANSLATE_READER
             )
+            # It settles which sentences belong together and leaves the text alone.
+            and self.model_configuration.purpose != "sentence_adjudication"
         ):
             from almonium_studio.catalog.reader_copy import begin_work
 
