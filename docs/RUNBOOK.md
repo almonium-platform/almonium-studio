@@ -538,11 +538,15 @@ a lost lock no longer stops a book"):
   for the janitor.
 - "Start held" and `manage.py requeue_held` try every held book by itself. One
   that cannot be started is logged as an error ("The held production of
-  <slug> could not be started again: ...") and the others go on. "Import the
-  working copy before running AI jobs for this edition" there means the
-  source came from another Studio as a reading copy: its levels and unwritten
-  translations cannot be made on this host until the working copy is
-  imported.
+  <slug> could not be started again: ...") and the others go on.
+- A source that is a reading copy (the edition's page says so; most of
+  production's originals are) is read like any other: its levels and
+  translations are made from it and it stays as it was published. Do not
+  import an older working copy over it: `import_working_copy` refuses when
+  the words differ, and `--replace-text` puts the archive's text in front of
+  readers. "Import the working copy before running AI jobs for this edition"
+  now only answers work on the reading copy's own text or readings (chapter
+  analysis, cast, a rewrite of a level that is itself a reading copy).
 - A hold that reads "'<step>' kept breaking: <error>" (`production.BROKEN_HOLD`)
   is a step that raised an error four times running (`production.BROKEN = 3`
   retries). Read the error: when it was the database or another job's row,

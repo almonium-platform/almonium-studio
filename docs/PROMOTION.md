@@ -181,5 +181,10 @@ prompt and answer data. The importer checks the installed model and prompt defin
 retains answer identities for reuse, and refuses conflicting independently authored
 working data. Previously acquired answers do not contribute to destination spend totals.
 An import makes the restored editions available for authoring without dispatching jobs
-or publishing them. The prompts and models it brings are switched on, as the code's own are:
+or publishing them. It replaces the reading copies kept at the destination, so it refuses
+an archive whose words differ from a reading copy there: since 22 December 2026 the library
+is production's, its books have been corrected in place, and an older archive would put the
+old text back in front of readers. `--replace-text` takes the archive's text all the same.
+A level or a translation does not need the import: it is made from a reading copy as it
+stands (pipeline decisions, "A level or a translation is made from a reading copy"). The prompts and models it brings are switched on, as the code's own are:
 it finds them by the same names, and one switched off stops that job for every book.

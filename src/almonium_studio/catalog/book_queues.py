@@ -3,7 +3,6 @@
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
 
 from almonium_studio.catalog.catalogue import WorkGroup
 from almonium_studio.catalog.models import Edition, PipelineRun, PreparedBookQueue, Work
@@ -18,7 +17,6 @@ def sources():
         Edition.objects.filter(
             work__visibility=Work.Visibility.PUBLIC, withdrawal_requested_at=None
         )
-        .filter(Q(reader_supplements__isnull=True) | Q(working_copy=True))
         .exclude(edition_type=Edition.EditionType.ADAPTATION)
         .select_related("work")
         .order_by("work__author", "work__title", "slug")
@@ -36,7 +34,7 @@ def picked(references):
         else:
             edition = editions.filter(pk=edition_id).first()
         if edition is None:
-            raise ValueError(f"No public working source edition matches {ref!r}.")
+            raise ValueError(f"No public source edition matches {ref!r}.")
         if edition.pk not in result:
             result.append(edition.pk)
     return result

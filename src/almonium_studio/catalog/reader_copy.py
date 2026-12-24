@@ -113,7 +113,20 @@ def export_artifacts(queryset, edition):
 
 
 def needs_working_copy(edition):
+    """Whether this is a reading copy: the text and what its readers are shown, as published.
+
+    Its own text and readings cannot be worked on here. It can be read: a level or a
+    translation is made from it as from any other source (``PipelineRun.reads_its_edition``).
+    """
+
     return edition.reader_supplements is not None and not edition.working_copy
+
+
+def published_levels(edition):
+    """Whether a reading copy brings a level for every chapter it has."""
+
+    rows = (edition.reader_supplements or {}).get("chapters") or []
+    return bool(rows) and all(row.get("analysisStatus") == "complete" for row in rows)
 
 
 def can_work(edition):

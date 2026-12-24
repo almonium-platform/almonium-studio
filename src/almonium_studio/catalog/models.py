@@ -694,7 +694,7 @@ class PipelineRun(TimestampedModel):
             and not (
                 self.stage == self.Stage.CHAPTER_ANALYSIS and self.edition.is_parallel_translation
             )
-            and not self.only_checks_translations
+            and not self.reads_its_edition
             # These jobs can run on a reading copy. They leave its text, title
             # page and imported reader supplements intact.
             and self.stage
@@ -717,19 +717,18 @@ class PipelineRun(TimestampedModel):
         indexes = [models.Index(fields=["status", "created_at"])]
 
     @property
-    def only_checks_translations(self) -> bool:
-        """Whether this is a production that makes no level and writes no translation.
+    def reads_its_edition(self) -> bool:
+        """Whether this run makes something from its edition and leaves the edition as it is.
 
-        It runs on the original and reads it, and what it changes is the translation.
+        A production, a probe, a pilot and their judges are filed under the text they read.
+        What they write is a level, a translation or a verdict, so a reading copy keeps what
+        it shows its readers. Work on a level's own text is filed under the level and is not
+        this.
         """
 
-        summary = self.summary or {}
-        languages = summary.get("languages")
-        return bool(
+        return (
             self.stage == self.Stage.ADAPT
-            and languages
-            and not summary.get("levels")
-            and set(languages) <= set(summary.get("editions") or {})
+            and self.edition.edition_type != Edition.EditionType.ADAPTATION
         )
 
     @property
@@ -1300,6 +1299,12 @@ class AIRun(TimestampedModel):
             )
             # It settles which sentences belong together and leaves the text alone.
             and self.model_configuration.purpose != "sentence_adjudication"
+            # A call of a run that only reads this edition: a probe's pilot, its judges.
+            and not (
+                self.pipeline_run_id
+                and self.pipeline_run.edition_id == self.edition_id
+                and self.pipeline_run.reads_its_edition
+            )
         ):
             from almonium_studio.catalog.reader_copy import begin_work
 

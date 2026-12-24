@@ -2222,7 +2222,8 @@ mistake is not published.
 - The original is only read, so its light copy will do (88 of the 118 originals are light, and 9 of the
   12 published translations with mistakes were made from one). Remaking the sentence links
   (`ALIGN`, `sentence_adjudication`) leaves a light copy alone too. Making a level or a new translation
-  still needs the full original.
+  needed the full original that day; it does not any more ("A level or a translation is made from a
+  reading copy").
 - A corrected translation that readers have already is published again by itself.
 - A translation both editors have read is not read again as a whole to put its findings right. Those are
   written in as they stand, and only the chapters with a paragraph rewritten for one go back to the
@@ -3074,9 +3075,9 @@ restart also passes on who started the production (`origin`) and names the trans
 are written already (`editions`), as `check_translation` does, so a production that only has
 written translations to check needs its source for reading alone and is started.
 
-The eight sources still have no working copy on production: their levels and unwritten
-translations cannot be made there until one is imported. That is the library's state, not this
-rule's.
+The eight sources had no working copy on production. Nothing was imported for them: the same
+day a level and a translation became something a reading copy is read for ("A level or a
+translation is made from a reading copy"), and the eight were started again.
 
 ### A probe or a level's writing left by its worker is taken up
 
@@ -3280,3 +3281,55 @@ a tenth of a book out.
 - *One serious finding both editors stand behind holds a translation.* That is the check doing
   its work.
 
+## A level or a translation is made from a reading copy (24 December 2026)
+
+The owner: "import working copies", for the held books whose source production keeps only as
+a reading copy, and so that the B1 levels an older probe closed could be tried again.
+
+Nothing was imported. What was found that day, on production and on the laptop, read only:
+
+- **The only working copies are the laptop's, and they are older than the library.** For 32
+  books (the 13 held by circumstance and the 21 whose B1 probe failed on one chapter; two are
+  in both) the original reads the same in both places in 2. In the other 30 the laptop still
+  has what the clean-ups of 22 to 24 December took out or put in: *A Tale of Two Cities* has
+  3,403 blocks there and 3,331 on production, *Vingt mille lieues sous les mers* 4,008 and
+  3,816, *Peter Schlemihl* 274 and 211. `import_working_copy` replaced a reading copy without
+  comparing the words, so the import would have put the old text back in front of readers.
+- **A reading copy already has what a level is made from.** Of those 32 sources 26 are reading
+  copies. Every one of them has its text, its chapters' roles, its own level (`cefr_level`),
+  each chapter's level as it was published (`reader_supplements["chapters"]`, all "complete")
+  and, wherever the check applies, a source check of its text as it stands.
+- **What it lacks is not needed, and would have been paid for.** Its stored chapter readings
+  are those of the text before the clean-ups. Taken as a full copy, all 26 read as stale to
+  the production's first step (in 23 every chapter does), and that step would have sent the
+  whole book to the judges again before writing a line.
+- **What refused it was where a run is filed.** A production, a probe, a pilot and their
+  judges are filed under the source they read. Any run or model call filed under a reading
+  copy counted as work on it (`PipelineRun.save`, `AIRun.save`, `reader_copy.begin_work`),
+  and `queue_production`, `queue_book` and `create_parallel_translation` asked for a working
+  copy of the source before starting.
+
+The rule now:
+
+- `PipelineRun.reads_its_edition`: a run of the `ADAPT` stage filed under an edition that is
+  not itself an adaptation reads that edition and writes something else (a level, a
+  translation, a verdict). Such a run and the model calls filed under it leave a reading copy
+  as it is. It replaces `only_checks_translations`, which said the same of one case.
+- `queue_production`, `queue_book` and `create_parallel_translation` start from a reading copy
+  as from any other source.
+- The production's source step reads a reading copy as it was published
+  (`reader_copy.published_levels`: every chapter "complete") and goes on. One that came
+  without its chapters' levels is held with that reason; nothing on this host could read it.
+- Still refused on a reading copy, with "Import the working copy before running AI jobs for
+  this edition": work on its own text or readings (chapter analysis, the cast, the source
+  check, a rewrite of a level that is itself a reading copy). `check_translation` still
+  leaves a translation that is a reading copy to `text_cleanup.clean`.
+- Prepared book lists name reading copies too (`book_queues.sources`).
+- `import_working_copy` refuses an archive whose words differ from the reading copy it would
+  replace; `--replace-text` is the explicit way to take the archive's text.
+
+What it costs: the judges of a new level find no stored reading of the source for the windows
+the adapter left word for word, and read those. In a level that is headings and verse.
+
+The reading copies stay reading copies. Their readers are shown what was published, and a
+clean-up moves that along with the text (`text_cleanup`), as before.

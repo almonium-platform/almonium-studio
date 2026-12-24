@@ -746,7 +746,7 @@ def test_a_translation_whose_check_kept_breaking_is_not_checked_again_by_the_tim
 
 
 def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(world, caplog):
-    """One source without its working copy stopped the pass at itself."""
+    """One book that could not be started stopped the pass at itself."""
 
     from almonium_studio.catalog.production import VERSION, requeue_held
 
@@ -769,8 +769,10 @@ def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(
             Edition.objects.filter(pk=edition.pk).update(reader_supplements={}, working_copy=False)
         return edition
 
+    # a level is made from a reading copy as from any other source
     held("light", {"levels": ["B2"], "languages": []}, light=True)
-    # a light source whose translation is written is only read: it can go on
+    # one that asks for the source's own language cannot be started at all
+    held("same", {"levels": [], "languages": ["en"]})
     read_only = held(
         "read", {"levels": [], "languages": ["uk"], "origin": "translation"}, light=True
     )
@@ -796,12 +798,88 @@ def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(
     with caplog.at_level("ERROR"):
         started = requeue_held()
 
-    assert sorted(run.edition.slug for run in started) == ["held-read-en", "held-whole-en"]
+    assert sorted(run.edition.slug for run in started) == [
+        "held-light-en",
+        "held-read-en",
+        "held-whole-en",
+    ]
     again = read_only.pipeline_runs.exclude(pk=run.pk).get()
     assert again.summary["origin"] == "translation"
     assert again.summary["editions"] == {"uk": str(translation.id)}
-    assert "held-light-en could not be started again" in caplog.text
-    assert "Import the working copy" in caplog.text
+    assert "held-same-en could not be started again" in caplog.text
+    assert "another language than the source's" in caplog.text
+
+
+def _reading_copy(source, chapters):
+    """The source as another Studio published it: its text and what its readers are shown."""
+
+    shown = {"chapters": chapters, "provisional_level": False}
+    Edition.objects.filter(pk=source.pk).update(reader_supplements=shown, working_copy=False)
+    return shown
+
+
+def test_a_level_is_made_from_a_reading_copy_and_the_copy_stays_as_it_was_published(world):
+    shown = _reading_copy(world.source, [{"id": "1", "analysisStatus": "complete"}])
+    # nothing here has read the source: a full copy would be sent to the judges first
+    world.analysis[str(world.source.id)] = "pending"
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == ["probe B2", "book B2", "analysis", "audit"]
+    assert run.status == "succeeded"
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+    assert any("reading copy" in row["note"] for row in run.summary["log"])
+    world.source.refresh_from_db()
+    assert world.source.reader_supplements == shown
+
+
+def test_a_reading_copy_that_came_without_its_chapters_levels_holds_the_level(world):
+    _reading_copy(world.source, [{"id": "1", "analysisStatus": "pending"}])
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert world.calls == []
+    assert run.summary["outcomes"]["B2"]["outcome"] == "held"
+    assert "without its chapters' levels" in run.summary["outcomes"]["B2"]["reasons"][0]
+
+
+def test_what_only_reads_a_reading_copy_leaves_it_and_what_works_on_it_is_refused(world):
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+
+    shown = _reading_copy(world.source, [{"id": "1", "analysisStatus": "complete"}])
+    world.source.refresh_from_db()
+    model = ModelConfiguration.objects.create(name="a", provider="codex", model="m", purpose="p")
+    prompt = PromptTemplate.objects.create(
+        name="a", version=1, purpose="p", system_prompt="s", user_template="u"
+    )
+
+    # a probe's pilot and its call are filed under the source they read
+    pilot = PipelineRun.objects.create(
+        edition=world.source, stage=PipelineRun.Stage.ADAPT, idempotency_key="pilot"
+    )
+    AIRun.objects.create(
+        edition=world.source, pipeline_run=pilot, model_configuration=model, prompt_template=prompt
+    )
+    world.source.refresh_from_db()
+    assert world.source.reader_supplements == shown
+
+    # the copy's own readings cannot be made here, by a run or by a call
+    with pytest.raises(ValueError, match="working copy"):
+        PipelineRun.objects.create(
+            edition=world.source, stage=PipelineRun.Stage.CHAPTER_ANALYSIS, idempotency_key="read"
+        )
+    with pytest.raises(ValueError, match="working copy"):
+        AIRun.objects.create(
+            edition=world.source, model_configuration=model, prompt_template=prompt
+        )
+    # nor can a level that is itself a reading copy be written again
+    level = world.edition_for("B2")
+    _reading_copy(level, [])
+    level.refresh_from_db()
+    with pytest.raises(ValueError, match="working copy"):
+        PipelineRun.objects.create(
+            edition=level, stage=PipelineRun.Stage.ADAPT, idempotency_key="rewrite"
+        )
 
 
 def test_one_production_of_a_source_at_a_time(world):

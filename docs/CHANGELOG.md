@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- A level or a translation is made from a reading copy (pipeline decisions, section of that
+  name). Production keeps most originals as reading copies, and the only working copies, the
+  laptop's, are older than the library: of 32 sources compared, 2 read the same. So nothing is
+  imported: a production, a probe, a pilot and their judges read the source and leave it as
+  published (`PipelineRun.reads_its_edition`), the source step takes a reading copy's
+  chapter levels as published (`reader_copy.published_levels`), and prepared lists name
+  reading copies. `import_working_copy` refuses to put an archive's words over a reading
+  copy that reads differently (`--replace-text`).
 - The studio can run on a server of its own (`almonium-infra`, "More than one host"): it asks
   the dictionary service for senses over HTTPS (`LEXICON_URL`, `LEXICON_SECRET`) wherever
   that is set, production included, and a dictionary that is away is waited out by the jobs

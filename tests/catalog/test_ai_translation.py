@@ -119,6 +119,24 @@ def translated(block_id: str, text: str, **overrides) -> dict:
     }
 
 
+def test_a_translation_is_begun_from_a_reading_copy() -> None:
+    source = canonical_edition()
+    shown = {"chapters": [], "provisional_level": False}
+    Edition.objects.filter(pk=source.pk).update(reader_supplements=shown, working_copy=False)
+    source.refresh_from_db()
+
+    edition = create_parallel_translation(
+        source_edition=source,
+        target_language="fr",
+        register="period-faithful",
+        tier="quality",
+    )
+
+    assert edition.source_edition_id == source.id and edition.reader_supplements is None
+    source.refresh_from_db()
+    assert source.reader_supplements == shown
+
+
 def test_parallel_translation_inherits_canonical_block_groups(
     monkeypatch, django_capture_on_commit_callbacks
 ) -> None:

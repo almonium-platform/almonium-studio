@@ -16,6 +16,16 @@ def original(slug, **kwargs):
     return Edition.objects.create(work=work, slug=slug, language="en")
 
 
+def test_a_reading_copy_is_a_source_like_any_other():
+    full, light = original("full"), original("light")
+    # as another Studio published it: the text and what its readers are shown
+    Edition.objects.filter(pk=light.pk).update(
+        reader_supplements={"chapters": [], "provisional_level": False}, working_copy=False
+    )
+
+    assert unfinished_sources(Goal.FINAL) == [full.pk, light.pk]
+
+
 def test_snapshot_membership_and_order():
     first, second = original("first"), original("second")
     original("already-final", adapts_to="B1")

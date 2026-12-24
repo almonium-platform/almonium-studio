@@ -223,8 +223,27 @@ def _import_answers(ledger, editions, run_ids):
     return len(new)
 
 
+def _words_here(edition) -> list:
+    return list(
+        edition.blocks.order_by("chapter__sequence", "sequence").values_list("block_id", "text")
+    )
+
+
+def _words_in(section) -> list:
+    chapters = {row["id"]: row["sequence"] for row in section["chapters"]}
+    rows = sorted(section["blocks"], key=lambda row: (chapters[row["chapter_id"]], row["sequence"]))
+    return [(row["block_id"], row["text"]) for row in rows]
+
+
 @transaction.atomic
-def import_working_copy(path: Path) -> dict:
+def import_working_copy(path: Path, *, replace_text: bool = False) -> dict:
+    """Restore a book's working archive over the reading copies kept here.
+
+    A reading copy whose words differ from the archive's is not replaced unless
+    ``replace_text`` says so: the copy here may be the one that was corrected since, and the
+    archive would put the old text back in front of its readers.
+    """
+
     with path.open("rb") as stream:
         manifest, archive = promotion._read_manifest(stream, working=True)
         try:
@@ -243,6 +262,15 @@ def import_working_copy(path: Path) -> dict:
         _assert_idle(sections)
         for edition in Edition.objects.select_for_update().filter(id__in=sections).order_by("id"):
             if edition.reader_supplements is not None:
+                if not replace_text and _words_here(edition) != _words_in(
+                    sections[str(edition.id)]
+                ):
+                    raise promotion.PromotionError(
+                        f"{edition.slug} reads differently here than in the archive, and the "
+                        "import would replace its text. Levels and translations are made from "
+                        "the copy here as it is; pass --replace-text only if the archive's "
+                        "text is the one to keep."
+                    )
                 continue
             previous = promotion._edition_section(edition, working=True)
             if promotion.edition_content_fingerprint(

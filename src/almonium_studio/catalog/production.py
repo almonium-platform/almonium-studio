@@ -185,10 +185,6 @@ def queue_production(
         raise ValueError(f"Unknown register: {register}")
     with transaction.atomic():
         source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
-        from almonium_studio.catalog.reader_copy import can_work
-
-        if levels or set(languages) - set(editions or {}):
-            can_work(source)
         if source.edition_type == Edition.EditionType.ADAPTATION:
             raise ValueError("Produce from the original edition, not from an adaptation.")
         if source.language in languages:
@@ -1227,6 +1223,7 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
 
     from almonium_studio.catalog import source_check
     from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
+    from almonium_studio.catalog.reader_copy import needs_working_copy, published_levels
 
     source = run.edition
     if source_check.applies(source):
@@ -1239,6 +1236,16 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
             return ("wait", "The source is being checked for text that is not the author's.")
         if question := source_check.open_question(source):
             raise Held(question)
+    if needs_working_copy(source):
+        # a reading copy is read as it was published: it brings each chapter's level, and
+        # nothing on this host could read it again
+        if published_levels(source):
+            return (
+                "goto",
+                _first_step(state, level),
+                "The source is a reading copy; its chapters have the levels it was published with.",
+            )
+        raise Held("The source is a reading copy that came without its chapters' levels.")
     context = analysis_context(source)
     reading = context.get("projection_state")
     if reading == "complete":

@@ -382,6 +382,31 @@ def test_probe_passes_when_the_judge_is_at_target_and_the_audit_is_clean(source)
     assert generator.calls == judge.calls == auditor.calls == 3
 
 
+def test_a_reading_copy_is_probed_and_written_from_and_keeps_what_its_readers_see(source):
+    """Production holds most originals as reading copies: the text and what was published."""
+
+    shown = {"chapters": [{"id": "1", "analysisStatus": "complete"}], "provisional_level": False}
+    Edition.objects.filter(pk=source.pk).update(reader_supplements=shown, working_copy=False)
+
+    probe = queue_probe(source.id, "B2")
+    run_probe(probe.id, provider=Generator(), judge=Judge("B2"), auditor=Auditor([]))
+    probe.refresh_from_db()
+    assert probe.status == "succeeded" and probe.summary["verdict"] == "passed"
+    # the pilots, their judges and their auditors are filed under the source they read
+    assert source.ai_runs.exists()
+
+    book = queue_book(source.id, target_level="B2")
+    run_book(book.id, provider=Generator())
+    book.refresh_from_db()
+    assert book.status == "succeeded"
+    assert book.edition.blocks.count() == source.blocks.count()
+    # the level is a working edition of its own
+    assert book.edition.reader_supplements is None
+
+    source.refresh_from_db()
+    assert source.reader_supplements == shown and not source.working_copy
+
+
 def test_the_book_takes_the_chapters_its_probe_wrote_and_writes_only_the_rest(source):
     probe = queue_probe(source.id, "B2")
     run_probe(probe.id, provider=Generator(), judge=Judge("B2"), auditor=Auditor([]))

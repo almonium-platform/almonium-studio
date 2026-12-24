@@ -285,13 +285,16 @@ def test_a_translation_of_a_light_original_is_checked_and_the_original_stays_as_
     source.refresh_from_db()
     assert source.reader_supplements == light
 
-    # what would write from it still needs all of it
+    # a level and a new translation are written from it as well, and it stays as it is
     run.delete()
     for levels, languages in ((["B2"], ["uk"]), ([], ["uk", "de"])):
-        with pytest.raises(ValueError, match="working copy"):
-            queue_production(
-                source.pk, levels, languages=languages, editions={"uk": str(edition.pk)}
-            )
+        made = queue_production(
+            source.pk, levels, languages=languages, editions={"uk": str(edition.pk)}
+        )
+        assert made.summary["levels"] == levels
+        made.delete()
+    source.refresh_from_db()
+    assert source.reader_supplements == light
 
 
 @pytest.mark.parametrize(("enabled", "live_from"), [(False, []), (True, ["prod"])])

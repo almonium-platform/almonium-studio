@@ -145,11 +145,42 @@ def test_explicit_handoff_restores_paid_answers_and_allows_work_without_billing_
     copy.refresh_from_db()
     assert copy.reader_supplements is not None
     assert copy.working_copy
+    # a production filed under it only reads it; work on its own readings takes it over
     PipelineRun.objects.create(
-        edition=copy, stage=PipelineRun.Stage.ADAPT, idempotency_key="work-continues"
+        edition=copy, stage=PipelineRun.Stage.ADAPT, idempotency_key="read-for-a-level"
+    )
+    copy.refresh_from_db()
+    assert copy.reader_supplements is not None
+    PipelineRun.objects.create(
+        edition=copy, stage=PipelineRun.Stage.CHAPTER_ANALYSIS, idempotency_key="work-continues"
     )
     copy.refresh_from_db()
     assert copy.reader_supplements is None
+
+
+def test_an_archive_does_not_put_older_words_over_a_reading_copy_corrected_here(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path / "media"
+    edition = build_edition(slug="cleaned-en", status=Edition.Status.PUBLISHED)
+    reader = promotion.export_bundle(edition, reader=True)
+    path = tmp_path / "hand-off.zip"
+    export_working_copy(edition.work.slug, path)
+    wipe(edition)
+    promotion.import_bundle(reader)
+    copy = Edition.objects.get(slug="cleaned-en")
+    block = copy.blocks.order_by("chapter__sequence", "sequence").first()
+    archived = block.text
+    # the library's copy was corrected after the archive was made
+    type(block).objects.filter(pk=block.pk).update(text="Corrected here.")
+
+    with pytest.raises(promotion.PromotionError, match="reads differently here"):
+        import_working_copy(path)
+    block.refresh_from_db()
+    copy.refresh_from_db()
+    assert block.text == "Corrected here." and copy.reader_supplements is not None
+
+    import_working_copy(path, replace_text=True)
+    block.refresh_from_db()
+    assert block.text == archived
 
 
 def test_active_work_is_held_only_for_the_explicit_handoff(tmp_path):
