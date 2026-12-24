@@ -299,6 +299,7 @@ def pool(language: str, word: str) -> list[dict[str, Any]]:
             "edition__work__author",
             "edition__edition_type",
             "edition__cefr_level",
+            "edition__example_build__built_at",
             "pos",
             "score",
             "chapter",
@@ -428,9 +429,18 @@ def _prepare(state: ExampleWord, senses, frequency) -> list[dict[str, Any]] | No
         hints = frozenset().union(*(stems(text, frequency) for _, _, text in empty))
         hints -= stems(state.word, frequency)
     if state.rounds >= ROUNDS:
-        # the word had its rounds; a book published since is searched only where a sentence
-        # shares a word with an empty meaning's definition
-        rows = [r for r in rows if r["score"] >= FLOOR and stems(r["text"], frequency) & hints]
+        # The word had its rounds. Only sentences of books chosen from since it was last asked
+        # are looked at (``updated_at`` moves when an answer is recorded and at no other time),
+        # and of those only the ones that share a word with an empty meaning's definition.
+        # Without the first rule every publication bought the commonest words another round.
+        rows = [
+            row
+            for row in rows
+            if row["edition__example_build__built_at"]
+            and row["edition__example_build__built_at"] > state.updated_at
+            and row["score"] >= FLOOR
+            and stems(row["text"], frequency) & hints
+        ]
     before = Counter(row["before"] for row in placed)
     after = Counter(row["after"] for row in placed)
     picked = shortlist(
@@ -594,7 +604,8 @@ def tag(
         picked = _prepare(state, senses.get(word, []), frequency)
         if picked is None:
             state.done = True
-            state.save(update_fields=["senses", "rounds", "done", "updated_at"])
+            # not ``updated_at``: it says when the word was last asked about
+            state.save(update_fields=["senses", "rounds", "done"])
             told["closed"] += 1
             continue
         ready.append((state, senses[word], picked))

@@ -96,7 +96,7 @@ class Command(BaseCommand):
             for name, count in told.items():
                 total[name] += count
             # nothing answered and nothing closed: asking again would only repeat it
-            if not told["words"]:
+            if not told["words"] and not told["closed"]:
                 break
         self.stdout.write(
             f"{total['words']} word rounds, {total['asked']} sentences asked about, "

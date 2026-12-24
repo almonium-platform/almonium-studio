@@ -205,6 +205,14 @@ thousand calls: about $20 as the plan ledger counts, close to a whole week of th
 Codex plan, which the level judges also live on. The run is therefore taken in parts,
 commonest words first (`--words`), and not in one go.
 
+The first part, 24 December: 2,000 word rounds over the 944 commonest words (202 calls,
+4.4 million tokens in, 0.3 million out; $11.80 at list prices, $0.54 as the plan ledger
+counts, 20 points of the larger Codex plan's week together with what else ran that
+night). Of 27,918 sentences asked about, 22,783 were placed under 3,510 meanings
+(16,075 of them clear), 3,116 came back "no meaning fits" and 2,019 "cannot tell".
+English has 26,032 headwords with a candidate sentence in 184 editions, German 41,457
+in 124.
+
 Two ways to make it cheaper, neither measured: more words a call (the CLI's tokens are
 two thirds of a call of ten), and no model call for a word whose entry has one meaning for
 its part of speech.
@@ -264,8 +272,14 @@ What keeps it right over time:
 - **An entry is rewritten**: a word's answers are kept with a fingerprint of its
   meanings (`ExampleWord.senses`); when it differs, the answers are dropped and the word
   starts again at round one.
-- **A new book**: its words are opened again. A word that already had its three rounds is
-  only asked about new sentences that share a word with an empty meaning's definition.
+- **A new book**: its words are opened again. A word whose meanings all have a sentence
+  closes again without a question. A word that already had its three rounds is asked
+  only about sentences of books built since it was last asked (`ExampleWord.updated_at`,
+  which moves when an answer is recorded and at no other time) that share a word with
+  an empty meaning's definition, and only once three such sentences from three books
+  have gathered. Before 24 December 2026 it was asked about the whole library again:
+  four editions republished after the first run reopened all 944 words it had covered,
+  and the next run would have bought each a fourth round.
 - **A book leaves the shelf** (unpublished, made private): its sentences are no longer
   returned at once, and its rows are removed at the next build of that edition.
 - **A call fails or the plan's allowance is used up**: nothing is recorded for its words

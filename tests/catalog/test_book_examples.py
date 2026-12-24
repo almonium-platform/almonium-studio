@@ -458,3 +458,68 @@ def test_a_publication_survives_a_queue_that_cannot_take_the_examples(library, m
     monkeypatch.setattr(tasks.build_book_examples, "delay", refuse)
 
     tasks.queue_book_examples(library[0])
+
+
+@pytest.mark.django_db
+def test_a_word_that_had_its_rounds_is_asked_only_about_books_added_since(
+    dictionary, sentence_pipeline
+):
+    def money_book(slug, author, house, at):
+        return book(
+            slug,
+            author,
+            f"The old man walked slowly along the {house} bank {at} the river.",
+            f"And she kept all her money in the {house} bank {at} the square.",
+        )
+
+    old = [("one", "Ann Author", "big", "near"), ("two", "Ben Writer", "small", "behind")]
+    for parts in [*old, ("three", "Cy Penman", "grand", "beyond")]:
+        build(money_book(*parts), sentence_pipeline)
+    model = Model()
+    tag(model)
+    # as after three rounds, reopened by a publication: the money sentences were never asked
+    ExampleWord.objects.update(rounds=book_examples.ROUNDS, done=False)
+    asked_at = ExampleWord.objects.get().updated_at
+
+    told = tag(model)
+
+    assert told["closed"] == 1 and len(model.requests) == 1
+    state = ExampleWord.objects.get()
+    assert state.done and state.updated_at == asked_at
+
+    new = [("four", "Di Scribe", "tall", "by"), ("five", "Ed Quill", "little", "past")]
+    for parts in [*new, ("six", "Flo Inker", "stone", "facing")]:
+        build(money_book(*parts), sentence_pipeline)
+    assert not ExampleWord.objects.get().done
+
+    tag(model)
+
+    assert len(model.requests) == 2
+    sentences = model.sentences(model.requests[1])
+    assert len(sentences) == 3 and all("money" in sentence for sentence in sentences)
+    assert all(
+        any(house in sentence for house in ("tall", "little", "stone")) for sentence in sentences
+    )
+    state.refresh_from_db()
+    assert (state.rounds, state.done) == (book_examples.ROUNDS + 1, True)
+
+
+def test_the_command_goes_on_past_words_that_close_without_a_question(monkeypatch):
+    rounds = iter(
+        [
+            {"words": 0, "asked": 0, "placed": 0, "closed": 200, "unanswered": 0},
+            {"words": 2, "asked": 20, "placed": 9, "closed": 0, "unanswered": 0},
+            {"words": 0, "asked": 0, "placed": 0, "closed": 0, "unanswered": 10},
+        ]
+    )
+    calls = []
+    monkeypatch.setattr(
+        book_examples, "tag", lambda language, **more: calls.append(more["limit"]) or next(rounds)
+    )
+    out = StringIO()
+
+    call_command("book_examples", "--tag", "--language", "en", "--words", "5", stdout=out)
+
+    assert calls == [5, 5, 3]
+    assert "2 word rounds, 20 sentences asked about, 9 placed" in out.getvalue()
+    assert "200 words closed without a question, 10 left unanswered" in out.getvalue()
