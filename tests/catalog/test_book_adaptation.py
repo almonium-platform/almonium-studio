@@ -349,3 +349,60 @@ def test_a_window_the_adapter_mangles_is_asked_again_over_its_halves(source):
     assert run.summary["split_windows"] == 1
     # four one-block chapters, one mangled whole window, two halves
     assert provider.calls == 4 + 1 + 2
+
+
+def test_a_book_started_again_does_not_buy_the_mangled_window_a_second_time(source):
+    """The window is answered through its halves; only what the book still lacks is asked."""
+
+    long_chapter = Chapter.objects.create(edition=source, sequence=5, title="Chapter 5")
+    for n in range(1, 5):
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=long_chapter,
+            sequence=n,
+            block_id=f"c5.p{n}",
+            align_group=uuid.uuid4(),
+            text=f"Sentence {n} of a long chapter.",
+        )
+    last = Chapter.objects.create(edition=source, sequence=6, title="Chapter 6")
+    ContentBlock.objects.create(
+        edition=source,
+        chapter=last,
+        sequence=1,
+        block_id="c6.p1",
+        align_group=uuid.uuid4(),
+        text="The last chapter of the book.",
+    )
+
+    class Mangling(Provider):
+        def __init__(self, breaks: bool):
+            super().__init__()
+            self.breaks = breaks
+
+        def respond(self, body):
+            blocks = json.loads(body["input"])["blocks"]
+            if self.breaks and blocks[0]["block_id"] == "c6.p1":
+                self.calls += 1
+                raise ValueError("The provider broke on the last chapter.")
+            response = super().respond(body)
+            if len(blocks) == 4:
+                answer = json.loads(response["output"][0]["content"][0]["text"])
+                response["output"][0]["content"][0]["text"] = json.dumps(
+                    {**answer, "blocks": answer["blocks"][1:]}
+                )
+            return response
+
+    run = queue_book(source.id, target_level="B2")
+    first = Mangling(breaks=True)
+    with pytest.raises(ValueError, match="broke on the last chapter"):
+        run_book(run.id, provider=first)
+    # four one-block chapters, the mangled window, its two halves, the chapter that broke
+    assert first.calls == 4 + 1 + 2 + 1
+
+    again = queue_book(source.id, target_level="B2")
+    second = Mangling(breaks=False)
+    run_book(again.id, provider=second)
+
+    again.refresh_from_db()
+    assert again.status == "succeeded" and again.edition.blocks.count() == 9
+    assert second.calls == 1

@@ -290,6 +290,24 @@ BLOCK_ID_ERROR = "Adaptation must preserve all source block IDs"
 SPLIT_DEPTH = 2
 
 
+def _splits(block_ids, depth: int) -> bool:
+    """Whether a window the adapter mangled is asked over its halves, or the book gives up."""
+
+    return len(block_ids or []) > 1 and depth < SPLIT_DEPTH
+
+
+def _settled(block_ids, depth: int) -> str:
+    """The failure of a window that is not paid for a second time (``queue_pilot``).
+
+    A window the adapter mangled is answered through its halves. A book started again found
+    the window failed and bought it whole once more, at every start, before reading the
+    halves it already had (until 24 December 2026). The smallest piece has no halves to fall
+    back on, so that one is asked again.
+    """
+
+    return BLOCK_ID_ERROR if _splits(block_ids, depth) else ""
+
+
 def _collect(run, source, child, results: dict, provider, workers: int, depth: int = 0) -> None:
     """Take a window's answer into ``results``; a window the adapter mangled is asked over
     its halves. Anything else that did not finish stops the book with the child's own words,
@@ -306,8 +324,7 @@ def _collect(run, source, child, results: dict, provider, workers: int, depth: i
     if (
         child.status == PipelineRun.Status.FAILED
         and error.startswith(BLOCK_ID_ERROR)
-        and len(block_ids) > 1
-        and depth < SPLIT_DEPTH
+        and _splits(block_ids, depth)
     ):
         chapter = source.chapters.get(pk=child.summary["chapter_id"])
         parts = []
@@ -330,6 +347,7 @@ def _collect(run, source, child, results: dict, provider, workers: int, depth: i
                     target_level=run.summary["target_level"],
                     block_ids=half,
                     dispatch=False,
+                    settled=_settled(half, depth + 1),
                 )
             )
         _run_children(parts, provider, workers)
@@ -401,6 +419,7 @@ def run_book(run_id, *, provider=None):
                     target_level=run.summary["target_level"],
                     block_ids=window["block_ids"],
                     dispatch=False,
+                    settled=_settled(window["block_ids"], 0),
                 )
                 children.append(child)
             _run_children(children, provider, workers)

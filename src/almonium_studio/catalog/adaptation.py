@@ -101,7 +101,16 @@ def queue_pilot(
     block_ids=None,
     dispatch=True,
     editorial_feedback="",
+    settled="",
 ):
+    """Queue the adaptation of a chapter, or of the paragraphs named, and return its run.
+
+    A run that failed is asked again, and paid for again unless its answer still stands.
+    ``settled`` names the first words of a failure the caller has another way round (a book
+    asks a window the adapter mangled over its halves): a run that failed so is returned as
+    it failed, and nothing is bought.
+    """
+
     from almonium_studio.catalog.tasks import adapt_chapter_pilot
 
     modernisation = target_level in {"C1", "C2"}
@@ -240,6 +249,8 @@ def queue_pilot(
         },
     )
     if not created and run.status != PipelineRun.Status.FAILED:
+        return run
+    if not created and settled and (run.error or "").startswith(settled):
         return run
     previous = run.ai_runs.order_by("-created_at").first()
     reusable = _answers(previous, source)
