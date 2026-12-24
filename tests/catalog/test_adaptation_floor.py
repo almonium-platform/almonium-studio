@@ -402,6 +402,84 @@ def test_the_book_takes_the_chapters_its_probe_wrote_and_writes_only_the_rest(so
     assert edition.blocks.count() == source.blocks.count()
 
 
+def _longer(source, chapters=8):
+    """The book with more chapters, so that a probe has two more to read."""
+
+    for seq in range(5, chapters + 1):
+        chapter = Chapter.objects.create(edition=source, sequence=seq, title=f"Chapter {seq}")
+        for index, (kind, text) in enumerate(
+            [("heading", f"Chapter {seq}"), ("paragraph", "Ere dawn, he departed.")]
+        ):
+            ContentBlock.objects.create(
+                edition=source,
+                chapter=chapter,
+                sequence=index,
+                block_id=f"c{seq}.b{index}",
+                block_type=kind,
+                text=text,
+                align_group=uuid.uuid4(),
+            )
+
+
+class JudgeByChapter(Judge):
+    """Reads the chapters named a level above the target, the others at it."""
+
+    def __init__(self, above: set[int], level="B2", hard="C1"):
+        super().__init__(level)
+        self.above, self.easy, self.hard = above, level, hard
+
+    def respond(self, body):
+        first = json.loads(body["input"])["blocks"][0]["block_id"]
+        chapter = int(first.split(".")[0].removeprefix("c"))
+        self.level = self.hard if chapter in self.above else self.easy
+        return super().respond(body)
+
+
+@pytest.mark.parametrize(
+    "above, read, verdict",
+    [
+        # one chapter of three a level above: two more are read, and one in five is let through
+        ({1}, [1, 5, 8, 3, 6], "passed"),
+        # a second chapter a level above among the five closes the level
+        ({1, 3}, [1, 5, 8, 3, 6], "failed"),
+        # two of the three already: nothing more is read
+        ({1, 5}, [1, 5, 8], "failed"),
+        # none: the probe is what it was
+        (set(), [1, 5, 8], "passed"),
+    ],
+)
+def test_a_probe_with_one_chapter_a_level_above_reads_two_more(source, above, read, verdict):
+    _longer(source)
+    run = queue_probe(source.id, "B2")
+    assert [c["sequence"] for c in run.summary["chapters"]] == [1, 5, 8]
+
+    run_probe(run.id, provider=Generator(), judge=JudgeByChapter(above), auditor=Auditor([]))
+
+    run.refresh_from_db()
+    assert [r["sequence"] for r in run.summary["results"]] == read
+    assert run.summary["verdict"] == verdict
+    assert run.summary["tolerated"] == ([1] if above == {1} else [])
+    assert ladder(source)[0]["state"] == f"probe_{verdict}"
+
+
+def test_a_probe_does_not_read_more_when_a_chapter_is_two_levels_above_or_unfaithful(source):
+    _longer(source)
+    far = queue_probe(source.id, "B2")
+    run_probe(
+        far.id, provider=Generator(), judge=JudgeByChapter({1}, hard="C2"), auditor=Auditor([])
+    )
+    far.refresh_from_db()
+    assert len(far.summary["results"]) == 3 and far.summary["verdict"] == "failed"
+
+
+def test_a_short_book_is_not_read_further_than_its_three_chapters(source):
+    # four chapters: three are most of the book, and one above is more than a fifth
+    run = queue_probe(source.id, "B2")
+    run_probe(run.id, provider=Generator(), judge=JudgeByChapter({1}), auditor=Auditor([]))
+    run.refresh_from_db()
+    assert len(run.summary["results"]) == 3 and run.summary["verdict"] == "failed"
+
+
 @pytest.mark.parametrize("problem", ["above_target", "material"])
 def test_a_failed_probe_closes_the_ladder(source, problem):
     run = queue_probe(source.id, "B2")

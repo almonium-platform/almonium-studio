@@ -31,7 +31,11 @@ from almonium_studio.catalog.adaptation import (
     run_pilot,
     source_snapshot,
 )
-from almonium_studio.catalog.adaptation_quality import adaptation_quality, adaptation_target
+from almonium_studio.catalog.adaptation_quality import (
+    ABOVE_CHAPTER_SHARE,
+    adaptation_quality,
+    adaptation_target,
+)
 from almonium_studio.catalog.chapter_analysis import analysis_context
 from almonium_studio.catalog.chapter_projections import LEVELS
 from almonium_studio.catalog.fidelity_audit import (
@@ -155,6 +159,13 @@ def judged_pilot(source, chapter, level: str, *, provider=None, judge=None, audi
 # Highest first; each has a pilot prompt. A2 has never been tested and is not a rung.
 PROBE_LEVELS = ("B2", "B1")
 SAMPLE_SIZE = 3
+# How many more chapters a probe reads when one of its three reads one level above the target
+# and nothing else is wrong. A finished book may have a fifth of its chapters one level above
+# (``adaptation_quality.ABOVE_CHAPTER_SHARE``), so one chapter in three says too little either
+# way: of 43 probes that failed up to 24 December 2026, 24 failed on exactly that, all of them
+# B1 with one chapter read B2. With two more the probe asks what the book's gate asks: one
+# chapter in five may read a level above.
+EXTRA_SAMPLE = 2
 
 
 def probe_spec(target_level: str, language: str) -> dict:
@@ -188,8 +199,8 @@ def probe_spec(target_level: str, language: str) -> dict:
     }
 
 
-def probe_sample(edition: Edition) -> list[Chapter]:
-    """First, middle and last substantive chapters that fit the pilot limits."""
+def _probe_pool(edition: Edition) -> list[Chapter]:
+    """The chapters a probe may read: substantive ones that fit the pilot limits."""
 
     def fits(chapter: Chapter) -> bool:
         blocks = list(chapter.blocks.all())
@@ -204,12 +215,53 @@ def probe_sample(edition: Edition) -> list[Chapter]:
         c for c in edition.chapters.order_by("sequence").prefetch_related("blocks") if fits(c)
     ]
     body = [c for c in chapters if c.analysis_role == Chapter.AnalysisRole.BODY]
-    pool = body or chapters
+    return body or chapters
+
+
+def probe_sample(edition: Edition) -> list[Chapter]:
+    """First, middle and last substantive chapters that fit the pilot limits."""
+
+    pool = _probe_pool(edition)
     if not pool:
         raise ValueError("No chapter fits the pilot limits; split long chapters first.")
     if len(pool) <= SAMPLE_SIZE:
         return pool
     return [pool[0], pool[len(pool) // 2], pool[-1]]
+
+
+def probe_extra(edition: Edition, read: set[str]) -> list[Chapter]:
+    """The chapters a wavering probe reads besides its three: one from each half of the book.
+
+    None where the book has too few chapters for five to be read: there the three are most
+    of the book, and one of them above the target is already more than a fifth.
+    """
+
+    pool = [c for c in _probe_pool(edition) if str(c.id) not in read]
+    if len(pool) < EXTRA_SAMPLE or len(pool) + len(read) < SAMPLE_SIZE + EXTRA_SAMPLE:
+        return []
+    return [pool[len(pool) // 4], pool[min(len(pool) - 1, 3 * len(pool) // 4)]]
+
+
+def _above(result: dict, level: str) -> int:
+    """How many levels above the target a sampled chapter was judged; 0 when it holds it."""
+
+    return max(0, LEVELS.index(result["judge_max_level"]) - LEVELS.index(level))
+
+
+def _allowed_above(results: list[dict]) -> int:
+    """How many of the sampled chapters may read one level above: the book gate's share."""
+
+    return int(ABOVE_CHAPTER_SHARE * len(results))
+
+
+def _wavering(results: list[dict], level: str) -> bool:
+    """Whether the three chapters leave the level open: one a level above, nothing else."""
+
+    return (
+        len(results) == SAMPLE_SIZE
+        and all(r["fidelity_ok"] and _above(r, level) <= 1 for r in results)
+        and sum(_above(r, level) == 1 for r in results) == 1
+    )
 
 
 @transaction.atomic
@@ -284,7 +336,9 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
         if probe_spec(level, source.language) != run.summary["spec"]:
             raise ValueError("Generation, judge or audit configuration changed; queue a new probe.")
         results = []
-        for entry in run.summary["chapters"]:
+        # the three chapters the probe was queued with; a probe run again starts from them
+        entries = [entry for entry in run.summary["chapters"] if not entry.get("extra")]
+        for entry in entries:
             title = entry["title"] or f"chapter {entry['sequence']}"
             chapter = source.chapters.get(pk=entry["id"])
             try:
@@ -318,16 +372,25 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
                     ),
                 }
             )
-            run.summary = {**run.summary, "results": results}
-            run.progress = int(95 * len(results) / len(run.summary["chapters"]))
+            if len(results) == len(entries) and _wavering(results, level):
+                # one chapter of three a level above, and nothing else wrong: two more are
+                # read before the level is closed or the whole book is written (EXTRA_SAMPLE)
+                entries += [
+                    {"id": str(c.id), "sequence": c.sequence, "title": c.title, "extra": True}
+                    for c in probe_extra(source, {entry["id"] for entry in entries})
+                ]
+            run.summary = {**run.summary, "chapters": entries, "results": results}
+            run.progress = int(95 * len(results) / len(entries))
             run.save(update_fields=["summary", "progress", "updated_at"])
 
-        reasons = _probe_reasons(results)
+        reasons = _probe_reasons(results, level)
         run.summary = {
             **run.summary,
             "results": results,
             "verdict": "failed" if reasons else "passed",
             "reasons": reasons,
+            # the chapters that read a level above within what a book may have
+            "tolerated": [] if reasons else [r["sequence"] for r in results if _above(r, level)],
             "cost_usd": str(sum(Decimal(r["cost_usd"]) for r in results)),
         }
         run.status = PipelineRun.Status.SUCCEEDED
@@ -689,7 +752,7 @@ def backfill_probe(source: Edition, target_level: str) -> PipelineRun:
             }
         )
     results.sort(key=lambda r: r["sequence"])
-    reasons = _probe_reasons(results)
+    reasons = _probe_reasons(results, target_level)
     run, created = PipelineRun.objects.get_or_create(
         idempotency_key=(
             f"{source.id}:floor-probe:{target_level.lower()}:backfill:"
@@ -724,13 +787,20 @@ def backfill_probe(source: Edition, target_level: str) -> PipelineRun:
     return run
 
 
-def _probe_reasons(results: list[dict]) -> list[str]:
+def _probe_reasons(results: list[dict], level: str) -> list[str]:
+    """Why the sampled chapters close the level, or nothing when they leave it open.
+
+    Chapters one level above the target are let through up to the share a finished book may
+    have (``_allowed_above``): none of three, one of five.
+    """
+
     def name(r):
         return r["title"] or f"chapter {r['sequence']}"
 
-    reasons = [
-        f"{name(r)} judged {r['judge_max_level']}" for r in results if not r["difficulty_ok"]
-    ]
+    above = [r for r in results if not r["difficulty_ok"]]
+    if len(above) <= _allowed_above(results) and all(_above(r, level) == 1 for r in above):
+        above = []
+    reasons = [f"{name(r)} judged {r['judge_max_level']}" for r in above]
     reasons += [
         f"{name(r)}: {r['material']} material fidelity finding(s)"
         for r in results
