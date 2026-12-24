@@ -2406,3 +2406,98 @@ build the carry first.
 No level reading was there to carry: the bulk run of `translation-cefr-v1` was paused before
 it reached the three translations, and queued them again on the mended text. The B2 of Os
 Maias has not been written again.
+
+## Why whole translations were refused (24 December 2026)
+
+The owner asked whether the failed translations of November were quota trouble. They were
+not. The laptop's ledger holds every translation made before the library moved: 362 finished
+($98.61) and 77 refused ($47.82), so a third of the translation money bought no text.
+
+| Why the translation was refused | Refusals | Paid |
+|---|---|---|
+| A provider outage (HTTP 502, 24 October and 18 November) | 42 | $1.49 |
+| A paragraph came back as the source has it ("copied in the source language") | 17 | $28.71 |
+| A paragraph or page read as the wrong language | 14 | $17.21 |
+| The paragraphs returned were not the chapter's | 4 | $0.40 |
+
+The outage is the only part that was a provider's trouble, and it cost almost nothing. The
+rest is one rule: one unusable chapter refuses the whole book (`ai_translation.py`, "A
+partially translated book is not a book"), and the chapters that refused books were mostly
+not the story. Buddenbrooks was refused in English, French and Spanish, twice each, $18.40,
+on the last paragraph of a transcriber's list of spellings ("Breite Straße/Breitestraße
+Comp./Komp. ..."), which can only come back unchanged. Bahnwärter Thiel was refused on its
+publisher's advertisements, Ein Landarzt on its title page, The Golem on its contents list.
+Voyage au centre de la Terre, Le Rouge et le Noir and Quincas Borba were refused on
+quotations in a third language.
+
+What has changed since. Quotations in another language and the pages around the story stopped
+being refused on 2 December (`_validate_chapter`, `reads_as`). The clean-up of 22 and 23
+December removed those pages from production: Buddenbrooks ends at its last chapter, The Golem
+begins at "Schlaf". The stored answers of the refused attempts, checked again on the laptop
+without asking a model: of twelve attempts refused only as copied, six pass today's rule as
+they stand and the other six, all Buddenbrooks, fail only on the list production no longer
+has.
+
+One fault was left, and is mended today. The language check read a correct Spanish paragraph
+as Portuguese at 1.000 for the names in it ("Doctor, aquí está mi amigo Christiano de Almeida
+e Palha", Quincas Borba, chapter 54; one paragraph of Os Maias likewise) and refused each
+whole finished book, $5.85 between them. A lone paragraph read as the source language is now
+refused only when a second detector, choosing between the two languages alone, also reads it
+as the source (`output_language._is_rather`, `_pair_identifier`). Measured on the laptop's
+text:
+
+- the stored Spanish answers of both books pass in full, 201 and 52 chapters; of 937 and
+  3,183 long paragraphs the first detector took one each for Portuguese;
+- 5,215 untranslated paragraphs of 26 language pairs, offered as if they were the
+  translation, are all still refused, Portuguese offered as Spanish included (165 of 165).
+
+Norwegian has no second detector under that code and keeps the old rule.
+
+Six translations stand refused on production: Buddenbrooks in English, French and Spanish,
+The Golem in English, Quincas Borba and Os Maias in Spanish. Nothing found here would refuse
+them again. They are not started again by this change: no translation has been made since
+30 November, and starting one is the owner's decision.
+
+Not covered. A refused attempt keeps its good chapters for the next attempt of the same run
+(`run_translation_inline`), and the run is named by the source's text, the model and the
+prompt, so an attempt after the source was cleaned starts from nothing. The second run of each
+Buddenbrooks translation carries five to six times the tokens of one pass over the book: a
+run's tokens are the sum of its attempts, and this one was attempted from 24 November to
+2 December inside one ledger row, where the spend guard does not see it. How many attempts
+that was is not recorded.
+
+## The spend guard reads the ledger where it is kept (24 December 2026)
+
+What the guard is for. Every paid answer is meant to be bought once and found again. The
+guard is the one automatic check of that: it reads the ledger of AI calls for the ways money
+went twice in October (the same request paid again after it had an answer, one level written
+twice, a window asked on every tick, paid text removed) and puts one line on the dashboard,
+red when the last day has any. A change to how calls are keyed or retried is checked by
+reading that line before and after.
+
+What was wrong with it:
+
+- It loaded every call with its whole request and held them all to the end. On the laptop
+  that was 13 GB and 3.4 GB of swap every morning at 06:30 for 376,000 calls, and it grew with
+  the ledger. Started by hand on 24 December it reached 10.7 GB before another session stopped
+  it.
+- It ran on the laptop only. The library has been made on production since 22 December, where
+  the dashboard said "not run yet" and "Run now" would have loaded 149,000 calls into a
+  worker on the host that carries everything.
+
+What changed (`catalog/spend_guard.py`):
+
+- The database hashes each payload and returns only the calls whose request was made more
+  than once (`_asked_again`: `MD5` of the payload's text, a count over payload, model and
+  input hash). No payload is loaded. On the laptop's ledger of 394,323 calls the reading took
+  47 seconds and 171 MB and gave the numbers of that morning's run to the cent: 655 calls
+  paid twice ever, $1.3281, 158 windows re-asked, no twin editions, the same five largest.
+- Production makes the day's report by itself: `factory_tick`, which the planner runs every
+  quarter of an hour, calls `record_if_due`, and the ledger is read once the newest report is
+  a day old (`WINDOW`). A guard that fails is logged and costs the pass nothing. The laptop
+  keeps its timer; a pass there finds the morning's report and does nothing.
+- A window asked again and again with the same failure is counted while it is being asked:
+  its newest call is inside the last 24 hours. It was counted for ever, so the laptop's line
+  said "158 window(s) re-asked" in red whatever the day brought, and a line that is always red
+  warns of nothing.
+

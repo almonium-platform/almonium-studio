@@ -12,6 +12,19 @@ keeps only what is open. Cross-repository work names its repository.
   translations (`translation_gate.translation_blocker`, `production.check_translation`, the
   timer's `check_translations`). What happened and the rules that came of it:
   [POSTMORTEM_TRANSLATIONS.md](POSTMORTEM_TRANSLATIONS.md).
+- The spend guard no longer loads the ledger. The database hashes the payloads and returns
+  only the calls asked more than once (`spend_guard._asked_again`): 47 seconds and 171 MB on
+  the laptop's 394,323 calls, where the morning's run had taken 13 GB, with the same numbers
+  to the cent. Production, where the books are made and the guard had never run, now makes
+  the day's report from the planner's pass (`factory_tick`, `record_if_due`). A window that
+  failed for good long ago no longer keeps the line red: "re-asked" counts the last day.
+- A correct translation is no longer refused for reading like its source. A Spanish paragraph
+  of Quincas Borba and one of Os Maias, full of Portuguese names, were read as Portuguese and
+  refused both finished books; a lone paragraph read as the source language is now refused
+  only when a second detector choosing between the two languages agrees
+  (`output_language._is_rather`). Both books' stored answers pass in full; 5,215 untranslated
+  paragraphs of 26 language pairs are all still refused. Why the translations of November
+  were refused, in numbers, is in the pipeline decisions.
 - Prose is no longer read as verse. Os Maias had come in as 4,572 "stanzas" (86% of the
   novel) with 667 paragraphs cut in two at page numbers, which is why its B2 failed on a
   protected block. Where a container of loose text ends a line with `<br>`, a newline is now
