@@ -65,7 +65,7 @@ keeps only what is open. Cross-repository work names its repository.
   protected block. Where a container of loose text ends a line with `<br>`, a newline is now
   only layout, and a page number between two lines ends neither a line nor a paragraph
   (`ingest/common.py::loose_paragraphs`, `is_page_mark`). Of 110 stored EPUB originals read
-  both ways, 103 read as before and six differ in a title page, a contents list or a line.
+  both ways, 102 read as before and seven differ in a title page, a contents list or a line.
 - A novel that still comes out as verse is `unreadable` (`catalog/source_shape.py`,
   `VERSE_PROSE_WORD_SHARE` and three more): a download takes the next library's text, and a
   file handed in waits in review with `source_unreadable`.

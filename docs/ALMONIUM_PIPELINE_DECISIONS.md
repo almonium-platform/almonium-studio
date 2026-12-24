@@ -2338,13 +2338,16 @@ before a level was tried; a level may not rewrite verse, so none could be writte
   (`PAGE_MARKERS`, `ingest/page_markers.py`).
 - `VERSE_LINE_CHARS = 60` is unchanged: two lines or more, short on the median, are a stanza.
 
-Read both ways on production's stored files, in memory: of 110 EPUB originals, 103 read
-exactly as before. Os Maias reads as 5,691 paragraphs and 57 pieces of verse (4,581 "stanzas"
-before). The other six differ only in matter around the book or a line or two: a title page
-(Der Untertan, Der Prozess), a contents list (Contes du jour et de la nuit, Through the
-Looking-Glass), a publisher's list (Peter Schlemihl), a visiting card of three lines that is
-now one block (The Age of Innocence), and two single quoted lines the file had wrapped
-(Boule de Suif). Nothing stored changes by this; it is how the files would read if read again.
+Read both ways on production's stored files, in memory, with the rules as released (all 110
+EPUB originals, 24 December): 102 read exactly as before. Os Maias reads as 5,691 paragraphs
+and 57 pieces of verse (4,581 "stanzas" before). The other seven differ only in matter around
+the book or a line or two: a title page (Der Untertan, Der Prozess), a contents list (Contes
+du jour et de la nuit, Through the Looking-Glass), a publisher's list (Peter Schlemihl), a
+visiting card of three lines that is now one block (The Age of Innocence), and a quoted poem
+whose lines the file had wrapped, with two single quoted lines beside it (Boule de Suif:
+seven blocks). Nothing stored changes by this; it is how the files would read if read again.
+An earlier count here said 103 and six: it was taken before the last change to the reading of
+a line break inside a `<span>`, and Peter Schlemihl was not in it.
 
 **A novel that still comes out as verse is refused** (`catalog/source_shape.py`). Another
 file can end every printed line with `<br>`, and then lines are what its markup says. The
@@ -2432,7 +2435,7 @@ pairs again in ten minutes.
 That is what the mend cost: 259 calls of `SENTENCE_ADJUDICATION_MODEL` on the plan, 979,000
 tokens in and 191,000 out, for 2,772 stretches most of which had an answer under the text
 with its line ends. A carry of those answers is not built. Of 110 stored originals only Os
-Maias reads otherwise today, and a new book of this shape is stopped at import, before a
+Maias has its story read otherwise today, and a new book of this shape is stopped at import, before a
 translation or a link exists. Whoever mends a second book that has adjudicated links should
 build the carry first.
 
