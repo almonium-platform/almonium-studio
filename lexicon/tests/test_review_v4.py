@@ -159,24 +159,47 @@ def test_the_report_counts_a_reading_shared_by_ten_entries_once(out, capsys):
     assert "read $0.50" in capsys.readouterr().out
 
 
-def test_ingest_applies_an_outcome_to_the_written_text_it_was_made_for_and_to_no_other(out):
+def test_a_patch_goes_into_the_written_entry_it_was_made_for_and_into_no_other(out):
     raw = copy.deepcopy(ENTRY)
     clean = ingest_v4.clean_entry("de", copy.deepcopy(raw), {}, review=False)
-    record = {"headword": "Haus", "raw_sha": entry_patch.sha_of(raw), "ops": [
+    record = {"headword": "Haus", "entry_sha": entry_patch.sha_of(clean), "raw_sha": ingest_v4.raw_sha_of(raw), "ops": [
         {"n": 1, "op": "replace", "path": "/lexemes/0/grammar/gender", "value": "Neut", "was": "Masc"},
         {"n": 2, "op": "add", "path": "/lexemes/0/senses/-", "value": NEW_SENSE},
-        {"n": 3, "op": "replace", "path": "/lexemes/0/senses/1/cefr", "value": "B2", "was": "A2"}]}  # the entry no longer has what this one saw
-    folder = out / "review-loop" / "de"
-    folder.mkdir(parents=True)
-    (folder / f"Haus.{entry_patch.sha_of(clean)}.outcome.json").write_text(json.dumps(record))
-    published = ingest_v4.clean_entry("de", copy.deepcopy(raw), {})
-    lexeme = published["lexemes"][0]
-    assert lexeme["grammar"]["gender"] == "Neut" and published["faults_mended"] == 2 and lexeme["senses"][1]["cefr"] == "C1"
+        {"n": 3, "op": "replace", "path": "/lexemes/0/senses/1/cefr", "value": "B2", "was": "A2"}],  # the entry no longer has what this one saw
+        "outcomes": [{"n": n, "end": "mended"} for n in (1, 2, 3)]}
+    mended, meta, faults = ingest_v4.reviewed_into("de", raw, {}, [record])
+    lexeme = mended["lexemes"][0]
+    assert lexeme["grammar"]["gender"] == "Neut" and faults == 2 and lexeme["senses"][1]["cefr"] == "C1"
     assert lexeme["senses"][2]["definition"] == "Firma oder Einrichtung" and lexeme["senses"][2]["id"] == ingest_v4.sense_id(lexeme["id"], "Firma oder Einrichtung")
-    assert raw == ENTRY  # the written entry is as it was
+    assert "patterns" not in json.dumps(mended) and "sense_ids" not in json.dumps(mended)  # the file's shape, not the clean entry's
+    assert raw == ENTRY  # the entry handed in is not touched; the caller writes the file
+    # what is served is what the file now holds: nothing is patched on the way out
+    published = ingest_v4.clean_entry("de", copy.deepcopy(mended), meta)
+    assert published["lexemes"][0]["grammar"]["gender"] == "Neut" and len(published["lexemes"][0]["senses"]) == 3
+    assert (published["review"]["mended"], published["review"]["open"]) == (2, 1) and "of" not in published["review"]
+    # the file is another text now, so the outcome is not applied a second time
+    assert ingest_v4.reviewed_into("de", mended, meta, [record]) == (mended, meta, 0)
     again = copy.deepcopy(raw)
     again["lexemes"][0]["senses"][0]["example"] = "Das Haus ist alt."  # written again: the outcome is of another text
-    assert "faults_mended" not in ingest_v4.clean_entry("de", again, {}) and ingest_v4.clean_entry("de", copy.deepcopy(again), {})["lexemes"][0]["grammar"]["gender"] == "Masc"
+    assert ingest_v4.reviewed_into("de", again, {}, [record]) == (again, {}, 0)
+    # and a later change to the file says so in what is published
+    mended["lexemes"][0]["senses"][0]["example"] = "Das Haus ist alt."
+    assert ingest_v4.clean_entry("de", mended, meta)["review"]["outcome"] == "outdated"
+
+
+def test_a_patch_that_takes_a_sense_out_keeps_each_form_with_its_own_senses(out):
+    raw = copy.deepcopy(ENTRY)
+    raw["lexemes"][0]["senses"].append(dict(NEW_SENSE))
+    raw["lexemes"][0]["forms"] = [{"form": "Häuser", "features": {"Number": "Plur"}, "senses": [1, 3]}]
+    clean = ingest_v4.clean_entry("de", copy.deepcopy(raw), {}, review=False)
+    gone = clean["lexemes"][0]["senses"][1]
+    record = {"headword": "Haus", "entry_sha": entry_patch.sha_of(clean), "raw_sha": ingest_v4.raw_sha_of(raw),
+              "ops": [{"n": 1, "op": "remove", "path": "/lexemes/0/senses/1", "was": gone}]}
+    mended, _, faults = ingest_v4.reviewed_into("de", raw, {}, [record], previous=clean)
+    lexeme = mended["lexemes"][0]
+    assert faults == 1 and [s["definition"] for s in lexeme["senses"]] == ["Gebäude, in dem Menschen wohnen", "Firma oder Einrichtung"]
+    assert lexeme["forms"][0]["senses"] == [1, 2]  # the third sense is the second now
+    assert lexeme["retired"] == [{"id": gone["id"], "definition": "Familie von hohem Rang"}]
 
 
 def test_a_published_entry_says_that_it_was_reviewed_and_what_became_of_the_findings(out):
@@ -194,7 +217,8 @@ def test_a_published_entry_says_that_it_was_reviewed_and_what_became_of_the_find
             "headword": "Haus", "loop_version": "loop-v1", "at": "2026-12-03", "entry_sha": entry_sha, "raw_sha": entry_patch.sha_of(raw),
             "seats": {"reader": "codex:gpt-6.2-sol:medium", "writer": "claude:claude-opus-5-5:high", "judge": "agy:gemini-4-neon:medium"},
             "outcomes": outcomes, "ops": ops}))
-        return ingest_v4.clean_entry("de", copy.deepcopy(raw), {})
+        mended, meta, _ = ingest_v4.reviewed_into("de", copy.deepcopy(raw), {}, ingest_v4.reviewed("de")["Haus"])
+        return ingest_v4.clean_entry("de", mended, meta)
 
     read = file(entry_patch.sha_of(clean), [], [])  # read, and nothing found
     assert read["review"] == {"loop": "loop-v1", "at": "2026-12-03", "entry_sha": entry_patch.sha_of(clean), "reader": "codex:gpt-6.2-sol:medium",
@@ -206,7 +230,7 @@ def test_a_published_entry_says_that_it_was_reviewed_and_what_became_of_the_find
     gender = [{"n": 1, "op": "replace", "path": "/lexemes/0/grammar/gender", "value": "Neut", "was": "Masc"}]
     mended = file(entry_patch.sha_of(clean), found, gender)
     assert (mended["review"]["outcome"], mended["review"]["mended"], mended["review"]["dismissed"], mended["review"]["open"]) == ("mended", 1, 1, 0)
-    assert mended["review"]["changes"] == [{"fault": "fact", "where": "lexeme 1 gender"}] and mended["faults_mended"] == 1
+    assert mended["review"]["changes"] == [{"fault": "fact", "where": "lexeme 1 gender"}] and mended["lexemes"][0]["grammar"]["gender"] == "Neut"
     assert not [fault for fault in repair_v4.clean_faults("de", mended) if "review" in str(fault)]
     assert [fault for fault in repair_v4.clean_faults("de", {**mended, "review": {"outcome": "fine"}}) if "review" in str(fault)]
     waiting = file(entry_patch.sha_of(clean), found + [{"n": 3, "fault": "fact", "where": "lexeme 1 plural", "end": "disputed, not ruled yet"}], gender)
@@ -524,24 +548,23 @@ def test_local_live_call_reports_a_real_start_and_returns_the_final_answer(tmp_p
         review_v4.entry_progress.reset(observer)
 
 
-def test_review_rewords_the_identified_sense_across_ingests(out, monkeypatch):
-    published = ingest_v4.clean_entry("de", ENTRY, {}, review=False)
-    sense = published["lexemes"][0]["senses"][0]
-    # The UUID was carried over from an earlier rewrite; hashing today's raw definition cannot recover it.
-    sense["id"] = ingest_v4.sense_id(published["lexemes"][0]["id"], "historical wording")
-    key, old = sense["id"], sense["definition"]
-    new = "Bauwerk als Unterkunft"
+def test_review_rewords_the_sense_the_file_identifies(out):
+    written = ingest_v4.identified("de", ENTRY)
+    # The id was carried over from an earlier rewrite; hashing today's definition cannot recover it. The file holds it.
+    key = written["lexemes"][0]["senses"][0]["id"] = ingest_v4.sense_id(written["lexemes"][0]["id"], "historical wording")
+    published = ingest_v4.clean_entry("de", written, {}, review=False)
+    old, new = published["lexemes"][0]["senses"][0]["definition"], "Bauwerk als Unterkunft"
     edit = {"op": "replace", "path": "/lexemes/0/senses/0/definition", "value": new}
     _, _, record = run(Models([{"n": 1, "verdict": "accept", "reason": "Simpler wording", "patch": [edit]}]),
                        entry=published)
     op = record["ops"][0]
     assert (op["senseId"], op["was"]) == (key, old)
-    record["raw_sha"] = entry_patch.sha_of(ENTRY)
-    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"Haus": [record]})
-    edited = ingest_v4.clean_entry("de", ENTRY, {}, previous=published)
-    assert edited["lexemes"][0]["senses"][0] == {**sense, "definition": new}
-    assert ingest_v4.clean_entry("de", ENTRY, {}, previous=edited) == edited
-    assert sense["definition"] == old
+    record["raw_sha"] = ingest_v4.raw_sha_of(written)
+    mended, meta, faults = ingest_v4.reviewed_into("de", written, {}, [record])
+    assert faults == 1 and mended["lexemes"][0]["senses"][0] == {**written["lexemes"][0]["senses"][0], "definition": new}
+    edited = ingest_v4.clean_entry("de", mended, meta)
+    assert (edited["lexemes"][0]["senses"][0]["id"], edited["lexemes"][0]["senses"][0]["definition"]) == (key, new)
+    assert ingest_v4.clean_entry("de", mended, meta, previous=edited) == edited  # and no later run moves it
 
     moved = copy.deepcopy(published)
     moved["lexemes"][0]["senses"].reverse()
@@ -550,9 +573,7 @@ def test_review_rewords_the_identified_sense_across_ingests(out, monkeypatch):
         entry_patch.apply_ops(moved, [{**op, "senseId": "missing"}])
     with pytest.raises(entry_patch.PatchError):
         entry_patch.apply_ops(edited, [{**op, "value": "competing change"}])
+    # two revisions of one definition: the first is written, and the second, which finds another wording, is not
     competing = {**record, "ops": [{**op, "value": "another revision"}]}
-    with pytest.raises(entry_patch.PatchError, match="conflicting revisions"):
-        ingest_v4.before_definition_edits(edited["lexemes"], [record, competing], record["raw_sha"])
-    sense["definition"] = "A different editor got here first"
-    with pytest.raises(entry_patch.PatchError, match="published definition changed"):
-        ingest_v4.clean_entry("de", ENTRY, {}, previous=published)
+    both, _, faults = ingest_v4.reviewed_into("de", written, {}, [record, competing])
+    assert faults == 1 and both["lexemes"][0]["senses"][0]["definition"] == new

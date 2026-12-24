@@ -239,6 +239,15 @@ def derive(lang, word):
         if named != entry:
             found[2].write_text(in_place.text_of(named), encoding="utf-8")
             entry = named
+        if records := ingest_v4.reviewed(lang).get(word):  # and what a review of this text mended, with what it came to
+            mended, noted, _ = ingest_v4.reviewed_into(lang, entry, meta, records, previous)
+            if mended != entry:
+                found[2].write_text(in_place.text_of(mended), encoding="utf-8")
+            if noted != meta:
+                meta_at = found[2].with_name(found[2].stem + ".meta.json")
+                kept = json.loads(meta_at.read_text(encoding="utf-8")) if meta_at.exists() else {}
+                meta_at.write_text(json.dumps({**kept, "review": noted["review"]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            entry, meta = mended, noted
     except (in_place.Unsettled, OSError) as held:
         raise Later(f"the written entry could not be brought to today's shape in its file: {held}"[:300]) from held
     clean = ingest_v4.clean_entry(lang, entry, meta, previous)
@@ -251,7 +260,7 @@ def derive(lang, word):
     built_at = datetime.fromtimestamp(source.stat().st_mtime, tz=timezone.utc).isoformat() if source.exists() else datetime.now(timezone.utc).isoformat()
     import relation_targets
     relation_targets.resolve(clean, previous_path.parent)
-    return {"writer": meta["writer"], "entry": clean, "meta": {key: value for key, value in meta.items() if key != "writer"},
+    return {"writer": meta["writer"], "entry": clean, "meta": {key: value for key, value in meta.items() if key not in ("writer", "review")},
             "built_at": built_at, "zipf": round(zipf_frequency(clean["headword"], lang), 2)}
 
 

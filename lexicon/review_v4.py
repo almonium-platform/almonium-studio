@@ -7,8 +7,8 @@
   3. rule    a third model reads every finding the writer rejected, with both sides, and upholds or dismisses it.
   4. mend    the writer writes the patch for each finding the third model upheld.
   5. settle  no call: each patch is tried on the entry and refused if it breaks the shape or moves a fact away
-             from what the sources state (witness.py). What is left is the outcome, a file ingest applies to the
-             published copy where the entry still has what the patch saw. A written entry is never edited.
+             from what the sources state (witness.py). What is left is the outcome, a file ingest writes into the
+             entry's own file where the entry still has what the patch saw (ingest_v4.reviewed_into).
 
 So a change reaches an entry only when two models of different families agree it is a fault, or a third has ruled,
 and never against the dictionaries on a fact they state.
@@ -973,7 +973,7 @@ def report(folder, langs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
-    ap.add_argument("--folder", default="review-loop", help="under out/. Only review-loop is applied by ingest; a trial names another, beginning review-")
+    ap.add_argument("--folder", default="review-loop", help="under out/. Only review-loop is written into the entries by ingest; a trial names another, beginning review-")
     ap.add_argument("--take", type=int, default=0, help="entries a language, the most frequent first; with --sample, of each part")
     ap.add_argument("--version", default=PROMPT_VERSION, help="the prompt version whose entries are looped; empty for every version")
     ap.add_argument("--model", default=None, help="only the entries this model wrote (claude-opus-5-5, gpt-6.1-sol, gemini-4-neon)")

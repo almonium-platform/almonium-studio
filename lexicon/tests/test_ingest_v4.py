@@ -643,24 +643,33 @@ def test_an_entry_is_derived_again_only_when_something_it_is_made_from_changed(o
     assert len(derived) == first["entries"]
 
 
-def test_conflicting_review_preserves_publication_and_retries_one_word(out, monkeypatch):
-
+def test_what_a_review_mended_is_written_into_the_file_and_what_it_came_to_into_the_meta(out, monkeypatch):
     first, _, _ = ingest_v4.ingest("en")
     path = out / "lexicon-s4/en/color.json"
-    clean = json.loads(path.read_text())
-    sense = clean["lexemes"][0]["senses"][0]
+    sense = json.loads(path.read_text())["lexemes"][0]["senses"][0]
     op = {"n": 1, "op": "replace", "path": "/lexemes/0/senses/0/definition",
           "senseId": sense["id"], "was": sense["definition"], "value": "Editorial revision"}
-    raw = ingest_v4.load_raw("en")["color"][0]
-    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"color": [{"raw_sha": ingest_v4.raw_sha_of(raw), "ops": [op]}]})
-    sense["definition"] = "A concurrent revision"
-    previous = json.dumps(clean)
-    path.write_text(previous)
-    for _ in range(2):
-        counts, _, _ = ingest_v4.ingest("en")
-        assert counts["editorial conflicts"] == 1 and counts["senses"] == first["senses"]
-        assert counts["unchanged, not derived again"] == 1
-        assert path.read_text() == previous
+    from entry_patch import sha_of
+
+    raw, meta = ingest_v4.load_raw("en")["color"]
+    shown = ingest_v4.clean_entry("en", raw, meta, json.loads(path.read_text()), review=False)  # as the review loop reads it
+    record = {"raw_sha": ingest_v4.raw_sha_of(raw), "entry_sha": sha_of(shown), "loop_version": "loop-v1", "at": "2026-12-25", "ops": [op],
+              "seats": {"reader": "codex:gpt-6.3-astra:high", "writer": "claude:claude-opus-5-5:high"},
+              "outcomes": [{"n": 1, "end": "mended", "fault": "wording", "where": "lexeme 1 sense 1"}]}
+    monkeypatch.setattr(ingest_v4, "reviewed", lambda _: {"color": [record]})
+    counts, _, _ = ingest_v4.ingest("en")
+    assert counts["faults a second model found and the review loop mended"] == 1 and counts["senses"] == first["senses"]
+    written = out / "cc-claude-opus-5-5-v4" / "en" / "color.json"
+    assert json.loads(written.read_text())["lexemes"][0]["senses"][0] == {**sense, "definition": "Editorial revision"}  # the id stays
+    meta = json.loads(written.with_name("color.meta.json").read_text())
+    assert (meta["review"]["outcome"], meta["review"]["mended"], meta["model"]) == ("mended", 1, "claude-opus-5-5")
+    clean = json.loads(path.read_text())
+    assert clean["lexemes"][0]["senses"][0]["definition"] == "Editorial revision" and clean["review"]["outcome"] == "mended"
+    # the file is the entry: a second run has nothing to apply and writes nothing
+    before = written.read_text(), written.with_name("color.meta.json").read_text(), path.read_text()
+    again, _, _ = ingest_v4.ingest("en")
+    assert again["files written"] == 0 and again["unchanged, not derived again"] == first["entries"]
+    assert (written.read_text(), written.with_name("color.meta.json").read_text(), path.read_text()) == before
 
 
 def test_only_the_scripts_that_make_an_entry_have_it_made_again():

@@ -58,7 +58,6 @@ import note_links  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
-from entry_patch import PatchError  # noqa: E402
 from prompting import SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
@@ -285,55 +284,84 @@ def read_frames(lang, lexeme):
             sense["patterns"] = read
 
 
-def apply_reviewed(lang, entry, raw_sha, records):
-    """The entry with the review loop's patches for this written text, finding by finding: one whose places no longer
-    hold what it saw (a rule has changed the entry since) is left out whole. Says which findings it mended, as
-    (the outcome's entry, the finding's number). A sense or lexeme a patch added gets its identifier here, as every
-    other does."""
-    from entry_patch import PatchError, apply_ops
+def reviewed_into(lang, raw, meta, records, previous=None, duplicates=None, phrases=None):
+    """(the written entry with the review loop's patches in it, its meta with what the review came to, how many
+    findings were mended). records are the outcomes of the word (reviewed); only the ones made for this written
+    text count, and without one the entry and the meta come back as they are.
 
-    done = []
-    for record in records:
-        if record.get("raw_sha") != raw_sha:  # the outcome of an entry that has been written again since
-            continue
+    The patches go into the entry's own file, as every other change to an entry does (the owner, 25 December
+    2026; until then ingest applied them to the clean entry at every run, so the file never held what was served,
+    and a rule that changed the file dropped them without a word). They are applied to the entry as the review
+    loop was shown it (the clean entry of this text, lexemes written under another headword included), finding by
+    finding: one whose places no longer hold what it saw is left out whole, and counted open. What they wrote
+    then passes the rules like anything a writer wrote (in_place.shaped), and a sense or lexeme they added gets
+    its identifier (identified). Once a patch is in the file the text is another one, so the outcome is not
+    applied again; what became of the review is kept in the entry's meta ("review"), with the text it holds for
+    ("of"): clean_entry publishes it, and calls it outdated once the file has been changed since."""
+    import in_place
+    from entry_patch import PatchError, apply_ops, sha_of
+
+    raw_sha = raw_sha_of(raw)
+    mine = [record for record in records or [] if record.get("raw_sha") == raw_sha]
+    if not mine:
+        return raw, meta, 0
+    shown = clean_entry(lang, raw, {key: value for key, value in meta.items() if key != "review"}, previous, review=False)
+    read_as = sha_of(shown)
+    own = [index for index, lexeme in enumerate(raw.get("lexemes") or []) if is_own(raw["headword"], lexeme)]
+    place = {lexeme["id"]: index for lexeme, index in zip(shown["lexemes"], own)}
+    doc, done = {"language": lang, "headword": raw["headword"], "lexemes": shown["lexemes"]}, []
+    for record in mine:
         taken = []
         for n in sorted({op["n"] for op in record.get("ops") or []}):
             try:
-                apply_ops(entry, taken + [op for op in record["ops"] if op["n"] == n])
+                apply_ops(doc, taken + [op for op in record["ops"] if op["n"] == n])
             except PatchError:
                 continue
             taken += [op for op in record["ops"] if op["n"] == n]
             done.append((record.get("entry_sha"), n))
         if taken:
-            entry["lexemes"] = apply_ops(entry, taken)["lexemes"]
+            doc["lexemes"] = apply_ops(doc, taken)["lexemes"]
+    new = raw
     if done:
-        used = {(group(lx), lx.get("homograph")) for lx in entry["lexemes"] if lx.get("id")}
-        for lexeme in entry["lexemes"]:
-            if not lexeme.get("id"):
-                lexeme["homograph"] = next(n for n in range(1, 1000) if (group(lexeme), n) not in used)
-                used.add((group(lexeme), lexeme["homograph"]))
-                lexeme["id"] = lexeme_id(lang, entry["headword"], lexeme, lexeme["homograph"])
-            for k, sense in enumerate(lexeme.get("senses") or []):
-                if not sense.get("id"):
-                    lexeme["senses"][k] = {"id": sense_id(lexeme["id"], sense.get("definition")), **sense}
-            # what a patch wrote passes the same rules as what a writer wrote
-            settle_sounds(lang, lexeme)
-            settle_frames(lang, lexeme)
-            split_frames(lang, lexeme)
-            sort_frames(lang, lexeme)
-            read_frames(lang, lexeme)
-    return done
+        new = json.loads(json.dumps(raw))
+        old, lexemes, added = new.get("lexemes") or [], {}, []
+        for lexeme in doc["lexemes"]:
+            written = as_written(lexeme)
+            index = place.get(lexeme.get("id"))
+            if index is None:
+                added.append(written)  # a lexeme a patch added: it has no identifier yet
+                continue
+            if not old[index].get("id"):  # written under another headword: the identifier was the review's view of it
+                written = unidentified({"lexemes": [written]})["lexemes"][0]
+            lexemes[index] = old[index] if written == old[index] else written
+        new["lexemes"] = [lexemes.get(index, lexeme) for index, lexeme in enumerate(old) if index not in own or index in lexemes] + added
+        new = identified(lang, in_place.shaped(lang, new, phrases)[0], previous, duplicates)
+    stamp = review_stamp(mine, read_as, done)
+    return new, {**meta, "review": {**stamp, "of": raw_sha_of(new)}}, len(done)
 
 
-def review_stamp(records, raw_sha, entry_sha, mended):
-    """What an entry says of its review, or None when no model has read this written text: who read, answered and
+def as_written(lexeme):
+    """A lexeme of a clean entry as a written file holds it: a form names its senses by their number, and the
+    frames are not read into parts."""
+    new = json.loads(json.dumps(lexeme))
+    senses = new.get("senses") or []
+    number = {sense.get("id"): n for n, sense in enumerate(senses, 1) if sense.get("id")}
+    for sense in senses:
+        sense.pop("patterns", None)
+    for at, form in enumerate(new.get("forms") or []):
+        if isinstance(form, dict) and "sense_ids" in form:
+            numbers = sorted({number[uid] for uid in form["sense_ids"] if uid in number})
+            new["forms"][at] = {("senses" if key == "sense_ids" else key): (numbers if key == "sense_ids" else value)
+                                for key, value in form.items() if key != "sense_ids" or numbers}
+    return new
+
+
+def review_stamp(mine, entry_sha, mended):
+    """What an entry says of its review, from the outcomes made for its written text (mine): who read, answered and
     ruled, how many findings there were and what became of them. The outcome is "clean" when nothing is left to do
     and nothing was changed, "mended" when what held was put right, "open" when a finding waits for an answer, a
     ruling or a patch that could be applied, and "outdated" when the review was of this written text before a rule
     of ingest changed the entry it read. It is the pipeline's own, like source: readers of entries are not shown it."""
-    mine = [r for r in records if r.get("raw_sha") == raw_sha]
-    if not mine:
-        return None
     record = next((r for r in mine if r.get("entry_sha") == entry_sha), mine[-1])
     outcomes, seats = record.get("outcomes") or [], record.get("seats") or {}
     done = {n for sha, n in mended if sha == record.get("entry_sha")}
@@ -839,36 +867,6 @@ def match_senses(old, new):
     return kept, [old[i] for i in free]
 
 
-def before_definition_edits(lexemes, outcomes, raw_sha):
-    """Compare writer text with the pre-edit definition on each rebuild, even after a complete rewording."""
-    edits = [op for record in outcomes if record.get("raw_sha") == raw_sha
-             for op in record.get("ops", []) if op.get("senseId")]
-    if not edits:
-        return lexemes
-    prior = json.loads(json.dumps(lexemes))
-    senses = {sense["id"]: sense for lexeme in prior for sense in lexeme.get("senses", [])}
-    wording = defaultdict(set)
-    replacements = {}
-    for op in edits:
-        key = op["senseId"]
-        target = (key, op["was"])
-        if target in replacements and replacements[target] != op["value"]:
-            raise PatchError(f"sense {key}: conflicting revisions of the same definition")
-        replacements[target] = op["value"]
-        wording[key].update((op["was"], op["value"]))
-    retired = {sense["id"] for lexeme in prior for sense in lexeme.get("retired", [])}
-    for key, versions in wording.items():
-        if key in retired and key not in senses:
-            raise PatchError(f"sense {key}: editorial target was retired")
-        if key in senses and senses[key]["definition"] not in versions:
-            raise PatchError(f"sense {key}: published definition changed since editorial review")
-    for op in reversed(edits):
-        sense = senses.get(op["senseId"])
-        if sense and sense["definition"] == op["value"]:
-            sense["definition"] = op["was"]
-    return prior
-
-
 def settle_lexeme(lang, lexeme, phrases=None):
     """Bring one lexeme to today's shape, reading nothing but the lexeme (and, for a link, the phrases that have an
     entry): a key under the name it has now, the sounds as the dictionary writes them, a note's clause in the
@@ -958,7 +956,7 @@ def by_id(*lists):
     return kept
 
 
-def identified(lang, raw, previous=None, duplicates=None, outcomes=None):
+def identified(lang, raw, previous=None, duplicates=None):
     """The written entry with the identifiers of its own lexemes and senses in it, as its file holds them.
 
     The file is where an identifier lives (since 25 December 2026; until then only the clean entry of the last
@@ -981,8 +979,6 @@ def identified(lang, raw, previous=None, duplicates=None, outcomes=None):
             left.append({"id": lexeme["id"], "lemma": lexeme.get("lemma"), "pos": lexeme.get("pos")})
             lexemes[index] = unidentified({"lexemes": [lexeme]})["lexemes"][0]
     old = (previous or {}).get("lexemes") or []
-    if old and outcomes:
-        old = before_definition_edits(old, outcomes, raw_sha_of(raw))
     places = {o["id"]: i for i, o in enumerate(old)}
     pairs = {j: places[lexemes[index]["id"]] for j, index in enumerate(kept) if lexemes[index].get("id") in places}
     free_old = [i for i in range(len(old)) if i not in pairs.values()]
@@ -1031,11 +1027,13 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), rev
     Nothing here mends or reshapes the entry: it is read as its file holds it (in_place.py keeps the file in
     today's shape), identifiers and all (identified, which ingest writes into the file; an entry not yet given
     them is given them here the same way). What is added is what only the dictionary as a whole can say: which
-    lexemes are another word's, the spellings the entry covers, and each frame as its parts."""
+    lexemes are another word's, the spellings the entry covers, each frame as its parts, and what a review of the
+    entry came to, which its meta holds (review=False leaves that out: the entry as a reviewer is shown it)."""
     headword = raw["headword"]
-    outcomes = reviewed(lang).get(headword) if review or previous else None
-    raw_sha = raw_sha_of(raw) if outcomes else None
-    raw = identified(lang, raw, previous, duplicates, outcomes)
+    stamp = meta.get("review") if review else None  # what a review of the entry came to (reviewed_into)
+    if stamp and stamp.get("of") != raw_sha_of(raw):
+        stamp = {**stamp, "outcome": "outdated"}  # the file has been changed since it was read
+    raw = identified(lang, raw, previous, duplicates)
     entry = {"schema": "4", "language": lang, "headword": headword, "lexemes": []}
     dropped = []
     for index, lexeme in enumerate(raw.get("lexemes") or []):
@@ -1065,14 +1063,8 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), rev
     entry["source"] = {"writer": meta.get("writer"), "model": meta.get("model"), "effort": meta.get("effort"),
                        "prompt_version": meta.get("prompt_version"),
                        "prompt_sha": meta.get("prompt_sha") or (V4_SHA.get(lang) if meta.get("prompt_version") == "v4" else None)}
-    if review and outcomes:
-        from entry_patch import sha_of
-        read_as = sha_of(entry)  # the entry as the review loop was shown it: before its patches and without its stamp
-        mended = apply_reviewed(lang, entry, raw_sha, outcomes)
-        if mended:
-            entry["faults_mended"] = len(mended)
-        if stamp := review_stamp(outcomes, raw_sha, read_as, mended):
-            entry["review"] = stamp
+    if stamp:
+        entry["review"] = {key: value for key, value in stamp.items() if key != "of"}
     return entry
 
 
@@ -1286,31 +1278,44 @@ def ingest(lang, dry_run=False, everything=False):
             print(f"{lang}/{headword}: {type(unread).__name__}: {str(unread)[:120]}", file=sys.stderr)
         own = Counter()
         previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
-        conflict = False
-        try:
-            # The identifiers are the file's too: given once, written into it, and read from it ever after, so that
-            # no machine needs another's clean entries to keep them.
-            named = identified(lang, entry, previous, duplicates.get(headword), outcomes.get(headword))
-            if named != entry:
+        # The identifiers are the file's too: given once, written into it, and read from it ever after, so that
+        # no machine needs another's clean entries to keep them.
+        named = identified(lang, entry, previous, duplicates.get(headword))
+        if named != entry:
+            written_at = in_place.file_of(lang, headword, entry) if not dry_run else None
+            try:
+                if written_at is not None:
+                    written_at.write_text(in_place.text_of(named), encoding="utf-8")
+                    mark = marked(named)
+                    counts["written entries given identifiers in their own files"] += 1
+                elif not dry_run:
+                    counts["written entries without their identifiers, and no file of them to write"] += 1
+            except OSError as refused:
+                counts["written entries whose file could not be given its identifiers"] += 1
+                print(f"{lang}/{headword}: the written file could not be given its identifiers: {refused}", file=sys.stderr)
+            entry = named
+        # And what a second model found and the review loop mended: into the file, and what the review came to
+        # into the entry's meta. Nothing is patched on the clean entry.
+        if outcomes.get(headword):
+            mended, noted, faults = reviewed_into(lang, entry, meta, outcomes[headword], previous, duplicates.get(headword), phrases)
+            if mended != entry or noted != meta:
                 written_at = in_place.file_of(lang, headword, entry) if not dry_run else None
                 try:
                     if written_at is not None:
-                        written_at.write_text(in_place.text_of(named), encoding="utf-8")
-                        mark = marked(named)
-                        counts["written entries given identifiers in their own files"] += 1
+                        if mended != entry:
+                            written_at.write_text(in_place.text_of(mended), encoding="utf-8")
+                            told["faults_mended"] += faults
+                        meta_at = written_at.with_name(written_at.stem + ".meta.json")
+                        kept_meta = json.loads(meta_at.read_text(encoding="utf-8")) if meta_at.exists() else {}
+                        meta_at.write_text(json.dumps({**kept_meta, "review": noted["review"]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
                     elif not dry_run:
-                        counts["written entries without their identifiers, and no file of them to write"] += 1
+                        counts["written entries with a review, and no file of them to write it into"] += 1
                 except OSError as refused:
-                    counts["written entries whose file could not be given its identifiers"] += 1
-                    print(f"{lang}/{headword}: the written file could not be given its identifiers: {refused}", file=sys.stderr)
-                entry = named
-            clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()))
-        except PatchError as error:
-            # Keep the last good publication and retry on the next run. Withheld entries are deleted.
-            print(f"{lang}/{headword}: {error}", file=sys.stderr)
-            counts["editorial conflicts"] += 1
-            clean = previous
-            conflict = True
+                    counts["written entries whose review could not be written into their file"] += 1
+                    print(f"{lang}/{headword}: the review could not be written into the file: {refused}", file=sys.stderr)
+                entry, meta = mended, noted
+                mark = marked(entry)
+        clean = clean_entry(lang, entry, meta, previous, duplicates.get(headword), covered_by.get(headword, ()))
         own["lexemes"] += len(clean["lexemes"])
         own["senses"] += sum(len(lx.get("senses") or []) for lx in clean["lexemes"])
         own["rejects"] += bool(clean.get("reject"))
@@ -1331,13 +1336,10 @@ def ingest(lang, dry_run=False, everything=False):
         own["stress marks moved from a form to its reading"] += told["stress_marks_moved_to_readings"]
         own["stressed spellings rebuilt from the spelling"] += told["stressed_spellings_rebuilt"]
         own["facts set by a second look the sources confirm"] += told["facts_settled"]
-        own["faults a second model found and the review loop mended"] += clean.get("faults_mended", 0)
+        own["faults a second model found and the review loop mended"] += told["faults_mended"]
         own["frames with an open place respelled"] += told["frames_respelled"]
         own["frames without an open place moved to the collocations"] += told["frames_moved_to_collocations"]
         own["frames and collocations with a choice of words split"] += told["frames_split"]
-        if conflict:
-            counts.update(own)
-            continue
         broken = repair_v4.clean_faults(lang, clean)
         if broken:  # what a backend would refuse is not made: the repair step finds it at its written file
             withheld[headword] = [f"{repair_v4.pointer(where)}: {what}" for where, what in broken]

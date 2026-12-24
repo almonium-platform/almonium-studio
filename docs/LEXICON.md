@@ -1770,6 +1770,35 @@ none of them.
 The clean entries are still shared for now; they leave the data repository once the server's first ingest
 under this code has written the identifiers into every file.
 
+## A review's patches are written into the file (25 December 2026)
+
+The review loop (`review_v4.py`) was the last step whose result lived only on the clean entry: ingest read the
+outcomes under `out/review-loop/` at every run and patched the copy it derived, so the written file never held
+what was served, and a rule or a pass that changed the file dropped the patches without a word (an outcome
+names the text it was made for). No outcome had been applied anywhere when this changed: the folder does not
+exist on the laptop or on the server.
+
+Now (`ingest_v4.reviewed_into`, called by ingest after the rules and the identifiers, and by
+`answer_wanted.derive`):
+
+- The patches of an outcome made for this written text are applied to the entry as the reviewer was shown it,
+  finding by finding as before, and the result is written back into the file in the file's shape: a form names
+  its senses by number again (renumbered when a patch took a sense out), the frames' parts are left out, the
+  identifiers stay. The rules then run over it (`in_place.shaped`) and a sense or lexeme a patch added gets its
+  identifier (`identified`); a sense a patch removed is retired in the file.
+- What the review came to (the stamp: who read, how many findings, mended, dismissed, open) goes into the
+  entry's meta under `review`, with `of`, the text it holds for. `clean_entry` publishes the stamp from the
+  meta and calls it `outdated` once the file has been changed since. Before, a changed file lost its stamp
+  together with its patches.
+- Once a patch is in the file the text is another one, so the outcome is not applied a second time, and a
+  second run of ingest writes nothing.
+- Gone with it: `apply_reviewed`, the `faults_mended` key of the clean entry (the count is in the stamp, and
+  ingest's report counts what the run wrote), and `before_definition_edits` with the "editorial conflicts"
+  count. Those undid a patch on the last clean entry so that senses could be matched by their old wording, and
+  kept the last publication when the clean entry had been changed behind ingest's back. A sense is found by
+  the id in the file now, and nothing but the file is edited; a patch whose place no longer holds what it saw
+  is left out and its finding counted open.
+
 ## What the six reviews say about the entries
 
 118 entries written under v4, all faultless to the audit and all of plain common words, were read
@@ -2742,12 +2771,12 @@ model, the writer's answer to the review, and a third model where the two do not
    contradict (`witness.py`). What is left is the outcome, `<headword>.<entry>.outcome.json`.
 
 A patch is a list of operations on the entry's JSON (`entry_patch.py`): replace, add or remove at a
-JSON Pointer, every path into the entry as it was before the patch. The written entry is never
-edited. Ingest applies an outcome from `out/review-loop/` to the published copy, finding by
-finding, only for the written text it was made for and only where each place still holds what the
-patch saw; a sense a patch adds gets its id and its frames read like any other, and the entry says
-how many faults were mended (`faults_mended`). A trial writes into another folder, which ingest
-does not read.
+JSON Pointer, every path into the entry as it was before the patch. Ingest writes an outcome from
+`out/review-loop/` into the entry's own file (`ingest_v4.reviewed_into`; since 25 December 2026,
+see "A review's patches are written into the file"), finding by finding, only for the written
+text it was made for and only where each place still holds what the patch saw; what a patch wrote
+then passes the rules like anything a writer wrote, and a sense it adds gets its id. A trial
+writes into another folder, which ingest does not read.
 
 **The stamp.** An entry whose written text the loop has read says so in `review`, whether or not
 anything was found: the loop's version, the day the outcome became what it is (`at`), the hash of
@@ -2757,8 +2786,9 @@ the entry that was read (`entry_sha`), the three models (`reader`, `writer`, `ju
 - `clean`: read, nothing changed and nothing left to do (no finding, or every one dismissed);
 - `mended`: every finding that held was put right; `changes` lists each by its fault and place;
 - `open`: a finding waits for an answer, a ruling or a patch that could be applied;
-- `outdated`: the review was of this written text, but a rule of ingest has changed the entry it
-  was shown since. Its patches are still applied where they hold; the entry should be read again.
+- `outdated`: the file has been changed since the review (a rule, a pass, a writer), or the entry the
+  reviewer was shown is not the one this text gives now. What the review mended is in the file all the
+  same; the entry should be read again.
 
 An entry without `review` has not been read. The stamp is the pipeline's own, like `source`: it is
 in the schema the backend validates and not in the one served to readers of entries, and no client
