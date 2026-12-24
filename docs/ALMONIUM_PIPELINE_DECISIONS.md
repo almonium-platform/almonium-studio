@@ -2992,6 +2992,7 @@ guessed.
 What it does not do. It does not stop a call being lost; the release changes of the same day
 do most of that. Calls lost before this was released have no note: of those only the rows
 still "submitted" are dated, by the first run.
+
 ## The part that failed is asked again, not the whole (24 December 2026)
 
 The owner's rule after the six refused translations: when one part is bad, that part is refused,
