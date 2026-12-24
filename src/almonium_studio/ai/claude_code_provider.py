@@ -395,9 +395,10 @@ class ClaudeCodeProvider:
         if completed.returncode != 0 or (result or {}).get("is_error"):
             said = (result or {}).get("result") or completed.stderr or completed.stdout or ""
             self._hand_over_if_key_refused(account, str(said))
-        if completed.returncode != 0:
-            detail = (completed.stderr or completed.stdout or "").strip()[-500:]
-            raise RuntimeError(f"Claude Code exited with {completed.returncode}: {detail}")
+            if completed.returncode != 0:
+                # A warning on stderr can accompany a weekly refusal in the JSON result.
+                detail = str(said).strip()[-500:]
+                raise RuntimeError(f"Claude Code exited with {completed.returncode}: {detail}")
         usage = result.get("usage") or {}
         cache_read = usage.get("cache_read_input_tokens") or 0
         cache_write = usage.get("cache_creation_input_tokens") or 0

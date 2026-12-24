@@ -313,6 +313,24 @@ def test_an_account_out_of_allowance_hands_the_call_on_and_rests():
     assert runner.asked == ["/h/.claude"]
 
 
+def test_a_model_warning_cannot_hide_an_allowance_refusal_in_the_json_result():
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+
+    provider, calls = provider_with(
+        returncode=1,
+        stderr='[claude-code:unrecognized_model] {"model":"claude-opus-5-6"}',
+        stdout=json.dumps(
+            {
+                "is_error": True,
+                "result": "You've hit your weekly limit · resets 4am (Europe/Kyiv)",
+            }
+        ),
+    )
+    with pytest.raises(AllowanceUsedUp, match="weekly limit"):
+        provider.respond(BODY)
+    assert len(calls) == 1
+
+
 def test_with_every_account_paused_or_refusing_the_call_holds_its_book():
     from pathlib import Path
 
