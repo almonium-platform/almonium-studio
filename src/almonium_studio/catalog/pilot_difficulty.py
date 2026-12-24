@@ -1,5 +1,6 @@
 """Worker-side, bounded blind assessment of a saved adaptation pilot."""
 
+import json
 import threading
 from contextlib import contextmanager
 from datetime import timedelta
@@ -18,8 +19,10 @@ from almonium_studio.ai.chapter_analysis import (
     LOCALIZED_WORDING_PROMPT_VERSION,
     WORDING_NOTE,
     WORDING_PROMPT_VERSION,
+    ChapterAnalysis,
 )
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+from almonium_studio.ai.output_language import validate_analysis_language
 from almonium_studio.ai.pricing import has_price, seat_prices
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.adaptation import PILOT_VERSIONS
@@ -263,23 +266,40 @@ def window_hash(asked: dict, data: dict, reading: int) -> str:
     return _hash(request if reading == 1 else [*request, reading])
 
 
-def _stored(edition, window: dict) -> AIRun | None:
+def _stored(edition, window: dict, reader_facing: bool) -> AIRun | None:
     """A finished reading of this window already in the ledger, None where there is none.
 
     It is looked for under the window's own name and under the one it had until 24 December
     2026. Either name says who read and how, so the judge's configuration row, which is another
     one after every price change, is not asked about.
+
+    It is looked for under the edition and under the one it was adapted from: a pilot is judged
+    on the source edition, and the chapter written from it is the same text read by the same
+    judges. A pilot's judge was not held to the book's language, since nobody reads its prose,
+    so a reading from the other edition is used for readers only when its prose passes.
     """
 
-    return (
-        AIRun.objects.filter(
-            edition_id=edition.id,
-            input_hash__in=[window["hash"], window["legacy_hash"]],
-            status=AIRun.Status.SUCCEEDED,
-        )
-        .order_by("created_at", "id")
-        .first()
-    )
+    editions = [edition.id]
+    if edition.source_edition_id:
+        editions.append(edition.source_edition_id)
+    for found in AIRun.objects.filter(
+        edition_id__in=editions,
+        input_hash__in=[window["hash"], window["legacy_hash"]],
+        status=AIRun.Status.SUCCEEDED,
+    ).order_by("created_at", "id"):
+        if reader_facing and found.edition_id != edition.id:
+            try:
+                validate_analysis_language(
+                    ChapterAnalysis.model_validate_json(
+                        json.dumps(found.response_payload.get("analysis"))
+                    ),
+                    edition.language,
+                )
+            except ValueError:
+                # in another language, or not an analysis as one is kept today: not for readers
+                continue
+        return found
+    return None
 
 
 def _read_before(key: str, edition, asked: dict) -> dict[str, AIRun]:
@@ -455,7 +475,7 @@ def _judged(
                 "legacy_hash": _hash([first, data] if reading == 1 else [identity, data, reading]),
                 "data": data,
             }
-            found = _stored(edition, window)
+            found = _stored(edition, window, reader_facing)
             if found is None:
                 # only now, with a call about to be paid for, are the earlier texts looked at
                 if before is None:

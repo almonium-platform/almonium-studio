@@ -479,6 +479,102 @@ def test_a_judge_is_not_failed_for_prose_no_reader_sees_and_is_asked_again_when_
     assert len(judge.models) == 2
 
 
+def _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge):
+    """A pilot of the chapter read by both judges, and the adaptation it was written into."""
+
+    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
+    settings.DIFFICULTY_READINGS = 3
+    for task in ("refresh_edition_after_revision", "reassess_applied_pilot"):
+        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+    for block in chapter.blocks.all():
+        block.align_group = uuid.uuid4()
+        block.save()
+    pilot = queue_pilot(chapter.edition_id, chapter.id, dispatch=False, target_level="B1")
+    run_pilot(pilot.id, provider=Provider())
+    assert assess_pilot(pilot.id, provider=judge)["max_level"] == "B1"
+    target = Edition.objects.create(
+        work=chapter.edition.work,
+        source_edition=chapter.edition,
+        slug="target",
+        title="Draft",
+        language="en",
+        edition_type="adaptation",
+        status="ready",
+    )
+    written = Chapter.objects.create(edition=target, sequence=chapter.sequence)
+    for block in chapter.blocks.all():
+        ContentBlock.objects.create(
+            edition=target,
+            chapter=written,
+            block_id=block.block_id,
+            sequence=block.sequence,
+            block_type=block.block_type,
+            text=block.text,
+            align_group=block.align_group,
+            attributes={"adaptation": {"target_level": "B1"}},
+        )
+    apply_pilot(
+        pilot_id=pilot.id,
+        target_id=target.id,
+        expected_revision=chapter_revision(written),
+        editor=None,
+        notes="Reviewed for fidelity.",
+    )
+    return target, written
+
+
+def test_a_chapter_written_from_a_pilot_is_not_read_again_by_the_judges_who_read_the_pilot(
+    chapter, settings, monkeypatch
+):
+    """The pilot is judged on the source edition and the chapter on the adaptation: one text."""
+
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    judge = PanelJudge(["B1", "B1"])
+    target, written = _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge)
+
+    verdict = check_chapter(target, written, provider=judge)
+
+    assert judge.models == ["claude-opus-5-5", "gpt-6.1-sol"]
+    assert verdict["max_level"] == "B1"
+    assert [found["level"] for found in verdict["judges"]] == ["B1", "B1"]
+
+
+def test_a_pilots_reading_in_another_language_is_not_what_the_chapters_readers_are_shown(
+    chapter, settings, monkeypatch
+):
+    """A pilot's judge is not held to the book's language; a chapter's is, for its readers."""
+
+    from almonium_studio.catalog.adaptation_wording import check_chapter
+
+    spanish = (
+        "Un viajero considera el camino antes del amanecer y piensa en todo lo que ha dejado "
+        "atrás, en la casa de su padre y en los años que no volverán."
+    )
+
+    class Slips(PanelJudge):
+        def respond(self, body):
+            response = super().respond(body)
+            if len(self.models) <= 2:
+                content = response["output"][0]["content"][0]
+                result = json.loads(content["text"])
+                result["spoiler_free_description"] = result["recap"] = spanish
+                content["text"] = json.dumps(result)
+            return response
+
+    judge = Slips(["B1", "B1", "B1", "B1"])
+    target, written = _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge)
+    assert len(judge.models) == 2
+
+    verdict = check_chapter(target, written, provider=judge)
+
+    assert len(judge.models) == 4
+    assert verdict["windows"][0]["recap"] == "He leaves."
+
+
 def test_a_pilots_judge_is_asked_about_the_wording_alone(chapter):
     from almonium_studio.ai.chapter_analysis import SYSTEM_PROMPT
     from almonium_studio.catalog.pilot_difficulty import assess_pilot
