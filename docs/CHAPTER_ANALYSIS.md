@@ -338,6 +338,9 @@ request generates content.
    the `book_summary` artifact in a transaction. A refusal with no feedback,
    an invalid patch or a third refusal leaves the book without a new guide.
 
+See [Production book summary diagnostics](RUNBOOK.md#production-book-summary-diagnostics)
+for the read-only production login and verdict query.
+
 The edition's pipeline runs show **Book summary**. The run records its source
 stamp, repair count and full refusals in `summary.feedback`. The ledger
 records the cost and answer of each paid pass through

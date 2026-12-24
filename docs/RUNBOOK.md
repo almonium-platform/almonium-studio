@@ -4,6 +4,38 @@ Operator procedures that exist nowhere else. Each names the page or command,
 what it changes, and whether it pays a provider. Nothing here calls a provider
 unless it says so.
 
+## Production book summary diagnostics
+
+The dedicated PostgreSQL login `studio_reader` can inspect public original
+book summary jobs through two views. Use the PostgreSQL container socket
+on the production host. No password, Django shell, local app, publisher key
+or AI call is involved.
+
+```sh
+ssh oci 'docker exec -i postgres psql -Xw -U studio_reader -d almonium_studio -v ON_ERROR_STOP=1' <<'SQL'
+SELECT id, edition, created_at, status, error, summary
+FROM summary_runs ORDER BY created_at DESC LIMIT 5;
+SQL
+```
+
+To read a full verdict for a run, use the same connection with the run UUID
+in this query. A row can have no calls if it stopped before generation or
+reused paid answers from an earlier run. In that case inspect the previous
+run for the same edition. Celery task completion alone says nothing about
+review approval.
+
+```sql
+SELECT finished_at, answer
+FROM summary_calls
+WHERE run_id = '<run UUID>' AND answer::jsonb ? 'approved'
+ORDER BY finished_at;
+```
+
+The views exclude drafts of books, private imports, derivatives and pending
+withdrawals. Keep reviewer feedback and unpublished summary drafts private.
+The infra repository documents provisioning in its README under
+“Reading Studio summary runs”.
+
 ## The local stack
 
 - The image copies `src/` at build time. After any change under `src/` or to
