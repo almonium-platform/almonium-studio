@@ -6,6 +6,22 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-24
 
+- A release no longer stops a book, and neither does one bad answer (pipeline decisions, "A
+  release, a bad answer or a lost lock no longer stops a book"). A start that follows a job cut
+  off by its worker is counted apart from the two a step has (`production.INTERRUPTIONS = 10`);
+  a judge's reading left by a dead worker is free after five minutes, not 45
+  (`pilot_difficulty.ABANDONED`); a production the janitor closed is started again by the
+  meter's timer (`requeue_held(interrupted_only=True)`, closed within
+  `production.RESUMED_WITHIN`); a judge's answer in another language is asked for once more
+  (`chapter_analysis.LanguageRejected`); Portuguese or Spanish read as Galician is settled by
+  the second detector (`output_language.GALICIAN_NEIGHBOURS`).
+- A production's tick claims it with a row that ends by itself (`ProductionTick`,
+  `production.TICK_CLAIM`), in place of a PostgreSQL session lock that PgBouncer's transaction
+  pooling left behind: the production of *Os Maias* could not be moved for 25 minutes.
+- A push releases production only when it changes what the image is built from
+  (`prod-pipeline.yaml`, `paths`): docs, tests, `lexicon/` and `calibration/` alone release
+  nothing. `almonium-infra` `e3cb46e`: every release starts its own plans worker and the earlier
+  ones finish their jobs, three at a time (`plans_finishing_max`).
 - The six translations that stood failed are written from the chapters paid for in November
   (`carry_translation`, `catalog/carried_translation.py`): the answers are read out of the
   laptop's ledger by paragraph and held against production's text as it stands, 21,126

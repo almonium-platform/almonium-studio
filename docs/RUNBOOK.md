@@ -449,6 +449,34 @@ A closed job is started again the usual way, and every paid result it had
 saved is reused. Jobs that wait on a Batch at the provider or on a promotion
 target are not closed: silence is what waiting looks like there.
 
+Since 24 December 2026 a book goes on by itself after its worker stopped, and
+a release no longer stops one (pipeline decisions, "A release, a bad answer or
+a lost lock no longer stops a book"):
+
+- A release starts a new plans worker and lets every earlier one finish its
+  jobs. `docker ps` on the server shows them as
+  `almonium_studio_plans_prod_r<time>`: the newest takes jobs, the others are
+  finishing and remove themselves. Do not remove one by hand.
+- A judge's reading of a chapter left by a dead worker is free again after
+  five minutes (`pilot_difficulty.ABANDONED`); a whole reading of a book after
+  ten (`chapter_analysis.LEASE_DURATION`). The job's message comes back by
+  itself and takes them up.
+- A step whose job was cut off starts it again without using one of its two
+  starts, up to ten times (`production.INTERRUPTIONS`). The production's log
+  says "is started again: its worker stopped". A hold that reads "was started
+  again 10 times after its worker stopped" means the job itself kills its
+  worker: look at the worker's memory before starting it again.
+- A production the janitor closed ("Left behind") is started again by the
+  meter's timer within the hour, up to ten times, if it was closed within
+  twelve hours (`production.RESUMED_WITHIN`). An older one is started with the
+  dashboard's button or `manage.py requeue_held`.
+- A production that does not move although its jobs are done: look at
+  `catalog_productiontick`. A row there is a tick's claim; it ends five
+  minutes after its `expires_at` was last set (`production.TICK_CLAIM`), and a
+  row older than that is taken over by the next tick. Nothing needs deleting.
+
+For anything else:
+
 1. Open the run's AI calls on the edition page. If an `AIRun` has a completed
    response recorded, the provider answered and nothing was lost; if it is
    still `submitted` with no usage, the money may or may not have been spent

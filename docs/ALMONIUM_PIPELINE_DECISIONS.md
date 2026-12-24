@@ -2809,3 +2809,75 @@ learned two things for it: a passage has a kind (`Passage(words, kind)`: a song 
 and a level keeps the author's verse), and **a light copy is given its words too**. No paid job may run
 on a light copy, so the editors cannot be asked about it; the translations were read by a second model
 before they went in.
+
+## A release, a bad answer or a lost lock no longer stops a book (24 December 2026)
+
+The B2 of *Os Maias* was ordered at 09:30 UTC and had not passed its first step, the reading of
+the source's 51 chapters (102 windows), three hours later. Four different things stopped it, and
+each is put right where it arose.
+
+**What happened.**
+
+- 09:36: one judge answered a window with the letter "x" in every field. The language check
+  refused it, rightly, and one refused answer failed the whole reading.
+- 10:09 and 11:33: a release removed the worker in the middle of the reading. A release told the
+  plans worker of the slot before to finish its job, and the second release after it removed that
+  worker to take its slot. Twelve releases went out between 09:30 and 10:58, three of them for
+  files the image does not hold. The reading was taken up again each time and failed on the
+  chapters the dead worker had been reading, which counted as running for 45 minutes; two such
+  failures used up both starts of the step, and the book was held.
+- 11:17: the language check read a judge's 143-letter Portuguese explanation of a word as
+  Galician at 0.667 and failed the reading at window 29 of 102.
+- 11:13 to 11:38: the production could not be moved at all. Its tick takes a lock on the
+  production; the lock was a PostgreSQL session lock, and PgBouncer pools by transaction, so the
+  lock was taken on one server connection and given back on another. It stayed until that
+  connection was closed. Seven such locks were found left on two idle connections.
+
+**What is changed.**
+
+- *Galician.* A text read as Galician where Portuguese or Spanish is expected is given to the
+  second detector, which chooses between those two alone, and passes when it chooses the expected
+  one (`output_language.GALICIAN_NEIGHBOURS`, `_galician_for`, in `validate_output_language` and
+  `reads_as`). Spanish in a Portuguese book is still refused. Tried on production's stored
+  refusals: the Portuguese answer passes and the "x" answer is still refused.
+- *One bad answer.* A judge's answer refused for its language is asked for once more, as one
+  refused for a citation already was (`chapter_analysis.LanguageRejected`,
+  `pilot_difficulty._read`). The refused answer stays on the ledger.
+- *A reading left by a dead worker.* A judge's reading of a chapter is marked as alive every
+  minute while it is made (`pilot_difficulty._kept_alive`, `ALIVE_EVERY_SECONDS = 60`) and counts
+  as abandoned after five minutes of silence (`ABANDONED`, 45 minutes before). That is shorter
+  than the ten minutes after which another worker may take over a whole reading
+  (`chapter_analysis.LEASE_DURATION`), so the worker that takes it over finds every chapter free.
+  A step that meets a reading still counted as running waits for it and counts nothing
+  (`chapter_analysis.ReadingBusy`).
+- *An interruption is not a start.* A step starts one thing twice before the book is held
+  (`production.STARTS = 2`). A start that follows a job cut off by its worker is counted apart,
+  up to ten (`production.INTERRUPTIONS = 10`, `state["interruptions"]`), and takes nothing from
+  the two. A job counts as cut off when it says running and nobody has touched it for
+  `production.STALL`, or when it failed with the janitor's "Left behind" or with "already
+  running" (`production.INTERRUPTED_WORDS`, `_interrupted`). The source check, the reading of the
+  source, the writing of a level, the reading of a level, the audit, a translation and its
+  review all tell the two apart.
+- *A production left behind goes on by itself.* The janitor closes a production nobody has moved
+  for two hours. The meter's timer, every quarter of an hour, starts such a production again from
+  what it carries (`requeue_held(interrupted_only=True)` in `plan_meter --record`), up to ten
+  times (`state["resumed"]`), and only when it was closed within twelve hours
+  (`production.RESUMED_WITHIN`). Five productions closed that way on 3 December 2026 are
+  therefore not started by this: they would write levels and translations nobody ordered today.
+  The dashboard's button still starts them.
+- *The lock.* The tick's claim on its production is a row with an end (`ProductionTick`,
+  migration `0092_production_tick`), taken and given back by single statements, which hold
+  through the pooler. It ends five minutes after it was last renewed (`production.TICK_CLAIM`)
+  and is renewed every minute while the tick works (`TICK_RENEW_SECONDS = 60`), since a tick that
+  mends a chapter runs for minutes. A worker that dies leaves it for five minutes at most.
+- *Releases.* In `almonium-infra` (commit `e3cb46e`) the plans worker is no longer one of the
+  slot's containers: every release starts its own, named for the release, and every earlier one
+  finishes the jobs it has, however many releases follow. Three may finish side by side
+  (`plans_finishing_max`); with three at work the worker just replaced is stopped at once and its
+  jobs go back to the queue. In this repository a push releases production only when it changes
+  what the image is built from (`prod-pipeline.yaml`, `paths`; `tests/test_release_paths.py`
+  holds the list to the Dockerfile's `COPY` lines).
+
+**What it does not do.** A worker killed by the host still loses the calls in flight: the
+windows a judge was reading are asked for again, and their tokens were paid for twice. The
+reading itself, and every window already validated, is kept.
