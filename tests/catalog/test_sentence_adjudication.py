@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -237,16 +238,23 @@ def test_a_pair_is_queued_for_a_model_when_its_alignment_succeeds_only_where_a_p
 def test_the_task_notes_the_outcome_on_the_run_and_waits_out_a_refused_plan(
     aligned, settings, monkeypatch
 ):
-    from celery.exceptions import Retry
-
     from almonium_studio.alignment import tasks as alignment_tasks
+    from almonium_studio.catalog.models import WaitingJob
 
     settings.SENTENCE_ADJUDICATION_MODEL = MODEL
     monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
-    with pytest.raises(Retry):
-        alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)], throw=True)
+    held = alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)], throw=True)
+    # it waits half an hour as a row the clock sends, not as a message a worker holds
+    assert held.get() is None
+    wait = WaitingJob.objects.get()
+    assert (wait.task.rsplit(".", 1)[1], wait.arguments, wait.tries) == (
+        "adjudicate_sentence_alignment",
+        [str(aligned.id)],
+        1,
+    )
+    assert wait.due_at - wait.created_at > timedelta(minutes=29)
     monkeypatch.setattr(adjudication.gateway, "provider", Fake())
     assert alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)]).get() == {
         "answered": 1,

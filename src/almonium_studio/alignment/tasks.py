@@ -42,6 +42,11 @@ def align_edition_sentences(self, run_id):
     return run_alignment(run_id, taken_over=bool(given_again))
 
 
+# How long a pass a plan refused waits before it is tried again (a row the clock sends,
+# jobs/waiting.py).
+HELD_AGAIN_SECONDS = 1800
+
+
 @shared_task(
     name="almonium_studio.catalog.tasks.adjudicate_sentence_alignment",
     bind=True,
@@ -56,10 +61,12 @@ def adjudicate_sentence_alignment(self, run_id):
     """
 
     from almonium_studio.alignment.sentence_adjudication import adjudicate_run
+    from almonium_studio.jobs import waiting
 
     tally = adjudicate_run(run_id)
     if tally is not None and tally.held:
-        raise self.retry(countdown=1800)
+        waiting.run_again(self, [run_id], seconds=HELD_AGAIN_SECONDS)
+        return None
     return None if tally is None else {"answered": tally.answered, "written": tally.written}
 
 
@@ -77,13 +84,15 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
     """
 
     from almonium_studio.alignment.sentence_adjudication import adjudicate_joined
+    from almonium_studio.jobs import waiting
 
     editions = {str(e.id): e for e in Edition.objects.filter(pk__in=[edition_id, other_id])}
     if len(editions) != 2:
         return None
     tally = adjudicate_joined(editions[str(edition_id)], editions[str(other_id)])
     if tally.held:
-        raise self.retry(countdown=1800)
+        waiting.run_again(self, [edition_id, other_id], seconds=HELD_AGAIN_SECONDS)
+        return None
     return {"answered": tally.answered, "written": tally.written}
 
 
@@ -485,11 +494,14 @@ def _follow_alignment(ai_run) -> None:
     """
 
     from almonium_studio.alignment.ai_alignment import submit_alignment_batch
+    from almonium_studio.jobs import waiting
 
     if ai_run.status == AIRun.Status.SUBMITTED:
         if (ai_run.request_payload or {}).get("execution", "batch") == "batch":
-            poll_ai_alignment_batch.apply_async(
-                args=[str(ai_run.id)], countdown=settings.OPENAI_BATCH_POLL_SECONDS
+            waiting.later(
+                poll_ai_alignment_batch.name,
+                [str(ai_run.id)],
+                seconds=settings.OPENAI_BATCH_POLL_SECONDS,
             )
         return
     uncertain = (ai_run.response_payload or {}).get("uncertain_chapter_group_ids") or []
@@ -513,6 +525,7 @@ def poll_ai_alignment_batch(self, ai_run_id: str) -> None:
     from almonium_studio.ai import gateway
     from almonium_studio.alignment.ai_alignment import complete_alignment_batch
     from almonium_studio.catalog.models import AIRun
+    from almonium_studio.jobs import waiting
 
     ai_run = AIRun.objects.select_related("model_configuration").get(id=ai_run_id)
     if ai_run.status in {AIRun.Status.SUCCEEDED, AIRun.Status.FAILED}:
@@ -535,10 +548,13 @@ def poll_ai_alignment_batch(self, ai_run_id: str) -> None:
             raise RuntimeError(f"OpenAI Batch ended with status {batch.status}")
     except Exception as error:
         if getattr(error, "status_code", None) in {429, 500, 502, 503, 504}:
-            raise self.retry(countdown=settings.OPENAI_BATCH_POLL_SECONDS, exc=error) from error
+            waiting.run_again(
+                self, [ai_run_id], seconds=settings.OPENAI_BATCH_POLL_SECONDS, cause=error
+            )
+            return
         ai_run.status = AIRun.Status.FAILED
         ai_run.error = str(error)[:10000]
         ai_run.finished_at = timezone.now()
         ai_run.save(update_fields=["status", "error", "finished_at", "updated_at"])
         raise
-    raise self.retry(countdown=settings.OPENAI_BATCH_POLL_SECONDS)
+    waiting.run_again(self, [ai_run_id], seconds=settings.OPENAI_BATCH_POLL_SECONDS)

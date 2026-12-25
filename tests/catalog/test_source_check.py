@@ -1,9 +1,10 @@
 """A fresh book is asked once whose text it is, before anything is made from it."""
 
 import json
+from datetime import timedelta
 
 import pytest
-from celery.exceptions import Retry
+from django.utils import timezone
 
 from almonium_studio.catalog.content_hashes import _edition_content_hash
 from almonium_studio.catalog.models import (
@@ -11,6 +12,7 @@ from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
     PipelineRun,
+    WaitingJob,
     Work,
 )
 from almonium_studio.sources import source_check
@@ -184,11 +186,14 @@ def test_a_plan_that_is_used_up_is_asked_again_later(source, monkeypatch):
     _said(monkeypatch, {"status": "held", "reason": "The week is used up."})
     run = source_check.queue_check(source)
 
-    with pytest.raises(Retry):
-        check_source_text(str(run.pk))
+    check_source_text(str(run.pk))
 
     run.refresh_from_db()
     assert run.status == PipelineRun.Status.QUEUED
+    # the wait is a row the clock sends in a quarter of an hour, not a message a worker holds
+    wait = WaitingJob.objects.get()
+    assert (wait.task.rsplit(".", 1)[1], wait.arguments) == ("check_source_text", [str(run.pk)])
+    assert timedelta(minutes=14) < wait.due_at - timezone.now() <= timedelta(minutes=15)
 
 
 def test_it_waits_for_the_books_other_jobs_and_not_for_the_production_waiting_for_it(
@@ -204,9 +209,12 @@ def test_it_waits_for_the_books_other_jobs_and_not_for_the_production_waiting_fo
     other = PipelineRun.objects.create(
         edition=source, stage="lexical", status="running", idempotency_key="words"
     )
-    with pytest.raises(Retry):
-        check_source_text(str(run.pk))
+    check_source_text(str(run.pk))
     assert not asked
+    # it looks again in a minute
+    wait = WaitingJob.objects.get()
+    assert wait.arguments == [str(run.pk)]
+    assert timedelta(seconds=50) < wait.due_at - timezone.now() <= timedelta(seconds=60)
 
     other.delete()
     check_source_text(str(run.pk))

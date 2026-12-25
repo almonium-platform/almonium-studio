@@ -4093,13 +4093,10 @@ any it logs an error naming them and sends every production a tick itself, so th
 on at the pass's pace and the error is in the log every fifteen minutes ("Studio logging
 errors" in Grafana) until the clock is back.
 
-**Not done.** Three other jobs on the plans queue wait by asking to be run again later
-(`check_source_text`, `analyze_edition_chapters` after an error, the two sentence
-adjudications): one of those held by a stopping worker waits until that worker exits. None
-of them is the only thing that moves a book: a production takes a step up again after
-`production.STALL` (30 minutes), and the janitor closes what nobody touched for two hours.
-Having a stopping worker give its delayed messages back was looked at and left: Celery has
-no supported way to do it in a warm stop, and it would have fixed the first fault only.
+**Done later the same day.** Five other jobs on the plans queue waited by
+asking to be run again later; see "A job that waits is a row the clock sends" below. Having
+a stopping worker give its delayed messages back was looked at and left: Celery has no
+supported way to do it in a warm stop, and it would have fixed the first fault only.
 
 Tests: `tests/test_production_clock.py`.
 
@@ -4155,3 +4152,46 @@ Tests: `test_a_long_book_is_started_only_on_the_owners_yes`,
 `test_a_long_book_a_reader_opened_is_left_for_the_owner_and_the_next_one_is_made`,
 `test_a_long_text_fetched_for_a_want_stays_on_the_shelf_and_holds_no_place`,
 `test_a_long_book_opened_elsewhere_is_not_pulled`.
+
+## A job that waits is a row the clock sends (25 December 2026)
+
+**What was left.** After the clock took over the productions' ticks, five jobs on the plans
+queue still waited in a worker's memory. Each has nothing to do yet and asks to be run again
+later; Celery's retry after a delay is a message the worker that received it keeps until its
+time, and a plans worker finishing its jobs at a release holds it for up to six hours
+without running it. Nothing was lost or paid twice. The job started hours late.
+
+| Job | Why it waits | How long |
+| --- | --- | --- |
+| `check_source_text` | the book's other jobs are at work; or the plan is used up or paused | 60 s; 15 minutes |
+| `analyze_edition_chapters` | another worker still holds the reading (`AnalysisBusy`) | 30 s, 25 times |
+| `adjudicate_sentence_alignment`, `adjudicate_joined_alignment` | the plan refused | 30 minutes, 96 times |
+| `poll_ai_alignment_batch` | the Batch is not finished (where a Batch is used) | `OPENAI_BATCH_POLL_SECONDS`, 1,500 times |
+
+This is not the fix of 24 December undone. That one keeps a job that is *running* in an
+earlier release's worker until it ends, and it is what made these waits long: before it the
+earlier worker was removed and every message it held went back to the queue at once.
+
+**What it is now.** The wait is written down: `jobs/waiting.py`, `run_again(task, args,
+seconds=...)`, one row in `catalog_waitingjob` (`WaitingJob`: the task's name, its arguments,
+when it is due, how often it has waited). The job then ends. The clock (`manage.py
+production_clock`) sends every row that is due, every thirty seconds, under the task's name,
+so the routes send it to its queue, and removes it in the same transaction.
+
+- One row for a job and its arguments (`one_wait_for_a_job`): two copies of a job that both
+  ask to wait are sent once.
+- The count of waits travels with the message (`retries`), so a task's `max_retries` holds
+  as before: past them the cause is raised and the job fails.
+- If the queue is away the rows stay and go with the next round.
+- When the clock is down the quarter-hour pass sends what is overdue by ten minutes
+  (`waiting.OVERDUE`) with the productions' ticks, and logs the error.
+- A wait is now between its length and thirty seconds more.
+
+**It cannot come back unnoticed.** `tests/test_waiting_jobs.py` reads every task that can be
+sent to the plans queue and fails when one calls `retry`, sets `autoretry_for`, or is sent
+anywhere in `src/` with a `countdown` or an `eta`. Jobs on the other queues keep their
+delayed retries: their workers are replaced at once at a release and the messages go back
+to the queue.
+
+Tests: `tests/test_waiting_jobs.py`, and the tests of the four jobs
+(`test_source_check.py`, `test_sentence_adjudication.py`, `test_joined_adjudication.py`).

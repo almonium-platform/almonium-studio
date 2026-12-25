@@ -173,6 +173,11 @@ seams between them were not.
   is a `Cause` in `jobs/causes.py`; a production's hold names it
   (`Held(..., causes=...)`), and a job's error is read only through
   `causes_of` and `failed_for` there.
+- A job that can be sent to the plans queue never waits by a delayed retry
+  (`self.retry(countdown=...)`, `apply_async(countdown=...)`): a plans worker
+  finishing its jobs at a release holds that message for hours. It calls
+  `jobs.waiting.run_again(self, args, seconds=...)` and returns; the clock
+  sends it when due. `tests/test_waiting_jobs.py` fails otherwise.
 - Every model call gets its caller from `ai/gateway.py` (`route` a setting to
   a seat, then `provider(seat)`); nothing outside `ai/` builds a provider, and
   `tests/test_gateway.py` fails if something does. A setting naming a bare

@@ -52,6 +52,7 @@ from almonium_studio.catalog.models.runs import (
     PipelineRun,
     ProductionTick,
     PromptTemplate,
+    WaitingJob,
 )
 from almonium_studio.catalog.models.spending import (
     ApiKeyAccount,
@@ -138,6 +139,7 @@ __all__ = [
     "TextQualityFinding",
     "TimestampedModel",
     "UserErrorReport",
+    "WaitingJob",
     "Work",
     "source_upload_path",
 ]

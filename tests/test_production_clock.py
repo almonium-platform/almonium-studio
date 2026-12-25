@@ -95,7 +95,7 @@ def test_one_round_by_hand_says_how_many_it_sent(sent):
 
     call_command("production_clock", "--once", stdout=out)
 
-    assert out.getvalue().strip() == "Sent a tick to 1 production(s)."
+    assert out.getvalue().strip() == "Sent 0 waiting job(s) and a tick to 1 production(s)."
     assert len(sent) == 1
 
 
@@ -119,6 +119,7 @@ def test_the_clock_outlives_a_round_that_could_not_be_sent(monkeypatch, caplog):
             raise _Stop
 
     monkeypatch.setattr(production_clock, "send_ticks", send)
+    monkeypatch.setattr(production_clock, "send_due", lambda: 0)
     monkeypatch.setattr(production_clock.time, "sleep", sleep)
     monkeypatch.setattr(production_clock.connections, "close_all", lambda: rounds.append("closed"))
     out = StringIO()

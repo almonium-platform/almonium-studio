@@ -6,6 +6,7 @@ from django.utils import timezone
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
 from almonium_studio.dictionary.tasks import recheck_book_gaps
 from almonium_studio.extras import book_summaries
+from almonium_studio.jobs import waiting
 from almonium_studio.productions import clock
 from almonium_studio.productions.factory import tick
 from almonium_studio.productions.production import check_translations
@@ -65,25 +66,30 @@ class Command(BaseCommand):
             logger.exception("The spend guard could not read the ledger")
 
     def _productions_standing_still(self):
-        """Say so when productions are not being ticked, and tick them from here.
+        """Say so when the clock is not doing its work, and do it from here.
 
-        The clock sends the ticks (``manage.py production_clock``). When it is down, this
-        pass keeps the productions moving at its own pace and logs the error every time.
+        The clock sends the productions' ticks and the waiting jobs that are due
+        (``manage.py production_clock``). When it is down, this pass keeps both moving at
+        its own pace and logs the error every time.
         """
 
         try:
             still = clock.standing_still()
-            if not still:
+            late = waiting.overdue()
+            if not still and not late:
                 return
             minutes = int(clock.STANDING_STILL.total_seconds() // 60)
             logger.error(
-                "%d production(s) were not looked at for over %d minutes (%s): the clock "
-                "that sends their ticks is down (manage.py production_clock), or no plans "
-                "worker takes them. Sent every production a tick from the factory pass.",
+                "%d production(s) were not looked at for over %d minutes (%s) and %d waiting "
+                "job(s) are overdue: the clock that sends them is down (manage.py "
+                "production_clock), or no plans worker takes them. Sent both from the "
+                "factory pass.",
                 len(still),
                 minutes,
-                ", ".join(run.edition.slug for run in still),
+                ", ".join(run.edition.slug for run in still) or "none",
+                len(late),
             )
+            waiting.send_due()
             clock.send_ticks()
         except Exception:
             logger.exception("Could not check whether the productions are being ticked")

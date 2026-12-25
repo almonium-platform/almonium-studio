@@ -423,3 +423,32 @@ class ProductionTick(models.Model):
 
     def __str__(self) -> str:
         return f"{self.run_id} until {self.expires_at:%H:%M:%S}"
+
+
+class WaitingJob(models.Model):
+    """A job that asked to be run again later, and when.
+
+    A job on the plans queue that has nothing to do yet (the plan is used up, the book's
+    other jobs are still at work) used to ask Celery for a retry after a delay. Celery keeps
+    such a message in the worker that received it, and a plans worker told to stop at a
+    release holds it for hours without running it or giving it back. The wait is a row here
+    instead: the clock sends the job when it is due (``jobs/waiting.py``). One row for a job
+    and its arguments, however many copies of it asked.
+    """
+
+    task = models.CharField(max_length=200)
+    arguments = models.JSONField(default=list)
+    # the arguments' fingerprint, so that one job waits once
+    key = models.CharField(max_length=64)
+    due_at = models.DateTimeField(db_index=True)
+    # how often it has waited, counted against the task's ``max_retries``
+    tries = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["task", "key"], name="one_wait_for_a_job"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.task.rsplit('.', 1)[-1]}{tuple(self.arguments)} at {self.due_at:%H:%M:%S}"

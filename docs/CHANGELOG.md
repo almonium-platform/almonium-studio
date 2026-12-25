@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A job on the plans queue that has to wait writes the wait down and the clock sends it
+  (`jobs/waiting.py`, `WaitingJob`, migration `0097_waiting_job`; pipeline decisions, "A job
+  that waits is a row the clock sends"). Five jobs asked Celery to run them again after a
+  delay, a message a worker finishing its jobs at a release held for up to six hours: the
+  source text check, a busy chapter reading, the two sentence adjudications and the
+  alignment's Batch poll. Nothing was lost; they started late. A test refuses a delayed
+  retry in any job that can be sent to the plans queue.
 - A source of more than 120,000 words (`LONG_BOOK_WORDS`) gets a production only on the
   owner's yes: a tick on its page or `produce --long-book`; the factory leaves such a book
   on the shelf and names it on the dashboard (`productions/long_books.py`; pipeline

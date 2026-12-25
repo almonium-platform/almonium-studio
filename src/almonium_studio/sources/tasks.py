@@ -458,9 +458,11 @@ def check_source_text(self, run_id: str) -> None:
     """Take what is not the author's out of a fresh book (source_check).
 
     The book's other jobs measure the text this one changes, so it waits for them; a plan
-    that is used up or paused is asked again later.
+    that is used up or paused is asked again later. Both waits are rows the clock sends
+    (``jobs/waiting.py``), not delayed messages a worker holds.
     """
 
+    from almonium_studio.jobs import waiting
     from almonium_studio.sources import source_check
     from almonium_studio.sources.text_cleanup import busy
 
@@ -468,7 +470,8 @@ def check_source_text(self, run_id: str) -> None:
     if run.status == PipelineRun.Status.SUCCEEDED:
         return
     if busy(run.edition.work_id, but=run):
-        raise self.retry(countdown=CHECK_AGAIN_SECONDS)
+        waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
+        return
     run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
     run.save(update_fields=["status", "started_at", "updated_at"])
     try:
@@ -482,4 +485,4 @@ def check_source_text(self, run_id: str) -> None:
         raise
     run.status = PipelineRun.Status.QUEUED
     run.save(update_fields=["status", "updated_at"])
-    raise self.retry(countdown=PLAN_AGAIN_SECONDS)
+    waiting.run_again(self, [run_id], seconds=PLAN_AGAIN_SECONDS)

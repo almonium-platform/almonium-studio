@@ -556,11 +556,9 @@ a lost lock no longer stops a book"):
   jobs. `docker ps` on the server shows them as
   `almonium_studio_plans_prod_r<time>`: the newest takes jobs, the others are
   finishing and remove themselves. Do not remove one by hand.
-  A finishing worker keeps the delayed messages it holds until it exits. A
-  production's ticks are not among them since 25 December 2026 (the clock
-  sends them); a job that waits by asking to be run again later
-  (`check_source_text`, a sentence adjudication) can be, and comes back when
-  that worker exits.
+  A finishing worker keeps the delayed messages it holds until it exits.
+  Since 25 December 2026 nothing on the plans queue waits that way: the clock
+  sends the productions' ticks and the jobs that asked to be run again later.
 - A judge's reading of a chapter left by a dead worker is free again after
   five minutes (`pilot_difficulty.ABANDONED`); a whole reading of a book after
   ten (`chapter_analysis.LEASE_DURATION`). The job's message comes back by
@@ -661,6 +659,13 @@ a lost lock no longer stops a book"):
   worker is taking the ticks: look at the newest
   `almonium_studio_plans_prod_r<time>` container. On the laptop the clock is
   the Compose service `clock`.
+- A job that waits (the source text check while a plan is used up, a sentence
+  adjudication a plan refused, a chapter reading another worker holds) is a
+  row in `catalog_waitingjob`: its task, its arguments and `due_at`. The clock
+  sends it when it is due and removes the row. Rows whose `due_at` is long
+  past mean the clock is down; the log then has "waiting job(s) are overdue",
+  and `python manage.py production_clock --once` sends them. To stop a job
+  from being run again, delete its row.
 
 For anything else:
 

@@ -157,18 +157,22 @@ def test_the_restore_follows_the_adjudication_of_the_edition_s_own_alignment(dou
 
 
 def test_the_task_reads_the_pair_and_waits_out_a_refused_plan(doubted, monkeypatch):
-    from celery.exceptions import Retry
-
     from almonium_studio.alignment import tasks as alignment_tasks
+    from almonium_studio.catalog.models import WaitingJob
 
     _original, adapted, french, _runs = doubted
     monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     arguments = [str(french.id), str(adapted.id)]
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
-    with pytest.raises(Retry):
-        alignment_tasks.adjudicate_joined_alignment.apply(args=arguments, throw=True)
-    assert not second_group(adapted, french)["certain"]
+    held = alignment_tasks.adjudicate_joined_alignment.apply(args=arguments, throw=True)
+    assert held.get() is None and not second_group(adapted, french)["certain"]
+    # it waits as a row the clock sends, with both editions, not as a message a worker holds
+    wait = WaitingJob.objects.get()
+    assert (wait.task.rsplit(".", 1)[1], wait.arguments) == (
+        "adjudicate_joined_alignment",
+        arguments,
+    )
 
     monkeypatch.setattr(adjudication.gateway, "provider", Fake())
     assert alignment_tasks.adjudicate_joined_alignment.apply(args=arguments).get() == {
