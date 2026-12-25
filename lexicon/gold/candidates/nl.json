@@ -1,0 +1,1982 @@
+[
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "dollar",
+   "lexemes": [
+    {
+     "id": "d8bc0c0c-54a9-5d60-888a-726f9a002378",
+     "homograph": 1,
+     "lemma": "dollar",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈdɔlɑr/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈdɔlɑr/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "dollars",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "b9987b85-4027-5e66-bc5e-c0a5e864f2f4",
+       "definition": "munteenheid van de Verenigde Staten en enkele andere landen, verdeeld in honderd cent",
+       "example": "Voor dat oude boek betaalde ze twintig dollar.",
+       "cefr": "A2",
+       "collocations": [
+        "Amerikaanse dollar",
+        "Canadese dollar",
+        "Australische dollar",
+        "in dollars betalen",
+        "de koers van de dollar",
+        "een miljoen dollar",
+        "een sterke dollar"
+       ],
+       "grammar": {
+        "note": "blijft meestal enkelvoud na een getal dat een bedrag aangeeft: twintig dollar"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "woensdag",
+   "lexemes": [
+    {
+     "id": "6da9737e-097f-5d9a-934c-25a77d409546",
+     "homograph": 1,
+     "lemma": "woensdag",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈʋunzdɑx/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈβ̞unzdɑx/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "woensdagen",
+       "features": {
+        "Number": "Plur"
+       },
+       "ipa": {
+        "nl-NL": "/ˈʋunzdaːɣə(n)/",
+        "nl-BE": "/ˈβ̞unzdaːɣə(n)/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "b3664ed4-b400-573f-85fa-657ae5973c7e",
+       "definition": "de derde dag van de week, tussen dinsdag en donderdag",
+       "example": "Op woensdag zijn de kinderen 's middags vrij van school.",
+       "cefr": "A1",
+       "collocations": [
+        "op woensdag",
+        "komende woensdag",
+        "afgelopen woensdag",
+        "woensdag over een week",
+        "elke woensdag",
+        "de eerste woensdag van de maand"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.79,
+  "entry": {
+   "language": "nl",
+   "headword": "dak",
+   "lexemes": [
+    {
+     "id": "7a1aa403-98ab-525a-bffc-39e96eca767c",
+     "homograph": 1,
+     "lemma": "dak",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈdɑk/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈdɑk/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "daken",
+       "features": {
+        "Number": "Plur"
+       },
+       "ipa": {
+        "nl-NL": "/ˈdaːkə(n)/",
+        "nl-BE": "/ˈdaːkə(n)/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "9d8fca00-4d7f-515a-b92d-69b5e681de7d",
+       "definition": "bovenste buitenkant van een gebouw of voertuig, als bescherming tegen het weer",
+       "example": "De kat zit op het dak en durft niet naar beneden.",
+       "cefr": "A2",
+       "collocations": [
+        "een plat dak",
+        "een schuin dak",
+        "een rieten dak",
+        "een dak boven je hoofd hebben",
+        "onder één dak wonen",
+        "het dak lekt",
+        "het dak repareren"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.79,
+  "entry": {
+   "language": "nl",
+   "headword": "noorden",
+   "lexemes": [
+    {
+     "id": "c42bfde7-376a-541b-86ea-d50cdbc4d0b1",
+     "homograph": 1,
+     "lemma": "noorden",
+     "pos": "NOUN",
+     "kind": "word",
+     "spellings": [
+      {
+       "text": "noorden"
+      },
+      {
+       "text": "Noorden"
+      }
+     ],
+     "grammar": {
+      "gender": "Neut",
+      "number": "Sing",
+      "article": "Def"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈnoːrdə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈnoːrdə(n)/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "2ec32d05-18ce-528f-b976-2fd76a97b6ba",
+       "definition": "windrichting die tegenover het zuiden ligt en op kaarten meestal boven staat",
+       "example": "Morgen waait er een koude wind uit het noorden.",
+       "cefr": "A2",
+       "spellings": [
+        "noorden"
+       ],
+       "frames": [
+        "ten noorden van iets"
+       ],
+       "collocations": [
+        "op het noorden liggen",
+        "naar het noorden",
+        "uit het noorden",
+        "pal naar het noorden",
+        "het magnetische noorden"
+       ],
+       "antonyms": [
+        {
+         "lemma": "zuiden",
+         "pos": "NOUN"
+        }
+       ]
+      },
+      {
+       "id": "032199de-2f15-5280-b0e1-6d0bef50aced",
+       "definition": "deel van een land of gebied dat op kaarten bovenaan ligt",
+       "example": "Mijn grootouders wonen in het noorden van het land.",
+       "cefr": "A2",
+       "spellings": [
+        "noorden",
+        "Noorden"
+       ],
+       "frames": [
+        "het noorden van iets"
+       ],
+       "collocations": [
+        "het hoge noorden",
+        "het uiterste noorden"
+       ],
+       "antonyms": [
+        {
+         "lemma": "zuiden",
+         "pos": "NOUN"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "redden",
+   "lexemes": [
+    {
+     "id": "a9383c90-22ce-578f-bbd3-dcc47cd3e146",
+     "homograph": 1,
+     "lemma": "redden",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "conjugation": "weak",
+      "auxiliary": "have"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈrɛdə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈrɛdə(n)/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "62b9c2c5-66ea-53f7-a8f7-d141a2cdd687",
+       "definition": "iemand of iets uit gevaar halen of voor de ondergang behoeden",
+       "example": "De brandweer kon alle bewoners uit het brandende huis redden.",
+       "cefr": "A2",
+       "grammar": {
+        "valency": "Tr"
+       },
+       "frames": [
+        "iemand redden",
+        "iets redden",
+        "iemand redden van iets",
+        "iets redden van iets",
+        "iemand redden uit iets"
+       ],
+       "collocations": [
+        "iemands leven redden",
+        "levens redden",
+        "het vege lijf redden",
+        "de situatie redden",
+        "de wereld redden",
+        "zijn gezicht redden",
+        "van de ondergang redden",
+        "redden wat er te redden valt"
+       ]
+      },
+      {
+       "id": "cd720f23-cba4-56e1-8802-1113d645650d",
+       "definition": "ondanks moeilijkheden in iets slagen, op tijd komen of in leven blijven",
+       "example": "Als we nu vertrekken, redden we het nog net.",
+       "cefr": "B1",
+       "grammar": {
+        "valency": "Tr",
+        "used_in": [
+         {
+          "Polarity": "Neg"
+         }
+        ],
+        "often": [
+         "used_in"
+        ],
+        "note": "altijd met \"het\" als lijdend voorwerp",
+        "beside": [
+         {
+          "side": "With",
+          "words": [
+           "het"
+          ]
+         }
+        ]
+       },
+       "frames": [
+        "het redden met iets",
+        "het redden zonder iemand",
+        "het redden zonder iets"
+       ],
+       "collocations": [
+        "het niet redden",
+        "het net redden",
+        "het wel redden",
+        "het op tijd redden",
+        "het financieel redden"
+       ]
+      },
+      {
+       "id": "a0c08dac-4e9e-58f7-86f2-a6a22b4aea42",
+       "definition": "zelf voor zich kunnen zorgen en problemen zonder hulp oplossen",
+       "example": "Maak je geen zorgen, ik red me wel met dit kleine woordenboek.",
+       "cefr": "B1",
+       "grammar": {
+        "valency": "Refl",
+        "reflexive": true
+       },
+       "frames": [
+        "zich redden met iets",
+        "zich redden in iets",
+        "zich redden zonder iemand",
+        "zich redden zonder iets"
+       ],
+       "collocations": [
+        "zich prima redden",
+        "zich aardig redden",
+        "zich wel redden",
+        "zich alleen redden",
+        "zich weten te redden"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.84,
+  "entry": {
+   "language": "nl",
+   "headword": "bekijken",
+   "lexemes": [
+    {
+     "id": "f9597161-6ad1-567e-89b8-ddd476197ee2",
+     "homograph": 1,
+     "lemma": "bekijken",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Tr",
+      "irregular": true,
+      "conjugation": "strong",
+      "auxiliary": "have",
+      "separable": false
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/bə.ˈkɛikə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/bə.ˈkɛikə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "bekeek",
+       "features": {
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "bekeken",
+       "features": {
+        "Tense": "Past",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "bekeken",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "55b97e30-8ba6-5c24-b59a-d0852b5dfa0b",
+       "definition": "met aandacht je ogen op iemand of iets richten",
+       "example": "We hebben gisteren de foto's van de vakantie bekeken.",
+       "cefr": "A2",
+       "frames": [
+        "iemand bekijken",
+        "iets bekijken"
+       ],
+       "collocations": [
+        "een film bekijken",
+        "foto's bekijken",
+        "een huis bekijken",
+        "aandachtig bekijken",
+        "van dichtbij bekijken",
+        "van top tot teen bekijken",
+        "met argusogen bekijken"
+       ]
+      },
+      {
+       "id": "4d1b29dd-d32e-5d74-a141-80873857af1c",
+       "definition": "over iets nadenken om het te beoordelen of erover te beslissen",
+       "example": "Je moet dit probleem eens van een andere kant bekijken.",
+       "cefr": "B1",
+       "frames": [
+        "iets bekijken",
+        "bekijken of iets mogelijk is"
+       ],
+       "collocations": [
+        "de mogelijkheden bekijken",
+        "een voorstel bekijken",
+        "per geval bekijken",
+        "van een andere kant bekijken",
+        "kritisch bekijken",
+        "achteraf bekeken",
+        "goed bekeken"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "kijken",
+       "pos": "VERB"
+      },
+      {
+       "type": "inflects_like",
+       "lemma": "kijken",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.76,
+  "entry": {
+   "language": "nl",
+   "headword": "lachen",
+   "lexemes": [
+    {
+     "id": "2a4c9c2d-c59c-54ce-9210-f2c219406aa0",
+     "homograph": 1,
+     "lemma": "lachen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "irregular": true,
+      "conjugation": "mixed",
+      "auxiliary": "have",
+      "valency": "Intr"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈlɑxə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈlɑxə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "lachte",
+       "features": {
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "gelachen",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "14eee865-ed8b-5fd5-9b2e-24f6d8c2c3ae",
+       "definition": "met geluid en je gezicht laten merken dat je iets leuk vindt",
+       "example": "We moesten hard lachen om zijn verhaal over de vakantie.",
+       "cefr": "A1",
+       "frames": [
+        "lachen om iemand",
+        "lachen om iets"
+       ],
+       "collocations": [
+        "hard lachen",
+        "hardop lachen",
+        "moeten lachen",
+        "aan het lachen maken",
+        "in lachen uitbarsten",
+        "zich kapot lachen",
+        "zich slap lachen",
+        "zich een ongeluk lachen"
+       ],
+       "antonyms": [
+        {
+         "lemma": "huilen",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "0cbe6fa6-8e9c-587f-a3fb-1d141baa7f3c",
+       "definition": "je mondhoeken omhoog doen en zo blij of vriendelijk kijken",
+       "example": "De baby lacht naar iedereen die in de kinderwagen kijkt.",
+       "cefr": "A1",
+       "frames": [
+        "lachen naar iemand",
+        "lachen tegen iemand"
+       ],
+       "collocations": [
+        "vriendelijk lachen",
+        "lachen op de foto"
+       ]
+      },
+      {
+       "id": "d8ddbccb-68e4-580b-a73b-2fecabba7bbe",
+       "definition": "iemand of iets niet serieus nemen en er grappen over maken",
+       "example": "Vroeger lachten ze om mijn plannen, maar nu niet meer.",
+       "cefr": "B1",
+       "frames": [
+        "lachen om iemand",
+        "lachen om iets",
+        "lachen met iemand",
+        "lachen met iets"
+       ],
+       "collocations": [
+        "laat me niet lachen"
+       ],
+       "grammar": {
+        "note": "met \"met\" vooral in België"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.76,
+  "entry": {
+   "language": "nl",
+   "headword": "reageren",
+   "lexemes": [
+    {
+     "id": "e0a10b6c-7b4c-5380-b363-1357a287e074",
+     "homograph": 1,
+     "lemma": "reageren",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Intr",
+      "conjugation": "weak",
+      "auxiliary": "have"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/reːaː.ˈɣeːrə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/reːaː.ˈɣeːrə(n)/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "418eb44b-c988-5203-aaa4-74c89d8375d8",
+       "definition": "iets doen, zeggen of voelen als gevolg van wat er gebeurt",
+       "example": "Mijn ouders reageerden heel enthousiast op het goede nieuws.",
+       "cefr": "A2",
+       "frames": [
+        "reageren op iemand",
+        "reageren op iets",
+        "reageren met iets"
+       ],
+       "collocations": [
+        "reageren op een bericht",
+        "reageren op een vacature",
+        "boos reageren",
+        "positief reageren",
+        "verbaasd reageren",
+        "geschrokken reageren",
+        "heftig reageren",
+        "snel reageren",
+        "allergisch reageren"
+       ]
+      },
+      {
+       "id": "a3a207f6-8ab7-5422-b62b-7b3d5edea43b",
+       "definition": "bij contact met een andere stof in een nieuwe stof veranderen",
+       "example": "IJzer reageert met zuurstof en water, waardoor er roest ontstaat.",
+       "cefr": "C1",
+       "frames": [
+        "reageren met iets"
+       ],
+       "collocations": [
+        "reageren met zuurstof",
+        "chemisch reageren"
+       ],
+       "labels": {
+        "domain": "chemistry"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "afkomstig",
+   "lexemes": [
+    {
+     "id": "59bc6f77-c0fb-527e-a502-ae91d1a87774",
+     "homograph": 1,
+     "lemma": "afkomstig",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": false
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ɑf.ˈkɔmstəx/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ɑf.ˈkɔmstəx/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "55012870-9296-5371-a917-abdb7e91ee37",
+       "definition": "met een bepaalde plaats, persoon of zaak als oorsprong",
+       "example": "Het hout van deze tafel is afkomstig uit een oud schip.",
+       "cefr": "B1",
+       "frames": [
+        "afkomstig uit iets",
+        "afkomstig van iemand",
+        "afkomstig van iets"
+       ],
+       "collocations": [
+        "oorspronkelijk afkomstig",
+        "afkomstig uit het buitenland"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "afkomst",
+       "pos": "NOUN"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 4.79,
+  "entry": {
+   "language": "nl",
+   "headword": "voormalig",
+   "lexemes": [
+    {
+     "id": "ea88ce5f-1ffe-5d88-a238-058d2271b03b",
+     "homograph": 1,
+     "lemma": "voormalig",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "position": "Attr",
+      "comparable": false,
+      "note": "vaak zonder de uitgang -e vóór een zelfstandig naamwoord voor iemands functie of beroep"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/voːr.ˈmaːləx/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/voːr.ˈmaːləx/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "9f4f6075-ee96-5eaa-a1fc-68c4463d27c9",
+       "definition": "vroeger in een bepaalde functie of toestand, maar nu niet meer",
+       "example": "In de voormalige fabriek zit nu een modern museum.",
+       "cefr": "B2",
+       "collocations": [
+        "voormalig president",
+        "voormalig minister",
+        "voormalig voorzitter",
+        "voormalige kolonie",
+        "voormalige fabriek",
+        "voormalig klooster",
+        "voormalige werkgever"
+       ],
+       "antonyms": [
+        {
+         "lemma": "huidig",
+         "pos": "ADJ"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "absoluut",
+   "lexemes": [
+    {
+     "id": "0767da0d-3bae-59a9-bf1a-ee1fd97eb94c",
+     "homograph": 1,
+     "lemma": "absoluut",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˌɑpsoː.ˈlyt/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˌɑpsoː.ˈlyt/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "69c17717-b17b-5e17-93b2-5ed79118725d",
+       "definition": "in de hoogste mate of zonder enige twijfel",
+       "example": "Deze film moet je absoluut een keer zien.",
+       "cefr": "B1",
+       "collocations": [
+        "absoluut niet",
+        "absoluut geen",
+        "absoluut niets",
+        "absoluut zeker",
+        "absoluut noodzakelijk",
+        "absoluut onmogelijk",
+        "absoluut geen idee hebben"
+       ]
+      },
+      {
+       "id": "c60afe9b-8f7f-5a67-9fcf-ff649c075274",
+       "definition": "gebruikt om te zeggen dat je het helemaal met iemand eens bent",
+       "example": "Absoluut, dat lijkt mij ook de beste oplossing.",
+       "cefr": "B1"
+      }
+     ],
+     "relations": [
+      {
+       "type": "adverb_of",
+       "lemma": "absoluut",
+       "pos": "ADJ"
+      }
+     ]
+    },
+    {
+     "id": "6131f404-09d9-51a5-9c6f-496b7ddf1cab",
+     "homograph": 1,
+     "lemma": "absoluut",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": false
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˌɑpsoː.ˈlyt/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˌɑpsoː.ˈlyt/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "3d076686-ccd4-51d5-b191-97027d3dfaf4",
+       "definition": "volledig en zonder enige beperking of uitzondering",
+       "example": "In de leeszaal heerste een absolute stilte.",
+       "cefr": "B1",
+       "collocations": [
+        "absolute stilte",
+        "absolute macht",
+        "absolute zekerheid",
+        "absolute voorwaarde",
+        "absolute prioriteit",
+        "absolute noodzaak",
+        "absoluut verbod",
+        "absoluut minimum",
+        "absoluut hoogtepunt"
+       ],
+       "grammar": {
+        "position": "Attr",
+        "mainly": [
+         "position"
+        ]
+       }
+      },
+      {
+       "id": "069eb16f-0427-5626-98ad-0cc5e4750bf8",
+       "definition": "op zichzelf bekeken en niet in verhouding tot iets anders",
+       "example": "In absolute cijfers is het aantal ongevallen licht gestegen.",
+       "cefr": "C1",
+       "collocations": [
+        "in absolute cijfers",
+        "in absolute zin",
+        "absolute waarde",
+        "absoluut gehoor",
+        "het absolute nulpunt"
+       ],
+       "grammar": {
+        "position": "Attr",
+        "mainly": [
+         "position"
+        ]
+       },
+       "antonyms": [
+        {
+         "lemma": "relatief",
+         "pos": "ADJ"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "zus",
+   "lexemes": [
+    {
+     "id": "c10108a8-fdf7-5d31-a293-336a9a7db458",
+     "homograph": 1,
+     "lemma": "zus",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈzʏs/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈzʏs/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "zussen",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "5cbeef6b-b2f1-5397-8aa1-540363ee0904",
+       "definition": "meisje of vrouw met dezelfde ouders als iemand anders",
+       "example": "Mijn oudere zus studeert geneeskunde en woont op kamers.",
+       "cefr": "A1",
+       "collocations": [
+        "broers en zussen",
+        "oudere zus",
+        "jongere zus",
+        "grote zus",
+        "oudste zus",
+        "jongste zus"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "zuster",
+       "pos": "NOUN"
+      }
+     ]
+    },
+    {
+     "id": "9dc7c6fb-874d-58b1-b488-f3e6d4309ac4",
+     "homograph": 1,
+     "lemma": "zus",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈzʏs/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈzʏs/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "69d4e4a8-20fd-5228-98f6-b749e7de8b7c",
+       "definition": "op de ene manier, tegenover een andere manier",
+       "example": "De een doet het zus, de ander doet het zo.",
+       "cefr": "C1",
+       "collocations": [
+        "nu eens zus, dan weer zo"
+       ],
+       "grammar": {
+        "note": "gebruikt in tegenstelling tot \"zo\""
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "mainly_in",
+       "lemma": "zus of zo",
+       "pos": "ADV"
+      },
+      {
+       "type": "mainly_in",
+       "lemma": "zus en zo",
+       "pos": "ADV"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.81,
+  "entry": {
+   "language": "nl",
+   "headword": "commissie",
+   "lexemes": [
+    {
+     "id": "752102d3-3d0a-53d8-9635-002498525178",
+     "homograph": 1,
+     "lemma": "commissie",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/kɔ.ˈmɪsi/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/kɔ.ˈmɪsi/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "commissies",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "97c333b4-3cac-5f6c-a956-6bf141635a57",
+       "definition": "groep mensen die de taak heeft gekregen om iets te onderzoeken of te regelen",
+       "example": "De gemeente heeft een commissie ingesteld die het ongeluk onderzoekt.",
+       "cefr": "B1",
+       "grammar": {
+        "countability": "Count"
+       },
+       "frames": [
+        "een commissie voor iets"
+       ],
+       "collocations": [
+        "een commissie instellen",
+        "een commissie benoemen",
+        "in een commissie zitten",
+        "lid van een commissie",
+        "de voorzitter van de commissie",
+        "een onafhankelijke commissie",
+        "een parlementaire commissie",
+        "een commissie van deskundigen",
+        "de Europese Commissie"
+       ]
+      },
+      {
+       "id": "66837452-8f1f-5229-ba78-25b0ac1031d8",
+       "definition": "bedrag dat iemand krijgt voor het regelen van een verkoop of andere zaak",
+       "example": "De verkoper krijgt vijf procent commissie over elke verkochte auto.",
+       "cefr": "B2",
+       "grammar": {
+        "countability": "Both"
+       },
+       "frames": [
+        "commissie over iets",
+        "commissie op iets"
+       ],
+       "collocations": [
+        "commissie betalen",
+        "commissie rekenen",
+        "commissie ontvangen",
+        "op commissie werken"
+       ]
+      },
+      {
+       "id": "1bafee55-01da-59cf-8fbb-e7eaf3b5d34d",
+       "definition": "dingen die je in winkels gaat kopen voor het dagelijks leven",
+       "example": "Op zaterdag doen we samen onze commissies in het dorp.",
+       "cefr": "C1",
+       "grammar": {
+        "countability": "Count",
+        "number": "Plur",
+        "mainly": [
+         "number"
+        ]
+       },
+       "collocations": [
+        "commissies doen"
+       ],
+       "labels": {
+        "formality": "informal"
+       },
+       "regions": [
+        {
+         "variety": "nl-BE",
+         "extent": "only"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.79,
+  "entry": {
+   "language": "nl",
+   "headword": "reeds",
+   "lexemes": [
+    {
+     "id": "b762acce-e8b5-5af6-a625-7389d43fe9c5",
+     "homograph": 1,
+     "lemma": "reeds",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈreːts/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈreːts/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "25e44bda-bf54-58b5-b32d-9b4ff7e9bf85",
+       "definition": "op een eerder moment dan nu, of vroeger dan verwacht",
+       "example": "De meeste kaarten voor het concert zijn reeds verkocht.",
+       "cefr": "B2",
+       "collocations": [
+        "reeds lang",
+        "reeds eerder",
+        "reeds jaren",
+        "reeds geruime tijd",
+        "reeds bestaand",
+        "zoals reeds gezegd",
+        "zoals reeds vermeld"
+       ],
+       "labels": {
+        "formality": "formal"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "regional sense",
+  "zipf": 4.8,
+  "entry": {
+   "language": "nl",
+   "headword": "afdeling",
+   "lexemes": [
+    {
+     "id": "ebf83432-ffaf-57a0-8ba3-6bdb22e7df91",
+     "homograph": 1,
+     "lemma": "afdeling",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɑvdeːlɪŋ/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɑvdeːlɪŋ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "afdelingen",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "0b812671-607b-5c08-a99e-e90e9697fc08",
+       "definition": "eenheid met een eigen taak of plaats binnen een bedrijf of andere organisatie",
+       "example": "Mijn zus werkt op de afdeling personeelszaken van een groot bedrijf.",
+       "cefr": "A2",
+       "collocations": [
+        "op een afdeling werken",
+        "een afdeling leiden",
+        "het hoofd van de afdeling",
+        "de afdeling verkoop",
+        "de afdeling personeelszaken",
+        "de afdeling spoedeisende hulp",
+        "een gesloten afdeling"
+       ]
+      },
+      {
+       "id": "73b8c898-672f-5f09-92f4-e47d0ef23fe9",
+       "definition": "plaatselijke of regionale groep van een vereniging, vakbond of politieke partij",
+       "example": "De plaatselijke afdeling van de partij vergadert elke maand.",
+       "cefr": "B2",
+       "collocations": [
+        "een plaatselijke afdeling",
+        "een lokale afdeling",
+        "een afdeling oprichten"
+       ]
+      },
+      {
+       "id": "c1f2c3b1-e3a4-5a2e-abc6-bc761a8c4289",
+       "definition": "groep soldaten die samen onder één commandant staat",
+       "example": "Een kleine afdeling soldaten bewaakte de brug over de rivier.",
+       "cefr": "C1",
+       "collocations": [
+        "een afdeling soldaten",
+        "een afdeling infanterie"
+       ],
+       "labels": {
+        "domain": "military"
+       }
+      },
+      {
+       "id": "77b88e7e-1ffa-5596-b163-254475aa6828",
+       "definition": "niveau waarop sportclubs in een competitie tegen elkaar spelen",
+       "example": "Onze voetbalclub speelt volgend seizoen in de tweede afdeling.",
+       "cefr": "B2",
+       "collocations": [
+        "in eerste afdeling spelen",
+        "de hoogste afdeling"
+       ],
+       "labels": {
+        "domain": "sport"
+       },
+       "regions": [
+        {
+         "variety": "nl-BE",
+         "extent": "mainly"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "afdelen",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "regional sense",
+  "zipf": 4.83,
+  "entry": {
+   "language": "nl",
+   "headword": "bureau",
+   "lexemes": [
+    {
+     "id": "bf603b0a-4f58-52bf-8388-12e811fd4e50",
+     "homograph": 1,
+     "lemma": "bureau",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/by.ˈroː/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/by.ˈroː/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "bureaus",
+       "features": {
+        "Number": "Plur"
+       },
+       "ipa": {
+        "nl-NL": "/by.ˈroːs/",
+        "nl-BE": "/by.ˈroːs/"
+       }
+      },
+      {
+       "form": "burelen",
+       "features": {
+        "Number": "Plur"
+       },
+       "ipa": {
+        "nl-NL": "/by.ˈreːlə(n)/",
+        "nl-BE": "/by.ˈreːlə(n)/"
+       },
+       "note": "formeel, voor de kantoren van een organisatie",
+       "senses": [
+        2
+       ]
+      }
+     ],
+     "senses": [
+      {
+       "id": "7c3e23bb-b09f-56f6-b817-ad1338b5f42d",
+       "definition": "tafel waaraan je zit om te werken of te studeren",
+       "example": "Ik zit de hele dag achter mijn bureau te werken.",
+       "cefr": "A2",
+       "collocations": [
+        "achter het bureau zitten",
+        "aan het bureau zitten",
+        "een opgeruimd bureau",
+        "een rommelig bureau",
+        "een verstelbaar bureau",
+        "het bureau opruimen"
+       ]
+      },
+      {
+       "id": "b4c3ec3c-ef87-5123-a99d-8af353aa0d79",
+       "definition": "organisatie of afdeling die voor anderen bepaald werk of onderzoek doet",
+       "example": "De gemeente laat het onderzoek doen door een onafhankelijk bureau.",
+       "cefr": "B1",
+       "frames": [
+        "bureau voor iets"
+       ],
+       "collocations": [
+        "een onafhankelijk bureau",
+        "een extern bureau",
+        "een gespecialiseerd bureau",
+        "een bureau inschakelen",
+        "een bureau inhuren"
+       ]
+      },
+      {
+       "id": "17220d82-3bb1-58fb-bfda-0f455a70b5e7",
+       "definition": "gebouw van waaruit de politie in een stad of wijk werkt",
+       "example": "De agenten namen de verdachte mee naar het bureau.",
+       "cefr": "B1",
+       "collocations": [
+        "meenemen naar het bureau",
+        "op het bureau aangifte doen",
+        "zich melden op het bureau"
+       ]
+      },
+      {
+       "id": "37b83b4c-63fa-5f5b-b193-d88fbee793f1",
+       "definition": "kamer waarin iemand zijn administratieve of andere zittende werk doet",
+       "example": "Haar bureau ligt op de derde verdieping, naast de lift.",
+       "cefr": "B1",
+       "regions": [
+        {
+         "variety": "nl-BE",
+         "extent": "mainly"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.81,
+  "entry": {
+   "language": "nl",
+   "headword": "gouden",
+   "lexemes": [
+    {
+     "id": "a9c229f5-dbf7-5cea-9e62-c7e9c0cbcec4",
+     "homograph": 1,
+     "lemma": "gouden",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "invariable": true,
+      "comparable": false,
+      "position": "Attr"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɣɑudə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɣɑudə(n)/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "95d5b7ec-6500-5022-940b-ddb35f04bae1",
+       "definition": "geheel of gedeeltelijk gemaakt van een kostbaar geel metaal",
+       "example": "Ze droeg een dunne gouden ketting om haar hals.",
+       "cefr": "A2",
+       "collocations": [
+        "gouden ring",
+        "gouden ketting",
+        "gouden medaille",
+        "gouden munt",
+        "gouden sieraden",
+        "gouden horloge",
+        "gouden tand"
+       ]
+      },
+      {
+       "id": "4868f2d3-b999-5664-b04a-281259fe14b8",
+       "definition": "met een warme, glanzende gele kleur",
+       "example": "De avondzon gaf de velden een gouden gloed.",
+       "cefr": "B1",
+       "collocations": [
+        "gouden gloed",
+        "gouden haren",
+        "gouden licht",
+        "gouden letters"
+       ]
+      },
+      {
+       "id": "1271e586-cd2d-5815-8c92-d8b89aa505d3",
+       "definition": "in hoge mate waardevol, gunstig of succesvol",
+       "example": "Voor de bouwbedrijven waren het toen gouden tijden.",
+       "cefr": "B2",
+       "collocations": [
+        "gouden tijden",
+        "een gouden kans",
+        "een gouden tip",
+        "een gouden regel",
+        "een gouden greep",
+        "een gouden combinatie",
+        "gouden handen hebben",
+        "een gouden hart hebben"
+       ],
+       "labels": {
+        "figurative": true
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "goud",
+       "pos": "NOUN"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.82,
+  "entry": {
+   "language": "nl",
+   "headword": "achtergrond",
+   "lexemes": [
+    {
+     "id": "65a2ea82-49e6-5989-8cc5-538a511bec95",
+     "homograph": 1,
+     "lemma": "achtergrond",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɑxtər.ˌɣrɔnt/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɑxtər.ˌɣrɔnt/"
+      }
+     ],
+     "components": [
+      {
+       "text": "achter",
+       "lemma": "achter",
+       "inflects": "fixed"
+      },
+      {
+       "text": "grond",
+       "lemma": "grond",
+       "inflects": "fixed"
+      }
+     ],
+     "forms": [
+      {
+       "form": "achtergronden",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "bb1cab1c-fa86-5f21-ac8c-b4264696b009",
+       "definition": "deel van een beeld of uitzicht dat het verst weg lijkt",
+       "example": "Op de foto zie je bergen op de achtergrond.",
+       "cefr": "B1",
+       "collocations": [
+        "op de achtergrond",
+        "een witte achtergrond",
+        "een donkere achtergrond",
+        "tegen de achtergrond"
+       ],
+       "antonyms": [
+        {
+         "lemma": "voorgrond",
+         "pos": "NOUN"
+        }
+       ]
+      },
+      {
+       "id": "8d59807b-f470-5cf1-b031-9e7a28466a87",
+       "definition": "afkomst, opleiding en ervaring die iemand hebben gevormd",
+       "example": "In onze klas zitten kinderen met heel verschillende achtergronden.",
+       "cefr": "B1",
+       "frames": [
+        "een achtergrond in iets"
+       ],
+       "collocations": [
+        "culturele achtergrond",
+        "sociale achtergrond",
+        "etnische achtergrond",
+        "religieuze achtergrond",
+        "een technische achtergrond"
+       ]
+      },
+      {
+       "id": "0984b62c-0013-5d15-ac5d-81099f1dba87",
+       "definition": "omstandigheden en oorzaken die helpen om een gebeurtenis te begrijpen",
+       "example": "De krant schrijft uitgebreid over de achtergronden van het conflict.",
+       "cefr": "B2",
+       "frames": [
+        "de achtergrond van iets",
+        "tegen de achtergrond van iets"
+       ],
+       "collocations": [
+        "de historische achtergrond",
+        "de politieke achtergrond",
+        "achtergronden bij het nieuws"
+       ],
+       "grammar": {
+        "number": "Plur",
+        "often": [
+         "number"
+        ]
+       }
+      },
+      {
+       "id": "145cfb11-ef3d-51ab-abf0-b226518aacdd",
+       "definition": "positie waarin iemand of iets weinig aandacht krijgt",
+       "example": "Zij blijft liever op de achtergrond en laat anderen praten.",
+       "cefr": "B2",
+       "collocations": [
+        "op de achtergrond blijven",
+        "naar de achtergrond verdwijnen",
+        "op de achtergrond raken",
+        "zich op de achtergrond houden",
+        "muziek op de achtergrond"
+       ],
+       "labels": {
+        "figurative": true
+       },
+       "antonyms": [
+        {
+         "lemma": "voorgrond",
+         "pos": "NOUN"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.79,
+  "entry": {
+   "language": "nl",
+   "headword": "neer",
+   "lexemes": [
+    {
+     "id": "037cd5dd-51e8-5226-88b8-23ffc0f3f1fa",
+     "homograph": 1,
+     "lemma": "neer",
+     "pos": "ADV",
+     "kind": "word",
+     "grammar": {
+      "note": "meestal aangetroffen als het scheidbare deel van werkwoorden zoals neerleggen en neerzetten"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈneːr/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈneːr/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "831431a6-a904-5c96-ae4c-15b8d8b6b686",
+       "definition": "naar een lagere plaats of in de richting van de grond",
+       "example": "De kinderen springen vrolijk op en neer op het bed.",
+       "cefr": "B1",
+       "collocations": [
+        "op en neer springen",
+        "op en neer gaan",
+        "op en neer bewegen",
+        "op en neer lopen"
+       ],
+       "antonyms": [
+        {
+         "lemma": "omhoog",
+         "pos": "ADV"
+        },
+        {
+         "lemma": "op",
+         "pos": "ADV"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "mainly_in",
+       "lemma": "op en neer",
+       "pos": "ADV"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.77,
+  "entry": {
+   "language": "nl",
+   "headword": "binnenkort",
+   "lexemes": [
+    {
+     "id": "958228ea-6e6e-5edb-8613-55d23dffa66e",
+     "homograph": 1,
+     "lemma": "binnenkort",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˌbɪnə(n).ˈkɔrt/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˌbɪnə(n).ˈkɔrt/"
+      }
+     ],
+     "components": [
+      {
+       "text": "binnen",
+       "lemma": "binnen",
+       "inflects": "fixed"
+      },
+      {
+       "text": "kort",
+       "lemma": "kort",
+       "inflects": "fixed"
+      }
+     ],
+     "senses": [
+      {
+       "id": "87b2ed06-0b51-521b-ae30-d85c711ca324",
+       "definition": "over niet al te lange tijd, in de nabije toekomst",
+       "example": "We gaan binnenkort verhuizen naar een groter huis.",
+       "cefr": "A2",
+       "collocations": [
+        "binnenkort verschijnen",
+        "binnenkort beginnen",
+        "binnenkort verwacht worden",
+        "al binnenkort",
+        "binnenkort beschikbaar"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 4.44,
+  "entry": {
+   "language": "nl",
+   "headword": "aanbieden",
+   "lexemes": [
+    {
+     "id": "4ba5aa3c-f0bc-5312-9724-9ae3a51a373b",
+     "homograph": 1,
+     "lemma": "aanbieden",
+     "pos": "VERB",
+     "kind": "word",
+     "separable": true,
+     "grammar": {
+      "irregular": true,
+      "conjugation": "strong",
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "aan"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈaːnbidə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈaːnbidə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "biedt aan",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "2,3",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "bood aan",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "boden aan",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "aangeboden",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "2714bd70-81e7-5a8e-9386-6629b67d407f",
+       "definition": "zeggen dat je iets aan iemand wilt geven of voor iemand wilt doen",
+       "example": "Mijn buurvrouw bood aan om op de kinderen te passen.",
+       "cefr": "A2",
+       "frames": [
+        "iemand iets aanbieden",
+        "iets aanbieden aan iemand",
+        "aanbieden om iets te doen",
+        "zich aanbieden als iets"
+       ],
+       "collocations": [
+        "hulp aanbieden",
+        "zijn excuses aanbieden",
+        "zijn ontslag aanbieden",
+        "een baan aanbieden",
+        "een contract aanbieden",
+        "een drankje aanbieden"
+       ],
+       "grammar": {
+        "valency": "Tr",
+        "mainly": [
+         "valency"
+        ]
+       }
+      },
+      {
+       "id": "4bf32f84-8c4e-5d53-a869-5884756b3f95",
+       "definition": "producten of diensten beschikbaar stellen voor klanten of gebruikers",
+       "example": "De school biedt dit jaar ook cursussen in de avond aan.",
+       "cefr": "B1",
+       "frames": [
+        "iets aanbieden aan iemand",
+        "iets aanbieden voor iets"
+       ],
+       "collocations": [
+        "te koop aanbieden",
+        "te huur aanbieden",
+        "gratis aanbieden",
+        "online aanbieden",
+        "diensten aanbieden",
+        "een cursus aanbieden"
+       ],
+       "grammar": {
+        "valency": "Tr",
+        "mainly": [
+         "valency"
+        ]
+       }
+      },
+      {
+       "id": "39162d28-9087-5cf2-8085-ed7b38d57c17",
+       "definition": "iets op een officiële of plechtige manier aan iemand overhandigen",
+       "example": "De bewoners hebben de burgemeester gisteren een petitie aangeboden.",
+       "cefr": "B2",
+       "frames": [
+        "iemand iets aanbieden",
+        "iets aanbieden aan iemand"
+       ],
+       "collocations": [
+        "een petitie aanbieden",
+        "een rapport aanbieden",
+        "een geschenk aanbieden"
+       ],
+       "grammar": {
+        "valency": "Tr",
+        "mainly": [
+         "valency"
+        ]
+       }
+      },
+      {
+       "id": "28c89149-896d-5776-9497-3bd62183e579",
+       "definition": "op een bepaald moment mogelijk of beschikbaar worden",
+       "example": "Als er zich een goede kans aanbiedt, moet je die grijpen.",
+       "cefr": "C1",
+       "grammar": {
+        "valency": "Refl",
+        "reflexive": true,
+        "note": "het onderwerp is meestal een zaak, zoals een kans of een oplossing",
+        "said_of": [
+         {
+          "role": "Subject",
+          "kinds": [
+           "Thing"
+          ],
+          "level": "mainly"
+         }
+        ]
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "bieden",
+       "pos": "VERB"
+      },
+      {
+       "type": "inflects_like",
+       "lemma": "bieden",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "het noun",
+  "zipf": 5.15,
+  "entry": {
+   "language": "nl",
+   "headword": "antwoord",
+   "lexemes": [
+    {
+     "id": "4f9fdfe8-02c3-5296-b511-900302baff02",
+     "homograph": 1,
+     "lemma": "antwoord",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɑntʋoːrt/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɑntwoːrt/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "antwoorden",
+       "features": {
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "019a9265-3bcf-5478-93d5-0d3aad21b564",
+       "definition": "wat je zegt of schrijft als reactie op een vraag of bericht",
+       "example": "Ik heb nog geen antwoord op mijn brief gekregen.",
+       "cefr": "A1",
+       "frames": [
+        "antwoord op iets",
+        "iemand antwoord geven",
+        "in antwoord op iets"
+       ],
+       "collocations": [
+        "antwoord geven",
+        "antwoord krijgen",
+        "het juiste antwoord",
+        "een fout antwoord",
+        "een duidelijk antwoord",
+        "een ontwijkend antwoord",
+        "op antwoord wachten",
+        "het antwoord schuldig blijven",
+        "altijd een antwoord klaar hebben"
+       ]
+      },
+      {
+       "id": "3a7f387f-42e3-561a-b316-e367c4db87ad",
+       "definition": "reactie of maatregel waarmee je een probleem of moeilijke situatie aanpakt",
+       "example": "De regering zoekt een antwoord op de stijgende huizenprijzen.",
+       "cefr": "B2",
+       "frames": [
+        "een antwoord op iets"
+       ],
+       "collocations": [
+        "een antwoord zoeken",
+        "een antwoord vinden",
+        "een passend antwoord"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

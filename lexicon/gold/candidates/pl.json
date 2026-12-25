@@ -1,0 +1,2806 @@
+[
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "mnóstwo",
+   "lexemes": [
+    {
+     "id": "ab6d0782-5bc9-5d38-aeee-31d740e8c3ef",
+     "homograph": 1,
+     "lemma": "mnóstwo",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "number": "Sing",
+      "agreement": "Sing"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈmnustfɔ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "mnóstwa",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "mnóstwu",
+       "features": {
+        "Case": "Dat",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "mnóstwo",
+       "features": {
+        "Case": "Acc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "mnóstwem",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "mnóstwie",
+       "features": {
+        "Case": "Loc",
+        "Number": "Sing"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "08f0b3c7-70ba-5b95-b378-c5803be5280c",
+       "definition": "bardzo duża liczba lub ilość kogoś albo czegoś",
+       "example": "Przed świętami mamy w domu mnóstwo pracy.",
+       "cefr": "B1",
+       "frames": [
+        "mnóstwo kogoś",
+        "mnóstwo czegoś"
+       ],
+       "collocations": [
+        "całe mnóstwo",
+        "mnóstwo ludzi",
+        "mnóstwo czasu",
+        "mnóstwo pracy",
+        "mnóstwo pieniędzy",
+        "mnóstwo rzeczy",
+        "mnóstwo problemów"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "ustawa",
+   "lexemes": [
+    {
+     "id": "4422a114-46d1-578b-bed9-5c41fbb60238",
+     "homograph": 1,
+     "lemma": "ustawa",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/u.ˈstava/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "ustawy",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "ustawie",
+       "features": {
+        "Case": "Dat,Loc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "ustawę",
+       "features": {
+        "Case": "Acc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "ustawą",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "ustawy",
+       "features": {
+        "Case": "Nom,Acc,Voc",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "ustaw",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈustaf/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "26dd9401-95f2-5714-a2b7-034acd8a66f6",
+       "definition": "akt prawny uchwalony przez parlament, zawierający przepisy obowiązujące wszystkich obywateli",
+       "example": "Sejm uchwalił wczoraj nową ustawę o ochronie zwierząt.",
+       "cefr": "B2",
+       "frames": [
+        "ustawa o czymś"
+       ],
+       "collocations": [
+        "uchwalić ustawę",
+        "projekt ustawy",
+        "ustawa wchodzi w życie",
+        "nowelizacja ustawy",
+        "zgodnie z ustawą",
+        "na mocy ustawy",
+        "podpisać ustawę",
+        "zawetować ustawę",
+        "ustawa zasadnicza",
+        "ustawa budżetowa"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "ustawka",
+       "pos": "NOUN",
+       "why": "wygląda jak zdrobnienie od słowa ustawa, ale oznacza umówioną bójkę lub zaaranżowane wydarzenie"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "weekend",
+   "lexemes": [
+    {
+     "id": "a6044f81-3e39-5e82-a704-ee97f8419cac",
+     "homograph": 1,
+     "lemma": "weekend",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "animacy": "Inan",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈwikɛnt/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "weekendu",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "pl-PL": "/wi.ˈkɛndu/"
+       }
+      },
+      {
+       "form": "weekendowi",
+       "features": {
+        "Case": "Dat",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "pl-PL": "/wikɛn.ˈdɔvi/"
+       }
+      },
+      {
+       "form": "weekendem",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "pl-PL": "/wi.ˈkɛndɛm/"
+       }
+      },
+      {
+       "form": "weekendzie",
+       "features": {
+        "Case": "Loc,Voc",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "pl-PL": "/wi.ˈkɛɲd͡ʑɛ/"
+       }
+      },
+      {
+       "form": "weekendy",
+       "features": {
+        "Case": "Nom,Acc,Voc",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/wi.ˈkɛndɨ/"
+       }
+      },
+      {
+       "form": "weekendów",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/wi.ˈkɛnduf/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "9e7debeb-2fa2-5cdd-89af-bda0cd6585b0",
+       "definition": "koniec tygodnia, zwykle sobota i niedziela, wolny od pracy i nauki",
+       "example": "W ten weekend jedziemy z dziećmi nad jezioro.",
+       "cefr": "A1",
+       "collocations": [
+        "długi weekend",
+        "weekend majowy",
+        "spędzić weekend",
+        "wyjechać na weekend",
+        "miłego weekendu",
+        "udany weekend",
+        "w każdy weekend",
+        "plany na weekend"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "żona",
+   "lexemes": [
+    {
+     "id": "8bf10f43-bf9e-5f1f-bd4a-e4440490d318",
+     "homograph": 1,
+     "lemma": "żona",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈʐɔna/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "żony",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "żonie",
+       "features": {
+        "Case": "Dat,Loc",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "pl-PL": "/ˈʐɔɲɛ/"
+       }
+      },
+      {
+       "form": "żonę",
+       "features": {
+        "Case": "Acc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "żoną",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "żono",
+       "features": {
+        "Case": "Voc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "żony",
+       "features": {
+        "Case": "Nom,Acc,Voc",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "żon",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈʐɔn/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "bb139844-28ec-5daf-96f2-afd15a52981f",
+       "definition": "kobieta, z którą ktoś jest w związku małżeńskim",
+       "example": "Moja żona pracuje w szpitalu jako lekarka.",
+       "cefr": "A1",
+       "frames": [
+        "żona kogoś"
+       ],
+       "collocations": [
+        "była żona",
+        "przyszła żona",
+        "pierwsza żona",
+        "mąż i żona",
+        "wziąć za żonę",
+        "pojąć za żonę",
+        "zdradzać żonę",
+        "rozwieść się z żoną",
+        "zostać żoną"
+       ],
+       "antonyms": [
+        {
+         "lemma": "mąż",
+         "pos": "NOUN"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "uczyć",
+   "lexemes": [
+    {
+     "id": "df97a590-f7a7-58c7-a0ab-6e1e703ac489",
+     "homograph": 1,
+     "lemma": "uczyć",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Imp"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈut͡ʂɨt͡ɕ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "uczę",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "uczysz",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "uczą",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "ucz",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "5132be42-b8ab-5f14-a687-18075361f5f6",
+       "definition": "przekazywać komuś wiedzę lub pomagać mu zdobyć jakąś umiejętność",
+       "example": "Moja siostra uczy dzieci matematyki w szkole podstawowej.",
+       "cefr": "A1",
+       "frames": [
+        "uczyć kogoś czegoś",
+        "uczyć czegoś",
+        "uczyć kogoś coś robić"
+       ],
+       "collocations": [
+        "uczyć w szkole",
+        "uczyć matematyki",
+        "uczyć języka obcego",
+        "uczyć dzieci",
+        "uczyć czytać",
+        "uczyć pływać",
+        "uczyć dobrych manier"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      },
+      {
+       "id": "90f805ec-9fd3-59e6-8da0-d5f7af201dc0",
+       "definition": "zdobywać wiedzę lub nabywać umiejętności przez ćwiczenie, lekturę albo doświadczenie",
+       "example": "Od roku uczę się polskiego i coraz więcej rozumiem.",
+       "cefr": "A1",
+       "frames": [
+        "uczyć się czegoś",
+        "uczyć się coś robić",
+        "uczyć się do czegoś",
+        "uczyć się od kogoś"
+       ],
+       "collocations": [
+        "uczyć się na pamięć",
+        "uczyć się na błędach",
+        "uczyć się do egzaminu",
+        "dobrze się uczyć",
+        "pilnie się uczyć",
+        "uczyć się języka",
+        "uczyć się pływać"
+       ],
+       "grammar": {
+        "valency": "Refl"
+       }
+      },
+      {
+       "id": "ed659e50-05f5-52b2-b84f-41a56fe1ffde",
+       "definition": "dawać komuś ważne doświadczenie, z którego może wyciągnąć wnioski na przyszłość",
+       "example": "Praca w ogrodzie uczy nas cierpliwości i pokory.",
+       "cefr": "B2",
+       "frames": [
+        "uczyć kogoś czegoś",
+        "uczyć czegoś",
+        "uczyć, że ..."
+       ],
+       "collocations": [
+        "doświadczenie uczy",
+        "historia uczy",
+        "życie uczy",
+        "uczyć pokory",
+        "uczyć cierpliwości"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       },
+       "labels": {
+        "figurative": true
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "nauczyć",
+       "pos": "VERB"
+      },
+      {
+       "type": "confusable",
+       "lemma": "studiować",
+       "pos": "VERB",
+       "senses": [
+        2
+       ],
+       "why": "studiować znaczy uczyć się na uczelni albo dokładnie coś badać; uczyć się to zdobywać wiedzę lub umiejętności w ogóle"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.79,
+  "entry": {
+   "language": "pl",
+   "headword": "szukać",
+   "lexemes": [
+    {
+     "id": "165d0417-e39a-5f75-87c0-e8e795ff170e",
+     "homograph": 1,
+     "lemma": "szukać",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Imp"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈʂukat͡ɕ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "szukam",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "1",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "szukasz",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "2",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "szukają",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Plur",
+        "Person": "3",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "szukaj",
+       "features": {
+        "Mood": "Imp",
+        "Number": "Sing",
+        "Person": "2",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "szukaliśmy",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Plur",
+        "Person": "1",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ʂu.ˈkaliɕmɨ/"
+       }
+      },
+      {
+       "form": "szukaliście",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Plur",
+        "Person": "2",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ʂu.ˈkaliɕt͡ɕɛ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "69857f73-8e5c-5113-a3e3-e1a3bd9e757c",
+       "definition": "starać się znaleźć jakąś osobę, rzecz lub miejsce",
+       "example": "Od rana szukam kluczy do samochodu.",
+       "cefr": "A1",
+       "frames": [
+        "szukać kogoś",
+        "szukać czegoś",
+        "szukać kogoś w czymś",
+        "szukać czegoś w czymś"
+       ],
+       "collocations": [
+        "szukać po omacku",
+        "szukać wzrokiem",
+        "szukać po kieszeniach",
+        "szukać kluczy",
+        "szukać w internecie",
+        "szukać igły w stogu siana"
+       ]
+      },
+      {
+       "id": "22af8107-21b7-5256-835f-115bcaf347e5",
+       "definition": "starać się coś uzyskać, osiągnąć lub wymyślić",
+       "example": "Po studiach długo szukałam pracy w swoim zawodzie.",
+       "cefr": "A2",
+       "frames": [
+        "szukać czegoś",
+        "szukać czegoś u kogoś",
+        "szukać czegoś w czymś"
+       ],
+       "collocations": [
+        "szukać pracy",
+        "szukać pomocy",
+        "szukać rozwiązania",
+        "szukać schronienia",
+        "szukać pocieszenia",
+        "szukać zaczepki",
+        "szukać okazji",
+        "szukać wymówki"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "poszukać",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.77,
+  "entry": {
+   "language": "pl",
+   "headword": "czekać",
+   "lexemes": [
+    {
+     "id": "73a77c97-459a-5455-ae47-3f9d0f201ef7",
+     "homograph": 1,
+     "lemma": "czekać",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Imp"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈt͡ʂɛkat͡ɕ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "czekam",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "czekasz",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "czekają",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "czekaliśmy",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/t͡ʂɛ.ˈkaliɕmɨ/"
+       }
+      },
+      {
+       "form": "czekałyśmy",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Fem",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/t͡ʂɛ.ˈkawɨɕmɨ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "8d378a7b-8e73-5f51-b948-62e9a51b885a",
+       "definition": "pozostawać gdzieś lub nie działać, aż ktoś przyjdzie lub coś się stanie",
+       "example": "Czekam na autobus już od dwudziestu minut.",
+       "cefr": "A1",
+       "frames": [
+        "czekać na kogoś",
+        "czekać na coś",
+        "czekać, aż coś się stanie",
+        "czekać z czymś"
+       ],
+       "collocations": [
+        "czekać w kolejce",
+        "czekać na swoją kolej",
+        "czekać z niecierpliwością",
+        "czekać cierpliwie",
+        "czekać na próżno",
+        "czekać godzinami",
+        "nie ma na co czekać"
+       ],
+       "grammar": {
+        "valency": "Intr"
+       }
+      },
+      {
+       "id": "2f35a1a4-fc7e-52e3-9559-b4d93b103a3d",
+       "definition": "mieć się komuś wydarzyć w bliższej lub dalszej przyszłości",
+       "example": "Jutro czeka nas długa i trudna rozmowa z szefem.",
+       "cefr": "B1",
+       "frames": [
+        "coś czeka kogoś"
+       ],
+       "grammar": {
+        "valency": "Tr",
+        "used_in": [
+         {
+          "Person": "3"
+         }
+        ]
+       }
+      },
+      {
+       "id": "2e42c7eb-9bd0-5858-bbe1-151e54a1c150",
+       "definition": "być przygotowanym dla kogoś i gotowym do użycia lub odebrania",
+       "example": "Ciepły obiad czeka na ciebie na stole w kuchni.",
+       "cefr": "B1",
+       "frames": [
+        "coś czeka na kogoś"
+       ],
+       "grammar": {
+        "valency": "Intr",
+        "used_in": [
+         {
+          "Person": "3"
+         }
+        ]
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "poczekać",
+       "pos": "VERB",
+       "senses": [
+        1
+       ]
+      },
+      {
+       "type": "aspect_partner",
+       "lemma": "zaczekać",
+       "pos": "VERB",
+       "senses": [
+        1
+       ]
+      },
+      {
+       "type": "confusable",
+       "lemma": "oczekiwać",
+       "pos": "VERB",
+       "why": "oczekiwać łączy się z dopełniaczem i oznacza głównie 'spodziewać się'; czekać na łączy się z biernikiem i oznacza 'być gdzieś, aż ktoś przyjdzie lub coś nastąpi'"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.83,
+  "entry": {
+   "language": "pl",
+   "headword": "napisać",
+   "lexemes": [
+    {
+     "id": "ef5db3d1-714d-57e2-8c53-772fa9ad1380",
+     "homograph": 1,
+     "lemma": "napisać",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Perf"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/na.ˈpisat͡ɕ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "napiszę",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "1",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "napiszesz",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "2",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "napisze",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "3",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "napiszemy",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "1",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "napiszecie",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "2",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "napiszą",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Fut",
+        "Person": "3",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "napisz",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "napisał",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Sing",
+        "Gender": "Masc"
+       }
+      },
+      {
+       "form": "napisała",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Sing",
+        "Gender": "Fem"
+       }
+      },
+      {
+       "form": "napisali",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Plur",
+        "Gender": "Vir"
+       }
+      },
+      {
+       "form": "napisaliśmy",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Vir"
+       },
+       "ipa": {
+        "pl-PL": "/napi.ˈsaliɕmɨ/"
+       }
+      },
+      {
+       "form": "napisaliście",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "2",
+        "Number": "Plur",
+        "Gender": "Vir"
+       },
+       "ipa": {
+        "pl-PL": "/napi.ˈsaliɕt͡ɕɛ/"
+       }
+      },
+      {
+       "form": "napisałyśmy",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Fem"
+       },
+       "ipa": {
+        "pl-PL": "/napi.ˈsawɨɕmɨ/"
+       }
+      },
+      {
+       "form": "napisałyście",
+       "features": {
+        "VerbForm": "Fin",
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "2",
+        "Number": "Plur",
+        "Gender": "Fem"
+       },
+       "ipa": {
+        "pl-PL": "/napi.ˈsawɨɕt͡ɕɛ/"
+       }
+      },
+      {
+       "form": "napisany",
+       "features": {
+        "VerbForm": "Part",
+        "Voice": "Pass",
+        "Number": "Sing",
+        "Gender": "Masc",
+        "Case": "Nom"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "50f820cd-2356-5da7-9175-2ffce7f2afaf",
+       "definition": "stworzyć tekst, utwór muzyczny lub program komputerowy",
+       "example": "Moja siostra napisała książkę o życiu w małym miasteczku.",
+       "cefr": "A2",
+       "frames": [
+        "napisać coś",
+        "napisać coś o czymś",
+        "napisać coś dla kogoś"
+       ],
+       "collocations": [
+        "napisać książkę",
+        "napisać artykuł",
+        "napisać wypracowanie",
+        "napisać pracę magisterską",
+        "napisać podanie",
+        "napisać wiersz",
+        "napisać piosenkę",
+        "napisać scenariusz",
+        "napisać program"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      },
+      {
+       "id": "92687bcf-7849-578f-884a-b5096e2b6f1c",
+       "definition": "przesłać komuś wiadomość lub podać informację w formie tekstu",
+       "example": "Napisz do mnie, kiedy dojedziesz na miejsce.",
+       "cefr": "A1",
+       "frames": [
+        "napisać do kogoś",
+        "napisać coś do kogoś",
+        "napisać komuś coś",
+        "napisać o czymś",
+        "napisać komuś, że..."
+       ],
+       "collocations": [
+        "napisać list",
+        "napisać maila",
+        "napisać SMS-a",
+        "napisać wiadomość",
+        "napisać parę słów"
+       ],
+       "grammar": {
+        "valency": "Both"
+       }
+      },
+      {
+       "id": "7da12e86-bef2-5b86-a42a-903c459a1674",
+       "definition": "umieścić na papierze, ekranie lub innej powierzchni litery, cyfry albo inne znaki",
+       "example": "Nauczycielka napisała na tablicy trzy nowe słowa.",
+       "cefr": "A1",
+       "frames": [
+        "napisać coś na czymś",
+        "napisać coś czymś"
+       ],
+       "collocations": [
+        "napisać na tablicy",
+        "napisać na komputerze",
+        "napisać drukowanymi literami",
+        "napisać odręcznie",
+        "napisać ołówkiem"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "pisać",
+       "pos": "VERB"
+      },
+      {
+       "type": "confusable",
+       "lemma": "zapisać",
+       "pos": "VERB",
+       "why": "zapisać znaczy zanotować coś, żeby to zachować, lub zachować plik, a nie ułożyć tekst"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 4.77,
+  "entry": {
+   "language": "pl",
+   "headword": "główny",
+   "lexemes": [
+    {
+     "id": "d0b3b683-0c96-5fef-854e-5b257128e794",
+     "homograph": 1,
+     "lemma": "główny",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": false,
+      "position": "Attr",
+      "mainly": [
+       "position"
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈɡwuvnɨ/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "3231152b-7b20-542d-8bb2-66e73dd65d60",
+       "definition": "mający największe znaczenie lub najwyższą pozycję wśród innych",
+       "example": "Brak pieniędzy to główny powód, dla którego nie jedziemy na wakacje.",
+       "cefr": "A2",
+       "collocations": [
+        "główna rola",
+        "główny bohater",
+        "danie główne",
+        "dworzec główny",
+        "główna ulica",
+        "główne wejście",
+        "główna nagroda",
+        "główny powód",
+        "główny cel",
+        "główny księgowy"
+       ],
+       "antonyms": [
+        {
+         "lemma": "drugorzędny",
+         "pos": "ADJ"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "głowa",
+       "pos": "NOUN"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 4.75,
+  "entry": {
+   "language": "pl",
+   "headword": "świetny",
+   "lexemes": [
+    {
+     "id": "048dc5e0-aeb7-5088-81ac-2f91200cf994",
+     "homograph": 1,
+     "lemma": "świetny",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": true
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈɕfjɛtnɨ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "świetna",
+       "features": {
+        "Case": "Nom",
+        "Gender": "Fem",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "świetne",
+       "features": {
+        "Case": "Nom",
+        "Gender": "Neut",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "świetni",
+       "features": {
+        "Case": "Nom",
+        "Gender": "Vir",
+        "Animacy": "Anim",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕfjɛtɲi/"
+       }
+      },
+      {
+       "form": "świetniejszy",
+       "features": {
+        "Degree": "Cmp"
+       },
+       "ipa": {
+        "pl-PL": "/ɕfjɛt.ˈɲɛjʂɨ/"
+       }
+      },
+      {
+       "form": "najświetniejszy",
+       "features": {
+        "Degree": "Sup"
+       },
+       "ipa": {
+        "pl-PL": "/najɕfjɛt.ˈɲɛjʂɨ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "3501a6ff-62cc-5a91-b0bb-f0a3025b712c",
+       "definition": "bardzo dobry, zasługujący na najwyższą ocenę",
+       "example": "Masz świetny pomysł, zróbmy to jeszcze dzisiaj.",
+       "cefr": "A2",
+       "frames": [
+        "świetny w czymś",
+        "świetny z czegoś",
+        "świetny do czegoś"
+       ],
+       "collocations": [
+        "świetny pomysł",
+        "świetna zabawa",
+        "w świetnym humorze",
+        "w świetnej formie",
+        "świetna okazja",
+        "świetny wynik",
+        "świetna wiadomość",
+        "świetna robota"
+       ],
+       "antonyms": [
+        {
+         "lemma": "fatalny",
+         "pos": "ADJ"
+        }
+       ]
+      },
+      {
+       "id": "6d18b2df-20d9-5838-a17c-f42bb726f352",
+       "definition": "wspaniały i budzący podziw, pełen chwały lub bogactwa",
+       "example": "Stary zamek przypomina o świetnej przeszłości tego miasta.",
+       "cefr": "C1",
+       "collocations": [
+        "świetna przeszłość",
+        "świetny ród"
+       ],
+       "labels": {
+        "style": [
+         "literary"
+        ]
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "świetlny",
+       "pos": "ADJ",
+       "why": "wygląda podobnie, ale znaczy „dotyczący światła”, jak w wyrażeniu rok świetlny"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "normalnie",
+   "lexemes": [
+    {
+     "id": "5055d441-12b2-5234-a24b-4b12d1fb5bc6",
+     "homograph": 1,
+     "lemma": "normalnie",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/nɔr.ˈmalɲɛ/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "23f4348e-52b5-592e-bb78-34d6c5653b4b",
+       "definition": "w sposób zwyczajny, zgodny z tym, czego się oczekuje",
+       "example": "Po tygodniu choroby znowu mogę normalnie jeść i spać.",
+       "cefr": "A2",
+       "grammar": {
+        "comparable": true
+       },
+       "collocations": [
+        "zachowywać się normalnie",
+        "normalnie funkcjonować",
+        "normalnie żyć",
+        "wyglądać normalnie",
+        "normalnie oddychać",
+        "normalnie rozmawiać"
+       ],
+       "antonyms": [
+        {
+         "lemma": "nienormalnie",
+         "pos": "ADV"
+        }
+       ]
+      },
+      {
+       "id": "dd147247-26df-5c02-a5cb-0aa458e6d46b",
+       "definition": "w większości przypadków, gdy nie dzieje się nic wyjątkowego",
+       "example": "Normalnie wstaję o szóstej, ale dzisiaj mam wolne.",
+       "cefr": "B1",
+       "grammar": {
+        "comparable": false
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "adverb_of",
+       "lemma": "normalny",
+       "pos": "ADJ"
+      }
+     ]
+    },
+    {
+     "id": "a2a960ad-1e8f-5af2-abd7-4aed4f29b0af",
+     "homograph": 1,
+     "lemma": "normalnie",
+     "pos": "PART",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/nɔr.ˈmalɲɛ/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "63275d82-8986-505b-bc06-0e03589c245e",
+       "definition": "używane, żeby wzmocnić wypowiedź i pokazać silne emocje mówiącego",
+       "example": "No normalnie nie wierzę, że znowu zgubiłeś klucze!",
+       "cefr": "B2",
+       "labels": {
+        "formality": "informal"
+       },
+       "collocations": [
+        "no normalnie",
+        "normalnie szok"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.81,
+  "entry": {
+   "language": "pl",
+   "headword": "byś",
+   "lexemes": [
+    {
+     "id": "ef383ec3-1a6b-59bc-8643-59bc907ff99a",
+     "homograph": 1,
+     "lemma": "byś",
+     "pos": "PART",
+     "kind": "contraction",
+     "components": [
+      {
+       "text": "by",
+       "lemma": "by",
+       "inflects": "fixed"
+      },
+      {
+       "text": "ś",
+       "lemma": "być",
+       "inflects": "fixed"
+      }
+     ],
+     "grammar": {
+      "note": "stoi przed czasownikiem w formie na -ł; po czasowniku pisze się łącznie z nim",
+      "beside": [
+       {
+        "side": "Before",
+        "kinds": [
+         "VERB"
+        ]
+       }
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/bɨɕ/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "cc13daaf-88ed-55af-9373-32feb4b48619",
+       "definition": "używane do tworzenia trybu przypuszczającego, gdy mówi się do jednej osoby",
+       "example": "Co byś zrobił na moim miejscu?",
+       "cefr": "A2",
+       "collocations": [
+        "co byś zrobił",
+        "co byś powiedział",
+        "co byś chciał"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "być",
+       "pos": "VERB",
+       "why": "differs only in the last letter; być is the infinitive 'to be'"
+      }
+     ]
+    },
+    {
+     "id": "fc1079bb-a097-599e-9e73-d6a65cd1d4fd",
+     "homograph": 1,
+     "lemma": "byś",
+     "pos": "SCONJ",
+     "kind": "contraction",
+     "components": [
+      {
+       "text": "by",
+       "lemma": "by",
+       "inflects": "fixed"
+      },
+      {
+       "text": "ś",
+       "lemma": "być",
+       "inflects": "fixed"
+      }
+     ],
+     "grammar": {
+      "note": "po nim następuje czasownik w formie na -ł, która nie ma własnej końcówki osobowej",
+      "beside": [
+       {
+        "side": "Before",
+        "kinds": [
+         "VERB"
+        ]
+       }
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/bɨɕ/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "7e78be35-787d-5be4-9333-c0c4ae528e05",
+       "definition": "używane do wprowadzania celu, życzenia lub prośby dotyczących osoby, do której się mówi",
+       "example": "Chcę, byś zawsze mówił mi prawdę.",
+       "cefr": "B1"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "forum",
+   "lexemes": [
+    {
+     "id": "74061b2f-be6a-5ca7-a38a-2618f8c35943",
+     "homograph": 1,
+     "lemma": "forum",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈfɔrum/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "forum",
+       "features": {
+        "Case": "Gen,Dat,Acc,Ins,Loc,Voc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "fora",
+       "features": {
+        "Case": "Nom,Acc,Voc",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈfɔra/"
+       }
+      },
+      {
+       "form": "forów",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈfɔruf/"
+       }
+      },
+      {
+       "form": "forom",
+       "features": {
+        "Case": "Dat",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈfɔrɔm/"
+       }
+      },
+      {
+       "form": "forami",
+       "features": {
+        "Case": "Ins",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/fɔ.ˈrami/"
+       }
+      },
+      {
+       "form": "forach",
+       "features": {
+        "Case": "Loc",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "pl-PL": "/ˈfɔrax/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "44863ba7-9a23-5814-86b6-0b6f917b1f61",
+       "definition": "strona internetowa, na której użytkownicy piszą wiadomości i dyskutują na różne tematy",
+       "example": "Znalazłam rozwiązanie tego problemu na forum dla programistów.",
+       "cefr": "B1",
+       "frames": [
+        "forum dla kogoś",
+        "forum o czymś"
+       ],
+       "collocations": [
+        "forum internetowe",
+        "forum dyskusyjne",
+        "użytkownik forum",
+        "wpis na forum",
+        "pisać na forum",
+        "zalogować się na forum",
+        "założyć forum"
+       ]
+      },
+      {
+       "id": "96e1beac-5e1f-5841-a2a5-a4e5b4e9a5da",
+       "definition": "miejsce lub grupa ludzi, wobec której można publicznie przedstawiać i omawiać różne sprawy",
+       "example": "Nie lubię mówić o swoich problemach na forum klasy.",
+       "cefr": "B2",
+       "frames": [
+        "forum czegoś",
+        "na forum czegoś"
+       ],
+       "collocations": [
+        "na forum publicznym",
+        "na forum międzynarodowym",
+        "forum dyskusji",
+        "forum wymiany poglądów"
+       ]
+      },
+      {
+       "id": "d692ecd1-fca1-58a4-9ce2-0aecbe7a05b6",
+       "definition": "duże, zorganizowane spotkanie osób, które omawiają ważne sprawy z określonej dziedziny",
+       "example": "W przyszłym tygodniu nasza uczelnia organizuje forum młodych naukowców.",
+       "cefr": "B2",
+       "frames": [
+        "forum czegoś"
+       ],
+       "collocations": [
+        "forum ekonomiczne",
+        "forum gospodarcze",
+        "uczestnik forum",
+        "zorganizować forum",
+        "wziąć udział w forum"
+       ]
+      },
+      {
+       "id": "dcda1524-19bb-5500-a4b8-40dde0fac1f0",
+       "definition": "główny plac miasta w starożytnym Rzymie, ośrodek życia publicznego i handlu",
+       "example": "Na forum stały świątynie, sądy i pomniki sławnych wodzów.",
+       "cefr": "C1",
+       "collocations": [
+        "forum rzymskie",
+        "ruiny forum"
+       ],
+       "labels": {
+        "time": "historical"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.79,
+  "entry": {
+   "language": "pl",
+   "headword": "chłopak",
+   "lexemes": [
+    {
+     "id": "b8bced83-b3ad-5220-a67f-d983bef6a334",
+     "homograph": 1,
+     "lemma": "chłopak",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "animacy": "Anim",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈxwɔpak/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "chłopaka",
+       "features": {
+        "Case": "Gen,Acc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "chłopakowi",
+       "features": {
+        "Case": "Dat",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "chłopakiem",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "chłopaku",
+       "features": {
+        "Case": "Loc,Voc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "chłopaki",
+       "features": {
+        "Case": "Nom,Voc",
+        "Number": "Plur"
+       },
+       "note": "w mowie potocznej",
+       "frequency": "mainly"
+      },
+      {
+       "form": "chłopacy",
+       "features": {
+        "Case": "Nom,Voc",
+        "Number": "Plur"
+       },
+       "frequency": "sometimes"
+      },
+      {
+       "form": "chłopaków",
+       "features": {
+        "Case": "Gen,Acc",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "chłopakom",
+       "features": {
+        "Case": "Dat",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "chłopakami",
+       "features": {
+        "Case": "Ins",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "chłopakach",
+       "features": {
+        "Case": "Loc",
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "da9bc53b-214e-5cb3-9744-0f0751dd317a",
+       "definition": "osoba płci męskiej w wieku dziecięcym lub młodzieńczym",
+       "example": "Ten wysoki chłopak w niebieskiej kurtce chodzi ze mną do klasy.",
+       "cefr": "A1",
+       "collocations": [
+        "młody chłopak",
+        "przystojny chłopak",
+        "nastoletni chłopak",
+        "chłopak z sąsiedztwa"
+       ],
+       "antonyms": [
+        {
+         "lemma": "dziewczyna",
+         "pos": "NOUN"
+        }
+       ]
+      },
+      {
+       "id": "d70754e0-306b-5a9f-a7f1-4e42a3153558",
+       "definition": "mężczyzna, z którym ktoś jest w stałym związku uczuciowym bez ślubu",
+       "example": "Moja siostra jedzie na wakacje ze swoim chłopakiem.",
+       "cefr": "A1",
+       "collocations": [
+        "zerwać z chłopakiem",
+        "rzucić chłopaka",
+        "znaleźć sobie chłopaka",
+        "były chłopak",
+        "stały chłopak"
+       ],
+       "antonyms": [
+        {
+         "lemma": "dziewczyna",
+         "pos": "NOUN"
+        }
+       ]
+      },
+      {
+       "id": "9f4023d7-b09c-539e-8e88-61677e7ed0fc",
+       "definition": "dorosły mężczyzna, o którym mówi się z sympatią lub poufałością",
+       "example": "Chłopaki z warsztatu naprawią ci samochód do piątku.",
+       "cefr": "B1",
+       "collocations": [
+        "równy chłopak",
+        "swój chłopak",
+        "porządny chłopak",
+        "chłopaki z pracy"
+       ],
+       "grammar": {
+        "number": "Plur",
+        "often": [
+         "number"
+        ]
+       },
+       "labels": {
+        "formality": "informal"
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "chłop",
+       "pos": "NOUN"
+      },
+      {
+       "type": "confusable",
+       "lemma": "chłopiec",
+       "pos": "NOUN",
+       "why": "chłopiec to najczęściej małe dziecko płci męskiej; chłopak to zwykle nastolatek lub młody mężczyzna, a także zwykłe określenie partnera, z którym ktoś chodzi"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.78,
+  "entry": {
+   "language": "pl",
+   "headword": "nazwisko",
+   "lexemes": [
+    {
+     "id": "77dd973b-fea8-5ce4-bc3f-f6c1c923641c",
+     "homograph": 1,
+     "lemma": "nazwisko",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/na.ˈzviskɔ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "nazwiska",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "nazwisku",
+       "features": {
+        "Case": "Dat,Loc",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "nazwiskiem",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing"
+       }
+      },
+      {
+       "form": "nazwiska",
+       "features": {
+        "Case": "Nom,Acc,Voc",
+        "Number": "Plur"
+       }
+      },
+      {
+       "form": "nazwisk",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "e8913dd7-7a0a-5e08-bf8d-6e891d5bae40",
+       "definition": "słowo używane obok imienia, zwykle wspólne dla całej rodziny",
+       "example": "Proszę wpisać imię i nazwisko drukowanymi literami.",
+       "cefr": "A1",
+       "frames": [
+        "nazwisko po kimś"
+       ],
+       "collocations": [
+        "imię i nazwisko",
+        "nazwisko panieńskie",
+        "nosić nazwisko",
+        "zmienić nazwisko",
+        "przyjąć nazwisko męża",
+        "podwójne nazwisko",
+        "znać z nazwiska",
+        "mówić po nazwisku",
+        "podać nazwisko",
+        "na czyjeś nazwisko"
+       ]
+      },
+      {
+       "id": "fea0661e-cce6-5dcf-a557-e0ceb05d8641",
+       "definition": "osoba znana i ceniona w swojej dziedzinie",
+       "example": "Na festiwal przyjadą w tym roku największe nazwiska światowego kina.",
+       "cefr": "B2",
+       "collocations": [
+        "wielkie nazwisko",
+        "znane nazwisko",
+        "głośne nazwisko"
+       ],
+       "labels": {
+        "figurative": true
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "imię",
+       "pos": "NOUN",
+       "why": "imię to osobiste miano człowieka, nazwisko to miano rodowe"
+      },
+      {
+       "type": "confusable",
+       "lemma": "nazwa",
+       "pos": "NOUN",
+       "why": "nazwa to określenie rzeczy, miejsca lub organizacji, a nie nazwisko osoby"
+      },
+      {
+       "type": "confusable",
+       "lemma": "przezwisko",
+       "pos": "NOUN",
+       "why": "przezwisko to nieoficjalne określenie osoby, a nie urzędowe nazwisko"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.78,
+  "entry": {
+   "language": "pl",
+   "headword": "oglądać",
+   "lexemes": [
+    {
+     "id": "6962975f-4712-5904-8544-b773b50eff71",
+     "homograph": 1,
+     "lemma": "oglądać",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Imp"
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ɔ.ˈɡlɔndat͡ɕ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "oglądam",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "oglądasz",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "oglądają",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "oglądaliśmy",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɔɡlɔn.ˈdaliɕmɨ/"
+       }
+      },
+      {
+       "form": "oglądałyśmy",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "1",
+        "Number": "Plur",
+        "Gender": "Fem",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɔɡlɔn.ˈdawɨɕmɨ/"
+       }
+      },
+      {
+       "form": "oglądaliście",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "2",
+        "Number": "Plur",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɔɡlɔn.ˈdaliɕt͡ɕɛ/"
+       }
+      },
+      {
+       "form": "oglądałyście",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "2",
+        "Number": "Plur",
+        "Gender": "Fem",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɔɡlɔn.ˈdawɨɕt͡ɕɛ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "fad28f70-18fe-5ab5-ae98-b36447f6d322",
+       "definition": "patrzeć jako widz na to, co dzieje się na ekranie, scenie lub boisku",
+       "example": "Wieczorem często oglądamy razem filmy przyrodnicze.",
+       "cefr": "A1",
+       "frames": [
+        "oglądać kogoś",
+        "oglądać coś"
+       ],
+       "collocations": [
+        "oglądać telewizję",
+        "oglądać film",
+        "oglądać serial",
+        "oglądać mecz",
+        "oglądać wiadomości",
+        "oglądać na żywo"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      },
+      {
+       "id": "85b115a1-3da6-5e02-8900-58bf6dd53a01",
+       "definition": "patrzeć na coś uważnie, żeby dobrze to poznać lub ocenić",
+       "example": "Turyści powoli oglądali stare obrazy w muzeum.",
+       "cefr": "A2",
+       "frames": [
+        "oglądać kogoś",
+        "oglądać coś"
+       ],
+       "collocations": [
+        "oglądać zdjęcia",
+        "oglądać wystawę",
+        "oglądać mieszkanie",
+        "oglądać zabytki",
+        "oglądać z bliska",
+        "oglądać ze wszystkich stron"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      },
+      {
+       "id": "ce1f2fe4-af7d-5bfd-ac91-80e9c84fcf6c",
+       "definition": "odwracać głowę, żeby zobaczyć, co jest z tyłu",
+       "example": "Szła szybko i co chwilę oglądała się za siebie.",
+       "cefr": "B2",
+       "frames": [
+        "oglądać się na kogoś",
+        "oglądać się na coś",
+        "oglądać się za kimś",
+        "oglądać się za czymś"
+       ],
+       "collocations": [
+        "oglądać się za siebie",
+        "oglądać się nerwowo"
+       ],
+       "grammar": {
+        "valency": "Refl",
+        "reflexive_meaning": "NotSelf"
+       }
+      },
+      {
+       "id": "cdf2e1f0-7ef5-5659-a50a-397d0261d7bb",
+       "definition": "widzieć kogoś lub spotykać się z nim",
+       "example": "Po tej kłótni nie chcę go więcej oglądać.",
+       "cefr": "B2",
+       "frames": [
+        "oglądać kogoś"
+       ],
+       "grammar": {
+        "valency": "Tr",
+        "used_in": [
+         {
+          "Polarity": "Neg"
+         }
+        ],
+        "mainly": [
+         "used_in"
+        ]
+       }
+      },
+      {
+       "id": "191e555f-5194-5ca8-a1cc-733fd3acb88e",
+       "definition": "liczyć na pomoc lub decyzję innych, zamiast działać samemu",
+       "example": "Nie oglądaj się na innych, tylko zacznij działać.",
+       "cefr": "C1",
+       "frames": [
+        "oglądać się na kogoś",
+        "oglądać się na coś"
+       ],
+       "collocations": [
+        "nie oglądać się na innych"
+       ],
+       "grammar": {
+        "valency": "Refl",
+        "used_in": [
+         {
+          "Polarity": "Neg"
+         }
+        ],
+        "mainly": [
+         "used_in"
+        ],
+        "reflexive_meaning": "NotSelf"
+       },
+       "labels": {
+        "figurative": true
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "obejrzeć",
+       "pos": "VERB",
+       "senses": [
+        1,
+        2,
+        3
+       ]
+      },
+      {
+       "type": "confusable",
+       "lemma": "patrzeć",
+       "pos": "VERB",
+       "why": "patrzeć znaczy „kierować wzrok” i łączy się z „na” z biernikiem; oglądać łączy się z dopełnieniem bliższym i znaczy „przyglądać się czemuś lub badać coś wzrokiem”"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.8,
+  "entry": {
+   "language": "pl",
+   "headword": "natychmiast",
+   "lexemes": [
+    {
+     "id": "e5fd1e26-98f3-5580-adfa-4cb63ff4f061",
+     "homograph": 1,
+     "lemma": "natychmiast",
+     "pos": "ADV",
+     "kind": "word",
+     "grammar": {
+      "comparable": false
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/na.ˈtɨxmjast/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "9105e6f8-34ee-5797-9fce-6b095273cbe6",
+       "definition": "bez żadnej zwłoki, w tej samej chwili",
+       "example": "Jeśli poczujesz dym, natychmiast opuść budynek i wezwij pomoc.",
+       "cefr": "A2",
+       "frames": [
+        "natychmiast po czymś"
+       ],
+       "collocations": [
+        "niemal natychmiast",
+        "natychmiast zareagować",
+        "natychmiast przerwać",
+        "natychmiast wezwać pomoc",
+        "natychmiast opuścić",
+        "natychmiast zasnąć"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "natomiast",
+       "pos": "CONJ",
+       "why": "wygląda i brzmi podobnie, ale natomiast znaczy „zaś, jednak” i łączy dwie przeciwstawione wypowiedzi"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.79,
+  "entry": {
+   "language": "pl",
+   "headword": "przykro",
+   "lexemes": [
+    {
+     "id": "bf57afe5-5de9-5ff5-866b-5d7a86e92943",
+     "homograph": 1,
+     "lemma": "przykro",
+     "pos": "ADV",
+     "kind": "word",
+     "grammar": {
+      "comparable": true
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈpʂɨkrɔ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "przykrzej",
+       "features": {
+        "Degree": "Cmp"
+       },
+       "ipa": {
+        "pl-PL": "/ˈpʂɨkʂɛj/"
+       }
+      },
+      {
+       "form": "najprzykrzej",
+       "features": {
+        "Degree": "Sup"
+       },
+       "ipa": {
+        "pl-PL": "/naj.ˈpʂɨkʂɛj/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "b221db77-2650-5e6f-937c-20e686dc4728",
+       "definition": "używane, aby powiedzieć, że ktoś czuje smutek, żal lub współczucie",
+       "example": "Bardzo mi przykro, że nie możesz z nami pojechać.",
+       "cefr": "A2",
+       "grammar": {
+        "position": "Pred",
+        "note": "nieosobowe, bez podmiotu; formę czasu teraźniejszego \"jest\" zwykle się pomija"
+       },
+       "frames": [
+        "przykro komuś",
+        "przykro komuś, że ...",
+        "przykro komuś z powodu czegoś",
+        "przykro komuś coś robić"
+       ],
+       "collocations": [
+        "bardzo mi przykro",
+        "strasznie mi przykro",
+        "niezmiernie mi przykro",
+        "robi się przykro",
+        "przykro patrzeć",
+        "przykro słuchać",
+        "przykro to mówić"
+       ]
+      },
+      {
+       "id": "40afec8a-7d72-53cd-bd8b-6ac9086bab19",
+       "definition": "w sposób niemiły, wywołujący niezadowolenie lub niechęć",
+       "example": "Goście byli przykro zaskoczeni wysokością rachunku za kolację.",
+       "cefr": "B2",
+       "collocations": [
+        "przykro zaskoczony",
+        "przykro pachnieć"
+       ],
+       "antonyms": [
+        {
+         "lemma": "przyjemnie",
+         "pos": "ADV"
+        },
+        {
+         "lemma": "miło",
+         "pos": "ADV"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "adverb_of",
+       "lemma": "przykry",
+       "pos": "ADJ"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "reflexive verb with an aspect partner",
+  "zipf": 4.05,
+  "entry": {
+   "language": "pl",
+   "headword": "starać się",
+   "lexemes": [
+    {
+     "id": "ab9b467c-96eb-5175-a95d-ee530f0714ee",
+     "homograph": 1,
+     "lemma": "starać się",
+     "pos": "VERB",
+     "kind": "multiword",
+     "separable": true,
+     "components": [
+      {
+       "text": "starać",
+       "lemma": "starać",
+       "inflects": "head"
+      },
+      {
+       "text": "się",
+       "lemma": "się",
+       "inflects": "fixed"
+      }
+     ],
+     "grammar": {
+      "aspect": "Imp",
+      "valency": "Refl",
+      "reflexive": true
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈstarat͡ɕ ɕɛ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "staram się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "starasz się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "starają się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "staraj się",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "c783a26c-d647-5df3-b45d-683fe3fdd11b",
+       "definition": "wkładać wysiłek w to, żeby coś zrobić lub osiągnąć",
+       "example": "Staram się codziennie czytać choć kilka stron po polsku.",
+       "cefr": "A2",
+       "frames": [
+        "starać się coś zrobić",
+        "starać się, żeby coś się stało"
+       ],
+       "collocations": [
+        "starać się ze wszystkich sił",
+        "starać się z całych sił",
+        "usilnie się starać",
+        "na próżno się starać"
+       ]
+      },
+      {
+       "id": "b20b5776-4d41-5e5e-8fdd-be283895c386",
+       "definition": "podejmować działania, żeby coś dostać lub uzyskać",
+       "example": "Po studiach będziemy starać się o pracę za granicą.",
+       "cefr": "B1",
+       "frames": [
+        "starać się o coś"
+       ],
+       "collocations": [
+        "starać się o pracę",
+        "starać się o wizę",
+        "starać się o kredyt",
+        "starać się o stypendium",
+        "starać się o odszkodowanie",
+        "starać się o dziecko"
+       ]
+      },
+      {
+       "id": "88ad2de6-0059-5b05-ae5f-2f99501636bb",
+       "definition": "okazywać kobiecie zainteresowanie, chcąc zdobyć jej miłość lub się z nią ożenić",
+       "example": "Młody nauczyciel od roku starał się o córkę sąsiada.",
+       "cefr": "C1",
+       "frames": [
+        "starać się o kogoś"
+       ],
+       "collocations": [
+        "starać się o rękę"
+       ],
+       "labels": {
+        "time": "dated"
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "postarać się",
+       "pos": "VERB",
+       "senses": [
+        1,
+        2
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "reflexive verb with an aspect partner",
+  "zipf": 4.25,
+  "entry": {
+   "language": "pl",
+   "headword": "śmiać się",
+   "lexemes": [
+    {
+     "id": "26046048-e9ba-5f8a-9991-67bba54692ec",
+     "homograph": 1,
+     "lemma": "śmiać się",
+     "pos": "VERB",
+     "kind": "multiword",
+     "separable": true,
+     "components": [
+      {
+       "text": "śmiać",
+       "lemma": "śmiać",
+       "inflects": "head"
+      },
+      {
+       "text": "się",
+       "lemma": "się",
+       "inflects": "fixed"
+      }
+     ],
+     "grammar": {
+      "aspect": "Imp",
+      "valency": "Refl",
+      "reflexive": true,
+      "irregular": true
+     },
+     "pronunciations": [
+      {
+       "variety": "pl-PL",
+       "ipa": "/ˈɕmjat͡ɕ ɕɛ/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "śmieję się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛjɛ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiejesz się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛjɛʂ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmieje się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛjɛ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiejemy się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "1",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɕmjɛ.ˈjɛmɨ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiejecie się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "2",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ɕmjɛ.ˈjɛt͡ɕɛ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmieją się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛjɔ̃ ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiej się",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛj ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiał się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Sing",
+        "Gender": "Masc",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjaw ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiała się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Sing",
+        "Gender": "Fem",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjawa ɕɛ/"
+       }
+      },
+      {
+       "form": "śmiali się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Plur",
+        "Gender": "Vir",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjali ɕɛ/"
+       }
+      },
+      {
+       "form": "śmieli się",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Person": "3",
+        "Number": "Plur",
+        "Gender": "Vir",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛli ɕɛ/"
+       },
+       "frequency": "sometimes"
+      },
+      {
+       "form": "śmiejąc się",
+       "features": {
+        "VerbForm": "Conv",
+        "Tense": "Pres"
+       },
+       "ipa": {
+        "pl-PL": "/ˈɕmjɛjɔnt͡s ɕɛ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "c8fae60b-180a-5e54-a502-9607b3eef2a1",
+       "definition": "okazywać wesołość wyrazem twarzy i krótkimi, powtarzającymi się dźwiękami",
+       "example": "Dzieci głośno śmiały się z żartów klauna.",
+       "cefr": "A1",
+       "frames": [
+        "śmiać się z czegoś",
+        "śmiać się do kogoś"
+       ],
+       "collocations": [
+        "śmiać się do łez",
+        "śmiać się do rozpuku",
+        "śmiać się w głos",
+        "śmiać się na całe gardło",
+        "śmiać się pod nosem",
+        "śmiać się przez łzy",
+        "śmiać się głośno",
+        "śmiać się serdecznie"
+       ]
+      },
+      {
+       "id": "92e6a5f1-3723-5b5d-a91d-494e28a6f37b",
+       "definition": "traktować kogoś lub coś jako powód do kpin",
+       "example": "Nie śmiej się ze mnie, dopiero uczę się pływać.",
+       "cefr": "A2",
+       "frames": [
+        "śmiać się z kogoś",
+        "śmiać się z czegoś"
+       ],
+       "collocations": [
+        "śmiać się w kułak",
+        "śmiać się w twarz",
+        "śmiać się za plecami"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "zaśmiać się",
+       "pos": "VERB",
+       "senses": [
+        1
+       ]
+      },
+      {
+       "type": "aspect_partner",
+       "lemma": "roześmiać się",
+       "pos": "VERB",
+       "senses": [
+        1
+       ]
+      },
+      {
+       "type": "confusable",
+       "lemma": "śmieć",
+       "pos": "VERB",
+       "why": "śmieć znaczy „mieć odwagę”; jego formy czasu przeszłego (śmiał, śmiała, śmieli) wyglądają tak samo, ale występują bez się"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

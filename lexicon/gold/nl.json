@@ -1,0 +1,431 @@
+[
+ {
+  "language": "nl",
+  "headword": "voormalig",
+  "lexemes": [
+   {
+    "lemma": "voormalig",
+    "pos": "ADJ",
+    "kind": "word",
+    "grammar": {
+     "position": "Attr",
+     "comparable": false,
+     "note": "vaak zonder de uitgang -e vóór een zelfstandig naamwoord voor iemands functie of beroep"
+    },
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/voːr.ˈmaːləx/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/voːr.ˈmaːləx/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "vroeger in een bepaalde functie of toestand, maar nu niet meer",
+      "example": "In de voormalige fabriek zit nu een modern museum.",
+      "cefr": "B2",
+      "collocations": [
+       "voormalig president",
+       "voormalig minister",
+       "voormalig voorzitter",
+       "voormalige kolonie",
+       "voormalige fabriek",
+       "voormalig klooster",
+       "voormalige werkgever"
+      ],
+      "antonyms": [
+       {
+        "lemma": "huidig",
+        "pos": "ADJ"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "nl",
+  "headword": "reageren",
+  "lexemes": [
+   {
+    "lemma": "reageren",
+    "pos": "VERB",
+    "kind": "word",
+    "grammar": {
+     "valency": "Intr",
+     "conjugation": "weak",
+     "auxiliary": "have"
+    },
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/reːaː.ˈɣeːrə(n)/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/reːaː.ˈɣeːrə(n)/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "iets doen of zeggen naar aanleiding van wat er gebeurt",
+      "example": "Mijn ouders reageerden heel enthousiast op het goede nieuws.",
+      "cefr": "A2",
+      "frames": [
+       "reageren op iemand",
+       "reageren op iets",
+       "reageren met iets"
+      ],
+      "collocations": [
+       "reageren op een bericht",
+       "reageren op een vacature",
+       "boos reageren",
+       "positief reageren",
+       "verbaasd reageren",
+       "geschrokken reageren",
+       "heftig reageren",
+       "snel reageren"
+      ]
+     },
+     {
+      "definition": "onder invloed van iets veranderen of op een bepaalde manier gaan werken",
+      "example": "Mijn huid reageert sterk op de kou.",
+      "cefr": "B1",
+      "frames": [
+       "reageren op iets",
+       "reageren met iets"
+      ],
+      "collocations": [
+       "allergisch reageren",
+       "gevoelig reageren",
+       "goed reageren op een behandeling",
+       "niet meer reageren"
+      ]
+     },
+     {
+      "definition": "door een chemische verandering een of meer nieuwe stoffen vormen",
+      "example": "IJzer reageert met zuurstof en water, waardoor er roest ontstaat.",
+      "cefr": "C1",
+      "frames": [
+       "reageren met iets"
+      ],
+      "collocations": [
+       "reageren met zuurstof",
+       "chemisch reageren",
+       "heftig reageren"
+      ],
+      "labels": {
+       "domain": "chemistry"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "nl",
+  "headword": "zus",
+  "lexemes": [
+   {
+    "lemma": "zus",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "gender": "Fem",
+     "countability": "Count",
+     "respelling": [
+      {
+       "change": "s",
+       "to": "ss",
+       "before": [
+        "e"
+       ],
+       "examples": [
+        "zussen"
+       ]
+      }
+     ]
+    },
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/ˈzʏs/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/ˈzʏs/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "zussen",
+      "features": {
+       "Number": "Plur"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "meisje of vrouw met wie je één of beide ouders deelt",
+      "example": "Mijn oudere zus studeert geneeskunde en woont op kamers.",
+      "cefr": "A1",
+      "frames": [
+       "de zus van iemand"
+      ],
+      "collocations": [
+       "broers en zussen",
+       "broer en zus",
+       "oudere zus",
+       "jongere zus",
+       "grote zus",
+       "oudste zus",
+       "jongste zus"
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "derived_from",
+      "lemma": "zuster",
+      "pos": "NOUN"
+     }
+    ]
+   },
+   {
+    "lemma": "zus",
+    "pos": "ADV",
+    "kind": "word",
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/ˈzʏs/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/ˈzʏs/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "op een bepaalde manier die je niet nader beschrijft",
+      "example": "De een doet het zus, de ander doet het zo.",
+      "cefr": "B2",
+      "collocations": [
+       "nu eens zus, dan weer zo"
+      ],
+      "grammar": {
+       "beside": [
+        {
+         "side": "With",
+         "words": [
+          "zo"
+         ],
+         "level": "mainly"
+        }
+       ]
+      }
+     }
+    ],
+    "relations": [
+     {
+      "type": "mainly_in",
+      "lemma": "zus of zo",
+      "pos": "ADV"
+     },
+     {
+      "type": "mainly_in",
+      "lemma": "zus en zo",
+      "pos": "ADV"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "nl",
+  "headword": "antwoord",
+  "lexemes": [
+   {
+    "lemma": "antwoord",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "gender": "Neut",
+     "countability": "Count"
+    },
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/ˈɑntʋoːrt/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/ˈɑntwoːrt/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "antwoorden",
+      "features": {
+       "Number": "Plur"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "reactie waarmee je reageert op een vraag of bericht",
+      "example": "Ik heb nog geen antwoord op mijn brief gekregen.",
+      "cefr": "A1",
+      "frames": [
+       "antwoord op iets",
+       "iemand antwoord geven",
+       "in antwoord op iets"
+      ],
+      "collocations": [
+       "antwoord geven",
+       "antwoord krijgen",
+       "het juiste antwoord",
+       "een fout antwoord",
+       "een duidelijk antwoord",
+       "een ontwijkend antwoord",
+       "op antwoord wachten",
+       "het antwoord schuldig blijven",
+       "overal een antwoord op hebben"
+      ]
+     },
+     {
+      "definition": "oplossing voor een probleem of een moeilijke situatie",
+      "example": "De regering zoekt een antwoord op de stijgende huizenprijzen.",
+      "cefr": "B2",
+      "frames": [
+       "een antwoord op iets"
+      ],
+      "collocations": [
+       "een antwoord zoeken",
+       "een antwoord vinden",
+       "een passend antwoord",
+       "het enige antwoord"
+      ],
+      "labels": {
+       "figurative": true
+      }
+     },
+     {
+      "definition": "iets wat je doet als reactie op wat een ander doet",
+      "example": "Het antwoord van de tegenpartij was een snelle tegenaanval.",
+      "cefr": "B2",
+      "frames": [
+       "een antwoord op iets",
+       "als antwoord op iets"
+      ],
+      "collocations": [
+       "een krachtig antwoord",
+       "een duidelijk antwoord",
+       "het antwoord laten volgen"
+      ],
+      "labels": {
+       "figurative": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "nl",
+  "headword": "opbellen",
+  "lexemes": [
+   {
+    "lemma": "opbellen",
+    "pos": "VERB",
+    "kind": "word",
+    "components": [
+     {
+      "text": "op",
+      "lemma": "op",
+      "inflects": "fixed"
+     },
+     {
+      "text": "bellen",
+      "lemma": "bellen",
+      "inflects": "fixed"
+     }
+    ],
+    "grammar": {
+     "valency": "Tr",
+     "conjugation": "weak",
+     "irregular": false,
+     "auxiliary": "have",
+     "separable": true,
+     "separable_prefix": "op",
+     "respelling": [
+      {
+       "change": "ll",
+       "to": "l",
+       "examples": [
+        "bel op",
+        "opgebeld"
+       ]
+      }
+     ]
+    },
+    "pronunciations": [
+     {
+      "variety": "nl-NL",
+      "ipa": "/ˈɔb.ˌbɛlə(n)/"
+     },
+     {
+      "variety": "nl-BE",
+      "ipa": "/ˈɔb.ˌbɛlə(n)/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "belde op",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "opgebeld",
+      "features": {
+       "Tense": "Past",
+       "VerbForm": "Part"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "via de telefoon contact zoeken met iemand",
+      "example": "Ik bel je vanavond op als ik thuis ben.",
+      "cefr": "A1",
+      "frames": [
+       "iemand opbellen",
+       "iemand opbellen over iets"
+      ],
+      "collocations": [
+       "even opbellen",
+       "meteen opbellen",
+       "de dokter opbellen",
+       "de politie opbellen"
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "derived_from",
+      "lemma": "bellen",
+      "pos": "VERB"
+     }
+    ]
+   }
+  ]
+ }
+]

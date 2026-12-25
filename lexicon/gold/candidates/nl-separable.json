@@ -1,0 +1,645 @@
+[
+ {
+  "kind": "separable verb",
+  "zipf": 4.37,
+  "entry": {
+   "language": "nl",
+   "headword": "meenemen",
+   "lexemes": [
+    {
+     "id": "f949decf-05b7-5e33-8183-b7d74b53b6bb",
+     "homograph": 1,
+     "lemma": "meenemen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Tr",
+      "conjugation": "strong",
+      "irregular": true,
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "mee"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈmeːneːmə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈmeːneːmə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "neem mee",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "1",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "nam mee",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "nl-NL": "/nɑm ˈmeː/",
+        "nl-BE": "/nɑm ˈmeː/"
+       }
+      },
+      {
+       "form": "namen mee",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "ipa": {
+        "nl-NL": "/ˌnaːmə(n) ˈmeː/",
+        "nl-BE": "/ˌnaːmə(n) ˈmeː/"
+       }
+      },
+      {
+       "form": "meegenomen",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       },
+       "ipa": {
+        "nl-NL": "/ˈmeːɣənoːmə(n)/",
+        "nl-BE": "/ˈmeːɣənoːmə(n)/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "a203fe1c-a94e-52c2-8b88-c88c0a170f2c",
+       "definition": "iemand of iets bij je hebben wanneer je weggaat of ergens heen gaat",
+       "example": "Neem een paraplu mee, want het gaat straks regenen.",
+       "cefr": "A1",
+       "frames": [
+        "iemand meenemen",
+        "iets meenemen",
+        "iemand meenemen naar iets",
+        "iets meenemen naar iets",
+        "iets meenemen voor iemand"
+       ],
+       "collocations": [
+        "koffie om mee te nemen",
+        "eten meenemen",
+        "werk mee naar huis nemen",
+        "een paraplu meenemen",
+        "de kinderen meenemen",
+        "een cadeautje meenemen"
+       ],
+       "antonyms": [
+        {
+         "lemma": "achterlaten",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "08159bea-3967-5319-a3c3-c34bff71c949",
+       "definition": "iets erbij betrekken wanneer je iets onderzoekt, bespreekt of beslist",
+       "example": "We zullen jullie opmerkingen meenemen in het definitieve plan.",
+       "cefr": "B2",
+       "frames": [
+        "iets meenemen in iets",
+        "iets meenemen bij iets"
+       ],
+       "collocations": [
+        "een punt meenemen",
+        "suggesties meenemen",
+        "iets meenemen in de overweging"
+       ],
+       "labels": {
+        "figurative": true
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "nemen",
+       "pos": "VERB"
+      },
+      {
+       "type": "inflects_like",
+       "lemma": "nemen",
+       "pos": "VERB"
+      },
+      {
+       "type": "confusable",
+       "lemma": "meebrengen",
+       "pos": "VERB",
+       "why": "meebrengen is to bring something along to where the speaker or host is; meenemen is mostly to take it along from a place",
+       "senses": [
+        1
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 3.86,
+  "entry": {
+   "language": "nl",
+   "headword": "uitnodigen",
+   "lexemes": [
+    {
+     "id": "1ee04482-cc54-5d40-8ba5-1fb0340db073",
+     "homograph": 1,
+     "lemma": "uitnodigen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "uit"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈœytnoːdəɣə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈœytnoːdəɣə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "nodig uit",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "1",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "nodigt uit",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "2,3",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "nodigde uit",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "uitgenodigd",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "b08d98bc-e1a0-5e55-ad4b-ebbec4796ca4",
+       "definition": "iemand vragen om ergens te komen of aan iets mee te doen",
+       "example": "We nodigen al onze buren uit voor het feest.",
+       "cefr": "A2",
+       "frames": [
+        "iemand uitnodigen voor iets",
+        "iemand uitnodigen op iets",
+        "iemand uitnodigen om iets te doen"
+       ],
+       "collocations": [
+        "uitnodigen voor een feestje",
+        "uitnodigen voor een gesprek",
+        "uitnodigen op de bruiloft",
+        "te eten uitnodigen",
+        "persoonlijk uitnodigen",
+        "van harte uitnodigen",
+        "gasten uitnodigen"
+       ],
+       "grammar": {
+        "valency": "Tr"
+       }
+      },
+      {
+       "id": "0c06b362-4d65-5d17-9ad3-77eb6d358741",
+       "definition": "door zijn aard of uiterlijk zin geven om iets te doen",
+       "example": "Het rustige park nodigt uit tot een lange wandeling.",
+       "cefr": "B2",
+       "frames": [
+        "uitnodigen tot iets",
+        "uitnodigen om iets te doen"
+       ],
+       "collocations": [
+        "uitnodigen tot nadenken",
+        "uitnodigen tot lezen"
+       ],
+       "grammar": {
+        "valency": "Intr",
+        "mainly": [
+         "valency"
+        ]
+       },
+       "labels": {
+        "figurative": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 2.74,
+  "entry": {
+   "language": "nl",
+   "headword": "opbellen",
+   "lexemes": [
+    {
+     "id": "59e75c2e-c29b-54e5-a6da-7706fe4be40a",
+     "homograph": 1,
+     "lemma": "opbellen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Tr",
+      "mainly": [
+       "valency"
+      ],
+      "conjugation": "weak",
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "op"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɔbɛlə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɔbɛlə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "belde op",
+       "features": {
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "opgebeld",
+       "features": {
+        "VerbForm": "Part",
+        "Tense": "Past"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "b02b3243-f841-59fc-b0e3-b1b4785989f9",
+       "definition": "via de telefoon contact zoeken met iemand",
+       "example": "Ik bel je vanavond op als ik thuis ben.",
+       "cefr": "A1",
+       "frames": [
+        "iemand opbellen",
+        "iemand opbellen over iets",
+        "iemand opbellen om iets te doen"
+       ],
+       "collocations": [
+        "de dokter opbellen",
+        "de politie opbellen",
+        "meteen opbellen",
+        "even opbellen"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "bellen",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 4.52,
+  "entry": {
+   "language": "nl",
+   "headword": "bijdragen",
+   "lexemes": [
+    {
+     "id": "67567dd0-ff5a-56b0-a080-c7331819ddb6",
+     "homograph": 1,
+     "lemma": "bijdragen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "conjugation": "strong",
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "bij",
+      "valency": "Both"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈbɛi̯draːɣə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈbɛi̯draːɣə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "droeg bij",
+       "features": {
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "bijgedragen",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "51d0544d-e3bd-5369-a8d1-aeaedf759733",
+       "definition": "mede de oorzaak zijn dat iets ontstaat, groeit of lukt",
+       "example": "Voldoende slaap draagt bij aan een goede gezondheid.",
+       "cefr": "B1",
+       "grammar": {
+        "valency": "Intr"
+       },
+       "frames": [
+        "bijdragen aan iets",
+        "bijdragen tot iets"
+       ],
+       "collocations": [
+        "in belangrijke mate bijdragen",
+        "aanzienlijk bijdragen",
+        "wezenlijk bijdragen",
+        "positief bijdragen",
+        "bijdragen aan het succes",
+        "bijdragen aan de ontwikkeling"
+       ]
+      },
+      {
+       "id": "719d9d44-0a3b-556d-a64a-27d23b8655a9",
+       "definition": "samen met anderen iets geven of doen voor een gemeenschappelijk doel",
+       "example": "Alle buren hebben tien euro bijgedragen aan het straatfeest.",
+       "cefr": "B1",
+       "grammar": {
+        "valency": "Both"
+       },
+       "frames": [
+        "bijdragen aan iets",
+        "iets bijdragen aan iets",
+        "iets bijdragen"
+       ],
+       "collocations": [
+        "zijn steentje bijdragen",
+        "financieel bijdragen",
+        "actief bijdragen",
+        "geld bijdragen",
+        "ideeën bijdragen"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "dragen",
+       "pos": "VERB"
+      },
+      {
+       "type": "inflects_like",
+       "lemma": "dragen",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 4.08,
+  "entry": {
+   "language": "nl",
+   "headword": "afwachten",
+   "lexemes": [
+    {
+     "id": "8a59094b-1593-5870-93fb-d869646ccf62",
+     "homograph": 1,
+     "lemma": "afwachten",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Both",
+      "conjugation": "weak",
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "af"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈɑfʋɑxtə(n)/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈɑfʋɑxtə(n)/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "wacht af",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Pres",
+        "Number": "Sing",
+        "Person": "1,2,3",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "wachtte af",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "afgewacht",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "5b4b0e6e-e0b2-5354-85d2-409aff0c2db9",
+       "definition": "zelf niets doen tot iets gebeurt of tot iets duidelijk wordt",
+       "example": "We wachten rustig de uitslag van het onderzoek af.",
+       "cefr": "B1",
+       "frames": [
+        "iets afwachten"
+       ],
+       "collocations": [
+        "zijn beurt afwachten",
+        "de uitslag afwachten",
+        "het juiste moment afwachten",
+        "de ontwikkelingen afwachten",
+        "een antwoord afwachten",
+        "rustig afwachten",
+        "geduldig afwachten",
+        "in spanning afwachten"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "wachten",
+       "pos": "VERB"
+      },
+      {
+       "type": "confusable",
+       "lemma": "verwachten",
+       "pos": "VERB",
+       "why": "verwachten betekent denken dat iets zal gebeuren; afwachten betekent wachten en zien wat er gebeurt"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "separable verb",
+  "zipf": 4.2,
+  "entry": {
+   "language": "nl",
+   "headword": "aanvragen",
+   "lexemes": [
+    {
+     "id": "55058ca2-63a1-516f-89fe-4323e10ee7c0",
+     "homograph": 1,
+     "lemma": "aanvragen",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "irregular": true,
+      "valency": "Tr",
+      "auxiliary": "have",
+      "separable": true,
+      "separable_prefix": "aan"
+     },
+     "pronunciations": [
+      {
+       "variety": "nl-NL",
+       "ipa": "/ˈaːnvraːɣə/"
+      },
+      {
+       "variety": "nl-BE",
+       "ipa": "/ˈaːnvraːɣə/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "vroeg aan",
+       "features": {
+        "Mood": "Ind",
+        "Tense": "Past",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       }
+      },
+      {
+       "form": "aangevraagd",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "7561de87-1165-50d0-aed4-d23cd5c874f9",
+       "definition": "officieel of via een formulier verzoeken om iets te krijgen",
+       "example": "Je moet het nieuwe paspoort op tijd bij de gemeente aanvragen.",
+       "cefr": "A2",
+       "frames": [
+        "iets aanvragen",
+        "iets aanvragen bij iemand",
+        "iets aanvragen bij iets",
+        "iets aanvragen voor iemand",
+        "iets aanvragen voor iets"
+       ],
+       "collocations": [
+        "een vergunning aanvragen",
+        "subsidie aanvragen",
+        "een uitkering aanvragen",
+        "een paspoort aanvragen",
+        "een visum aanvragen",
+        "een offerte aanvragen",
+        "asiel aanvragen",
+        "het faillissement aanvragen",
+        "online aanvragen"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "vragen",
+       "pos": "VERB"
+      },
+      {
+       "type": "inflects_like",
+       "lemma": "vragen",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

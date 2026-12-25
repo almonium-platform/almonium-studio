@@ -1,0 +1,2199 @@
+[
+ {
+  "kind": "noun",
+  "zipf": 4.75,
+  "entry": {
+   "language": "uk",
+   "headword": "том",
+   "lexemes": [
+    {
+     "id": "3c55aa71-b61a-5640-8f8d-a0c34d7939ee",
+     "homograph": 1,
+     "lemma": "том",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Masc",
+      "animacy": "Inan",
+      "declension": "2",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈtɔm/",
+       "reading": "том"
+      }
+     ],
+     "forms": [
+      {
+       "form": "тома",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "reading": "то́ма",
+       "ipa": {
+        "uk-UA": "/ˈtɔ.ma/"
+       }
+      },
+      {
+       "form": "томи",
+       "features": {
+        "Case": "Nom",
+        "Number": "Plur"
+       },
+       "reading": "томи́",
+       "ipa": {
+        "uk-UA": "/tɔ.ˈmɪ/"
+       }
+      },
+      {
+       "form": "томів",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "reading": "томі́в",
+       "ipa": {
+        "uk-UA": "/tɔ.ˈmiʋ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "e76f841f-e79c-5df3-81f9-e8e28cd7c5ca",
+       "definition": "окрема книга, що є частиною великого твору, видання або зібрання творів",
+       "example": "Учора я нарешті дочитала другий том цього роману.",
+       "cefr": "B1",
+       "frames": [
+        "том чого"
+       ],
+       "collocations": [
+        "перший том",
+        "останній том",
+        "окремий том",
+        "товстий том",
+        "том енциклопедії",
+        "роман у двох томах",
+        "видати том"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.72,
+  "entry": {
+   "language": "uk",
+   "headword": "его",
+   "lexemes": [
+    {
+     "id": "58454d9e-c568-597e-9ec3-fc8af1c0ba1e",
+     "homograph": 1,
+     "lemma": "его",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "animacy": "Inan",
+      "invariable": true
+     },
+     "spellings": [
+      {
+       "text": "его",
+       "frequency": "mainly"
+      },
+      {
+       "text": "еґо"
+      }
+     ],
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈɛ.ɦɔ/",
+       "reading": "е́го",
+       "spelling": "его"
+      },
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈɛ.ɡɔ/",
+       "reading": "е́ґо",
+       "spelling": "еґо"
+      }
+     ],
+     "forms": [
+      {
+       "form": "его",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "reading": "е́го"
+      },
+      {
+       "form": "его",
+       "features": {
+        "Case": "Nom,Gen",
+        "Number": "Plur"
+       },
+       "reading": "е́го"
+      }
+     ],
+     "senses": [
+      {
+       "id": "92347c69-3176-5d4d-8b70-696a94f8feb4",
+       "definition": "уявлення людини про власну важливість і цінність",
+       "example": "Його роздуте его заважає всій команді нормально працювати.",
+       "cefr": "C1",
+       "collocations": [
+        "роздуте его",
+        "тішити его",
+        "вражене его",
+        "чоловіче его"
+       ]
+      },
+      {
+       "id": "beba4a62-1b9b-54b8-a6c1-ec6728e51e72",
+       "definition": "частина психіки, що усвідомлює себе й узгоджує бажання з вимогами дійсності",
+       "example": "За цією теорією, его стримує несвідомі потяги людини.",
+       "cefr": "C2",
+       "labels": {
+        "domain": "psychology"
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "його",
+       "pos": "PRON",
+       "why": "українською займенник «він» у родовому чи знахідному відмінку, а також присвійний займенник — його; написання его в цьому значенні російське"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.3,
+  "entry": {
+   "language": "uk",
+   "headword": "чудо",
+   "lexemes": [
+    {
+     "id": "08fa1473-ef2b-57f0-acd7-ef8bb7fb6f03",
+     "homograph": 1,
+     "lemma": "чудо",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "animacy": "Inan",
+      "countability": "Count",
+      "declension": "2",
+      "irregular": true
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈtʃu.dɔ/",
+       "reading": "чу́до"
+      }
+     ],
+     "forms": [
+      {
+       "form": "чуда",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "reading": "чу́да",
+       "ipa": {
+        "uk-UA": "/ˈtʃu.da/"
+       }
+      },
+      {
+       "form": "чудеса",
+       "features": {
+        "Case": "Nom",
+        "Number": "Plur"
+       },
+       "reading": "чудеса́",
+       "ipa": {
+        "uk-UA": "/tʃu.dɛ.ˈsa/"
+       }
+      },
+      {
+       "form": "чудес",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "reading": "чуде́с",
+       "ipa": {
+        "uk-UA": "/tʃu.ˈdɛs/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "69a764cd-4f6a-5bc8-8702-a3efb058e4b6",
+       "definition": "надприродне явище, яке пояснюють втручанням Бога або магічної сили",
+       "example": "Лікарі вже не мали надії, але родина вірила в чудо.",
+       "cefr": "B1",
+       "collocations": [
+        "творити чудеса",
+        "вірити в чудеса",
+        "чекати чуда",
+        "сталося чудо",
+        "справжнє чудо"
+       ]
+      },
+      {
+       "id": "abf57f2c-2e5e-51a7-84e5-efc474309892",
+       "definition": "щось або хтось, що викликає захоплення своєю незвичайністю чи досконалістю",
+       "example": "Цей старовинний міст досі вважають чудом інженерної думки.",
+       "cefr": "B1",
+       "frames": [
+        "чудо чого"
+       ],
+       "collocations": [
+        "сім чудес світу",
+        "чудо природи",
+        "чудо техніки",
+        "чудо архітектури"
+       ],
+       "labels": {
+        "figurative": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun",
+  "zipf": 4.3,
+  "entry": {
+   "language": "uk",
+   "headword": "штани",
+   "lexemes": [
+    {
+     "id": "ea7850c6-5c8e-5003-85b7-4354ff9f9e92",
+     "homograph": 1,
+     "lemma": "штани",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "number": "Plur",
+      "animacy": "Inan"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ʃta.ˈnɪ/",
+       "reading": "штани́"
+      }
+     ],
+     "forms": [
+      {
+       "form": "штани",
+       "features": {
+        "Case": "Nom",
+        "Number": "Plur"
+       },
+       "reading": "штани́",
+       "ipa": {
+        "uk-UA": "/ʃta.ˈnɪ/"
+       }
+      },
+      {
+       "form": "штанів",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "reading": "штані́в",
+       "ipa": {
+        "uk-UA": "/ʃta.ˈnʲiʋ/"
+       }
+      },
+      {
+       "form": "штанами",
+       "features": {
+        "Case": "Ins",
+        "Number": "Plur"
+       },
+       "reading": "штана́ми",
+       "ipa": {
+        "uk-UA": "/ʃta.ˈna.mɪ/"
+       }
+      },
+      {
+       "form": "штаньми",
+       "features": {
+        "Case": "Ins",
+        "Number": "Plur"
+       },
+       "reading": "штаньми́",
+       "ipa": {
+        "uk-UA": "/ʃtanʲ.ˈmɪ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "46d50b61-e3b8-5cf7-9f27-b7699bee76d9",
+       "definition": "одяг для нижньої частини тіла, що закриває кожну ногу окремо",
+       "example": "Надворі похолодало, тому вдягни сьогодні теплі штани.",
+       "cefr": "A1",
+       "collocations": [
+        "пара штанів",
+        "вдягати штани",
+        "знімати штани",
+        "носити штани",
+        "спортивні штани",
+        "джинсові штани",
+        "шкіряні штани",
+        "короткі штани",
+        "кишеня штанів"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.28,
+  "entry": {
+   "language": "uk",
+   "headword": "виграти",
+   "lexemes": [
+    {
+     "id": "3d4cffca-bd18-58c4-9999-62edc756cde9",
+     "homograph": 1,
+     "lemma": "виграти",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Perf",
+      "valency": "Both",
+      "conjugation": "1"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈʋɪ.ɦra.tɪ/",
+       "reading": "ви́грати"
+      }
+     ],
+     "forms": [
+      {
+       "form": "виграю",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́граю",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦra.ju/"
+       }
+      },
+      {
+       "form": "виграєш",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́граєш",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦra.jɛʃ/"
+       }
+      },
+      {
+       "form": "виграють",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́грають",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦra.jutʲ/"
+       }
+      },
+      {
+       "form": "виграв",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Masc",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́грав",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦraʋ/"
+       }
+      },
+      {
+       "form": "виграла",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Fem",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́грала",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦra.la/"
+       }
+      },
+      {
+       "form": "виграй",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́грай",
+       "ipa": {
+        "uk-UA": "/ˈʋɪ.ɦraj/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "1ed3224a-f1da-5cce-b797-545718543a48",
+       "definition": "досягти перемоги над суперником у змаганні, суперечці чи боротьбі",
+       "example": "Наша команда виграла матч у дуже сильного суперника.",
+       "cefr": "A2",
+       "frames": [
+        "виграти що",
+        "виграти у кого",
+        "виграти у що"
+       ],
+       "collocations": [
+        "виграти матч",
+        "виграти війну",
+        "виграти вибори",
+        "виграти суд",
+        "виграти справу",
+        "виграти конкурс",
+        "виграти парі",
+        "виграти в шахи"
+       ],
+       "antonyms": [
+        {
+         "lemma": "програти",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "48404ba5-09a4-5441-9b9b-64b26aa08c0d",
+       "definition": "отримати гроші або річ завдяки щасливому випадку чи успіху в змаганні",
+       "example": "Мій сусід несподівано виграв у лотерею велику суму грошей.",
+       "cefr": "A2",
+       "frames": [
+        "виграти що",
+        "виграти у що"
+       ],
+       "collocations": [
+        "виграти в лотерею",
+        "виграти головний приз",
+        "виграти мільйон",
+        "виграти гроші"
+       ],
+       "antonyms": [
+        {
+         "lemma": "програти",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "c1aa8621-767b-5a36-9581-f77331ef3fb6",
+       "definition": "отримати користь або перевагу завдяки певним обставинам чи діям",
+       "example": "Від такої угоди зрештою виграли обидві сторони.",
+       "cefr": "B2",
+       "frames": [
+        "виграти від чого",
+        "виграти на чому",
+        "виграти що"
+       ],
+       "collocations": [
+        "виграти час"
+       ],
+       "antonyms": [
+        {
+         "lemma": "програти",
+         "pos": "VERB"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "вигравати",
+       "pos": "VERB"
+      },
+      {
+       "type": "derived_from",
+       "lemma": "грати",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.27,
+  "entry": {
+   "language": "uk",
+   "headword": "виправити",
+   "lexemes": [
+    {
+     "id": "956c2088-9805-559e-91bb-108e36eae06b",
+     "homograph": 1,
+     "lemma": "виправити",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Perf",
+      "valency": "Tr"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈʋɪ.pra.ʋɪ.tɪ/",
+       "reading": "ви́правити"
+      }
+     ],
+     "forms": [
+      {
+       "form": "виправлю",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́правлю"
+      },
+      {
+       "form": "виправиш",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́правиш"
+      },
+      {
+       "form": "виправлять",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́правлять"
+      },
+      {
+       "form": "виправив",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Masc",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́правив"
+      },
+      {
+       "form": "виправила",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Fem",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́правила"
+      },
+      {
+       "form": "виправ",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́прав"
+      }
+     ],
+     "senses": [
+      {
+       "id": "81ac2b83-514f-52c0-b8ba-5af8b67242b7",
+       "definition": "усунути помилку, неточність або інший недолік у чому-небудь",
+       "example": "Учителька попросила мене виправити дві помилки в диктанті.",
+       "cefr": "A2",
+       "frames": [
+        "виправити що",
+        "виправити кого",
+        "виправити що на що"
+       ],
+       "collocations": [
+        "виправити помилку",
+        "виправити недоліки",
+        "виправити неточність",
+        "виправити текст",
+        "виправити оцінку"
+       ]
+      },
+      {
+       "id": "24d22c89-daff-54ed-a4cd-c5f771d4822a",
+       "definition": "змінити на краще погане становище або чиюсь погану поведінку",
+       "example": "Ми ще можемо виправити ситуацію, якщо почнемо діяти зараз.",
+       "cefr": "B1",
+       "frames": [
+        "виправити що",
+        "виправити кого"
+       ],
+       "collocations": [
+        "виправити ситуацію",
+        "виправити становище",
+        "виправити поведінку"
+       ],
+       "antonyms": [
+        {
+         "lemma": "погіршити",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "6f3c6bc4-598e-5116-bc5b-1ab7a65aa757",
+       "definition": "зробити рівним те, що було зігнуте або криве",
+       "example": "Майстер узяв молоток і швидко виправив погнутий цвях.",
+       "cefr": "B2",
+       "frames": [
+        "виправити що"
+       ],
+       "collocations": [
+        "виправити поставу",
+        "виправити цвях"
+       ],
+       "antonyms": [
+        {
+         "lemma": "зігнути",
+         "pos": "VERB"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "виправляти",
+       "pos": "VERB"
+      },
+      {
+       "type": "confusable",
+       "lemma": "виправдати",
+       "pos": "VERB",
+       "why": "виглядає подібно, але означає довести слушність чогось або визнати невинним, а не усунути помилку"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.27,
+  "entry": {
+   "language": "uk",
+   "headword": "підвищити",
+   "lexemes": [
+    {
+     "id": "4f536cef-a0f5-5696-a5a4-1ce4c62be69f",
+     "homograph": 1,
+     "lemma": "підвищити",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Perf",
+      "valency": "Tr"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/pid.ˈʋɪ.ʃtʃɪ.tɪ/",
+       "reading": "підви́щити"
+      }
+     ],
+     "forms": [
+      {
+       "form": "підвищу",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щу"
+      },
+      {
+       "form": "підвищиш",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щиш"
+      },
+      {
+       "form": "підвищать",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щать"
+      },
+      {
+       "form": "підвищив",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Masc",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щив"
+      },
+      {
+       "form": "підвищила",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Fem",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щила"
+      },
+      {
+       "form": "підвищ",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "підви́щ"
+      }
+     ],
+     "senses": [
+      {
+       "id": "48e669df-a2a0-5fd8-9261-07e717fa753e",
+       "definition": "зробити більшим або кращим за рівнем, кількістю, силою чи якістю",
+       "example": "Уряд обіцяє підвищити пенсії на десять відсотків уже навесні.",
+       "cefr": "B1",
+       "frames": [
+        "підвищити що",
+        "підвищити що на що",
+        "підвищити що до чого"
+       ],
+       "collocations": [
+        "підвищити кваліфікацію",
+        "підвищити голос",
+        "підвищити ціни",
+        "підвищити зарплату",
+        "підвищити рівень",
+        "підвищити якість",
+        "підвищити ефективність",
+        "підвищити температуру",
+        "підвищити податки",
+        "значно підвищити"
+       ],
+       "antonyms": [
+        {
+         "lemma": "знизити",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "20a4f588-5968-5111-b888-25f5a14280d2",
+       "definition": "призначити працівника на важливішу посаду або надати військовому старше звання",
+       "example": "Якщо добре працюватимеш, тебе скоро підвищать у посаді.",
+       "cefr": "B2",
+       "frames": [
+        "підвищити кого",
+        "підвищити кого до кого/чого"
+       ],
+       "collocations": [
+        "підвищити в посаді",
+        "підвищити у званні"
+       ],
+       "antonyms": [
+        {
+         "lemma": "понизити",
+         "pos": "VERB"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "підвищувати",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "verb with frames",
+  "zipf": 4.26,
+  "entry": {
+   "language": "uk",
+   "headword": "вивчити",
+   "lexemes": [
+    {
+     "id": "310fe6dd-1729-51b0-96c6-1d60e8e0d2d4",
+     "homograph": 1,
+     "lemma": "вивчити",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "aspect": "Perf",
+      "valency": "Tr"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈʋɪʋ.tʃɪ.tɪ/",
+       "reading": "ви́вчити"
+      }
+     ],
+     "forms": [
+      {
+       "form": "вивчу",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "1",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчу"
+      },
+      {
+       "form": "вивчиш",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчиш"
+      },
+      {
+       "form": "вивчать",
+       "features": {
+        "Tense": "Fut",
+        "Mood": "Ind",
+        "Person": "3",
+        "Number": "Plur",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчать"
+      },
+      {
+       "form": "вивчив",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Masc",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчив"
+      },
+      {
+       "form": "вивчила",
+       "features": {
+        "Tense": "Past",
+        "Mood": "Ind",
+        "Gender": "Fem",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчила"
+      },
+      {
+       "form": "вивчи",
+       "features": {
+        "Mood": "Imp",
+        "Person": "2",
+        "Number": "Sing",
+        "VerbForm": "Fin"
+       },
+       "reading": "ви́вчи"
+      }
+     ],
+     "senses": [
+      {
+       "id": "b68fe1dc-52d8-5b45-97a3-51fd352e7c24",
+       "definition": "засвоїти певні знання або запам'ятати щось завдяки заняттям і повторенню",
+       "example": "До завтра мені треба вивчити цей вірш напам'ять.",
+       "cefr": "A2",
+       "frames": [
+        "вивчити що"
+       ],
+       "collocations": [
+        "вивчити напам'ять",
+        "вивчити мову",
+        "вивчити вірш",
+        "вивчити нові слова",
+        "вивчити правило",
+        "вивчити урок",
+        "вивчити роль",
+        "добре вивчити"
+       ]
+      },
+      {
+       "id": "bd9fa464-538e-5ae5-9b14-fef19819d582",
+       "definition": "уважно розглянути й дослідити щось, щоб добре це зрозуміти",
+       "example": "Комісія ретельно вивчить усі документи, перш ніж ухвалити рішення.",
+       "cefr": "B1",
+       "frames": [
+        "вивчити що"
+       ],
+       "collocations": [
+        "вивчити питання",
+        "ретельно вивчити",
+        "детально вивчити",
+        "вивчити документи",
+        "вивчити досвід",
+        "вивчити ситуацію",
+        "вивчити ринок"
+       ]
+      },
+      {
+       "id": "67ba9551-fc2d-50e3-b4f1-c52d172581fd",
+       "definition": "дати комусь освіту або передати йому певні знання чи вміння",
+       "example": "Батьки тяжко працювали, щоб вивчити трьох дітей.",
+       "cefr": "B2",
+       "frames": [
+        "вивчити кого",
+        "вивчити кого на кого",
+        "вивчити кого + інф."
+       ],
+       "collocations": [
+        "вивчити дітей"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "aspect_partner",
+       "lemma": "вивчати",
+       "pos": "VERB",
+       "senses": [
+        1,
+        2
+       ]
+      },
+      {
+       "type": "aspect_partner",
+       "lemma": "вчити",
+       "pos": "VERB",
+       "senses": [
+        1,
+        3
+       ]
+      },
+      {
+       "type": "derived_from",
+       "lemma": "вчити",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 5.29,
+  "entry": {
+   "language": "uk",
+   "headword": "повинен",
+   "lexemes": [
+    {
+     "id": "345a0930-1985-5155-ac35-34f742207a01",
+     "homograph": 1,
+     "lemma": "повинен",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "position": "Pred",
+      "comparable": false,
+      "note": "минулий і майбутній час виражають додаванням дієслова бути"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/pɔ.ˈʋɪ.nɛn/",
+       "reading": "пови́нен"
+      }
+     ],
+     "forms": [
+      {
+       "form": "повинна",
+       "features": {
+        "Gender": "Fem",
+        "Number": "Sing",
+        "Case": "Nom"
+       },
+       "reading": "пови́нна",
+       "ipa": {
+        "uk-UA": "/pɔ.ˈʋɪ.nːa/"
+       }
+      },
+      {
+       "form": "повинне",
+       "features": {
+        "Gender": "Neut",
+        "Number": "Sing",
+        "Case": "Nom"
+       },
+       "reading": "пови́нне",
+       "ipa": {
+        "uk-UA": "/pɔ.ˈʋɪ.nːɛ/"
+       }
+      },
+      {
+       "form": "повинно",
+       "features": {
+        "Gender": "Neut",
+        "Number": "Sing",
+        "Case": "Nom"
+       },
+       "reading": "пови́нно",
+       "ipa": {
+        "uk-UA": "/pɔ.ˈʋɪ.nːɔ/"
+       },
+       "note": "часто в безособових реченнях і з підметом це або все"
+      },
+      {
+       "form": "повинні",
+       "features": {
+        "Number": "Plur",
+        "Case": "Nom"
+       },
+       "reading": "пови́нні",
+       "ipa": {
+        "uk-UA": "/pɔ.ˈʋɪ.nʲːi/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "8af6750e-962c-5f1e-b908-c83921332899",
+       "definition": "зобов'язаний робити щось, бо цього вимагають правила, обставини або совість",
+       "example": "Кожен водій повинен добре знати правила дорожнього руху.",
+       "cefr": "A2",
+       "frames": [
+        "повинен + інф."
+       ],
+       "collocations": [
+        "обов'язково повинен",
+        "просто повинен"
+       ]
+      },
+      {
+       "id": "8a4c4f32-f0ab-5d8c-986c-f50b0b91ee81",
+       "definition": "очікуваний або дуже ймовірний за планом, розрахунком чи логікою подій",
+       "example": "Потяг повинен прибути на станцію о шостій вечора.",
+       "cefr": "B1",
+       "frames": [
+        "повинен + інф."
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "винен",
+       "pos": "ADJ",
+       "why": "винен означає «який учинив провину» або «який заборгував гроші»; повинен — «зобов'язаний щось зробити» або «від якого цього очікують»"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adjective",
+  "zipf": 4.29,
+  "entry": {
+   "language": "uk",
+   "headword": "верховний",
+   "lexemes": [
+    {
+     "id": "89d6ed16-782b-5402-ae69-4c440f99ccf2",
+     "homograph": 1,
+     "lemma": "верховний",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": false,
+      "position": "Attr",
+      "mainly": [
+       "position"
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ʋɛr.ˈxɔʋ.nɪj/",
+       "reading": "верхо́вний"
+      }
+     ],
+     "senses": [
+      {
+       "id": "bcf5b948-586e-590d-8e92-ab5cf5ccf497",
+       "definition": "найвищий за владою або посадою, головний у державі чи організації",
+       "example": "Верховний головнокомандувач підписав наказ про оборону столиці.",
+       "cefr": "B1",
+       "collocations": [
+        "Верховна Рада",
+        "Верховний Суд",
+        "верховний головнокомандувач",
+        "верховна влада",
+        "верховне командування",
+        "верховний комісар",
+        "верховний правитель",
+        "верховний жрець"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "верхній",
+       "pos": "ADJ",
+       "why": "верхній означає «розташований вище» (про полицю, поверх); верховний означає «найвищий за владою»"
+      },
+      {
+       "type": "confusable",
+       "lemma": "верховий",
+       "pos": "ADJ",
+       "why": "схоже на вигляд, але верховий уживається щодо їзди на коні"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.9,
+  "entry": {
+   "language": "uk",
+   "headword": "ані",
+   "lexemes": [
+    {
+     "id": "0f7a21a3-8e76-5ddd-9560-761c8bb06593",
+     "homograph": 1,
+     "lemma": "ані",
+     "pos": "CONJ",
+     "kind": "word",
+     "grammar": {
+      "used_in": [
+       {
+        "Polarity": "Neg"
+       }
+      ],
+      "note": "зазвичай повторюється перед кожним із поєднуваних членів; саме дієслово теж уживається із запереченням"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/a.ˈnʲi/",
+       "reading": "ані́"
+      }
+     ],
+     "senses": [
+      {
+       "id": "bc703ab5-d007-5ce5-b971-50c7a8a7c5d9",
+       "definition": "уживається для поєднання слів або частин речення, кожну з яких заперечують",
+       "example": "Я не маю ані часу, ані бажання сперечатися з тобою.",
+       "cefr": "B1",
+       "collocations": [
+        "ані вдень, ані вночі",
+        "ані сюди, ані туди",
+        "ані слуху, ані духу"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "6e9556af-e2b9-5994-9799-57ce6c12b257",
+     "homograph": 1,
+     "lemma": "ані",
+     "pos": "PART",
+     "kind": "word",
+     "grammar": {
+      "used_in": [
+       {
+        "Polarity": "Neg"
+       }
+      ],
+      "mainly": [
+       "used_in"
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/a.ˈnʲi/",
+       "reading": "ані́"
+      }
+     ],
+     "senses": [
+      {
+       "id": "b475461d-3ba6-56ab-bfad-6e9d562f8bb0",
+       "definition": "уживається для підсилення заперечення, щоб підкреслити повну відсутність чого-небудь",
+       "example": "За весь вечір вона не сказала ані слова.",
+       "cefr": "B1",
+       "frames": [
+        "ані кого/чого"
+       ],
+       "collocations": [
+        "ані слова",
+        "ані трохи",
+        "ані душі",
+        "ані краплі",
+        "ані звуку",
+        "ані на мить",
+        "ані на крок",
+        "ані найменшого сумніву",
+        "ані пари з уст"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "two parts of speech",
+  "zipf": 4.68,
+  "entry": {
+   "language": "uk",
+   "headword": "всьо",
+   "lexemes": [
+    {
+     "id": "6ccf6489-fbfa-5fca-a73c-62ed133ea238",
+     "homograph": 1,
+     "lemma": "всьо",
+     "pos": "PRON",
+     "kind": "word",
+     "spellings": [
+      {
+       "text": "всьо"
+      },
+      {
+       "text": "усьо"
+      }
+     ],
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈʋsʲɔ/",
+       "reading": "всьо",
+       "spelling": "всьо"
+      },
+      {
+       "variety": "uk-UA",
+       "ipa": "/u.ˈsʲɔ/",
+       "reading": "усьо́",
+       "spelling": "усьо"
+      }
+     ],
+     "senses": [
+      {
+       "id": "c3dde568-fa43-5b6b-a1cc-6e7d77311682",
+       "definition": "сукупність предметів, явищ або справ, про які йдеться, без винятку",
+       "example": "Не хвилюйся, я вже всьо зробив і можу йти додому.",
+       "cefr": "B1",
+       "frames": [
+        "всьо, що ..."
+       ],
+       "collocations": [
+        "всьо добре",
+        "всьо нормально",
+        "всьо ясно"
+       ],
+       "labels": {
+        "formality": "informal",
+        "normativity": "proscribed"
+       },
+       "standard_alternative": "все",
+       "antonyms": [
+        {
+         "lemma": "ніщо",
+         "pos": "PRON"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "1603c5c8-c78c-5455-ad90-40c7ff934552",
+     "homograph": 1,
+     "lemma": "всьо",
+     "pos": "INTJ",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈʋsʲɔ/",
+       "reading": "всьо"
+      }
+     ],
+     "senses": [
+      {
+       "id": "19fa5fb4-82ef-5055-ae67-234011f2c304",
+       "definition": "уживають, щоб сказати, що щось закінчено або що вже досить",
+       "example": "Ну всьо, я побіг, бо спізнюся на автобус.",
+       "cefr": "B1",
+       "collocations": [
+        "ну всьо"
+       ],
+       "labels": {
+        "formality": "informal",
+        "normativity": "proscribed"
+       },
+       "standard_alternative": "все"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.82,
+  "entry": {
+   "language": "uk",
+   "headword": "самий",
+   "lexemes": [
+    {
+     "id": "4a285fea-4b2c-5110-a0a7-46ca5b03f924",
+     "homograph": 1,
+     "lemma": "самий",
+     "pos": "DET",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈsa.mɪj/",
+       "reading": "са́мий"
+      }
+     ],
+     "forms": [
+      {
+       "form": "сама",
+       "features": {
+        "Case": "Nom",
+        "Gender": "Fem",
+        "Number": "Sing"
+       },
+       "reading": "са́ма",
+       "ipa": {
+        "uk-UA": "/ˈsa.ma/"
+       }
+      },
+      {
+       "form": "саме",
+       "features": {
+        "Case": "Nom,Acc",
+        "Gender": "Neut",
+        "Number": "Sing"
+       },
+       "reading": "са́ме",
+       "ipa": {
+        "uk-UA": "/ˈsa.mɛ/"
+       }
+      },
+      {
+       "form": "самі",
+       "features": {
+        "Case": "Nom",
+        "Number": "Plur"
+       },
+       "reading": "са́мі",
+       "ipa": {
+        "uk-UA": "/ˈsa.mi/"
+       }
+      },
+      {
+       "form": "самого",
+       "features": {
+        "Case": "Gen",
+        "Gender": "Masc,Neut",
+        "Number": "Sing"
+       },
+       "reading": "са́мого",
+       "ipa": {
+        "uk-UA": "/ˈsa.mɔ.ɦɔ/"
+       }
+      },
+      {
+       "form": "самому",
+       "features": {
+        "Case": "Dat,Loc",
+        "Gender": "Masc,Neut",
+        "Number": "Sing"
+       },
+       "reading": "са́мому",
+       "ipa": {
+        "uk-UA": "/ˈsa.mɔ.mu/"
+       }
+      },
+      {
+       "form": "самої",
+       "features": {
+        "Case": "Gen",
+        "Gender": "Fem",
+        "Number": "Sing"
+       },
+       "reading": "са́мої",
+       "ipa": {
+        "uk-UA": "/ˈsa.mɔ.ji/"
+       }
+      },
+      {
+       "form": "саму",
+       "features": {
+        "Case": "Acc",
+        "Gender": "Fem",
+        "Number": "Sing"
+       },
+       "reading": "са́му",
+       "ipa": {
+        "uk-UA": "/ˈsa.mu/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "c454c6c4-aa58-5778-a170-c62ca324a81e",
+       "definition": "не інший, а той, про який уже йшлося, або цілком однаковий із ним",
+       "example": "Ми живемо в тому самому будинку, що й десять років тому.",
+       "cefr": "A2",
+       "frames": [
+        "той самий, що ...",
+        "такий самий, як хто/що"
+       ],
+       "collocations": [
+        "той самий",
+        "такий самий",
+        "цей самий",
+        "один і той самий",
+        "те саме",
+        "у той самий час"
+       ],
+       "grammar": {
+        "beside": [
+         {
+          "side": "After",
+          "words": [
+           "той",
+           "цей",
+           "такий"
+          ]
+         }
+        ]
+       },
+       "antonyms": [
+        {
+         "lemma": "інший",
+         "pos": "DET"
+        }
+       ]
+      },
+      {
+       "id": "1a32f5fd-57d8-5bd6-a215-7d198442c196",
+       "definition": "уживається для підкреслення крайньої межі в просторі чи часі або точного місця",
+       "example": "Діти гралися надворі до самого вечора.",
+       "cefr": "B1",
+       "collocations": [
+        "до самого ранку",
+        "з самого початку",
+        "до самого кінця",
+        "у самому центрі",
+        "на самому краю",
+        "біля самого моря",
+        "на самому дні"
+       ],
+       "grammar": {
+        "note": "стоїть перед іменником на позначення місця або часу, зазвичай після прийменника",
+        "beside": [
+         {
+          "side": "Before",
+          "kinds": [
+           "NOUN"
+          ]
+         },
+         {
+          "side": "After",
+          "kinds": [
+           "ADP"
+          ],
+          "level": "mainly"
+         }
+        ]
+       }
+      },
+      {
+       "id": "dca1419c-8f53-5b38-ac6c-8100415f2271",
+       "definition": "уживається перед прикметником для вираження найвищого ступеня ознаки",
+       "example": "Це самий цікавий фільм, який я бачила цього року.",
+       "cefr": "B1",
+       "labels": {
+        "formality": "informal",
+        "normativity": "proscribed"
+       },
+       "standard_alternative": "найбільш"
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "сам",
+       "pos": "DET",
+       "why": "сам означає «без інших» або «самостійно, особисто»; багато форм пишуться однаково, але мають наголос на закінченні (самого́, а не са́мого)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "labelled sense",
+  "zipf": 4.73,
+  "entry": {
+   "language": "uk",
+   "headword": "сто",
+   "lexemes": [
+    {
+     "id": "418262f1-8791-5c3d-bbe7-e34c9885257f",
+     "homograph": 1,
+     "lemma": "сто",
+     "pos": "NUM",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈstɔ/",
+       "reading": "сто"
+      }
+     ],
+     "forms": [
+      {
+       "form": "ста",
+       "features": {
+        "Case": "Gen,Dat,Ins,Loc",
+        "NumType": "Card"
+       },
+       "ipa": {
+        "uk-UA": "/ˈsta/"
+       }
+      },
+      {
+       "form": "сот",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur",
+        "NumType": "Card"
+       },
+       "ipa": {
+        "uk-UA": "/ˈsɔt/"
+       },
+       "note": "після слів на позначення неозначеної кількості, коли рахують сотні",
+       "senses": [
+        1
+       ]
+      }
+     ],
+     "senses": [
+      {
+       "id": "6f7ec64e-5816-5f6e-8b73-6c336cbbc498",
+       "definition": "число і кількість, що складається з десяти десятків",
+       "example": "У нашому селі живе лише сто людей.",
+       "cefr": "A1",
+       "frames": [
+        "сто кого/чого"
+       ],
+       "collocations": [
+        "сто гривень",
+        "сто років",
+        "сто відсотків",
+        "сто грамів",
+        "сто тисяч",
+        "понад сто",
+        "близько ста"
+       ]
+      },
+      {
+       "id": "76efb94b-2923-54b8-9e10-8dc61e32732e",
+       "definition": "дуже велика, точно не визначена кількість когось або чогось",
+       "example": "Я вже сто разів просив тебе зачиняти двері.",
+       "cefr": "B1",
+       "frames": [
+        "сто кого/чого"
+       ],
+       "collocations": [
+        "сто разів",
+        "сто років не бачитися"
+       ],
+       "labels": {
+        "formality": "informal",
+        "figurative": true
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.51,
+  "entry": {
+   "language": "uk",
+   "headword": "крізь",
+   "lexemes": [
+    {
+     "id": "8d4fe267-41ed-5e21-9647-bb7662500995",
+     "homograph": 1,
+     "lemma": "крізь",
+     "pos": "ADP",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ˈkrʲizʲ/",
+       "reading": "крізь"
+      }
+     ],
+     "senses": [
+      {
+       "id": "4e5aee91-1557-52db-8a35-af59cd6e635a",
+       "definition": "уживається, щоб указати на перешкоду, отвір чи середовище, через які хтось або щось проникає",
+       "example": "Сонячне проміння ледь пробивається крізь густі хмари.",
+       "cefr": "B1",
+       "frames": [
+        "крізь кого/що"
+       ],
+       "collocations": [
+        "пробиратися крізь натовп",
+        "продиратися крізь хащі",
+        "дивитися крізь вікно",
+        "дивитися крізь шпарину",
+        "пробиватися крізь хмари",
+        "бачити крізь туман"
+       ]
+      },
+      {
+       "id": "665add9b-2c15-5a77-8b3a-4dba6b426861",
+       "definition": "уживається, щоб назвати стан, під час якого і попри який щось відбувається",
+       "example": "Крізь сон я чую, як хтось тихо відчиняє двері.",
+       "cefr": "B2",
+       "frames": [
+        "крізь що"
+       ],
+       "collocations": [
+        "сміятися крізь сльози",
+        "усміхатися крізь сльози",
+        "сміх крізь сльози",
+        "чути крізь сон"
+       ]
+      },
+      {
+       "id": "bf920e19-5e4d-5080-8099-48dba1df087a",
+       "definition": "уживається, щоб назвати тривалий час, протягом якого щось зберігається чи триває",
+       "example": "Вони пронесли свою дружбу крізь довгі роки розлуки.",
+       "cefr": "C1",
+       "frames": [
+        "крізь що"
+       ],
+       "collocations": [
+        "пронести крізь роки",
+        "крізь віки"
+       ],
+       "labels": {
+        "figurative": true,
+        "style": [
+         "elevated"
+        ]
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "через",
+       "pos": "ADP",
+       "why": "обидва можуть указувати на рух наскрізь, але лише через означає також «на другий бік», «із причини» та «після якогось часу»"
+      },
+      {
+       "type": "confusable",
+       "lemma": "скрізь",
+       "pos": "ADV",
+       "why": "схоже на вигляд і за звучанням, але це прислівник зі значенням «усюди»"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "figurative sense",
+  "zipf": 4.29,
+  "entry": {
+   "language": "uk",
+   "headword": "вага",
+   "lexemes": [
+    {
+     "id": "12883341-baa0-56d7-8390-c6a8b616fb23",
+     "homograph": 1,
+     "lemma": "вага",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "animacy": "Inan",
+      "declension": "1"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/ʋa.ˈɦa/",
+       "reading": "вага́"
+      }
+     ],
+     "forms": [
+      {
+       "form": "ваги",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "reading": "ваги́",
+       "ipa": {
+        "uk-UA": "/ʋa.ˈɦɪ/"
+       }
+      },
+      {
+       "form": "вазі",
+       "features": {
+        "Case": "Dat,Loc",
+        "Number": "Sing"
+       },
+       "reading": "вазі́",
+       "ipa": {
+        "uk-UA": "/ʋa.ˈzʲi/"
+       }
+      },
+      {
+       "form": "ваги",
+       "features": {
+        "Case": "Nom",
+        "Number": "Plur"
+       },
+       "reading": "ва́ги",
+       "ipa": {
+        "uk-UA": "/ˈʋa.ɦɪ/"
+       }
+      },
+      {
+       "form": "ваг",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "uk-UA": "/ˈʋaɦ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "75ca5a9d-fdaa-5387-8d49-8ec6b4354707",
+       "definition": "маса людини, тварини чи предмета, яку вимірюють у кілограмах або інших одиницях",
+       "example": "Лікарка записала зріст і вагу дитини в картку.",
+       "cefr": "A2",
+       "grammar": {
+        "countability": "Mass"
+       },
+       "frames": [
+        "вага кого/чого"
+       ],
+       "collocations": [
+        "набирати вагу",
+        "втрачати вагу",
+        "скинути вагу",
+        "зайва вага",
+        "надмірна вага",
+        "жива вага",
+        "продавати на вагу",
+        "вага тіла"
+       ]
+      },
+      {
+       "id": "faca49b2-5d7d-5067-9325-c03e12694269",
+       "definition": "велике значення або вплив, який хтось чи щось має для інших",
+       "example": "Її слово має неабияку вагу в нашому колективі.",
+       "cefr": "B2",
+       "grammar": {
+        "countability": "Mass"
+       },
+       "labels": {
+        "figurative": true
+       },
+       "frames": [
+        "надавати ваги кому/чому"
+       ],
+       "collocations": [
+        "мати вагу",
+        "набувати ваги",
+        "політична вага"
+       ]
+      },
+      {
+       "id": "0ccbddf8-b24c-5479-80b2-26f0e86236d6",
+       "definition": "прилад, яким визначають масу людей, тварин або предметів",
+       "example": "Продавчиня поклала яблука на вагу й назвала ціну.",
+       "cefr": "B1",
+       "grammar": {
+        "countability": "Count"
+       },
+       "collocations": [
+        "стати на вагу",
+        "електронна вага",
+        "кухонна вага"
+       ]
+      },
+      {
+       "id": "70e0e6c5-be8a-5584-888c-a3ebcd0a459f",
+       "definition": "предмет великої маси, який хтось піднімає, тримає або несе",
+       "example": "Після операції вам не можна піднімати велику вагу.",
+       "cefr": "B2",
+       "grammar": {
+        "countability": "Both"
+       },
+       "collocations": [
+        "піднімати вагу",
+        "взяти вагу"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.66,
+  "entry": {
+   "language": "uk",
+   "headword": "натомість",
+   "lexemes": [
+    {
+     "id": "0bd861f4-ad86-5f3b-ad04-7c4361142fc2",
+     "homograph": 1,
+     "lemma": "натомість",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/na.ˈtɔ.misʲtʲ/",
+       "reading": "нато́мість"
+      }
+     ],
+     "senses": [
+      {
+       "id": "c18a0d76-65e6-5b28-90dc-09ab9c7c70bf",
+       "definition": "на заміну або в обмін на те, про що йшлося раніше",
+       "example": "Ми не поїхали на море, а натомість провели тиждень у горах.",
+       "cefr": "B1",
+       "collocations": [
+        "а натомість",
+        "запропонувати натомість",
+        "отримати натомість",
+        "нічого натомість"
+       ]
+      },
+      {
+       "id": "c6c4fc02-c781-5311-9831-06ba0c7fa105",
+       "definition": "уживається, щоб протиставити нову думку або факт сказаному перед цим",
+       "example": "Старша сестра любить спорт, молодша натомість цілими днями читає книжки.",
+       "cefr": "B2"
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "замість",
+       "pos": "ADP",
+       "why": "замість — прийменник, після якого йде іменник у родовому відмінку (замість чогось); натомість уживається самостійно («замість цього»)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "adverb",
+  "zipf": 4.65,
+  "entry": {
+   "language": "uk",
+   "headword": "недавно",
+   "lexemes": [
+    {
+     "id": "0a65e0e5-c101-5dba-a22c-ba7f2f1baf7b",
+     "homograph": 1,
+     "lemma": "недавно",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/nɛ.ˈdaʋ.nɔ/",
+       "reading": "неда́вно"
+      }
+     ],
+     "senses": [
+      {
+       "id": "67f8c969-6a07-57a8-b954-2c8c650db569",
+       "definition": "у близькому минулому, за короткий час до цього моменту",
+       "example": "Ми недавно переїхали до нової квартири в центрі міста.",
+       "cefr": "A2",
+       "collocations": [
+        "зовсім недавно",
+        "ще недавно",
+        "порівняно недавно",
+        "відносно недавно",
+        "лише недавно"
+       ],
+       "antonyms": [
+        {
+         "lemma": "давно",
+         "pos": "ADV"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "давно",
+       "pos": "ADV"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "noun with moving stress",
+  "zipf": 3.73,
+  "entry": {
+   "language": "uk",
+   "headword": "нога",
+   "lexemes": [
+    {
+     "id": "bf875384-ec2b-5f49-9b08-cea8573f8c32",
+     "homograph": 1,
+     "lemma": "нога",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Fem",
+      "animacy": "Inan",
+      "declension": "1",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "uk-UA",
+       "ipa": "/nɔ.ˈɦa/",
+       "reading": "нога́"
+      }
+     ],
+     "forms": [
+      {
+       "form": "ноги",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing"
+       },
+       "reading": "ноги́",
+       "ipa": {
+        "uk-UA": "/nɔ.ˈɦɪ/"
+       }
+      },
+      {
+       "form": "нозі",
+       "features": {
+        "Case": "Dat,Loc",
+        "Number": "Sing"
+       },
+       "reading": "нозі́",
+       "ipa": {
+        "uk-UA": "/nɔ.ˈzʲi/"
+       }
+      },
+      {
+       "form": "ногу",
+       "features": {
+        "Case": "Acc",
+        "Number": "Sing"
+       },
+       "reading": "но́гу",
+       "ipa": {
+        "uk-UA": "/ˈnɔ.ɦu/"
+       }
+      },
+      {
+       "form": "ноги",
+       "features": {
+        "Case": "Nom,Acc",
+        "Number": "Plur"
+       },
+       "reading": "но́ги",
+       "ipa": {
+        "uk-UA": "/ˈnɔ.ɦɪ/"
+       }
+      },
+      {
+       "form": "ніг",
+       "features": {
+        "Case": "Gen",
+        "Number": "Plur"
+       },
+       "ipa": {
+        "uk-UA": "/ˈnʲiɦ/"
+       }
+      },
+      {
+       "form": "ногам",
+       "features": {
+        "Case": "Dat",
+        "Number": "Plur"
+       },
+       "reading": "нога́м",
+       "ipa": {
+        "uk-UA": "/nɔ.ˈɦam/"
+       }
+      },
+      {
+       "form": "ногами",
+       "features": {
+        "Case": "Ins",
+        "Number": "Plur"
+       },
+       "reading": "нога́ми",
+       "ipa": {
+        "uk-UA": "/nɔ.ˈɦa.mɪ/"
+       }
+      },
+      {
+       "form": "ногах",
+       "features": {
+        "Case": "Loc",
+        "Number": "Plur"
+       },
+       "reading": "нога́х",
+       "ipa": {
+        "uk-UA": "/nɔ.ˈɦax/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "c524c932-9aee-5377-9ce3-47ca7dac9332",
+       "definition": "частина тіла людини або тварини, на яку спираються, коли стоять і ходять",
+       "example": "Після довгої прогулянки в мене дуже болять ноги.",
+       "cefr": "A1",
+       "collocations": [
+        "зламати ногу",
+        "закинути ногу на ногу",
+        "збити з ніг",
+        "іти нога в ногу",
+        "ледве волочити ноги",
+        "з ніг до голови",
+        "босі ноги",
+        "задня нога"
+       ]
+      },
+      {
+       "id": "d7225005-fca2-5c22-a3ed-cf81def4eef1",
+       "definition": "одна з нижніх опор, на яких стоїть предмет меблів або пристрій",
+       "example": "Одна нога старого столу коротша, тому він хитається.",
+       "cefr": "B2",
+       "collocations": [
+        "нога стола",
+        "ноги штатива"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,539 @@
+[
+ {
+  "language": "pl",
+  "headword": "ustawa",
+  "lexemes": [
+   {
+    "lemma": "ustawa",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "gender": "Fem",
+     "countability": "Count"
+    },
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/u.ˈstava/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "ustawy",
+      "features": {
+       "Case": "Gen",
+       "Number": "Sing"
+      }
+     },
+     {
+      "form": "ustawie",
+      "features": {
+       "Case": "Dat,Loc",
+       "Number": "Sing"
+      }
+     },
+     {
+      "form": "ustawę",
+      "features": {
+       "Case": "Acc",
+       "Number": "Sing"
+      }
+     },
+     {
+      "form": "ustawą",
+      "features": {
+       "Case": "Ins",
+       "Number": "Sing"
+      }
+     },
+     {
+      "form": "ustawy",
+      "features": {
+       "Case": "Nom,Acc,Voc",
+       "Number": "Plur"
+      }
+     },
+     {
+      "form": "ustaw",
+      "features": {
+       "Case": "Gen",
+       "Number": "Plur"
+      },
+      "ipa": {
+       "pl-PL": "/ˈustaf/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "akt prawny uchwalany przez parlament w określonym trybie",
+      "example": "Parlament uchwalił nową ustawę o ochronie zwierząt.",
+      "cefr": "B2",
+      "frames": [
+       "ustawa o czymś"
+      ],
+      "collocations": [
+       "uchwalić ustawę",
+       "projekt ustawy",
+       "ustawa wchodzi w życie",
+       "nowelizacja ustawy",
+       "zgodnie z ustawą",
+       "na mocy ustawy",
+       "podpisać ustawę",
+       "zawetować ustawę",
+       "ustawa zasadnicza",
+       "ustawa budżetowa"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "pl",
+  "headword": "szukać",
+  "lexemes": [
+   {
+    "lemma": "szukać",
+    "pos": "VERB",
+    "kind": "word",
+    "grammar": {
+     "aspect": "Imp",
+     "valency": "Tr"
+    },
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/ˈʂukat͡ɕ/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "szukaliśmy",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Plur",
+       "Person": "1",
+       "Gender": "Vir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/ʂu.ˈkaliɕmɨ/"
+      }
+     },
+     {
+      "form": "szukaliście",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Plur",
+       "Person": "2",
+       "Gender": "Vir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/ʂu.ˈkaliɕt͡ɕɛ/"
+      }
+     },
+     {
+      "form": "szukałyśmy",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Plur",
+       "Person": "1",
+       "Gender": "Nvir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/ʂu.ˈkawɨɕmɨ/"
+      }
+     },
+     {
+      "form": "szukałyście",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Plur",
+       "Person": "2",
+       "Gender": "Nvir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/ʂu.ˈkawɨɕt͡ɕɛ/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "starać się znaleźć osobę, rzecz lub miejsce",
+      "example": "Od rana szukam kluczy do samochodu.",
+      "cefr": "A1",
+      "frames": [
+       "szukać kogoś/czegoś",
+       "szukać kogoś/czegoś w czymś"
+      ],
+      "collocations": [
+       "szukać po omacku",
+       "szukać wzrokiem",
+       "szukać po kieszeniach",
+       "szukać kluczy",
+       "szukać w internecie",
+       "szukać igły w stogu siana"
+      ]
+     },
+     {
+      "definition": "próbować zdobyć coś potrzebnego lub znaleźć odpowiednią osobę",
+      "example": "W trudnych chwilach szukam wsparcia u przyjaciół.",
+      "cefr": "A2",
+      "frames": [
+       "szukać kogoś/czegoś",
+       "szukać czegoś u kogoś",
+       "szukać czegoś w czymś"
+      ],
+      "collocations": [
+       "szukać pracy",
+       "szukać pracownika",
+       "szukać pomocy",
+       "szukać rozwiązania",
+       "szukać schronienia",
+       "szukać pocieszenia",
+       "szukać okazji",
+       "szukać wymówki"
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "aspect_partner",
+      "lemma": "poszukać",
+      "pos": "VERB"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "pl",
+  "headword": "główny",
+  "lexemes": [
+   {
+    "lemma": "główny",
+    "pos": "ADJ",
+    "kind": "word",
+    "grammar": {
+     "comparable": false,
+     "position": "Attr",
+     "mainly": [
+      "position"
+     ]
+    },
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/ˈɡwuvnɨ/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "główni",
+      "features": {
+       "Case": "Nom,Voc",
+       "Gender": "Vir",
+       "Number": "Plur"
+      },
+      "ipa": {
+       "pl-PL": "/ˈɡwuvɲi/"
+      }
+     },
+     {
+      "form": "główne",
+      "features": {
+       "Case": "Nom,Acc,Voc",
+       "Gender": "Nvir",
+       "Number": "Plur"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "mający największe znaczenie spośród kilku osób lub rzeczy",
+      "example": "Brak pieniędzy to główny powód naszej rezygnacji z wyjazdu.",
+      "cefr": "A2",
+      "collocations": [
+       "główna rola",
+       "główny bohater",
+       "danie główne",
+       "dworzec główny",
+       "główna ulica",
+       "główne wejście",
+       "główna nagroda",
+       "główny powód",
+       "główny cel"
+      ],
+      "antonyms": [
+       {
+        "lemma": "drugorzędny",
+        "pos": "ADJ"
+       }
+      ]
+     },
+     {
+      "definition": "zajmujący najwyższe stanowisko wśród osób wykonujących daną pracę",
+      "example": "Główna księgowa odpowiada za pracę całego działu.",
+      "cefr": "B2",
+      "grammar": {
+       "said_of": [
+        {
+         "kinds": [
+          "Person"
+         ]
+        }
+       ]
+      },
+      "collocations": [
+       "główny księgowy",
+       "główny inżynier",
+       "główny projektant",
+       "główny inspektor"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "pl",
+  "headword": "normalnie",
+  "lexemes": [
+   {
+    "lemma": "normalnie",
+    "pos": "ADV",
+    "kind": "word",
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/nɔr.ˈmalɲɛ/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "w sposób zwyczajny, zgodny z tym, czego się oczekuje",
+      "example": "Po tygodniu choroby znowu mogę normalnie jeść i spać.",
+      "cefr": "A2",
+      "grammar": {
+       "comparable": true
+      },
+      "collocations": [
+       "zachowywać się normalnie",
+       "normalnie funkcjonować",
+       "normalnie żyć",
+       "wyglądać normalnie",
+       "normalnie oddychać",
+       "normalnie rozmawiać"
+      ],
+      "antonyms": [
+       {
+        "lemma": "nienormalnie",
+        "pos": "ADV"
+       }
+      ]
+     },
+     {
+      "definition": "w większości przypadków, gdy nie dzieje się nic wyjątkowego",
+      "example": "Normalnie wstaję o szóstej, ale dzisiaj mam wolne.",
+      "cefr": "B1",
+      "grammar": {
+       "comparable": false
+      }
+     }
+    ],
+    "relations": [
+     {
+      "type": "adverb_of",
+      "lemma": "normalny",
+      "pos": "ADJ"
+     }
+    ]
+   },
+   {
+    "lemma": "normalnie",
+    "pos": "PART",
+    "kind": "word",
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/nɔr.ˈmalɲɛ/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "używane, żeby szczególnie podkreślić to, co się mówi",
+      "example": "No normalnie nie wierzę, że znowu zgubiłeś klucze!",
+      "cefr": "B2",
+      "labels": {
+       "formality": "informal"
+      },
+      "collocations": [
+       "no normalnie",
+       "normalnie szok"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "pl",
+  "headword": "starać się",
+  "lexemes": [
+   {
+    "lemma": "starać się",
+    "pos": "VERB",
+    "kind": "multiword",
+    "separable": true,
+    "components": [
+     {
+      "text": "starać",
+      "lemma": "starać",
+      "inflects": "head"
+     },
+     {
+      "text": "się",
+      "lemma": "się",
+      "inflects": "fixed"
+     }
+    ],
+    "grammar": {
+     "aspect": "Imp",
+     "valency": "Refl",
+     "reflexive_meaning": "Fixed"
+    },
+    "pronunciations": [
+     {
+      "variety": "pl-PL",
+      "ipa": "/ˈstarat͡ɕ ɕɛ/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "staraliśmy się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "1",
+       "Number": "Plur",
+       "Gender": "Vir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/sta.ˈraliɕmɨ ɕɛ/"
+      }
+     },
+     {
+      "form": "staraliście się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "2",
+       "Number": "Plur",
+       "Gender": "Vir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/sta.ˈraliɕt͡ɕɛ ɕɛ/"
+      }
+     },
+     {
+      "form": "starałyśmy się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "1",
+       "Number": "Plur",
+       "Gender": "Nvir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/sta.ˈrawɨɕmɨ ɕɛ/"
+      }
+     },
+     {
+      "form": "starałyście się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "2",
+       "Number": "Plur",
+       "Gender": "Nvir",
+       "VerbForm": "Fin"
+      },
+      "ipa": {
+       "pl-PL": "/sta.ˈrawɨɕt͡ɕɛ ɕɛ/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "wkładać wysiłek w to, żeby coś zrobić lub osiągnąć",
+      "example": "Staram się codziennie czytać choć kilka stron po polsku.",
+      "cefr": "A2",
+      "frames": [
+       "starać się coś zrobić",
+       "starać się, żeby coś się stało",
+       "starać się, by coś się stało"
+      ],
+      "collocations": [
+       "starać się ze wszystkich sił",
+       "starać się z całych sił",
+       "usilnie się starać",
+       "na próżno się starać"
+      ]
+     },
+     {
+      "definition": "podejmować działania, żeby dostać coś, na czym komuś zależy",
+      "example": "Po studiach będziemy starać się o pracę za granicą.",
+      "cefr": "B1",
+      "frames": [
+       "starać się o coś"
+      ],
+      "collocations": [
+       "starać się o pracę",
+       "starać się o wizę",
+       "starać się o kredyt",
+       "starać się o stypendium",
+       "starać się o odszkodowanie",
+       "starać się o dziecko"
+      ]
+     },
+     {
+      "definition": "zabiegać o względy kobiety, z którą chce się ożenić",
+      "example": "Młody nauczyciel od roku starał się o córkę sąsiada.",
+      "cefr": "C1",
+      "frames": [
+       "starać się o kogoś"
+      ],
+      "collocations": [
+       "starać się o rękę"
+      ],
+      "labels": {
+       "time": "dated"
+      }
+     }
+    ],
+    "relations": [
+     {
+      "type": "aspect_partner",
+      "lemma": "postarać się",
+      "pos": "VERB",
+      "senses": [
+       1,
+       2
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]
