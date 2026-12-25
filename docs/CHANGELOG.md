@@ -14,6 +14,9 @@ keeps only what is open. Cross-repository work names its repository.
   longer shown the row but has it copied into its answer, with every chapter's fingerprint
   computed as before. Readers: almonium-be (dotted line, one mark where two stand
   together), almonium-fe 44ce31e2, almonium-mobile 8f88b4e.
+- A level is published only after its meaning check has read it as it stands, and the
+  publishing sweep asks for a check nobody asked for (`publishing/gate.py`,
+  `publishing/release_state.py`; pipeline decisions, "A level waits for its meaning check").
 - A translation's page, alone or beside another edition, shows the original's scene breaks,
   each after the paragraph it follows (`publishing/scene_breaks.py`; pipeline decisions, "A
   scene break is shown in every edition"). None is written into a translation, so no

@@ -4470,3 +4470,25 @@ Tests: `tests/test_mark_rows.py`, `tests/catalog/test_scene_breaks.py`,
 `tests/catalog/test_ai_translation.py` (`test_a_row_of_marks_is_not_shown_to_the_translator_and_is_copied_as_it_stands`,
 `test_an_answer_from_when_the_row_was_sent_still_stands`), `tests/catalog/test_recut.py`.
 
+## A level waits for its meaning check (25 December 2026)
+
+*Hemsöborna* B2 was published at 14:12 Kyiv time while its meaning check was still reading it.
+The check then found 15 serious places, five of them page numbers of an older copy of the
+original in the middle of a sentence ("och 11 spröda, torkade skorpor"). The publishing gate
+asked a level for its difficulty alone: a production signs a level off only after both gates,
+but this one's text had been changed since (the lost passages put back), and nothing asked for
+the check of the new text. The owner: yes, Studio should wait for a running or outdated check.
+
+- **The gate** (`publishing/gate.py`, `meaning_check_blocker`, asked last by
+  `publication_blocker`). A level that is not published yet goes to readers only when both
+  auditors have read its text as it stands and no serious finding is open, as a translation
+  already did (`translation_blocker`). It holds for the sweep and for the button alike.
+- **Nobody has to ask for the check** (`release_state.ask_for_missing_meaning_checks`, every
+  quarter of an hour before the sweep publishes). A ready level that lacks only this has it
+  queued; one that failed is logged as an error and asked for again after three hours
+  (`MEANING_CHECK_REST`).
+- **Not held:** what is published already, whose text may be corrected in place while the check
+  reads it again; a level judged in another environment; an adaptation made elsewhere, which
+  has no target. On the day of the change one level was ready and unpublished.
+- **Page numbers.** Every level and translation was compared with its original for bare numbers
+  the original does not have: only *Hemsöborna* had page numbers, five in B2 and three in B1.

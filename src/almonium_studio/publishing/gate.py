@@ -39,6 +39,37 @@ def publishes_as_arrived(edition: Edition) -> bool:
     )
 
 
+MEANING_NOT_CHECKED = "The meaning check has to finish reading this level as it stands first."
+
+
+def meaning_check_blocker(edition: Edition) -> str:
+    """Why this level's meaning check keeps it from being published, or an empty string.
+
+    A level goes to readers once both auditors have read its present text and nothing serious
+    is open, as a translation does once both editors have read it (``translation_blocker``).
+    What is published already is not taken back by a later change of its text, and a level
+    judged where it was made, or adapted elsewhere, has no audit here to ask for.
+    """
+
+    from almonium_studio.levels.adaptation_quality import adaptation_target
+    from almonium_studio.levels.fidelity_audit import audit_context
+
+    if (
+        edition.status == Edition.Status.PUBLISHED
+        or edition.edition_type != Edition.EditionType.ADAPTATION
+        or edition.reader_supplements is not None
+        or edition.promoted_from
+        or not adaptation_target(edition)
+    ):
+        return ""
+    audit = audit_context(edition)
+    if audit["fidelity_audit_state"] != "current":
+        return MEANING_NOT_CHECKED
+    if found := audit["fidelity_open_findings"]:
+        return f"{found} serious finding(s) of the meaning check are still open."
+    return ""
+
+
 def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = False) -> str:
     """Why this edition cannot go to Almonium right now, or an empty string.
 
@@ -109,7 +140,9 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
             return "Inherited source block groups must be complete before publication."
     # A standalone edition's inferred alignment is an editorial aid built on
     # demand; no reader surface depends on it, so it never gates publication.
-    return ""
+    # Asked last: whoever is told the check is missing knows that nothing else is
+    # (release_state.ask_for_missing_meaning_checks).
+    return meaning_check_blocker(edition)
 
 
 def publication_input_hash(edition: Edition) -> str:

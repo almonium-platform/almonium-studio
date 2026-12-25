@@ -10,6 +10,7 @@ until the edition is promoted again.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -23,7 +24,10 @@ from almonium_studio.catalog.models import (
     Edition,
     EditionArtifact,
     PipelineRun,
+    Work,
 )
+
+logger = logging.getLogger(__name__)
 
 LOCAL = "here"
 
@@ -282,7 +286,6 @@ def editions_to_promote(target: str, *, include_never: bool = True) -> list[Edit
     """
 
     from almonium_studio.catalog.catalogue import _editions
-    from almonium_studio.catalog.models import Work
     from almonium_studio.publishing.promotion import promotion_blocker, promotion_chain
 
     wanted = ("never", "behind", "failed") if include_never else ("behind", "failed")
@@ -466,7 +469,6 @@ def promotion_sync_summary(remote_checks: dict[str, dict] | None = None) -> list
     """Per-target promotion counts (new, behind, failed, queued) plus any cached remote check."""
 
     from almonium_studio.catalog.catalogue import _editions
-    from almonium_studio.catalog.models import Work
     from almonium_studio.publishing.promotion import promotion_blocker, promotion_targets
 
     targets = promotion_targets()
@@ -522,7 +524,6 @@ def editions_to_publish() -> list[Edition]:
     """
 
     from almonium_studio.catalog.catalogue import _editions
-    from almonium_studio.catalog.models import Work
     from almonium_studio.publishing.gate import publication_blocker, publication_stale
     from almonium_studio.publishing.promotion import promotion_chain
 
@@ -667,17 +668,60 @@ def resplit_unsplit() -> list[str]:
     return queued
 
 
+# How long a meaning check that failed is left before the sweep asks for it again.
+MEANING_CHECK_REST = timedelta(hours=3)
+
+
+def ask_for_missing_meaning_checks() -> list[Edition]:
+    """Queue the meaning check of every ready level that lacks nothing else to be published.
+
+    A level's text can change after its check (a passage put back, a spelling corrected), and
+    nobody presses anything here: without this the level would wait unseen.
+    """
+
+    from almonium_studio.levels.fidelity_audit import audit_context, queue_edition_audit
+    from almonium_studio.publishing.gate import MEANING_NOT_CHECKED, publication_blocker
+
+    asked = []
+    for edition in Edition.objects.filter(
+        status=Edition.Status.READY,
+        edition_type=Edition.EditionType.ADAPTATION,
+        work__visibility=Work.Visibility.PUBLIC,
+        keep_unpublished=False,
+        withdrawal_requested_at=None,
+    ).select_related("work", "source_edition"):
+        if publication_blocker(edition, allow_unpublished_source=True) != MEANING_NOT_CHECKED:
+            continue
+        audit = audit_context(edition)
+        state, run = audit["fidelity_audit_state"], audit["fidelity_audit_run"]
+        if state in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
+            continue
+        if state == "failed":
+            if run.updated_at > timezone.now() - MEANING_CHECK_REST:
+                continue
+            logger.error("%s: its meaning check failed: %s", edition.slug, run.error)
+        try:
+            queue_edition_audit(edition.id)
+        except ValueError as error:
+            logger.error("%s: its meaning check cannot be queued: %s", edition.slug, error)
+            continue
+        asked.append(edition)
+    return asked
+
+
 def publish_ready_automatically() -> list[Edition]:
     """Publish here every ready public edition that passes its gates, unless switched off.
 
-    The gates are publication's own (``tasks.publication_blocker``): a level that failed its
-    difficulty or fidelity gate, an edition in review or without a level is not published.
+    The gates are publication's own (``gate.publication_blocker``): a level that failed its
+    difficulty or fidelity gate, or whose meaning check has not read it as it stands, an
+    edition in review or without a level is not published.
     An edition a person unpublished stays down (``keep_unpublished``), and so does every
     edition generated from it. Published here, the sync carries it to the other environments.
     """
 
     if not publish_switch().auto_publish:
         return []
+    ask_for_missing_meaning_checks()
     held = set(
         Edition.objects.filter(status=Edition.Status.READY, keep_unpublished=True).values_list(
             "id", flat=True

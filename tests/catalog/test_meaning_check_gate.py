@@ -1,0 +1,124 @@
+"""A level is published once its meaning check has read it as it stands (publishing/gate.py)."""
+
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+
+from almonium_studio.catalog.models import Edition, PipelineRun, Work
+from almonium_studio.levels import adaptation_quality, fidelity_audit
+from almonium_studio.publishing import gate, release_state
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def level(monkeypatch):
+    """A ready B2 level that passed everything else, and its audit in the test's hands."""
+
+    work = Work.objects.create(slug="island", title="Island", author="A", visibility="public")
+    source = Edition.objects.create(work=work, slug="island-en", language="en", status="published")
+    edition = Edition.objects.create(
+        work=work,
+        slug="island-en-b2",
+        language="en",
+        status="ready",
+        edition_type=Edition.EditionType.ADAPTATION,
+        source_edition=source,
+    )
+    edition.audit = {
+        "fidelity_audit_state": "current",
+        "fidelity_open_findings": 0,
+        "fidelity_audit_run": None,
+    }
+    monkeypatch.setattr(fidelity_audit, "audit_context", lambda _: edition.audit)
+    monkeypatch.setattr(adaptation_quality, "adaptation_target", lambda _: "B2")
+    return edition
+
+
+def test_a_level_read_as_it_stands_with_nothing_serious_open_may_go(level):
+    assert gate.meaning_check_blocker(level) == ""
+
+
+@pytest.mark.parametrize("state", ["none", "stale", "queued", "running", "failed"])
+def test_a_level_waits_for_a_check_that_has_not_read_it_as_it_stands(level, state):
+    level.audit["fidelity_audit_state"] = state
+    assert gate.meaning_check_blocker(level) == gate.MEANING_NOT_CHECKED
+
+
+def test_a_serious_finding_holds_a_level(level):
+    level.audit["fidelity_open_findings"] = 2
+    assert gate.meaning_check_blocker(level).startswith("2 serious finding(s)")
+
+
+def test_what_is_published_or_was_judged_elsewhere_is_not_held(level, monkeypatch):
+    level.audit["fidelity_audit_state"] = "stale"
+    level.status = Edition.Status.PUBLISHED
+    assert gate.meaning_check_blocker(level) == ""
+    level.status, level.promoted_from = Edition.Status.READY, "laptop"
+    assert gate.meaning_check_blocker(level) == ""
+    level.promoted_from, level.reader_supplements = "", {"provisional_level": False}
+    assert gate.meaning_check_blocker(level) == ""
+    level.reader_supplements = None
+    monkeypatch.setattr(adaptation_quality, "adaptation_target", lambda _: None)
+    assert gate.meaning_check_blocker(level) == ""
+
+
+@pytest.fixture
+def asked(monkeypatch):
+    """The editions a meaning check was queued for."""
+
+    queued = []
+    monkeypatch.setattr(fidelity_audit, "queue_edition_audit", queued.append)
+    monkeypatch.setattr(
+        gate, "publication_blocker", lambda edition, **_: gate.meaning_check_blocker(edition)
+    )
+    return queued
+
+
+def test_the_sweep_asks_for_the_check_nobody_asked_for(level, asked):
+    level.audit["fidelity_audit_state"] = "stale"
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == [level.id]
+
+
+@pytest.mark.parametrize("state", ["queued", "running", "current"])
+def test_the_sweep_leaves_a_check_under_way_alone(level, asked, state):
+    level.audit["fidelity_audit_state"] = state
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == []
+
+
+def test_a_level_that_lacks_something_else_gets_no_check(level, asked, monkeypatch):
+    level.audit["fidelity_audit_state"] = "stale"
+    monkeypatch.setattr(gate, "publication_blocker", lambda edition, **_: "Too hard.")
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == []
+
+
+def test_a_check_that_failed_is_asked_for_again_later_and_said_aloud(level, asked, caplog):
+    run = PipelineRun(
+        edition=level,
+        stage=PipelineRun.Stage.ADAPT,
+        error="TimeoutError",
+        updated_at=timezone.now(),
+    )
+    level.audit |= {"fidelity_audit_state": "failed", "fidelity_audit_run": run}
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == []
+    run.updated_at = timezone.now() - release_state.MEANING_CHECK_REST - timedelta(minutes=1)
+    with caplog.at_level(logging.ERROR):
+        release_state.ask_for_missing_meaning_checks()
+    assert asked == [level.id]
+    assert "island-en-b2: its meaning check failed: TimeoutError" in caplog.text
+
+
+def test_the_publishing_sweep_asks_before_it_publishes(level, asked, monkeypatch):
+    level.audit["fidelity_audit_state"] = "stale"
+    monkeypatch.setattr(release_state, "editions_to_publish", lambda: [])
+    release_state.set_auto_publish(True)
+    assert release_state.publish_ready_automatically() == []
+    assert asked == [level.id]
