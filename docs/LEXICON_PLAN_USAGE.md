@@ -10,18 +10,19 @@ list dollar uses up. Re-measure when a plan, a model or a prompt changes.
 | Account | Plan | Week resets | Used for |
 |---|---|---|---|
 | familsubs Claude (`claude-family`, `.claude`) | Verified Ultra, $200/month ($46.15 per allocated week) | Thursday 04:00 Kyiv | the owner's sessions, book reviews when Claude-2 is full |
-| almonium Claude (`claude-almo`, `.claude-2`) | Max $100/month ($23.08 per allocated week) | Monday 22:00 Kyiv | entry writers, book reviews first |
+| almonium Claude (`claude-almo`, `.claude-2`) | $200/month ($46.15 per allocated week) since 25 December 2026 | Monday 22:00 Kyiv before the upgrade; read it again | entry writers, book reviews first |
 | kuzanoleg Codex (`codex-home`, `.codex-2`) | Pro 100, $100/month ($23.08 per allocated week) | Read the weekly reset from the CLI | books |
-| familsubs Codex (`codex-family`, `.codex`) | Plus, $20/month ($4.62 per allocated week) since 4 December 2026 | Read the weekly reset from the CLI | spare |
+| familsubs Codex (`codex-family`, `.codex`) | Pro 100, $100/month ($23.08 per allocated week) again since 25 December 2026 | Read the weekly reset from the CLI | spare |
 
 Billing history, from the invoices (checked 23 December 2026):
 
 - familsubs Claude: $200 a month since 30 August 2026, except November 2026 ($100);
   Verified Ultra since 1 December.
 - almonium Claude: $100 a month since 26 October 2026, lapsed 26 November to
-  2 December (Pro $20 from 2 December), back on $100 from 7 December.
+  2 December (Pro $20 from 2 December), back on $100 from 7 December, $200 from 25 December (the owner; no invoice read yet).
 - kuzanoleg Codex: Pro 100 since 10 October 2026.
-- familsubs Codex: Pro 100 from 4 October to 3 December 2026, Plus since 4 December.
+- familsubs Codex: Pro 100 from 4 October to 3 December 2026, Plus from 4 December,
+  Pro 100 again from 25 December.
 
 The Studio keeps only each account's current price (`pricing.PLAN_WEEK_USD` and
 `ACCOUNT_PLAN_MONTH_USD`). Stored call costs are list price times the plan's share and
@@ -34,7 +35,7 @@ Since 16 November 2026 translations follow it too (studio `acc1c68`).
 
 Studio estimates a weekly allocation as the monthly subscription price times 12/52.
 One estimated dollar of Opus usage therefore represents 2.17% of a familsubs week
-or 4.33% of an almonium week. That price ratio is not the allowance ratio: in October 2026
+and, since both cost $200, of an almonium week (4.33% before 25 December 2026). A price ratio is not an allowance ratio: in October 2026
 Max $200 held about 1.7 times the week of Max $100, and Ultra against $100 is unmeasured. Older ledgers use `.claude` and `.claude-2`
 for these accounts. Percentages from the provider's meter are direct
 readings. The conversion from tokens to plan dollars is a separate calibration.

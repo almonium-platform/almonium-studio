@@ -11,6 +11,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
+from almonium_studio.ai import pricing
 from almonium_studio.ai.cli_calls import on_open_account
 from almonium_studio.catalog.models import (
     AIRun,
@@ -380,7 +381,12 @@ def test_calls_a_plan_turned_away_are_counted_in_one_line_and_not_listed(client,
     assert "last hour: 1 calls" in page
 
 
-def test_claude_weekly_share_uses_the_account_that_served_the_call(client, staff, edition):
+def test_claude_weekly_share_uses_the_account_that_served_the_call(
+    client, staff, edition, monkeypatch
+):
+    # two plans of different prices, whatever the owner's two cost today
+    monkeypatch.setitem(pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-family"), 200)
+    monkeypatch.setitem(pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-almo"), 100)
     job = _job(edition)
     for account in ("claude-family", "claude-almo"):
         _call(edition, job, plan_account=account, estimated_cost_usd=Decimal("0.2308"))

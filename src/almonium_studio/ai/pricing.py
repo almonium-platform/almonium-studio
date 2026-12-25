@@ -48,8 +48,8 @@ LIST_PRICES = {
 PLAN_WEEK_USD = {
     # kuzanoleg's ChatGPT Pro 100 (`.codex-2` on the laptop, `codex-home` on the server)
     "codex": Decimal(100) * 12 / 52,
-    # almonium's Claude Max $100 (`.claude-2` / `claude-almo`), since 26 October 2026
-    "claude-code": Decimal(100) * 12 / 52,
+    # almonium's Claude (`.claude-2` / `claude-almo`): $200 since 25 December 2026, $100 before
+    "claude-code": Decimal(200) * 12 / 52,
     # Google AI Ultra, the 20x tier, from 20 November 2026
     "antigravity": Decimal(200) * 12 / 52,
 }
