@@ -45,6 +45,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -54,10 +55,14 @@ from pathlib import Path
 
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import entry_file  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 HEADWORDS = HERE / "headwords"
 LIST = "wanted"  # the set a wanted word's entry is written under (its meta.json says so)
+SHORTENING = "abbreviation or misspelling"  # the gate's reason (lemma_gate.verdict) for a spelling Wiktionary has only as one of the two
 WANTED = "/internal/lexicon/wanted"
 TIMEOUT = 60
 HOLD = 25  # seconds the service keeps the wait for the next word open; it answers the moment one is wanted
@@ -66,6 +71,14 @@ UNHELD_PAUSE = 2  # a service that answered at once, twice running, with no word
 
 class Refused(Exception):
     """The word cannot be written: the service is told why."""
+
+
+class WrittenAs(Refused):
+    """The writer refused the spelling asked for and said how the abbreviation is written: that one is the entry."""
+
+    def __init__(self, word):
+        super().__init__(f"the writer answered that it is written {word}")
+        self.word = word
 
 
 class Later(Exception):
@@ -127,23 +140,44 @@ def refuse(backend, secret, wanted_id, reason):
 
 
 def fit_for_a_file(word):
-    """An entry is a file named after its word."""
-    return bool(word) and "/" not in word and "\\" not in word and "\0" not in word and not word.startswith(".") and len(word.encode()) <= 200
+    """An entry is a file named after its word; a slash in the word is written apart in the name (entry_file.py: km/h,
+    w/o, and/or), so it cannot lead out of the folder."""
+    return bool(word) and "\\" not in word and "\0" not in word and not word.startswith(".") and len(word.encode()) <= 200
+
+
+def written_as(word, reject):
+    """The spelling a refusal names as the way an abbreviation is written, or None. A tap in a book sends an
+    abbreviation without its point, and the writer, asked for attn, answers "abbreviation, written attn.": the entry
+    belongs under that spelling. Only a spelling with the letters of the word asked for is taken, one that differs by
+    its points, spaces or capitals."""
+    said = re.search(r"\bwritten\s+(?:as\s+)?[\"“«„']?(.+?)[\"”»']?\s*(?:\(|,|;|$)", reject or "")
+    if not said or "abbreviation" not in reject.lower():
+        return None
+    other = said.group(1).strip()
+    letters = lambda text: "".join(ch for ch in text.lower() if ch.isalpha())  # noqa: E731
+    return other if other != word and letters(other) == letters(word) and len(other) <= 30 and fit_for_a_file(other) else None
 
 
 def row(lang, word):
+    """The word as a row of a list. The service hands out an abbreviation no list holds when a reader asks for it
+    (the owner, 26 December 2026), and Wiktionary's index has one name for an abbreviation and a misspelling, which
+    the gate stops: such a word is written past the gate, and the writer refuses it when it is a misspelling."""
+    import lemma_gate
     from wordfreq import zipf_frequency
 
-    return {"headword": word, "zipf": round(zipf_frequency(word, lang), 2), "set": LIST}
+    made = {"headword": word, "zipf": round(zipf_frequency(word, lang), 2), "set": LIST}
+    if lemma_gate.verdict(lang, word).reason == SHORTENING:
+        made["shortening"] = True
+    return made
 
 
 def written(lang, word):
     """The word's written entry as ingest would choose it: (entry, meta), or None."""
     from prompting import dictionary_folders
 
-    found = None
+    found, name = None, entry_file.stem(word)
     for folder in dictionary_folders(lang, OUT):
-        path = folder / f"{word}.json"
+        path = folder / f"{name}.json"
         if not path.is_file():
             continue
         try:
@@ -154,7 +188,7 @@ def written(lang, word):
             continue
         if found and (found[0].get("lexemes") or not entry.get("lexemes")):
             continue
-        meta_path = path.with_name(f"{word}.meta.json")
+        meta_path = path.with_name(f"{name}.meta.json")
         meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
         found = (entry, {**meta, "writer": folder.parent.name}, path)
     return found
@@ -218,16 +252,19 @@ def derive(lang, word):
     if found:
         from review_v4 import report_progress
         report_progress("CHECKING")
-    raw = {word: found[:2]} if found else {}
+    name = entry_file.stem(word)  # what the records of the mender and of the reviews know the entry by: its file
+    raw = {name: found[:2]} if found else {}
     raw, withheld = repair_v4.apply_records(lang, raw, OUT)
-    if word in withheld:
-        raise Later(f"the written entry is broken and waits for the mender: {'; '.join(map(str, withheld[word]))[:200]}")
-    if word not in raw:
+    if name in withheld:
+        raise Later(f"the written entry is broken and waits for the mender: {'; '.join(map(str, withheld[name]))[:200]}")
+    if name not in raw:
         return None
-    entry, meta = raw[word]
+    entry, meta = raw[name]
     if not entry.get("lexemes"):
+        if other := written_as(word, entry.get("reject")):
+            raise WrittenAs(other)
         raise Refused("the writer answered that this is not a word to write an entry for")
-    previous_path = ingest_v4.CLEAN / lang / f"{word}.json"
+    previous_path = ingest_v4.CLEAN / lang / f"{name}.json"
     previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.is_file() else None
     # the file is the entry: it is brought to today's shape in its own file, and the clean entry derived from that
     try:
@@ -239,7 +276,7 @@ def derive(lang, word):
         if named != entry:
             found[2].write_text(in_place.text_of(named), encoding="utf-8")
             entry = named
-        if records := ingest_v4.reviewed(lang).get(word):  # and what a review of this text mended, with what it came to
+        if records := ingest_v4.reviewed(lang).get(name):  # and what a review of this text mended, with what it came to
             mended, noted, _ = ingest_v4.reviewed_into(lang, entry, meta, records, previous)
             if mended != entry:
                 found[2].write_text(in_place.text_of(mended), encoding="utf-8")
@@ -270,6 +307,22 @@ def publish(backend, secret, publication):
     result = publish_entries.send(backend, secret, [(None, publication)])[0]
     if not result.get("accepted"):
         raise Later(f"the dictionary refused the entry: {str(result.get('message'))[:200]}")
+
+
+def entry_of(lang, word, model, effort):
+    """The publication of the word's entry, written now unless it was written already and not published yet."""
+    with _deriving:
+        publication = derive(lang, word)  # written already and not published yet: no second call is paid
+    said = ""
+    if publication is None:
+        said = write(lang, word, model, effort)
+        with _deriving:
+            publication = derive(lang, word)
+    if publication is None:
+        if said == "gated":
+            raise Refused("the writers' gate stops it: Wiktionary does not have it as a word of its own")
+        raise Later(f"the writer wrote no entry: {said or 'it said nothing'}")
+    return publication
 
 
 def answer(backend, secret, wanted, model, effort):
@@ -305,17 +358,16 @@ def answer(backend, secret, wanted, model, effort):
     try:
         if not fit_for_a_file(word):
             raise Refused("not a word an entry file can be named after")
-        with _deriving:
-            publication = derive(lang, word)  # written already and not published yet: no second call is paid
-        said = ""
-        if publication is None:
-            said = write(lang, word, model, effort)
-            with _deriving:
-                publication = derive(lang, word)
-        if publication is None:
-            if said == "gated":
-                raise Refused("the writers' gate stops it: Wiktionary does not have it as a word of its own")
-            raise Later(f"the writer wrote no entry: {said or 'it said nothing'}")
+        try:
+            publication = entry_of(lang, word, model, effort)
+        except WrittenAs as other:
+            # attn asked for, "abbreviation, written attn." answered: the entry is written and published under that
+            # spelling, which the reader's own finds, and the request for the spelling refused is closed as refused
+            publication = entry_of(lang, other.word, model, effort)
+            report("PUBLISHING")
+            publish(backend, secret, publication)
+            refuse(backend, secret, wanted["id"], f"{other}: that entry is published")
+            return f"{lang} {word}: published as {other.word}, {len(publication['entry']['lexemes'])} lexemes, {round(time.time() - began)}s"
         report("PUBLISHING")
         publish(backend, secret, publication)
         return f"{lang} {word}: published, {len(publication['entry']['lexemes'])} lexemes, {round(time.time() - began)}s"

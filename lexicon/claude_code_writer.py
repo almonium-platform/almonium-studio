@@ -168,7 +168,9 @@ def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, r
         return "skip"
     if not TRIAL_FOLDER and spoken_for(lang, entry_file.stem(row["headword"])):  # another plan's writer has it
         return "skip"
-    if lemma_gate.stop(lang, row, f"cc-{model}{WRITER_SUFFIX}", GATE):
+    # a reader asked for a spelling Wiktionary has only as an abbreviation or a misspelling (answer_wanted.row): the
+    # gate cannot tell which, so the writer is asked, and it refuses a misspelling
+    if lemma_gate.stop(lang, row, f"cc-{model}{WRITER_SUFFIX}", GATE and not row.get("shortening")):
         return "gated"
     if stopping() or (DIRECT and not allowed(pause_session, stop_week)):
         return "stopped"

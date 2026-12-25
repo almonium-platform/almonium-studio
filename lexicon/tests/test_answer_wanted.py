@@ -86,10 +86,82 @@ def test_a_writer_that_wrote_nothing_leaves_the_word_for_another_try(monkeypatch
 
 def test_a_word_no_file_can_be_named_after_is_refused_unwritten(monkeypatch, told):
     monkeypatch.setattr(answer_wanted, "derive", lambda lang, word: pytest.fail("not derived"))
-    answer_wanted.answer("http://dictionary", "secret", {**WANTED, "word": "and/or"}, "m", "high")
+    answer_wanted.answer("http://dictionary", "secret", {**WANTED, "word": "..\\etc"}, "m", "high")
 
     assert told["refused"] == [("0197-wanted", "not a word an entry file can be named after")]
     assert not answer_wanted.fit_for_a_file("../etc") and answer_wanted.fit_for_a_file("o'clock") and answer_wanted.fit_for_a_file("flânerie")
+    # a slash is written apart in the file's name, so a word with one is a word like any other
+    assert answer_wanted.fit_for_a_file("km/h") and answer_wanted.fit_for_a_file("and/or")
+
+
+def test_a_word_with_a_slash_is_found_in_the_file_named_without_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(answer_wanted, "OUT", tmp_path)
+    folder = tmp_path / "cc-first-v4" / "en"
+    folder.mkdir(parents=True)
+    (folder / "km%2Fh.json").write_text(json.dumps({"headword": "km/h", "lexemes": [{"lemma": "km/h"}]}))
+    (folder / "km%2Fh.meta.json").write_text(json.dumps({"model": "m"}))
+
+    entry, meta, path = answer_wanted.written("en", "km/h")
+
+    assert entry["headword"] == "km/h" and meta == {"model": "m", "writer": "cc-first-v4"} and path.name == "km%2Fh.json"
+    assert not (tmp_path / "cc-first-v4" / "en" / "km").exists()
+
+
+def test_an_abbreviation_asked_for_without_its_point_is_written_as_the_writer_says_it_is_written(monkeypatch, told):
+    assert answer_wanted.written_as("attn", "abbreviation, written attn.") == "attn."
+    assert answer_wanted.written_as("vllt", "abbreviation, written vllt. (short for vielleicht)") == "vllt."
+    assert answer_wanted.written_as("zb", 'abbreviation, written "z. B."') == "z. B."
+    assert answer_wanted.written_as("usa", "abbreviation, written USA") == "USA"
+    # another word, the same spelling, a refusal that names no spelling, a misspelling: nothing to write instead
+    for word, reject in (("attn", "abbreviation, written attention"), ("attn.", "abbreviation, written attn."),
+                         ("recieve", "misspelling of receive"), ("thier", "misspelling, written their"), ("x", None)):
+        assert answer_wanted.written_as(word, reject) is None, (word, reject)
+
+    asked = []
+
+    def derive(lang, word):
+        asked.append(word)
+        if word == "doomscroll":
+            raise answer_wanted.WrittenAs("doomscroll.")
+        return {**PUBLICATION, "entry": {"headword": word, "lexemes": [{"lemma": word}]}}
+
+    monkeypatch.setattr(answer_wanted, "derive", derive)
+    monkeypatch.setattr(answer_wanted, "write", lambda *args: pytest.fail("both were written already"))
+    line = answer_wanted.answer("http://dictionary", "secret", WANTED, "m", "high")
+
+    assert asked == ["doomscroll", "doomscroll."] and [p["entry"]["headword"] for p in told["published"]] == ["doomscroll."]
+    assert told["refused"] == [("0197-wanted", "the writer answered that it is written doomscroll.: that entry is published")]
+    assert line.startswith("en doomscroll: published as doomscroll.")
+
+    # a spelling that is itself sent on is not followed a second time
+    told["published"].clear(), told["refused"].clear()
+    monkeypatch.setattr(answer_wanted, "derive", lambda lang, word: (_ for _ in ()).throw(answer_wanted.WrittenAs(word + ".")))
+    assert "not written" in answer_wanted.answer("http://dictionary", "secret", WANTED, "m", "high")
+    assert told["published"] == [] and len(told["refused"]) == 1
+
+
+def test_a_shortening_a_reader_asked_for_is_written_past_the_gate(monkeypatch):
+    """Wiktionary's index has one name for an abbreviation and a misspelling, and the gate stops both. The service
+    hands such a word out only when a reader asked for its entry, so the writer is the one to say which it is."""
+    import collections
+
+    import claude_code_writer
+    import lemma_gate
+
+    Verdict = collections.namedtuple("Verdict", "action reason")
+    reasons = {"thx": "abbreviation or misspelling", "doomscroll": "lemma", "walked": "inflected form"}
+    monkeypatch.setattr(lemma_gate, "verdict", lambda lang, word: Verdict("x", reasons[word]))
+    assert answer_wanted.row("en", "thx")["shortening"] is True
+    assert "shortening" not in answer_wanted.row("en", "doomscroll") and "shortening" not in answer_wanted.row("en", "walked")
+
+    asked = []
+    monkeypatch.setattr(lemma_gate, "stop", lambda lang, row, writer, enabled=True: asked.append((row["headword"], enabled)) or True)
+    monkeypatch.setattr(claude_code_writer, "OUT", Path("/nonexistent-for-the-test"))
+    monkeypatch.setattr(Path, "mkdir", lambda *args, **kwargs: None)
+    monkeypatch.setattr(claude_code_writer, "spoken_for", lambda lang, headword: False)
+    for word in ("thx", "walked"):
+        claude_code_writer.write_one("m", "high", "en", "system", answer_wanted.row("en", word))
+    assert asked == [("thx", False), ("walked", claude_code_writer.GATE)]
 
 
 def test_the_preferred_writers_entry_is_the_words_unless_it_is_a_refusal(tmp_path, monkeypatch):
