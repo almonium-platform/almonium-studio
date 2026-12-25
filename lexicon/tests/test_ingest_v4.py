@@ -548,6 +548,29 @@ def test_one_frame_is_one_pattern_and_a_program_reads_its_parts():
     assert read("fr", "normal", "il est normal que + subj")[-1] == {"slot": ["clause"], "mood": "subj"}
     assert read("en", "ask", "ask if")[-1] == {"slot": ["clause"]} and read("en", "tell", "tell sb/sth")[1] == {"slot": ["person", "thing"]}
     assert read("ja", "辛い", "〜がつらい", ["つらい"]) == [{"slot": ["any"]}, {"head": "がつらい"}]  # written in kana: found by the reading
+    # Swedish writes ngn and ngt; a Turkish open place is biri or bir şey in the case the word governs, two words read as one place
+    assert read("sv", "tycka om", "tycka om ngn/ngt") == [{"head": "tycka om"}, {"slot": ["person", "thing"]}]
+    assert read("sv", "be", "be ngn om ngt") == [{"head": "be"}, {"slot": ["person"]}, {"word": "om"}, {"slot": ["thing"]}]
+    assert read("sv", "lova", "lova att + inf")[1:] == [{"word": "att"}, {"slot": ["verb"], "form": "inf"}]
+    assert read("sv", "hoppas", "hoppas att ...")[1:] == [{"word": "att"}, {"slot": ["clause"]}]
+    assert read("tr", "korkmak", "birinden/bir şeyden korkmak") == [{"slot": ["person", "thing"], "case": ["Abl"]}, {"head": "korkmak"}]
+    assert read("pl", "szukać", "szukać kogoś/czegoś") == [{"head": "szukać"}, {"slot": ["person", "thing"], "case": ["Gen"]}]
+    assert read("pl", "pomagać", "pomagać komuś w czymś")[1:] == [{"slot": ["person"], "case": ["Dat"]}, {"word": "w"}, {"slot": ["thing"], "case": ["Ins", "Loc"]}]
+    assert read("pl", "pozwolić", "pozwolić komuś coś zrobić")[-1] == {"slot": ["verb"], "form": "inf"} and read("pl", "robić", "robić coś")[0] == {"head": "robić"}
+    assert read("pl", "bać się", "bać się kogoś/czegoś")[0] == {"head": "bać się"} and read("pl", "wiedzieć", "wiedzieć, że ...")[-1] == {"slot": ["clause"]}
+    assert read("nl", "wachten", "op iemand wachten") == [{"word": "op"}, {"slot": ["person"]}, {"head": "wachten"}]
+    assert read("nl", "proberen", "proberen iets te doen") == [{"head": "proberen"}, {"slot": ["verb"], "form": "te-inf"}]
+    assert read("nl", "doen", "iets doen") == [{"slot": ["thing"]}, {"head": "doen"}] and read("nl", "schamen", "zich schamen voor iets")[0] == {"slot": ["reflexive"]}
+    assert not ingest_v4.unread("pl", "siatka", "siatka czegoś") and not ingest_v4.unread("nl", "nemen", "iets serieus nemen")
+    assert read("tr", "teşekkür etmek", "birine teşekkür etmek") == [{"slot": ["person"], "case": ["Dat"]}, {"head": "teşekkür etmek"}]
+    assert read("sv", "gifta sig", "gifta sig med ngn") == [{"head": "gifta sig"}, {"word": "med"}, {"slot": ["person"]}]
+    assert read("en", "take care", "take care of sb") == [{"head": "take care"}, {"word": "of"}, {"slot": ["person"]}]
+    assert read("en", "give up", "give sth up") == [{"head": "give"}, {"slot": ["thing"]}, {"word": "up"}]
+    assert read("tr", "bakmak", "birine/bir şeye bakmak") == [{"slot": ["person", "thing"], "case": ["Dat"]}, {"head": "bakmak"}]
+    assert read("tr", "başlamak", "bir şey yapmaya başlamak") == [{"slot": ["verb"], "form": "inf", "case": ["Dat"]}, {"head": "başlamak"}]
+    assert read("tr", "gitmek", "bir yere gitmek") == [{"slot": ["direction"]}, {"head": "gitmek"}]
+    assert read("tr", "yapmak", "bir şey yapmak") == [{"slot": ["thing"]}, {"head": "yapmak"}]  # the headword, not the verb of an open place
+    assert ingest_v4.unread("tr", "evlenmek", "biriyle evlenmek") is None and ingest_v4.unread("sv", "vänta", "vänta på ngn/ngt") is None
     # what a program cannot rely on is said, and gets no parts in the clean entry
     for lang, lemma, frame, why in (("en", "ask", "ask (sb) for sth", "two patterns in one"), ("de", "holen", "etwas holen", "open place written as a word"),
                                     ("de", "geben", "es gibt + Akk", "no headword"), ("en", "x", "in/on the left/right of sth", "two patterns in one")):

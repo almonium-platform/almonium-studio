@@ -498,7 +498,7 @@ def settle_frames(lang, lexeme):
 # kinds of word and of cases, a reflexive pronoun, and what every language uses (a plus sign, three full stops, 〜, a
 # letter standing for a thing). It is generous on purpose: what it takes for a pattern stays where the writer put it.
 OPEN_PLACES = {
-    "nl": "iemand|iets", "pl": "kogoś|komuś|coś|czegoś|kimś|czymś",
+    "nl": "iemand|iets|iemands|ergens", "pl": "ktoś|kogoś|komuś|kimś|coś|czegoś|czemuś|czymś|gdzieś|dokądś|skądś",
     "sv": "ngn|ngt|ngns|sig|inf|adj|adv|subst",
     "tr": "biri|birini|birine|birinde|birinden|biriyle|birinin|bir şey|bir şeyi|bir şeye|bir şeyde|bir şeyden|bir şeyle|bir şeyin|"
           "bir yer|bir yere|bir yerde|bir yerden|yapmak|yapmayı|yapmaya|yapmaktan|kendini|kendine",
@@ -523,7 +523,8 @@ OPEN_CLAUSE = {
 }
 
 
-CLAUSE_OPENERS = {**OPEN_CLAUSE, "ru": "что|чтобы|как|ли|будто", "uk": "що|щоб|як|чи|ніби"}
+CLAUSE_OPENERS = {**OPEN_CLAUSE, "ru": "что|чтобы|как|ли|будто", "uk": "що|щоб|як|чи|ніби", "sv": "att|om|hur|vad|varför", "tr": "ki|diye",
+                  "pl": "że|żeby|aby|czy|jak", "nl": "dat|of|hoe|wat|waarom"}
 
 
 def _open_place(lang):
@@ -615,7 +616,27 @@ SLOTS = {
            "що": (_T, ("Nom", "Acc")), "чого": (_T, ("Gen",)), "чому": (_T, ("Dat", "Loc")), "чим": (_T, ("Ins",)), "чім": (_T, ("Loc",)),
            "куди": (("direction",),), "де": (("place",),), "звідки": (("source",),), "коли": (("time",),), "як": (("manner",),),
            "скільки": (("amount",),)},
+    "pl": {"ktoś": (_P, ("Nom",)), "kogoś": (_P, ("Gen", "Acc")), "komuś": (_P, ("Dat",)), "kimś": (_P, ("Ins", "Loc")),
+           "coś": (_T, ("Nom", "Acc")), "czegoś": (_T, ("Gen",)), "czemuś": (_T, ("Dat",)), "czymś": (_T, ("Ins", "Loc")),
+           "gdzieś": (("place",),), "dokądś": (("direction",),), "skądś": (("source",),), "jakoś": (("manner",),),
+           "się": (("reflexive",),), "siebie": (("reflexive",), ("Gen", "Acc")), "sobie": (("reflexive",), ("Dat", "Loc")),
+           "sobą": (("reflexive",), ("Ins",))},
+    "nl": {"iemand": (_P,), "iets": (_T,), "iemands": (("possessive",),), "zich": (("reflexive",),), "ergens": (("place",),)},
+    "sv": {"ngn": (_P,), "ngt": (_T,), "ngns": (("possessive",),), "sig": (("reflexive",),)},
+    # "bir şey" and "bir yer" are one open place in two words: frame_parts joins them with BOUND before it reads
+    "tr": {"biri": (_P,), "birini": (_P, ("Acc",)), "birine": (_P, ("Dat",)), "birinde": (_P, ("Loc",)), "birinden": (_P, ("Abl",)),
+           "biriyle": (_P, ("Ins",)), "birinin": (_P, ("Gen",)),
+           "bir\u2060şey": (_T,), "bir\u2060şeyi": (_T, ("Acc",)), "bir\u2060şeye": (_T, ("Dat",)), "bir\u2060şeyde": (_T, ("Loc",)),
+           "bir\u2060şeyden": (_T, ("Abl",)), "bir\u2060şeyle": (_T, ("Ins",)), "bir\u2060şeyin": (_T, ("Gen",)),
+           "bir\u2060yer": (("place",),), "bir\u2060yere": (("direction",),), "bir\u2060yerde": (("place",),), "bir\u2060yerden": (("source",),),
+           "kendini": (("reflexive",),), "kendine": (("reflexive",),)},
 }
+BOUND = "\u2060"
+# Turkish: the verb of an open place is "bir şey yapmak" in the form the word governs
+TR_VERB_PLACES = {"yapmak": None, "yapmayı": "Acc", "yapmaya": "Dat", "yapmaktan": "Abl", "yapmakla": "Ins", "yapmakta": "Loc"}
+# Polish and Dutch: the verb of an open place is "coś zrobić", "coś robić" and "iets doen", "iets te doen"
+DO_VERB_PLACES = {"pl": {"zrobić": "inf", "robić": "inf"}, "nl": {"doen": "inf"}}
+_THING = ({"slot": ["thing"]}, {"slot": ["thing"], "case": ["Acc", "Nom"]})
 # What stands after a plus sign: a case, a kind of word, the mood of a clause
 CASES = {"Akk": "Acc", "Dat": "Dat", "Gen": "Gen", "Nom": "Nom", "Acc": "Acc", "Ins": "Ins", "Loc": "Loc", "Prep": "Loc"}
 AFTER_PLUS = {"inf": ("verb", "form", "inf"), "инф.": ("verb", "form", "inf"), "інф.": ("verb", "form", "inf"), "Inf": ("verb", "form", "inf"),
@@ -737,6 +758,7 @@ def frame_parts(lang, lemma, frame, also=()):
       "warten auf + Akk"       [{"head": "warten"}, {"word": "auf"}, {"slot": ["any"], "case": ["Acc"]}]
       "платить кому за что"    [{"head": "платить"}, {"slot": ["person"], "case": ["Dat"]}, {"word": "за"}, {"slot": ["thing"], "case": ["Acc", "Nom"]}]
       "afford to do sth"       [{"head": "afford"}, {"slot": ["verb"], "form": "to-inf"}]
+      "take care of sb"        [{"head": "take care"}, {"word": "of"}, {"slot": ["person"]}]
     Japanese is written without spaces, so its frame is cut at the open places only and the piece with the headword
     is the head. Nothing is guessed: a token that is not a known mark of an open place is a word."""
     if lang == "ja":
@@ -748,12 +770,20 @@ def frame_parts(lang, lemma, frame, also=()):
             elif piece:
                 parts.append({"head": piece} if any(st in piece for st in stems) and not any("head" in p for p in parts) else {"word": piece})
         return parts
+    if lang == "tr":
+        frame = re.sub(r"(?<!\w)bir (?=(?:şey|yer)\w*)", "bir" + BOUND, frame)
     tokens = [t for t in re.sub(r"(?<=\w)\.\.\.", " ...", re.sub(r"[()]", " ", frame).replace("…", "...")).split() if t]
+    several = [n.lower().split() for n in (lemma, *also) if " " in n.strip()]
     parts, i = [], 0
     while i < len(tokens):
         raw = tokens[i]
         token = raw.rstrip(",;:")
         slot = _slot(lang, token)
+        whole = next((w for w in several if [t.rstrip(",;:").lower() for t in tokens[i:i + len(w)]] == w), None)
+        if whole and not any("head" in p for p in parts):  # "take care of sb", "birine teşekkür etmek": a headword
+            parts.append({"head": " ".join(t.rstrip(",;:") for t in tokens[i:i + len(whole)])})  # of several words
+            i += len(whole)
+            continue
         if token == "+" and i + 1 < len(tokens):
             label = tokens[i + 1].rstrip(",;:")
             if label in CASES:
@@ -782,6 +812,14 @@ def frame_parts(lang, lemma, frame, also=()):
             parts.append({"slot": ["verb"], "form": form})
             if i + 1 < len(tokens) and tokens[i + 1].rstrip(",;:") in ("sth", "sb", "sb/sth"):
                 i += 1  # "do sth": the thing done belongs to the open verb
+        elif (lang == "tr" and token in TR_VERB_PLACES and parts and parts[-1] == {"slot": ["thing"]} and tokens[i - 1] == "bir" + BOUND + "şey"
+              and (any("head" in p for p in parts) or not any(_is_head(n, token) for n in (lemma, *also)))):
+            parts[-1] = {"slot": ["verb"], "form": "inf", **({"case": [TR_VERB_PLACES[token]]} if TR_VERB_PLACES[token] else {})}
+        elif (token in DO_VERB_PLACES.get(lang, {}) and any("head" in p for p in parts)
+              and (parts[-1] == {"word": "te"} and parts[-2] in _THING or parts[-1] in _THING)):
+            te = parts[-1] == {"word": "te"}  # "proberen iets te doen", "pozwolić komuś coś zrobić": after the headword only
+            del parts[-2 if te else -1:]
+            parts.append({"slot": ["verb"], "form": "te-inf" if te else DO_VERB_PLACES[lang][token]})
         elif lang == "de" and token == "etw." and [t.rstrip(",;:") for t in tokens[i + 1:i + 3]] == ["zu", "tun"]:
             parts.append({"slot": ["verb"], "form": "zu-inf"})
             i += 2
