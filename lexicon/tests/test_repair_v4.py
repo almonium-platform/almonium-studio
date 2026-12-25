@@ -181,10 +181,9 @@ def test_a_run_stops_at_its_number_of_calls_and_a_held_gateway_counts_nothing(ou
         write(out, word, silent(word))
     repair_v4.scan("en", out)
 
-    class Wall(Exception):
-        pass
+    import review_v4
 
-    assert mend(out, said_by(Wall("the plan is used up")))[0] == 0
+    assert mend(out, said_by(review_v4.Wall("the plan is used up")))[0] == 0
     assert record(out, "hush")["steps"] == [] and record(out, "hush")["state"] == repair_v4.WAITING
 
     assert mend(out, said_by(SPOKEN), limit=1)[0] == 1

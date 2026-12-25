@@ -52,6 +52,9 @@ LANGS = TARGET_LANGUAGES
 SEAT = "claude:claude-opus-5-6:high"  # the dictionary's writer: one model for every mend, whatever it is
 MENDED, AMENDED, REWRITTEN, WAITING, GIVEN_UP = "mended by a rule", "amended", "rewritten", "waiting", "given up"
 HEALTHY = (MENDED, AMENDED, REWRITTEN)
+# What a check raises when a file of the program is missing or does not load: not a fault of the entry in hand.
+# Whatever asks whether an entry is sound lets these through, so the run stops and judges nothing (see `faults`).
+PROGRAM_FAULTS = (OSError, ImportError, SyntaxError)
 COVERED = "another writer's entry stands"  # counted, not a state: the broken entry is left as it is
 # keys an older prompt named otherwise: {place the item is in: {old name: name now}}
 RENAMED = {"spellings": {"spelling": "text"}}
@@ -140,7 +143,7 @@ def faults(lang, entry, meta=None):
         return [([], "not an entry")]
     try:
         clean = cleaned(lang, entry, meta)
-    except (OSError, ImportError, SyntaxError):
+    except PROGRAM_FAULTS:
         # Not the entry's fault: a file of the program is missing or does not load. On 22 December 2026 a scan ran
         # on a checkout with a half-made change (a table ingest reads was not there yet), 13,847 sound entries were
         # recorded as broken, the server kept 13,167 of them out, and the paid step began to mend them. Stop.
@@ -556,7 +559,9 @@ def mend(lang, limit, seat=SEAT, out=None, asking=ask):
             except (PatchError, json.JSONDecodeError, KeyError, TypeError) as unfit:  # an answer that cannot be applied
                 mended, usage, left = None, None, [f"the answer could not be used: {str(unfit)[:160]}"]
             except Exception as broken:
-                if type(broken).__name__ == "Wall":  # the gateway holds the call: nothing is counted against the word
+                import review_v4  # here and not at the top: the scan and the rules need none of it
+
+                if isinstance(broken, review_v4.Wall):  # the gateway holds the call: nothing is counted against the word
                     print(f"held at {record['headword']} ({str(broken)[:100]})", flush=True)
                     write_record(out, record)
                     return calls, counts

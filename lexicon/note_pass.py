@@ -666,6 +666,10 @@ def healthy(lang, path, entry):
     meta = {**(json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}), "writer": path.parent.parent.name}
     try:
         return not repair_v4.clean_faults(lang, repair_v4.cleaned(lang, entry, meta))
+    except repair_v4.PROGRAM_FAULTS:
+        # The program's fault, not the entry's. Answering "no" here for the new entry and the old one alike made
+        # them look equally sound, and a pass that writes "unless the new one is worse" wrote unchecked. Stop.
+        raise
     except Exception:
         return False
 

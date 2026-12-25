@@ -175,6 +175,10 @@ def refused(lang, entry, meta):
     derived at all is one it would."""
     try:
         return bool(repair_v4.clean_faults(lang, ingest_v4.clean_entry(lang, copy.deepcopy(entry), meta, review=False)))
+    except repair_v4.PROGRAM_FAULTS:
+        # The program's fault, not the entry's: "refused" for the new shape and the old alike would let the new
+        # one through unchecked. The pass counts the entry as left and writes nothing (`run`).
+        raise
     except Exception:
         return True
 
