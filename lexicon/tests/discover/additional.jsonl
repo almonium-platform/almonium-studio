@@ -63,3 +63,15 @@
 {"word": "адресовать", "api": {"lexemes.0.forms.6.form": "адресован", "lexemes.0.forms.6.features.Variant": "Short"}, "ui": [["words.0", "short form"]]}
 {"word": "вона", "api": {"lexemes.0.forms.0.form": "її", "lexemes.0.forms.0.features.PrepCase": "Npr", "lexemes.0.forms.1.features.PrepCase": "Pre"}, "ui": [["words.0", "without a preposition"], ["words.0", "after a preposition"]]}
 {"word": "алкоголичка", "api": {"senses.0.grammar.animacy": "Anim", "senses.1.grammar.animacy": "Inan"}, "ui": [["senses.0", "animate"], ["senses.1", "inanimate"]]}
+{"word": "бульон", "api": {"lexemes.0.forms.1.form": "бульону", "lexemes.0.forms.1.features": {"Case": "Par", "Style": "Coll", "Number": "Sing"}}, "ui": [["words.0", "бульо́ну>colloquial partitive singular"]]}
+{"word": "тестировать", "api": {"lexemes.0.grammar.aspect": "Imp", "lexemes.0.grammar.aspect_also": "Perf"}, "ui": [["words.0", "imperfective>also perfective"]]}
+{"word": "моросить", "api": {"lexemes.0.grammar.valency": "Intr", "lexemes.0.grammar.valency_also": "Impers", "lexemes.0.grammar.often": ["valency_also"]}, "ui": [["words.0", "intransitive>often impersonal"]]}
+{"word": "пересохнуть", "api": {"senses.0.grammar.valency_also": "Impers"}, "ui": [["senses.0", "also impersonal"]]}
+{"word": "відносність", "api": {"lexemes.0.forms.1.form": "відносности", "lexemes.0.forms.1.features": {"Case": "Gen", "Number": "Sing", "Reformed": "Yes"}, "lexemes.0.forms.1.frequency": "sometimes"}, "ui": [["words.0", "відно́сности>genitive singular since the spelling reform, sometimes"]]}
+{"word": "hectare", "api": {"lexemes.0.grammar.after_number": "Sing"}, "ui": [["words.0", "singular after a number"]]}
+{"word": "dollar", "api": {"senses.0.grammar.after_number": "Sing"}, "ui": [["senses.0", "singular after a number"]]}
+{"word": "fietsen", "api": {"lexemes.0.grammar.auxiliary": "both", "lexemes.0.grammar.be_with": "Direction"}, "ui": [["words.0", "with hebben or zijn>zijn when a direction is named"]]}
+{"word": "macht", "api": {"lexemes.0.forms.1.form": "machtje", "lexemes.0.forms.1.features.Degree": "Dim", "lexemes.0.forms.1.frequency": "rarely"}, "ui": [["words.0", "machtje>diminutive, rarely used"]]}
+{"word": "huis", "api": {"lexemes.0.grammar.gender": "Neut"}, "ui": [["words.0", "het>countable"], ["words.0", "!neuter"]]}
+{"word": "matras", "api": {"lexemes.0.grammar.gender": "Fem", "lexemes.0.grammar.gender_also": ["Neut"]}, "ui": [["words.0", "de>feminine>also het"], ["words.0", "!also neuter"]]}
+{"word": "lekarz", "api": {"lexemes.0.grammar.animacy": "Hum"}, "ui": [["words.0", "masculine>personal"]]}

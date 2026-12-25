@@ -2429,10 +2429,10 @@ apply changes no file):
 form notes); the plan's week went from 49% to 52% used while other sessions ran on it. GPT: the same 161
 calls on the Pro account (`~/.codex`), whose week went from 56% to 63% used, other work included.
 
-**The tour.** The five new fields stay "unsupported" in `tests/discover/fields.json`, now naming an entry that
-has each (бульон, hectare, dollar, тестировать, fietsen). A field is "tested" by a case in `checks.jsonl` that
-the cross-app tour runs against the live dictionary, and these entries were not published when this was
-written.
+**The tour.** The five new fields are "tested" in `tests/discover/fields.json` since that evening, each by a
+case in `tests/discover/additional.jsonl` on a written entry that has it (бульон, hectare, dollar, тестировать,
+fietsen), which the cross-app tour reads from the dictionary's answer and in both clients ("In the tour",
+below).
 
 ### The past tense and participle of the Dutch verbs already written (25 December 2026)
 
@@ -2538,7 +2538,8 @@ The reform mark is a feature and not a key of the form beside `frequency`, becau
 stored whole by the dictionary service and a new key of a form is a column there, a field in its answer and
 in the backend's, for 22 forms. A whole word respelt by a reform stays a spelling with `reformed`.
 
-The three are listed as not yet shown by a tour case in `tests/discover/fields.json`, with the v4.29 keys.
+The three were listed as not yet shown by a tour case in `tests/discover/fields.json`, with the v4.29 keys,
+until the cases of that evening ("In the tour", below).
 
 ### The notes read into the three keys (25 December 2026, evening)
 
@@ -2588,7 +2589,28 @@ abbreviation: four Russian notes written that afternoon ended "мн. ч", "ро�
 
 A second run of each step changes no file, and `in_place.py --langs ru,uk,pl --dry-run` has nothing to move.
 In `tests/discover/fields.json` the three keys name a written entry each (моросить, пересохнуть,
-відносність); they stay listed as not yet shown by a tour case.
+відносність).
+
+**In the tour.** Since the evening of 25 December 2026 the eight keys of that day are "tested": twelve cases
+in `tests/discover/additional.jsonl`, on entries the backend's runner derives from the writers' files
+(`scripts/lexicon-tour/run.py` there, `SUPPLEMENTS`), which now include Dutch and Polish ones. Each pins the
+value in the dictionary's answer and the words both clients show. Eight are for the keys:
+
+| Entry | Key | Shown |
+|---|---|---|
+| Russian бульон | `Style=Coll` on the form бульону | "colloquial partitive singular" |
+| Russian тестировать | `aspect_also` | "imperfective", "also perfective" |
+| Russian моросить | `valency_also` on the word, `often` | "intransitive", "often impersonal" |
+| Russian пересохнуть | `valency_also` on a sense | "also impersonal" |
+| Ukrainian відносність | `Reformed=Yes` on відносности, `sometimes` | "genitive singular since the spelling reform, sometimes" |
+| Dutch hectare | `after_number` on the word | "singular after a number" |
+| Dutch dollar | `after_number` on a sense | "singular after a number" |
+| Dutch fietsen | `be_with` | "with hebben or zijn", "zijn when a direction is named" |
+
+The other four cases pin what is no key of its own: a form's `"frequency": "rarely"` (Dutch machtje: "diminutive,
+rarely used"), the article of a Dutch noun (huis: "het", and no "neuter"; matras: "de", "feminine", "also
+het") and Polish `animacy: Hum` (lekarz: "personal"). Only `sense.grammar.defective` is left "unsupported": no
+written entry says it of one sense.
 
 ### Prompt v4.31: the three keys, and Swedish and Turkish get their example entries (25 December 2026)
 
