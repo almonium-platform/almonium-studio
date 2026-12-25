@@ -54,7 +54,7 @@ since they last agreed (`publishing/sync.py`, `manage.py sync_peers`).
 
 By default every environment publishes its ready editions by itself, on each pass, and the
 sync then carries them to the others. An edition is published only once it passes publication's
-own gates (`tasks.publication_blocker`): reviewed, with a level and confirmed metadata, and for
+own gates (`publishing.gate.publication_blocker`): reviewed, with a level and confirmed metadata, and for
 an adaptation its difficulty and fidelity gates. An edition a person unpublishes is marked
 `keep_unpublished` and stays down, with every edition generated from it, until a person
 publishes it again; migration 0060 marked the ready editions that had been published once.

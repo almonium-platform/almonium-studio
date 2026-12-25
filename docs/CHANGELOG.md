@@ -6,6 +6,17 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- The code is laid out by what it does (`docs/LAYOUT.md`). The `catalog` package held 120
+  modules in one list and four files of 1,500 to 2,900 lines; 104 modules moved into thirteen
+  packages beside it (`sources`, `levels`, `difficulty`, `translations`, `alignment`,
+  `spellings`, `extras`, `dictionary`, `productions`, `publishing`, `storage`, `spending`,
+  `jobs`), and `models.py`, `tasks.py`, `views.py` and `services.py` were cut by subject. No
+  definition changed: the fingerprints of every function, class and statement match before
+  and after, as do the 56 task names with their queues, the 290 routes, the models and the
+  OpenAPI schema. Every task keeps the name it is queued under
+  (`name="almonium_studio.catalog.tasks.…"`). The cut version (`INGEST_VERSION`) changed once,
+  because `catalog/front_matter.py`'s imports are part of what it hashes. Paths in this file
+  before today are the ones of their day.
 - A book takes the chapters its passed probe wrote whichever model wrote them
   (`book_adaptation.probe_chapters`, `adaptation.DISCARDED_ADAPTERS = frozenset()`), and a
   pilot the judges' earlier versions assessed can be applied (`pilot_application`); pipeline

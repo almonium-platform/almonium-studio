@@ -316,7 +316,7 @@ cannot become a book (a 404, not an EPUB) gives way at once. A library that is
 down gives way at once for a live ingest, and is tried again first when nobody
 waits.
 
-A live ingest is also published as it arrives (`tasks.publishes_as_arrived`):
+A live ingest is also published as it arrives (`publishing.gate.publishes_as_arrived`):
 when its sentences are split it goes to Almonium without waiting for a level
 or for text warnings to be reviewed, with `cefrLevel` set to
 `tasks.PROVISIONAL_LEVEL` (C1) and `levelProvisional: true`. Once the edition

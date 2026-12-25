@@ -2453,7 +2453,7 @@ with any verse to speak of:
 
 Both shares must fail: a poem of run-on lines keeps its capitals, and one set in lower case
 keeps its line ends. A download refuses such a file as it refuses one whose paragraphs are
-lines of print, and takes the next library's text (`tasks._unreadable`). A file that was
+lines of print, and takes the next library's text (`sources.tasks._unreadable`). A file that was
 handed in is stored, and the review item `source_unreadable` (`UNREADABLE_WARNING`) holds the
 book in review until someone has looked; it is written for both shapes.
 
@@ -2845,7 +2845,7 @@ What changed (`spending/spend_guard.py`):
 
 A lookup in Discover shows sentences from our books under the meaning each one shows
 (`docs/BOOK_EXAMPLES.md`). A published book's candidate sentences are chosen at once and
-free (`tasks.queue_book_examples`). Which meaning each shows is asked by the same
+free (`dictionary.tasks.queue_book_examples`). Which meaning each shows is asked by the same
 15-minute pass that drives the productions: `factory_tick` calls `book_examples.tick`,
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
@@ -3184,7 +3184,7 @@ started 2 times". Now the step closes such a job itself once nothing has touched
 `production.STALL` (30 minutes), with the janitor's words ("Left behind: ..."), and starts it
 again as an interruption (`production._left`, counted under `INTERRUPTIONS`). A level's writing
 already touched its row every minute while it lived; the probe does too now
-(`tasks.run_floor_probe`, `heartbeat`). A probe that an older worker is still finishing at the
+(`levels.tasks.run_floor_probe`, `heartbeat`). A probe that an older worker is still finishing at the
 release has no such signal and could be closed during one call longer than `STALL`; its chapters
 are found again by their text.
 
@@ -3702,12 +3702,12 @@ asks the judges only for what they have not read.
 **The same fault elsewhere: the whole book decides something about a part.** Read in the
 code on 25 December; to be counted on production and gone through in this order.
 
-- Sentence splitting (`tasks.publication_blocker`, `sentence_input_hash`): one changed
+- Sentence splitting (`publishing.gate.publication_blocker`, `sentence_input_hash`): one changed
   paragraph and the whole book is split again before it may be published. Free.
 - A chapter's recap for the book summary (`book_summaries.evidence`) is looked for under
   `chapter_hash`, so after any change in a level the recaps of all its chapters are not found.
 - Found by a search and not yet read: the source check and the source quality check
-  (`_edition_content_hash`), lining a translation up with its original (`tasks.py`, both
+  (`_edition_content_hash`), lining a translation up with its original (`alignment/tasks.py`, both
   books' fingerprints in the key), the useful-words list (`public_vocabulary`), a chapter
   pilot's source snapshot (`adaptation.py`), a level's plan (`book_adaptation`), and
   modernisation advice.

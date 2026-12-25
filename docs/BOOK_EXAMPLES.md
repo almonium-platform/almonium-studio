@@ -297,7 +297,7 @@ looked up.
 | Step | Where | When |
 |---|---|---|
 | Free rules | `processing/example_sentences.py` (`VERSION`, `KEEP = 5`, `RULES` for each language) | — |
-| Candidates of one edition | `book_examples.build`, rows in `ExampleCandidate`, one `ExampleBuild` an edition | queued after every publication (`tasks.queue_book_examples`); skipped when the text did not change |
+| Candidates of one edition | `book_examples.build`, rows in `ExampleCandidate`, one `ExampleBuild` an edition | queued after every publication (`dictionary.tasks.queue_book_examples`); skipped when the text did not change |
 | Which meaning | `book_examples.tick` (and `tag` by hand), answers in `BookExample`, a word's progress in `ExampleWord`, calls under way in `ExampleAsk` | by itself, in the pipeline's 15-minute pass (`factory_tick`), where `BOOK_EXAMPLES_AUTO` is on |
 | What readers get | `book_examples.public_examples`, `GET /api/v1/public/examples/?language=en&word=bank` | on every lookup, no model call |
 

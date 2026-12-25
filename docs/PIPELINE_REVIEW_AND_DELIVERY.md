@@ -135,7 +135,7 @@ book-sourced Discover examples fit the product vision particularly well.
 
 ## Verified code findings
 
-- `catalog/tasks.py:publish_edition` already refuses a missing CEFR level. Nullable
+- `publishing/tasks.py:publish_edition` already refuses a missing CEFR level. Nullable
   drafts versus a required publication field are intentional, not a demonstrated
   null-publication bug. There is no computed estimate producer yet; saying it
   already shares the editorial column is inaccurate.

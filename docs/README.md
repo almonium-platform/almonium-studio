@@ -7,6 +7,7 @@ record is not updated when later work supersedes it; the backlog says so.
 
 ## Current behaviour
 
+- [LAYOUT.md](LAYOUT.md) — where the code lives since 2026-12-25: the packages, what stays in `catalog`, the rules that keep the layout working, how the move was checked.
 - [BACKLOG.md](BACKLOG.md) — where things stand and what is open. Reviewed 2026-09-18.
 - [CHANGELOG.md](CHANGELOG.md) — what shipped, by day, with commits and the measurements recorded that day.
 - [RUNBOOK.md](RUNBOOK.md) — operator procedures: stuck runs, stalled withdrawals, failed promotions, what a correction invalidates, what each paid job costs.

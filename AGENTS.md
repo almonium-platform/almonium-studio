@@ -6,6 +6,10 @@ workers, not a collection of one-off conversion scripts. EPUB and TEI P5 XML
 (including ELTeC) are supported source formats. Keep presentation concerns out
 of normalized book data.
 
+Read `docs/LAYOUT.md` before adding a module, a task, a view or a model: it
+says which package holds what, why every task states the name it is queued
+under, and where a test puts its fake.
+
 ## Answer first, then build
 
 When the owner's message asks a question, answer it before doing anything
@@ -245,7 +249,7 @@ seams between them were not.
 For four months translations went out with mistakes the checks had already found
 ([the postmortem](docs/POSTMORTEM_TRANSLATIONS.md)). Whoever adds or changes a check:
 
-- Names in the change where it stops a book: `tasks.publication_blocker` is the one
+- Names in the change where it stops a book: `publishing.gate.publication_blocker` is the one
   place publishing asks. A check that only lists findings on a page is not finished.
 - Makes it hold for every way in: a production, the product's order, the edition's
   page, a command, an import. Test the point they all pass through.
