@@ -28,12 +28,17 @@ from almonium_studio.ai.cli_calls import (
     BUDGET_REACHED,
     NETWORK_DOWN,
     every_account_paused,
+    every_account_refused,
 )
 
 
 class Cause(StrEnum):
     # a plan's allowance is used up; the meter's timer starts the book again once it answers
     ALLOWANCE = "allowance"
+    # which plan's allowance it was, where the error says; the hold is lifted when that plan
+    # answers (spending/plan_health.py)
+    CLAUDE_USED_UP = "claude_used_up"
+    CODEX_USED_UP = "codex_used_up"
     # the owner's monthly cap on a provider is spent (spending/budgets.py)
     BUDGET = "budget"
     # the provider could not be reached
@@ -67,6 +72,14 @@ ALREADY_RUNNING = "already running"
 # was kept (``cli_calls.recorded_error``). In the order a refusal's own words are looked for.
 _WORDS: dict[Cause, tuple[str, ...]] = {
     Cause.ALLOWANCE: (ALLOWANCE_USED_UP, "AllowanceUsedUp"),
+    Cause.CLAUDE_USED_UP: (
+        f"{ALLOWANCE_USED_UP}: Claude",
+        f"{ALLOWANCE_USED_UP}: {every_account_refused('Claude')}",
+    ),
+    Cause.CODEX_USED_UP: (
+        f"{ALLOWANCE_USED_UP}: Codex",
+        f"{ALLOWANCE_USED_UP}: {every_account_refused('Codex')}",
+    ),
     Cause.BUDGET: (BUDGET_REACHED, "BudgetReached"),
     Cause.NETWORK: (NETWORK_DOWN, "NetworkDown"),
     Cause.CLAUDE_CLOSED: (every_account_paused("Claude"),),

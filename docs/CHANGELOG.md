@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- One record says which plan accounts answer (`spending/plan_health.py`, migration `0106`):
+  a refusal closes an account for every worker, one call in five minutes or a meter with room
+  opens it, and held work goes on when its plan answers instead of at a guessed time. The
+  dashboard says "Used up since".
 - A sentence alignment whose text changes is cancelled and replaced by one for the new text, and
   one that failed for a passing reason is started again by the quarter-hour pass
   (`sentence_alignment_queue.restart_failed`). Six pairs had stood failed, one since November.

@@ -392,6 +392,16 @@ def adjudicated_payload(payload: dict, judged: list[tuple[Region, list[dict]]]) 
     return {**payload, "groups": groups}
 
 
+def waits_for() -> str:
+    """The plan a held pass waits for (``spending/plan_health.py``)."""
+
+    from django.conf import settings
+
+    from almonium_studio.spending.plan_health import plan_of_seat
+
+    return plan_of_seat(gateway.route(settings.SENTENCE_ADJUDICATION_MODEL))
+
+
 @dataclass
 class Tally:
     """What one pass did, for the command to print."""

@@ -18,6 +18,7 @@ from django.conf import settings
 from almonium_studio.ai.cli_calls import (
     AllowanceUsedUp,
     CallFailed,
+    NotSignedIn,
     every_account_paused,
     fits_schema,
     on_open_account,
@@ -263,7 +264,7 @@ class AntigravityProvider:
                     # November 2026 four calls at once made the system keyring answer late, the
                     # CLI turned to a token file for an hour and every call after was refused.
                     # The work is held like one whose allowance is used up, and asked again.
-                    raise AllowanceUsedUp(
+                    raise NotSignedIn(
                         "The Gemini plan is not signed in: run agy once on the owner's machine"
                     )
                 raise RuntimeError(f"Antigravity returned no answer: {detail[:500]}")

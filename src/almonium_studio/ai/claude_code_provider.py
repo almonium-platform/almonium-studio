@@ -322,6 +322,7 @@ class ClaudeCodeProvider:
 
         from almonium_studio.jobs.cut_off import in_flight
         from almonium_studio.spending import budgets
+        from almonium_studio.spending.plan_health import scope_of
 
         budgets.check("claude-code")  # the owner's monthly cap, before any account is asked
         with in_flight("claude-code", body):
@@ -329,6 +330,7 @@ class ClaudeCodeProvider:
                 "Claude",
                 self.accounts(),
                 lambda account: self._ask(body, account, preview=preview),
+                scope=scope_of(self.model),
                 pause=self.pause,
                 clock=self.clock,
             )

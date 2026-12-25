@@ -5051,3 +5051,31 @@ sixth lost its worker. (The owner: "ofc should cancel and replace".)
   would be the same every time and stays failed.
 - **The dashboard** counts a pair whose job was cancelled and not yet replaced as waiting.
   "Failed" is now a fault that a person should look at, or one about to be started again.
+
+## One record says which plans answer (25 December 2026)
+
+"You can't really know when it's back, resets are irregular" (the owner). Every part had its own
+way of waiting for a used-up plan: each worker process remembered its own refusals for 15
+minutes, a sentence adjudication asked every half hour and gave up after two days, a source
+check every 15 minutes, a book every 30, and the timer that lifts held books asked only whether
+Codex answered, whichever plan had held them. That day both Codex accounts were used up for
+another six days, so what gave up after two would have been lost, and no book held by Claude's
+five-hour limit would have been started again.
+
+- **`spending/plan_health.py` is the one place that knows**, and `on_open_account`, which every
+  call to a plan goes through, is where it learns. A refusal closes the account for every worker
+  on every server (`PlanRefusal`, migration `0106`).
+- **Nothing trusts an announced reset.** One call every `ASK_AGAIN` = 5 minutes is let through
+  to a closed account (it was every 15 minutes in every process). An answer opens it. So does a
+  meter with room, read every 15 minutes. A meter at 100% closes nothing: it is rounded, and
+  only a refusal is certain.
+- **Held work waits for its plan, not for a time** (`jobs/waiting.hold`, `WaitingJob.plan`): as
+  long as it takes, without spending the job's tries, and all of it goes when the plan opens.
+  While it is closed one waiting job at a time is sent to look (`take_trial`). The owner's
+  monthly cap and an unreachable network keep their timed, counted retries.
+- **A book goes on when the plan that refused it answers** (`production._waits_again`), and a
+  held one is started again on the same condition (`Cause.CODEX_USED_UP`, `CLAUDE_USED_UP`).
+  The summaries, the book examples and the factory start nothing on a closed plan.
+- **Fable's own limit closes Fable only.** A login lost on one machine closes nothing elsewhere.
+- **If the record cannot be read** a call goes ahead and each process remembers its own
+  refusals, as before: the record may never cost an answer that was paid for.

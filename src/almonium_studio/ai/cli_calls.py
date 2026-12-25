@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from django.utils import timezone
 from jsonschema import Draft202012Validator
 
 logger = logging.getLogger(__name__)
@@ -92,6 +93,11 @@ class KeyRefused(AllowanceUsedUp):
     An ``AllowanceUsedUp``, so the call goes to the next account and, with none, the book
     waits; unlike a plan's passing refusal it is not asked a second time.
     """
+
+
+class NotSignedIn(AllowanceUsedUp):
+    """A CLI that lost its login on this machine. It holds the work like a used-up plan, but it
+    says nothing about the account elsewhere, so only this process stops asking."""
 
 
 class NoAnswerInTime(CallFailed):
@@ -220,10 +226,30 @@ def tried_twice(
         raise
 
 
-# An account that refused for its allowance is not asked again for this long by this process;
-# the refusal is free, but asking it before every call of a chapter is a wasted round trip.
+# Which accounts refuse is one record for every worker (spending/plan_health.py). This is what
+# this process alone knows: a login lost on this machine, and every refusal while the record
+# cannot be read. Such an account is not asked again for this long.
 REST_SECONDS = 15 * 60
 _resting_until: dict[str, float] = {}
+
+PLANS = {"Codex": "codex", "Claude": "claude-code", "Gemini": "antigravity"}
+
+
+def _recorded(what: Callable[..., Any], *args, otherwise: Any = None) -> Any:
+    """Ask or tell the shared record. A database that is away must cost neither a call nor an
+    answer that was paid for: the process goes by its own memory until it is back."""
+
+    try:
+        return what(*args)
+    except Exception:  # noqa: BLE001
+        logger.warning("The record of the plans' refusals could not be used.", exc_info=True)
+        return otherwise
+
+
+def every_account_refused(plan: str) -> str:
+    """The words of a call no account was asked for, because each had refused."""
+
+    return f"every open {plan} account"
 
 
 def every_account_paused(plan: str) -> str:
@@ -238,15 +264,19 @@ def on_open_account(
     accounts: list[Path],
     ask: Callable[[Path], dict[str, Any]],
     *,
+    scope: str = "",
     pause: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
     """``ask`` on the first of ``accounts`` that is not resting, tried twice as above.
 
     The accounts are the open ones in the order the settings name them. One whose allowance is
-    used up hands the request to the next and rests; with none left the call raises
-    ``AllowanceUsedUp``, which holds the book without a start.
+    used up hands the request to the next and is closed for every worker until it answers
+    again (``spending/plan_health.py``); with none left the call raises ``AllowanceUsedUp``,
+    which holds the book without a start. ``scope`` names a limit the model has of its own.
     """
+
+    from almonium_studio.spending import plan_health
 
     if not accounts:
         raise AllowanceUsedUp(every_account_paused(plan))
@@ -255,22 +285,29 @@ def on_open_account(
     for account in accounts:
         if _resting_until.get(str(account), 0) > now:
             continue
+        named = (PLANS[plan], account.name)
+        if not _recorded(plan_health.may_ask, *named, scope, otherwise=True):
+            continue
+        asked_at = timezone.now()
         try:
             answer = tried_twice(lambda on=account: ask(on), pause=pause)
         except AllowanceUsedUp as error:
-            _resting_until[str(account)] = now + REST_SECONDS
+            if isinstance(error, NotSignedIn) or not _recorded(
+                lambda on=named, said=str(error): plan_health.refused(*on, said, scope) or True
+            ):
+                _resting_until[str(account)] = now + REST_SECONDS
             if refused is not None:
                 error.spent = together(refused.spent, error.spent or {}) or None
             refused = error
             continue
+        _recorded(plan_health.answered, *named, asked_at, scope)
         answer["plan_account"] = account.name
         # a refusal is normally free, but where the CLI said it used tokens they count
         return together(refused.spent, answer) if refused and refused.spent else answer
     if refused is not None:
         raise refused
     raise AllowanceUsedUp(
-        f"every open {plan} account refused for its allowance in the last "
-        f"{REST_SECONDS // 60} minutes"
+        f"{every_account_refused(plan)} refused for its allowance and has not answered since"
     )
 
 

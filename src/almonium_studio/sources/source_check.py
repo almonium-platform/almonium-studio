@@ -299,6 +299,15 @@ def queue_check(edition: Edition) -> PipelineRun:
     return run
 
 
+def waits_for() -> str:
+    """The plan a held check waits for (``spending/plan_health.py``)."""
+
+    from almonium_studio.ai import gateway
+    from almonium_studio.spending.plan_health import plan_of_seat
+
+    return plan_of_seat(gateway.route(settings.SOURCE_CHECK_SEAT))
+
+
 def ask(run: PipelineRun) -> dict | None:
     """The model's answer for the run's text, or None while the plan cannot be asked."""
 

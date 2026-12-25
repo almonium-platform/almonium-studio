@@ -46,8 +46,8 @@ def align_edition_sentences(self, run_id):
         return run_alignment(run_id, taken_over=given_again) if ours else None
 
 
-# How long a pass a plan refused waits before it is tried again (a row the clock sends,
-# jobs/waiting.py).
+# How long a pass waits that was held for another reason than its plan: the owner's monthly cap
+# or the network (a row the clock sends, jobs/waiting.py).
 HELD_AGAIN_SECONDS = 1800
 
 
@@ -60,11 +60,11 @@ HELD_AGAIN_SECONDS = 1800
 def adjudicate_sentence_alignment(self, run_id):
     """A model reads what the offline aligner left unconfirmed in one edition pair.
 
-    A plan that refuses holds the pass; it is tried again every half hour for two days, and
-    each try asks only what is not yet paid for.
+    A plan that refuses holds the pass until the plan answers (``jobs/waiting.hold``), and each
+    try asks only what is not yet paid for.
     """
 
-    from almonium_studio.alignment.sentence_adjudication import adjudicate_run
+    from almonium_studio.alignment.sentence_adjudication import adjudicate_run, waits_for
     from almonium_studio.jobs import waiting
     from almonium_studio.jobs.watch import watched
 
@@ -72,7 +72,7 @@ def adjudicate_sentence_alignment(self, run_id):
     with watched(self, [run_id]):
         tally = adjudicate_run(run_id)
     if tally is not None and tally.held:
-        waiting.run_again(self, [run_id], seconds=HELD_AGAIN_SECONDS)
+        waiting.hold(self, [run_id], plan=waits_for(), seconds=HELD_AGAIN_SECONDS)
         return None
     return None if tally is None else {"answered": tally.answered, "written": tally.written}
 
@@ -90,7 +90,7 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
     try asks only what is not yet paid for.
     """
 
-    from almonium_studio.alignment.sentence_adjudication import adjudicate_joined
+    from almonium_studio.alignment.sentence_adjudication import adjudicate_joined, waits_for
     from almonium_studio.jobs import waiting
     from almonium_studio.jobs.watch import watched
 
@@ -100,7 +100,7 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
     with watched(self, [edition_id, other_id]):
         tally = adjudicate_joined(editions[str(edition_id)], editions[str(other_id)])
     if tally.held:
-        waiting.run_again(self, [edition_id, other_id], seconds=HELD_AGAIN_SECONDS)
+        waiting.hold(self, [edition_id, other_id], plan=waits_for(), seconds=HELD_AGAIN_SECONDS)
         return None
     return {"answered": tally.answered, "written": tally.written}
 

@@ -11,6 +11,7 @@ from almonium_studio.ai.claude_code_provider import (
 from almonium_studio.ai.codex_provider import codex_home, codex_meter
 from almonium_studio.ai.pricing import PLAN_WEEK_USD, plan_week_usd
 from almonium_studio.catalog.models import PlanAccount, PlanMeterReading
+from almonium_studio.spending.plan_health import is_open, meter_read
 from almonium_studio.spending.plan_pause import (
     archived_accounts,
     pause_on_limit,
@@ -33,7 +34,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         record = options["record"]
-        answering = False
         archived = archived_accounts()
         if record:
             # the settings' order is where the dashboard's order of the accounts starts
@@ -64,7 +64,6 @@ class Command(BaseCommand):
                 )
                 continue
             used = int(meter["used_percent"])
-            answering = answering or used < 100
             allocation = plan_week_usd("codex", account.name)
             spent = allocation * used / 100
             resets_at = meter["resets_at"]
@@ -75,6 +74,7 @@ class Command(BaseCommand):
                 f"about ${spent:.2f} of ${allocation:.2f}{reset_note}"
             )
             if record:
+                meter_read("codex", account.name, week_percent=used)
                 if pause_on_limit("codex", account.name, used):
                     self.stdout.write(f"codex ({account.name}): paused at its limit")
                 PlanMeterReading.objects.create(
@@ -115,6 +115,13 @@ class Command(BaseCommand):
                 + (f"; Fable's own week {fable}%" if fable is not None else "")
             )
             if record:
+                meter_read(
+                    "claude-code",
+                    account.name,
+                    week_percent=week,
+                    session_percent=claude.get("session_percent"),
+                    fable_week_percent=fable,
+                )
                 if pause_on_limit(
                     "claude-code",
                     account.name,
@@ -164,6 +171,12 @@ class Command(BaseCommand):
                     f"session {gemini.get('session_percent', 0)}%"
                 )
                 if record:
+                    meter_read(
+                        "antigravity",
+                        ACCOUNT,
+                        week_percent=week,
+                        session_percent=gemini.get("session_percent"),
+                    )
                     if pause_on_limit(
                         "antigravity",
                         ACCOUNT,
@@ -228,23 +241,22 @@ class Command(BaseCommand):
                         account=ELEVENLABS_ACCOUNT,
                         defaults=defaults,
                     )
-        if record and answering:
-            # a Codex account answers: the books its used-up allowance held can go on
+        # The books a plan held go on once that plan answers. Until 25 December 2026 this
+        # asked whether Codex answered, whichever plan had held the book.
+        answering = {plan: is_open(plan) for plan in ("codex", "claude-code")} if record else {}
+        if any(answering.values()):
             from almonium_studio.jobs.causes import Cause
             from almonium_studio.productions.production import requeue_held
-            from almonium_studio.spending.plan_pause import (
-                open_claude_accounts,
-                open_codex_accounts,
-            )
 
-            # a book held because no account of a plan was open waits until one is again
+            # paused by the owner or used up: either way the book waits for that plan
             waiting = tuple(
-                closed
-                for closed, open_now in (
-                    (Cause.CLAUDE_CLOSED, open_claude_accounts()),
-                    (Cause.CODEX_CLOSED, open_codex_accounts()),
+                cause
+                for plan, held_by in (
+                    ("claude-code", (Cause.CLAUDE_CLOSED, Cause.CLAUDE_USED_UP)),
+                    ("codex", (Cause.CODEX_CLOSED, Cause.CODEX_USED_UP)),
                 )
-                if not open_now
+                if not answering[plan]
+                for cause in held_by
             )
             for run in requeue_held(allowance_only=True, not_held_for=waiting):
                 self.stdout.write(f"{run.edition.slug}: started again after the allowance hold")

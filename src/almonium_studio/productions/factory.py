@@ -214,11 +214,15 @@ def plans_room() -> str | None:
     """Why the plans leave no room for another book; ``None`` when they do.
 
     Each plan needs an open account with more than the reserve left; a paused account takes no
-    calls, and a meter the host's timer has not refreshed for over an hour says nothing, so
-    neither counts as room.
+    calls, one that refuses gives no answers, and a meter the host's timer has not refreshed
+    for over an hour says nothing, so none of them counts as room.
     """
 
-    meters = [meter for meter in plan_meters() if not meter.stale and not meter.paused]
+    meters = [
+        meter
+        for meter in plan_meters()
+        if not meter.stale and not meter.paused and not meter.refused_since
+    ]
     for provider in PROVIDERS:
         own = [meter for meter in meters if meter.provider == provider]
         if not own:

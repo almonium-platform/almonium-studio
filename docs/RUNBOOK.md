@@ -219,14 +219,23 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   --destination plans-main@yoga,plans-second@yoga` (from `plan-env`), and
   `add_consumer` to resume. Steps wait in the queue, the janitor leaves the
   silent jobs alone, and nothing is paid. A refused call makes the book wait:
-  its line says "The plan's allowance is used up … Trying again at <time>",
-  the step is started again 30 minutes later (`production.REFUSAL_RETRY`), the
+  its line says "The plan's allowance is used up … Going on as soon as the plan
+  answers" (next entry), the
   refused attempt counts no start, and the step's 3-hour clock does not run
   meanwhile. Books held this way before 16 November 2026 are still lifted by
   `manage.py requeue_held` (`--allowance` for those alone, which the meter
   timer does once an account answers). Never restart a
   plan worker with a production under way; look at `catalog_pipelinerun`, not
   at Celery, to know.
+- **Whether a plan answers now** is one record for every worker on every server
+  (`PlanRefusal`, `spending/plan_health.py`). An account's first refused call closes it for
+  all; the panel then says "Used up since …". One call every 5 minutes
+  (`plan_health.ASK_AGAIN`) looks whether it answers; an answer, or a meter with room at the
+  quarter-hour reading, opens it, whatever reset date was announced. Jobs held for a plan wait
+  in `catalog_waitingjob` with its name in `plan` and all go when it opens; they spend none of
+  their tries. To have an account asked at once, delete its `PlanRefusal` row. The log says
+  "is closed" and "is open again" with the reason. Fable has a limit of its own and a row of
+  its own (`scope` "fable").
 - **The network went down.** Nothing to do. A call that cannot reach its
   provider after one retry makes the book wait, as a refused call does, and
   the step is tried again every 30 minutes with no start counted.
@@ -695,8 +704,8 @@ a lost lock no longer stops a book"):
   the level.
 - A translation whose plan refused part way shows a failed writing run whose
   error starts with "Allowance used up", "Budget reached" or "Network
-  unreachable". Nothing is wrong with the book: the language waits 30 minutes
-  (`production.REFUSAL_RETRY`), no start is counted, and the next start asks
+  unreachable". Nothing is wrong with the book: the language waits until the
+  plan answers (or 30 minutes, `production.REFUSAL_RETRY`, for a cap or the network), no start is counted, and the next start asks
   only for the chapters that are missing.
 - A production that does not move although its jobs are done: look at
   `catalog_productiontick`. A row there is a tick's claim; it ends five
@@ -717,7 +726,8 @@ a lost lock no longer stops a book"):
 - A job that waits (the source text check while a plan is used up, a sentence
   adjudication a plan refused, a chapter reading another worker holds) is a
   row in `catalog_waitingjob`: its task, its arguments and `due_at`. The clock
-  sends it when it is due and removes the row. Rows whose `due_at` is long
+  sends it when it is due and removes the row; one with a `plan` waits until that plan
+  answers. Other rows whose `due_at` is long
   past mean the clock is down; the log then has "waiting job(s) are overdue",
   and `python manage.py production_clock --once` sends them. To stop a job
   from being run again, delete its row.

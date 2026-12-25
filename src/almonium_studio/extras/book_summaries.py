@@ -346,6 +346,7 @@ def available_accounts(repair_account=None):
         and (m.session_percent or 0) < 100
         and (not repair_account or m.account == repair_account)
         and m.week_percent < 100
+        and not m.refused_since
     }
 
 

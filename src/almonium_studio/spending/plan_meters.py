@@ -18,6 +18,7 @@ from almonium_studio.catalog.models import (
     PlanMeterReading,
     PlanWorker,
 )
+from almonium_studio.spending import plan_health
 
 PROVIDER_LABELS = {
     "codex": "Codex",
@@ -42,6 +43,8 @@ class PlanMeter:
     # Whether the owner has taken this account out of the pipeline (spending/plan_pause.py).
     paused: bool = False
     pause_note: str = ""
+    # Since when it has refused every call (spending/plan_health.py); None while it answers.
+    refused_since: datetime | None = None
     # The week's and session's shares at which the account pauses itself; None is no limit.
     pause_at_percent: int | None = None
     pause_at_session_percent: int | None = None
@@ -187,6 +190,7 @@ def plan_meters(*, include_archived: bool = False) -> list[PlanMeter]:
             "provider", "account", "note"
         )
     }
+    refusing = plan_health.closed_accounts()
     details = {(a.provider, a.account): a for a in PlanAccount.objects.all()}
     # every worker calls whichever account of a plan is open, so each serves all of them
     every_worker = tuple(PlanWorker.objects.order_by("name").values_list("name", flat=True))
@@ -252,6 +256,7 @@ def plan_meters(*, include_archived: bool = False) -> list[PlanMeter]:
                 fable_week_percent=reading.fable_week_percent,
                 paused=key in paused,
                 pause_note=paused.get(key, ""),
+                refused_since=refusing.get(key),
                 pause_at_percent=about.pause_at_percent if about else None,
                 pause_at_session_percent=about.pause_at_session_percent if about else None,
                 session_percent=reading.session_percent,
@@ -390,6 +395,7 @@ def plan_routing(meters: list[PlanMeter]) -> list[dict]:
                 "spread": mode == PlanRouting.Mode.SPREAD,
                 "accounts": own,
                 "open": sum(1 for meter in own if not meter.paused),
+                "used_up": sum(1 for meter in own if not meter.paused and meter.refused_since),
                 "takes_keys": provider in api_keys.PROVIDERS,
             }
         )

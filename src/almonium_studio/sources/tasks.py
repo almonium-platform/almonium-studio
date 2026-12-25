@@ -496,4 +496,4 @@ def check_source_text(self, run_id: str) -> None:
             raise
         run.status = PipelineRun.Status.QUEUED
         run.save(update_fields=["status", "updated_at"])
-    waiting.run_again(self, [run_id], seconds=PLAN_AGAIN_SECONDS)
+    waiting.hold(self, [run_id], plan=source_check.waits_for(), seconds=PLAN_AGAIN_SECONDS)

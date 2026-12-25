@@ -3,7 +3,7 @@
 <details class="book-queue plans" id="plans">
   <summary class="book-queue-head">
     <strong>AI on this machine</strong>
-    <span class="book-queue-tick">{% for plan in routing %}{{ plan.label }} {% if plan.open %}{{ plan.open }} of {{ plan.accounts|length }} on{% else %}off{% endif %}{% if not forloop.last %} · {% endif %}{% empty %}none signed in{% endfor %}</span>
+    <span class="book-queue-tick">{% for plan in routing %}{{ plan.label }} {% if plan.open %}{{ plan.open }} of {{ plan.accounts|length }} on{% if plan.used_up %}, {{ plan.used_up }} used up{% endif %}{% else %}off{% endif %}{% if not forloop.last %} · {% endif %}{% empty %}none signed in{% endfor %}</span>
   </summary>
   {% for plan in routing %}
   <section class="plan-group" aria-label="{{ plan.label }} accounts">

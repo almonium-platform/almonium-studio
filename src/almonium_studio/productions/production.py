@@ -83,6 +83,8 @@ STEP_LONGEST = timedelta(hours=24)
 QUEUED_TIMEOUT = timedelta(hours=12)
 # How long a book waits after a plan refused one of its jobs before the job is started again.
 REFUSAL_RETRY = timedelta(minutes=30)
+# ... and at least this long when it was a plan that refused: after it, as soon as it answers.
+PLAN_REFUSAL_REST = timedelta(minutes=1)
 # What a refused job's error names (``jobs/causes.py`` knows the words). The owner's monthly
 # cap on a provider (spending/budgets.py) holds like a plan's wall.
 REFUSALS = causes.REFUSALS
@@ -801,8 +803,8 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                 "at": timezone.now().isoformat(),
                 "said": str(error)[:300],
             }
-            retry_at = timezone.localtime(timezone.now() + REFUSAL_RETRY)
-            move = ("wait", f"{str(error)[:300]} Trying again at {retry_at:%H:%M}.")
+            again = _waits_again(str(error), timezone.now())
+            move = ("wait", f"{str(error)[:300]} {again}.")
         except ReadingBusy:
             # a judge's reading of a chapter the step asked for counts as running: another
             # worker makes it, or one died making it and it is free again within
@@ -1073,7 +1075,7 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
 
     A job of the book refused for a used-up allowance, for every account of a plan paused, or
     for a network that could not be reached says nothing about the book. The target waits
-    ``REFUSAL_RETRY`` and the step is then started again; the refused attempt is not counted
+    (``_waits_again``) and the step is then started again; the refused attempt is not counted
     against the step's starts, and the step's clock does not run while it waits. Holding the
     book instead left it for a person: on 24 October 2026 thirty-nine books, and on
     16 November 2026 forty-five translations whose reviewer found both Claude accounts full.
@@ -1084,9 +1086,8 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
     """
 
     if inline := state.get("inline_refusals", {}).get(target):
-        retry_at = parse_datetime(inline["at"]) + REFUSAL_RETRY
-        if timezone.now() < retry_at:
-            return f"{inline['said']} Trying again at {timezone.localtime(retry_at):%H:%M}."
+        if again := _waits_again(inline["said"], parse_datetime(inline["at"])):
+            return f"{inline['said']} {again}."
         del state["inline_refusals"][target]
     editions = [run.edition_id]
     if target_edition := state.get("editions", {}).get(target):
@@ -1116,13 +1117,28 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
     if key not in seen:
         seen[key] = timezone.now().isoformat()
         _refund(state, target)
-    retry_at = parse_datetime(seen[key]) + REFUSAL_RETRY
-    if timezone.now() >= retry_at:
-        return None
-    return (
-        f"{_refused_by(refused)} Trying again at "
-        f"{timezone.localtime(retry_at):%H:%M}; nothing is counted against the book."
-    )
+    if again := _waits_again(refused.error, parse_datetime(seen[key])):
+        return f"{_refused_by(refused)} {again}; nothing is counted against the book."
+    return None
+
+
+def _waits_again(error: str, refused_at) -> str:
+    """When a refused target goes on, in words, or "" when it does so now.
+
+    One a plan refused goes on as soon as that plan answers, and not before
+    (``spending/plan_health.py``); one the owner's cap or the network refused is tried again
+    after ``REFUSAL_RETRY``.
+    """
+
+    from almonium_studio.spending import plan_health
+
+    now = timezone.now()
+    if plan := plan_health.plan_of_error(error):
+        if now >= refused_at + PLAN_REFUSAL_REST and plan_health.go_on(plan):
+            return ""
+        return "Going on as soon as the plan answers"
+    retry_at = refused_at + REFUSAL_RETRY
+    return "" if now >= retry_at else f"Trying again at {timezone.localtime(retry_at):%H:%M}"
 
 
 def _refused_by(refused) -> str:

@@ -480,6 +480,8 @@ class WaitingJob(models.Model):
     due_at = models.DateTimeField(db_index=True)
     # how often it has waited, counted against the task's ``max_retries``
     tries = models.PositiveIntegerField(default=0)
+    # the plan it waits for (``spending/plan_health.py``): sent once that is open, however long
+    plan = models.CharField(max_length=40, blank=True, default="", db_default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

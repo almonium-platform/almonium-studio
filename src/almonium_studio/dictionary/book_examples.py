@@ -725,14 +725,25 @@ def _settle(now, answer_of) -> Counter:
 
 
 def _seats(now) -> list[str]:
-    """The seats whose plan did not refuse a call of ours lately, in the settings' order."""
+    """The seats whose plan answers and did not hold a call of ours lately, in the settings'
+    order. A closed plan (``spending/plan_health.py``) is given no new calls at all."""
+
+    from almonium_studio.ai import gateway
+    from almonium_studio.spending import plan_health
 
     resting = set(
         ExampleAsk.objects.filter(
             status=ExampleAsk.Status.HELD, updated_at__gt=now - HELD_REST
         ).values_list("seat", flat=True)
     )
-    return [seat for seat in settings.BOOK_EXAMPLES_SEATS if seat not in resting]
+    waits = {
+        seat: plan_health.plan_of_seat(gateway.route(seat)) for seat in settings.BOOK_EXAMPLES_SEATS
+    }
+    return [
+        seat
+        for seat, plan in waits.items()
+        if seat not in resting and (not plan or plan_health.is_open(plan))
+    ]
 
 
 def tick(*, now=None, queue=None, answer_of=None, frequency=None) -> dict[str, int]:

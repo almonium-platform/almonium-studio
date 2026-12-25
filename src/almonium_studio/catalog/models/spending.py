@@ -160,6 +160,36 @@ class PlanAccountPause(TimestampedModel):
         return f"{self.provider} {self.account} paused"
 
 
+class PlanRefusal(models.Model):
+    """A plan account that refused a call for its allowance and has not answered since.
+
+    Shared by every worker on every server (``spending/plan_health.py``): the row closes the
+    account, and is removed when a call is answered or the meter shows room.
+    """
+
+    provider = models.CharField(max_length=20)
+    account = models.CharField(max_length=80)
+    # a limit some models of the plan have of their own ("fable"); "" is every model's
+    scope = models.CharField(max_length=20, blank=True, default="")
+    reason = models.CharField(max_length=300, blank=True)
+    refused_at = models.DateTimeField()
+    last_refused_at = models.DateTimeField()
+    # when one call is let through to see whether it answers
+    ask_again_at = models.DateTimeField()
+    # when a waiting job was last sent to make that call
+    trial_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "account", "scope"], name="one_refusal_per_account"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.provider} {self.account} refuses since {self.refused_at:%Y-%m-%d %H:%M}"
+
+
 class PlanAccount(TimestampedModel):
     """What is known about a plan account beyond its meter: whose it is, what plan, when it
     renews. The meter timer fills the email and plan where a CLI tells them; the owner sets

@@ -3,6 +3,7 @@
 <li class="plan-meter{% if meter.stale %} plan-meter-stale{% endif %}{% if meter.paused %} plan-meter-paused{% endif %}{% if meter.in_use %} plan-meter-in-use{% endif %}" title="Read {{ meter.read_at|timesince }} ago{% if meter.stale %}; the host's meter timer has not run for over an hour{% endif %}">
   <div class="plan-meter-who">
     <p><strong>{{ meter.provider_label }}</strong> <code>{{ meter.account }}</code></p>
+    {% if meter.refused_since and not meter.paused %}<p class="plan-meter-sub" title="It refused a call for its allowance. No worker asks it, but for one call every five minutes; the first answer, or a meter with room, opens it for all.">Used up since {{ meter.refused_since|date:"D j M H:i" }}, asked again every 5 minutes</p>{% endif %}
     {% if meter.in_use %}<p class="plan-meter-sub plan-meter-using">In use now: {{ meter.used_by|join:", " }}</p>{% endif %}
     {% if meter.email or meter.plan_label %}<p class="plan-meter-sub">{{ meter.email }}{% if meter.email and meter.plan_label %} · {% endif %}{{ meter.plan_label }}</p>{% endif %}
     {% if meter.workers %}<p class="plan-meter-sub">worker{{ meter.workers|length|pluralize }}: {{ meter.workers|join:", " }}</p>{% endif %}

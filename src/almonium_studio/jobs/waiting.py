@@ -30,8 +30,11 @@ ROUND = 500
 OVERDUE = timedelta(minutes=10)
 
 
-def later(name: str, args: list, *, seconds: int, tries: int = 0) -> WaitingJob:
-    """Have the task of this name sent with ``args`` in ``seconds``; one wait for a job."""
+def later(name: str, args: list, *, seconds: int, tries: int = 0, plan: str = "") -> WaitingJob:
+    """Have the task of this name sent with ``args`` in ``seconds``; one wait for a job.
+
+    With ``plan`` it is sent after that only once the plan is open.
+    """
 
     arguments = json.loads(json.dumps(list(args)))
     key = hashlib.sha256(json.dumps(arguments, sort_keys=True).encode()).hexdigest()
@@ -42,9 +45,32 @@ def later(name: str, args: list, *, seconds: int, tries: int = 0) -> WaitingJob:
             "arguments": arguments,
             "due_at": timezone.now() + timedelta(seconds=seconds),
             "tries": tries,
+            "plan": plan,
         },
     )
     return wait
+
+
+# How long a job refused by a plan rests before it is sent to one that is open again.
+PLAN_REST = 60
+
+
+def hold(task, args: list, *, plan: str, seconds: int) -> None:
+    """Called by a job a plan refused: run me again when the plan answers.
+
+    It waits as long as the plan does and spends none of the task's tries: until 25 December
+    2026 it asked every half hour and gave up after two days, and a used-up week is longer.
+    Where the plan is open after all (the owner's cap refused, or the CLI could not reach its
+    provider) it is run again in ``seconds``, counted against ``max_retries`` as before.
+    """
+
+    from almonium_studio.spending import plan_health
+
+    if plan and not plan_health.is_open(plan):
+        tries = task.request.retries or 0
+        later(task.name, args, seconds=PLAN_REST, tries=tries, plan=plan)
+        return
+    run_again(task, args, seconds=seconds)
 
 
 def run_again(task, args: list, *, seconds: int, cause: Exception | None = None) -> None:
@@ -67,6 +93,9 @@ def run_again(task, args: list, *, seconds: int, cause: Exception | None = None)
 def send_due() -> int:
     """Send every job whose wait is over; how many were sent.
 
+    One that waits for a plan stays while the plan is closed, but for one job in a while that
+    is sent to see whether it answers (``plan_health.take_trial``).
+
     A wait is sent and removed in one transaction, so two senders (the clock, and the
     quarter-hour pass when the clock is down) do not send it twice. If the queue is away
     the rows stay and the next round sends them.
@@ -74,19 +103,38 @@ def send_due() -> int:
 
     from celery import current_app
 
+    from almonium_studio.spending import plan_health
+
     with transaction.atomic():
-        due = list(
-            WaitingJob.objects.select_for_update(skip_locked=True)
-            .filter(due_at__lte=timezone.now())
-            .order_by("due_at")[:ROUND]
+        ready = WaitingJob.objects.select_for_update(skip_locked=True).filter(
+            due_at__lte=timezone.now()
         )
+        closed = _closed_plans()
+        due = list(ready.exclude(plan__in=closed).order_by("due_at")[:ROUND])
+        for plan in closed:
+            first = ready.filter(plan=plan).order_by("due_at").first()
+            if first is not None and plan_health.take_trial(plan):
+                due.append(first)
         for wait in due:
             current_app.send_task(wait.task, args=wait.arguments, retries=wait.tries)
         WaitingJob.objects.filter(pk__in=[wait.pk for wait in due]).delete()
     return len(due)
 
 
-def overdue(after: timedelta = OVERDUE) -> list[WaitingJob]:
-    """The waits that were due ``after`` ago and are still here."""
+def _closed_plans() -> list[str]:
+    """The plans some job waits for that do not answer now."""
 
-    return list(WaitingJob.objects.filter(due_at__lt=timezone.now() - after).order_by("due_at"))
+    from almonium_studio.spending import plan_health
+
+    waited_for = WaitingJob.objects.exclude(plan="").order_by().values_list("plan", flat=True)
+    return [plan for plan in waited_for.distinct() if not plan_health.is_open(plan)]
+
+
+def overdue(after: timedelta = OVERDUE) -> list[WaitingJob]:
+    """The waits that were due ``after`` ago and are still here, but for a closed plan's."""
+
+    return list(
+        WaitingJob.objects.filter(due_at__lt=timezone.now() - after)
+        .exclude(plan__in=_closed_plans())
+        .order_by("due_at")
+    )
