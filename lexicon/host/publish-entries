@@ -194,9 +194,10 @@ def only(languages):
     return ["--langs", ",".join(languages)] if languages is not None else []
 
 
-# What one derive may come to hold: English, the largest language, was measured at its peak (see docs/LEXICON.md,
-# "How long a new entry waits to be published").
-ROOM = 1_200_000_000
+# What one derive may come to hold: English, the largest language, held 1.28 GB at its peak on the host on
+# 25 December 2026 (a run that writes nothing holds 0.93 GB: it keeps no state). See docs/LEXICON.md, "How long a
+# new entry waits to be published".
+ROOM = 1_400_000_000
 
 
 def memory_places():
@@ -299,6 +300,7 @@ def derive_every(languages, options, head, page, look_every=30):
 
 
 def main():
+    sys.stdout.reconfigure(line_buffering=True)  # a pass can last an hour: what it published is in the log when it did
     suggested = publish_suggestions()
     spelled = spellings()
     page = web_container("prod")

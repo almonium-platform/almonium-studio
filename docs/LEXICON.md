@@ -2779,7 +2779,8 @@ The first pass after this change derives every entry once, in full: the state's 
 **Several languages at once.** When every entry is derived again, the pass derives as many languages side by
 side as the host has room for (`places` in `publish-entries`): the processors nobody is using by the load of
 the last minute, less the pass's own derives, never the last one, and no more than the unit's memory holds at
-1.2 GB a derive (English, the largest, held 933 MB at its peak). So a busy host derives one language at a time,
+1.4 GB a derive (English, the largest, held 1.28 GB at its peak on the host; 0.93 GB in a run that writes
+nothing, which keeps no state). So a busy host derives one language at a time,
 as before, and an idle one three; nobody sets the number. The unit's limit went from 1.5 GB to 4 GB for this
 (infra, `ansible/files/lexicon/almonium-lexicon-publish.service`); under the old limit the pass still counts
 one place and nothing breaks. The largest languages go first. New entries are still derived and published
