@@ -28,6 +28,11 @@ keeps only what is open. Cross-repository work names its repository.
   served "Kapitel 7" in the book's language, the book's title or "Notes"
   (`publishing/chapter_names.py`), and an import that leaves chapters bare logs an error.
   Pipeline decisions, "Every chapter has a name"; runbook, "Chapters without a name".
+- No job keeps a share of a plan's week back any more. The summaries used only accounts with
+  more than 15% of their week left, and the factory started no book below that
+  (`FACTORY_RESERVE_PERCENT`); the summaries no longer read it and its default is 0. An
+  account to be left alone is paused. Pipeline decisions, "No share of a plan's week is kept
+  back".
 - Book summaries are written three at a time, and a finished one starts the next at once
   (`book_summaries.AT_ONCE`, `dispatch_all_due`). Before, one ran at a time and an original
   was started only on the quarter hour, though a job takes three minutes: 149 of 194

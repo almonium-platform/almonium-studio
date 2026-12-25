@@ -265,9 +265,10 @@ def test_reader_copy_gets_evidence_without_mutating_supplements(edition):
         assert provider.return_value.respond.call_count == 3
 
 
-def test_plan_reserve_and_stale_readings(settings):
+def test_an_account_is_used_to_the_end_of_its_week_and_stale_readings_are_not(settings):
     from almonium_studio.spending.plan_meters import PlanMeter
 
+    # the factory's reserve is none of the summaries' business
     settings.FACTORY_RESERVE_PERCENT = 15
     now = timezone.now()
 
@@ -279,7 +280,7 @@ def test_plan_reserve_and_stale_readings(settings):
         "plan_meters",
         return_value=[
             meter("fresh"),
-            meter("reserve", 85),
+            meter("nearly", 99),
             meter("session", session_percent=100),
             meter("spent", 100),
             meter("stale", when=now - timedelta(hours=2)),
@@ -288,8 +289,8 @@ def test_plan_reserve_and_stale_readings(settings):
             meter("key", budget_usd=1),
         ],
     ):
-        assert books.available_accounts() == {"fresh"}
-        assert books.available_accounts("reserve") == {"reserve"}
+        assert books.available_accounts() == {"fresh", "nearly"}
+        assert books.available_accounts("nearly") == {"nearly"}
         for account in ("spent", "session", "paused", "stale", "key", "archived", "missing"):
             assert not books.available_accounts(account)
 

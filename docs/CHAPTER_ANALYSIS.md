@@ -305,10 +305,11 @@ Private imports, withdrawn editions, adaptations and translations stay out.
 This post-publication stage never holds the book itself.
 
 The plans worker uses `claude-code` with `CLAUDE_CODE_MODEL` and medium
-effort. Automatic jobs require a fresh meter and more than
-`FACTORY_RESERVE_PERCENT` of the week remaining. A full session meter
+effort. Automatic jobs require a fresh meter and an account whose week is
+not used up; no share of the week is kept back since 25 December 2026 (an
+account to be left alone is paused). A full session meter
 also holds the account. The [operator command](RUNBOOK.md#repair-one-refused-summary-on-a-named-subscription)
-can use the reserve for one reviewed draft. The gateway excludes metered
+names the account for one reviewed draft. The gateway excludes metered
 keys and inherited API credentials. Each call still observes the dashboard
 cap and account pauses. Neither the web process nor a reader's request
 generates content.

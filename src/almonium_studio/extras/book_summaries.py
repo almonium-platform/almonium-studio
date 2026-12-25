@@ -64,7 +64,7 @@ LEASE = timedelta(minutes=10)
 # How many summaries are written side by side. Until 25 December 2026 it was one, and an
 # original was started only by the quarter-hour pass: a job takes three minutes, so the plan
 # stood idle twelve minutes in fifteen and 149 of 194 originals waited while Claude had
-# used 3% of its week. Whether any may start is still the plan's reserve to say.
+# used 3% of its week.
 AT_ONCE = 3
 # Kept beside the page: the edition's chapters on the day the guide was approved.
 CHAPTERS = "editionChapters"
@@ -324,8 +324,11 @@ def evidence(edition, run):
 
 
 def available_accounts(repair_account=None):
-    # An operator can spend the reserve on repairs of one already reviewed draft.
-    reserve = 0 if repair_account else settings.FACTORY_RESERVE_PERCENT
+    """The Claude accounts a summary may be written on: open, read lately, and not used up.
+
+    No share of the week is kept back (the owner, 25 December 2026): an account he wants
+    left alone he pauses.
+    """
     return {
         m.account
         for m in plan_meters()
@@ -336,7 +339,7 @@ def available_accounts(repair_account=None):
         and not m.stale
         and (m.session_percent or 0) < 100
         and (not repair_account or m.account == repair_account)
-        and 100 - m.week_percent > reserve
+        and m.week_percent < 100
     }
 
 

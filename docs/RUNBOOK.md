@@ -66,7 +66,7 @@ translation's run in the Django shell
 
 ### Repair one refused summary on a named subscription
 
-With owner approval to use that account's weekly reserve, run
+With owner approval to use that account, run
 `python manage.py repair_book_summary <edition-slug> --account <subscription>`
 in the active hosted Studio planner. This command **can spend plan quota**.
 It queues a single public original, or a translation of one, with an earlier
@@ -77,8 +77,7 @@ the provider budget. It cannot fall back to another account or an API key.
 The worker must find every reading, draft and first review by content in
 the ledger. A cache miss holds the job. Only the two allowed patches and
 their reviews can use the selected subscription. Check `summary_runs` for
-the result. A later automatic dispatch clears the account choice and follows
-the usual reserve.
+the result. A later automatic dispatch clears the account choice.
 
 A draft refused after both repairs (`MAX_REPAIRS = 2`) is not taken up again:
 every answer is kept, so a second run would only read the same refusal. Add

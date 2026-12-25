@@ -525,8 +525,11 @@ FACTORY_MAX_PRODUCTIONS = int(os.getenv("FACTORY_MAX_PRODUCTIONS", "2"))
 # A source of more words than this gets no production from anything that runs by itself; the
 # owner starts it by hand, with the long-book tick (productions/long_books.py).
 LONG_BOOK_WORDS = int(os.getenv("LONG_BOOK_WORDS", "120000"))
-# the share of each plan's week left untouched for the owner's own work
-FACTORY_RESERVE_PERCENT = int(os.getenv("FACTORY_RESERVE_PERCENT", "15"))
+# The share of each plan's week the factory leaves untouched before it starts another book.
+# Off (0) since 25 December 2026: the owner keeps room for his own work by hand, by pausing an
+# account on the dashboard, and no job holds back by itself. It was 15, and the summaries
+# obeyed it too. The factory still reads it, should it be set.
+FACTORY_RESERVE_PERCENT = int(os.getenv("FACTORY_RESERVE_PERCENT", "0"))
 # the levels made of a book wanted in its own language, and of a book a reader opened as it
 # arrived; empty makes none: such a want stops at the shelf, and opened books are left alone
 FACTORY_LEVELS = [

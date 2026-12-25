@@ -4305,8 +4305,18 @@ the plan has no room starts nothing, and the quarter-hour pass tries again.
 an original was started only by the quarter-hour pass, so the plan stood idle twelve minutes
 in fifteen. 149 of 194 published originals had no summary for their present words (147 never
 tried), while one Claude account had used 3% of its week and the other 67%. The servers do
-not limit this job: it is a conversation with Claude. What limits it is the plan, and the
-reserve (`FACTORY_RESERVE_PERCENT`, 15) still decides whether any job starts.
+not limit this job: it is a conversation with Claude. What limits it is the plan.
+
+**No share of a plan's week is kept back (25 December 2026).** `FACTORY_RESERVE_PERCENT` was
+15 since the factory was built (section 16): the factory started no book, and from 24
+December no summary was written, on an account with 15% or less of its week left, "for the
+owner's own work". The owner had not known of it and refused it: "summaries shouldn't look at
+reserve percent, nobody should, I should do it manually". The summaries no longer read it
+(`available_accounts`: any open account whose week is not used up), and its default is 0, so
+the factory holds back only when a plan is spent. The setting stays for whoever sets it. An
+account to be left alone is paused on the dashboard. The factory itself is paused on
+production (its dashboard switch; it was never started there) and does not read the wanted
+queue there (`FACTORY_WANTED_QUEUE` false).
 
 **A job a release killed is taken up after ten minutes** (`LEASE`, was two hours). A
 running summary job touches its run every minute, so ten silent minutes mean its worker is
