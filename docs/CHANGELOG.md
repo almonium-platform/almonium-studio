@@ -25,6 +25,10 @@ keeps only what is open. Cross-repository work names its repository.
   served "Kapitel 7" in the book's language, the book's title or "Notes"
   (`publishing/chapter_names.py`), and an import that leaves chapters bare logs an error.
   Pipeline decisions, "Every chapter has a name"; runbook, "Chapters without a name".
+- Book summaries are written three at a time, and a finished one starts the next at once
+  (`book_summaries.AT_ONCE`, `dispatch_all_due`). Before, one ran at a time and an original
+  was started only on the quarter hour, though a job takes three minutes: 149 of 194
+  published originals were waiting. Pipeline decisions, "Order of work".
 - A book stored in pieces can be cut at its chapters for good: `manage.py
   recut_at_chapter_lines` moves every paragraph of the original, its levels and its
   translations into real chapter rows and carries what is filed by paragraph (text, sentence

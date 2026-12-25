@@ -4295,9 +4295,18 @@ a guide about to be replaced is not translated twice.
 the chapters it had at approval. Like the original's, it stays up while its successor is
 written.
 
-**Order of work.** One summary job runs at a time. Translations of approved guides come
-before the next original, so a book is finished in its languages first; a finished
-translation queues the next job at once instead of at the quarter hour.
+**Order of work.** Three summary jobs run side by side (`book_summaries.AT_ONCE`; one until
+25 December 2026 evening). Translations of approved guides come before the next original, so
+a book is finished in its languages first. A finished job, an original's as much as a
+translation's, starts the next at once instead of at the quarter hour; a job held because
+the plan has no room starts nothing, and the quarter-hour pass tries again.
+
+*Why three, measured on production that evening:* a job takes 2.9 minutes at the median, and
+an original was started only by the quarter-hour pass, so the plan stood idle twelve minutes
+in fifteen. 149 of 194 published originals had no summary for their present words (147 never
+tried), while one Claude account had used 3% of its week and the other 67%. The servers do
+not limit this job: it is a conversation with Claude. What limits it is the plan, and the
+reserve (`FACTORY_RESERVE_PERCENT`, 15) still decides whether any job starts.
 
 **A job a release killed is taken up after ten minutes** (`LEASE`, was two hours). A
 running summary job touches its run every minute, so ten silent minutes mean its worker is

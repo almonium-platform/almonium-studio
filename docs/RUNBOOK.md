@@ -6,6 +6,13 @@ unless it says so.
 
 ## Production book summary diagnostics
 
+Three summaries are written side by side on the Claude plan (`book_summaries.AT_ONCE`), and
+a finished one starts the next; the quarter-hour pass only fills empty places and starts
+again after the plan had no room. To see how many books wait, count the published originals
+whose key (`book_summaries.keys`) has no current `book_summary` artifact. To have one book
+written before its turn, queue its run the way `dispatch_due` does (a run keyed
+`<edition>:<version>:<key>`, status `queued`, then `generate_book_summary.delay`).
+
 The dedicated PostgreSQL login `studio_reader` can inspect public original
 book summary jobs through two views. Use the PostgreSQL container socket
 on the production host. No password, Django shell, local app, publisher key

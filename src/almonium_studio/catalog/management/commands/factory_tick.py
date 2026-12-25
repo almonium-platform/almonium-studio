@@ -44,8 +44,8 @@ class Command(BaseCommand):
         except Exception:
             logger.exception("The retry of missing chapter descriptions failed")
         try:
-            if slug := book_summaries.dispatch_due():
-                self.stdout.write(f"Book summary queued for {slug}")
+            if slugs := book_summaries.dispatch_all_due():
+                self.stdout.write(f"Book summary queued for {', '.join(slugs)}")
         except Exception:
             logger.exception("Could not queue a book summary")
         # which meaning the new book sentences show (docs/BOOK_EXAMPLES.md); it only queues

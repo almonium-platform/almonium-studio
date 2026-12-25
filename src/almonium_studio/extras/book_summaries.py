@@ -61,6 +61,11 @@ BATCH = 32
 # A running job touches its run every minute (`heartbeat`), so one silent this long is dead:
 # its worker went with a release. Two hours of waiting stopped every summary on 25 December.
 LEASE = timedelta(minutes=10)
+# How many summaries are written side by side. Until 25 December 2026 it was one, and an
+# original was started only by the quarter-hour pass: a job takes three minutes, so the plan
+# stood idle twelve minutes in fifteen and 149 of 194 originals waited while Claude had
+# used 3% of its week. Whether any may start is still the plan's reserve to say.
+AT_ONCE = 3
 # Kept beside the page: the edition's chapters on the day the guide was approved.
 CHAPTERS = "editionChapters"
 
@@ -344,8 +349,22 @@ def needs_repair(run):
     )
 
 
+def dispatch_all_due():
+    """Start summaries until ``AT_ONCE`` are being written; the books started."""
+    started = []
+    for _ in range(AT_ONCE):
+        slug = dispatch_due()
+        if not slug:
+            break
+        started.append(slug)
+    return started
+
+
 def dispatch_due(*, edition_slug=None, repair_account=None):
-    """One outstanding job on the authoritative planner, including crash recovery."""
+    """The next job on the authoritative planner, including crash recovery.
+
+    Nothing starts while ``AT_ONCE`` are under way. A named repair is one job on its own.
+    """
     from almonium_studio.extras.tasks import generate_book_summary
 
     if (
@@ -358,7 +377,7 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
     now = timezone.now()
     runs = PipelineRun.objects.filter(stage=STAGE)
     active = runs.filter(status__in=[STATUS.RUNNING, STATUS.QUEUED])
-    if active.filter(updated_at__gt=now - LEASE).exists():
+    if active.filter(updated_at__gt=now - LEASE).count() >= (1 if edition_slug else AT_ONCE):
         return None
     eligible = originals()
     if edition_slug:
@@ -609,13 +628,11 @@ def generate(run_id):
     try:
         _generate(run)
     finally:
-        # A translation takes minutes: the next one starts now, not at the quarter hour.
-        if run.processor_version == TRANSLATION and run.status in (
-            STATUS.SUCCEEDED,
-            STATUS.FAILED,
-        ):
+        # A summary takes minutes: the next ones start now, not at the quarter hour. One that
+        # was held (the plan has no room) starts nothing; the quarter-hour pass tries again.
+        if run.status in (STATUS.SUCCEEDED, STATUS.FAILED):
             try:
-                dispatch_due()
+                dispatch_all_due()
             except Exception:
                 logger.exception("Could not queue the next book summary")
 

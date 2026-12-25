@@ -477,6 +477,33 @@ def test_only_actionable_refusals_get_priority_over_newer_books(edition):
     assert books.dispatch_due() == other.slug
 
 
+def test_three_are_written_side_by_side_and_a_finished_one_starts_the_next(edition):
+    others = []
+    for number in range(3):
+        other = Edition.objects.create(
+            work=Work.objects.create(title="Later", slug=f"zz-{number}", author="Author"),
+            status="published",
+            language="en",
+            title="Later",
+            slug=f"zz-{number}-en",
+            source_sha256="b" * 64,
+        )
+        Chapter.objects.create(edition=other, sequence=0, title="One")
+        others.append(other)
+
+    assert books.dispatch_all_due() == [edition.slug, "zz-0-en", "zz-1-en"]
+    # three are under way: the fourth waits, on the quarter hour too
+    assert books.dispatch_all_due() == [] and not others[2].pipeline_runs.exists()
+
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [answer(guide()), approve()]
+        books.generate(edition.pipeline_runs.get().id)
+
+    assert edition.pipeline_runs.get().status == "succeeded"
+    # the place it left is taken at once
+    assert others[2].pipeline_runs.get().status == "queued"
+
+
 def test_operator_repairs_on_one_account_and_reuses_review_across_link_changes(edition):
     with pytest.raises(CommandError):
         call_command("repair_book_summary", edition.slug, account="family")
@@ -557,8 +584,9 @@ def test_a_translation_gets_the_approved_guide_in_its_language(
         # nothing to translate before the original's guide is approved
         books.generate(queue(edition).id)
         respond.side_effect = rendered()
-        assert books.dispatch_due() == french.slug
+        # the approved guide starts its translation itself, not the next quarter-hour pass
         run = french.pipeline_runs.get()
+        assert run.status == "queued" and books.dispatch_due() is None
         books.generate(run.id)
         run.refresh_from_db()
         assert run.status == "succeeded", run.error
@@ -619,7 +647,7 @@ def test_a_refused_translation_is_repaired_and_never_shown_unchecked(edition, fr
             repairs(prose=[change(text="Autre récit. " * 10)]),
             refuse("No"),
         ]
-        assert books.dispatch_due() == french.slug
+        assert french.pipeline_runs.get().status == "queued"
         books.generate(french.pipeline_runs.get().id)
         run = french.pipeline_runs.get()
         assert run.status == "failed" and run.error.startswith(books.REFUSAL)
