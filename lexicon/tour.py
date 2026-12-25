@@ -55,7 +55,14 @@ EXPECTED = {"a noun also used with a second gender": "German *Zigarillo*", "a wo
             "the words a sense usually goes with": "*make a decision*", "a pattern whose open place has a case": "*warten auf + Akk*",
             "a pattern that opens a verb": "*afford to do sth*", "a pattern that opens a clause": "*aware that ...*",
             "the pitch accent of a Japanese word": "*橋* 2", "a noun that makes a verb with する": "*勉強*",
-            "a use of the word as a suffix, a prefix or an auxiliary": "*目* in *二回目*"}
+            "a use of the word as a suffix, a prefix or an auxiliary": "*目* in *二回目*",
+            # v4.24 and v4.25, written into the entries by next_word_pass.py
+            "a form chosen by how the next word begins": "Italian *bello*: *bel*, *bell'*, *begli*",
+            "a form a word takes only before its noun": "Spanish *grande*: *gran*",
+            "an Italian word after which the next consonant is said double": "Italian *a*",
+            "a spelling a reform introduced beside the traditional one": "French *ognon* beside *oignon*",
+            "a Spanish feminine noun that takes el and un": "Spanish *agua*",
+            "a Spanish feminine noun in stressed a that keeps la": "Spanish *hache*"}
 ORDER = ["en", "ru", "de", "fr", "es", "it", "pt", "ja"]  # the owner reads the first two natively; Japanese is on trial
 RELATIONS = {"diminutive_of": "a diminutive", "augmentative_of": "an augmentative", "endearing_of": "an endearing form", "feminine_of": "a feminine",
              "agent_noun_of": "an agent noun", "verbal_noun_of": "a verbal noun", "abstract_noun_of": "an abstract noun", "adjective_of": "an adjective of a noun",
@@ -131,7 +138,7 @@ def features(lang, entry):
                 note("a second pronunciation, with a note on who says it", f"{p.get('ipa') or p.get('reading')} ({p['note']})")
             if p.get("context"):
                 note("a pronunciation with when it is said", f"{p.get('ipa') or p.get('reading')}: {p['context']}")
-                if p.get("ipa") and "ˈ" not in p["ipa"] and "weak" in p["context"].lower():
+                if p.get("ipa") and "ˈ" not in p["ipa"] and (p.get("weak") or "weak" in p["context"].lower()):  # the context is in the entry's language
                     note("a weak form, without a stress mark", f"{p['ipa']} ({p['context']})")
             if p.get("before"):
                 note("a pronunciation that says in code what follows the word", f"{p.get('ipa') or p.get('reading')}: before {p['before']}")
@@ -200,7 +207,7 @@ def features(lang, entry):
                 note("a form chosen by how the next word begins", f"{form.get('form')}: before {cells['Before']}")
             if cells.get("Placement"):
                 note("a form a word takes only before its noun", f"{form.get('form')}: {cells['Placement']}")
-            if cells.get("Case") == "Loc" and lang == "ru":
+            if "Loc2" in str(cells.get("Case") or "").split(","):  # Russian в лесу; a plain Loc is the prepositional
                 note("a second locative", form.get("reading") or form.get("form"))
             if cells.get("Case") == "Par":
                 note("a partitive", form.get("reading") or form.get("form"))
@@ -213,9 +220,12 @@ def features(lang, entry):
             note("a German plural with an umlaut", grammar["plural_class"])
         if grammar.get("by_variety"):
             note("grammar that differs in one variety", json.dumps(grammar["by_variety"], ensure_ascii=False))
-        if grammar.get("initial") == "Cons":
+        if lang == "es" and grammar.get("initial") in ("Vowel", "Cons"):
+            note("a Spanish feminine noun that takes el and un" if grammar["initial"] == "Vowel"
+                 else "a Spanish feminine noun in stressed a that keeps la", lexeme.get("lemma"))
+        elif grammar.get("initial") == "Cons":
             note("a word the one before neither elides nor links to", lexeme.get("lemma"))
-        if grammar.get("initial") == "Vowel":
+        elif grammar.get("initial") == "Vowel":
             note("a word in h, y, w or ou that the one before elides and links to", lexeme.get("lemma"))
         if grammar.get("initial") == "Both":
             note("a word the one before may elide and link to, or not", lexeme.get("lemma"))

@@ -1788,6 +1788,20 @@ note or not at all, each about how a word meets the word beside it or how it is 
   same one and the entry can take it, a note shortened only where both leave the same words. Both models are on
   the Claude plan this time (Opus first, Sonnet second), because the ChatGPT plan's week was nearly used up; they
   are two models of one family, which is a weaker check than the two families of the passes before.
+- **What the pass wrote** (25 December 2026, `next_word_pass.py forms|double|reformed apply`):
+
+  | Kind | Asked | Written | Left alone |
+  |---|---|---|---|
+  | forms (fr, it, es, pt) | 275 words with a form that might be chosen | `Before` on 36 forms and `Placement=Pre` on 17, in 33 entries; 34 form notes and 8 word notes that said only that are gone or shorter | 1 form the two read differently; 1 form note kept whole because the two left different words |
+  | double (it) | 168 words of one syllable in a vowel, and the six longer ones | `next_start: Double` on 96, in 68 entries | 8 that one model named and the other did not (*mo*, *mou*, *pois*, *pro*, *sciò*, the interjections *ni* and *o*); 64 that neither named (*di*, the articles, the clitics, *hai*, *poi*, *mai*) |
+  | reformed (fr) | 2,480 words written in two or more ways | `reformed: true` on 544 spellings, in 495 entries | 68 words where the two named different spellings; 1,869 with no reformed spelling |
+
+  The words were asked about twice where another pass had reworded their notes in between (the notes went into
+  the entry's own language the same night): a word whose note is not the one a model was shown is not written.
+  The steps of the three kinds cost $8.4 of plan usage as the CLI counts it.
+- **A one-syllable verb form that doubles** (*va*, *fa*, *sta*, *può*, *sa*, *so*, *do*, *dà*, *fu*) states
+  nothing unless it is an entry of its own (*è*, *ho*, *ha* are, as forms of the auxiliaries, and have the key):
+  `next_start` is a key of a word's grammar, and a form in a verb's table has no grammar.
 - **Not done**: a form whose own start differs from its headword's still cannot state an `initial` (*yeux*,
   *dei*); a form that is itself a 1990 spelling (*il clot*, *des après-midis*) says so in its note; the
   established dictionaries also have synonyms, the word's origin, full conjugation tables and entries for
@@ -1821,6 +1835,31 @@ neither can be said (a plural, a name without an article), and a note shortened 
 words ("adjectives are feminine: el asma alérgica" stays). A noun of common gender (*el árabe*, *la árabe*) and a
 masculine with a feminine form (*árbitro*, *árbitra*) state nothing: the feminine there is a form or a use, and
 neither can carry the key yet.
+
+Written on 25 December 2026 (`next_word_pass.py el apply`): of 113 nouns, 90 have `Vowel` and 13 `Cons` (*a*,
+*hache*, *alfa*, *app*, *arqui*, and eight expressions that begin with the adjective *alta*); 10 have neither (a
+plural, a name used without an article). 69 notes that said only the rule are gone, 10 are shorter, and 18 stand
+whole, because the two models left different words of them or because they say something else. *alfa* said "el
+alfa" in its note and both models gave *la*, with the Diccionario panhispánico de dudas (the names of the letters
+*a*, *hache* and *alfa* keep *la*). The steps cost $0.9 of plan usage, the nouns having been asked about twice for
+the same reason as above.
+
+**The tour and the clients.** `docs/LEXICON_TOUR.md` is 53 entries and 146 features: six rows show the facts
+of v4.24 and v4.25 from real entries (*ce*: *cet* before a vowel; *bueno*: *buen* before the noun; *e* doubles;
+*août* beside *aout*; *agua*; the letter *a*). The web and mobile clients say them ("masculine singular, before
+a vowel", "before the noun", "doubles the next consonant", "since the spelling reform", "takes el and un in the
+singular", "takes la, not el"), and the backend's cross-app run checks each on the dictionary service, the web
+page and the mobile sheet; the four new keys are `tested` in `tests/discover/fields.json`. The same run now
+checks the three keys of v4.23 that had waited for their fill (`Variant` on *адресован*, `PrepCase` on *її* and
+*неї*, a sense's `animacy` on *алкоголичка*).
+
+Regenerating the tour after the notes went into the entries' languages showed two of its detectors reading what
+is no longer there, and both are corrected: a second locative is a form with `Case` Loc2 (a plain Loc is the
+Russian prepositional since v4.23), and a weak form is one with `weak: true` (the tour looked for the English
+word "weak" in the context, which is Spanish in a Spanish entry now). Four checks pinned English text that is
+now French, German or Spanish (*au-dessus de*, *Ross*, *las*, *donner lieu*) and pin what the entries hold.
+The generated sentence for *donner lieu* reads "the subject is usually a thing or événement" in an English
+interface: the word comes from the entry, in its language, and the frame from the client.
 
 ## The identifiers are in the entry's file (25 December 2026)
 

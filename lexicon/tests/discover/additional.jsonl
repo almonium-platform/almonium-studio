@@ -39,7 +39,7 @@
 {"word": "contralto", "api": {"senses.1.grammar.gender_also": ["Fem"]}, "ui": [["senses.1", "also feminine"]]}
 {"word": "après", "api": {"senses.0.grammar.loan": "fr"}, "ui": [["senses.0", "borrowed from French"]]}
 {"word": "Tempo", "api": {"senses.2.grammar.trademark": "Orig"}, "ui": [["senses.2", "originally a trademark"]]}
-{"word": "donner lieu", "api": {"lexemes.0.grammar.beside": [{"side": "Before", "words": ["à"], "level": "mainly"}], "lexemes.0.grammar.said_of": [{"role": "Subject", "kinds": ["Thing"], "words": ["event"], "level": "mainly"}]}, "ui": [["words.0", "usually before à"], ["words.0", "the subject is usually a thing or event"]]}
+{"word": "donner lieu", "api": {"lexemes.0.grammar.beside": [{"side": "Before", "words": ["à"], "level": "mainly"}], "lexemes.0.grammar.said_of": [{"role": "Subject", "kinds": ["Thing"], "level": "mainly", "words": ["événement"]}]}, "ui": [["words.0", "usually before à"], ["words.0", "the subject is usually a thing or événement"]]}
 {"word": "benché", "api": {"lexemes.0.grammar.mood_after": "Sub", "lexemes.0.grammar.beside": [{"side": "Before", "kinds": ["ADJ", "Part"], "level": "sometimes"}]}, "ui": [["words.0", "followed by the subjunctive"], ["words.0", "sometimes before an adjective or a past participle"]]}
 {"word": "übrighaben", "api": {"lexemes.0.grammar.not_used_in": [{"Voice": "Pass"}], "senses.0.grammar.beside": [{"side": "With", "words": ["etwas", "viel", "wenig", "nichts"], "level": "mainly"}], "senses.0.grammar.said_of": [{"role": "Subject", "kinds": ["Person"], "level": "mainly"}]}, "ui": [["words.0", "not used in the passive"], ["senses.0", "usually with etwas, viel, wenig or nichts"], ["senses.0", "the subject is usually a person"]]}
 {"word": "du tout", "api": {"lexemes.0.relations.0.type": "short_for", "lexemes.0.relations.0.lemma": "pas du tout", "senses.0.grammar.beside": [{"side": "With", "kinds": ["Neg"], "words": ["sans"]}], "senses.1.grammar.stands_alone": true}, "ui": [["words.0", "short for pas du tout"], ["senses.0", "with a negative word or sans"], ["senses.1", "used alone as a sentence"]]}
@@ -60,3 +60,6 @@
 {"word": "kund", "api": {"senses.1.grammar.object_case": "Gen"}, "ui": [["senses.1", "takes a genitive object"]]}
 {"word": "férir", "api": {"lexemes.0.grammar.defective": true}, "ui": [["words.0", "lacks some forms"]]}
 {"word": "recollect", "api": {"senses.0.grammar.not_used_in": [{"Aspect": "Prog"}], "senses.0.grammar.mainly": ["not_used_in"]}, "ui": [["senses.0", "not usually used in the progressive"]]}
+{"word": "адресовать", "api": {"lexemes.0.forms.6.form": "адресован", "lexemes.0.forms.6.features.Variant": "Short"}, "ui": [["words.0", "short form"]]}
+{"word": "вона", "api": {"lexemes.0.forms.0.form": "її", "lexemes.0.forms.0.features.PrepCase": "Npr", "lexemes.0.forms.1.features.PrepCase": "Pre"}, "ui": [["words.0", "without a preposition"], ["words.0", "after a preposition"]]}
+{"word": "алкоголичка", "api": {"senses.0.grammar.animacy": "Anim", "senses.1.grammar.animacy": "Inan"}, "ui": [["senses.0", "animate"], ["senses.1", "inanimate"]]}
