@@ -1459,13 +1459,38 @@ def scripts_used():
     return sorted(found)
 
 
+# What the scripts above read of prompting.py that an entry is made from: which languages and folders are the
+# dictionary's, which writer's entry stands, the keys ingest sets, and the schema. The rest of that file is the
+# writers' rules, which change with every prompt version and change no entry that is written: until 25 December
+# 2026 the whole file counted, and one sentence of the Dutch prompt (v4.32) had the host derive 469,000 entries.
+# A name a script here newly reads of it goes into one of these two lists (test_ingest_v4 holds them to it).
+READ_OF_PROMPTING = ("TARGET_LANGUAGES", "PILOT_LANGUAGES", "WRITER_PREFERENCE", "SET_BY_INGEST", "LANG_NAME", "VARIETIES",
+                     "UN_REGIONS", "SPOKEN_FOR", "WRITER_SUFFIX", "SCHEMA_VERSION")
+READ_OF_PROMPTING_CODE = ("writer_schema", "writer_rank", "dictionary_folders")
+# Read of it too, and no part of an entry: where the files are, and the prompts of the paid steps (the review, the
+# repair, the measurement), whose answers reach an entry as files of their own.
+NOT_AN_ENTRYS = ("HERE", "OUT", "PROMPT_VERSION", "gold_path", "user_prompt", "system_prompt")
+
+
+def read_of_prompting():
+    import inspect
+
+    import prompting
+
+    told = [f"{name}={getattr(prompting, name)!r}" for name in READ_OF_PROMPTING]
+    told += [inspect.getsource(getattr(prompting, name)) for name in READ_OF_PROMPTING_CODE]
+    told.append(json.dumps(prompting.writer_schema(), ensure_ascii=False, sort_keys=True))
+    return "\n".join(told).encode("utf-8")
+
+
 def code_mark():
     """Changes whenever a script that makes an entry does: one of its rules may have, so every entry is derived
     again. Until 24 December 2026 any script of the folder counted, the status page's and the publisher's too:
-    32 changes in a week each had the host derive 420,000 entries before it published a new one."""
+    32 changes in a week each had the host derive 420,000 entries before it published a new one. The schema counts
+    as well (it is in what is read of prompting.py), which until 25 December 2026 only the daily whole pass saw."""
     digest = hashlib.sha256()
     for script in scripts_used():
-        digest.update(script.read_bytes())
+        digest.update(read_of_prompting() if script.name == "prompting.py" else script.read_bytes())
     return digest.hexdigest()[:16]
 
 
@@ -1476,13 +1501,18 @@ def code_mark():
 CODE_MARK = code_mark()
 
 
-def ingest(lang, dry_run=False, everything=False):
+def ingest(lang, dry_run=False, everything=False, new_only=False):
     """Derive the clean entries of a language. An entry is derived again only when something it is made from
     has changed: the written entry or its meta, a spelling it shares or covers, a decision of the second look or
     the review loop about it, a phrase its notes name that has an entry now (note_links.py), a script this one
     uses, or its clean file (another machine's, come in by the sync). What each was made from is remembered in out/ingest-state/<lang>.json, which is this machine's own;
     everything=True, or a lost file, derives them all. The whole language is still read each time, since which
-    words are one word under two spellings is a question about all of them."""
+    words are one word under two spellings is a question about all of them.
+
+    new_only=True leaves an entry whose own inputs are what they were to a later run, though a script changed:
+    what was written since the last pass is derived and can be published at once, and does not wait for every
+    older entry to be derived again (20 to 98 minutes on the host). The older ones keep the mark of the scripts
+    that made them, so the next run without it derives them."""
     import in_place  # here, since they read clean_entry from this module
     import repair_v4
 
@@ -1495,8 +1525,9 @@ def ingest(lang, dry_run=False, everything=False):
         covered_by[alias["to"]].add(spelling)
     counts = Counter(entries=len(raw))
     state_path = OUT / "ingest-state" / f"{lang}.json"
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() and not (dry_run or everything) else {}
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() and not dry_run else {}
     code, decided, outcomes, made, skipped = CODE_MARK, settled(lang), reviewed(lang), {}, 0
+    schema = repair_v4.schema_mark()
     written = note_links.known((headword, entry) for headword, (entry, _) in raw.items())  # the phrases a note can link to
     target = CLEAN / lang
     if not dry_run:
@@ -1505,15 +1536,16 @@ def ingest(lang, dry_run=False, everything=False):
         path = target / f"{headword}.json"
         additions = book_additions.read(OUT, lang, headword)
         phrases = note_links.linked(entry, lang, written)
-        def marked(entry):
+        def marked(entry):  # what the entry is made from, the scripts aside: they are told apart, for new_only
             return hashlib.sha256(json.dumps(
-                [additions, code, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword),
+                [additions, entry, meta, duplicates.get(headword), sorted(covered_by.get(headword, ())), decided.get(headword),
                  outcomes.get(headword), phrases],
                 ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
         mark = marked(entry)
         known = state.get(headword)
-        if known and known["mark"] == mark and path.exists() and file_mark(path) == known["file"]:
+        if (known and not everything and known.get("mark") == mark and (new_only or known.get("code") == code)
+                and path.exists() and file_mark(path) == known["file"]):
             counts.update(known["counts"])  # nothing it is made from has changed since it was made
             skipped += 1
             made[headword] = known
@@ -1549,7 +1581,8 @@ def ingest(lang, dry_run=False, everything=False):
             counts["written entries the rules could not bring to today's shape"] += 1
             print(f"{lang}/{headword}: {type(unread).__name__}: {str(unread)[:120]}", file=sys.stderr)
         own = Counter()
-        previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        before = path.read_text(encoding="utf-8") if path.exists() else None
+        previous = json.loads(before) if before is not None else None
         # The identifiers are the file's too: given once, written into it, and read from it ever after, so that
         # no machine needs another's clean entries to keep them.
         named = identified(lang, entry, previous, duplicates.get(headword))
@@ -1612,17 +1645,22 @@ def ingest(lang, dry_run=False, everything=False):
         own["frames with an open place respelled"] += told["frames_respelled"]
         own["frames without an open place moved to the collocations"] += told["frames_moved_to_collocations"]
         own["frames and collocations with a choice of words split"] += told["frames_split"]
-        broken = repair_v4.clean_faults(lang, clean)
+        text = json.dumps(clean, ensure_ascii=False, indent=1) + "\n"
+        # The schema is asked once about a text. A rule that changed leaves most clean entries letter for letter
+        # what they were (5,564 of 469,000 differed on 25 December 2026), and reading the schema over each was 45%
+        # of a derive. Only for a file this machine made and read against this same schema; --dry-run reads all.
+        read_before = (before == text and known is not None and known.get("schema") == schema
+                       and file_mark(path) == known["file"])
+        broken = repair_v4.clean_faults(lang, clean, schema_read=read_before)
         if broken:  # what a backend would refuse is not made: the repair step finds it at its written file
             withheld[headword] = [f"{repair_v4.pointer(where)}: {what}" for where, what in broken]
             continue
-        text = json.dumps(clean, ensure_ascii=False, indent=1) + "\n"
-        if not dry_run and (previous is None or path.read_text(encoding="utf-8") != text):
+        if not dry_run and before != text:
             path.write_text(text, encoding="utf-8")
             counts["files written"] += 1
         counts.update(own)
         if not dry_run:
-            made[headword] = {"mark": mark, "file": file_mark(path), "counts": dict(own)}
+            made[headword] = {"mark": mark, "code": code, "schema": schema, "file": file_mark(path), "counts": dict(own)}
     counts["aliases"] = len(aliases)
     counts["kept out until mended"] = len(withheld)
     if not dry_run:
@@ -1643,9 +1681,19 @@ if __name__ == "__main__":
     ap.add_argument("--langs", default=",".join(LANGS))
     ap.add_argument("--dry-run", action="store_true", help="count what would happen, write nothing")
     ap.add_argument("--all", action="store_true", help="derive every entry again, also the ones nothing changed for")
+    ap.add_argument("--new-only", action="store_true",
+                    help="derive what was written or changed since the last pass, and leave what only a changed script would derive again")
+    ap.add_argument("--code-mark", action="store_true", help="say the mark of the scripts that make an entry, and stop")
+    ap.add_argument("--languages", action="store_true", help="say the languages that are derived, and stop")
     a = ap.parse_args()
+    if a.code_mark:
+        print(CODE_MARK)
+        sys.exit(0)
+    if a.languages:
+        print(" ".join(LANGS))
+        sys.exit(0)
     for lang in a.langs.split(","):
-        counts, _, aliases = ingest(lang, a.dry_run, a.all)
+        counts, _, aliases = ingest(lang, a.dry_run, a.all, a.new_only)
         if counts["entries"]:
             print(f"{lang}: {dict(counts)}")
             print("    aliases:", ", ".join(f"{k} -> {v['to']} ({v['as']})" for k, v in list(sorted(aliases.items()))[:8]))

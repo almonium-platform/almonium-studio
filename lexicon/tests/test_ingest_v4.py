@@ -844,3 +844,104 @@ def test_only_the_scripts_that_make_an_entry_have_it_made_again():
     here = {Path(name).stem for name in loaded if name and Path(name).resolve().parent == folder}
     assert {"ingest_v4", "repair_v4", "note_forms"} <= here <= used
     assert not used & {"lexicon_status", "check_v4", "publish_entries", "lexicon_data_sync"}
+
+
+def test_what_is_new_can_be_derived_before_a_changed_script_has_every_entry_made_again(out, monkeypatch):
+    """A rule changed and a writer goes on writing: the new entry is derived, and can be published, at once; the
+    older ones wait for the run that derives them all, and still know which scripts made them."""
+    first, _, _ = ingest_v4.ingest("en")
+    derived = []
+    real = ingest_v4.clean_entry
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, *rest, **more: derived.append(raw["headword"]) or real(lang, raw, *rest, **more))
+    monkeypatch.setattr(ingest_v4, "CODE_MARK", "a script changed")
+    d = out / "cc-claude-opus-5-5-v4" / "en"
+    (d / "hue.json").write_text(json.dumps(entry("hue", lexeme("hue", senses=[sense("a shade of a colour, lighter or darker")]))))
+    (d / "hue.meta.json").write_text(json.dumps({k: v for k, v in META.items() if k != "writer"}))
+
+    new, _, _ = ingest_v4.ingest("en", new_only=True)
+    assert derived == ["hue"] and new["unchanged, not derived again"] == first["entries"]
+    assert (out / "lexicon-s4" / "en" / "hue.json").exists()
+    state = json.loads((out / "ingest-state" / "en.json").read_text())
+    assert state["hue"]["code"] == "a script changed" and state["color"]["code"] != "a script changed"
+
+    derived.clear()
+    ingest_v4.ingest("en")  # the run that derives them all: the older ones, and not the new one a second time
+    assert sorted(derived) == sorted(set(json.loads((out / "ingest-state" / "en.json").read_text())) - {"hue"})
+    derived.clear()
+    ingest_v4.ingest("en", new_only=True)
+    assert derived == []
+
+
+def test_a_clean_entry_whose_text_did_not_change_is_not_read_against_the_schema_again(out, monkeypatch):
+    """Reading the schema over an entry was 45% of a derive; a rule that changed leaves most clean texts as they
+    were, and so does the daily pass over all of them. Another schema, another text, or a run that writes nothing
+    (--dry-run), and the schema is read."""
+    import repair_v4
+
+    ingest_v4.ingest("en")
+    read = []
+    real = repair_v4.clean_faults
+    monkeypatch.setattr(repair_v4, "clean_faults", lambda lang, clean, schema_read=False: read.append((clean["headword"], schema_read)) or real(lang, clean, schema_read))
+
+    monkeypatch.setattr(ingest_v4, "CODE_MARK", "a script changed")
+    ingest_v4.ingest("en")
+    assert read and all(skipped for _, skipped in read)
+
+    read.clear()
+    whole, _, _ = ingest_v4.ingest("en", everything=True)  # every entry derived, and each text is what it was
+    assert len(read) == whole["entries"] and all(skipped for _, skipped in read)
+
+    read.clear()
+    ingest_v4.ingest("en", dry_run=True)
+    assert read and not any(skipped for _, skipped in read)
+
+    read.clear()
+    monkeypatch.setattr(ingest_v4, "CODE_MARK", "and another")
+    monkeypatch.setattr(repair_v4, "schema_mark", lambda: "another schema")
+    ingest_v4.ingest("en")
+    assert read and not any(skipped for _, skipped in read)
+
+    # a text that does change is read: the rule made another entry of it
+    read.clear()
+    written = out / "cc-claude-opus-5-5-v4" / "en" / "color.json"
+    held = json.loads(written.read_text())
+    held["lexemes"][0]["senses"][0]["definition"] += " (said of anything)"
+    written.write_text(json.dumps(held, ensure_ascii=False))
+    ingest_v4.ingest("en")
+    assert dict(read)["color"] is False
+
+
+def test_a_fault_of_the_schema_is_still_found_where_the_text_is_new(out):
+    import repair_v4
+
+    assert repair_v4.clean_faults("en", {"headword": "x"}) and len(repair_v4.schema_mark()) == 16
+    clean = json.loads(json.dumps(ingest_v4.clean_entry("en", *both_spellings()["color"])))
+    assert repair_v4.clean_faults("en", clean) == [] and repair_v4.clean_faults("en", clean, schema_read=True) == []
+
+
+def test_a_new_prompt_version_has_no_entry_made_again_and_what_ingest_reads_of_the_prompt_script_does(monkeypatch):
+    """prompting.py holds the writers' rules, which change with every prompt version, and what ingest reads: the
+    mark is of the second. A name a script of ingest's newly reads of it must be put in one list or the other."""
+    import ast
+
+    import prompting
+
+    before = ingest_v4.code_mark()
+    monkeypatch.setitem(prompting.LANGUAGE_NOTES_V4, ("nl", "v9.99"), "a sentence for the writers of Dutch")
+    monkeypatch.setitem(prompting.SCHEMA_OF, "v9.99", "4")
+    monkeypatch.setattr(prompting, "PROMPT_VERSION", "v9.99")
+    assert ingest_v4.code_mark() == before
+    monkeypatch.setattr(prompting, "WRITER_PREFERENCE", ("codex-", *prompting.WRITER_PREFERENCE))
+    assert ingest_v4.code_mark() != before
+
+    read = set()
+    for script in ingest_v4.scripts_used():
+        if script.name == "prompting.py":
+            continue
+        for node in ast.walk(ast.parse(script.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.module == "prompting":
+                read |= {name.name for name in node.names}
+            elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "prompting":
+                read.add(node.attr)
+    known = set(ingest_v4.READ_OF_PROMPTING) | set(ingest_v4.READ_OF_PROMPTING_CODE) | set(ingest_v4.NOT_AN_ENTRYS)
+    assert read <= known, f"read of prompting.py and in no list of ingest_v4's: {sorted(read - known)}"

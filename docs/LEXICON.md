@@ -218,7 +218,8 @@ Today, for schema 4:
 5. **Ingest** (`ingest_v4.py`, free, rerunnable; since 3 December 2026 it derives again only the
    entries something changed for, and `--all` derives every one: Italian's 15,700 take 7 seconds
    whole and 2 to 3 with nothing changed, the rest being the reading of every entry to find the
-   words written under two spellings). Ids for lexemes and senses that survive a rewrite,
+   words written under two spellings); "How long a new entry waits to be
+   published" has what the host's pass does about that). Ids for lexemes and senses that survive a rewrite,
    leaked lexemes dropped, a word written under two spellings kept once with an alias, a headword
    rejected as an inflected form or a spelling pointed at the entry that holds its word, the
    sounds put in the form the dictionary prints (a syllable dot before every stress mark inside a
@@ -2729,6 +2730,52 @@ brengen, denken, kopen, zoeken and slaan all say `irregular: true` and name no c
 verbs and phrases made from them (found while the last verbs without a class were given one, above). The note
 now says what the entries do, so a Dutch verb written from here on does not differ from the 5,000 already
 there. Only the Dutch prompt changes; the other eleven are v4.31's.
+
+## How long a new entry waits to be published (25 December 2026)
+
+A written entry reaches the dictionary by the host's publish pass (`lexicon/host/publish-entries`): ingest derives
+the clean entry, `publish_entries.py` sends it. Until this day the pass derived one way only, every language in
+turn, and published when all were done. Three things made a new entry wait:
+
+- **An ordinary pass read all twelve languages**, since ingest reads a whole language to find the words written
+  under two spellings: about 20 minutes on the host for a pass that had nothing but a few Swedish words to derive.
+  The pass now asks git which languages' files differ from the commit it last published
+  (`changed_languages`) and derives those. A changed file that belongs to no one language, or no commit to compare
+  with, and every language is read as before.
+- **A changed script had every entry derived again before anything was published**: 469,000 entries, 20 to 98
+  minutes, with the entries written meanwhile behind them. Now what was written since the last pass is derived
+  and published first (`ingest_v4.py --new-only`: an entry whose own inputs are what they were is left, though
+  a script changed), then the languages are derived one at a time, and after each the pass looks whether new
+  entries came in and derives and publishes those. A new entry waits for one language at most. The same order
+  holds for the first pass of a day, which derives every entry (`--all`) in case a rule reads something the
+  pass does not watch. The state of an entry (`out/ingest-state/<lang>.json`) keeps the mark of its inputs and
+  the mark of the scripts apart for this.
+- **A new prompt version counted as a changed script**, because ingest reads a few things of `prompting.py`.
+  The mark of the scripts (`ingest_v4.code_mark`) now takes of that file what an entry is made from
+  (`READ_OF_PROMPTING`, `READ_OF_PROMPTING_CODE`: the languages, the writers' order, the keys ingest sets, the
+  schema) and not the writers' rules. A test holds every name a script of ingest's reads of it to one of the
+  lists. The schema is in the mark by this, which it was not before.
+
+And the derive itself is shorter. Reading the schema over each clean entry was 45% of it (a profile of the
+Dutch entries). A rule that changed leaves most clean entries letter for letter what they were (5,564 of
+469,000 differed on the evening of this day), so the schema is read once about a text: an entry whose clean text
+is what this machine made before, and read against the same schema (`repair_v4.schema_mark`, which holds the
+version of the reader too), is not read against it again. The regions and the varieties are still checked.
+`--dry-run` keeps no state and reads the schema over everything.
+
+Measured on the laptop, on the 31,337 Dutch, Swedish and Turkish entries, with the clean entries compared byte
+for byte against the ones the scripts before made (none differed in any run):
+
+| Pass | Before | Now |
+|---|---|---|
+| Nothing changed, all three languages | 6.1 s | 6.0 s |
+| Swedish and Turkish changed, Dutch not | 6.1 s | 0.5 s |
+| A script changed: until a new entry can be published | 43 s | 6 s |
+| A script changed: every entry derived again | 43 s | 23 s |
+| The daily pass over every entry (`--all`) | 43 s | 24 s |
+
+The first pass after this change derives every entry once, in full: the state's shape changed. Not done: more
+than one language at a time (the pass has about half a processor on the host and a memory limit of 1.5 GB).
 
 ## The identifiers are in the entry's file (25 December 2026)
 

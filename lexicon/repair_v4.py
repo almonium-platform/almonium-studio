@@ -76,14 +76,16 @@ BACKEND_UN_REGIONS = {"419", "029", "005", "013", "021", "150", "002", "142", "0
 BACKEND_VARIETIES = {"ar-EG", "de-AT", "de-CH", "de-DE", "en-AU", "en-GB", "en-IN", "en-US", "es-AR", "es-CO", "es-ES", "es-MX", "fr-BE", "fr-CA",
                      "fr-CH", "fr-FR", "it-IT", "ja-JP", "ko-KR", "nl-BE", "nl-NL", "pl-PL", "pt-BR", "pt-PT", "ru-RU", "sv-SE", "sw-KE",
                      "tr-TR", "uk-UA", "zh-CN", "zh-TW"}
-_validator = []
+_validator, _schema_text = [], []
 
 
 def validator():
     """The schema the backend validates a publication with (published_schema.py derives it from the writers')."""
     if not _validator:
         import published_schema
-        _validator.append(jsonschema.Draft202012Validator(published_schema.published()))
+        schema = published_schema.published()
+        _schema_text.append(json.dumps(schema, ensure_ascii=False, sort_keys=True))
+        _validator.append(jsonschema.Draft202012Validator(schema))
     return _validator[0]
 
 
@@ -153,9 +155,19 @@ def faults(lang, entry, meta=None):
     return clean_faults(lang, clean)
 
 
-def clean_faults(lang, clean):
-    """The faults of a clean entry, for ingest too: it keeps an entry with any out of what is published."""
-    found = [(list(error.absolute_path), error.message[:200]) for error in validator().iter_errors(clean)]
+def schema_mark():
+    """Tells one schema, read by one version of the reader, from another: a clean entry found without fault under
+    this mark need not be read against the schema again while its text stays what it was (ingest_v4.ingest)."""
+    import hashlib
+
+    validator()
+    return hashlib.sha256(f"{jsonschema.__version__}\n{_schema_text[0]}".encode("utf-8")).hexdigest()[:16]
+
+
+def clean_faults(lang, clean, schema_read=False):
+    """The faults of a clean entry, for ingest too: it keeps an entry with any out of what is published.
+    schema_read says this very text was read against this schema before and had no fault (schema_mark)."""
+    found = [] if schema_read else [(list(error.absolute_path), error.message[:200]) for error in validator().iter_errors(clean)]
     return sorted(found, key=lambda fault: pointer(fault[0])) + region_faults(lang, clean) + variety_faults(lang, clean)
 
 

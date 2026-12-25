@@ -15,6 +15,11 @@ in data/out/lexicon-s4), and publish_entries.py sends them. A timer runs this ev
   the Wiktionary index on this host changed, not on every pass;
 - only entries a backend has not taken yet, or that changed, are sent (--changed-only); a pass
   asked for on the dashboard sends everything;
+- only the languages whose files changed since the last pass are derived (changed_languages): a pass
+  for new Swedish entries no longer reads the other eleven languages, which took about 20 minutes;
+- when every entry has to be derived again (a script that makes an entry changed, or the first
+  pass of a day), what was written since the last pass is derived and published first, and again
+  after each language of the long derive, so that a new entry is not kept back by 469,000 old ones;
 - every pass is told to the dashboard, which shows when it ran and what was accepted.
 
 The publisher secret is read from production's running studio container for the length of the
@@ -132,6 +137,58 @@ def publish_suggestions():
     return done.returncode == 0
 
 
+def changed_languages(old, new):
+    """The languages whose files differ between two commits of the entries, or None when that cannot be told
+    and every language has to be read: no commit to compare with, or a changed file that belongs to no one
+    language. A language is the folder a file is in (<writer>/<lang>/, repair/<writer>/<lang>/,
+    enrichment/<lang>/<word>/)."""
+    if not old or not new:
+        return None
+    told = run("git", f"--git-dir={DATA_GIT}", "-c", "core.quotepath=false", "diff", "--name-only", "-z", old, new)
+    if told.returncode != 0:
+        return None
+    found = set()
+    for path in filter(None, told.stdout.split("\0")):
+        parts = path.split("/")
+        lang = next((part for part in parts[1:-1] if re.fullmatch(r"[a-z]{2}", part)), None)
+        if lang is not None:
+            found.add(lang)
+        elif path not in ("README.md", ".gitignore") and not re.fullmatch(r"repair/_[^/]+\.json", path):
+            return None  # repair/_*.json count what was mended; ingest reads none of them
+    return sorted(found)
+
+
+def derive(*options):
+    return run("nice", "-n", "19", PYTHON, "lexicon/ingest_v4.py", *options, cwd=CHECKOUT)
+
+
+def data_head():
+    return run("git", f"--git-dir={DATA_GIT}", "rev-parse", "HEAD").stdout.strip()
+
+
+def send(page):
+    """Publish what changed to every backend; whether each could take it."""
+    usable_all = True
+    for target in BACKENDS:
+        known = refused_before(target)
+        accepted, rejected, batches, skipped, line = publish(target, "", changed_only=True)
+        print(f"{target}: {line}; {skipped} unchanged, not sent")
+        # the entries a backend refuses stay refused and are sent again each pass; that is not
+        # a backend that cannot read: nothing taken and more refused than before is
+        usable = batches == 0 and (accepted > 0 or rejected <= known)
+        usable_all = usable_all and usable
+        if accepted or batches or not usable:
+            tell(page, {"target": target, "status": "succeeded" if usable else "failed", "accepted": accepted,
+                        "rejected": rejected, "last_line": f"{line}; {skipped} unchanged, not sent"})
+        if not usable:
+            print(f"{target} could not take the entries")
+    return usable_all
+
+
+def only(languages):
+    return ["--langs", ",".join(languages)] if languages is not None else []
+
+
 def main():
     suggested = publish_suggestions()
     spelled = spellings()
@@ -149,35 +206,51 @@ def main():
     if not new_entries and not asked:
         return 0 if spelled and suggested else 1
 
-    # ingest derives again only what changed; once a day every entry, in case a rule's input is one
-    # it does not know to watch
-    today = time.strftime("%Y-%m-%d")
-    whole = state.get("whole") != today
-    ingest = run("nice", "-n", "19", PYTHON, "lexicon/ingest_v4.py", *(["--all"] if whole else []), cwd=CHECKOUT)
-    if ingest.returncode != 0:
+    def failed_ingest(ingest):
         why = f"ingest_v4.py failed: {(ingest.stderr or ingest.stdout).strip()[-600:]}"
         print(why)
         for one in asked or [{"target": "dictionary"}]:
             tell(page, {**one, "status": "failed", "error": why, "last_line": why[:300]})
         return 1
 
+    # ingest derives again only what changed; every entry when a script that makes one changed, and
+    # once a day, in case a rule's input is one it does not know to watch
+    today = time.strftime("%Y-%m-%d")
+    code = derive("--code-mark").stdout.strip()
+    whole = state.get("whole") != today
+    everything = whole or not code or code != state.get("code")
+    languages = changed_languages(state.get("head"), head)
     failed = False
-    if new_entries:
-        for target in BACKENDS:
-            known = refused_before(target)
-            accepted, rejected, batches, skipped, line = publish(target, "", changed_only=True)
-            print(f"{target}: {line}; {skipped} unchanged, not sent")
-            # the entries a backend refuses stay refused and are sent again each pass; that is not
-            # a backend that cannot read: nothing taken and more refused than before is
-            usable = batches == 0 and (accepted > 0 or rejected <= known)
-            failed = failed or not usable
-            if accepted or batches or not usable:
-                tell(page, {"target": target, "status": "succeeded" if usable else "failed", "accepted": accepted,
-                            "rejected": rejected, "last_line": f"{line}; {skipped} unchanged, not sent"})
-            if not usable:
-                print(f"{target} could not take the entries")
-        if not failed:
-            STATE.write_text(json.dumps({"head": head, "whole": today}))
+    if not everything:
+        if languages != []:  # nothing of a language changed: the dashboard asked, and there is nothing to derive
+            ingest = derive(*only(languages))
+            if ingest.returncode != 0:
+                return failed_ingest(ingest)
+        if new_entries:
+            failed = not send(page)
+    else:
+        # what was written since the last pass first, then the long derive one language at a time,
+        # with what came in meanwhile derived and published after each
+        ingest = derive("--new-only", *only(languages))
+        if ingest.returncode != 0:
+            return failed_ingest(ingest)
+        failed = not send(page)
+        every = derive("--languages").stdout.split()
+        for lang in every:
+            ingest = derive("--langs", lang, *(["--all"] if whole else []))
+            if ingest.returncode != 0:
+                return failed_ingest(ingest)
+            now = data_head()
+            if now and now != head:
+                came = changed_languages(head, now)
+                ingest = derive("--new-only", *only(came))
+                if ingest.returncode != 0:
+                    return failed_ingest(ingest)
+                head = now
+                failed = not send(page) or failed
+        failed = not every or not send(page) or failed
+    if not failed and (new_entries or everything):
+        STATE.write_text(json.dumps({"head": head, "whole": today, "code": code}))
 
     for one in asked:
         if one.get("target") not in BACKENDS:
