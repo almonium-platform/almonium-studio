@@ -1859,7 +1859,11 @@ Russian prepositional since v4.23), and a weak form is one with `weak: true` (th
 word "weak" in the context, which is Spanish in a Spanish entry now). Four checks pinned English text that is
 now French, German or Spanish (*au-dessus de*, *Ross*, *las*, *donner lieu*) and pin what the entries hold.
 The generated sentence for *donner lieu* reads "the subject is usually a thing or événement" in an English
-interface: the word comes from the entry, in its language, and the frame from the client.
+interface: the word comes from the entry, in its language, and the frame from the client. Both clients print
+such a word in italics since 25 December (web a8d4650e, mobile 5dacc25; upright for Chinese, Japanese and
+Korean): the words of `beside` and `said_of`, the auxiliary ("with *avoir*") and a separable prefix. The line
+carries Unicode's isolates (U+2068, U+2069) around the word, which print nothing, so the text a check reads is
+the same.
 
 ## The identifiers are in the entry's file (25 December 2026)
 
