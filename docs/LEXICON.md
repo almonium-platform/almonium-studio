@@ -2201,6 +2201,106 @@ those like the rest and so do the entries now. Nothing free says which ones are 
 compares two forms for one place, not a form with the language: marking them would take a key and a model pass
 of two readers.
 
+### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
+
+The keys of v4.29 are for a writer of today. The entries written before said the same things in a note, and
+since 25 December the notes are in the entry's own language. The two passes that read notes into fields were run
+again over those four languages: `note_pass.py` for the grammar notes and `form_note_pass.py` for the notes on
+forms, both as "The model pass over the notes" describes them (Claude Opus and GPT Astra 6.3 at medium effort,
+neither seeing the other; only what both read the same is written; the guards have the last word). Work folder
+`~/.cache/almonium-note-pass-4` (`notes`, `sample`, `forms`); it can be deleted.
+
+**What the passes learned.** Both are told that a note is in the entry's language and how the hedges of the four
+languages count (обычно, zwykle, meestal are "mainly"). New in `note_pass.py`:
+
+- `aspect_also` (Imp, Perf): Polish, Russian and Ukrainian verbs, of the word only (a note of one meaning among
+  several is refused), beside an `aspect` of Imp or Perf and never that aspect again; a verb that has it is not
+  made `aspect: Both` by a later clause.
+- `after_number: Sing`: a noun, of the word or of one sense. Said plainly or with "meestal"; the key has no
+  level, and "usually" is the rule itself (the plural comes back when the units are counted one by one), so the
+  clause goes. "vaak" and "soms" are not read.
+- `be_with: Direction`: a Dutch verb whose `auxiliary` is both; a verb marked hebben whose note says zijn with a
+  direction becomes both. The key is the word's. Where the note stands on one sense, it is written only if
+  every sense that takes both verbs states it in the same run: another sense with "both" and another reason
+  (an object, a change of state) would be read as a verb of movement too.
+- `valency: Impers` is accepted, plainly only. "также безлично", "często bezosobowo" beside another valency are
+  not read: one value cannot say "intransitive, and sometimes impersonal".
+- `reflexive_meaning`: a clause that only says the pronoun makes the verb intransitive is Change where the
+  sense is something that happens by itself, and NotSelf otherwise.
+- The words a clause is collected by (`TRIGGERS`) have the four languages' words for these things.
+
+New in `form_note_pass.py`: the feature `Style` (one value, only on a form that has none), Dutch among the
+languages, and `Number=Count` for a Dutch noun. Where the form after a number is the noun's own singular
+(ampère, twee ampère) the fact is the word's: `after_number: Sing` goes into the grammar, or into the senses
+the form was listed for, and the form is taken out when its note said nothing else. A leftover that begins
+with "than", "and", "or" in any of the languages, or is the note's first word alone, leaves the note whole.
+
+**Which clauses.** Of the 4,992 clauses the rules leave in the grammar notes of the four languages, the 836
+with a word a new key could say (Dutch 231, Russian 220, Polish 211, Ukrainian 174), and a sample of 400 of
+the others. Of the notes on forms, every wording once: 1,245 wordings on 2,175 forms (Russian 530 on 946,
+Polish 377 on 615, Dutch 276 on 516, Ukrainian 62 on 98).
+
+| of the clauses | with a word a key could say (836) | sample of the others (400) |
+|---|---|---|
+| both give no field | 424 | 280 |
+| the same fields | 337 | 84 |
+| only Claude gives a field | 27 | 12 |
+| only GPT gives a field | 27 | 13 |
+| different fields | 21 | 11 |
+
+Of the form wordings, the two gave the same features and frequency for 1,201 and differed on 44.
+
+**The sample decided against sending the rest.** None of the 400 clauses without such a word states a key of
+v4.29. What the two agreed on there is the older keys, and three quarters of it is what the grammar says
+already beside a clause that was left whole. About 25 in 400 would be a new field of an older key (`beside`,
+`said_of`, a short form), so a pass over the 3,356 clauses not asked about would find some 200: a decision
+about the older keys, not made here.
+
+**Written** (25 December, about 15:08 EET; `pytest lexicon/tests` passed first, and a second run of each
+apply changes no file):
+
+- Grammar notes: 261 clauses in 230 entry files, and 23 more from the sample. `be_with` 68 clauses on 63 Dutch verbs; `after_number` 27
+  Dutch nouns; `aspect_also` 65 verbs (Russian 37, Ukrainian 16, Polish 12); `reflexive_meaning` 86 Polish
+  and Ukrainian clauses, 57 of them a value the sense did not have (Change 36, NotSelf 21) and the others a
+  clause taken out beside the value it repeated; `beside` 21, `said_of` 6, and 14 of other older keys. The 7
+  clauses read as `valency: Impers` stood on senses that were Impers already and only lost the words.
+- Notes on forms: 485 forms in 380 entry files. `Style` on 311 forms (Coll 220, Form 77, Arch 13, Vrnc 1;
+  Russian 161, Polish 117, Dutch 24, and 9 in entries of the newer writers); how often the form is the one
+  used on 148; `after_number: Sing` from the Dutch forms after a number, which with the
+  27 from grammar notes makes 73 Dutch nouns or senses with the key. The other
+  readings (`Case=Loc2`, `Case=Par`, `Variant=Short`, a Slavic `Number=Count`) were on the forms already.
+- `in_place.py --langs ru,uk,pl,nl --dry-run` afterwards: nothing to move.
+
+**Left as notes**, by cause:
+
+- The guards refused 31 agreed clauses of the first set: 15 Polish senses marked NotSelf by the pass of 24
+  December that both models now read as Change (a value the grammar has is not replaced); 6 `aspect_also` and
+  5 `aspect: Both` said of one sense of a verb with several ("в этом значении и совершенного, и
+  несовершенного вида"), which the schema keeps on the word; 5 `be_with` of rijden, varen and galopperen,
+  where another sense takes both verbs and gives no reason. And 14 of the sample, all older keys.
+- The two models disagreed on 75 clauses of the first set (40 with no field in common). Most: 23 Ukrainian
+  and Russian words like зле, годі, не можна, "присудок безособового речення", which GPT reads as `position:
+  Pred` and Claude leaves; 14 Dutch verbs of movement Claude reads and GPT does not; 10 Polish senses where
+  one says Change and the other NotSelf.
+- **Impersonal use has no key that fits.** 230 clauses in Russian, Ukrainian and Polish say a verb is "also",
+  "often" or "usually" used without a subject, in a sense that is transitive or intransitive otherwise.
+  `valency` holds one value and the clients have no "sometimes impersonal", and `used_in` Person 3 says "third
+  person only", which is less. They stay notes until there is a key of its own (a flag with a level).
+- On forms: 83 Polish numeral forms (czterdziestu, tyle) whose note is the masculine personal plural, which a
+  numeral without `Number` cannot take, as on 24 December; notes that give an attitude (the Polish plural that
+  is "bardziej pogardliwe"), a named region ("głównie w południowej Polsce"), a trade's speech, two registers
+  at once, or the 2019 Ukrainian spelling; 105 forms where the feature is set and the note stays whole because
+  the two models left different words (52) or the leftover is half a sentence (53: "dan het meervoud op -s").
+
+**Cost.** Claude: 66 calls, $6.63 at list price as the CLI counts it (23 + 10 batches of clauses, 33 of form
+notes), about one point of the plan's week. GPT: the same 66 calls on the Pro account (`~/.codex`), whose week
+went from 56% to 58% used while other work ran on it.
+
+**The tour.** The five new fields stay "unsupported" in `tests/discover/fields.json`, now naming an entry that
+has each (бульон, hectare, dollar, тестировать, fietsen). A field is "tested" by a case in `checks.jsonl` that
+the cross-app tour runs against the live dictionary, and these entries were not published when this was
+written.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

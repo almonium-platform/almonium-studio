@@ -90,3 +90,58 @@ def test_half_a_sentence_left_over_is_no_note_and_the_note_stays_whole(tmp_path,
     assert form["features"]["Gender"] == "Vir" and form["note"] == note
     assert counts["what is left does not stand alone: the note stays whole"] == 1
 
+
+
+# prompt v4.29: a form's own register, and the Dutch noun that stays singular after a number
+
+
+def test_a_form_has_one_register_and_only_the_four_languages_give_it():
+    read = form_note_pass.read
+    assert read("ru", "в разговорной речи", said([("Style", "Coll")])) == ({"Style": "Coll"}, None, "")
+    assert read("nl", "verbogen vorm voor een zelfstandig naamwoord, informeel", said([("Style", "Coll")], rest="verbogen vorm voor een zelfstandig naamwoord")) \
+        == ({"Style": "Coll"}, None, "verbogen vorm voor een zelfstandig naamwoord")
+    assert read("pl", "forma książkowa", said([("Style", "Form"), ("Style", "Arch")])) is None  # one register
+    assert read("pl", "forma książkowa", said([("Style", "Poet")])) is None  # not a value
+    noun = {"pos": "NOUN"}
+    soup = {"form": "бульону", "features": {"Case": "Par", "Number": "Sing"}, "note": "разговорное"}
+    assert form_note_pass.mend(noun, soup, {"Style": "Coll"}, None, "") and soup == {"form": "бульону", "features": {"Case": "Par", "Number": "Sing", "Style": "Coll"}}
+    dated = {"form": "сыны", "features": {"Case": "Nom", "Number": "Plur", "Style": "Arch"}, "note": "высокий стиль"}
+    assert not form_note_pass.mend(noun, dated, {"Style": "Form"}, None, "") and dated["features"]["Style"] == "Arch"  # it has one
+
+
+def test_the_singular_a_dutch_noun_keeps_after_a_number_is_said_in_its_grammar():
+    def noun(form, **more):
+        return {"lemma": "ampère", "pos": "NOUN", "grammar": {"gender": "Masc"}, "forms": [form, {"form": "ampères", "features": {"Number": "Plur"}}],
+                "senses": [{"definition": "a"}, {"definition": "b"}], **more}
+    listed = {"form": "ampère", "features": {"Number": "Plur"}, "note": "na een getal"}
+    unit = noun(listed)
+    assert form_note_pass.mend(unit, listed, {"Number": "Count"}, None, "", "nl")
+    assert unit["grammar"] == {"gender": "Masc", "after_number": "Sing"} and listed.get("gone") is True  # the caller takes the form out
+    money = {"form": "ampère", "features": {"Number": "Count"}, "note": "na een getal, voor een geldbedrag", "senses": [2]}
+    coin = noun(money)
+    assert form_note_pass.mend(coin, money, {"Number": "Count"}, None, "voor een geldbedrag", "nl")
+    assert coin["senses"][1]["grammar"] == {"after_number": "Sing"} and "after_number" not in coin["grammar"]
+    assert money == {"form": "ampère", "features": {"Number": "Count"}, "note": "voor een geldbedrag", "senses": [2]}  # what is left stays on the form
+    pieces = {"form": "stuks", "features": {"Number": "Plur"}, "note": "na een getal"}
+    piece = {**noun(pieces), "lemma": "stuk"}
+    assert form_note_pass.mend(piece, pieces, {"Number": "Count"}, None, "", "nl")
+    assert pieces == {"form": "stuks", "features": {"Number": "Count"}} and "after_number" not in piece["grammar"]  # a form of its own
+    only = {"form": "ampère", "features": {"Number": "Plur"}, "note": "na een getal"}
+    plural = noun(only, grammar={"number": "Plur"})
+    assert not form_note_pass.mend(plural, only, {"Number": "Count"}, None, "", "nl") and "gone" not in only
+
+
+def test_a_form_with_nothing_left_to_say_is_taken_out_of_the_file(tmp_path, monkeypatch):
+    note = "na een getal"
+    word = {"language": "nl", "headword": "ampère", "lexemes": [{"lemma": "ampère", "pos": "NOUN", "kind": "word", "senses": [], "forms": [
+        {"form": "ampère", "features": {"Number": "Plur"}, "note": note}, {"form": "ampères", "features": {"Number": "Plur"}, "note": note}]}]}
+    path = tmp_path / "out" / "w-v4" / "nl" / "ampère.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(word, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    monkeypatch.setattr(form_note_pass.in_place, "shaped", lambda lang, entry: (entry, {}))
+    count = said([("Number", "Count")])
+    work(tmp_path, monkeypatch, "nl", [{"note": note, "examples": [], "places": [["w-v4", "ampère", 0, 0], ["w-v4", "ampère", 0, 1]]}], [count], [count])
+    counts = form_note_pass.apply()
+    lexeme = json.loads(path.read_text(encoding="utf-8"))["lexemes"][0]
+    assert lexeme["grammar"] == {"after_number": "Sing"} and lexeme["forms"] == [{"form": "ampères", "features": {"Number": "Count"}}]
+    assert counts["forms given a feature"] == 2 and form_note_pass.apply()["files changed"] == 0  # a second run changes nothing

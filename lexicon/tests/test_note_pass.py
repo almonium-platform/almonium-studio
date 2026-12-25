@@ -10,7 +10,8 @@ import note_pass  # noqa: E402
 def entry(lang, lemma, pos, note, senses=None, **grammar):
     return {"language": lang, "headword": lemma, "lexemes": [{
         "lemma": lemma, "pos": pos, "kind": "word", "grammar": {**grammar, "note": note},
-        "pronunciations": [{"variety": {"en": "en-US", "es": "es-ES", "de": "de-DE", "fr": "fr-FR", "it": "it-IT", "pt": "pt-BR"}[lang], "ipa": "/ˈa/"}],
+        "pronunciations": [{"variety": {"en": "en-US", "es": "es-ES", "de": "de-DE", "fr": "fr-FR", "it": "it-IT", "pt": "pt-BR", "nl": "nl-NL",
+                                        "pl": "pl-PL", "ru": "ru-RU", "uk": "uk-UA"}[lang], "ipa": "/ˈa/"}],
         "senses": senses or [{"definition": "a thing of some kind or other", "example": "This is a thing of that kind.", "cefr": "B1"}]}]}
 
 
@@ -202,3 +203,86 @@ def test_a_region_and_a_label_go_to_the_senses():
     insult = fields_of("fr", "emmanché", "NOUN", "mostly used as an insult", [("label", "attitude=offensive", "mainly")])
     assert insult["lexemes"][0]["senses"][0]["labels"] == {"attitude": ["offensive"]}
     assert note_pass.read({"clause": "x", "lang": "fr"}, said([("label", "attitude=humorous", "often")])) is None
+
+
+# the keys of prompt v4.29, read from notes in the entry's own language
+
+
+def sense(note=None, **grammar):
+    return {"definition": "a thing of some kind or other", "example": "This is a thing of that kind.", "cefr": "B1",
+            **({"grammar": {**grammar, **({"note": note} if note else {})}} if note or grammar else {})}
+
+
+def test_the_aspect_a_verb_is_sometimes_also_used_in_stands_beside_the_one_it_has():
+    clause = "иногда употребляется и как глагол совершенного вида"
+    verb = fields_of("ru", "сочетать", "VERB", clause, [("aspect_also", "Perf", "plain")], aspect="Imp")
+    assert verb["lexemes"][0]["grammar"] == {"aspect": "Imp", "aspect_also": "Perf"}
+    assert fields_of("ru", "сочетать", "VERB", clause, [("aspect_also", "Imp", "plain")], aspect="Imp") is None  # the aspect it has
+    assert fields_of("ru", "сочетать", "VERB", clause, [("aspect_also", "Perf", "plain")], aspect="Both") is None  # both alike says more
+    assert fields_of("ru", "сочетать", "VERB", clause, [("aspect_also", "Perf", "plain")]) is None  # no aspect to stand beside
+    assert fields_of("ru", "бег", "NOUN", clause, [("aspect_also", "Perf", "plain")]) is None  # a verb's key
+    assert fields_of("nl", "lopen", "VERB", clause, [("aspect_also", "Perf", "plain")]) is None  # Dutch has no aspect
+    assert note_pass.read({"clause": clause, "lang": "ru"}, said([("aspect_also", "Perf", "sometimes")])) is None  # the key is its own "sometimes"
+    assert fields_of("ru", "сочетать", "VERB", clause, [("aspect", "Both", "plain")], aspect="Imp", aspect_also="Perf") is None
+    # of the verb: a note of one meaning among several is not read so
+    two = entry("ru", "сочетать", "VERB", "общее", senses=[sense(clause), sense()], aspect="Imp")
+    assert note_pass.mend("ru", two, item(two, clause, holder=1), [("aspect_also", "Perf", None)], "") is None
+    one = entry("ru", "сочетать", "VERB", "общее", senses=[sense(clause)], aspect="Imp")
+    assert note_pass.mend("ru", one, item(one, clause, holder=1), [("aspect_also", "Perf", None)], "")["lexemes"][0]["grammar"]["aspect_also"] == "Perf"
+
+
+def test_a_noun_that_stays_singular_after_a_number_says_so_without_a_level():
+    clause = "blijft na een getal meestal in het enkelvoud"
+    noun = fields_of("nl", "kilometer", "NOUN", clause, [("after_number", "Sing", "mainly")], gender="Masc")
+    assert noun["lexemes"][0]["grammar"] == {"gender": "Masc", "after_number": "Sing"}  # "usually" is the rule itself: the key has no level
+    assert note_pass.read({"clause": clause, "lang": "nl"}, said([("after_number", "Sing", "often")])) is None
+    assert note_pass.read({"clause": clause, "lang": "nl"}, said([("after_number", "Plur", "plain")])) is None
+    assert fields_of("nl", "kosten", "NOUN", clause, [("after_number", "Sing", "plain")], number="Plur") is None  # a noun with no singular
+    assert fields_of("nl", "lopen", "VERB", clause, [("after_number", "Sing", "plain")]) is None
+    money = entry("nl", "kroon", "NOUN", "algemeen", senses=[sense(), sense(clause)], gender="Fem")
+    mended = note_pass.mend("nl", money, item(money, clause, holder=2), [("after_number", "Sing", "mainly")], "")
+    assert mended["lexemes"][0]["senses"][1]["grammar"] == {"after_number": "Sing"} and "after_number" not in mended["lexemes"][0]["grammar"]
+
+
+def test_zijn_when_a_direction_is_named_is_the_words_and_only_where_every_meaning_with_both_verbs_says_it():
+    clause = "voltooide tijd met zijn als er een richting of bestemming wordt genoemd, anders met hebben"
+    walk = fields_of("nl", "slenteren", "VERB", clause, [("be_with", "Direction", "plain")], auxiliary="both")
+    assert walk["lexemes"][0]["grammar"] == {"auxiliary": "both", "be_with": "Direction"}
+    dance = fields_of("nl", "dansen", "VERB", clause, [("be_with", "Direction", "mainly")], auxiliary="have")
+    assert dance["lexemes"][0]["grammar"] == {"auxiliary": "both", "be_with": "Direction"}  # it takes zijn too, then
+    assert fields_of("nl", "vallen", "VERB", clause, [("be_with", "Direction", "plain")], auxiliary="be") is None
+    assert fields_of("nl", "slenteren", "VERB", clause, [("be_with", "Direction", "plain")]) is None  # no auxiliary given
+    assert fields_of("de", "laufen", "VERB", clause, [("be_with", "Direction", "plain")], auxiliary="both") is None  # Dutch only
+    assert note_pass.read({"clause": clause, "lang": "nl"}, said([("be_with", "Direction", "sometimes")])) is None
+
+    def verb(*senses):
+        return entry("nl", "kruipen", "VERB", "algemeen", senses=list(senses), auxiliary="both")
+
+    def of_sense(e, n, stated=()):
+        return note_pass.mend("nl", e, {**item(e, clause, holder=n), "said": {"be_with": set(stated)}}, [("be_with", "Direction", None)], "")
+
+    # the one meaning that takes both verbs says why: the word's key
+    alone = verb(sense(clause, auxiliary="both"), sense(auxiliary="have"), sense(auxiliary="be"))
+    mended = of_sense(alone, 1, {1})
+    assert mended["lexemes"][0]["grammar"]["be_with"] == "Direction" and mended["lexemes"][0]["senses"][0]["grammar"] == {"auxiliary": "both"}
+    # another meaning takes both verbs and gives no reason, or another reason: the key would be read of it too
+    assert of_sense(verb(sense(clause, auxiliary="both"), sense(auxiliary="both")), 1, {1}) is None
+    assert of_sense(verb(sense(clause, auxiliary="both"), sense()), 1, {1}) is None  # it takes the word's "both"
+    # every meaning with both verbs states it in this run
+    both = verb(sense(clause, auxiliary="both"), sense(clause, auxiliary="both"), sense(auxiliary="have"))
+    assert of_sense(both, 1, {1, 2})["lexemes"][0]["grammar"]["be_with"] == "Direction"
+    assert of_sense(verb(sense(clause, auxiliary="have")), 1, {1}) is None  # this meaning takes hebben
+
+
+def test_impersonal_is_said_only_plainly_and_the_new_words_are_asked_about():
+    verb = entry("ru", "смеркаться", "VERB", "общее", senses=[sense("безличный глагол")], aspect="Imp")
+    mended = note_pass.mend("ru", verb, item(verb, "безличный глагол", holder=1), [("valency", "Impers", None)], "")
+    assert mended["lexemes"][0]["senses"][0]["grammar"] == {"valency": "Impers"}
+    also = entry("ru", "пересохнуть", "VERB", "общее", senses=[sense("также безлично")], aspect="Perf", valency="Intr")
+    assert note_pass.mend("ru", also, item(also, "также безлично", holder=1), [("valency", "Impers", "sometimes")], "") is None
+    for clause in ["иногда употребляется и как глагол совершенного вида", "буває також доконаного виду", "czasem też dokonany",
+                   "blijft na een telwoord meestal in het enkelvoud", "zijn als er een richting wordt genoemd, anders hebben",
+                   "часто употребляется безлично", "się czyni czasownik nieprzechodnim"]:
+        assert note_pass.TRIGGERS.search(clause), clause
+    for clause in ["о горле или рте", "łączy się z liczebnikami zbiorowymi", "meestal in de sport"]:
+        assert not note_pass.TRIGGERS.search(clause), clause

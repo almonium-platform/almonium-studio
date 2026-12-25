@@ -1,5 +1,9 @@
 """The notes on forms that say what a feature says, read into the feature: one pass of two models.
 
+Since prompt v4.29 a form also has a register of its own (Style: разг., книжн., устар., pot., przest., spreektaal),
+and a Dutch noun of measure says in its grammar that it stays singular after a number (after_number): the pass
+reads those too, of the Dutch entries as well, and from notes that are in the entry's own language now.
+
 A form may carry a note where its features cannot say where it is used. In the Polish, Russian and Ukrainian
 entries a few such notes stood on thousands of forms, in English and in a dozen wordings each: "only of groups
 that include men" on the masculine personal plural of every Polish adjective and past tense, "short form, used as
@@ -39,12 +43,14 @@ OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_FORM_NOTE_PASS_DIR", Path.home() / ".cache/almonium-form-note-pass"))
 BATCH = 40
 # the feature and the values a note may be read into, and what the form must say already for each
-VALUES = {"Gender": ("Vir", "Nvir"), "Variant": ("Short",), "Case": ("Loc2", "Par", "Voc"), "Number": ("Count",), "PrepCase": ("Pre", "Npr")}
-LANGUAGES = {"Vir": ("pl",), "Nvir": ("pl",), "Loc2": ("ru",), "Par": ("ru", "uk"), "Short": ("ru", "uk", "pl"), "Count": ("ru", "uk", "pl"),
-             "Voc": ("ru", "uk", "pl"), "Pre": ("ru", "uk", "pl"), "Npr": ("ru", "uk", "pl")}
+STYLES = ("Coll", "Form", "Arch", "Vrnc", "Nstd")
+VALUES = {"Gender": ("Vir", "Nvir"), "Variant": ("Short",), "Case": ("Loc2", "Par", "Voc"), "Number": ("Count",), "PrepCase": ("Pre", "Npr"),
+          "Style": STYLES}
+LANGUAGES = {"Vir": ("pl",), "Nvir": ("pl",), "Loc2": ("ru",), "Par": ("ru", "uk"), "Short": ("ru", "uk", "pl"), "Count": ("ru", "uk", "pl", "nl"),
+             "Voc": ("ru", "uk", "pl"), "Pre": ("ru", "uk", "pl"), "Npr": ("ru", "uk", "pl"), **{style: ("ru", "uk", "pl", "nl") for style in STYLES}}
 FREQUENCIES = ("mainly", "often", "sometimes")
 
-SYSTEM = """You read notes that stand on single inflected forms in the entries of a learner's dictionary of Polish, Russian or Ukrainian. The notes are in English. A form has features (Number, Case, Gender and so on); the note says where the form is used when the features could not say it. Some notes say what a feature can now say. For each note, give the features that say what it says, how often the form is the one used if the note says that, and what is left of the note that neither says. A program writes your answer into every form that carries the note, so a feature you give wrongly becomes a wrong fact about thousands of forms: when in doubt, give nothing and return the whole note as "rest".
+SYSTEM = """You read notes that stand on single inflected forms in the entries of a learner's dictionary of Polish, Russian, Ukrainian or Dutch. A note is in the language of its entry; a few are still in English. A form has features (Number, Case, Gender and so on); the note says where the form is used when the features could not say it. Some notes say what a feature can now say. For each note, give the features that say what it says, how often the form is the one used if the note says that, and what is left of the note that neither says. A program writes your answer into every form that carries the note, so a feature you give wrongly becomes a wrong fact about thousands of forms: when in doubt, give nothing and return the whole note as "rest".
 
 The features and their values:
 - Gender=Vir: Polish only. The masculine personal plural (męskoosobowy, mos): the plural form used of men and of groups that include a man, or with nouns for them ("only of groups that include men", "with nouns for men or mixed groups", "masculine personal plural", "with masculine personal subjects").
@@ -52,12 +58,13 @@ The features and their values:
 - Variant=Short: the short form of an adjective or a participle (кратк. ф., коротка форма). A short form stands only as the predicate, so "used as a predicate", "used as the predicate" and "only as a predicate" say nothing more and are not left in "rest".
 - Case=Loc2: Russian only. The second locative (местн., П2), used after в or на of a place or a time: в лесу, на мосту ("after в and на", "after в", "after на"). Which of the two prepositions it follows is worth keeping: leave "after в", "after на" or "after в and на" in "rest".
 - Case=Par: Russian and Ukrainian. The second genitive, of an amount (разд., Р2): чаю, народу ("for an amount of it, beside the ordinary genitive").
-- Number=Count: the form used after numerals (счётн. ф.): два часа́, два, три, чотири ("after numbers", "usual after numbers", "after the numerals two, three and four"). Keep in "rest" which numerals, if the note names them.
+- Number=Count: the form used after numerals (счётн. ф.): два часа́, два, три, чотири ("after numbers", "usual after numbers", "after the numerals two, three and four", "после числительных два, три, четыре", "na een getal", "na een telwoord"). In Dutch it is the form a noun of measure, time or money has after a number where the plural would be expected: twee ampère, tien gulden. Keep in "rest" which numerals, if the note names them, and anything else it adds ("voor een geldbedrag").
 - Case=Voc: a form of address ("short form of address", "said when calling someone"). A remark on register stays in "rest" ("in casual speech").
 - PrepCase=Pre: the form of a pronoun used after a preposition (з прийм.): до нього, do niego ("after a preposition", "with a preposition").
 - PrepCase=Npr: the form of a pronoun used without a preposition (без прийм.): його, jego ("without a preposition", "not after a preposition").
+- Style: the register of this one form, where the note states it. One value: Coll, a colloquial or spoken form (разг., "разговорное", "в разговорной речи", "в устной речи", "розмовне", pot., "w mowie potocznej", "spreektaal", "informeel"); Form, a bookish, literary, elevated or official form (книжн., высок., офиц., książk., "forma książkowa", "formeel", "schrijftaal"); Arch, a dated or obsolete form (устар., заст., przest., daw., "verouderd"); Vrnc, a form the note calls dialect, without naming the place (диал., обл., gw.); Nstd, a form the standard language rejects (прост., "просторечное", "niepoprawne", "niet standaard"). "mainly" or "chiefly" before the register is still that register ("в основном в разговорной речи" is Coll). The words that state the register are not left in "rest". No Style where the note gives two registers ("в старых или возвышенных текстах"), an attitude (contemptuous, humorous, "pogardliwe"), a region or place that is named ("w południowej Polsce"), the speech of a trade or a field of knowledge, a comparison with another form ("informeler", "more formal than the other"), or only "also" or "sometimes" in that register.
 
-"frequency": how often this form is the one used beside another form of the same features: "mainly" (the usual one), "often", "sometimes" ("less common variant", "rare", "rarely used", "less common"). Give it only where the note says how common the form is, and null otherwise. A register ("informal variant", "in poetry") is not a frequency and stays in "rest".
+"frequency": how often this form is the one used beside another form of the same features: "mainly" (the usual one), "often", "sometimes" ("less common variant", "rare", "rarely used", "less common", "реже", "рідше", "rzadsza", "zeldzaam", "minder gebruikelijk"). Give it only where the note says how common the form is, and null otherwise. A register ("informal variant", "in poetry") is not a frequency and stays in "rest".
 
 "rest": the words of the note that no feature and no frequency says, taken from the note as they stand, with nothing reworded; an empty string when nothing is left.
 
@@ -212,13 +219,39 @@ def takes(lexeme, form, key, value):
         return has.get("Case") in (None, "Voc", "Nom")
     if value == "Count":
         return lexeme.get("pos") in ("NOUN", "ADJ", "NUM", "PROPN")
+    if key == "Style":
+        return "Style" not in has  # a form has one register
     return lexeme.get("pos") in ("PRON", "DET") and "PrepCase" not in has  # Pre, Npr
 
 
-def mend(lexeme, form, features, frequency, rest):
-    """Write one reading into one form. False, and nothing changed, where the form cannot take it."""
+def stays_singular(lexeme, form):
+    """A Dutch noun whose form after a number is the singular itself (twee ampère) says so in its grammar, as prompt
+    v4.29 has a writer say it: after_number Sing, of the word or of the senses the form is of. False where it cannot."""
+    senses = lexeme.get("senses") or []
+    try:
+        holders = [senses[n - 1] for n in form.get("senses") or []] or [lexeme]
+    except (IndexError, TypeError):
+        return False
+    if any({**(lexeme.get("grammar") or {}), **(holder.get("grammar") or {})}.get("number") == "Plur" for holder in holders):
+        return False
+    for holder in holders:
+        if "after_number" not in (lexeme.get("grammar") or {}):
+            holder.setdefault("grammar", {})["after_number"] = "Sing"
+    return True
+
+
+def mend(lexeme, form, features, frequency, rest, lang=None):
+    """Write one reading into one form. False, and nothing changed, where the form cannot take it. A form that has
+    nothing left to say (the singular of a Dutch noun, listed for what the grammar now says) is marked "gone" for
+    the caller to take out: the places of the other forms are counted from the list as it was."""
     if any(not takes(lexeme, form, key, value) for key, value in features.items()) or (frequency and form.get("frequency") not in (None, frequency)):
         return False
+    if lang == "nl" and features.get("Number") == "Count" and lexeme.get("pos") == "NOUN" and form.get("form") == lexeme.get("lemma"):
+        if not stays_singular(lexeme, form):
+            return False
+        if not rest and not frequency:
+            form["gone"] = True
+            return True
     form["features"] = {**(form.get("features") or {}), **features}
     if frequency:
         form["frequency"] = frequency
@@ -230,7 +263,8 @@ def mend(lexeme, form, features, frequency, rest):
 
 
 # what a note cannot begin with: the words left over lean on the ones the feature took
-JOINING = ("and", "or", "but", "which", "that", "who")
+JOINING = ("and", "or", "but", "which", "that", "who", "и", "или", "но", "і", "та", "або", "але", "i", "oraz", "lub", "albo", "ale", "en", "of", "maar",
+           "który", "która", "które", "которые", "который", "які", "який", "die", "dat", "than", "niż", "чем", "ніж", "dan")
 
 
 def answers(kind):
@@ -248,7 +282,7 @@ def answers(kind):
 def apply(dry_run=False):
     """Write what both models read the same into the written files. Says what was done."""
     first, second = answers("first"), answers("second")
-    counts, files, forms = Counter(), {}, Counter()
+    counts, files, forms, loaded = Counter(), {}, Counter(), {}
     for at, (lang, item, got) in first.items():
         places = len(item["places"])
         if got is None:
@@ -265,13 +299,14 @@ def apply(dry_run=False):
         if other[2] != rest:
             rest = item["note"]  # the two leave different words: the note stays whole beside the features
             counts["the two leave different words: the note stays whole"] += places
-        elif rest.split(" ", 1)[0].lower() in JOINING:
-            rest = item["note"]  # "which stand in the genitive", "and words of quantity": half a sentence is no note
+        elif rest.split(" ", 1)[0].lower() in JOINING or (rest and " " not in rest and item["note"].startswith(rest) and rest != item["note"]):
+            rest = item["note"]  # "which stand in the genitive", "and words of quantity", "mostly": half a sentence is no note
             counts["what is left does not stand alone: the note stays whole"] += places
         for writer, headword, li, fi in item["places"]:
             path = OUT / writer / lang / f"{headword}.json"
             if path not in files:
-                files[path] = (lang, json.loads(path.read_text(encoding="utf-8")))
+                loaded[path] = path.read_text(encoding="utf-8")
+                files[path] = (lang, json.loads(loaded[path]))
             entry = files[path][1]
             try:
                 lexeme = entry["lexemes"][li]
@@ -281,7 +316,7 @@ def apply(dry_run=False):
             if not isinstance(form, dict) or form.get("note") != item["note"]:
                 counts["not on the form any more"] += 1
                 continue
-            if not mend(lexeme, form, features, frequency, rest):
+            if not mend(lexeme, form, features, frequency, rest, lang):
                 counts["refused: the form cannot take it"] += 1
                 continue
             forms[path] += 1
@@ -291,9 +326,17 @@ def apply(dry_run=False):
                 counts[f"  frequency {frequency}"] += 1
     changed = 0
     for path, (lang, entry) in files.items():
+        for lexeme in entry.get("lexemes") or []:
+            if any(isinstance(form, dict) and form.get("gone") for form in lexeme.get("forms") or []):
+                lexeme["forms"] = [form for form in lexeme["forms"] if not (isinstance(form, dict) and form.get("gone"))]
+                if not lexeme["forms"]:
+                    del lexeme["forms"]
         text = json.dumps(entry, ensure_ascii=False, indent=1) + "\n"
         before = path.read_text(encoding="utf-8")
         if text == before:
+            continue
+        if before != loaded[path]:
+            counts["left as it was: the file was written by someone else meanwhile"] += forms[path]
             continue
         old = json.loads(before)
         try:
@@ -314,7 +357,7 @@ def apply(dry_run=False):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["collect", "ask", "check", "apply"])
-    ap.add_argument("--langs", default="pl,ru,uk")
+    ap.add_argument("--langs", default="pl,ru,uk,nl")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--workers", type=int, default=6)

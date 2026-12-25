@@ -65,16 +65,19 @@ FITS = {"number": (NOUNS, None), "countability": (("NOUN",), None), "article": (
         "object_case": (VERBS + ("ADJ", "ADP"), ("de",)), "reflexive_case": (VERBS, ("de",)), "mood_after": (None, None),
         "beside": (None, None), "said_of": (None, None),
         # the keys of prompt v4.23, for the Slavic languages
-        "aspect": (VERBS, SLAVIC), "animacy": (NOUNS, SLAVIC)}
+        "aspect": (VERBS, SLAVIC), "animacy": (NOUNS, SLAVIC),
+        # the keys of prompt v4.29
+        "aspect_also": (VERBS, SLAVIC), "after_number": (("NOUN",), None), "be_with": (VERBS, ("nl",))}
 # what a clause says that is not a key of the grammar: a form, a spelling, a relation, a region or a label of the sense
 ELSEWHERE = {"plural": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "feminine": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "spelling": (None, None),
              "short_form": (None, None), "short_for": (None, None), "region": (None, None), "label": (None, None)}
 VALUES = {"number": ("Sing", "Plur"), "countability": ("Count", "Mass", "Both"), "article": ("Def", "Ind", "No"),
           "agreement": ("Sing", "Plur", "Both"), "position": ("Attr", "Pred"), "placement": ("Pre", "Post"),
           "trademark": ("Yes", "Orig"), "copula": ("ser", "estar"), "loan": tuple(sorted(set(note_fields.LANGUAGES.values()))),
-          "valency": ("Tr", "Intr", "Both"), "reflexive_meaning": ("Self", "Each", "Change", "Fixed", "Passive", "NotSelf"),
+          "valency": ("Tr", "Intr", "Both", "Impers"), "reflexive_meaning": ("Self", "Each", "Change", "Fixed", "Passive", "NotSelf"),
           "num_type": ("Card", "Ord", "Frac", "Mult"), "object_case": ("Acc", "Dat", "Gen"), "reflexive_case": ("Acc", "Dat"),
-          "mood_after": ("Sub", "Ind"), "aspect": ("Both",), "animacy": ("Anim", "Inan")}
+          "mood_after": ("Sub", "Ind"), "aspect": ("Both",), "animacy": ("Anim", "Inan"),
+          "aspect_also": ("Imp", "Perf"), "after_number": ("Sing",), "be_with": ("Direction",)}
 FLAGS = {"comparable": False, "reflexive": True, "italics": True, "parenthetical": True, "invariable": True, "gender_fixed": True,
          "collective": True, "address": True, "title": True, "stands_alone": True, "proverb": True, "defective": True}
 LISTS = {"gender_also": ("Masc", "Fem", "Neut"), "sentence_place": ("Start", "End"),
@@ -89,7 +92,8 @@ LABELS = {"formality": ("formal", "informal", "slang"), "time": ("dated", "archa
           "style": ("literary", "poetic", "elevated", "official")}
 NAMED = ("plural", "feminine", "spelling", "short_form", "short_for")  # a word or form the clause names, copied from it
 UNLEVELLED = ("gender_also", "loan", "trademark", "respelling", "collective", "proverb", "defective", "num_type", "reflexive_case", "feminine",
-              "short_form", "short_for", "aspect", "animacy")
+              "short_form", "short_for", "aspect", "animacy", "aspect_also")
+BARE = ("after_number", "be_with")  # said plainly or with "usually", and written without a level: the key has none
 STRONG = ("region", "label")  # said plainly or of most uses, or not at all
 LEVELS = {"plain": None, "mainly": "mainly", "often": "often", "sometimes": "sometimes"}
 # a clause without one of these says nothing a key here could hold, and is not asked about
@@ -100,9 +104,12 @@ TRIGGERS = re.compile(
     r"compar|gradable|reflexiv|pronominal|masculine|feminine|neuter|loan|borrow|anglicism|gallicism|"
     r"\b(?:" + "|".join(note_fields.LANGUAGES) + r") (?:word|term|phrase|expression)|trademark|brand|proprietary|italic|"
     r"(?:start|beginning|end) of|at the (?:start|beginning|end)|sentence-initial|clause-initial|opens (?:a|the)|comma|parenthe|"
-    r"\b(?:ser|estar)\b|becomes|changes to|doubles|doubled| > |→|stem change|spelling change|kept before", re.IGNORECASE)
+    r"\b(?:ser|estar)\b|becomes|changes to|doubles|doubled| > |→|stem change|spelling change|kept before|"
+    # what the keys of prompt v4.29 say, in the words of the Dutch, Polish, Russian and Ukrainian notes
+    r"совершенн|доконан|dokonan|aspekt|\bвид[ау]\b|telwoord|\bgetal|enkelvoud|richting|bestemming|\bzijn\b|\bhebben\b|"
+    r"безличн|безособов|bezosobow|nieosobow|onpersoonlijk|nieprzechodni|неперехідн|непереходн|onovergankelijk", re.IGNORECASE)
 
-SYSTEM = """You read clauses taken from the grammar notes of entries in a learner's dictionary (of English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian or Ukrainian; the notes are in English). The entry has keys for some of the things such notes say. For each clause, say which keys say what the clause says, and what is left of the clause that no key says. A program writes your answer into the entry, so a key you give wrongly becomes a wrong fact about the word: when in doubt, give no field.
+SYSTEM = """You read clauses taken from the grammar notes of entries in a learner's dictionary (of English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian or Ukrainian; a note is in the language of its entry, and a few are still in English). The entry has keys for some of the things such notes say. For each clause, say which keys say what the clause says, and what is left of the clause that no key says. A program writes your answer into the entry, so a key you give wrongly becomes a wrong fact about the word: when in doubt, give no field.
 
 The keys, the values, and what each says:
 - number: Sing or Plur. A noun used in that number ("plural only", "usually in the plural", "normally singular").
@@ -122,11 +129,14 @@ The keys, the values, and what each says:
 - parenthetical: true. Set off by commas from the rest of its sentence.
 - copula: ser or estar. Spanish and Portuguese only: the verb "be" the adjective stands after.
 - aspect: Both. Polish, Russian and Ukrainian only: the verb's one set of forms serves as imperfective and as perfective ("both imperfective and perfective", "biaspectual"). Not for "also used as a perfective verb" or "sometimes perfective", which say less, and not for a verb that merely has no partner.
+- aspect_also: Imp or Perf. Polish, Russian and Ukrainian only: the aspect the verb is sometimes also used in, beside the one its grammar gives ("иногда употребляется и как глагол совершенного вида", "буває також доконаного виду", "czasem też dokonany", "also used as a perfective verb"). Always plain. Not where the clause ties it to one tense, one meaning or one kind of text only, not for a partner verb of the other aspect ("парный глагол несовершенного вида пишется так же", "nie ma odpowiednika dokonanego"), and not for a verb of both aspects alike, which is aspect=Both.
+- after_number: Sing. A noun of measure, time or money that stays in the singular after a number ("blijft na een telwoord in het enkelvoud": twee jaar, tien euro). plain, or mainly for "meestal" or "usually"; "vaak", "soms" (often, sometimes) give no field.
+- be_with: Direction. Dutch only: a verb of movement whose perfect takes zijn when a direction or destination is named and hebben otherwise ("voltooide tijd met zijn als er een richting of bestemming wordt genoemd, anders met hebben"). plain, or mainly for "meestal". Not for zijn or hebben chosen by anything else (an object, a change of state, one meaning).
 - animacy: Anim or Inan. Polish, Russian and Ukrainian only: the noun is animate or inanimate in its grammar ("inanimate in this sense", "animate in this sense": of the one sense the clause belongs to). Only where the clause says it plainly, not "usually inanimate".
-- valency: Tr (transitive), Intr (intransitive) or Both. Of the verb as a whole, or of the one sense the clause belongs to.
+- valency: Tr (transitive), Intr (intransitive), Both, or Impers (impersonal: the verb, or the one sense the clause belongs to, is used without a subject and only so: "безличный глагол", "czasownik nieosobowy", "безособове дієслово"). Of the verb as a whole, or of the one sense the clause belongs to. Impers is always plain: "also used impersonally", "often impersonal" ("также безлично", "часто безособове", "też bezosobowo") give no field.
 - invariable: true. The word does not change its form (for gender, number or case).
 - not_used_in: the form or kind of sentence the word is NOT used in, written as used_in is: Voice=Pass, Aspect=Prog, Mood=Imp, Mood=Int, Polarity=Neg, VerbForm=Part, VerbForm=Inf. "not used in the passive" is plain; "not usually used in the progressive" is mainly.
-- reflexive_meaning: what the reflexive pronoun of the verb means. Self (the subject acts on itself: wash oneself), Each (each other), Change (something changes or happens by itself, with no one doing it to it: the door opens, he gets angry; "marks a change of state"), Fixed (the pronoun belongs to the verb and has no meaning of its own), Passive (the passive with se or si), NotSelf (the clause only says that it is not an action on oneself).
+- reflexive_meaning: what the reflexive pronoun of the verb means. Self (the subject acts on itself: wash oneself), Each (each other), Change (something changes or happens by itself, with no one doing it to it: the door opens, he gets angry; "marks a change of state"), Fixed (the pronoun belongs to the verb and has no meaning of its own), Passive (the passive with se or si), NotSelf (the clause only says that it is not an action on oneself). A clause that only says the pronoun makes the verb intransitive ("się czyni czasownik nieprzechodnim") is Change where the sense given is something that happens to the subject or comes about by itself (a door opens, a plant takes root, something comes into view), and NotSelf otherwise.
 - gender_fixed: true. A noun for a person or animal that keeps its one gender whether it is said of a male or a female ("masculine also when said of a woman").
 - collective: true. A collective noun.
 - address: true. Used to address someone, to call them or speak to them.
@@ -149,14 +159,14 @@ The keys, the values, and what each says:
 - region: where the word is used, when the clause names whole countries or a continent: the variety codes joined by commas (en-GB, en-US, en-IE, en-AU, en-CA, en-NZ, en-ZA, en-IN, de-DE, de-AT, de-CH, fr-FR, fr-BE, fr-CH, fr-CA, es-ES, es-MX, es-AR, es-419 for Latin America, it-IT, it-CH, pt-PT, pt-BR, and so on). plain when it is used only there, mainly when mainly there. A part of a country (Scotland, the north, Tuscany, Andalusia) has no code: no field.
 - label: the register the clause states, as name=value: formality=formal, formality=informal, formality=slang, attitude=derogatory, attitude=offensive, attitude=vulgar, attitude=humorous, attitude=ironic, attitude=euphemistic, attitude=endearing, attitude=disapproving, time=dated, time=archaic, time=historical, style=literary, style=poetic, style=elevated, style=official, rare=true. Only plain or mainly ("often humorous" has no field).
 
-Each field has a level: plain when the clause says it with no hedge or with "always" or "only"; mainly for "usually", "mostly", "normally", "generally", "almost always", "chiefly"; often for "often", "frequently", "commonly"; sometimes for "also", "sometimes", "occasionally", "can be". gender_also, loan, trademark, collective, proverb, defective, num_type, reflexive_case, feminine, short_form and short_for are always plain.
+Each field has a level: plain when the clause says it with no hedge or with "always" or "only"; mainly for "usually", "mostly", "normally", "generally", "almost always", "chiefly"; often for "often", "frequently", "commonly"; sometimes for "also", "sometimes", "occasionally", "can be". The hedges of the other languages count the same: обычно, зазвичай, переважно, zwykle, zazwyczaj, meestal, doorgaans are mainly; часто, często, vaak are often; иногда, іноді, інколи, czasem, niekiedy, soms, также, також, też, także, ook are sometimes. gender_also, loan, trademark, collective, proverb, defective, num_type, reflexive_case, aspect_also, feminine, short_form and short_for are always plain.
 
 A change of spelling in the word's forms goes in "respelling", not in "fields": "change" (the letters of the headword), "to" (what they become), "before" (the letters an ending begins with that bring it about, [] if not said), "when" ("silent" before an ending that is not sounded, "stressed" where the stress falls on that syllable, "" otherwise), "optional" (true when both spellings are right), "examples" (the forms the clause shows, [] if none). "c becomes qu before e: toqué"; "gu > g before a and o"; "stem change e > ie in stressed syllables"; "doubles the final p: stopped, stopping"; "e kept before a and o: nous mangeons" is change g, to ge, before a, o. A change of a vowel's sound or accent that is not a rule of spelling for the whole verb class, an irregular form, and a plural are not respellings.
 
 Rules:
 1. Give a field only when the clause says exactly that, of the word as it is used in general (or of the one sense the clause belongs to, which is given). When the clause ties it to some cases only (one meaning among several, a region or variety, a register or kind of text, one construction, a comparison with another word), give no field for that part: "usually plural when it means the people" has no field; "with the in British English" has no field; "often passive in formal writing" has no field; "transitive with a body part" has no field; "in Brazil often used without se" has no field.
 2. "rarely", "seldom", "less often" give no field (except "less often masculine" beside another gender, which is gender_also). "not", "never" and "not usually" give a field only for not_used_in.
-3. There is no key for: a phrase or fixed expression the word is used in, which word of a phrase changes, the forms of a verb or the other cases of a noun, an auxiliary, how the word is said, what it means, a synonym or the usual word, the word another region uses, a subject field (heraldry, poker, law), who uses it (players, children), a history or origin. Such a clause has no fields.
+3. There is no key for: a phrase or fixed expression the word is used in, which word of a phrase changes, the forms of a verb or the other cases of a noun, an auxiliary (but for be_with), how the word is said, what it means, a synonym or the usual word, the word another region uses, a subject field (heraldry, poker, law), who uses it (players, children), a history or origin. Such a clause has no fields.
 4. Say what the clause says even when the entry's grammar (given) says the same already.
 5. "rest" is what is left of the clause when the fields are taken out, in the clause's own words, word for word. Examples that only show the word used that way are dropped ("usually plural, the Blueshirts" leaves ""). What is left must be understood by a reader who sees it alone, after the facts: "often in the Ahaggar Mountains" and "town name" are; "even for one bar", "as the Betawi", "of the drug risedronate", "like a name", "or before Apache" lean on the words you took out, and then "rest" is the whole clause, unchanged. "" when nothing is left. When you give no field and no respelling, "rest" is "".
 6. A word or form you give as a value (plural, feminine, spelling, short_form, short_for, a word after =) is copied from the clause, letter for letter.
@@ -204,7 +214,15 @@ Examples:
 - descansar (VERB), "transitive with a body part: descansar la vista" -> no fields
 - duck (NOUN), "also ducks" -> no fields (it does not say what ducks is)
 - straight flush (NOUN), "used in poker" -> no fields
-- efecto placebo (NOUN), "only the first word changes" -> no fields"""
+- efecto placebo (NOUN), "only the first word changes" -> no fields
+- сочетать (VERB, ru), "иногда употребляется и как глагол совершенного вида" -> aspect_also=Perf plain; rest ""
+- всыпать (VERB, ru), "парный глагол несовершенного вида пишется так же, но с ударением на последнем слоге" -> no fields (a partner verb)
+- kilometer (NOUN, nl), "blijft na een getal meestal in het enkelvoud" -> after_number=Sing mainly; rest ""
+- slenteren (VERB, nl), "voltooide tijd met zijn als er een richting of bestemming wordt genoemd, anders met hebben" -> be_with=Direction plain; rest ""
+- starten (VERB, nl), "voltooide tijd met hebben als er een lijdend voorwerp is, met zijn als er geen is" -> no fields
+- пересохнуть (VERB, ru), "также безлично, о горле или рте" -> no fields
+- wyłonić (VERB, pl), "się czyni czasownik nieprzechodnim: sam podmiot zaczyna istnieć", of the sense "zacząć istnieć lub stać się jasnym" -> reflexive_meaning=Change plain; rest ""
+- obgadać (VERB, pl), "zwykle z dopełnieniem w bierniku" -> no fields"""
 
 KEYS = sorted((FITS.keys() | set(ELSEWHERE)) - {"respelling"})
 ANSWER = {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {"items": {"type": "array", "items": {
@@ -380,7 +398,7 @@ def read(item, said):
         if level == "?" or (level and key in UNLEVELLED):
             return None
         if key in VALUES:
-            if value not in VALUES[key]:
+            if value not in VALUES[key] or (key in BARE and level not in (None, "mainly")):
                 return None
         elif key in FLAGS:
             if value.lower() != str(FLAGS[key]).lower():
@@ -441,9 +459,11 @@ def own_words(rest, clause):
     return all(word in words for word in re.findall(r"[^\W_]+", rest.casefold()))
 
 
-def put(lang, lexeme, holder, key, value, level):
+def put(lang, lexeme, holder, key, value, level, said=()):
     """Put one field where the clause stood. False, and nothing changed, when the key does not fit the word, the grammar
-    says otherwise, or the value cannot be so."""
+    says otherwise, or the value cannot be so. `said` is which notes of the lexeme give the same key in this run
+    (0 the word's, 1 the first sense's): a key of the word that a sense's note states is put only where every sense
+    it would be read of states it."""
     kinds, languages = FITS.get(key) or ELSEWHERE[key]
     if (kinds and lexeme.get("pos") not in kinds) or (languages and lang not in languages):
         return False
@@ -485,10 +505,41 @@ def put(lang, lexeme, holder, key, value, level):
         listed.append({**value, **({"level": level} if level else {})})
         return True
     elif key == "aspect":
-        if holder is not lexeme or (lexeme.get("grammar") or {}).get("aspect") not in (None, "Imp", "Perf", "Both"):
-            return False  # of the verb, not of one meaning
+        if (holder is not lexeme or (lexeme.get("grammar") or {}).get("aspect") not in (None, "Imp", "Perf", "Both")
+                or "aspect_also" in (lexeme.get("grammar") or {})):
+            return False  # of the verb, not of one meaning; and not of a verb said to be of the other aspect only at times
         lexeme.setdefault("grammar", {})["aspect"] = value  # Both takes the place of the one aspect the entry gave
         return True
+    elif key == "aspect_also":
+        grammar = lexeme.get("grammar") or {}
+        if ((holder is not lexeme and len(lexeme.get("senses") or []) != 1) or grammar.get("aspect") not in ("Imp", "Perf")
+                or grammar["aspect"] == value or grammar.get("aspect_also", value) != value):
+            return False  # of the verb, beside the one aspect it has, and never that aspect again
+        grammar["aspect_also"] = value
+        return True
+    elif key == "after_number":
+        if level not in (None, "mainly") or own.get("number") == "Plur":
+            return False
+        if "after_number" not in own:
+            target.setdefault("grammar", {})["after_number"] = value
+        return True
+    elif key == "be_with":
+        grammar, senses = lexeme.get("grammar") or {}, lexeme.get("senses") or []
+        aux = lambda sense: (sense.get("grammar") or {}).get("auxiliary") or grammar.get("auxiliary")
+        if level not in (None, "mainly"):
+            return False
+        if holder is lexeme:
+            if grammar.get("auxiliary") == "have" and not any((sense.get("grammar") or {}).get("auxiliary") for sense in senses):
+                grammar["auxiliary"] = "both"  # "with zijn when a direction is named" of a verb marked hebben: it takes both
+            elif grammar.get("auxiliary") != "both":
+                return False
+        elif grammar.get("auxiliary") != "both" or aux(holder) != "both" or any(
+                aux(sense) == "both" and n not in said and 0 not in said for n, sense in enumerate(senses, 1) if sense is not holder):
+            return False  # the key is the word's: another meaning that takes both verbs, and does not say why, would be read so too
+        grammar["be_with"] = value
+        return True
+    elif key == "valency" and value == "Impers" and level:
+        return False  # "also impersonal" beside another valency is more than the one value can say
     elif key == "gender_fixed" and own.get("gender") not in ("Masc", "Fem", "Neut"):
         return False
     elif key == "not_used_in" and any(feature in (own.get("used_in") or []) for feature in value):
@@ -615,7 +666,7 @@ def mend(lang, entry, item, fields, rest):
     kept = clauses(grammar.get("note"))
     if item["clause"] not in kept or lexeme.get("lemma") != item["lemma"]:
         return None
-    if not all(put(lang, lexeme, holder, key, value, level) for key, value, level in fields):
+    if not all(put(lang, lexeme, holder, key, value, level, (item.get("said") or {}).get(key, ())) for key, value, level in fields):
         return None
     grammar = holder["grammar"]
     at = kept.index(item["clause"])
@@ -678,7 +729,7 @@ def apply(dry_run=False, agreed_only=False):
     """Write the first model's answers into the written files. Says what was done, by key. Where the second model
     gives other fields, only those both give are written, and the clause stays whole."""
     second = {(name, n): got for name, n, _, _, got in answers("second")} if (WORK / "second").exists() else {}
-    counts, files = Counter(), {}
+    counts, files, chosen, said = Counter(), {}, [], {}
     for name, n, lang, item, got in answers("first"):
         if got is None:
             counts["an answer the keys do not allow"] += 1
@@ -696,9 +747,15 @@ def apply(dry_run=False, agreed_only=False):
         if agreed_only and (name, n) not in second:
             counts["not read by the second model"] += 1
             continue
+        chosen.append((lang, item, fields, rest, part))
+        for key, _, _ in fields:  # which notes of a lexeme state a key of the word
+            said.setdefault((item["writer"], lang, item["headword"], item["lexeme"]), {}).setdefault(key, set()).add(item["holder"])
+    for lang, item, fields, rest, part in chosen:
+        item = {**item, "said": said[item["writer"], lang, item["headword"], item["lexeme"]]}
         path = OUT / item["writer"] / lang / f"{item['headword']}.json"
         if path not in files:
-            files[path] = (lang, json.loads(path.read_text(encoding="utf-8")), [])
+            text = path.read_text(encoding="utf-8")
+            files[path] = (lang, json.loads(text), [], text)
         if not there(files[path][1], item):
             counts["not in the note any more"] += 1
             continue
@@ -707,13 +764,18 @@ def apply(dry_run=False, agreed_only=False):
         mended = mend(lang, files[path][1], item, fields, rest)
         if mended is None:
             counts["refused by a guard"] += 1
+            for key, _, _ in fields:
+                counts[f"  refused with {key}"] += 1
             continue
-        files[path] = (lang, mended, files[path][2] + [fields])
+        files[path] = (lang, mended, files[path][2] + [fields], files[path][3])
     changed = 0
-    for path, (lang, entry, read_in) in files.items():
+    for path, (lang, entry, read_in, loaded) in files.items():
         text = json.dumps(entry, ensure_ascii=False, indent=1) + "\n"
         before = path.read_text(encoding="utf-8")
         if text == before:
+            continue
+        if before != loaded:
+            counts["left as it was: the file was written by someone else meanwhile"] += len(read_in)
             continue
         if not healthy(lang, path, entry) and healthy(lang, path, json.loads(before)):
             counts["left as it was: the dictionary's check would keep the entry out"] += len(read_in)
