@@ -558,5 +558,15 @@
   "headword": "а/с",
   "zipf": 4.0,
   "set": "abbr-uk"
+ },
+ {
+  "headword": "год.",
+  "zipf": 4.0,
+  "set": "abbr-uk"
+ },
+ {
+  "headword": "хв.",
+  "zipf": 4.0,
+  "set": "abbr-uk"
  }
 ]

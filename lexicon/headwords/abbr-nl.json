@@ -453,5 +453,15 @@
   "headword": "p/a",
   "zipf": 4.0,
   "set": "abbr-nl"
+ },
+ {
+  "headword": "d.i.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "N°",
+  "zipf": 4.0,
+  "set": "abbr-nl"
  }
 ]
