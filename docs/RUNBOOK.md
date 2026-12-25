@@ -1233,6 +1233,21 @@ for the product API. A purge keeps the ledger rows on the tombstone. Batch
 mode has been off since the provider's file-access regression of 2026-08-30;
 every job runs direct at full price.
 
+## A long book (25 December 2026)
+
+A source of more than `LONG_BOOK_WORDS` words (120,000; a setting, an environment variable of
+the same name) is made only on the owner's yes. Asked for a production, Studio answers
+"… has N words, over the limit of 120,000 … made only on the owner's yes".
+
+- **To say yes**: on the source's page, the production form of a long book has a second
+  tick, "make this long book: N words (the limit is 120,000)"; or
+  `./plan-manage produce <slug> --levels B2 --long-book`. Either is for that one production.
+- **Where a waiting book shows**: the factory's line on the dashboard ends with "Too long to
+  start without your yes: …". A text fetched for a want also logs one error when it reaches
+  the shelf.
+- **What is not stopped**: a production already under way, a held one started again, and a
+  written translation going through its editors.
+
 ## Retrying a failed edition
 
 **Retry** on a failed edition does the right thing for its kind: reprocesses

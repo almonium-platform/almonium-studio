@@ -198,6 +198,12 @@ seams between them were not.
   your agents share the account's allowance, and a wall hit by you holds every book.
 - When a worker must be restarted, use `./plan-service restart`; it refuses
   while jobs are running. Do not kill workers by hand.
+- A source of more than `LONG_BOOK_WORDS` words (120,000) gets a production
+  only on the owner's yes for that book (`productions/long_books.py`). Never
+  pass `--long-book` to `produce`, or `long_book=True` to `queue_production`,
+  without it: say the book's word count and ask. Os Maias (211,819 words)
+  has its answer: its B2 is finished off and no B1 is made (the owner,
+  25 December 2026).
 
 ## Working agreement
 

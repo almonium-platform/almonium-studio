@@ -4102,3 +4102,56 @@ Having a stopping worker give its delayed messages back was looked at and left: 
 no supported way to do it in a warm stop, and it would have fixed the first fault only.
 
 Tests: `tests/test_production_clock.py`.
+
+## A long book is made only on the owner's yes (25 December 2026)
+
+**What happened.** *Os Maias* (211,819 words) came in with the overnight batch of
+5 November 2026, fifteen classics one after another, and nobody weighed its length. It is
+the fourth longest of the 119 sources on production, where the median published original
+is about 63,600 words. Its B2 level was written on 24 and 25 December: 3,018 calls and
+$6.59 of plan money for the book on production's ledger, the most of any book there, $3.57
+of it the B2 alone, and about a sixth of one Codex account's week. A level is the whole
+book written again, read by the judges and audited, so the price follows the length; per
+word it cost what the other long books did (Les Trois Mousquetaires, 224,643 words, $5.43).
+The owner, 25 December: "was os maias even worth it? ... it's big", then "yes, build the
+limit, drop b1 for good".
+
+**The rule.** A source of more than `LONG_BOOK_WORDS` words (120,000, a setting) gets no new
+production unless the owner says yes for that book. `production.queue_production` is the one
+place a production starts, and it refuses such a source unless it is called with
+`long_book=True`. Only two callers pass it, both a person's act for one named book: the
+tick "make this long book: N words (the limit is 120,000)" on the source's page, which
+the form requires, and `produce --long-book`. Levels and translations are held alike.
+
+**What runs by itself.** The factory starts nothing for a long book
+(`productions/factory.py`): a book a reader opened is passed over
+(`_take_own_opened_book`), one opened in another environment is not pulled (the export
+listing carries `word_count`), and a text fetched for a want stays on the shelf
+(`continue_production`, which logs an error once). Such a book takes none of the factory's
+places (`_done`), and every tick's note on the dashboard ends with "Too long to start
+without your yes:" and the books by name (`long_books_waiting`). Nothing is asked again and
+again: the book waits until it is started by hand.
+
+**What is not held.** Work already started is finished whatever the length, as under "only
+started": a held production started again (`requeue_held`, the dashboard's "start held")
+and a written translation sent through its editors (`check_translation`) both carry what
+exists (`carried`), and the rule looks only at productions started from nothing. A
+translation a reader orders through the product and the single buttons on an edition's page
+are not productions and are not counted here; they show their own price.
+
+**Counted on production, read only, before the change.** 18 of 119 sources are over the
+limit, from Bleak House (353,347) down to Pride and Prejudice (121,668). Five productions
+were under way on them and go on: Os Maias B2, the B1 of Great Expectations, of Les Trois
+Mousquetaires and of Vingt mille lieues sous les mers, and the Spanish translation of
+Buddenbrooks. No opened book and no fetched text was waiting.
+
+**Os Maias.** Its B2, in its checks that day, is finished off and no B1 is made (the owner's word). Nothing records
+"never" for one level of one book; the limit is what keeps a B1 from being ordered by
+anything but the owner.
+
+Tests: `test_a_long_book_is_started_only_on_the_owners_yes`,
+`test_a_book_at_the_limit_is_started_like_any_other`,
+`test_the_page_of_a_long_book_asks_for_the_yes_and_the_form_carries_it`,
+`test_a_long_book_a_reader_opened_is_left_for_the_owner_and_the_next_one_is_made`,
+`test_a_long_text_fetched_for_a_want_stays_on_the_shelf_and_holds_no_place`,
+`test_a_long_book_opened_elsewhere_is_not_pulled`.

@@ -17,6 +17,10 @@ the books, and the dashboard's Start and Pause say whether it starts new ones no
 under way are paused one at a time (``production.pause_book``); the dashboard's queue lists
 them, the factory's and the ones started by hand, with a button each.
 
+A book of more than ``LONG_BOOK_WORDS`` words is not started by the factory at all
+(``productions/long_books.py``): its text stays on the shelf, the tick's note on the dashboard
+names it, and its production waits for the owner to start it by hand.
+
 Everything Almonium is told goes through the signed internal surface the rights check uses.
 """
 
@@ -37,6 +41,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
 )
 from almonium_studio.languages import LANGUAGE_CODES
+from almonium_studio.productions import long_books
 from almonium_studio.productions.only_started import only_started
 from almonium_studio.publishing.promotion import (
     PromotionError,
@@ -66,6 +71,7 @@ def tick() -> dict[str, Any]:
     if not settings.FACTORY_ENABLED:
         return {"started": None, "reason": "The factory is off (FACTORY_ENABLED)."}
     result = _tick()
+    result["reason"] += long_books.waiting_note(long_books_waiting())
     FactorySwitch.objects.update_or_create(
         pk=1, defaults={"ticked_at": timezone.now(), "tick_note": result["reason"][:300]}
     )
@@ -118,6 +124,27 @@ def _tick() -> dict[str, Any]:
             continue
         return _result(reported, busy, started.slug, f"Started {row.get('title')!r}.")
     return _result(reported, busy, None, "Nothing in the queue has a free text to start from.")
+
+
+def long_books_waiting() -> list[Edition]:
+    """The books the factory would have started but for their length, oldest first: the texts
+    fetched for a want and the books a reader opened here, with no production yet."""
+
+    from almonium_studio.productions.production import VERSION
+    from almonium_studio.publishing.promotion import awaiting_levels
+
+    long = Edition.objects.filter(word_count__gt=settings.LONG_BOOK_WORDS).exclude(
+        pipeline_runs__processor_version=VERSION
+    )
+    wanted = [
+        edition
+        for edition in long.filter(source_download__isnull=False).select_related("source_download")
+        if edition.source_download.production
+    ]
+    opened = SourceDownload.objects.filter(live=True).values_list("edition_id", flat=True)
+    waiting = awaiting_levels(list(opened)) if settings.FACTORY_LEVELS else set()
+    rows = {edition.id: edition for edition in [*wanted, *long.filter(id__in=waiting)]}
+    return sorted(rows.values(), key=lambda edition: edition.created_at)
 
 
 def already_fetched(source: dict) -> bool:
@@ -238,6 +265,8 @@ def _done(edition: Edition) -> bool:
     if not edition.source_download.production:
         return True  # an ingest that stops at the shelf
     production = _production(edition)
+    if production is None and long_books.is_long(edition):
+        return True  # left on the shelf until the owner starts it (productions/long_books.py)
     return production is not None and production.status not in ACTIVE
 
 
@@ -336,8 +365,14 @@ def _take_own_opened_book() -> Edition | None:
             "edition_id", flat=True
         )
     )
+    # a long book is left for the owner; taken here it would be refused on every tick and keep
+    # the books opened after it waiting
     edition = (
-        Edition.objects.filter(id__in=waiting - tried, language__in=LANGUAGE_CODES)
+        Edition.objects.filter(
+            id__in=waiting - tried,
+            language__in=LANGUAGE_CODES,
+            word_count__lte=settings.LONG_BOOK_WORDS,
+        )
         .order_by("created_at")
         .first()
     )
@@ -359,6 +394,8 @@ def _take_opened_book(target) -> Edition | None:
             continue
         if PipelineRun.objects.filter(edition_id=entry["id"], processor_version=VERSION).exists():
             continue
+        if entry.get("word_count", 0) > settings.LONG_BOOK_WORDS:
+            continue  # not pulled: nothing here would start it (productions/long_books.py)
         import_bundle(client.pull(entry["slug"]), origin=listing.get("origin"))
         edition = Edition.objects.get(id=entry["id"])
         queue_production(
@@ -381,6 +418,10 @@ def continue_production(edition: Edition) -> PipelineRun | None:
     if download is None or not download.production:
         return None
     wanted = download.production
+    if long_books.is_long(edition):
+        # said once, when the text reaches the shelf; the dashboard's note keeps naming it
+        logger.error("The factory left a long book on the shelf: %s", long_books.refusal(edition))
+        return None
     try:
         return queue_production(
             edition.id,

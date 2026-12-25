@@ -603,6 +603,9 @@ def export_listing(*, reader: bool = False) -> dict[str, Any]:
                 "source_edition": edition.source_edition.slug if edition.source_edition else None,
                 "changed_at": changed[edition.id].isoformat() if changed.get(edition.id) else None,
                 "awaiting_levels": edition.id in unrated,
+                # the host that makes the levels leaves a long book where it is
+                # (productions/long_books.py)
+                "word_count": edition.word_count,
             }
             for edition in editions
         ],

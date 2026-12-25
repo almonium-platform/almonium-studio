@@ -515,6 +515,9 @@ LEXICON_CHECKOUT_DIR = os.getenv("LEXICON_CHECKOUT_DIR", str(BASE_DIR))
 ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
 # books under way at once, from download to promotion
 FACTORY_MAX_PRODUCTIONS = int(os.getenv("FACTORY_MAX_PRODUCTIONS", "2"))
+# A source of more words than this gets no production from anything that runs by itself; the
+# owner starts it by hand, with the long-book tick (productions/long_books.py).
+LONG_BOOK_WORDS = int(os.getenv("LONG_BOOK_WORDS", "120000"))
 # the share of each plan's week left untouched for the owner's own work
 FACTORY_RESERVE_PERCENT = int(os.getenv("FACTORY_RESERVE_PERCENT", "15"))
 # the levels made of a book wanted in its own language, and of a book a reader opened as it

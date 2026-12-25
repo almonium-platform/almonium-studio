@@ -303,6 +303,7 @@
       {% for rung in adaptation_ladder %}{% if rung.state != "reached" %}<label><input type="checkbox" name="levels" value="{{ rung.level }}" checked> {{ rung.level }}</label>{% endif %}{% endfor %}
       <label>translate into <input type="text" name="languages" placeholder="uk, de" size="10"></label>
       <label><input type="checkbox" name="confirm" required> sign off without a person</label>
+      {% if long_book %}<label class="long-book"><input type="checkbox" name="long_book" required> make this long book: <strong>{{ long_book.words }} words</strong> (the limit is {{ long_book.limit }})</label>{% endif %}
       <button class="button" type="submit">Produce</button>
     </form>
     <p class="muted">A production probes, writes, has the judges read, mends, audits and applies the corrections both auditors stand behind, level by level; then translates into each language named, has two editors read it and applies what both stand behind. It ends with each one ready or held with the reasons. Nothing is promoted from here.</p>

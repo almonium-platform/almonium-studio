@@ -1964,3 +1964,77 @@ def test_a_production_left_behind_goes_on_by_itself_a_few_times_and_an_old_one_d
     assert started[0].summary["resumed"] == 1 and started[0].summary["levels"] == ["B2"]
     # asked again a quarter of an hour later, the one under way is not started twice
     assert requeue_held(interrupted_only=True) == []
+
+
+def test_a_long_book_is_started_only_on_the_owners_yes(world, settings):
+    settings.LONG_BOOK_WORDS = 120_000
+    Edition.objects.filter(pk=world.source.pk).update(word_count=211_819)
+
+    with pytest.raises(ValueError, match=r"211,819 words, over the limit of 120,000"):
+        queue_production(world.source.id, ["B2"])
+    assert not world.source.pipeline_runs.exists()
+
+    # work already started is finished whatever the length: a held production started again
+    # and a written translation sent to its editors both carry something
+    again = queue_production(world.source.id, ["B2"], carried={})
+    assert again.summary["levels"] == ["B2"]
+    PipelineRun.objects.filter(pk=again.pk).update(status=PipelineRun.Status.FAILED)
+
+    run = queue_production(world.source.id, ["B2"], long_book=True)
+    assert run.pk != again.pk and run.summary["levels"] == ["B2"]
+
+
+def test_a_book_at_the_limit_is_started_like_any_other(world, settings):
+    settings.LONG_BOOK_WORDS = 120_000
+    Edition.objects.filter(pk=world.source.pk).update(word_count=120_000)
+
+    assert queue_production(world.source.id, ["B2"]).summary["levels"] == ["B2"]
+
+
+def test_the_page_of_a_long_book_asks_for_the_yes_and_the_form_carries_it(
+    client, settings, monkeypatch
+):
+    from django.contrib.auth import get_user_model
+    from django.core.management import CommandError, call_command
+    from django.urls import reverse
+
+    settings.OPENAI_API_KEY = "fake"
+    settings.LONG_BOOK_WORDS = 120_000
+    monkeypatch.setattr(f"{STUDIO}.productions.tasks.produce_edition.delay", lambda run_id: None)
+    work = Work.objects.create(slug="long", title="Os Maias", author="Eça de Queirós")
+    source = Edition.objects.create(
+        work=work,
+        slug="long-pt",
+        title="Os Maias",
+        language="pt",
+        status=Edition.Status.READY,
+        cefr_level="C1",
+        word_count=211_819,
+    )
+    short = Edition.objects.create(
+        work=Work.objects.create(slug="short", title="Iracema", author="José de Alencar"),
+        slug="short-pt",
+        language="pt",
+        status=Edition.Status.READY,
+        cefr_level="C1",
+        word_count=28_665,
+    )
+    client.force_login(get_user_model().objects.create_user("staff", is_staff=True))
+
+    page = client.get(reverse("catalog:edition-detail", args=[source.id])).content.decode()
+    assert 'name="long_book" required' in page
+    assert "<strong>211,819 words</strong> (the limit is 120,000)" in page
+    other = client.get(reverse("catalog:edition-detail", args=[short.id])).content.decode()
+    assert 'name="long_book"' not in other
+
+    url = reverse("catalog:queue-production", args=[source.id])
+    client.post(url, {"levels": ["B2"], "confirm": "on"})
+    assert not source.pipeline_runs.exists()
+    client.post(url, {"levels": ["B2"], "confirm": "on", "long_book": "on"})
+    assert source.pipeline_runs.get().summary["levels"] == ["B2"]
+
+    source.pipeline_runs.all().delete()
+    with pytest.raises(CommandError, match="only on the owner's yes"):
+        call_command("produce", "long-pt", levels="B2")
+    call_command("produce", "long-pt", levels="B2", long_book=True)
+    assert source.pipeline_runs.get().summary["levels"] == ["B2"]

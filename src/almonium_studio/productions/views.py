@@ -28,6 +28,8 @@ def queue_production_view(request: HttpRequest, edition_id: str) -> HttpResponse
             edition.id,
             request.POST.getlist("levels"),
             languages=request.POST.get("languages", "").replace(" ", "").split(","),
+            # the owner's yes for a book over LONG_BOOK_WORDS, asked for on the form
+            long_book=bool(request.POST.get("long_book")),
         )
     except ValueError as error:
         messages.error(request, str(error))

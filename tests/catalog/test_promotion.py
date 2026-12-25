@@ -1056,6 +1056,7 @@ def test_the_export_listing_offers_what_may_leave_and_names_each_source():
             "language": "en",
             "source_edition": None,
             "awaiting_levels": False,
+            "word_count": original.word_count,
         },
         {
             "slug": "book-uk",
@@ -1064,6 +1065,7 @@ def test_the_export_listing_offers_what_may_leave_and_names_each_source():
             "language": "uk",
             "source_edition": "book-en",
             "awaiting_levels": False,
+            "word_count": translation.word_count,
         },
     ]
     assert all(entry.get("changed_at") for entry in body["editions"])

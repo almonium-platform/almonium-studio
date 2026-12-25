@@ -604,3 +604,105 @@ def test_a_factory_for_opened_books_only_leaves_the_wanted_queue(almonium, setti
     assert result["started"] is None and "opened" in result["reason"]
     assert not SourceDownload.objects.exists()
     assert factory.QUEUE_PATH not in [path for path, _ in almonium.posts]
+
+
+def test_a_long_book_a_reader_opened_is_left_for_the_owner_and_the_next_one_is_made(
+    almonium, monkeypatch, settings
+):
+    meters()
+    settings.FACTORY_LIVE_FROM = []
+    settings.FACTORY_WANTED_QUEUE = False
+    settings.LONG_BOOK_WORDS = 120_000
+    monkeypatch.setattr(
+        "almonium_studio.productions.tasks.produce_edition.delay", lambda run_id: None
+    )
+    long = own_opened_book()
+    Edition.objects.filter(pk=long.pk).update(word_count=211_819)
+
+    result = factory.tick()
+
+    assert result["started"] is None
+    assert not long.pipeline_runs.exists()
+    assert "Too long to start without your yes: Looking-Glass (211,819 words)." in result["reason"]
+    assert "Looking-Glass (211,819 words)" in factory.switch().tick_note
+
+    # it does not keep a book opened after it waiting
+    work = Work.objects.create(slug="short-own", title="Short", author="Carroll")
+    short = Edition.objects.create(
+        work=work, slug="short-own-en", title="Short", language="en",
+        status=Edition.Status.PUBLISHED, word_count=30_000,
+    )  # fmt: skip
+    SourceDownload.objects.create(
+        edition=short,
+        external_id=uuid.uuid4(),
+        source_kind="gutenberg",
+        source_page_url="https://www.gutenberg.org/ebooks/13",
+        download_url="https://www.gutenberg.org/ebooks/13.epub3.images",
+        status=SourceDownload.Status.DOWNLOADED,
+        live=True,
+    )
+    assert factory.tick()["started"] == short.slug
+
+    # the owner's yes, given by hand, takes it off the list
+    from almonium_studio.productions.production import queue_production
+
+    queue_production(long.id, ["B2"], long_book=True)
+    assert factory.long_books_waiting() == []
+
+
+def test_a_long_text_fetched_for_a_want_stays_on_the_shelf_and_holds_no_place(
+    settings, monkeypatch, caplog
+):
+    settings.LONG_BOOK_WORDS = 120_000
+    monkeypatch.setattr(
+        "almonium_studio.productions.tasks.produce_edition.delay", lambda run_id: None
+    )
+    edition = shelf_edition({"levels": ["B2", "B1"], "languages": []})
+    Edition.objects.filter(pk=edition.pk).update(word_count=353_347)
+    edition.refresh_from_db()
+
+    with caplog.at_level("ERROR"):
+        assert factory.continue_production(edition) is None
+
+    assert "353,347 words, over the limit of 120,000" in caplog.text
+    assert not edition.pipeline_runs.exists()
+    # not a book under way: it does not take one of the factory's places
+    assert factory.under_way() == []
+    assert factory.long_books_waiting() == [edition]
+
+
+def test_a_long_book_opened_elsewhere_is_not_pulled(almonium, monkeypatch, settings):
+    meters()
+    settings.FACTORY_WANTED_QUEUE = False
+    settings.LONG_BOOK_WORDS = 120_000
+    pulled = []
+
+    class Readers:
+        def __init__(self, target):
+            pass
+
+        def exports(self):
+            return {
+                "editions": [
+                    {
+                        "id": str(uuid.uuid4()),
+                        "slug": "bleak-house-en",
+                        "language": "en",
+                        "awaiting_levels": True,
+                        "word_count": 353_347,
+                    }
+                ]
+            }
+
+        def pull(self, slug):
+            pulled.append(slug)
+            raise AssertionError("a long book must not be pulled")
+
+    monkeypatch.setattr(factory, "PromotionClient", Readers)
+    monkeypatch.setattr(factory, "source_compatibility_problem", lambda listing: None)
+    monkeypatch.setattr(
+        factory, "promotion_target", lambda name: PromotionTarget(name, "https://x.test", "t")
+    )
+
+    assert factory.tick()["started"] is None
+    assert pulled == []

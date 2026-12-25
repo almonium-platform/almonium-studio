@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A source of more than 120,000 words (`LONG_BOOK_WORDS`) gets a production only on the
+  owner's yes: a tick on its page or `produce --long-book`; the factory leaves such a book
+  on the shelf and names it on the dashboard (`productions/long_books.py`; pipeline
+  decisions, "A long book is made only on the owner's yes"). 18 of production's 119 sources
+  are over it. Os Maias: its B2 is finished off, no B1.
 - A production's ticks are sent by a clock and no longer by the tick before
   (`productions/clock.py`, `manage.py production_clock`, the `clock` container; pipeline
   decisions, "A clock sends the ticks"). The release of 08:43 UTC stopped all sixteen

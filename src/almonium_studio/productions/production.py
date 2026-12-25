@@ -60,6 +60,7 @@ from almonium_studio.difficulty.chapter_analysis import ReadingBusy
 from almonium_studio.jobs import causes
 from almonium_studio.jobs.causes import Cause, causes_of
 from almonium_studio.levels.fidelity_audit import backed
+from almonium_studio.productions import long_books
 from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started
 
 logger = logging.getLogger(__name__)
@@ -157,6 +158,7 @@ def queue_production(
     carried: dict | None = None,
     origin: str = "",
     editions: dict | None = None,
+    long_book: bool = False,
 ) -> PipelineRun:
     """Start a production from a source edition, or return the one under way.
 
@@ -166,7 +168,8 @@ def queue_production(
     not paid for again. ``origin`` says who started it when that is not a person or a
     want (``"live"``: a book a reader opened as it arrived). ``editions`` names the edition
     of a level or a language that is written already. The source is only read, whatever is
-    made from it, so a reading copy of it will do.
+    made from it, so a reading copy of it will do. ``long_book`` is the owner's yes for a
+    source over ``LONG_BOOK_WORDS``, which is otherwise refused (``productions/long_books.py``).
     """
 
     from almonium_studio.difficulty.chapter_projections import LEVELS
@@ -193,6 +196,8 @@ def queue_production(
         active = source.pipeline_runs.filter(processor_version=VERSION, status__in=ACTIVE).first()
         if active is not None:
             return active
+        if carried is None and not long_book and long_books.is_long(source):
+            raise ValueError(long_books.refusal(source))
         if carried is None and only_started():
             raise ValueError(
                 "Only work already started is being finished (the dashboard's setting); "
@@ -2052,10 +2057,17 @@ def production_context(edition: Edition) -> dict:
     """The latest production of a source edition, for its page."""
 
     run = edition.pipeline_runs.filter(processor_version=VERSION).order_by("-created_at").first()
+    # a long book's form asks for the owner's yes, with the two figures it is about
+    long_book = (
+        {"words": f"{edition.word_count:,}", "limit": f"{settings.LONG_BOOK_WORDS:,}"}
+        if long_books.is_long(edition)
+        else None
+    )
     if run is None:
-        return {"production": None}
+        return {"production": None, "long_book": long_book}
     state = run.summary
     return {
+        "long_book": long_book,
         "production": {
             "run": run,
             "active": run.status in ACTIVE,
@@ -2066,5 +2078,5 @@ def production_context(edition: Edition) -> dict:
             "rights": state.get("rights"),
             "rights_label": RIGHTS_LABELS.get((state.get("rights") or {}).get("status"), ""),
             "log": state["log"][-12:],
-        }
+        },
     }

@@ -35,6 +35,12 @@ class Command(BaseCommand):
         parser.add_argument(
             "--follow", action="store_true", help="Print each step until it is finished."
         )
+        parser.add_argument(
+            "--long-book",
+            action="store_true",
+            help="The owner's yes for a source over LONG_BOOK_WORDS words; never pass it "
+            "without the owner having said yes for this book.",
+        )
 
     def handle(self, *args, **options):
         edition = Edition.objects.filter(slug=options["slug"]).first()
@@ -49,6 +55,7 @@ class Command(BaseCommand):
                 sign_off=not options["no_sign_off"],
                 promote_to=options["promote_to"],
                 publish=options["publish"],
+                long_book=options["long_book"],
             )
         except ValueError as error:
             raise CommandError(str(error)) from error
