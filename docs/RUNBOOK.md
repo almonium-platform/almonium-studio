@@ -1367,9 +1367,12 @@ A text holds its target when one of the level judges reads it at the target or b
 (`pilot_difficulty.holds`); it is above only when every judge reads it above. Pipeline
 decisions, "One judge at the target is enough", has the reasons and the counts.
 
-- **What you see.** On a level's page a chapter one judge holds shows the stricter judge's
-  level in green, with both judges' levels beside it, and no "Above target" mark; that mark
-  is now only on chapters every judge reads above. A production's log says "The level
+- **What you see.** On a level's page, and in the reader's list of chapters, a chapter is
+  shown at the lower judge's level (`chapter_projections.shown_level`), with both judges'
+  levels beside it on the page; "Above target" is only on chapters every judge reads
+  above. A chapter of a B2 book that one judge reads B1 is therefore shown as B1. The
+  stored analysis keeps the stricter judge's reading; an original's chapters are shown at
+  the stricter judge's level as before. A production's log says "The level
   holds; one judge reads chapter(s) … at B1 and another above it, and one is enough." A
   level trial's results keep `judge_max_level` (the stricter) and `judge_lowest_level` (the
   one that decides).

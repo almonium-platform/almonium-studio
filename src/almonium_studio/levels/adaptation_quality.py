@@ -135,6 +135,7 @@ def _quality(edition, analysis=None):
             return result
         # one judge reading the chapter at the target is enough for it to hold the target
         lowest = _lowest_reading(row, level)
+        row["held_level"] = lowest  # what the chapter is held to, and shown at on its page
         row["above_adaptation_target"] = LEVELS.index(lowest) > LEVELS.index(target)
         # Front and back matter is adapted as far as it goes and may sit above the target:
         # an author's introduction is an essay, and must not close a level for the story.

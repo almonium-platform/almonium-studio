@@ -153,6 +153,27 @@ def _tokens(data: dict) -> int:
     return sum(len(re.findall(r"\S+", block["text"])) for block in data["blocks"])
 
 
+def shown_level(difficulty: dict, *, adaptation: bool) -> str | None:
+    """The level a reader is shown on a chapter, from its stored analysis.
+
+    An original's is the analysis's own (``cefr_estimate``: the level three quarters of the
+    chapter's words reach, in the stricter judge's reading). An adaptation's is the lower
+    judge's since 25 December 2026: that level, and no higher than the lowest level any
+    judge read the whole chapter at (``judges``). One judge at the target is enough for a
+    chapter to hold it (``pilot_difficulty.holds``), and a chapter that holds B1 is not shown
+    as B2 for the other judge's reading. Nothing stored changes: the analysis keeps the
+    stricter reading, its evidence and its description. Counted on production that day, of
+    1,640 chapters of levels 92 were shown above their book's level and 3 still are, each
+    read above it by both judges; 81 are shown below it, 76 of them B1 in a B2 book.
+    """
+
+    level = difficulty.get("cefr_estimate")
+    if not adaptation or level not in LEVELS:
+        return level
+    read = [judge.get("level") for judge in difficulty.get("judges") or []]
+    return min([level, *(found for found in read if found in LEVELS)], key=LEVELS.index)
+
+
 def build_payloads(
     plan: dict, roles: dict, results: dict, judges: dict | None = None
 ) -> tuple[list, dict]:

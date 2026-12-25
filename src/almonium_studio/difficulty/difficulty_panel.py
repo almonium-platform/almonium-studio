@@ -1,8 +1,8 @@
 """What the edition page's reading-difficulty panel shows, derived from the assessment.
 
 For an adaptation with a target, each chapter's level is the one the gate reads
-(the level judges' reading of its wording where they have one, otherwise the
-chapter analysis's highest window), so the verdict, the chapter chips and the
+(the lowest of the level judges' readings of its wording where they have one,
+otherwise the chapter analysis's highest window), so the verdict, the chapter chips and the
 gate callout all count the same thing. Windows and their evidence always come
 from the chapter analysis, and the panel says so.
 """
@@ -14,7 +14,8 @@ SHOWN_EVIDENCE = 2
 
 
 def _gate_level(row: dict) -> str | None:
-    return row.get("wording_level") or row["difficulty"].get("max_level")
+    # the lowest level any judge read the chapter at: one judge at the target is enough
+    return row.get("held_level") or row.get("wording_level") or row["difficulty"].get("max_level")
 
 
 def cited_block_ids(assessment: dict) -> set[str]:
@@ -72,14 +73,8 @@ def difficulty_panel(assessment: dict, blocks: dict | None = None) -> dict:
             {
                 "chapter": row["chapter"],
                 "level": level,
-                # the level shown is the stricter judge's; one judge at the target holds it
                 "within_target": bool(
-                    target
-                    and level
-                    and (
-                        LEVEL_INDEX[level] <= LEVEL_INDEX[target]
-                        or row.get("above_adaptation_target") is False
-                    )
+                    target and level and LEVEL_INDEX[level] <= LEVEL_INDEX[target]
                 ),
                 # Above the target counts against the gate only in a body chapter.
                 "above": above and body,

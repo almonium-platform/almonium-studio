@@ -4911,9 +4911,18 @@ that asks whether a text is at its level asks `holds`:
 What does not change:
 
 - **The level kept with a text is still the stricter judge's** (`max_level` in a panel's
-  assessment, a chapter's stored level and description, the label a reader sees on the
-  chapter). A chapter one judge holds is shown at the other judge's level, as the chapters
-  within the old allowance were. The Studio's page shows both judges' levels beside it.
+  assessment, a chapter's stored level, evidence and description). What is *shown* on a
+  chapter of a level is the lower judge's, by the owner's word the same evening ("show the
+  lower level instead of stricter"): `chapter_projections.shown_level` gives the stored
+  level, and no higher than the lowest level any judge read the whole chapter at. It is
+  worked out when the chapters are served (`public_chapters.chapter_rows`, the field
+  `cefrEstimate`) and on the Studio's page (`held_level`), so no stored analysis is
+  rewritten and nothing is read or translated again. An original's chapters are shown as
+  before, at the stricter judge's level: an original's own level is drawn from them.
+  Counted on production first: of 1,640 chapters of levels, 92 were shown above their
+  book's level and 3 still are (each read above it by both judges); 170 change, each by one
+  level down, and 81 are now shown *below* their book's level, 76 of them B1 in a B2 book (37 of
+  the 46 chapters of *Adventures of Huckleberry Finn* B2).
 - How often the judges read (`DIFFICULTY_READINGS`, three times each only where their first
   readings differ), what each is told (`WORDING_NOTE`, `FREQUENCY_NOTE`), and fidelity: a
   level still needs a clean meaning check.

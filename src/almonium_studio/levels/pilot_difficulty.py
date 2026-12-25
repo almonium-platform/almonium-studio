@@ -184,8 +184,9 @@ def holds(assessment: dict, target: str) -> bool:
     closed on chapters one judge had read at the target. Of 81 chapters on production one judge
     held and the other did not, the two were one level apart in every one.
 
-    The level kept with a text (``max_level``, a chapter's label) is still the stricter
-    judge's: this decides only whether the text passes.
+    The level kept with a text (``max_level``) is still the stricter judge's: this decides
+    whether the text passes. What a reader is shown on a chapter of a level is the lower
+    judge's (``chapter_projections.shown_level``).
     """
 
     return LEVELS.index(lowest_reading(assessment)) <= LEVELS.index(target)

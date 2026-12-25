@@ -130,6 +130,10 @@ def test_the_judges_read_an_original_once_each_by_the_whole_rubric_and_theirs_is
         assert "says gpt-6.1-sol" in row["summary"]["sections"][0]["spoiler_free_description"]
     edition.refresh_from_db()
     assert (edition.cefr_level, edition.cefr_level_source) == ("C1", Edition.LevelSource.ANALYSIS)
+    # and that is the level a reader is shown on a chapter of an original
+    from almonium_studio.publishing.public_chapters import chapter_rows
+
+    assert {row["cefrEstimate"] for row in chapter_rows(edition)} == {"C1"}
     # the text as it stands is read once: asking again costs nothing
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
     assert len(judges.bodies) == 4
@@ -303,9 +307,14 @@ def test_a_chapter_one_judge_reads_at_the_target_holds_it(edition, settings):
     assert quality["adaptation_blocker"] == ""
     assert quality["adaptation_split_chapters"] == [10]
     assert quality["adaptation_above_chapters"] == []
-    # the page shows the stricter judge's level, and that the chapter holds the target
+    # the page shows the lower judge's level, and so does the reader's list of chapters
     row = difficulty_panel({**analysis, **quality})["rows"][-1]
-    assert (row["level"], row["above"], row["within_target"]) == ("B2", False, True)
+    assert (row["level"], row["above"], row["within_target"]) == ("B1", False, True)
+    from almonium_studio.publishing.public_chapters import chapter_rows
+
+    assert chapter_rows(edition)[-1]["cefrEstimate"] == "B1"
+    # nothing stored changed: the analysis keeps the stricter judge's reading
+    assert analysis["chapter_projections"][-1]["difficulty"]["cefr_estimate"] == "B2"
 
 
 def test_one_chapter_both_judges_read_above_the_target_is_above_but_within_the_allowance(
@@ -436,6 +445,10 @@ def test_chapters_every_judge_reads_above_the_target_still_hold_the_book(edition
     assert quality["adaptation_above_chapters"] == [8, 9, 10]
     assert quality["adaptation_split_chapters"] == [7]
     assert "Target B1 not achieved: 3 chapter(s)" in quality["adaptation_blocker"]
+    # a chapter both judges read above the level is shown above it
+    from almonium_studio.publishing.public_chapters import chapter_rows
+
+    assert [row["cefrEstimate"] for row in chapter_rows(edition)[6:]] == ["B1", "B2", "B2", "B2"]
 
 
 def test_a_cancelled_analysis_is_not_started_again_by_its_old_message(edition):
