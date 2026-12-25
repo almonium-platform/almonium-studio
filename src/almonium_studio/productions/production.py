@@ -1601,7 +1601,10 @@ def _audit(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
-    """Write in the corrections more than one model stands behind; the audit reads them next.
+    """Put right what more than one model stands behind; the audit reads it next.
+
+    One round does both things that can be done: the corrections that name their replacement
+    are written in, and the paragraphs of the findings that name none are rewritten.
 
     The audit is not carried over its own words here. A correction can be right and still
     land wrong, and with nobody reading the book the auditors are the ones to notice: the
@@ -1645,13 +1648,12 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
         else 0
     )
     if applied:
-        state["settled"][level] = rounds + 1
-        return (
-            "goto",
-            "levels",
-            f"{applied} correction(s) both models stand behind were written in; the changed "
-            "chapters go back to the judges and the auditors.",
-        )
+        # What was written in moved the findings beside it. One that can be written in now
+        # waits for the next round; the paragraphs of the others are rewritten in this one.
+        # Until 25 December 2026 they waited until a reading brought no correction at all, and
+        # The Great Gatsby's B1 used its five rounds on 58, 18, 7, 1 and 1 corrections with 37
+        # serious findings that nobody had tried to put right.
+        findings = [f for f in open_findings(edition) if not f.writes_a_correction]
     repaired = state.setdefault("repaired", {}).setdefault(level, [])
     polished = state.setdefault("polished", {}).setdefault(level, [])
     agreed = [
@@ -1668,7 +1670,7 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
             and finding.block is not None
             and finding.stable_block_id not in polished
         ]
-    if not stuck:
+    if not stuck and not applied:
         return ("goto", "verdict", "No corrections left to apply.")
     by_chapter: dict = {}
     for finding in stuck:
@@ -1681,18 +1683,22 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
         serious = {f.stable_block_id for f in chapter_findings if f.code == "fidelity_material"}
         repaired.extend(sorted(serious))
         polished.extend(sorted({f.stable_block_id for f in chapter_findings} - serious))
-    if not changed:
+    if not changed and not applied:
         return (
             "goto",
             "verdict",
             "The adapter could not rewrite the paragraphs the findings name.",
         )
     state["settled"][level] = rounds + 1
+    done = []
+    if applied:
+        done.append(f"{applied} correction(s) both models stand behind were written in")
+    if changed:
+        done.append(f"{changed} paragraph(s) rewritten for their meaning, as both auditors asked")
     return (
         "goto",
         "levels",
-        f"{changed} paragraph(s) rewritten for their meaning, as both auditors asked; they go "
-        "back to the judges and the auditors.",
+        f"{'; '.join(done)}. The changed chapters go back to the judges and the auditors.",
     )
 
 

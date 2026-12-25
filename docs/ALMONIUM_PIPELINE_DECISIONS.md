@@ -4592,6 +4592,24 @@ opened by itself; a book taken up again gets the rounds it did not have.
 Tests: `test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_more_rounds`
 and the six after it (`tests/catalog/test_production.py`).
 
+## One round of corrections does everything it can (25 December 2026)
+
+**What happened.** The B1 of *The Great Gatsby* was held with 37 serious findings both auditors
+stand behind. Its `SETTLE_ROUNDS = 5` had written in 58, 18, 7, 1 and 1 corrections, and not one
+paragraph had been rewritten: the findings that name no replacement went to the adapter only
+in a round whose reading brought no correction at all, and every reading brought one. *Iracema*
+B1 was held the same way with six, and five more books ran out of rounds with some left.
+
+**The rule.** A round writes in the corrections that name their replacement and, in the same
+round, has the paragraphs of the other agreed findings rewritten (`production._settle`). The
+auditors then read both. The rest stands: a paragraph is rewritten once for its serious
+findings and once for its minor ones, and minor findings alone do not use the last round. A
+finding that can be written in only after the corrections beside it waits for the next round.
+Translations did both within one reading already (`production._corrections`).
+
+Tests: `test_one_round_writes_in_corrections_and_rewrites_the_other_paragraphs` and the two
+after it (`tests/catalog/test_production.py`).
+
 ## What a plan call costs, measured again (25 December 2026)
 
 A call on a flat-rate plan is stored at its list price times the plan's share

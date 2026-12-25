@@ -40,6 +40,10 @@ keeps only what is open. Cross-repository work names its repository.
   longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A
   chapter too long to rewrite whole gets more rounds by paragraph". The production's tests no
   longer start the plans' programs to read their meters: the file runs in seconds.
+- One round of corrections writes in what names its replacement and rewrites the paragraphs of
+  the other agreed findings; the rewriting had waited for a round with no correction in it, and
+  *The Great Gatsby* B1 was held with 37 findings nobody had tried. Pipeline decisions, "One
+  round of corrections does everything it can".
 - A chapter that fits one call gets the same three more rounds by paragraph, after its rewrite
   whole; the record of a level not reached names each chapter's rounds. Pipeline decisions, "A
   chapter too long to rewrite whole gets more rounds by paragraph".

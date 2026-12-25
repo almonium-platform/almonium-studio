@@ -1430,6 +1430,67 @@ def settled_with(world, findings, **carried):
     return run_to_the_end(run)
 
 
+def test_one_round_writes_in_corrections_and_rewrites_the_other_paragraphs(world):
+    """The Great Gatsby's B1 used all its rounds on corrections and was held on 37 paragraphs
+    nobody had rewritten."""
+
+    run = settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, block=block),
+            finding(2, backed_by_both=True, can_apply=False, block=block),
+            finding(3, backed_by_both=False, can_apply=False, block=block),
+        ],
+    )
+
+    done = [call for call in world.calls if call.startswith(("apply", "repair"))]
+    assert done == ["apply 1 carry=False by=None", "repair 1 [2]"]
+    # one round for both, read again once
+    assert run.summary["settled"]["B2"] == 1
+    assert run.summary["repaired"]["B2"] == ["c1.p2"]
+    assert run.status == "succeeded"
+
+
+def test_the_last_round_still_rewrites_what_is_serious_beside_a_correction(world):
+    from almonium_studio.productions.production import SETTLE_ROUNDS
+
+    settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, block=block),
+            finding(2, backed_by_both=True, can_apply=False, block=block),
+        ],
+        settled={"B2": SETTLE_ROUNDS - 1},
+    )
+
+    assert "repair 1 [2]" in world.calls
+
+
+def test_a_rewrite_that_breaks_after_the_corrections_are_in_is_made_again(world, monkeypatch):
+    from almonium_studio.levels import adaptation_wording
+
+    repair, tries = adaptation_wording.repair_chapter, []
+
+    def breaks_once(edition, chapter, findings):
+        tries.append(chapter.sequence)
+        if len(tries) == 1:
+            raise TimeoutError("the CLI gave no answer in time")
+        return repair(edition, chapter, findings)
+
+    monkeypatch.setattr(adaptation_wording, "repair_chapter", breaks_once)
+    run = settled_with(
+        world,
+        lambda block: [
+            finding(1, backed_by_both=True, block=block),
+            finding(2, backed_by_both=True, can_apply=False, block=block),
+        ],
+    )
+
+    assert [c for c in world.calls if c.startswith("apply")] == ["apply 1 carry=False by=None"]
+    assert tries == [1, 1] and run.summary["repaired"]["B2"] == ["c1.p2"]
+    assert run.status == "succeeded"
+
+
 def test_corrections_that_change_nothing_do_not_hold_the_book_or_use_a_round(world, monkeypatch):
     # Os Maias B2, 25 December 2026: an agreed correction that repeated the paragraph's own
     # words broke the step three times and held the book. What changes nothing writes nothing,

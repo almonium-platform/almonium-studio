@@ -421,8 +421,9 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   `production.MORE_ROUNDS = 3` more times),
   has both
   auditors read it, writes in the corrections more than one model stands
-  behind, sends the chapters those touched back to the judges and auditors
-  (twice at most), and ends with the level ready or held with the reasons. A
+  behind and rewrites the paragraphs of the findings that name none, sends the
+  chapters those touched back to the judges and auditors
+  (`production.SETTLE_ROUNDS = 5` rounds at most), and ends with the level ready or held with the reasons. A
   ready level is signed off with no person recorded (`--no-sign-off` stops at
   the verdict); it is promoted only with `--promote-to <target>`. A held
   level stops the levels below it. A failed step is started once more; a step
