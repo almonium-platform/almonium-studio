@@ -615,9 +615,12 @@
        "enum": [
         "Acc",
         "Dat",
-        "Gen"
+        "Gen",
+        "Abl",
+        "Ins",
+        "Loc"
        ],
-       "description": "The case of the object the verb, adjective or preposition takes, where it is not the accusative of a plain transitive verb (beitreten: Dat; kundig: Gen)."
+       "description": "The case of the object the verb, adjective or adposition takes, where it is not the accusative of a plain transitive verb (German beitreten: Dat; kundig: Gen; Turkish korkmak: Abl; başlamak: Dat; evlenmek: Ins, the case of ile)."
       },
       "reflexive_case": {
        "enum": [
@@ -954,7 +957,7 @@
     "accent": {
      "type": "integer",
      "minimum": 0,
-     "description": "Japanese: where the pitch falls in Tokyo speech, as dictionaries number it: the mora after which it drops, 0 when it does not drop (箸 はし 1, 橋 はし 2, 端 はし 0). Left out when not known."
+     "description": "Japanese: where the pitch falls in Tokyo speech, as dictionaries number it: the mora after which it drops, 0 when it does not drop (箸 はし 1, 橋 はし 2, 端 はし 0). Left out when not known. Swedish: the word accent of a word of two or more syllables, 1 (acute: anden, the duck) or 2 (grave: anden, the spirit), as Svensk ordbok marks it. Left out for a word of one syllable and when not known."
     }
    },
    "anyOf": [
@@ -1476,9 +1479,12 @@
        "enum": [
         "Acc",
         "Dat",
-        "Gen"
+        "Gen",
+        "Abl",
+        "Ins",
+        "Loc"
        ],
-       "description": "The case of the object the verb, adjective or preposition takes, where it is not the accusative of a plain transitive verb (beitreten: Dat; kundig: Gen)."
+       "description": "The case of the object the verb, adjective or adposition takes, where it is not the accusative of a plain transitive verb (German beitreten: Dat; kundig: Gen; Turkish korkmak: Abl; başlamak: Dat; evlenmek: Ins, the case of ile)."
       },
       "reflexive_case": {
        "enum": [
@@ -1845,9 +1851,13 @@
       "mainly_in",
       "inflects_like",
       "short_form",
-      "short_for"
+      "short_for",
+      "causative_of",
+      "passive_of",
+      "reciprocal_of",
+      "reflexive_of"
      ],
-     "description": "only_in and mainly_in point from a word to the phrase it lives in, which is a headword of its own (Garaus only_in den Garaus machen; beck mainly_in at someone's beck and call). inflects_like points from a verb to the verb whose forms show how its own are made (entreprendre inflects_like prendre). short_form points from a word to the shorter word or abbreviation used for it (journal télévisé short_form JT); short_for points from a short word to the longer one it stands for (maçon short_for franc-maçon)."
+     "description": "only_in and mainly_in point from a word to the phrase it lives in, which is a headword of its own (Garaus only_in den Garaus machen; beck mainly_in at someone's beck and call). inflects_like points from a verb to the verb whose forms show how its own are made (entreprendre inflects_like prendre). short_form points from a word to the shorter word or abbreviation used for it (journal télévisé short_form JT); short_for points from a short word to the longer one it stands for (maçon short_for franc-maçon). causative_of, passive_of, reciprocal_of and reflexive_of point from a verb to the verb it is made from by a voice suffix, where the dictionaries of the language head it on its own: Turkish yaptırmak causative_of yapmak, görülmek passive_of görmek, görüşmek reciprocal_of görmek, giyinmek reflexive_of giymek; Swedish träffas reciprocal_of träffa."
     },
     "lemma": {
      "type": "string",
@@ -1927,7 +1937,8 @@
     },
     "VerbForm": {
      "type": "string",
-     "pattern": "^(Fin|Inf|Part|Ger|Conv)(,(Fin|Inf|Part|Ger|Conv))*$"
+     "pattern": "^(Fin|Inf|Part|Ger|Conv|Sup)(,(Fin|Inf|Part|Ger|Conv|Sup))*$",
+     "description": "Sup is the Swedish supine, the form that follows har and hade (talat, skrivit), which is not the past participle (talad, skriven)."
     },
     "Aspect": {
      "type": "string",

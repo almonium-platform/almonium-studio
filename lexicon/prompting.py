@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.27")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.28")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -58,7 +58,7 @@ def writer_schema(schema=None):
 
 
 # The normal writers, checks, ingest and automatic publication all use this list.
-TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl")
+TARGET_LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
 # Trial writers must use an unmarked review folder.
 PILOT_LANGUAGES = ("ja", "ko", "zh")
 
@@ -126,8 +126,8 @@ def schema_of_meta(meta):
     return "4" if version == "3" and str(meta.get("prompt_version") or "").startswith("v4") else version
 
 
-LANG_NAME = {"en": "English", "de": "German", "uk": "Ukrainian", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "ko": "Korean", "zh": "Chinese (Standard Mandarin)"}
-VARIETIES = {"en": ["en-US", "en-GB"], "de": ["de-DE"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"], "fr": ["fr-FR"], "es": ["es-ES", "es-MX"],
+LANG_NAME = {"en": "English", "de": "German", "uk": "Ukrainian", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "ru": "Russian", "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "sv": "Swedish", "tr": "Turkish", "ko": "Korean", "zh": "Chinese (Standard Mandarin)"}
+VARIETIES = {"en": ["en-US", "en-GB"], "de": ["de-DE"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "sv": ["sv-SE"], "tr": ["tr-TR"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"], "fr": ["fr-FR"], "es": ["es-ES", "es-MX"],
              "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"]}
 # A region is the language with a country (es-EC) or one of these UN M.49 areas, so that a word can be Canarian
 # or Andean without the product offering that accent. The backend's EntrySchema holds the same list.
@@ -216,7 +216,7 @@ def user_prompt(lang, row, evidence=None, remind=False, covered=()):
 
 # The varieties a spelling, form or sense may be tagged with: the backend's LanguageVariety for the language.
 REGIONS = {"en": ["en-US", "en-GB", "en-AU", "en-IN"], "de": ["de-DE", "de-AT", "de-CH"], "fr": ["fr-FR", "fr-CA", "fr-BE", "fr-CH"],
-           "es": ["es-ES", "es-MX", "es-AR", "es-CO"], "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"]}
+           "es": ["es-ES", "es-MX", "es-AR", "es-CO"], "it": ["it-IT"], "pt": ["pt-BR", "pt-PT"], "uk": ["uk-UA"], "ru": ["ru-RU"], "nl": ["nl-NL", "nl-BE"], "pl": ["pl-PL"], "sv": ["sv-SE"], "tr": ["tr-TR"], "ko": ["ko-KR"], "zh": ["zh-CN", "zh-TW"], "ja": ["ja-JP"]}
 
 ORTHOGRAPHY_V4 = {
     "en": "",
@@ -239,6 +239,14 @@ ORTHOGRAPHY_V4 = {
     "ru": "Most Russian print writes ё as е. Write the lemma with ё where the word has it (ёлка, ребёнок, ещё) and list the spelling "
           "with е beside it, without varieties; the headword may arrive in either. The spelling of before 1918 (міръ, хлѣбъ) is turned "
           "into today's by a rule and is not listed. ",
+    "sv": "Swedish spelling was reformed in 1906: hvad, af, godt and rödt are pre-reform spellings of vad, av, gott and rött. A loanword "
+          "that is written in two ways today (mejl and mail, tejp and tape, sajt and site) gives both spellings, the one Svenska "
+          "Akademiens ordlista heads the word under first. ",
+    "tr": "Turkish dictionaries write a circumflex where it tells two words apart or shows a long vowel or a soft consonant (kâr beside "
+          "kar, hâlâ beside hala, âdet beside adet, kâğıt, rüzgâr), and much print leaves it out. Write the lemma as the dictionary of "
+          "the Türk Dil Kurumu writes it and list the spelling without the circumflex beside it, without varieties, unless that "
+          "spelling is another word (kar, hala, adet); the headword may arrive in either. A word written in the Arabic script before "
+          "1928 is not given in it. ",
     "ja": "Write the lemma as Japanese dictionaries head it: in kanji with its okurigana where the word is normally written so (食べる, "
           "高い), in kana where it normally is (する, これ, テレビ). The headword may arrive in kana or in kanji. List another way of "
           "writing the word as a spelling only when print uses it too, each with its \"script\": Jpan for kanji with or without kana, "
@@ -247,6 +255,11 @@ ORTHOGRAPHY_V4 = {
 }
 
 STRESS_V4 = {
+    "sv": "Swedish has two word accents, which neither the spelling nor the transcription shows, so the pronunciation of a word of two "
+          "or more syllables also carries \"accent\", as Svensk ordbok marks it: 2 for the grave accent (flicka, gata, tala, komma, "
+          "tomten the gnome, anden the spirit, and nearly every compound: sjukhus) and 1 for the acute accent (boken, vatten, fönster, "
+          "cykel, tomten the plot, anden the duck, and a word stressed after its first syllable: betala, banan, student). A word of "
+          "one syllable has none. Leave it out when you are not sure.\n",
     "uk": "Ukrainian does not write stress, so each pronunciation also carries a reading: the word with an acute accent after its "
           "stressed vowel (рука́, за́мок, замо́к). A word of one syllable has no mark.\n",
     "ru": "Russian does not write stress, so each pronunciation also carries a reading: the word with an acute accent after its "
@@ -279,6 +292,34 @@ EXTRA_GRAMMAR_V4 = {
 FORMS_V4 = {
     "nl": "Give the noun plural, and the singular past tense and past participle of a strong or irregular verb. Keep a separable verb under its joined infinitive and show how its particle separates.",
     "pl": "Give noun gender and informative case forms. For verbs give aspect and an attested aspect partner as a relation. Include irregular finite forms with their person and number.",
+    "sv": "Nouns: the definite singular, the indefinite plural and the definite plural, each with its Number and with Definite=Def or "
+          "Definite=Ind (bil: bilen, bilar, bilarna; hus: huset, hus, husen; äpple: äpplet, äpplen, äpplena; lärare: läraren, lärare, "
+          "lärarna), with gender in grammar; a noun with no plural gives the definite singular alone, and no declension number is "
+          "given. Verbs: the present with Tense=Pres, the preterite with Tense=Past, the supine with VerbForm=Sup and the imperative with "
+          "Mood=Imp, each with that one feature and no other (tala: talar, talade, talat, tala; köpa: köper, köpte, köpt, köp; bo: "
+          "bor, bodde, bott, bo; skriva: skriver, skrev, skrivit, skriv), and the past participle in its en form where the verb has "
+          "one, with VerbForm=Part and Tense=Past (skriven, köpt; its ett form and its form in -a follow by rule), with conjugation "
+          "in grammar: 1 (-ar, -ade, -at), 2 (-er, "
+          "-de or -te, -t), 3 (-r, -dde, -tt) or strong, and irregular true for a verb that follows none of them (vara, ha, veta, "
+          "kunna). A verb in -s gives the same forms (hoppas: hoppas, hoppades, hoppats). Adjectives: the ett form with Gender=Neut alone, and the form in -a twice, once with Number=Plur and once with "
+          "Definite=Def, since it is both (stor: stort, stora, stora; ny: nytt, nya, nya; liten: litet, små with Number=Plur, lilla "
+          "with Definite=Def), and the comparative and superlative where they are not made with -are and -ast (stor: större, störst; "
+          "gammal: äldre, äldst; bra: bättre, bäst). The form in -e said of a man (store, gamle) and the definite superlative "
+          "(största) follow by rule and are not listed. An adjective that never changes (bra, extra, gratis) has invariable true and "
+          "lists no ett form or plural. Pronouns and determiners: every form (den: det, de, dem, dess; min: mitt, mina).",
+    "tr": "Nouns: the accusative, with Case=Acc, wherever the stem changes before an ending that begins with a vowel, or the ending "
+          "does not take the vowel harmony would give it: a final p, ç, t or k that softens (kitap: kitabı; ağaç: ağacı; kâğıt: "
+          "kâğıdı; çocuk: çocuğu; renk: rengi), a vowel that drops (burun: burnu; oğul: oğlu; şehir: şehri), a consonant that doubles "
+          "(hak: hakkı; his: hissi), a front vowel after a back one (saat: saati; harf: harfi; rol: rolü; kalp: kalbi), a vowel said "
+          "long before the ending (zaman: zamanı; hayat: hayatı; cevap: cevabı), and su: suyu. Give it too for a noun of one syllable "
+          "in p, ç, t or k that keeps its consonant (top: topu; at: atı; saç: saçı; ok: oku), so that a learner sees that it does. A "
+          "noun whose accusative follows from its spelling by rule lists none. Verbs: always the aorist third person singular, with "
+          "Tense=Pres, Aspect=Hab, Person=3 and Number=Sing, since the infinitive does not give its vowel (gelmek: gelir; yapmak: "
+          "yapar; almak: alır; görmek: görür; istemek: ister), and the present in -iyor third person singular, with Tense=Pres and "
+          "Aspect=Prog, where the stem changes in it (gitmek: gider, gidiyor; etmek: eder, ediyor; demek: der, diyor; yemek: yer, "
+          "yiyor). Pronouns: every case form that is not built by rule, each with its Case (ben: beni, bana, benim, bende, benden; o: "
+          "onu, ona, onun, onda, ondan; bu: bunu, buna, bunun; ne: neyi, neye, neyin). Adjectives, adverbs and postpositions list no "
+          "forms. The plural, the possessive forms, the other cases and the other tenses follow by rule and are never listed.",
     "ko": "Head verbs and adjectives under the dictionary form ending in 다. Give the polite informal form when a stem changes irregularly. Keep speech levels distinct from tense.",
     "zh": "Mandarin words do not conjugate or decline. Record a common classifier for a noun when known. Write simplified and traditional variants as spellings with Hans and Hant script tags.",
     "en": "Verbs: the past tense and the past participle when irregular. Nouns: the plural when irregular (mouse, mice; sheep, sheep). "
@@ -337,6 +378,10 @@ assert FORMS_V4[("it", "v4.15")] != FORMS_V4["it"]
 FORM_SOUND_V4 = {
     "nl": "Add a form's IPA where its pronunciation is unpredictable.",
     "pl": "Show a listed form's pronunciation when the stress or stem changes unexpectedly.",
+    "sv": "A listed form carries its own ipa, since vowel length and quality change between the forms of a word (god /ˈɡuːd/, gott "
+          "/ˈɡɔt/; skriva /ˈskriː.va/, skrev /ˈskreːv/); it carries no accent.",
+    "tr": "A listed form carries its own ipa, with its stress, which the endings move (kitabı /ci.ta.ˈbɯ/, zamanı /za.maː.ˈnɯ/, gelir "
+          "/ɟe.ˈliɾ/, gidiyor /ɟi.ˈdi.joɾ/).",
     "ko": "Show the pronunciation of a listed form where sound changes obscure the stem.",
     "zh": "Use tone-marked pinyin for a reading, with notation pinyin.",
     "en": "A listed form carries its own ipa for the same varieties.",
@@ -356,6 +401,8 @@ POSITIONAL_V4 = {
     "fr": "A variant chosen by the next sound is a spelling of the same lexeme too (je and j', le and l', de and d', que and qu'). ",
     "es": "A variant chosen by the next sound is a spelling of the same lexeme too (y and e, o and u). ",
     "it": "A variant chosen by the next sound is a spelling of the same lexeme too (e and ed, a and ad, lo and l'). ",
+    "tr": "A variant chosen by vowel harmony is a spelling of the same lexeme too (de and da; mi, mı, mu and mü): list them "
+          "without varieties, the one with e or i as the lemma. ",
     "uk": "A variant chosen by the neighbouring sounds is a spelling of the same lexeme too (у and в, і and й, з, із and зі, же and ж, "
           "учитель and вчитель): list them without varieties. ",
     "ru": "A variant chosen by the neighbouring sounds is a spelling of the same lexeme too (в and во, с and со, к and ко, о, об and "
@@ -373,6 +420,30 @@ LANGUAGE_NOTES_V4 = {
                     "sense's grammar, whatever the verb takes elsewhere.\n",
     ("it", "v4.5"): "\nA pronominal sense (lavarsi, accorgersi) is conjugated with essere: give \"auxiliary\": \"be\" in that "
                     "sense's grammar, whatever the verb takes elsewhere.\n",
+    "sv": "\nA noun's gender is Com for an en word (utrum: en bil, en flicka) and Neut for an ett word (neutrum: ett hus); Masc and "
+          "Fem are not used. A verb with a stressed particle (tycka om, hälsa på, komma ihåg, känna igen) is an entry of its own, "
+          "kind multiword with separable true, and not a sense of the plain verb. A verb always said with sig (bete sig, skynda "
+          "sig, gifta sig) has reflexive true and shows sig in its frames. A verb in -s that has no plain verb beside it, or a "
+          "meaning of its own, is a lemma (hoppas, andas, finnas, trivas, lyckas, minnas, träffas, ses), with a relation "
+          "reciprocal_of or passive_of to the plain verb where it has that meaning (träffas reciprocal_of träffa; finnas passive_of "
+          "finna) and none where there is no such verb (hoppas); the passive in -s that every transitive verb makes (skrivas, "
+          "byggas) is not a lemma. A compound lists its components, the first with its linking letter (arbetsdag: arbets and dag; "
+          "kvinnoläkare: kvinno and läkare). A word or sense of the Swedish of Finland (kiva, rådda) has the region sv-FI.\n",
+    "tr": "\nTurkish has no gender and no articles: give neither. A verb is headed under its infinitive in -mek or -mak. object_case "
+          "says the case of a verb's object where it is not the accusative, and the case a postposition or an adjective governs: Dat "
+          "(bakmak, başlamak, yardım etmek; göre, kadar, doğru, rağmen), Abl (korkmak, hoşlanmak, nefret etmek; sonra, önce, beri, "
+          "dolayı), Ins for a word said with ile or -le (evlenmek, konuşmak, tanışmak), Loc (ısrar etmek); the frame shows the same "
+          "with biri or bir şey in that case. A verb made from another by a voice suffix is a lemma when the dictionary of the Türk "
+          "Dil Kurumu heads it and it is common or has a meaning of its own, with a relation to the verb it is made from: "
+          "causative_of (yaptırmak of yapmak, öldürmek of ölmek, pişirmek of pişmek), passive_of (yapılmak, görülmek), reciprocal_of "
+          "(görüşmek, anlaşmak), reflexive_of (giyinmek, yıkanmak); its valency is its own. object_case is not given for the place a verb of motion goes to or comes from "
+          "(gitmek, gelmek), which a frame shows, and respelling is not used: the accusative among the forms shows what the stem "
+          "does. A verb made of a noun or an adjective and "
+          "etmek, olmak, yapmak or another light verb (teşekkür etmek, yardım etmek, kabul etmek, fark etmek, hasta olmak) is an "
+          "entry of its own, kind multiword, and stands among the collocations of the noun; one written as one word (affetmek, "
+          "kaybolmak, hissetmek) is kind word. A noun compound whose second word carries the possessive ending (yatak odası, otobüs "
+          "durağı) is kind multiword, its first component fixed and its second the head. Turkish says in one word what many "
+          "languages say in three, so a definition may have as few as three words and an example as few as four.\n",
     "uk": "\nWrite definitions and examples in standard Ukrainian, free of Russianisms and calques. A word or sense that Ukrainian "
           "normative dictionaries reject as a Russianism or a calque is proscribed, with the standard word in standard_alternative "
           "(являтися in the sense \"to be\": бути). A verb lists its aspect partner as a relation.\n",
@@ -458,7 +529,7 @@ SCHEMA_EXAMPLE_V4 = json.dumps({
 # v4 and v4.1 is kept as it is, because their prompt hashes are in the metas of the entries they wrote.
 # The UN M.49 areas worth offering a writer of each language; a language spoken in one part of the world has none.
 UN_AREAS_V4 = {"en": ("021", "029", "002", "142", "009"), "es": ("419", "029", "005", "013"), "fr": ("002", "021"), "pt": ("002",)}
-REGION_EXAMPLES_V4 = {"nl": "nl-NL, nl-BE", "pl": "pl-PL", "ko": "ko-KR", "zh": "zh-CN, zh-TW", "en": "en-GB, en-US, en-AU, en-IE", "de": "de-DE, de-AT, de-CH", "fr": "fr-FR, fr-CA, fr-BE, fr-CH",
+REGION_EXAMPLES_V4 = {"nl": "nl-NL, nl-BE", "pl": "pl-PL", "sv": "sv-SE, sv-FI", "tr": "tr-TR, tr-CY", "ko": "ko-KR", "zh": "zh-CN, zh-TW", "en": "en-GB, en-US, en-AU, en-IE", "de": "de-DE, de-AT, de-CH", "fr": "fr-FR, fr-CA, fr-BE, fr-CH",
                       "es": "es-ES, es-MX, es-AR, es-CU", "it": "it-IT, it-CH", "pt": "pt-BR, pt-PT, pt-AO", "uk": "uk-UA",
                       "ru": "ru-RU, ru-BY, ru-KZ", "ja": "ja-JP"}
 
@@ -579,6 +650,14 @@ PRONUNCIATION_V4 = {
 FRAME_PLACES_V4 = {
     "nl": 'Show the complement with iemand or iets: "wachten op iemand", "denken aan iets", "iemand helpen".',
     "pl": 'Use the question word in the case governed by the headword: "szukać kogoś", "pomagać komuś", "czekać na coś".',
+    "sv": 'In Swedish a person is ngn and a thing is ngt (ngns for a possessive), as Swedish dictionaries write them; an infinitive '
+          'is "att + inf", a clause "att ..."; any other kind of word is named after a plus sign (+ adj, + adv): "tycka om ngn/ngt", '
+          '"vänta på ngn/ngt", "be ngn om ngt", "lova att + inf", "vara rädd för ngn/ngt".',
+    "tr": 'In Turkish an open place is biri for a person and bir şey for a thing, with the case ending the word governs (birini, '
+          'birine, birinden, biriyle; bir şeyi, bir şeye, bir şeyden, bir şeyle), and bir yer for a place (bir yere, bir yerde, bir '
+          'yerden); a verb in an open place is "bir şey yapmak" in the form the word takes (bir şey yapmayı, bir şey yapmaya), a '
+          'clause "...": "birine yardım etmek", "bir şeyden korkmak", "birini/bir şeyi beklemek", "biriyle evlenmek", '
+          '"bir şey yapmaya başlamak".',
     "ko": 'Mark an open place with ... and retain its particle: "...을 보다", "...에 가다", "...에게 주다".',
     "zh": 'Mark each open place with ...: "给...打电话", "对...感兴趣", "把...放在...".',
     "en": 'In English a person is sb and a thing is sth (sb\'s for a possessive); a verb is do sth, to do sth or doing sth, a clause is '
@@ -611,6 +690,8 @@ FRAME_PLACES_V4 = {
 COLLOCATIONS_V4 = {
     "nl": '("een besluit nemen", "harde wind", "diep slapen")',
     "pl": '("podjąć decyzję", "ulewny deszcz", "mocna kawa")',
+    "sv": '("fatta ett beslut", "kraftigt regn", "sova djupt", "ta en dusch", "ha rätt")',
+    "tr": '("karar vermek", "şiddetli yağmur", "söz vermek", "rol oynamak", "duş almak")',
     "ko": '("결정을 내리다", "비가 오다", "약을 먹다")',
     "zh": '("作出决定", "下大雨", "喝茶")',
     "en": '("make a decision", "heavy rain", "sleep soundly", "on the lake", "take the lead")',
@@ -623,7 +704,7 @@ COLLOCATIONS_V4 = {
     "uk": '("прийняти рішення", "сильний дощ", "міцно спати", "брати участь", "мати значення")',
     "ja": '(薬を飲む, 傘をさす, 風邪をひく, 強い雨, 点が辛い)',
 }
-LIMITS_V4 = {"zh": {"6 to 15 words": "8 to 32 characters", "of 6 to 14 words": "of 8 to 36 characters"}, "ja": {"6 to 15 words": "10 to 35 characters", "of 6 to 14 words": "of 12 to 40 characters"}}
+LIMITS_V4 = {"tr": {"6 to 15 words": "3 to 15 words", "of 6 to 14 words": "of 4 to 14 words"}, "zh": {"6 to 15 words": "8 to 32 characters", "of 6 to 14 words": "of 8 to 36 characters"}, "ja": {"6 to 15 words": "10 to 35 characters", "of 6 to 14 words": "of 12 to 40 characters"}}
 
 
 # v4.23: what the notes on forms said in a dozen wordings each is a value of a feature, as the dictionaries of the
@@ -713,7 +794,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.27")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.28")
     schema_path = HERE / "entry.schema.v4.json"
     inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]

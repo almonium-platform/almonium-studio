@@ -46,7 +46,7 @@ from prompting import TARGET_LANGUAGES
 HERE = Path("lexicon")
 INDEX = HERE / "wiktionary"
 KAIKKI = {"en": "English", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese", "uk": "Ukrainian", "ru": "Russian",
-          "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "ko": "Korean", "zh": "Chinese"}
+          "ja": "Japanese", "nl": "Dutch", "pl": "Polish", "sv": "Swedish", "tr": "Turkish", "ko": "Korean", "zh": "Chinese"}
 URL = "https://kaikki.org/dictionary/{name}/kaikki.org-dictionary-{name}.jsonl"
 # "agent": Wiktionary describes Lehrer only as "agent noun of lehren", in the shape it gives an inflection. Until 22 December
 # 2026 that made some 500 German and 100 English nouns (Spieler, Fahrer, recruiter) forms of their verbs, which no list held.

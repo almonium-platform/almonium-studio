@@ -37,13 +37,14 @@ VALID = jsonschema.Draft202012Validator(SCHEMA)
 FORMULAS = re.compile(r"\b(the act of|the state of being|the process of|relating to|characteristic of|according to|"
                       r"der Vorgang des|das Tun|action de|le fait de|relatif à|el acto de|relativo a|l'atto di|"
                       r"o ato de|дія за значенням|стан за значенням|стосується)\b", re.I)
-ARTICLES = {"nl": {"de", "het", "een"}, "pl": set(), "ko": set(), "zh": set(), "en": {"the", "a", "an"}, "de": {"der", "die", "das", "ein", "eine"}, "fr": {"le", "la", "les", "un", "une", "l"},
+ARTICLES = {"nl": {"de", "het", "een"}, "pl": set(), "sv": {"en", "ett", "den", "det", "de"}, "tr": {"bir"}, "ko": set(), "zh": set(), "en": {"the", "a", "an"}, "de": {"der", "die", "das", "ein", "eine"}, "fr": {"le", "la", "les", "un", "une", "l"},
             "es": {"el", "la", "los", "las", "un", "una"}, "it": {"il", "lo", "la", "i", "gli", "le", "un", "una", "l"},
             "pt": {"o", "a", "os", "as", "um", "uma"}, "uk": set(), "ru": set(), "ja": set()}
 ENGLISH = {"the", "of", "and", "that", "which", "who", "with", "from", "for", "is", "are", "or"}
 NEEDS_READING = {"uk", "it", "ru"}
 # How many words a definition may have. A language without articles says the same in fewer.
-DEFINITION_WORDS = {"ru": (4, 15), "uk": (4, 15)}
+DEFINITION_WORDS = {"ru": (4, 15), "uk": (4, 15), "tr": (3, 15)}
+EXAMPLE_WORDS = {"tr": (4, 14)}  # Turkish says in one word what many languages say in three
 # A language written without spaces counts characters: (definition, example), as prompting.LIMITS_V4 tells the writer.
 CHARACTERS = {"zh": ((8, 32), (8, 36)), "ja": ((10, 35), (12, 40))}
 VOWELS = "aeiouàèéìíòóùаеєиіїоуюяыэё"
@@ -287,7 +288,8 @@ def check(lang, entry, inventories, witness):
             fewest, most = DEFINITION_WORDS.get(lang, (6, 15))
             if not fewest <= len(dw) <= most:
                 problems.append(("definition outside 6 to 15 words", f"{len(dw)} words"))
-            if not 6 <= len(words(s.get("example", ""))) <= 14:
+            fewest, most = EXAMPLE_WORDS.get(lang, (6, 14))
+            if not fewest <= len(words(s.get("example", ""))) <= most:
                 problems.append(("example outside 6 to 14 words", f"{len(words(s.get('example', '')))} words"))
     return problems
 

@@ -123,6 +123,11 @@ PINNED = {
     # written with its capitals, as the entries tv and dvd were; only one offered without its points is a reject.
     ("en", "v4.27"): "3b91544bd765", ("de", "v4.27"): "0710cf72f493", ("fr", "v4.27"): "74dafe2293fb", ("es", "v4.27"): "1d71f4cc4d86", ("it", "v4.27"): "bc199a3f1bc6", ("pt", "v4.27"): "3e4e94c794da",
     ("ru", "v4.27"): "f79a0eddb46a", ("uk", "v4.27"): "d364ea78c0bc", ("pl", "v4.27"): "0114c872a059", ("nl", "v4.27"): "a99e14e9cbdd",
+    # v4.28: Swedish and Turkish are written. Their rules stand in the per-language tables; the template gains the cases a
+    # Turkish word governs (object_case Abl, Ins, Loc) and the verbs made from verbs (causative_of, passive_of,
+    # reciprocal_of, reflexive_of), so the other languages' prompts change by those two passages. 25 December 2026
+    ("en", "v4.28"): "a4414df8aa30", ("de", "v4.28"): "c9fefc9a95e8", ("fr", "v4.28"): "75d876ed750f", ("es", "v4.28"): "a92f826baeda", ("it", "v4.28"): "82069b0b86c5", ("pt", "v4.28"): "48c13806f902",
+    ("ru", "v4.28"): "e6a4b8995a6d", ("uk", "v4.28"): "7ccb394cd5ba", ("pl", "v4.28"): "f0a5f6964d5d", ("nl", "v4.28"): "7d81186309d4", ("sv", "v4.28"): "49f588905222", ("tr", "v4.28"): "0a799cc25548",
 }
 ANSWER = """# Review
 
@@ -330,7 +335,7 @@ def test_a_language_is_shown_its_examples_from_the_version_that_introduced_them(
     assert "# Examples" not in prompting.system_prompt("it", "v4.5") and '"headword": "museo"' in prompting.system_prompt("it", "v4.6")
     assert "# Examples" not in prompting.system_prompt("pt", "v4.5") and '"headword": "computador"' in prompting.system_prompt("pt", "v4.6")
     # Preserve the prompts used for the first batch until reviewed examples ship in a new version.
-    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"uk", "pl", "nl"}
+    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"uk", "pl", "nl", "sv", "tr"}
     for lang in prompting.TARGET_LANGUAGES:
         if lang not in prompting.GOLD_SINCE:
             assert "# Examples" not in prompting.system_prompt(lang)

@@ -74,8 +74,8 @@ OPS_SCHEMA = {
 BACKEND_UN_REGIONS = {"419", "029", "005", "013", "021", "150", "002", "142", "009"}
 # LanguageVariety in the backend: the varieties its catalogue has (a test holds the two lists together)
 BACKEND_VARIETIES = {"ar-EG", "de-AT", "de-CH", "de-DE", "en-AU", "en-GB", "en-IN", "en-US", "es-AR", "es-CO", "es-ES", "es-MX", "fr-BE", "fr-CA",
-                     "fr-CH", "fr-FR", "it-IT", "ja-JP", "ko-KR", "nl-BE", "nl-NL", "pl-PL", "pt-BR", "pt-PT", "ru-RU", "sw-KE",
-                     "uk-UA", "zh-CN", "zh-TW"}
+                     "fr-CH", "fr-FR", "it-IT", "ja-JP", "ko-KR", "nl-BE", "nl-NL", "pl-PL", "pt-BR", "pt-PT", "ru-RU", "sv-SE", "sw-KE",
+                     "tr-TR", "uk-UA", "zh-CN", "zh-TW"}
 _validator = []
 
 

@@ -1,0 +1,51 @@
+{
+ "diacritics": [
+  "ˈ",
+  "ˌ",
+  ".",
+  "ː"
+ ],
+ "note": "Hand-written for prompt v4.27 from the standard descriptions of the language's sounds (first draft 2026-12-25); to be held against a sample of written entries, as the others were.",
+ "variety": "tr-TR",
+ "consonants": [
+  "p",
+  "b",
+  "t",
+  "d",
+  "k",
+  "ɡ",
+  "c",
+  "ɟ",
+  "tʃ",
+  "dʒ",
+  "f",
+  "v",
+  "s",
+  "z",
+  "ʃ",
+  "ʒ",
+  "h",
+  "m",
+  "n",
+  "ɾ",
+  "l",
+  "ɫ",
+  "j"
+ ],
+ "vowels": [
+  "a",
+  "e",
+  "i",
+  "ɯ",
+  "o",
+  "ø",
+  "u",
+  "y",
+  "aː",
+  "eː",
+  "iː",
+  "uː",
+  "øː"
+ ],
+ "conventions": "Standard Turkish of Istanbul. Most words are stressed on their last syllable; mark the stress wherever it falls, also where it is not last (masa is /ˈma.sa/, lokanta is /lo.ˈkan.ta/, Ankara is /ˈan.ka.ɾa/, şimdi is /ˈʃim.di/). Written ğ is no consonant: at the end of a syllable it makes the vowel before it long (dağ is /ˈdaː/, öğle is /øː.ˈle/, written øː only there), and between vowels it is nothing, or j between front vowels (soğuk is /so.ˈuk/, diğer is /di.ˈjeɾ/). A long vowel of a word from Arabic or Persian is written with ː (âlim is /aː.ˈlim/, memur is /meː.ˈmuɾ/, şair is /ʃaː.ˈiɾ/). Written k and g are c and ɟ in a syllable with a front vowel and where a circumflex shows it (kedi is /ce.ˈdi/, gül is /ˈɟyl/, kâr is /ˈcaɾ/), k and ɡ with a back vowel (kız is /ˈkɯz/, gaz is /ˈɡaz/). Written l is l with a front vowel and in the loanwords that keep it soft (lale is /laː.ˈle/, rol is /ˈɾol/), ɫ with a back vowel (kol is /ˈkoɫ/). Written r is ɾ, c is dʒ, ç is tʃ, ş is ʃ, j is ʒ, y is j, ı is ɯ, ö is ø, ü is y. A doubled consonant is written twice with the syllable boundary between (hakkı is /hak.ˈkɯ/)."
+}

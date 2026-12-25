@@ -69,7 +69,9 @@ RELATIONS = {"diminutive_of": "a diminutive", "augmentative_of": "an augmentativ
              "adverb_of": "an adverb of an adjective", "derived_from": "a derived word", "aspect_partner": "an aspect partner", "confusable": "a word it is confused with",
              "form_of": "the word it is a form of", "only_in": "the phrase a word is met in and nowhere else",
              "mainly_in": "the phrase a word is mostly met in", "inflects_like": "the verb a verb is conjugated like",
-             "short_form": "the shorter word or abbreviation used for a word", "short_for": "the longer word a short one stands for"}
+             "short_form": "the shorter word or abbreviation used for a word", "short_for": "the longer word a short one stands for",
+             "causative_of": "the verb a causative verb is made from", "passive_of": "the verb a passive verb is made from",
+             "reciprocal_of": "the verb a reciprocal verb is made from", "reflexive_of": "the verb a reflexive verb is made from"}
 ELSEWHERE = ("only_in", "mainly_in", "inflects_like", "short_form", "short_for")  # links to where a word lives or how it inflects, not to its origin
 
 

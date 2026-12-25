@@ -470,6 +470,7 @@ FRAME_PLACES = {
     "es": {"algn": "alguien", "algn.": "alguien"},
     "it": {"qn": "qcn", "qn.": "qcn", "qlcu": "qcn", "qlcu.": "qcn", "qcn.": "qcn",
            "qc": "qcs", "qc.": "qcs", "qlco": "qcs", "qlco.": "qcs", "qcs.": "qcs"},
+    "sv": {"ngn.": "ngn", "ngt.": "ngt", "ngns.": "ngns", "nån": "ngn", "nåt": "ngt", "någon": "ngn", "något": "ngt", "någons": "ngns"},
 }
 FRAME_PLACE = {lang: re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(v) for v in sorted(table, key=len, reverse=True)) + r")(?![\w.])")
                for lang, table in FRAME_PLACES.items()}
@@ -498,6 +499,9 @@ def settle_frames(lang, lexeme):
 # letter standing for a thing). It is generous on purpose: what it takes for a pattern stays where the writer put it.
 OPEN_PLACES = {
     "nl": "iemand|iets", "pl": "kogoś|komuś|coś|czegoś|kimś|czymś",
+    "sv": "ngn|ngt|ngns|sig|inf|adj|adv|subst",
+    "tr": "biri|birini|birine|birinde|birinden|biriyle|birinin|bir şey|bir şeyi|bir şeye|bir şeyde|bir şeyden|bir şeyle|bir şeyin|"
+          "bir yer|bir yere|bir yerde|bir yerden|yapmak|yapmayı|yapmaya|yapmaktan|kendini|kendine",
     "ko": "…", "zh": "…",
     "en": "sb|sb's|sth|one's|your|yourself|oneself|somebody|someone|something|do|doing|adj|adv|noun|number|clause",
     "de": r"jmd\.|jmdn\.|jmdm\.|jmds\.|etw\.|etwas|jemand|jemanden|jemandem|jemandes|sich|Akk|Dat|Gen|Nom|Inf|Adj|Adv|irgendwo|irgendwohin",
@@ -536,7 +540,7 @@ MOST_COLLOCATIONS = 10  # what the shape lets a sense hold, from v4.9
 MOST_FRAMES = 5
 # A mark of an open place that is nothing else: an abbreviation no phrase contains as a word. Spanish and Portuguese
 # "algo" and the Russian question words are words too ("por algo", "как раз"), so those languages are not judged here.
-UNMISTAKABLE = {"en": {"sb", "sth", "sb's"}, "de": {"jmd.", "jmdn.", "jmdm.", "jmds.", "etw."}, "fr": {"qqn", "qqch"}, "it": {"qcn", "qcs"}}
+UNMISTAKABLE = {"en": {"sb", "sth", "sb's"}, "de": {"jmd.", "jmdn.", "jmdm.", "jmds.", "etw."}, "fr": {"qqn", "qqch"}, "it": {"qcn", "qcs"}, "sv": {"ngn", "ngt", "ngns"}}
 
 
 def is_pattern(lang, text):

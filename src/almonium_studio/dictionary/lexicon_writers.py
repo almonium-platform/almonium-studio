@@ -28,7 +28,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 
-LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl")
+LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
 MODELS = ("claude-opus-5-6", "claude-fable-5-2")

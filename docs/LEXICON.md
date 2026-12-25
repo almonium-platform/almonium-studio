@@ -1970,6 +1970,81 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   found by its letters alone, points and spaces set aside on both sides (`lexicon.letters`, with an index on
   lexemes of that kind only, so that *in dem* does not find *indem*).
 
+## Prompt v4.28: Swedish and Turkish (25 December 2026)
+
+The owner was about to have Swedish and Turkish written, and neither language was in any table of the writer: no
+name, no variety, no rule for forms, no list of sounds. A writer started for `sv` would have stopped on a missing key.
+v4.28 adds both, as target languages (`TARGET_LANGUAGES`, the Entries page's `LANGUAGES`).
+
+What the schema gained, because these two languages need it and no key could say it:
+
+- `VerbForm=Sup`, the Swedish supine (*talat*, *skrivit*), which is not the past participle (*talad*, *skriven*).
+- `object_case` takes `Abl`, `Ins` and `Loc` beside `Acc`, `Dat`, `Gen`, and holds for Turkish as for German: *korkmak*
+  Abl, *başlamak* Dat, *evlenmek* Ins (what stands with *ile*), *ısrar etmek* Loc; a postposition states the case
+  before it the same way (*sonra* Abl, *göre* Dat).
+- Four relations for a verb made from a verb by a voice suffix, where the dictionaries head it on its own:
+  `causative_of` (*yaptırmak* of *yapmak*), `passive_of`, `reciprocal_of` (*görüşmek* of *görmek*, Swedish *träffas*
+  of *träffa*), `reflexive_of` (*giyinmek* of *giymek*).
+- `accent` on a pronunciation, until now the Japanese pitch number, is also the Swedish word accent, 1 or 2
+  (*anden* the duck, *anden* the spirit). The transcription does not show it.
+
+Nothing else was added. The Turkish aorist is `Tense=Pres` with `Aspect=Hab` and the present in *-iyor* is
+`Tense=Pres` with `Aspect=Prog`, as Universal Dependencies writes them; a Swedish en word is gender `Com` and an ett
+word `Neut`; the Swedish conjugations are 1, 2, 3 and strong, which the key already had.
+
+What a writer is told (the tables of `prompting.py`, keys `sv` and `tr`):
+
+- **Swedish.** Nouns list the definite singular, the indefinite plural and the definite plural (*bil*: *bilen*,
+  *bilar*, *bilarna*), since the plural cannot be guessed and no declension number is given. Verbs list the present,
+  the preterite, the supine and the imperative, and the past participle where there is one. Adjectives list the ett
+  form and the form in *-a*, which is entered twice, as the plural and as the definite form. A verb with a stressed
+  particle (*tycka om*) is an entry of its own; a verb in *-s* with a meaning of its own (*hoppas*, *träffas*) is a
+  lemma, the passive in *-s* that every verb makes is not. Open places of a frame are *ngn* and *ngt*.
+  Pre-1906 spellings (*hvad*, *af*) are pre-reform; *mejl* and *mail* are two spellings.
+- **Turkish.** No gender, no article. A noun lists its accusative only where the stem changes or the ending breaks
+  vowel harmony (*kitap*: *kitabı*; *burun*: *burnu*; *hak*: *hakkı*; *saat*: *saati*; *zaman*: *zamanı* with its
+  long vowel), and where a one-syllable noun in p, ç, t, k keeps its consonant (*top*: *topu*). A verb always lists
+  its aorist third person singular (*gelir*, *yapar*: the infinitive does not give the vowel) and the *-iyor* form
+  where the stem changes (*gidiyor*, *diyor*). Every other form follows by rule and is not listed. A verb with
+  *etmek* or *olmak* written in two words (*teşekkür etmek*) is a multiword entry. Open places of a frame are *biri*
+  and *bir şey* in the case the word governs. A definition may have 3 words and an example 4, because Turkish says
+  in one word what many languages say in three (`check_v4.DEFINITION_WORDS`, `EXAMPLE_WORDS`). The circumflex is
+  written where the Türk Dil Kurumu writes it (*kâr*, *hâlâ*), with the plain spelling listed unless it is another
+  word.
+- Both have a closed list of IPA symbols (`inventories/sv-SE.json`, `tr-TR.json`), which Dutch and Polish still lack.
+
+The trial: 24 Swedish and 30 Turkish words chosen to press each rule were written with Opus at high effort
+($5.53 at list price), every one valid, and read blind by GPT 6.3 Astra, which was told the transcription
+conventions and nothing of the rules. It found no fault in a form, a feature, a governed case or a relation that
+came from a rule; what it found were single facts (a second gender of *mejl*, a retroflex left out of *störst*) and
+definitions it would word differently. Three rules were tightened after it: the features of a Swedish verb form are
+named one by one, the adjective's *-a* form is entered twice, and a Turkish entry does not use `respelling` or give
+`object_case` for where a verb of motion goes.
+
+Not done: neither language has reviewed example entries (`GOLD_SINCE`), so their prompts show the one English
+example, as Polish, Dutch and Ukrainian still do.
+
+### Adding a language: what has to exist
+
+Every one of these names languages one by one; a language missing from any of them stops a writer or a publication.
+
+1. `prompting.py`: `LANG_NAME`, `VARIETIES`, `REGIONS`, `REGION_EXAMPLES_V4`, `FORMS_V4`, `FORM_SOUND_V4`,
+   `FRAME_PLACES_V4`, `COLLOCATIONS_V4` (a missing key is a crash), and where the language needs them
+   `ORTHOGRAPHY_V4`, `STRESS_V4`, `LANGUAGE_NOTES_V4`, `POSITIONAL_V4`, `EXTRA_GRAMMAR_V4`, `LIMITS_V4`; then
+   `TARGET_LANGUAGES`. A new prompt version when the template changes, with its hashes pinned in
+   `tests/test_gold.py`.
+2. `inventories/<variety>.json`, or a text in `PRONUNCIATION_V4` for a language not written in IPA.
+3. `check_v4.ARTICLES`, `ingest_v4.OPEN_PLACES` (and `FRAME_PLACES`, `UNMISTAKABLE` where the language has
+   abbreviations for an open place), `lemma_index.KAIKKI`.
+4. The variety tags: `LanguageVariety` in the dictionary service and in the backend (with its `tts-voices.json`),
+   then `repair_v4.BACKEND_VARIETIES`. A language whose tag there is bare (`sv`) cannot be published until it has
+   its country (`sv-SE`).
+5. The studio's `dictionary/lexicon_writers.LANGUAGES`, so that the Entries page offers it.
+6. On the server: `lexicon_languages` in the infra playbook `playbook-setup-lexicon-workspace.yaml`, which builds the
+   Wiktionary index a writer's gate needs, and a word list `headwords/<name>-<lang>.json` in this repository
+   (`core_list.py --langs <lang> --healthy` makes one from the index and the frequency list).
+7. The clients' labels, if the language brings a value they have no word for (`entry-shape.ts` on web and mobile).
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives
