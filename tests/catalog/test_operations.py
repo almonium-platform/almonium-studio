@@ -385,8 +385,12 @@ def test_claude_weekly_share_uses_the_account_that_served_the_call(
     client, staff, edition, monkeypatch
 ):
     # two plans of different prices, whatever the owner's two cost today
-    monkeypatch.setitem(pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-family"), 200)
-    monkeypatch.setitem(pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-almo"), 100)
+    monkeypatch.setitem(
+        pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-family"), Decimal(200)
+    )
+    monkeypatch.setitem(
+        pricing.ACCOUNT_PLAN_MONTH_USD, ("claude-code", "claude-almo"), Decimal(100)
+    )
     job = _job(edition)
     for account in ("claude-family", "claude-almo"):
         _call(edition, job, plan_account=account, estimated_cost_usd=Decimal("0.2308"))
