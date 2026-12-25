@@ -2015,7 +2015,7 @@ Turkish, made the way the first six were ("Prompt v4.26 and v4.27" above), under
 - **The lists** (`headwords/abbr-<lang>.json`, 576 headwords: ru 101, uk 110, pl 98, nl 89, sv 87, tr 91): what
   Opus 5.6 and GPT Astra 6.3 each named without seeing the other, in Opus's way of writing it (Turkish *AŞ* in
   GPT's, which is the Turkish Language Association's). Opus stopped at 17 and 19 for Ukrainian at medium effort and
-  gave 148 at high. Our books were not counted this time. Russian and Polish had no abbreviation in any form: their
+  gave 148 at high. Our books were not counted that day; they were on 26 December ("Abbreviations a reader asks for", below). Russian and Polish had no abbreviation in any form: their
   lists were cut from words alone. Left out: Dutch *t/m* and Swedish *c/o* (a slash cannot be a file's name;
   written the same day, see "Abbreviations with a slash" below) and Dutch *wc*, *dvd*, *sms*, which had entries. One Ukrainian refusal of the same name (*смт*) was taken out so that
   the entry is written.
@@ -2089,7 +2089,7 @@ holds, and an abbreviation no list holds answered "an abbreviation or a misspell
   short: a text with its points or around a slash can be asked for as it is written; a few letters the index
   has with a point after them are asked for under that spelling; a few letters the index calls a shortening
   keep the name "an abbreviation or a misspelling" and can be asked for, since the reader sees the sentence and
-  the index cannot tell which of the two it is (up to six letters, so *recieve* is not offered). Only in the six languages `answer_wanted.py` writes, and only by
+  the index cannot tell which of the two it is (up to six letters, so *recieve* is not offered). In the twelve languages the writers write (the second six since service `b16cbd1`, the same day), and only by
   a Premium or Unlimited member's button, as for any word no list holds.
 - **Three things stopped such a word here**, all in `answer_wanted.py`:
   - a word with a slash was refused as "not a word an entry file can be named after". Its file is named as the
@@ -2107,7 +2107,16 @@ holds, and an abbreviation no list holds answered "an abbreviation or a misspell
 - **Tried** on a scratch folder before the release, six words, about $2.20: *thx* (interjection, read in full
   as *thanks*), *km/h* (in *km%2Fh.json*), *bzgl.*, *recieve* (refused), *attn* (written as *attn.*), *vllt*
   (written as *vllt.*).
-- **Not done.** The other six languages have no writing on demand at all. A listed spelling without its point
+- **The second six languages** (the owner, the same day: "we can do it yeah"). A member may ask for an entry in
+  Russian, Ukrainian, Polish, Dutch, Swedish and Turkish too, a word or an abbreviation. `answer_wanted.py`
+  already wrote any of `TARGET_LANGUAGES`; the limit was the service's `WRITER_LANGUAGES`. The program keeps each
+  language's tables once a word of it came (530 MB with English alone, some 350 MB a language), so its
+  service's memory cap went from 2.5 GB to 6 GB (infra `1e677d0`).
+- **Our books, for the second six.** A read-only count of production's published books (no model): Ukrainian 25
+  books, Dutch 2, Swedish 4, Russian, Polish and Turkish none. They add four abbreviations the lists lacked:
+  Ukrainian *год.* and *хв.*, Dutch *d.i.* and *N°* (studio `e1f147d`). Written, about $0.83; all four pass
+  `note_pass.healthy`, and GPT's blind reading gave the same full expression and the same reading for each.
+- **Not done.** A listed spelling without its point
   (*bzgl* is on the German general list) is still written under the list's spelling. An abbreviation of several
   parts that no entry holds, tapped in a book, sends only the part tapped.
 
