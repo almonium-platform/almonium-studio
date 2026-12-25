@@ -1,6 +1,7 @@
 """A production walks a level from probe to verdict; the steps it starts are proven elsewhere."""
 
 from datetime import timedelta
+from io import StringIO
 from types import SimpleNamespace
 
 import pytest
@@ -10,6 +11,7 @@ from almonium_studio.catalog.models import (
     Chapter,
     Edition,
     PipelineRun,
+    ProductionTick,
     QAWarning,
     Work,
 )
@@ -2227,3 +2229,107 @@ def test_a_book_marked_no_more_spending_is_refused_until_the_mark_is_taken_off(w
 
     book_worth.mark(world.source.work, no_spending=False)
     assert queue_production(world.source.id, ["B2"]).summary["levels"] == ["B2"]
+
+
+def test_a_level_left_out_is_passed_over_and_the_rest_of_the_book_is_made(world):
+    from almonium_studio.productions.production import leave_out
+
+    run = queue_production(world.source.id, ["B2", "B1"])
+    advance(run.id)
+    leave_out(world.source.id, ["b1"])
+    run = run_to_the_end(run)
+
+    outcomes = {target: o["outcome"] for target, o in run.summary["outcomes"].items()}
+    assert outcomes == {"B2": "ready", "B1": "not needed"}
+    assert run.summary["outcomes"]["B1"]["note"] == "Left out by the owner."
+    assert run.status == "succeeded"
+    assert not any(call.endswith("B1") for call in world.calls)
+    notes = [entry["note"] for entry in run.summary["log"] if entry["level"] == "B1"]
+    assert notes == [
+        "Left out by the owner. It will not be started.",
+        "NOT NEEDED: Left out by the owner.",
+    ]
+
+
+def test_the_first_level_left_out_before_anything_ran_leaves_the_one_below_its_source_reading(
+    world,
+):
+    from almonium_studio.productions.production import leave_out
+
+    world.analysis[str(world.source.id)] = "pending"
+    run = queue_production(world.source.id, ["B2", "B1"])
+    leave_out(world.source.id, ["B2"])
+    run = run_to_the_end(run)
+
+    outcomes = {target: o["outcome"] for target, o in run.summary["outcomes"].items()}
+    assert outcomes == {"B2": "not needed", "B1": "ready"}
+    # the source is read before the level below is probed
+    assert world.calls.index("analysis") < world.calls.index("probe B1")
+    assert "probe B2" not in world.calls
+
+
+def test_a_level_left_out_stays_left_out_when_a_held_production_is_started_again(world):
+    from almonium_studio.productions.production import leave_out
+
+    first = queue_production(world.source.id, ["B2", "B1"])
+    leave_out(world.source.id, ["B1"])
+    first.refresh_from_db()
+    PipelineRun.objects.filter(pk=first.pk).update(status=PipelineRun.Status.FAILED)
+
+    again = queue_production(world.source.id, ["B2", "B1"], carried=first.summary)
+    again = run_to_the_end(again)
+
+    assert again.summary["outcomes"]["B1"]["outcome"] == "not needed"
+    assert "book B2" in world.calls and "book B1" not in world.calls
+
+
+def test_what_has_begun_or_is_not_made_cannot_be_left_out(world):
+    from almonium_studio.productions.production import leave_out
+
+    with pytest.raises(ValueError, match="No production of this book is under way"):
+        leave_out(world.source.id, ["B1"])
+
+    run = queue_production(world.source.id, ["B2", "B1"])
+    advance(run.id)
+    assert "probe B2" in world.calls
+    with pytest.raises(ValueError, match="B2 has begun: what is begun is finished"):
+        leave_out(world.source.id, ["B2"])
+    with pytest.raises(ValueError, match="does not make fr: it makes B2, B1"):
+        leave_out(world.source.id, ["fr"])
+    run.refresh_from_db()
+    assert not run.summary.get("left_out")
+
+    # an edition of the level exists: its text is paid for already
+    world.edition_for("B1")
+    Edition.objects.filter(slug="book-b1").update(cefr_level="B1")
+    with pytest.raises(ValueError, match="B1 has begun"):
+        leave_out(world.source.id, ["B1"])
+
+
+def test_nothing_is_left_out_beside_a_tick_that_holds_the_production(world, monkeypatch):
+    import uuid
+
+    from django.core.management import CommandError, call_command
+
+    from almonium_studio.catalog.management.commands import produce
+    from almonium_studio.productions.production import ProductionBusy, _claim_tick, leave_out
+
+    run = queue_production(world.source.id, ["B2", "B1"])
+    assert _claim_tick(run.id, uuid.uuid4())
+    with pytest.raises(ProductionBusy):
+        leave_out(world.source.id, ["B1"])
+    run.refresh_from_db()
+    assert not run.summary["left_out"]
+
+    waits = []
+    monkeypatch.setattr(produce.time, "sleep", waits.append)
+    with pytest.raises(CommandError, match="ask again later"):
+        call_command("produce", "book-en", leave_out="B1")
+    assert len(waits) == 20
+
+    ProductionTick.objects.filter(run_id=run.id).delete()
+    out = StringIO()
+    call_command("produce", "book-en", leave_out="B1", stdout=out)
+    assert "leaves out B1" in out.getvalue()
+    with pytest.raises(CommandError, match="does not make C2"):
+        call_command("produce", "book-en", leave_out="C2")

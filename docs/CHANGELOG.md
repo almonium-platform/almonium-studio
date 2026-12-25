@@ -4,6 +4,14 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-26
+
+- A production under way can finish without one of its levels or languages:
+  `produce <slug> --leave-out B1` (`production.leave_out`, the state's `left_out`). The part
+  named is passed over as "not needed", stays left out when a held production is started
+  again, and is refused once it has begun. Made for Der Untertan (130,752 words), whose B2
+  is finished and whose B1 the owner left out.
+
 ## 2026-12-25
 
 - One record says which plan accounts answer (`spending/plan_health.py`, migration `0106`):

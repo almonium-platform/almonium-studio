@@ -1486,6 +1486,13 @@ the same name) is made only on the owner's yes. Asked for a production, Studio a
   the shelf.
 - **What is not stopped**: a production already under way, a held one started again, and a
   written translation going through its editors.
+- **To finish a production without one of its levels or languages** (26 December 2026):
+  `./plan-manage produce <slug> --leave-out B1` (several with commas; any book, long or not).
+  The production under way passes over what is named when it comes to it, its log says "NOT
+  NEEDED: Left out by the owner.", and a held production started again leaves it out too
+  (`production.leave_out`, the state's `left_out`). A level or language that has begun is
+  refused; pause the book to stop that. Nothing is forbidden for later: a new production
+  may name it.
 
 ## Retrying a failed edition
 

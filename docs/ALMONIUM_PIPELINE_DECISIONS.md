@@ -5079,3 +5079,31 @@ five-hour limit would have been started again.
 - **Fable's own limit closes Fable only.** A login lost on one machine closes nothing elsewhere.
 - **If the record cannot be read** a call goes ahead and each process remembers its own
   refusals, as before: the record may never cost an answer that was paid for.
+
+## A production can finish without one of its levels (26 December 2026)
+
+**What happened.** *Der Untertan* (130,752 words, over `LONG_BOOK_WORDS`) had a production of
+B2 and B1 under way from before the long-book rule. Its B2 was written and in its last
+corrections; its B1 was not begun. A production went on to every level it was started with,
+so the only ways to keep the B1 from starting were to leave the whole book paused, with the
+B2 unpublished, or to edit the production's record by hand. The owner, 26 December: "let's
+leave out b1 for now cuz we are re-evaluating which books are worth the spend".
+
+**The rule.** `production.leave_out(source_id, targets)` (`produce <slug> --leave-out B1`)
+names levels or languages the production under way is not to start. They are written in the
+state's `left_out`; the track passes over each when it comes to it with the outcome "not
+needed" (`_advance_once`), so the production ends as succeeded and the book's queues count
+the level closed. `queue_production` carries `left_out` into a held production started
+again (`carried`), so the level does not come back with it.
+
+**What it refuses.** A level or language that has begun (`only_started.begun`: a paid step
+started, or an edition of it exists) is refused: what is begun is finished, and a pause is
+what stops it. So is one the production does not make, or one that has its outcome. It
+changes the state under the tick's claim (`_one_tick`), since a tick writes the whole state
+back; while a tick holds the production it raises `ProductionBusy` and the command asks
+again for a minute.
+
+**What it does not do.** It deletes nothing and forbids nothing: a later production may
+name the level (for a long book, with the owner's yes), and the book's "no more spending"
+mark (`catalog/book_worth.py`) is the way to refuse every new production of a book.
+

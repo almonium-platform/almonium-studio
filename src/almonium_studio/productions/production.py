@@ -144,6 +144,10 @@ FINISHED = (
 )
 
 
+class ProductionBusy(Exception):
+    """A tick holds the production at this moment; what was asked can be asked again."""
+
+
 class Held(Exception):
     """The level cannot go further without a person; the reasons say why.
 
@@ -242,6 +246,8 @@ def queue_production(
                 "repaired": dict((carried or {}).get("repaired") or {}),
                 "polished": dict((carried or {}).get("polished") or {}),
                 "settled": dict((carried or {}).get("settled") or {}),
+                # the parts the owner left out stay left out (``leave_out``)
+                "left_out": dict((carried or {}).get("left_out") or {}),
                 "outcomes": {},
                 "log": [],
             },
@@ -631,6 +637,67 @@ def paused_books() -> set:
     return set(BookPause.objects.values_list("edition_id", flat=True))
 
 
+def leave_out(
+    source_id, targets: list[str], *, note: str = "Left out by the owner."
+) -> PipelineRun:
+    """Take levels or languages that have not begun off the production under way.
+
+    The owner's no to a part of a book while the rest of it is made: Der Untertan (130,752
+    words) was to have its B2 finished and no B1, and a production went on to every level it
+    was started with. The track passes over a part left out when it comes to it ("NOT
+    NEEDED"), and a held production started again leaves it out as well (``carried``).
+
+    A part that has begun is refused: its text is being paid for, and what is begun is
+    finished. Nothing is deleted and nothing is forbidden: a later production may name it.
+    """
+
+    run = PipelineRun.objects.filter(
+        edition_id=source_id, processor_version=VERSION, status__in=ACTIVE
+    ).first()
+    if run is None:
+        raise ValueError("No production of this book is under way.")
+    with _one_tick(run.id) as ours:
+        if not ours:
+            # a tick reads the state and writes all of it back: a change beside it is lost
+            raise ProductionBusy("The production is being moved right now.")
+        run = PipelineRun.objects.select_related("edition__work").get(pk=run.id)
+        if run.status in FINISHED:
+            raise ValueError("The production has just finished.")
+        state = run.summary
+        tracks = _tracks(state)
+        left = state.setdefault("left_out", {})
+        for asked in targets:
+            target = next(
+                (made for made in _targets(state) if made.lower() == asked.strip().lower()), None
+            )
+            if target is None:
+                raise ValueError(
+                    f"This production does not make {asked}: it makes {', '.join(_targets(state))}."
+                )
+            name, track = next(
+                (name, track) for name, track in tracks.items() if target in track["targets"]
+            )
+            place = track["targets"].index(target)
+            if place < track["index"]:
+                raise ValueError(f"{target} has its outcome already.")
+            if target in left:
+                continue
+            started = (
+                not _not_begun(run, state, name, target, track["step"])
+                if place == track["index"]
+                else begun(run, state, target, is_level=name == "levels")
+            )
+            if started:
+                raise ValueError(
+                    f"{target} has begun: what is begun is finished. Pause the book to stop it."
+                )
+            left[target] = note[:200]
+            _log(state, target, "leave out", f"{note[:200]} It will not be started.")
+        run.summary = state
+        run.save(update_fields=["summary", "updated_at"])
+    return run
+
+
 def _stands_still(run_id) -> bool:
     """Whether the production's book is paused; while it is, a tick only marks the time.
 
@@ -763,6 +830,14 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             continue
         target = track["targets"][track["index"]]
         step = track["step"]
+        if target in state.get("left_out", {}):
+            # the owner's no to this part of the book (``leave_out``)
+            _apply(state, track, target, step, ("skip", state["left_out"][target]))
+            if step == "source" and track["index"] < len(track["targets"]):
+                # the source's reading serves the level below as well, and is not made yet
+                track["step"] = "source"
+            moved.add(name)
+            continue
         if finishing and _not_begun(run, state, name, target, step):
             _apply(state, track, target, step, ("unstarted",))
             moved.add(name)

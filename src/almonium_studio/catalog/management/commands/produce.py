@@ -1,6 +1,8 @@
 """Start a production: a source edition's adaptations made from probe to verdict by themselves.
 
 ./plan-manage produce shelley-frankenstein-en-orig --levels B2,B1 --follow
+./plan-manage produce der-untertan-de-original --leave-out B1   the production under way
+                                                                  finishes without its B1
 """
 
 import time
@@ -8,7 +10,7 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition, PipelineRun
-from almonium_studio.productions.production import queue_production
+from almonium_studio.productions.production import ProductionBusy, leave_out, queue_production
 
 
 class Command(BaseCommand):
@@ -36,6 +38,12 @@ class Command(BaseCommand):
             "--follow", action="store_true", help="Print each step until it is finished."
         )
         parser.add_argument(
+            "--leave-out",
+            default="",
+            help="Levels or languages the production under way is not to start, e.g. B1: "
+            "it finishes the rest. One that has begun is refused.",
+        )
+        parser.add_argument(
             "--long-book",
             action="store_true",
             help="The owner's yes for a source over LONG_BOOK_WORDS words; never pass it "
@@ -46,6 +54,9 @@ class Command(BaseCommand):
         edition = Edition.objects.filter(slug=options["slug"]).first()
         if edition is None:
             raise CommandError(f"No edition with the slug {options['slug']}.")
+        if options["leave_out"]:
+            self._leave_out(edition, [t for t in options["leave_out"].split(",") if t.strip()])
+            return
         try:
             run = queue_production(
                 edition.id,
@@ -77,3 +88,18 @@ class Command(BaseCommand):
             time.sleep(15)
         for level, outcome in run.summary["outcomes"].items():
             self.stdout.write(f"{level}: {outcome['outcome']}")
+
+    def _leave_out(self, edition, targets):
+        for _ in range(20):
+            try:
+                run = leave_out(edition.id, targets)
+            except ProductionBusy:
+                # a tick has it; while it only waits, that is a moment
+                time.sleep(3)
+                continue
+            except ValueError as error:
+                raise CommandError(str(error)) from error
+            left = ", ".join(run.summary["left_out"])
+            self.stdout.write(f"Production {run.id} of {edition.slug} leaves out {left}.")
+            return
+        raise CommandError("The production was being moved for a minute; ask again later.")
