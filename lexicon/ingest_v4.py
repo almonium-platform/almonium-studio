@@ -698,9 +698,11 @@ def _slot(lang, token):
 def split_frames(lang, lexeme):
     """One frame, one pattern, and one collocation, one phrase. A string that offers a choice of words with a slash
     ("decision on/about sth", "politically/socially aware") becomes one string for each word; a slash between two
-    open places (sb/sth, кого/что) is one place and stays. A string with two such choices, or with one of phrases
+    open places (sb/sth, кого/что) is one place and stays, and so does the word itself where it is written with a
+    slash (N/A, c/o, б/у: "write N/A" is one phrase). A string with two such choices, or with one of phrases
     (" / "), is left: which words go together there is not said. Says how many strings were split."""
     split = 0
+    own = {(lexeme.get("lemma") or "").lower(), *((s.get("text") or "").lower() for s in lexeme.get("spellings") or [])}
     for sense in lexeme.get("senses") or []:
         for key in ("frames", "collocations"):
             out = []
@@ -710,7 +712,8 @@ def split_frames(lang, lexeme):
                 for i, token in enumerate(tokens):
                     core = token.rstrip(",;:")
                     words = core.split("/")
-                    if len(words) > 1 and all(words) and not any(w in SLOTS.get(lang, {}) or not w[0].isalpha() for w in words):
+                    if (len(words) > 1 and all(words) and core.lower() not in own
+                            and not any(w in SLOTS.get(lang, {}) or not w[0].isalpha() for w in words)):
                         choices.append((i, [w + token[len(core):] for w in words]))
                 if len(choices) == 1 and "(" not in text and lang != "ja":
                     i, words = choices[0]

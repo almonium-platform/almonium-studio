@@ -651,6 +651,10 @@ def test_one_frame_is_one_pattern_and_a_program_reads_its_parts():
     assert ingest_v4.unread("de", "leisten", "sich (Dat) etw. leisten") is None  # the case of a place is not a second pattern
     kept = lexeme("touch", senses=[sense("the state of talking or writing to someone often", frames=["be/keep in touch (with sb)", "tell sb/sth"])])
     assert ingest_v4.split_frames("en", kept) == 0 and kept["senses"][0]["frames"] == ["be/keep in touch (with sb)", "tell sb/sth"]
+    # the word itself, where it is written with a slash, is no choice of two words
+    own = lexeme("N/A", "ADJ", senses=[sense("used on a form where a question does not apply", collocations=["write N/A", "yes/no question"])])
+    assert ingest_v4.split_frames("en", own) == 1 and own["senses"][0]["collocations"] == ["write N/A", "yes question", "no question"]
+    assert ingest_v4.unread("en", "c/o", "c/o sb/sth") is None and ingest_v4.unread("nl", "t/m", "van iets t/m iets") is None
 
 
 def test_a_collocation_with_an_open_place_is_a_frame_and_moves_there():
