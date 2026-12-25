@@ -880,6 +880,23 @@ and has the chapters read again, which costs. Run the preview after any change o
 rules (`ingest/`), and look in the log for `chapters have no name`, which a new import writes
 when a file's chapters came in bare.
 
+A book whose import found no chapter at all, though its text says "Erstes Kapitel" in a paragraph,
+is not touched by any of this: it is cut at those paragraphs as it is served
+(`publishing/served_chapters.py`; *Effi Briest*, *Der Tod in Venedig*). To see which editions are
+served so and in how many chapters:
+
+```python
+from almonium_studio.catalog.models import Edition
+from almonium_studio.publishing.served_chapters import served_for
+for cut in served_for(Edition.objects.filter(status="published").select_related("work")).values():
+    print(cut.edition.slug, cut.edition.chapters.count(), "->", len(cut.chapters))
+```
+
+The product keeps each book's chapter count from its publication. After the rule first applies to
+a book, send every edition of it again (`publish_to_almonium(edition)` in a shell: free, and
+`publish_edition` would skip a book that is published and unchanged), or its guide is hidden and
+a reading place beyond the old count is refused.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every

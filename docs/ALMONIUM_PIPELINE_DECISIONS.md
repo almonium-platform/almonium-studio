@@ -4703,7 +4703,41 @@ the pages after it; else "Chapter 7" in the book's language (`CHAPTER`, `NOTES`:
 for every language a book can be in, which a test holds). The opening lines that spell a
 chapter's name are not served a second time under it (`without_the_name_twice`).
 
-**Not done.** *Effi Briest* and *Der Tod in Venedig* cannot be re-cut by `recut_source`:
-their stored text was respelled to today's German after import, and the re-cut finds a
-paragraph by its exact words (1,125 of 1,801 found). They stay cut by size until the re-cut
-can find a respelled paragraph by its place.
+**A book whose import found no chapter is cut as it is handed out (25 December 2026).**
+*Effi Briest* and *Der Tod in Venedig* cannot be re-cut by `recut_source`: their stored text
+was respelled to today's German after import, and the re-cut finds a paragraph by its exact
+words (1,125 of 1,801 found). A re-cut by place would have found them, and would have cost
+far more than the chapters' assessments: a re-cut deletes the stored chapters, and the
+meaning check of the level, the review of four translations, the guide, the chapter
+assessments and 11,027 sentence links of *Effi Briest* alone are filed under them. The owner
+asked for the fix without paying again.
+
+So the stored pieces stay, and `publishing/served_chapters.py` cuts the book as it is served.
+The rule names no book: where no stored chapter of the original has a title or a
+`found_title` and its text holds two or more paragraphs that are a chapter line by
+`chapter_split.SPELLED_LABEL` ("Erstes Kapitel"), the reader's chapters are those lines.
+Every edition of the book is cut at the same paragraphs, which a level and a translation
+hold under the original's block ids, and each is named by its own line ("Chapter One",
+"Розділ перший"). An edition that lacks one of the paragraphs is served as stored. On
+production the rule finds the eleven editions of these two books and no other (692
+published editions read): *Effi Briest* in 36 chapters for 29 pieces, *Der Tod in Venedig*
+in 5 for 9.
+
+What is kept by stored piece is handed to the chapter that holds most of its paragraphs
+(paragraphs, not letters, so that a translation is cut and linked exactly as its original):
+
+| Route | What a served chapter is given |
+|---|---|
+| `chapters/` | the level of the piece it mostly lies in; the description of each stretch that mostly lies in it (a chapter no stretch mostly lies in has none); no `part` |
+| `blocks/`, `parallel/` | `chapter`, `chapter_title` and `front` of the served chapter; the line itself is left out, as any opening line that spells the title is |
+| `chapters/N/vocabulary/` | the words of the pieces it lies in whose kept sentence stands in it |
+| `characters/?through=N`, the cast on a page | who was met in the stored pieces wholly read by then, never more |
+| `chapter-sequences/` | the served numbers |
+| the guide (`book_summaries.published`) | `chapterCount` of the served chapters; each recap linked to the chapter that holds most of its piece, the recaps of one chapter joined, since a link names a chapter once |
+| `public/examples/` | `chapterSequence` of the served chapter (`served_places`, which reads the chapter lines and not the book) |
+| publication | `chapterCount` of the served chapters |
+
+Nothing is written and no model is asked. The descriptions are of stretches of text, as the
+contract with the product says, so one may speak of the pages just before its chapter. A
+`found_title` given to any stored chapter of such a book ends the cut, because the stored
+chapters then count as the book's own.

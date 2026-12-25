@@ -211,6 +211,7 @@ def vocabulary_profile(edition: Edition) -> dict[str, Any] | None:
 def publication_payload(edition: Edition) -> dict[str, Any]:
     """What a product API is told about a published edition."""
     from almonium_studio.publishing.gate import PROVISIONAL_LEVEL, publishes_as_arrived
+    from almonium_studio.publishing.served_chapters import chapter_count
 
     as_arrived = publishes_as_arrived(edition)
     payload: dict[str, Any] = {
@@ -242,7 +243,7 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         # where the text is too short to say, and for a text of ours that is not one spelling
         "spelling": published_spelling(edition),
         # What every shelf says "chapter 3 of 24" against; the processor is its one source.
-        "chapterCount": edition.chapters.count(),
+        "chapterCount": chapter_count(edition),
         "editionId": str(edition.id),
         "externalJobId": str(edition.external_job_id) if edition.external_job_id else None,
     }

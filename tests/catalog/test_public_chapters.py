@@ -148,7 +148,7 @@ def test_public_chapters_keep_the_last_complete_projection_when_the_run_is_stale
 
 
 @pytest.mark.django_db
-def test_chapter_sequences_list_every_published_public_edition_in_one_query(
+def test_chapter_sequences_list_every_published_public_edition_in_four_queries(
     client, django_assert_max_num_queries
 ):
     def edition(slug, status="published", visibility=Work.Visibility.PUBLIC, sequences=()):
@@ -162,13 +162,14 @@ def test_chapter_sequences_list_every_published_public_edition_in_one_query(
     edition("in-review", status="review", sequences=(1, 2))
     edition("owned", visibility=Work.Visibility.PRIVATE, sequences=(1,))
 
-    with django_assert_max_num_queries(1):
+    # one for the numbers, three to find a book handed out in other chapters than it holds
+    with django_assert_max_num_queries(4):
         response = client.get("/api/v1/public/editions/chapter-sequences/")
 
     assert response.status_code == 200
     assert response.json() == {"late-start-en": [11, 12, 13], "short-en": [1]}
 
-    with django_assert_max_num_queries(1):
+    with django_assert_max_num_queries(4):
         response = client.get(
             "/api/v1/public/editions/chapter-sequences/", {"edition": "late-start-en"}
         )

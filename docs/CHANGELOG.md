@@ -15,6 +15,12 @@ keeps only what is open. Cross-repository work names its repository.
   served "Kapitel 7" in the book's language, the book's title or "Notes"
   (`publishing/chapter_names.py`), and an import that leaves chapters bare logs an error.
   Pipeline decisions, "Every chapter has a name"; runbook, "Chapters without a name".
+- *Effi Briest* and *Der Tod in Venedig* are read in their own chapters, in every edition,
+  without a stored row changed or a model asked. Their import had found no chapter and cut
+  them by size; everything paid for them is filed under those pieces, so the pieces stay and
+  the book is cut at its "Erstes Kapitel" lines as it is served
+  (`publishing/served_chapters.py`). Pipeline decisions, "A book whose import found no
+  chapter is cut as it is handed out".
 - A book taken down and published again is sent again even when nothing Almonium is told
   about it changed (`publish_edition`). Two books read again for their chapter names had the
   same words as before, so the publish step found its earlier run and left them off the shelf.
