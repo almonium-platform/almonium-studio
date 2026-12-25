@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from almonium_studio.ai.fidelity import PROMPT_NAME as AUDIT_PROMPT
@@ -2094,9 +2096,15 @@ def test_only_the_paragraphs_the_judges_cited_are_rewritten(adaptation):
     check_chapter(adaptation, chapter, provider=CitingJudge("C1"))
     fixer = SpotFixer("Before dawn, he went away.")
 
-    outcome = spot_fix_chapter(adaptation, chapter, provider=fixer)
+    with CaptureQueriesContext(connection) as queries:
+        outcome = spot_fix_chapter(adaptation, chapter, provider=fixer)
 
     assert outcome == {"changed": 1, "skipped": [], "block_ids": ["c1.b1"]}
+    if connection.features.has_select_for_update:
+        # the paragraph is locked before its edition, the order every other writer keeps
+        locks = [query["sql"] for query in queries if query["sql"].endswith("FOR UPDATE")]
+        assert 'FROM "catalog_contentblock"' in locks[0]
+        assert 'FROM "catalog_edition"' in locks[1]
     # the adapter saw the one cited paragraph, with its original and what was cited in it
     asked = fixer.asked[0]
     assert "CEFR B2 reader" in asked["instructions"]

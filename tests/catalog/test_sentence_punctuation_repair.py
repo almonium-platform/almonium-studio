@@ -37,6 +37,50 @@ def test_sentence_splitting_folds_a_lone_mark_into_its_sentence(pair):  # noqa: 
     assert original.pipeline_runs.get(stage="sentences").summary["sentences"] == 2
 
 
+def test_sentence_splitting_takes_the_blocks_in_id_order_before_writing(pair):  # noqa: F811
+    """The order every other writer takes them in; any other deadlocks with them."""
+
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from almonium_studio.catalog.tasks import split_edition_sentences
+
+    original, _ = pair
+    with (
+        patch("almonium_studio.catalog.tasks.split_sentences", return_value=[]),
+        CaptureQueriesContext(connection) as queries,
+    ):
+        split_edition_sentences(str(original.id))
+    statements = [query["sql"] for query in queries]
+    write = next(
+        index
+        for index, sql in enumerate(statements)
+        if sql.startswith('UPDATE "catalog_contentblock"')
+    )
+    taken = statements[write - 1]
+    assert 'FROM "catalog_contentblock"' in taken
+    # the id is the first column read
+    assert taken.startswith('SELECT "catalog_contentblock"."id"') and "ORDER BY 1 ASC" in taken
+    if connection.features.has_select_for_update:
+        assert taken.endswith("FOR UPDATE")
+
+
+def test_sentence_splitting_leaves_a_block_that_changed_while_it_was_read(pair):  # noqa: F811
+    from almonium_studio.catalog.tasks import split_edition_sentences
+
+    original, _ = pair
+    original.blocks.update(text="Hello. Again.", sentences=[])
+
+    def revised_meanwhile(text, language):
+        original.blocks.update(text="Hello there. Again.")
+        return ["Hello.", "Again."]
+
+    with patch("almonium_studio.catalog.tasks.split_sentences", side_effect=revised_meanwhile):
+        split_edition_sentences(str(original.id))
+    # spans cut for the old text are not written onto the new one
+    assert original.blocks.get().sentences == []
+
+
 def test_the_repair_folds_only_blocks_with_lone_marks_and_queues_their_alignment(pair):  # noqa: F811
     original, adapted = pair
     text = "« Bonjour. » Encore."

@@ -808,6 +808,15 @@ def _rewrite_paragraphs(
         return {"changed": 0, "skipped": skipped, "reason": "the adapter changed nothing usable"}
     validate_rewritten_language([text for text, _ in revised.values()], edition.language)
     with transaction.atomic():
+        # Blocks before the edition, in id order, as every other writer takes them
+        # (refresh_projections): the other way round the two deadlocked, and the one
+        # aborted here was a paid answer.
+        list(
+            ContentBlock.objects.select_for_update()
+            .filter(pk__in=[blocks[block_id].pk for block_id in revised])
+            .order_by("id")
+            .values_list("id")
+        )
         locked = Edition.objects.select_for_update().get(pk=edition.id)
         if text_hash(chapter_blocks(Chapter.objects.get(pk=chapter.id))) != digest:
             raise ValueError("The chapter changed while it was being revised; read it again.")

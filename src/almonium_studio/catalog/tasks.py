@@ -103,7 +103,23 @@ def split_edition_sentences(edition_id: str) -> None:
             sentence_count += len(spans)
             block.sentences = spans
             block.updated_at = updated_at
-        ContentBlock.objects.bulk_update(blocks, ["sentences", "updated_at"], batch_size=1000)
+        with transaction.atomic():
+            # Every writer of an edition's blocks takes them in id order first
+            # (refresh_projections, the clean-ups). An UPDATE locks rows in the order it
+            # finds them, so without this the two met half way and one was aborted: 73
+            # deadlocks on 25 December 2026. A block whose text changed since it was read
+            # keeps its sentences; the revision that changed it runs this again.
+            current = dict(
+                ContentBlock.objects.select_for_update()
+                .filter(edition=edition)
+                .order_by("id")
+                .values_list("id", "text")
+            )
+            ContentBlock.objects.bulk_update(
+                [block for block in blocks if current.get(block.id) == block.text],
+                ["sentences", "updated_at"],
+                batch_size=1000,
+            )
         run.status = PipelineRun.Status.SUCCEEDED
         run.progress = 100
         run.finished_at = timezone.now()
