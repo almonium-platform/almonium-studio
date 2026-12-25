@@ -4576,3 +4576,61 @@ Tests: `test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in
 and the five after it (`tests/catalog/test_production.py`),
 `test_only_the_windows_read_above_the_target_are_mended`
 (`tests/catalog/test_adaptation_floor.py`).
+
+## A job whose worker stops is started again by itself (25 December 2026)
+
+**What happened.** Thirty-three levels were given a fidelity check each, asked for on
+their own and not by a production. A release stopped the workers under six of them. Each
+run went on saying "running" for 78 minutes, until the checks were started by hand; the
+janitor would have closed them as failed after two hours (`janitor.ABANDONED_AFTER`), and
+closing is all it does. The check is taken up only when its run is queued
+(`fidelity_audit.run_edition_audit`), so the message the queue gives out again after a
+worker is lost finds it running and does nothing. Nine other kinds of job are written the
+same way. Inside a production the step notices a silent job after half an hour
+(`production.STALL`) and starts it again; a job nobody's step is waiting for had no one.
+
+**The rule.** A long job says that it lives, and one that stops saying so is started
+again, whoever asked for it (`jobs/watch.py`, `watched`, put around the job's work in its
+task):
+
+- While it works the job touches its run once a minute (`watch.BEAT`) and moves forward a
+  note for the clock: a `WaitingJob` of its own that says "send this job again in five
+  minutes" (`watch.SILENT`). A job that ends, well or badly, removes the note. A job that
+  stops without ending leaves it, and the clock (`manage.py production_clock`) sends the
+  job again five minutes after its last sign of life. Nothing depends on the queue giving
+  the message out again.
+- The job that arrives looks at its run. Running and silent for `SILENT`: the worker is
+  gone, the run is put back to "queued" and the job takes it up the usual way. Running and
+  touched since: it is another worker's, or was a moment ago; the job leaves it and the
+  note brings it back in five minutes.
+- What the stopped worker had paid for is found again by its content, as after any
+  failure: the windows, paragraphs and chapters already answered are not asked twice. A
+  call that was under way when the worker stopped has no stored answer and is made again.
+- A run is taken back three times (`watch.TAKEN_BACK_AT_MOST`). After that it is closed
+  with the janitor's words ("Left behind ... It was started again 3 times and its worker
+  stopped each time."): a job that takes its worker down every time, by running out of
+  memory for instance, must not be started for ever.
+
+**Which jobs.** The fidelity check of an edition, a level's probe, pilot and writing, the
+modernisation advice, the guide, the cast, the glosses, the reader's notes and the title
+page in translation, the source check and the offline sentence pairing take their run back
+as above. Four decide by a rule of their own whether a running run is theirs and are only
+sent again: the chapter assessment (its ten-minute lease,
+`chapter_analysis.LEASE_DURATION`), the reading of a translation, and the two sentence
+adjudications, which keep no claim and ask only what is not paid. The reading of a
+translation now says it lives once a minute and is taken over after five minutes of
+silence (`translation_review.TAKEN_OVER_AFTER`; it was 45, `REVIEW_STALL`, which is still
+how long a production waits before it starts one itself). A reading that finds its run in
+other hands asks to be looked at again in five minutes (`watch.look_again`).
+
+Not watched, each named with its reason in `tests/test_watched_jobs.py` (`NOT_WATCHED`):
+a production's tick, the writing of a translation (its production starts it again after
+`DIRECT_RUN_STALL`; what follows the writing must not be started by a job that only found
+it busy), jobs that wait on a Batch at the provider, a question (it has a claim of its
+own), the cover, and a reader's upload metadata. A new job that can go to the plans queue
+fails that test until it is watched or named there.
+
+The janitor stays as it is, for what no note brings back. `production._left` stays too;
+it now finds little to do.
+
+Tests: `tests/test_watched_jobs.py`.

@@ -562,7 +562,8 @@ retrying"; a fidelity audit says "already running; inspect its ledger before
 retrying".
 
 Cause: the worker was lost mid-request (rebuild, restart, out of memory, the
-two-hour limit). Nothing repeats a paid request automatically, on purpose.
+two-hour limit). The request that was under way has no stored answer and is
+made again when the job is started again; every answer that was saved is reused.
 
 What is automatic is the closing: a worker that starts marks failed every job
 of a kind one process works from start to end (metadata translation, chapter
@@ -572,6 +573,17 @@ touched for two hours, saying it was left behind (`jobs/janitor.py`;
 A closed job is started again the usual way, and every paid result it had
 saved is reused. Jobs that wait on a Batch at the provider or on a promotion
 target are not closed: silence is what waiting looks like there.
+
+Since 25 December 2026 a job whose worker stopped is started again by itself
+five minutes later, whether a production asked for it or a person did
+(`jobs/watch.py`; pipeline decisions, "A job whose worker stops is started
+again by itself"). It needs the clock (`docker ps`: the `clock` container). A
+run that says "running" and was touched within the last minute or two has a
+worker; one untouched for more than five minutes with the clock up should not
+exist for long. To see what the clock is about to send:
+`WaitingJob.objects.order_by("due_at")` in a shell. A job that lost its worker
+three times running is closed as "Left behind ... started again 3 times": look
+at the worker's memory before starting it again.
 
 Since 24 December 2026 a book goes on by itself after its worker stopped, and
 a release no longer stops one (pipeline decisions, "A release, a bad answer or

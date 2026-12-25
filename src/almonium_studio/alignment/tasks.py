@@ -36,10 +36,14 @@ from almonium_studio.processing.nlp import (
 )
 def align_edition_sentences(self, run_id):
     from almonium_studio.alignment.offline_sentence_alignment import run_alignment
+    from almonium_studio.jobs.watch import watched
 
-    # The broker gives the message out again when the worker holding it was stopped by a release.
-    given_again = (self.request.delivery_info or {}).get("redelivered")
-    return run_alignment(run_id, taken_over=bool(given_again))
+    # The broker gives the message out again when the worker holding it was stopped by a
+    # release: that one takes the run over at once. Where no message comes back the clock
+    # sends the job again, and it takes over a run that fell silent (jobs/watch.py).
+    given_again = bool((self.request.delivery_info or {}).get("redelivered"))
+    with watched(self, [run_id], run_id, take=not given_again) as ours:
+        return run_alignment(run_id, taken_over=given_again) if ours else None
 
 
 # How long a pass a plan refused waits before it is tried again (a row the clock sends,
@@ -62,8 +66,11 @@ def adjudicate_sentence_alignment(self, run_id):
 
     from almonium_studio.alignment.sentence_adjudication import adjudicate_run
     from almonium_studio.jobs import waiting
+    from almonium_studio.jobs.watch import watched
 
-    tally = adjudicate_run(run_id)
+    # sent again if its worker stops under it (jobs/watch.py): it asks only what is not paid
+    with watched(self, [run_id]):
+        tally = adjudicate_run(run_id)
     if tally is not None and tally.held:
         waiting.run_again(self, [run_id], seconds=HELD_AGAIN_SECONDS)
         return None
@@ -85,11 +92,13 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
 
     from almonium_studio.alignment.sentence_adjudication import adjudicate_joined
     from almonium_studio.jobs import waiting
+    from almonium_studio.jobs.watch import watched
 
     editions = {str(e.id): e for e in Edition.objects.filter(pk__in=[edition_id, other_id])}
     if len(editions) != 2:
         return None
-    tally = adjudicate_joined(editions[str(edition_id)], editions[str(other_id)])
+    with watched(self, [edition_id, other_id]):
+        tally = adjudicate_joined(editions[str(edition_id)], editions[str(other_id)])
     if tally.held:
         waiting.run_again(self, [edition_id, other_id], seconds=HELD_AGAIN_SECONDS)
         return None

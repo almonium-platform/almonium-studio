@@ -11,6 +11,15 @@ keeps only what is open. Cross-repository work names its repository.
   longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A
   chapter too long to rewrite whole gets more rounds by paragraph". The production's tests no
   longer start the plans' programs to read their meters: the file runs in seconds.
+- A job whose worker stops under it (a release, a reboot, a worker out of memory) is
+  started again by itself five minutes later, whoever asked for it: `jobs/watch.py`. While
+  it works it touches its run every minute and keeps a note for the clock; a job that
+  stops leaves the note, the clock sends it again, and it takes its silent run back. Six
+  fidelity checks asked for on their own had stood "running" for 78 minutes after a
+  release and were started by hand. Sixteen kinds of job are watched; a new job of the
+  plans queue fails `tests/test_watched_jobs.py` until it is watched or named there with
+  its reason. A run that loses its worker three times is closed. Pipeline decisions, "A
+  job whose worker stops is started again by itself".
 - A fidelity correction that repeats the words it is about no longer holds a book: it is a
   finding without a replacement (`TextQualityFinding.writes_a_correction`), and a step that
   wrote nothing goes on to the rewriting. One such finding held the B2 of Os Maias as broken

@@ -46,18 +46,27 @@ def publish_assessed_translation(self, edition_id: str) -> None:
     publish_edition.delay(edition_id)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.translate_reader_notes", acks_late=True)
-def translate_reader_notes(run_id: str) -> None:
+@shared_task(name="almonium_studio.catalog.tasks.translate_reader_notes", bind=True, acks_late=True)
+def translate_reader_notes(self, run_id: str) -> None:
+    from almonium_studio.jobs.watch import watched
     from almonium_studio.translations.reader_translation import translate
 
-    translate(run_id)
+    # started again if its worker stops under it (jobs/watch.py)
+    with watched(self, [run_id], run_id) as ours:
+        if ours:
+            translate(run_id)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.translate_edition_metadata", acks_late=True)
-def translate_edition_metadata(run_id: str) -> None:
+@shared_task(
+    name="almonium_studio.catalog.tasks.translate_edition_metadata", bind=True, acks_late=True
+)
+def translate_edition_metadata(self, run_id: str) -> None:
+    from almonium_studio.jobs.watch import watched
     from almonium_studio.translations.metadata_translation import run_metadata_translation
 
-    run_metadata_translation(run_id)
+    with watched(self, [run_id], run_id) as ours:
+        if ours:
+            run_metadata_translation(run_id)
 
 
 @shared_task(name="almonium_studio.catalog.tasks.translate_edition_on_plan", acks_late=True)
@@ -71,13 +80,26 @@ def translate_edition_on_plan(edition_id: str, tier: str) -> None:
     continue_after_translation(edition_id)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.review_edition_translation", acks_late=True)
-def review_edition_translation(edition_id: str, chapters: list[int] | None = None) -> None:
+@shared_task(
+    name="almonium_studio.catalog.tasks.review_edition_translation", bind=True, acks_late=True
+)
+def review_edition_translation(self, edition_id: str, chapters: list[int] | None = None) -> None:
     from django.conf import settings
 
+    from almonium_studio.catalog.models import PipelineRun
+    from almonium_studio.jobs.watch import look_again, watched
     from almonium_studio.translations.translation_review import review_translation
 
-    review_translation(edition_id, chapters=chapters, workers=settings.TRANSLATION_REVIEW_WORKERS)
+    # sent again if its worker stops under it (jobs/watch.py); the reading itself takes over
+    # a run that fell silent (translation_review.TAKEN_OVER_AFTER)
+    with watched(self, [edition_id, chapters]):
+        run = review_translation(
+            edition_id, chapters=chapters, workers=settings.TRANSLATION_REVIEW_WORKERS
+        )
+    if run.status == PipelineRun.Status.RUNNING:
+        # another worker has it, or had it until a moment ago: look again once a reading
+        # without a worker would have fallen silent
+        look_again(self, [edition_id, chapters])
 
 
 @shared_task(name="almonium_studio.catalog.tasks.prepare_translation", acks_late=True)

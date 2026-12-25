@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from datetime import timedelta
 from typing import Literal
 
@@ -52,6 +53,8 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
+from almonium_studio.jobs.heartbeat import heartbeat
+from almonium_studio.jobs.watch import SILENT
 from almonium_studio.levels.fidelity_audit import (
     FINDING_PREFIX,
     SEVERITIES,
@@ -104,8 +107,13 @@ SYSTEM_PROMPT = (
 )
 
 
-# A review window is one call per reviewer; a run silent this long was left by a dead worker.
+# A review window is one call per reviewer; a production takes a reading silent this long for
+# left by a dead worker and starts it again (production._review).
 REVIEW_STALL = timedelta(minutes=45)
+# The reading says it lives every minute while it runs, so one silent this long has no worker
+# and whoever asks for it next takes it over; a reading whose worker stopped is asked for
+# again by the clock (jobs/watch.py).
+TAKEN_OVER_AFTER = SILENT
 # Sent with the paragraphs of a chapter that was read before, so that a gap between two of them
 # is not taken for text the translation left out. It is part of the request, not of the prompt:
 # a whole chapter's reading is found by the same key as before.
@@ -773,12 +781,15 @@ def review_translation(
     if run.status == PipelineRun.Status.SUCCEEDED:
         return run
     # one reviewer at a time: a run another worker is reading now is left to it, one left
-    # running by a worker that died (silent longer than a window takes) is taken over
+    # running by a worker that died (it says it lives every minute, below) is taken over
     claimed = (
         PipelineRun.objects.filter(pk=run.id)
         .filter(
             Q(status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.FAILED])
-            | Q(status=PipelineRun.Status.RUNNING, updated_at__lt=timezone.now() - REVIEW_STALL)
+            | Q(
+                status=PipelineRun.Status.RUNNING,
+                updated_at__lt=timezone.now() - TAKEN_OVER_AFTER,
+            )
         )
         .update(
             status=PipelineRun.Status.RUNNING,
@@ -791,6 +802,8 @@ def review_translation(
         run.refresh_from_db()
         return run
     run.refresh_from_db()
+    alive = ExitStack()
+    alive.enter_context(heartbeat(run.id))
     try:
         issues, read = [], set()
         # what both editors have read as it stands, before this review reads anything
@@ -870,4 +883,6 @@ def review_translation(
             error=recorded_error(error, ValueError),
         )
         raise
+    finally:
+        alive.close()
     return run

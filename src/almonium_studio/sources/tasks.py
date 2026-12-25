@@ -466,6 +466,7 @@ def check_source_text(self, run_id: str) -> None:
     """
 
     from almonium_studio.jobs import waiting
+    from almonium_studio.jobs.watch import watched
     from almonium_studio.sources import source_check
     from almonium_studio.sources.text_cleanup import busy
 
@@ -475,17 +476,24 @@ def check_source_text(self, run_id: str) -> None:
     if busy(run.edition.work_id, but=run):
         waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
         return
-    run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
-    run.save(update_fields=["status", "started_at", "updated_at"])
-    try:
-        answer = source_check.ask(run)
-        if answer is not None:
-            source_check.act(run, answer)
+    # started again if its worker stops under it (jobs/watch.py)
+    with watched(self, [run_id], run_id) as ours:
+        if not ours:
             return
-    except Exception as error:
-        run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
-        run.save(update_fields=["status", "error", "updated_at"])
-        raise
-    run.status = PipelineRun.Status.QUEUED
-    run.save(update_fields=["status", "updated_at"])
+        run.refresh_from_db()
+        if run.status == PipelineRun.Status.SUCCEEDED:
+            return
+        run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
+        run.save(update_fields=["status", "started_at", "updated_at"])
+        try:
+            answer = source_check.ask(run)
+            if answer is not None:
+                source_check.act(run, answer)
+                return
+        except Exception as error:
+            run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
+            run.save(update_fields=["status", "error", "updated_at"])
+            raise
+        run.status = PipelineRun.Status.QUEUED
+        run.save(update_fields=["status", "updated_at"])
     waiting.run_again(self, [run_id], seconds=PLAN_AGAIN_SECONDS)

@@ -8,6 +8,7 @@ audit silent for half an hour over one chapter was started a second time and pai
 
 from __future__ import annotations
 
+import logging
 import threading
 from contextlib import contextmanager
 
@@ -15,6 +16,8 @@ from django.db import connection
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun
+
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -24,14 +27,17 @@ def heartbeat(run_id, every: float = 60.0):
     done = threading.Event()
 
     def beat() -> None:
-        try:
-            while not done.wait(every):
+        while not done.wait(every):
+            try:
                 PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
                     updated_at=timezone.now()
                 )
-        finally:
-            # the thread opened its own database connection
-            connection.close()
+            except Exception:  # noqa: BLE001 - one touch missed must not end the others
+                logger.exception("Could not touch run %s.", run_id)
+            finally:
+                # the thread has a database connection of its own; it is not kept for the
+                # minute between two touches
+                connection.close()
 
     thread = threading.Thread(target=beat, daemon=True)
     thread.start()

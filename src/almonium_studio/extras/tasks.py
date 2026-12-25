@@ -11,25 +11,40 @@ from almonium_studio.catalog.models import Edition
 logger = logging.getLogger(__name__)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.generate_book_summary", acks_late=True)
-def generate_book_summary(run_id):
+# Each of the three is started again if its worker stops under it (jobs/watch.py).
+
+
+@shared_task(name="almonium_studio.catalog.tasks.generate_book_summary", bind=True, acks_late=True)
+def generate_book_summary(self, run_id):
     from almonium_studio.extras.book_summaries import generate
+    from almonium_studio.jobs.watch import watched
 
-    generate(run_id)
+    with watched(self, [run_id], run_id) as ours:
+        if ours:
+            generate(run_id)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.generate_character_cast", acks_late=True)
-def generate_character_cast(run_id):
+@shared_task(
+    name="almonium_studio.catalog.tasks.generate_character_cast", bind=True, acks_late=True
+)
+def generate_character_cast(self, run_id):
     from almonium_studio.extras.character_cast import run_cast
+    from almonium_studio.jobs.watch import watched
 
-    run_cast(run_id)
+    with watched(self, [run_id], run_id) as ours:
+        if ours:
+            run_cast(run_id)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.generate_chapter_glosses", acks_late=True)
-def generate_chapter_glosses(run_id):
+@shared_task(
+    name="almonium_studio.catalog.tasks.generate_chapter_glosses", bind=True, acks_late=True
+)
+def generate_chapter_glosses(self, run_id):
     from almonium_studio.extras.glosses import run_chapter
+    from almonium_studio.jobs.watch import watched
 
-    return run_chapter(run_id)
+    with watched(self, [run_id], run_id) as ours:
+        return run_chapter(run_id) if ours else None
 
 
 @shared_task(name="almonium_studio.catalog.tasks.queue_approved_gloss", acks_late=True)
