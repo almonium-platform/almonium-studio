@@ -187,3 +187,26 @@ def test_what_the_sources_settled_is_written_and_taken_out(tmp_path, monkeypatch
     assert counts["written"] == 1 and counts["taken out"] == 1 and counts["not the lexeme that was shown"] == 1
     after = json.loads((folder / "relais.json").read_text(encoding="utf-8"))["lexemes"]
     assert after[0]["spellings"][1] == {"text": "relai", "reformed": True} and after[1]["spellings"][1] == {"text": "rewriteur"}
+
+
+def test_a_spelling_the_entry_does_not_write_is_added_after_the_traditional_one(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(pass_, "OUT", tmp_path / "out")
+    monkeypatch.setattr(pass_, "WORK", tmp_path / "work")
+    monkeypatch.setattr(pass_.note_pass, "healthy", lambda lang, path, entry: True)
+    folder = tmp_path / "out" / "writer" / "fr"
+    folder.mkdir(parents=True)
+    (tmp_path / "work" / "reformed").mkdir(parents=True)
+    entry = {"lexemes": [{"lemma": "bien-être", "pos": "NOUN", "kind": "multiword", "components": ["bien", "être"], "senses": []},
+                         {"lemma": "relais", "pos": "NOUN", "spellings": [{"text": "relais"}, {"text": "relay", "varieties": ["fr-CA"]}]}]}
+    (folder / "bien-être.json").write_text(pass_.in_place.text_of(entry), encoding="utf-8")
+    (tmp_path / "work" / "reformed" / "settled.json").write_text(json.dumps([
+        {"place": ["writer", "bien-être", 0], "word": "bien-être", "of": "bienêtre", "value": True, "add": True, "why": "the list"},
+        {"place": ["writer", "bien-être", 1], "word": "relais", "of": "relai", "value": True, "add": True, "why": "the list"},
+        {"place": ["writer", "bien-être", 1], "word": "relais", "of": "relé", "value": True, "why": "not written, and not to add"}]), encoding="utf-8")
+    counts = pass_.settle("reformed")
+    assert counts["written"] == 2 and counts["no such spelling, or one from before a reform"] == 1
+    after = json.loads((folder / "bien-être.json").read_text(encoding="utf-8"))["lexemes"]
+    assert list(after[0]) == ["lemma", "pos", "kind", "spellings", "components", "senses"]
+    assert after[0]["spellings"] == [{"text": "bien-être"}, {"text": "bienêtre", "reformed": True}]
+    assert after[1]["spellings"] == [{"text": "relais"}, {"text": "relay", "varieties": ["fr-CA"]}, {"text": "relai", "reformed": True}]

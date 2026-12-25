@@ -545,7 +545,9 @@ def compare(kind, also=()):
 def settle(kind, dry_run=False):
     """Write what the sources settled where the third model and the entries differ: settled.json in the work folder, a
     list of {"place": [writer, headword, lexeme], "word", "of": "" or one spelling, "value": the value or null to take
-    it out, "why": the source}. The same care as apply: the dictionary's own check must still take the entry."""
+    it out, "why": the source}. With "add": true a spelling the entry does not write yet is added to it (the 1990
+    spelling of a word whose entry has the traditional one only). The same care as apply: the dictionary's own check
+    must still take the entry."""
     counts, files = Counter(), {}
     for one in json.loads((WORK / kind / "settled.json").read_text(encoding="utf-8")):
         writer, headword, li = one["place"]
@@ -563,6 +565,16 @@ def settle(kind, dry_run=False):
             lexeme["grammar"] = {**grammar, **({"next_start": one["value"]} if one["value"] else {})}
         elif kind == "reformed":
             spelling = next((x for x in lexeme.get("spellings") or [] if isinstance(x, dict) and x.get("text") == one["of"]), None)
+            if spelling is None and one.get("add") and one["value"]:
+                # the entry writes the word one way only: the traditional spelling stands first, as where an entry has two
+                spelling = {"text": one["of"]}
+                spellings = [*(lexeme.get("spellings") or [{"text": lexeme["lemma"]}]), spelling]
+                if "spellings" in lexeme:
+                    lexeme["spellings"] = spellings
+                else:
+                    rest = list(lexeme.items())
+                    at = next((i + 1 for i, (k, _) in enumerate(rest) if k == "kind"), len(rest))
+                    lexemes[li] = lexeme = dict(rest[:at] + [("spellings", spellings)] + rest[at:])
             if spelling is None or (one["value"] and spelling.get("pre_reform")):
                 counts["no such spelling, or one from before a reform"] += 1
                 continue

@@ -1889,6 +1889,24 @@ in DiPI decides and the rule only where DiPI has none. The list holds single wor
 expressions written the night before (*boite de nuit*, *s'il vous plait*, *cent-mille*) rest on the three models,
 which all name them.
 
+**The words whose entry had the traditional spelling only** (25 December 2026, the same day). The fill and the
+third reading asked only about a word its entry writes in two ways or more, so an entry with one spelling was
+never looked at. The Renouvo list set against every French entry and the live dictionary: of its 2,421 lines,
+1,329 are words the dictionary has in no spelling; of the 1,092 it has, 1,007 are found by their 1990 spelling
+(marked, or the entry's own headword, or only a form differs: *il cèdera*, *il étincèle*) and 85 were not
+(*bienêtre*, *chauvesouris*, *passetemps*, *hautparleur*, *renouvèlement*, *teeshirt*), with 60 of the forms the
+list writes out. The pairs of an entry's word and the list's headword are matched by letters alone (accents,
+hyphens and doubled letters left out) and by part of speech, then read by eye (*blesser* is not *bléser*,
+*goutteux* not *gouteux*, *Canada* not *canada*): 113 pairs. GPT Astra 6.3, asked blind for the 1990 spelling of
+each word from its traditional spelling and definition, gave the list's own for 106; the other seven are in the
+French Wiktionary with its 1990 mark or in the report itself (*contrexemple*, *contrexpertise*, *crèneler*,
+*in extrémis*, *kéfié*, *snifer*, *trompéter*). `settle` takes `"add": true` for these: the spelling is added
+after the traditional one, as `{"text": …, "reformed": true}`, in the entry's file; 112 were written into 107
+files (*presqu'ile* was there). What stays out: a word of the list that the dictionary has in no spelling, and
+the list's choice between two spellings that both existed before 1990 and that the entry has side by side
+(*yak*, *pogrome*, *shampoing*, *pouding*: 27 of them), which is a recommendation to dictionaries and not a
+spelling the reform introduced.
+
 Regenerating the tour after the notes went into the entries' languages showed two of its detectors reading what
 is no longer there, and both are corrected: a second locative is a form with `Case` Loc2 (a plain Loc is the
 Russian prepositional since v4.23), and a weak form is one with `weak: true` (the tour looked for the English
