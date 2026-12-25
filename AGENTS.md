@@ -289,6 +289,16 @@ is a priority (4 December 2026, after a one-hour move that was mostly waiting).
   change; fold follow-up fixes into the work before pushing. A push of docs,
   tests, `lexicon/` or `calibration/` alone releases nothing since 24 December
   2026 (`prod-pipeline.yaml`, `paths`), so it can go out on its own.
+- Report a release when it is live, not when its workflow run ends:
+  `./wait-for-release` (the commit `HEAD` is at, or name one) returns the
+  moment production's route is on an image that holds the commit, read from
+  the site's `X-Almonium-Revision` header. The run goes on for about a minute
+  after that, stopping the previous slot's containers and bringing the
+  reserve's question workers to the release; `--settled` waits for that too,
+  and is the one to use when the change is in what a question worker does.
+  It exits 1 when the release failed and 2 when no release holds the commit.
+  Since 25 December 2026 the tests and the image are made side by side and
+  the tests run on all four processors of the runner (`reusable-build.yaml`).
 - A release replaces every container but the plans workers: each release
   starts its own and the earlier ones finish their jobs (`almonium-infra`).
   Other jobs in hand are cut off and taken up again, so a release still costs
@@ -299,8 +309,9 @@ is a priority (4 December 2026, after a one-hour move that was mostly waiting).
   pushing one. Other edits to
   `pyproject.toml` do not (the image's tag is a hash of those lists and the
   Dockerfile, `reusable-build.yaml`).
-- The full test suite takes over ten minutes. Run the affected tests while
-  working and the full suite once before the push, in the background.
+- The full test suite takes over ten minutes on one processor; `pytest -n 4`
+  runs it on four (`pytest-xdist`, in the `dev` group). Run the affected tests
+  while working and the full suite once before the push, in the background.
 - Do not sit waiting on a pipeline or a long job: check what can be checked
   meanwhile, and say what is being waited on and for how long.
 - Before moving a folder or data, look for state remembered by path (the

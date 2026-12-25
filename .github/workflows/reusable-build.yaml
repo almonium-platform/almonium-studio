@@ -11,21 +11,20 @@ on:
         description: Immutable image digest
         value: ${{ jobs.build.outputs.image_digest }}
 
+# The tests and the image are made side by side since 25 December 2026: the image waited for
+# the tests before, and every release waited for both in a row. The deploy needs this whole
+# workflow, so an image whose tests failed is pushed under its commit and never deployed.
 jobs:
-  build:
-    runs-on: ubuntu-24.04-arm # the image is ARM (the Oracle host): built natively, nothing is emulated
-    timeout-minutes: 60
-    outputs:
-      image_digest: ${{ steps.build_image.outputs.digest }}
+  verify:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
     steps:
       - name: Checkout exact commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ inputs.commit_sha }}
-          fetch-depth: 2
           persist-credentials: false
 
       - name: Verify checked-out commit
@@ -39,14 +38,36 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # the tests run on every processor of the runner (four): one took two to three and a
+      # half minutes
       - name: Verify source and migrations
         run: |
           python -m pip install -e '.[dev,lexicon]'
           ruff check src tests
           ruff format --check src tests
-          pytest
+          pytest -n auto
           python manage.py makemigrations --check --dry-run
           python manage.py check
+
+  build:
+    runs-on: ubuntu-24.04-arm # the image is ARM (the Oracle host): built natively, nothing is emulated
+    timeout-minutes: 60
+    outputs:
+      image_digest: ${{ steps.build_image.outputs.digest }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.commit_sha }}
+          persist-credentials: false
+
+      - name: Verify checked-out commit
+        env:
+          EXPECTED_COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT_SHA"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4

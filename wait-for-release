@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Wait until production serves a commit, and say so the moment it does.
+#
+#   ./wait-for-release            the commit HEAD is at
+#   ./wait-for-release <commit>
+#   ./wait-for-release --settled  wait for the whole release, not only for traffic
+#
+# A release is live when the public route is on the new slot: the site answers with
+# X-Almonium-Revision, the commit its image was built from (almonium-infra, the studio's
+# route). The workflow run goes on for a minute after that, stopping the previous slot's
+# containers and bringing the reserve's question workers to the release. Work that was
+# waiting on the web pages or on this host's workers can be reported at "live"; a change in
+# what a question worker does is on every worker only at --settled.
+#
+# Exit: 0 live, 1 the release failed, 2 no release holds the commit, 3 gave up waiting.
+set -u
+
+SITE="https://studio.almonium.com/healthz/"
+WORKFLOW="prod-pipeline.yaml"
+GIVE_UP_AFTER=1800 # seconds
+
+settled=false
+commit=HEAD
+for argument in "$@"; do
+  case "$argument" in
+    --settled) settled=true ;;
+    -h | --help)
+      sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *) commit="$argument" ;;
+  esac
+done
+
+cd "$(dirname "$0")" || exit 3
+wanted=$(git rev-parse --verify --quiet "${commit}^{commit}") || {
+  echo "not a commit: $commit" >&2
+  exit 2
+}
+
+# does this revision hold the wanted commit: is it the commit, or a later one on the branch
+holds() {
+  local revision=$1
+  [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || return 1
+  [[ "$revision" == "$wanted" ]] && return 0
+  git cat-file -e "${revision}^{commit}" 2>/dev/null || git fetch --quiet origin 2>/dev/null
+  git merge-base --is-ancestor "$wanted" "$revision" 2>/dev/null
+}
+
+live_revision() {
+  curl --silent --head --max-time 10 "$SITE" | tr -d '\r' |
+    awk -F': ' 'tolower($1) == "x-almonium-revision" { print $2 }'
+}
+
+# the newest release runs: "<id> <status> <conclusion> <commit>" a line, newest first
+runs() {
+  gh run list --workflow "$WORKFLOW" --limit 8 \
+    --json databaseId,status,conclusion,headSha \
+    --jq '.[] | "\(.databaseId) \(.status) \(.conclusion // "-") \(.headSha)"' 2>/dev/null
+}
+
+started=$(date +%s)
+last_asked=0
+said_live=false
+echo "waiting for ${wanted:0:7} on production"
+
+while :; do
+  now=$(date +%s)
+  waited=$((now - started))
+
+  if ! $said_live; then
+    revision=$(live_revision)
+    if holds "$revision"; then
+      echo "live after ${waited}s: production serves ${revision:0:7}"
+      $settled || exit 0
+      said_live=true
+    fi
+  fi
+
+  # GitHub is asked less often than the site: every 15 seconds
+  if ((now - last_asked >= 15)); then
+    last_asked=$now
+    listed=$(runs)
+    under_way=false
+    newest_with_commit=""
+    while read -r id status conclusion sha; do
+      [[ -n "$id" ]] || continue
+      [[ "$status" != "completed" ]] && under_way=true
+      if [[ -z "$newest_with_commit" ]] && holds "$sha"; then
+        newest_with_commit="$id $status $conclusion"
+      fi
+    done <<<"$listed"
+
+    if [[ -n "$newest_with_commit" ]]; then
+      read -r id status conclusion <<<"$newest_with_commit"
+      if [[ "$status" == "completed" ]]; then
+        if [[ "$conclusion" == "success" ]]; then
+          echo "settled after ${waited}s: run $id is done"
+          exit 0
+        fi
+        # a run a later push replaced is cancelled, and the later one holds the commit too:
+        # it was found first, being newer, so this one is the commit's last word
+        echo "the release did not go through ($conclusion): gh run view $id --log-failed" >&2
+        exit 1
+      fi
+    elif ! $under_way && ((waited >= 60)); then
+      echo "no release holds ${wanted:0:7}: a push of docs, tests, lexicon/ or calibration/" >&2
+      echo "alone releases nothing, and a commit not pushed to develop is not released" >&2
+      exit 2
+    fi
+  fi
+
+  if ((waited >= GIVE_UP_AFTER)); then
+    echo "gave up after ${waited}s" >&2
+    exit 3
+  fi
+  sleep 5
+done

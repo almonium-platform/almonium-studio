@@ -29,7 +29,7 @@ jobs:
         run: |
           ruff check src tests
           ruff format --check src tests
-          pytest
+          pytest -n auto
           python manage.py makemigrations --check --dry-run
           python manage.py check
 
