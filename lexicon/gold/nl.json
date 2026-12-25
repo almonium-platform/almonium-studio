@@ -122,6 +122,24 @@
        "domain": "chemistry"
       }
      }
+    ],
+    "forms": [
+     {
+      "form": "reageerde",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "gereageerd",
+      "features": {
+       "Tense": "Past",
+       "VerbForm": "Part"
+      }
+     }
     ]
    }
   ]
@@ -165,6 +183,12 @@
       "form": "zussen",
       "features": {
        "Number": "Plur"
+      }
+     },
+     {
+      "form": "zusje",
+      "features": {
+       "Degree": "Dim"
       }
      }
     ],
@@ -272,6 +296,12 @@
       "form": "antwoorden",
       "features": {
        "Number": "Plur"
+      }
+     },
+     {
+      "form": "antwoordje",
+      "features": {
+       "Degree": "Dim"
       }
      }
     ],

@@ -133,6 +133,9 @@ PINNED = {
     # be_with) and the sentence that keeps "us" out of the entry of "US".
     ("en", "v4.29"): "13e349ee1718", ("de", "v4.29"): "7fa44c638c32", ("fr", "v4.29"): "2650e9af811f", ("es", "v4.29"): "b0486b0df9c4", ("it", "v4.29"): "d384536a7934", ("pt", "v4.29"): "eb5ab1941de7",
     ("ru", "v4.29"): "d1b415127b42", ("uk", "v4.29"): "0f660c427920", ("pl", "v4.29"): "d021f35d4e92", ("nl", "v4.29"): "c140df818cdd", ("sv", "v4.29"): "a4c9cda9d210", ("tr", "v4.29"): "e7c1def0490e",
+    # v4.30: Polish, Dutch and Ukrainian are shown their five reviewed example entries; the other nine prompts are v4.29's.
+    ("en", "v4.30"): "13e349ee1718", ("de", "v4.30"): "7fa44c638c32", ("fr", "v4.30"): "2650e9af811f", ("es", "v4.30"): "b0486b0df9c4", ("it", "v4.30"): "d384536a7934", ("pt", "v4.30"): "eb5ab1941de7",
+    ("ru", "v4.30"): "d1b415127b42", ("uk", "v4.30"): "293afe5b26a1", ("pl", "v4.30"): "f5c4130b2bdb", ("nl", "v4.30"): "1c2bd5edd948", ("sv", "v4.30"): "a4c9cda9d210", ("tr", "v4.30"): "e7c1def0490e",
 }
 ANSWER = """# Review
 
@@ -340,7 +343,7 @@ def test_a_language_is_shown_its_examples_from_the_version_that_introduced_them(
     assert "# Examples" not in prompting.system_prompt("it", "v4.5") and '"headword": "museo"' in prompting.system_prompt("it", "v4.6")
     assert "# Examples" not in prompting.system_prompt("pt", "v4.5") and '"headword": "computador"' in prompting.system_prompt("pt", "v4.6")
     # Preserve the prompts used for the first batch until reviewed examples ship in a new version.
-    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"uk", "pl", "nl", "sv", "tr"}
+    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"sv", "tr"}
     for lang in prompting.TARGET_LANGUAGES:
         if lang not in prompting.GOLD_SINCE:
             assert "# Examples" not in prompting.system_prompt(lang)

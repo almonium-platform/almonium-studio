@@ -136,5 +136,265 @@
   "path": "lexemes.0.senses.2.id",
   "value": null,
   "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them since 25 December 2026"
+ },
+ {
+  "headword": "szukać",
+  "path": "lexemes.0.forms",
+  "value": [
+   {
+    "form": "szukam",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "1",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukasz",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "2",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukają",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "3",
+     "Number": "Plur",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukał",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "3",
+     "Number": "Sing",
+     "Gender": "Masc",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukała",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "3",
+     "Number": "Sing",
+     "Gender": "Fem",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukaj",
+    "features": {
+     "Mood": "Imp",
+     "Person": "2",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "szukaliśmy",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Number": "Plur",
+     "Person": "1",
+     "Gender": "Vir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/ʂu.ˈkaliɕmɨ/"
+    }
+   },
+   {
+    "form": "szukaliście",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Number": "Plur",
+     "Person": "2",
+     "Gender": "Vir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/ʂu.ˈkaliɕt͡ɕɛ/"
+    }
+   },
+   {
+    "form": "szukałyśmy",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Number": "Plur",
+     "Person": "1",
+     "Gender": "Nvir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/ʂu.ˈkawɨɕmɨ/"
+    }
+   },
+   {
+    "form": "szukałyście",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Number": "Plur",
+     "Person": "2",
+     "Gender": "Nvir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/ʂu.ˈkawɨɕt͡ɕɛ/"
+    }
+   }
+  ],
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
+ },
+ {
+  "headword": "szukać",
+  "path": "lexemes.0.grammar.conjugation",
+  "value": "3",
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
+ },
+ {
+  "headword": "starać się",
+  "path": "lexemes.0.forms",
+  "value": [
+   {
+    "form": "staram się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "1",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "starasz się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "2",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "starają się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Pres",
+     "Person": "3",
+     "Number": "Plur",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "starał się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "3",
+     "Number": "Sing",
+     "Gender": "Masc",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "starała się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "3",
+     "Number": "Sing",
+     "Gender": "Fem",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "staraj się",
+    "features": {
+     "Mood": "Imp",
+     "Person": "2",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "staraliśmy się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "1",
+     "Number": "Plur",
+     "Gender": "Vir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/sta.ˈraliɕmɨ ɕɛ/"
+    }
+   },
+   {
+    "form": "staraliście się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "2",
+     "Number": "Plur",
+     "Gender": "Vir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/sta.ˈraliɕt͡ɕɛ ɕɛ/"
+    }
+   },
+   {
+    "form": "starałyśmy się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "1",
+     "Number": "Plur",
+     "Gender": "Nvir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/sta.ˈrawɨɕmɨ ɕɛ/"
+    }
+   },
+   {
+    "form": "starałyście się",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Person": "2",
+     "Number": "Plur",
+     "Gender": "Nvir",
+     "VerbForm": "Fin"
+    },
+    "ipa": {
+     "pl-PL": "/sta.ˈrawɨɕt͡ɕɛ ɕɛ/"
+    }
+   }
+  ],
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
+ },
+ {
+  "headword": "starać się",
+  "path": "lexemes.0.grammar.conjugation",
+  "value": "3",
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
  }
 ]

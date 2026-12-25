@@ -2099,11 +2099,17 @@ entry written later; a second run changes nothing.
   already named one, the rule gives the same in 665 of 665; it fills about 3,270 Ukrainian and 4,560 Polish
   verbs. The numbering of the Polish four was confirmed by the same blind reading.
 
-The reviewed example entries of the three languages are in `gold/` since the same day (five each, reviewed by
-GPT Astra 6.3) but no version shows them yet: they were reviewed against the rules of v4.28, and the Polish five
-lack the present forms and the conjugation v4.29 asks for. They are brought to v4.29's rules in `gold/own/` and
-added to `GOLD_SINCE` in the version after. One of them was changed before use, by the rule above: Belgium's
-/ˈɑntwoːrt/ is /ˈɑntʋoːrt/.
+### Prompt v4.30: the three languages are shown their example entries (25 December 2026)
+
+Five reviewed entries each for Polish (ustawa, szukać, główny, normalnie, starać się), Dutch (antwoord, reageren,
+voormalig, zus, opbellen) and Ukrainian (нога, виграти, верховний, ані, крізь), made as "Prompt v4.3 and the
+example entries" says (twenty candidates, GPT Astra 6.3 as the reviewer: Polish 12 corrected and 8 refused, Dutch
+2 passed, 13 corrected, 7 refused, Ukrainian 10 corrected, 9 refused). They were reviewed against the rules of
+v4.28, so what v4.29 asks beyond those is ours and stands in `gold/own/`: the present, past and imperative of the
+two Polish verbs with their conjugation, the diminutive of the two Dutch nouns, the past and participle of
+reageren (each form confirmed by a blind second reading), and Belgium's /ˈɑntwoːrt/ written /ˈɑntʋoːrt/ by the
+rule above. `GOLD_SINCE` has the three from v4.30; the template is v4.29's and the other nine prompts are
+unchanged. Swedish and Turkish have none yet: there are no written entries to pick candidates from.
 
 Not done in this version, each needing a pass of its own: Polish `Hum` on the nouns already written (about
 10,400 Polish nouns name no animacy at all), the Dutch diminutive of the nouns already written, and the model

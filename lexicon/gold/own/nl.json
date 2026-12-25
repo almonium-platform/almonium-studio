@@ -130,5 +130,66 @@
   "path": "lexemes.0.senses.0.id",
   "value": null,
   "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them since 25 December 2026"
+ },
+ {
+  "headword": "antwoord",
+  "path": "lexemes.0.forms",
+  "value": [
+   {
+    "form": "antwoorden",
+    "features": {
+     "Number": "Plur"
+    }
+   },
+   {
+    "form": "antwoordje",
+    "features": {
+     "Degree": "Dim"
+    }
+   }
+  ],
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
+ },
+ {
+  "headword": "zus",
+  "path": "lexemes.0.forms",
+  "value": [
+   {
+    "form": "zussen",
+    "features": {
+     "Number": "Plur"
+    }
+   },
+   {
+    "form": "zusje",
+    "features": {
+     "Degree": "Dim"
+    }
+   }
+  ],
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
+ },
+ {
+  "headword": "reageren",
+  "path": "lexemes.0.forms",
+  "value": [
+   {
+    "form": "reageerde",
+    "features": {
+     "Mood": "Ind",
+     "Tense": "Past",
+     "Number": "Sing",
+     "VerbForm": "Fin"
+    }
+   },
+   {
+    "form": "gereageerd",
+    "features": {
+     "Tense": "Past",
+     "VerbForm": "Part"
+    }
+   }
+  ],
+  "why": "prompt v4.29, written after the review, asks for it; the forms were confirmed by a blind second reading (GPT Astra 6.3, 25 December 2026)"
  }
 ]

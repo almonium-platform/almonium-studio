@@ -99,7 +99,8 @@
     "kind": "word",
     "grammar": {
      "aspect": "Imp",
-     "valency": "Tr"
+     "valency": "Tr",
+     "conjugation": "3"
     },
     "pronunciations": [
      {
@@ -108,6 +109,67 @@
      }
     ],
     "forms": [
+     {
+      "form": "szukam",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "1",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "szukasz",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "2",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "szukają",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "3",
+       "Number": "Plur",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "szukał",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "3",
+       "Number": "Sing",
+       "Gender": "Masc",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "szukała",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "3",
+       "Number": "Sing",
+       "Gender": "Fem",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "szukaj",
+      "features": {
+       "Mood": "Imp",
+       "Person": "2",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
      {
       "form": "szukaliśmy",
       "features": {
@@ -408,7 +470,8 @@
     "grammar": {
      "aspect": "Imp",
      "valency": "Refl",
-     "reflexive_meaning": "Fixed"
+     "reflexive_meaning": "Fixed",
+     "conjugation": "3"
     },
     "pronunciations": [
      {
@@ -417,6 +480,67 @@
      }
     ],
     "forms": [
+     {
+      "form": "staram się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "1",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "starasz się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "2",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "starają się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Pres",
+       "Person": "3",
+       "Number": "Plur",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "starał się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "3",
+       "Number": "Sing",
+       "Gender": "Masc",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "starała się",
+      "features": {
+       "Mood": "Ind",
+       "Tense": "Past",
+       "Person": "3",
+       "Number": "Sing",
+       "Gender": "Fem",
+       "VerbForm": "Fin"
+      }
+     },
+     {
+      "form": "staraj się",
+      "features": {
+       "Mood": "Imp",
+       "Person": "2",
+       "Number": "Sing",
+       "VerbForm": "Fin"
+      }
+     },
      {
       "form": "staraliśmy się",
       "features": {
