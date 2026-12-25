@@ -90,12 +90,16 @@ jobs:
           playbook: playbook-deploy-almonium-studio.yaml
           directory: almonium-infra/ansible
           key: ${{ secrets.CLOUD_KEY }}
-          # almonium's host keys are the secret's; andromeda's are written here, being public
+          # almonium's host keys are the secret's; andromeda's and altair's (which lends its
+          # processors: infra, studio_reserve_hosts) are written here, being public
           known_hosts: |
             ${{ secrets.CLOUD_KNOWN_HOSTS }}
             130.61.85.26 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLrojJpN0RSbYrJJ4H4KchUmLoPjTYmgBvqpUwPrddCnV20TFG5B1SFFNqYlq7xnwqsUkrgMOO3gPHrrVgpMKT0=
             130.61.85.26 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINGCNGcw1J+4NW6zOBB031NoEnea6eMpgZoj1l9r5yMD
             130.61.85.26 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCqma91et59reDddAcn0Fc89gnrNEne7HooqDo4UYI5RP2Bvdi2BiagyLZt+q7uTdAa1+sJ9uz3+u4c5rLNJ3mNIdUv+kIFwWYcCxW6ucU1ZYmLYvDF7pzqS0VRjJbkPY9OzNRHqaXy5WAmylRwSOp4Pd1wpwBLtakDi0iT2/Y60w2GZ3u8Jx3krgXVEXfv7JpW0stbzM3fVfhsxRvueCoJ3QU6yN6iHypgJ4Edz4HQqED8cKV/b/9XxEqF8Yr7DtGyON6VHFqPMvN6ZA/JLxR6RSud/rLvkYQ87Mu/UM3cDQ7YSe92H5YIu9DKv6mR4GLCu51QwC/qG3xquOl46+a+bTSE5k/u24ndojpl2iToV1d9AOP2x5nQ5TC9sio3RWpJNsDpFf/WhzNkIiSp5wyqbroJcYcFADT29jaTYV5S6gbxmaWFVThpte+ECY0cVMUViGxOFjrxpvM3HsgX8vj7g1rr/HD2ges0v+Ur5Yrrl8ckzBNCpUIWICLjJ+jkM7M=
+            130.61.33.194 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBLHXQwtCkk+Prj+LhhmrbEn46xXt/Cp2EFj6GFOlILvsa9CCJK4bvQ24YUx5xH3e0Rm536bMhKWZqXkxO6m0HHo=
+            130.61.33.194 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHovHy4V2zh9/iEI33oZx1fWInipnznEJflGhJb27B2S
+            130.61.33.194 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDLLQGo1+ezWrU4xmsOdfYfVtGsw9L00+1ohSJ/1I6kncbZsRFQ4atnnzWu8P1eayKzK1aZenCFL/i6aCvytqheVZ+icc+iGLtUxCuv4wPDlPU84KExpX80lrsNbOsGWQIdugD0JejEpSZ695KOXozKcTTC2TcA0IAhzxsa8IX+3IASO45DqObgTxinb5RH5csoEz0SPeJELCIhjMNZajY5vRqkSX80p4MpnimCLab4kb1UBz4Yi5jqTl579UM2mLy5d64cjkxAbjX84qfkP6BkOAW2qjjYR22FxhkORKgTK5hWjWLyJ9kPG6HBk1mJbCjvKfe6AaG9Nf+U3d0Le19gg0D45q4FXI392k+6SOJZIiTsZkXfbJB0gJhihNjFD6xRw8oyh4q1PKF3g9M3RGDC8+hLYk9KI1kaBqg99H2dmqf2KwajlxpiQPUeRtUkG3L+vl7ryuehJkV4Z8JCUYTu57iVJZQ4J5rmbk+LMj65WSN4GNzD1hfi1fK+ungdpNs=
           options: |
             -i inventory/hosts.ini
             --limit ${{ inputs.host }}
