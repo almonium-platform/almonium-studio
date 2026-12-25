@@ -120,3 +120,89 @@ def test_two_editions_side_by_side_show_the_breaks(client, book, first, second, 
     added = [row for row in rows if row["block_type"] == "separator" and row["revision"] == ""]
     assert all(row["primary_text"] == "" and row["secondary_text"] == "" for row in added)
     assert all("secondary_chapter" not in row for row in rows)
+
+
+# A book imported before 25 December 2026 holds its typed breaks as paragraphs, and so does
+# every edition made from it: (sequence, the original's text, the translation's)
+TYPED = [
+    (1, "Morgen.", "Matin."),
+    (2, "* * * * *", "* * * * *"),
+    (3, "Abend.", "Soir."),
+    (4, "………………………..", "……………………….."),
+    (5, "—¡…!", "— … !"),  # speech: words to a translator
+    (6, "Nacht.", "Nuit."),
+]
+
+
+@pytest.fixture
+def typed():
+    work = Work.objects.create(slug="typed", title="Typed")
+    original = Edition.objects.create(
+        work=work, slug="typed-de", language="de", parallel_role="canonical", status="published"
+    )
+    french = Edition.objects.create(
+        work=work,
+        slug="typed-fr",
+        language="fr",
+        source_edition=original,
+        edition_type="machine_translation",
+        parallel_role="parallel",
+        status="published",
+    )
+    groups = {sequence: uuid.uuid4() for sequence, _, _ in TYPED}
+    for edition, column in ((original, 1), (french, 2)):
+        chapter = Chapter.objects.create(edition=edition, sequence=1, title="I")
+        for row in TYPED:
+            ContentBlock.objects.create(
+                edition=edition,
+                chapter=chapter,
+                block_id=f"c1.p{row[0]}",
+                sequence=row[0],
+                block_type="paragraph",
+                align_group=groups[row[0]],
+                text=row[column],
+                sentences=[{"start": 0, "end": len(row[column])}],
+            )
+    return original
+
+
+def marks(rows, text="text"):
+    return [
+        row.get("mark", "break") if row["block_type"] == "separator" else row[text] for row in rows
+    ]
+
+
+@pytest.mark.parametrize(
+    "slug, words",
+    [("typed-de", ["Morgen.", "Abend.", "—¡…!", "Nacht."]), ("typed-fr", ["Matin.", "Soir."])],
+)
+def test_a_typed_row_of_marks_is_served_as_the_break_it_is(client, typed, slug, words):
+    stored = list(Edition.objects.get(slug=slug).blocks.order_by("sequence").values_list("text"))
+
+    rows = client.get(f"/api/v1/public/editions/{slug}/blocks/").json()
+
+    assert marks(rows)[:4] == [words[0], "break", words[1], "dots"]
+    assert rows[1]["text"] == "" and rows[1]["sentences"] == [] and rows[1]["block_id"] == "c1.p2"
+    assert len(rows) == 6
+    # nothing stored is changed, so every fingerprint made from the edition stands
+    again = list(Edition.objects.get(slug=slug).blocks.order_by("sequence").values_list("text"))
+    assert again == stored and not Edition.objects.get(slug=slug).blocks.filter(text="").exists()
+
+
+def test_a_typed_row_is_a_break_side_by_side_and_speech_stays_text(client, typed):
+    rows = client.get("/api/v1/public/editions/typed-de/parallel/typed-fr/").json()["blocks"]
+
+    assert marks(rows, "primary_text") == ["Morgen.", "break", "Abend.", "dots", "—¡…!", "Nacht."]
+    assert rows[1]["secondary_text"] == "" and rows[1]["sentence_alignment"] == []
+    assert rows[4]["secondary_text"] == "— … !"
+
+
+def test_a_dotted_line_a_new_import_wrote_is_served_as_one_in_every_edition(client, book):
+    ContentBlock.objects.filter(block_id="c1.sep2").update(attributes={"mark": "dots"})
+
+    for slug in ("orig", "fr", "b2"):
+        rows = client.get(f"/api/v1/public/editions/{slug}/blocks/").json()
+        assert marks(rows)[1:4] == ["dots", f"{slug} 1.3.", "break"], slug
+    for first, second in (("orig", "fr"), ("fr", "es"), ("orig", "b2")):
+        rows = client.get(f"/api/v1/public/editions/{first}/parallel/{second}/").json()["blocks"]
+        assert marks(rows, "primary_text")[1:4] == ["dots", f"{first} 1.3.", "break"], first

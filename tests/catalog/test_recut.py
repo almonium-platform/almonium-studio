@@ -153,3 +153,27 @@ def test_a_long_run_of_new_text_does_not_leave_later_paragraphs_unmatched(tmp_pa
 
     assert plan.matched == plan.stored_text_blocks == 9
     assert len(plan.unmatched_fresh) == 200 and not plan.unmatched_stored
+
+
+def test_a_stored_row_of_marks_stays_where_it_is_though_the_file_now_reads_as_a_break(
+    tmp_path, settings
+):
+    # a book imported before 25 December 2026 holds "* * * * *" as a paragraph; today's rules
+    # read the same line of the file as a break, which has no text to match it by
+    source, _ = _stored_as_one_chapter(tmp_path, settings)
+    last = source.blocks.order_by("-sequence").first()
+    ContentBlock.objects.create(
+        edition=source,
+        chapter=last.chapter,
+        block_id="c0.x99",
+        sequence=last.sequence + 1,
+        block_type="paragraph",
+        text="* * * * *",
+    )
+
+    plan = plan_recut(source)
+
+    assert plan.matched == plan.stored_text_blocks == 9
+    assert not plan.unmatched_stored and not plan.material_change
+    apply_recut(plan)
+    assert source.blocks.get(block_id="c0.x99").text == "* * * * *"

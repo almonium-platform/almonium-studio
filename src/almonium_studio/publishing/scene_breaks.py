@@ -13,6 +13,13 @@ finished translation would put that work out of date. The served page takes them
 original instead: each break the edition does not hold is put after the paragraph it follows
 in the original, found by the group the two paragraphs share (``align_group``), never by a
 number, so a chapter cut otherwise still gets its breaks in the right place.
+
+A book imported before 25 December 2026 also holds breaks typed as a paragraph: a row of
+asterisks, dashes or dots (``ingest/mark_rows.py``), 341 of them in 17 originals, copied into
+every level and translation. They are not rewritten either, for the same reason. The page
+shows such a paragraph as the break it is (``with_marks``, ``pair_with_marks``). A row of
+dots, and a break a new import wrote as one, is served with ``mark: "dots"``: the reader
+draws a dotted line there, not the scene break's three marks.
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from collections import defaultdict
 
 from almonium_studio.alignment.parallel_content import canonical_root
 from almonium_studio.catalog.models import ContentBlock, Edition
+from almonium_studio.ingest import mark_rows
 
 SEPARATOR = ContentBlock.BlockType.SEPARATOR.value
 # what a row of a page says about its chapter, which a break shares with its neighbour
@@ -48,7 +56,15 @@ def breaks_to_add(edition: Edition, held: set[str]) -> list[tuple[str, bool, Con
     blocks = (
         ContentBlock.objects.filter(edition_id=root, chapter_id__in=chapters)
         .order_by("chapter__sequence", "sequence")
-        .only("chapter_id", "block_id", "block_type", "align_group", "sequence", "source_ref")
+        .only(
+            "chapter_id",
+            "block_id",
+            "block_type",
+            "align_group",
+            "sequence",
+            "source_ref",
+            "attributes",
+        )
     )
     placed: list[tuple[str, bool, ContentBlock]] = []
     chapter, last, waiting = None, None, []
@@ -102,6 +118,7 @@ def with_breaks(edition: Edition, rows: list[dict]) -> list[dict]:
             "source_ref": block.source_ref,
             "attributes": {},
             "notes": [],
+            **_mark(_dotted(block)),
         }
 
     return _with(rows, placed, row_of)
@@ -135,6 +152,77 @@ def pair_with_breaks(edition: Edition, rows: list[dict]) -> list[dict]:
             "alignment_provenance": None,
             "revision": "",
             "sentence_alignment": [],
+            **_mark(_dotted(block)),
         }
 
     return _with(rows, placed, row_of)
+
+
+def _dotted(block: ContentBlock) -> bool:
+    return (block.attributes or {}).get("mark") == mark_rows.DOTS
+
+
+def _mark(dotted: bool) -> dict:
+    return {"mark": mark_rows.DOTS} if dotted else {}
+
+
+# what is said of a paragraph's words, which a mark has none of
+_WORDS = ("sense_spans", "character_mentions")
+_NO_TEXT = {"text": "", "sentences": [], "notes": []}
+_NO_PAIR = {
+    "primary_text": "",
+    "secondary_text": "",
+    "primary_sentences": [],
+    "secondary_sentences": [],
+    "primary_notes": [],
+    "secondary_notes": [],
+    "alignment_provenance": None,
+    "sentence_alignment": [],
+}
+
+
+def _as_break(row: dict, blank: dict, words: tuple[str, ...], dotted: bool) -> dict:
+    shown = {key: value for key, value in row.items() if key not in words}
+    shown.update({key: value for key, value in blank.items() if key in row})
+    return {**shown, "block_type": SEPARATOR, **_mark(dotted)}
+
+
+def with_marks(rows: list[dict]) -> list[dict]:
+    """An edition's public rows, each paragraph that is a row of marks shown as a break.
+
+    Nothing stored is changed: the edition keeps its paragraph and every fingerprint made
+    from it.
+    """
+
+    shown = []
+    for row in rows:
+        if mark := mark_rows.kind_of(row["block_type"], row["text"]):
+            row = _as_break(row, _NO_TEXT, _WORDS, mark == mark_rows.DOTS)
+        elif row["block_type"] == SEPARATOR and (row.get("attributes") or {}).get("mark"):
+            row = {**row, **_mark(row["attributes"]["mark"] == mark_rows.DOTS)}
+        shown.append(row)
+    return shown
+
+
+def pair_with_marks(edition: Edition, rows: list[dict]) -> list[dict]:
+    """The rows of two editions side by side, a row of marks on both sides shown as a break.
+
+    A pair is a break when the first edition's paragraph is a row of marks and the second's
+    is one too: where a translator wrote words there, the pair stays text.
+    """
+
+    dotted = set(
+        ContentBlock.objects.filter(
+            edition=edition, block_type=SEPARATOR, attributes__mark=mark_rows.DOTS
+        ).values_list("block_id", flat=True)
+    )
+    words = tuple(f"{side}_{key}" for side in ("primary", "secondary") for key in _WORDS)
+    shown = []
+    for row in rows:
+        mark = mark_rows.kind_of(row["block_type"], row["primary_text"])
+        if mark and mark_rows.kind(row["secondary_text"]):
+            row = _as_break(row, _NO_PAIR, words, mark == mark_rows.DOTS)
+        elif row["block_type"] == SEPARATOR and row["primary_block_id"] in dotted:
+            row = {**row, **_mark(True)}
+        shown.append(row)
+    return shown

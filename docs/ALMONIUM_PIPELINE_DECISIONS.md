@@ -4356,7 +4356,7 @@ as in the German. The slowest edition took 2.4 seconds.
 
 **The readers.** Web: `reader-text.less`, three centred marks with room around them, the
 next paragraph flush (almonium-fe 971ff962). Mobile: the same in the reader's page style
-(almonium-mobile e0f482b).
+(almonium-mobile 8f88b4e; e0f482b, which first carried it, was reverted).
 
 **Only between two passages of text.** Sorted by where they stand, 304 of the 906 breaks
 are between two paragraphs (29 books; *Le Grand Meaulnes* 64, *Lettres de mon moulin* 61,
@@ -4411,3 +4411,62 @@ after each release a second set of book workers finishing their jobs.
   4 to 12 places with room, down to 2 when crowded, back to work after its connection was cut,
   and no job cut off when it was told to stop. The lost connection had two jobs run twice, as
   it always has: the queue gives out again what was not yet acknowledged.
+
+## A row of marks is a scene break or a dotted line, and the translator is not shown it (25 December 2026)
+
+**What was found.** Beside the breaks a source rules (`<hr>`), 340 paragraphs of 18
+originals are a row of marks and nothing else, which the import took for text: asterisks
+(157: `* * * * *` 91, `*` 36, `* * *` 23), dashes (140: *Der Golem* 104, *Törleß* 36) and
+dots (43). Read in their places, the asterisks and the dashes are scene breaks; German
+editions set a row of dashes where others set asterisks. The dots are the author's own
+line, a silence or time that passes: 31 of them stand between the lines shouted across the
+cavern in *Voyage au centre de la terre*, where a scene break between every two lines would
+be wrong. Every level and translation held a copy (442 and 896), identical to the
+original's in each case, so the translator had been sent them and had done no harm.
+
+**The owner's decisions.** Two standard marks; a filter so that the translator is not sent
+punctuation; and no fingerprint of a finished book may move, so that nothing is paid for
+again.
+
+**The rule** (`ingest/mark_rows.py`). A paragraph made of one kind of mark with spaces
+between is a mark: asterisks or dashes are the scene break (`BREAK`), dots are the dotted
+line (`DOTS`). Dashes need three and dots five, since a lone `—` or `…` is a reply nobody
+spoke; two kinds of mark together are speech (`—¡…!`). A row inside a poem or a heading is
+left alone (`ROW_TYPES`): the four three-line rows of dots in *Le Mystère de la chambre
+jaune* were imported as stanzas and stay text.
+
+- **A new book** is written that way at import (`BlockBuilder.add`): the row becomes a
+  break with no text (`BlockType.SEPARATOR`), a row of dots with `attributes.mark = "dots"`.
+  No model is given a block without text, and a translation is served its original's
+  breaks, so nothing more is needed for it.
+- **A book made before** keeps its paragraphs. Its page is given the mark when it is served
+  (`publishing/scene_breaks.py`: `with_marks`, `pair_with_marks`), in the original, in every
+  level and in every translation; a pair is a break only when both sides are a row of
+  marks. A dotted line is served as a break with `mark: "dots"`.
+- **The translator** is not shown a row of marks (`ai_translation._shown_to_the_translator`)
+  and the row is copied into its answer where the source has it (`_copy_mark_rows`). The
+  chapter is still found by all of its blocks: `_chapter_request`, the manifest's
+  `block_ids` and the run's `input_hash` are computed as before, so a chapter paid for when
+  the row was sent is the same chapter and is not asked again, and an answer that holds the
+  row is used as it came.
+- **A re-cut** leaves a stored row of marks where it is (`recut._textless`), though the
+  file's line now reads as a break and has no text to match it by.
+
+**What does not move.** No stored block is changed, added or removed in any existing
+edition, so `_edition_content_hash`, `lexical_input_hash`, `chapter_analysis.chapter_hash`,
+a translation's `source_sha256` and `publishing.sync.compute_fingerprint` are what they
+were. The import's version (`INGEST_VERSION`) is new, as after every change to the import;
+nothing is imported again for that.
+
+**What is left.** A new level of one of the 18 books is still sent their rows of marks,
+a few characters in a chapter's request; the level writer has no filter.
+
+**The readers.** The backend draws `<hr class="dots">` for a dotted line and one mark where
+two stand together (almonium-be `PublishedBookContentService.SceneBreak`); web
+`reader-text.less` (almonium-fe 44ce31e2) and mobile (almonium-mobile 8f88b4e) draw nine
+centred dots.
+
+Tests: `tests/test_mark_rows.py`, `tests/catalog/test_scene_breaks.py`,
+`tests/catalog/test_ai_translation.py` (`test_a_row_of_marks_is_not_shown_to_the_translator_and_is_copied_as_it_stands`,
+`test_an_answer_from_when_the_row_was_sent_still_stands`), `tests/catalog/test_recut.py`.
+

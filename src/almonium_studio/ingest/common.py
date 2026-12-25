@@ -14,6 +14,7 @@ from typing import Any
 
 from bs4 import BeautifulSoup, CData, NavigableString, Tag
 
+from almonium_studio.ingest import mark_rows
 from almonium_studio.models import BlockType, ContentBlock, IngestionWarning
 
 BLOCK_PREFIX = {
@@ -169,6 +170,11 @@ class BlockBuilder:
         attributes: dict[str, Any] | None = None,
     ) -> None:
         text = text.strip()
+        if mark := mark_rows.kind_of(block_type.value, text):
+            # a row of asterisks, dashes or dots is a mark, not words: no model is given it
+            block_type, text = BlockType.SEPARATOR, ""
+            if mark == mark_rows.DOTS:
+                attributes = {**(attributes or {}), "mark": mark_rows.DOTS}
         if not text and block_type not in {BlockType.IMAGE, BlockType.SEPARATOR}:
             self.warnings.append(
                 IngestionWarning(

@@ -25,6 +25,7 @@ from django.utils import timezone
 from almonium_studio import ingest_processor_version
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words, story_of
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun
+from almonium_studio.ingest import mark_rows
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.models import BlockType, BookArtifact
 
@@ -100,6 +101,18 @@ def plan_recut(source: Edition) -> RecutPlan:
     return _match(source, *read_again(source))
 
 
+def _textless(block, textless: set[str]) -> bool:
+    """A stored block the file's text is not looked up for: a picture, a break, and a row of
+    marks a book imported before 25 December 2026 holds as a paragraph, which today's rules
+    read as a break (``ingest/mark_rows.py``). It stays where it is, as a break does."""
+
+    return (
+        not _plain(block.text)
+        or block.block_type in textless
+        or mark_rows.kind_of(block.block_type, block.text) is not None
+    )
+
+
 def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPlan:
     textless = {BlockType.IMAGE.value, BlockType.SEPARATOR.value}
     stored = list(source.blocks.select_related("chapter").order_by("chapter__sequence", "sequence"))
@@ -118,9 +131,7 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
         old_chapters=source.chapters.count(),
         new_chapters=len({chapter for chapter, _, _ in fresh}),
         matched=0,
-        stored_text_blocks=sum(
-            1 for b in stored if _plain(b.text) and b.block_type not in textless
-        ),
+        stored_text_blocks=sum(1 for b in stored if not _textless(b, textless)),
         fresh_text_blocks=fresh_text_blocks,
         file_sha256=file_sha256,
     )
@@ -129,7 +140,7 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
     current_chapter = fresh[0][0] if fresh else 0
     for block in stored:
         text = _plain(block.text)
-        if not text or block.block_type in textless:
+        if _textless(block, textless):
             plan.chapter_of_block[block.block_id] = current_chapter
             continue
         candidates = [p for p in places.get(text, []) if p not in used]

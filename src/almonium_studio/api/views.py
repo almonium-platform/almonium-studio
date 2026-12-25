@@ -701,10 +701,11 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                 row["character_mentions"] = matches
             if row["block_id"] in spans:
                 row["sense_spans"] = spans[row["block_id"]]
-        # a translation holds no scene breaks of its own: its page shows the original's
-        from almonium_studio.publishing.scene_breaks import with_breaks
+        # a row of marks is shown as the break it is, and a translation, which holds no
+        # scene breaks of its own, is shown the original's
+        from almonium_studio.publishing.scene_breaks import with_breaks, with_marks
 
-        payload = with_breaks(edition, payload)
+        payload = with_breaks(edition, with_marks(payload))
         self._attach_cast(payload, characters)
         return Response(payload)
 
@@ -771,9 +772,11 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                 row["primary_notes"] = primary_notes.get(row["primary_block_id"], [])
                 row["secondary_notes"] = secondary_notes.get(row["secondary_block_id"], [])
             # only what both editions hold is paired, so the original's scene breaks are added
-            from almonium_studio.publishing.scene_breaks import pair_with_breaks
+            from almonium_studio.publishing.scene_breaks import pair_with_breaks, pair_with_marks
 
-            inherited["blocks"] = pair_with_breaks(edition, inherited["blocks"])
+            inherited["blocks"] = pair_with_breaks(
+                edition, pair_with_marks(edition, inherited["blocks"])
+            )
             self._attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
 
@@ -822,6 +825,9 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             )
             blocks[-1]["secondary_chapter"] = secondary.chapter.sequence
             add_reader_spans(blocks[-1], secondary.chapter.sequence)
+        from almonium_studio.publishing.scene_breaks import pair_with_marks
+
+        blocks = pair_with_marks(edition, blocks)
         self._attach_cast(blocks, primary_cast, secondary_cast)
         return Response(
             {

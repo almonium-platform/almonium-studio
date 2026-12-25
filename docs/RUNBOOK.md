@@ -1293,6 +1293,12 @@ edition is published again. Pictures are in no page. The backend draws a break o
 two passages of text, so one at a chapter's end or under a heading is in Studio's answer and
 not on the reader's page.
 
+A paragraph that is a row of asterisks or dashes is a scene break too, and a row of dots is
+the author's dotted line (`ingest/mark_rows.py`). A book imported since 25 December 2026
+holds them as breaks. An older book holds them as paragraphs and is not rewritten: the page
+is given the mark when it is served, and the translator is not shown the row. So in an
+older book `blocks.filter(text="* * * * *")` still finds them, and that is right.
+
 ## A long book (25 December 2026)
 
 A source of more than `LONG_BOOK_WORDS` words (120,000; a setting, an environment variable of

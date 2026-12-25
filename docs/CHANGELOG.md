@@ -6,12 +6,20 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A paragraph that is a row of marks is a scene break (asterisks, dashes) or the author's
+  dotted line (dots): `ingest/mark_rows.py`; pipeline decisions, "A row of marks is a scene
+  break or a dotted line". A new import writes it as a break with no text. The 340 such
+  paragraphs in 18 older originals, and their 1,338 copies in levels and translations, are
+  not rewritten: the page is given the mark when it is served, and the translator is no
+  longer shown the row but has it copied into its answer, with every chapter's fingerprint
+  computed as before. Readers: almonium-be (dotted line, one mark where two stand
+  together), almonium-fe 44ce31e2, almonium-mobile 8f88b4e.
 - A translation's page, alone or beside another edition, shows the original's scene breaks,
   each after the paragraph it follows (`publishing/scene_breaks.py`; pipeline decisions, "A
   scene break is shown in every edition"). None is written into a translation, so no
   fingerprint moved: 2,912 breaks in 191 translations of 59 books, all placed in a read-only
   run on production before the release. The web and mobile readers draw a break as three
-  centred marks (almonium-fe 971ff962, almonium-mobile e0f482b); the web reader had drawn
+  centred marks (almonium-fe 971ff962, almonium-mobile 8f88b4e, after e0f482b was reverted); the web reader had drawn
   it invisibly.
 - A worker's number of places follows the load of its server and is no longer set by hand
   (`jobs/places.py`, `PLACES_BY_LOAD`; pipeline decisions, "A worker's places follow its

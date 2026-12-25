@@ -35,6 +35,7 @@ from almonium_studio.ai.translation import (
     TRANSLATION_SYSTEM_PROMPT,
     TRANSLATION_USER_TEMPLATE,
     ChapterTranslation,
+    TranslatedBlock,
     render_source_block,
     straight_apostrophes,
 )
@@ -48,6 +49,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     QAWarning,
 )
+from almonium_studio.ingest import mark_rows
 from almonium_studio.languages import LANGUAGES
 from almonium_studio.spellings.spelling import respell_written, writer_note
 
@@ -286,6 +288,56 @@ def _chapter_request(prompt_version: int, system_prompt: str, rows) -> str:
     return hashlib.sha256(json.dumps(asked, ensure_ascii=False).encode()).hexdigest()
 
 
+def _shown_to_the_translator(rows) -> list:
+    """A chapter's blocks without its rows of marks (``ingest/mark_rows.py``).
+
+    ``* * *`` or a row of dashes has no words to translate, so the model is not shown it and
+    the row is copied into the translation as it stands (``_copy_mark_rows``). The chapter is
+    still found by all of its blocks (``_chapter_request``, the manifest's ``block_ids``): a
+    chapter paid for when the rows were sent is the same chapter, and is not asked again.
+    """
+
+    return [row for row in rows if not mark_rows.kind_of(row.block_type, row.text)] or list(rows)
+
+
+def _copy_mark_rows(
+    translation: ChapterTranslation, expected: list[str], source_edition: Edition
+) -> None:
+    """Put the rows of marks the translator was not shown into its answer, where the source
+    has them. An answer that holds them already, from before 25 December 2026, is left as it
+    came, and so is one that lacks anything else: the check that follows refuses it."""
+
+    returned = {block.block_id for block in translation.blocks}
+    missing = [block_id for block_id in expected if block_id not in returned]
+    if not missing:
+        return
+    marks = {
+        block_id: text
+        for block_id, block_type, text in source_edition.blocks.filter(
+            block_id__in=missing
+        ).values_list("block_id", "block_type", "text")
+        if mark_rows.kind_of(block_type, text)
+    }
+    if not marks:
+        return
+    answered = iter(translation.blocks)
+    blocks = []
+    for block_id in expected:
+        if block_id in marks:
+            blocks.append(
+                TranslatedBlock(
+                    block_id=block_id,
+                    text=marks[block_id],
+                    sentence_count_changed=False,
+                    confidence=1,
+                    note="",
+                )
+            )
+        elif (block := next(answered, None)) is not None:
+            blocks.append(block)
+    translation.blocks = [*blocks, *answered]
+
+
 def _chapters_to_translate(source: Edition) -> list[tuple[Chapter, list[ContentBlock]]]:
     """The source's chapters that hold words, each with its blocks: one request apiece."""
 
@@ -393,7 +445,9 @@ def _prepare_translation_run(
             chapter_title_clause=f" · {chapter.title}" if chapter.title else "",
             source_language=source.language,
             target_language=edition.language,
-            source_blocks="\n".join(render_source_block(block) for block in rows),
+            source_blocks="\n".join(
+                render_source_block(block) for block in _shown_to_the_translator(rows)
+            ),
         )
         requests.append(
             _response_request(configuration.model, system_prompt, user_prompt, custom_id)
@@ -472,6 +526,8 @@ def _validate_chapter(
     target_language: str | None = None,
 ) -> None:
     expected = chapter_manifest["block_ids"]
+    if source_edition is not None:
+        _copy_mark_rows(translation, expected, source_edition)
     returned = [block.block_id for block in translation.blocks]
     if returned != expected:
         missing = sorted(set(expected) - set(returned))

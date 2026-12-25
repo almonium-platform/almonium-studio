@@ -1197,3 +1197,124 @@ def test_the_antigravity_tier_translates_with_the_gemini_model_the_setting_names
     assert bodies[0]["model"] == "gemini-4-neon"
     assert bodies[0]["reasoning"] == {"effort": "medium"}
     assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
+
+
+def _with_a_row_of_marks():
+    """The two-chapter source with a typed scene break in its first chapter, as a book
+    imported before 25 December 2026 holds one."""
+
+    source, edition, _ = _two_chapters()
+    chapter = source.chapters.get(sequence=1)
+    for sequence, block_id, text in (
+        (3, "c1.p3", "* * * * *"),
+        (4, "c1.p4", "The candle was nearly burnt out when I saw the dull yellow eye open."),
+    ):
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=chapter,
+            block_id=block_id,
+            sequence=sequence,
+            block_type=ContentBlock.BlockType.PARAGRAPH,
+            text=text,
+            align_group=uuid.uuid4(),
+        )
+    return source, edition
+
+
+class _Translator:
+    """Answers with the blocks it was shown, and keeps what it was shown."""
+
+    name = "codex"
+
+    def __init__(self, *, also: tuple[str, ...] = ()):
+        self.inputs, self.also = [], also
+
+    def respond(self, body):
+        self.inputs.append(body["input"])
+        shown = [
+            json.loads(line)["block_id"]
+            for line in body["input"].splitlines()
+            if '"block_id"' in line
+        ]
+        ukrainian = {
+            "c1.h1": "Розділ I",
+            "c1.p2": "Похмурої листопадової ночі я побачив завершення трудів.",
+            "c1.p3": "* * * * *",
+            "c1.p4": "Свічка майже догоріла, коли я побачив, як розплющилося тьмяне жовте око.",
+            "c2.p1": "Дощ сумно стукав у шибки, і свічка догорала.",
+        }
+        blocks = [translated(block_id, ukrainian[block_id]) for block_id in shown]
+        if "c1.p4" in shown:
+            for block_id in self.also:
+                blocks.insert(2, translated(block_id, ukrainian[block_id]))
+        return output_line("", blocks)["response"]["body"]
+
+
+def test_a_row_of_marks_is_not_shown_to_the_translator_and_is_copied_as_it_stands() -> None:
+    from almonium_studio.translations.ai_translation import (
+        CODEX_TIER,
+        _chapter_request,
+        _system_prompt,
+        run_translation_inline,
+    )
+
+    source, edition = _with_a_row_of_marks()
+    translator = _Translator()
+
+    run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=translator)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded"
+    first = next(text for text in translator.inputs if "c1.p2" in text)
+    assert "c1.p3" not in first and "* * *" not in first and "c1.p4" in first
+    # the translation holds the row where the source has it, as every translation before did
+    written = list(edition.blocks.filter(chapter__sequence=1).order_by("sequence"))
+    assert [block.block_id for block in written] == ["c1.h1", "c1.p2", "c1.p3", "c1.p4"]
+    assert written[2].text == "* * * * *"
+    assert written[2].align_group == source.blocks.get(block_id="c1.p3").align_group
+    # and the chapter is still found by all of its blocks: what was paid for when the row was
+    # sent is the same chapter
+    entry = run.request_payload["manifest"]["chapter-1"]
+    rows = list(source.blocks.filter(chapter__sequence=1).order_by("sequence"))
+    assert entry["block_ids"] == ["c1.h1", "c1.p2", "c1.p3", "c1.p4"]
+    assert entry["request"] == _chapter_request(
+        run.prompt_template.version,
+        _system_prompt(run.prompt_template, edition, edition.literary_register),
+        rows,
+    )
+
+
+def test_an_answer_from_when_the_row_was_sent_still_stands() -> None:
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
+
+    _, edition = _with_a_row_of_marks()
+
+    # a translator that returns the row itself, as every answer stored before the filter does
+    run = run_translation_inline(
+        str(edition.id), tier=CODEX_TIER, provider=_Translator(also=("c1.p3",))
+    )
+
+    run.refresh_from_db()
+    assert run.status == "succeeded"
+    assert edition.blocks.get(block_id="c1.p3").text == "* * * * *"
+    assert edition.blocks.filter(chapter__sequence=1).count() == 4
+
+
+def test_a_paragraph_the_translator_left_out_is_still_refused() -> None:
+    from almonium_studio.translations.ai_translation import (
+        ChapterTranslation,
+        _validate_chapter,
+    )
+
+    source, _ = _with_a_row_of_marks()
+    answer = ChapterTranslation.model_validate(
+        {"blocks": [translated("c1.h1", "Розділ I"), translated("c1.p4", "Свічка догоріла.")]}
+    )
+
+    with pytest.raises(ValueError, match=r"missing=\['c1.p2'\]"):
+        _validate_chapter(
+            answer,
+            {"block_ids": ["c1.h1", "c1.p2", "c1.p3", "c1.p4"], "chapter_sequence": 1},
+            source_edition=source,
+            target_language="uk",
+        )
