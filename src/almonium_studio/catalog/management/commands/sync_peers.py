@@ -43,7 +43,9 @@ class Command(BaseCommand):
                 from almonium_studio.alignment.reader_alignment import refresh_published
 
                 try:
-                    refreshed = refresh_published(budget_seconds=20)
+                    # Most of the wait until the next pass: at twenty seconds a pass, the 316
+                    # records one day of edits left behind would have taken four hours.
+                    refreshed = refresh_published(budget_seconds=600)
                 except Exception:
                     logger.exception("Reader alignment refresh failed.")
                 else:

@@ -231,18 +231,20 @@ def test_public_companions_require_actual_groups_or_an_explicit_pair(
         assert client.get(url).json() == expected
     assert rebuild_pair(original, adapted)
     assert client.get(url).json() == expected
+    # The record answers and no book is read, also after an edit: the refresh corrects it.
     adapted.blocks.update(align_group=uuid.uuid4())
-    assert client.get(url).json() == {}
-    # The answer is kept: the listing does not read the two books again until one changes.
+    with django_assert_max_num_queries(3):
+        assert client.get(url).json() == expected
     assert not rebuild_pair(original, adapted)
-    with django_assert_max_num_queries(4):
+    with django_assert_max_num_queries(3):
         assert client.get(url).json() == {}
     assert projected_alignments(original, adapted, []) is None
     adapted.blocks.update(align_group=original.blocks.get().align_group)
-    assert client.get(url).json() == expected
+    assert client.get(url).json() == {}
     assert rebuild_pair(original, adapted)
     assert client.get(url).json() == expected
     adapted.blocks.update(align_group=uuid.uuid4())
+    assert not rebuild_pair(original, adapted)
     assert client.get(url).json() == {}
     block = ContentBlock.objects.create(
         edition=human,

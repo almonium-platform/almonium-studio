@@ -258,16 +258,15 @@ def available_companions(editions):
     ):
         link(published[left], published[right])
 
-    # A current reader projection proves complete inherited groups even if none
-    # of the sentences within those paragraphs could be paired confidently.
-    revisions = _revisions(published)
-    current = {
-        (row.first_id, row.second_id): row.complete
-        for row in ReaderAlignmentPair.objects.filter(
+    # The pair's record answers, even one made before a later edit: the listing is asked for
+    # by every page, and reading both books to answer it took twenty seconds on the day 415
+    # records were behind (25 December 2026). The refresh corrects a record within its pass.
+    # A complete record proves inherited groups even if no sentences could be paired.
+    recorded = {
+        (first, second): complete
+        for first, second, complete in ReaderAlignmentPair.objects.filter(
             first_id__in=published, second_id__in=published
-        )
-        if row.first_revision == revisions.get(row.first_id, 0)
-        and row.second_revision == revisions.get(row.second_id, 0)
+        ).values_list("first_id", "second_id", "complete")
     }
     families = defaultdict(list)
     for edition in published.values():
@@ -281,12 +280,12 @@ def available_companions(editions):
         read = {}
         for first, second in combinations(family, 2):
             key = tuple(sorted((first.id, second.id)))
-            if key in current:
-                if not current[key]:
+            if key in recorded:
+                if not recorded[key]:
                     continue
             else:
-                # A newly published pair may not have its projection yet. Check
-                # the actual groups, without reading sentences or running a model.
+                # A newly published pair has no record yet. Check the actual
+                # groups, without reading sentences or running a model.
                 for edition in (first, second):
                     if edition.id not in read:
                         read[edition.id] = list(
