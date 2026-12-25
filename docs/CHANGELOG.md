@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A level closed by a failed probe stays closed when the writer, a judge, an auditor or a
+  prompt changes (`adaptation_floor.ladder`; pipeline decisions, "A failed probe closes its
+  level until a person tries it again"). It read as untried until now, and the next
+  production ordered for the book, or the timer starting a held one again, bought the probe
+  again unasked. Trying again is by name: "Probe B1 again" on the source's page, or
+  `queue_probe(..., again=True)`. On production 18 B1 levels read as untried that way and are
+  closed again; none was about to be probed by itself.
 - Every handler that catches `Exception` was read for failures it could hide in paid or
   published work: 114 under `src/`, 26 in `lexicon/` (pipeline decisions, "The broad error
   handlers were read"). Three were changed. A measurement the database refused failed the

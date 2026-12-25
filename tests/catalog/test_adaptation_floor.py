@@ -19,6 +19,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.levels.adaptation import queue_pilot, run_pilot
 from almonium_studio.levels.adaptation_floor import (
+    ASKED_OTHERWISE,
     PROBE_VERSION,
     judge_standalone_pilot,
     ladder,
@@ -680,15 +681,66 @@ def test_feedback_names_the_cited_words_and_passages_but_not_the_content_notes()
     assert "I will feed it" not in feedback
 
 
-def test_a_probe_under_a_superseded_configuration_can_be_run_again(source, settings):
+def test_a_failed_probe_keeps_its_level_closed_when_the_models_or_prompts_change(source, settings):
     run = queue_probe(source.id, "B2")
     run_probe(run.id, provider=Generator(), judge=Judge("C1"), auditor=Auditor())
-    assert ladder(source)[0]["state"] == "probe_failed"
+    row = ladder(source)[0]
+    assert row["state"] == "probe_failed" and not row["can_retry"]
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "next-quality"
-    rows = ladder(source)
-    assert rows[0]["state"] == "untried" and rows[0]["can_probe"]
-    assert "superseded" in rows[0]["note"]
-    assert queue_probe(source.id, "B2").id != run.id
+
+    row = ladder(source)[0]
+
+    # the level is as closed as it was: nothing that orders it buys the probe again
+    assert row["state"] == "probe_failed" and not row["can_probe"] and not row["probe_current"]
+    assert "Chapter 1 judged C1" in row["note"] and ASKED_OTHERWISE in row["note"]
+    with pytest.raises(ValueError, match="B2:"):
+        queue_probe(source.id, "B2")
+    assert source.pipeline_runs.filter(processor_version=PROBE_VERSION).count() == 1
+
+
+def test_a_person_can_try_a_closed_level_again_once_a_probe_is_asked_another_way(source, settings):
+    run = queue_probe(source.id, "B2")
+    run_probe(run.id, provider=Generator(), judge=Judge("C1"), auditor=Auditor())
+    # asked as it was, the same probe would be bought twice: there is nothing to try again
+    with pytest.raises(ValueError, match="B2:"):
+        queue_probe(source.id, "B2", again=True)
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "next-quality"
+    assert ladder(source)[0]["can_retry"]
+
+    again = queue_probe(source.id, "B2", again=True)
+
+    assert again.id != run.id and again.status == "queued"
+    assert again.summary["spec"]["generation_model"] == "next-quality"
+    assert ladder(source)[0]["state"] == "probing"
+    # only the models' names changed, so the chapters and the verdicts it has are what it
+    # finds: the level is closed by a probe asked as one is today, and nothing was bought
+    writer, judge = Generator(), Judge()
+    run_probe(again.id, provider=writer, judge=judge, auditor=Auditor())
+    assert (writer.calls, judge.calls) == (0, 0)
+    row = ladder(source)[0]
+    assert row["state"] == "probe_failed" and row["probe_current"] and not row["can_retry"]
+
+
+def test_the_page_offers_a_closed_level_again_by_name(client, source, settings):
+    client.force_login(get_user_model().objects.create_user("staff", is_staff=True))
+    run = queue_probe(source.id, "B2")
+    run_probe(run.id, provider=Generator(), judge=Judge("C1"), auditor=Auditor())
+    url = reverse("catalog:edition-detail", args=[source.id])
+    assert "Probe B2 again" not in client.get(url).content.decode()
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "next-quality"
+
+    page = client.get(url).content.decode()
+
+    assert "Probe failed" in page and "Probe B2 again" in page
+    assert "Probe B2 on 3 chapters" not in page
+    # the button that tries an untried level does not open a closed one
+    client.post(reverse("catalog:queue-floor-probe", args=[source.id]), {"target_level": "B2"})
+    assert source.pipeline_runs.filter(processor_version=PROBE_VERSION).count() == 1
+    client.post(
+        reverse("catalog:queue-floor-probe", args=[source.id]),
+        {"target_level": "B2", "again": "1"},
+    )
+    assert source.pipeline_runs.filter(processor_version=PROBE_VERSION).count() == 2
 
 
 def test_an_erroring_probe_records_the_reason_and_can_be_retried(source):

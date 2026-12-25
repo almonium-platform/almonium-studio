@@ -532,8 +532,9 @@ is a ladder: the original's level, then one rung per level below. Each rung
 shows its state (untried, probing, probe passed, probe failed, edition
 generated, reached) with the runs behind it, and exactly one action where one
 applies: "Probe B2", then "Generate full B2 edition" once the probe passes,
-then "Probe B1" once B2 is reached. A failed probe reads "floor" and leaves no
-button until a new prompt or model version exists. An adaptation's page gains
+then "Probe B1" once B2 is reached. A failed probe reads "floor" and closes its
+level; once a prompt or a model has changed the rung offers "Probe B1 again",
+and nothing but that button tries the level again (25 December 2026). An adaptation's page gains
 a "Fidelity audit" panel with the run, counts and the paid button.
 
 **What ships.** The publication payload carries `adaptsTo` and

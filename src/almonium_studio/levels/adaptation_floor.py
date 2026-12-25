@@ -168,8 +168,19 @@ SAMPLE_SIZE = 3
 EXTRA_SAMPLE = 2
 
 
+# What the ladder says of a failed probe that was asked another way than one is today.
+ASKED_OTHERWISE = (
+    "That probe was asked another way than one is today; the level stays closed until a "
+    "person tries it again."
+)
+
+
 def probe_spec(target_level: str, language: str) -> dict:
-    """Everything a verdict depends on; a change here is a new probe, not a retry."""
+    """Everything a verdict depends on; a probe asked another way is another probe.
+
+    A failed one closes its level all the same (``ladder``): what changed since makes a
+    new probe possible for a person to order, never one that is bought by itself.
+    """
 
     prompt_version, system_prompt = pilot_prompt(target_level, language)
     judge = judge_specs(language)[0]
@@ -265,7 +276,16 @@ def _wavering(results: list[dict], level: str) -> bool:
 
 
 @transaction.atomic
-def queue_probe(source_id, target_level: str, *, dispatch: bool = True) -> PipelineRun:
+def queue_probe(
+    source_id, target_level: str, *, dispatch: bool = True, again: bool = False
+) -> PipelineRun:
+    """Queue the probe of a level nobody has tried, or return the one under way.
+
+    ``again`` is a person asking for a level a failed probe closed, where that probe was
+    asked another way than a probe is today (``ASKED_OTHERWISE``). Nothing passes it by
+    itself: a production drops such a level as it drops any the probe refused.
+    """
+
     from almonium_studio.levels.book_adaptation import STANDS_ALONE
     from almonium_studio.levels.tasks import run_floor_probe
 
@@ -292,7 +312,7 @@ def queue_probe(source_id, target_level: str, *, dispatch: bool = True) -> Pipel
     row = next((r for r in rows if r["level"] == target_level), None)
     if row is None:
         raise ValueError(f"{target_level} is not below this book's level.")
-    if not row["can_probe"]:
+    if not (row["can_probe"] or (again and row["can_retry"])):
         raise ValueError(f"{target_level}: {row['note']}")
     spec = probe_spec(target_level, source.language)
     sample = probe_sample(source)
@@ -634,11 +654,20 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
             state, note = "probe_failed", "; ".join(probe.summary.get("reasons", []))
         elif editions:
             state, note = "generated", "Edition exists; pass its difficulty gate and audit it."
+        elif probe and probe.summary.get("verdict") == "failed":
+            # A failed probe closes its level whatever has changed since: the writer, a
+            # judge, an auditor or a prompt. Until 25 December 2026 such a probe read as
+            # "untried", so the next production ordered for the book, or the timer starting
+            # a held one again, bought the probe again unasked. A person tries it again by
+            # name (``can_retry``, ``queue_probe(again=True)``).
+            state = "probe_failed"
+            note = "; ".join([*probe.summary.get("reasons", []), ASKED_OTHERWISE])
         elif probe:
-            state, note = "untried", "Earlier probe ran under a superseded configuration."
+            state, note = "untried", "Earlier probe did not come to a verdict."
         else:
             state, note = "untried", "Not tried."
         can_probe = open_rung and state in ("untried", "error")
+        can_retry = open_rung and state == "probe_failed" and not probe_current
         if not open_rung and state in ("untried", "error"):
             note = "Reach the level above first."
         rows.append(
@@ -651,6 +680,7 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
                 "probe": probe,
                 "probe_current": probe_current,
                 "can_probe": can_probe,
+                "can_retry": can_retry,
                 "can_generate": state == "probe_passed" and not editions,
             }
         )

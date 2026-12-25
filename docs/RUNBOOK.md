@@ -612,15 +612,20 @@ a lost lock no longer stops a book"):
 - A probe that shows five chapters read two more because one of its three
   read one level above the target (`adaptation_floor.EXTRA_SAMPLE`); it passes
   with one chapter in five a level above, as a finished book may.
-- A failed probe closes its level only while its settings are today's
-  (`adaptation_floor.probe_spec`: the writer, the judge, the auditor and their
-  prompts). One made with other models shows on the source's page as untried,
-  "Earlier probe ran under a superseded configuration", and ordering the
-  level probes it again. A level closed by a probe with today's settings has
-  no button: delete that probe's run in a shell (`PipelineRun`,
-  `processor_version = "floor-probe-v1"`, the source edition, its
-  `summary.target_level`) and order the level; the three chapters it wrote
-  are found again and only the two new ones are paid for.
+- A failed probe closes its level whatever has changed since: the writer, the
+  judge, the auditor or a prompt (`adaptation_floor.ladder`; 25 December 2026).
+  A production drops the level as "not reached", and no timer buys the probe
+  again. Where the failed probe was asked another way than one is today
+  (`adaptation_floor.probe_spec`), the source's page shows "Probe B1 again" on
+  the level; that button, or `queue_probe(source_id, "B1", again=True)` in a
+  shell, is the only thing that tries it again. The chapters the first probe
+  wrote and their verdicts are found again unless the writer's prompt changed,
+  so after a change of models alone a second probe pays only for what is new
+  (two more chapters when one of three read a level above, `EXTRA_SAMPLE`). A
+  level closed by a probe asked as one is today has no button: delete that
+  probe's run in a shell (`PipelineRun`, `processor_version =
+  "floor-probe-v1"`, the source edition, its `summary.target_level`) and order
+  the level.
 - A translation whose plan refused part way shows a failed writing run whose
   error starts with "Allowance used up", "Budget reached" or "Network
   unreachable". Nothing is wrong with the book: the language waits 30 minutes

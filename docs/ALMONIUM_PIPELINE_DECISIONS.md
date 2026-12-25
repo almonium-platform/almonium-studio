@@ -3872,12 +3872,11 @@ each read in the code and counted on production the same day.
 
 **Read and left as they are.**
 
-- **A failed probe.** A level whose probe failed reads as untried again when the adapter,
-  the judges, the auditors or a prompt changes (`adaptation_floor.ladder`, `probe_current`),
-  and is probed again. That is new work by a new writer, not an answer bought twice, and it
-  is how the closed B1 levels were tried again on 24 December. When only the judges or the
-  auditors changed, the second probe finds the same pilots, the judges' answers and the
-  audit (all three stand now) and costs nothing.
+- **A failed probe.** A level whose probe failed read as untried again when the adapter,
+  the judges, the auditors or a prompt changed (`adaptation_floor.ladder`, `probe_current`),
+  and was probed again by whatever ordered the level next. Left that day as new work by a
+  new writer; the owner refused it the same day, and it is changed: "A failed probe closes
+  its level until a person tries it again" below.
 - **A mended paragraph** (`adaptation_wording`, `SPOT_FIX_VERSION`): 1,402 finished on
   production, each written into its level when it finished. Its key matters only for a
   mend interrupted across a change of model: one call.
@@ -3974,3 +3973,45 @@ Read and left: the handlers that keep a paid answer whatever the check says
 note passes, `removable`), and the per-batch and per-word handlers that say what failed and
 go on.
 
+## A failed probe closes its level until a person tries it again (25 December 2026)
+
+The owner, on reading that a level whose probe failed is tried again when the writer or a
+prompt changes: "I don't want to reopen all closed B1 experiments when I just changed the
+prompt. Maybe I want to retry some intentionally, but I'm afraid of unintended, unforeseen
+costs."
+
+**What it did.** Nothing went through the closed levels and queued probes when a prompt or
+a model changed. But the level stopped being closed: the ladder compared the failed probe's
+saved settings with today's (`probe_spec`: the writer, its prompt, the revision rounds, the
+judge and its prompt, the auditor and its prompt) and, on any difference, called the level
+"untried". From then on whatever ordered that level for that book bought the probe again
+without saying so: a production ordered by a person for the book's levels, a production
+still under way, and the timer that starts a production held by circumstance again
+(`requeue_held`, which orders the same levels and carries no verdict over). An upgrade of a
+judge or an auditor opened every closed level the same way a new prompt did.
+
+**Counted on production, read only, before the change.** 28 levels are closed by a failed
+probe: 10 by a probe asked as one is today, 18 by one whose writer, judge and auditor were
+earlier models (the prompts are the same), all B1. Those 18 read "untried". None of their
+books had a production under way or held by circumstance, so nothing was about to buy them
+by itself; ordering B1 for any of them would have.
+
+**The rule now.** A failed probe closes its level whatever has changed since
+(`adaptation_floor.ladder`): the state is `probe_failed`, the production drops the level as
+"not reached" and finishes, and the note says the probe was asked another way than one is
+today (`ASKED_OTHERWISE`). Trying it again is a person's act, by name: the source's page
+shows "Probe B1 again" on such a level (`can_retry`: the failed probe's settings are not
+today's, and the level above is reached or its probe passed), and
+`queue_probe(source_id, level, again=True)` does the same from a shell. Nothing else passes
+`again`. A level closed by a probe asked as one is today has no button, as before: the same
+probe would be found.
+
+**What a second probe buys.** It is a new probe under today's settings, and every stored
+answer stands in it: the chapters the first one wrote are found when the writer's prompt is
+the same (`adaptation._paid_answer`), and so are the judges' assessments of them and the
+audit. After a change of models alone it therefore reads what it has and pays only for what
+the rules now add (two more chapters when one of three read a level above,
+`EXTRA_SAMPLE`); after a change of the writer's prompt the chapters are written and read
+anew. Tests: `test_a_failed_probe_keeps_its_level_closed_when_the_models_or_prompts_change`,
+`test_a_person_can_try_a_closed_level_again_once_a_probe_is_asked_another_way`,
+`test_the_page_offers_a_closed_level_again_by_name`.

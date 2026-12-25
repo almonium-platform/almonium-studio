@@ -43,7 +43,11 @@ def queue_floor_probe(request: HttpRequest, edition_id: str) -> HttpResponse:
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
-        run = queue_probe(edition.id, request.POST.get("target_level", ""))
+        run = queue_probe(
+            edition.id,
+            request.POST.get("target_level", ""),
+            again=request.POST.get("again") == "1",
+        )
     except ValueError as error:
         messages.error(request, str(error))
     else:
