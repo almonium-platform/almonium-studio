@@ -6,6 +6,16 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- The dashboard shows every server's workers, live ("Servers"): each server's processor and
+  free memory, and for each kind of job the jobs in hand and the places open, asked for
+  again every ten seconds. Every worker answers a question over the queue (`places`,
+  `jobs/servers.py`), the clock container asks them between its rounds and keeps the answers
+  in one row (`WorkersSeen`, migration `0101`). The deployment names each container's server
+  (`STUDIO_SERVER`; `almonium-infra` `7752321`). Tried on the laptop with a real worker: the
+  workers of an older image answer that they do not know the question and are left out.
+  A third server, altair, has lent its processors since 17:49 UTC (`almonium-infra`
+  `c64fc8e`, `f515abe`; its host keys in the deploy workflow, `f98f2af`).
+
 - One of the two level judges reading a text at its target is enough for it to hold the
   target (`pilot_difficulty.holds`); until now the stricter judge decided. A chapter of a
   level counts as above only when every judge reads it above, and the tenth of a book the

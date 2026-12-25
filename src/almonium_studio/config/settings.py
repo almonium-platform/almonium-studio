@@ -163,6 +163,10 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = int(os.getenv("CELERY_WORKER_PREFETCH_MULTIP
 PLACES_BY_LOAD = env_bool("PLACES_BY_LOAD", False)
 if PLACES_BY_LOAD:
     CELERY_WORKER_AUTOSCALER = "almonium_studio.jobs.places:PlacesByLoad"
+# The server this process runs on, as the dashboard names it (jobs/servers.py). A container
+# knows only its own name, so the deployment says it; unset, a worker is shown under the
+# host part of its own name.
+STUDIO_SERVER = os.getenv("STUDIO_SERVER", "").strip()
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 CELERY_TASK_EAGER_PROPAGATES = True
 

@@ -1264,13 +1264,36 @@ andromeda and on every server that lends workers) reads its server every fifteen
 - Low-priority processes (`nice`, the dictionary's passes) count as free; time the machine's
   owner takes back (steal) counts as used.
 - `asks_live` and `live` keep fixed places: a reader is waiting on them.
-- See it: `docker logs <worker container> 2>&1 | grep Places`. Each change says why, for
-  example `Places 6 -> 7: processor 62% busy, 11.2 GB free, 6 jobs in hand.`
+- See it for every server at once on the dashboard, "Servers" (below). One worker's own
+  account of each change: `docker logs <worker container> 2>&1 | grep Places`, for example
+  `Places 6 -> 7: processor 62% busy, 11.2 GB free, 6 jobs in hand.`
 - The caps are `*_places` in `almonium-infra` (`ansible/vars/apps/studio/vars.yaml`). Raise
   one only when a worker stands at its cap while its server has room.
 - Queues long and the servers not busy means the plans' accounts are the limit (one Codex
   account answers about 18 calls a minute): add an account, not a server.
 - The laptop does not set it: `./plan-worker` grows to its number whenever jobs queue.
+
+### The servers on the dashboard (25 December 2026)
+
+The dashboard's "Servers" panel has a row for each server that runs workers: how busy its
+processor is, how much memory is free, and for each kind of job how many are in hand in how
+many open places ("Book jobs 5 of 7"). It asks for its own part again every ten seconds,
+without reloading the page.
+
+- Where the numbers come from (`jobs/servers.py`): every worker answers a question over the
+  queue (`places`), the clock container asks all of them every `LOOK_EVERY_SECONDS` (10)
+  between its rounds, giving them `ANSWER_WITHIN_SECONDS` (2) to answer, and writes the
+  answers in one row (`WorkersSeen`). The page reads the row and never waits for a worker.
+- A server's name is `STUDIO_SERVER`, which the deployment gives every container
+  (`almonium-infra`, the studio's Compose template: the inventory group). Without it a
+  worker stands under the host part of its own name.
+- A worker that is finishing its jobs after a release answers no questions, so it has no
+  line; the processor it uses is in its server's figure all the same.
+- "These numbers are old" (answers older than `OLD_AFTER`, 90 seconds): the clock container
+  is down or cannot reach the queue. `docker logs <clock container>` says which; the
+  productions' ticks come from the same container, so they stand still too.
+- No worker of a kind in a server's row: that container is not running there.
+- By hand: `./plan-manage shell -c "from almonium_studio.jobs.servers import look, servers; look(); print(servers())"`.
 
 ## Question workers on another machine (24 December 2026)
 

@@ -425,6 +425,24 @@ class ProductionTick(models.Model):
         return f"{self.run_id} until {self.expires_at:%H:%M:%S}"
 
 
+class WorkersSeen(models.Model):
+    """What every worker last said of its places and its server; one row.
+
+    The clock asks the workers of every server several times a minute and writes their
+    answers here (``jobs/servers.py``), so that the dashboard shows them without waiting for
+    a worker. Each answer: the worker's name, its server, its queues, its places open, the
+    most it may open, the jobs it has in hand, and the processor and memory it last read.
+    It is not promoted.
+    """
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    seen_at = models.DateTimeField()
+    workers = models.JSONField(default=list)
+
+    def __str__(self) -> str:
+        return f"{len(self.workers)} worker(s) at {self.seen_at:%H:%M:%S}"
+
+
 class WaitingJob(models.Model):
     """A job that asked to be run again later, and when.
 

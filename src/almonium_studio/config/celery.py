@@ -18,6 +18,8 @@ app.conf.imports = (
     "almonium_studio.dictionary.tasks",
     "almonium_studio.difficulty.tasks",
     "almonium_studio.extras.tasks",
+    # no task: the question every worker answers about its places (jobs/servers.py)
+    "almonium_studio.jobs.servers",
     "almonium_studio.levels.tasks",
     "almonium_studio.productions.tasks",
     "almonium_studio.publishing.tasks",

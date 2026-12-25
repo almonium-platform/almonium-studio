@@ -168,6 +168,8 @@ class PlacesByLoad(Autoscaler):
         self._limit(max_concurrency)
         self.meter = Meter()
         self.looked_at = None
+        # the last reading, for whoever asks what this worker sees (jobs/servers.py)
+        self.load: Load | None = None
         # the consumer is made after this and asks the queue for this many jobs at first
         worker.max_concurrency = start
 
@@ -190,6 +192,7 @@ class PlacesByLoad(Autoscaler):
         load = self.meter.read(now)
         if load is None:
             return
+        self.load = load
         places, in_hand = self.max_concurrency, self.qty
         wanted = places_for(load, places, in_hand, fewest=self.fewest, most=self.most)
         if wanted != places:

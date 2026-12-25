@@ -52,6 +52,7 @@
     {% endif %}
   </section>
   {% include "catalog/_plans.html" %}
+  <details class="book-queue" id="servers">{% include "catalog/_servers.html" %}</details>
   <details class="book-queue spending" id="spending"{% if budgets.reached %} open{% endif %}>
     <summary class="book-queue-head">
       <strong>Spending · {{ budgets.month|date:"F" }}</strong>
@@ -340,5 +341,23 @@
     }
     document.addEventListener("live:refreshed", function (event) { restore(event.detail.root); });
   })();
+
+  // The servers' panel is asked for alone every few seconds: what the workers are doing
+  // changes far more often than anything else here. The panel is found again each time,
+  // because a refresh of the whole page replaces it.
+  setInterval(function () {
+    var panel = document.getElementById("servers");
+    if (!panel || document.hidden) return;
+    fetch("{% url 'catalog:servers' %}", { credentials: "same-origin" })
+      .then(function (response) {
+        if (!response.ok || response.redirected) throw new Error("servers unavailable");
+        return response.text();
+      })
+      .then(function (markup) {
+        var now = document.getElementById("servers");
+        if (now) now.innerHTML = markup;
+      })
+      .catch(function () {});
+  }, 10000);
 </script>
 {% endblock %}

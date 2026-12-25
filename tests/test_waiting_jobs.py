@@ -145,20 +145,24 @@ def test_waits_that_cannot_be_sent_do_not_cost_the_productions_their_ticks(monke
     def broken():
         raise OSError("no database")
 
+    now = [0.0]
+
     def sleep(seconds):
-        rounds.append("slept")
-        if rounds.count("slept") == 2:
+        now[0] += seconds
+        if rounds.count("ticks") == 2:
             raise _Stop
 
     monkeypatch.setattr(production_clock, "send_due", broken)
     monkeypatch.setattr(production_clock, "send_ticks", lambda: rounds.append("ticks") or 4)
+    monkeypatch.setattr(production_clock, "look", lambda: 0)
     monkeypatch.setattr(production_clock.time, "sleep", sleep)
+    monkeypatch.setattr(production_clock.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(production_clock.connections, "close_all", lambda: rounds.append("closed"))
 
     with caplog.at_level(logging.ERROR), pytest.raises(_Stop):
         call_command("production_clock", stdout=StringIO())
 
-    assert rounds == ["closed", "ticks", "slept", "closed", "ticks", "slept"]
+    assert rounds == ["closed", "ticks", "closed", "ticks"]
     assert "could not send the waiting jobs" in caplog.text
 
 

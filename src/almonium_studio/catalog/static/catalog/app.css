@@ -896,6 +896,10 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .book-queue-origin, .book-queue-step { color: var(--muted); }
 .book-queue-row.is-paused a { color: var(--muted); }
 .book-queue-step .status { font-size: .66rem; padding: .12rem .45rem; }
+.server-row { grid-template-columns: 7rem 17rem minmax(0, 1fr) auto; }
+.server-load { display: flex; align-items: center; gap: .5rem; color: var(--muted); white-space: nowrap; }
+.server-load .run-bar { flex: none; width: 56px; }
+.server-load .run-bar.is-crowded span { background: #b3261e; }
 .book-queue-empty { margin: 0; padding: .55rem 1rem; border-top: 1px solid var(--line); color: var(--muted); }
 @media (max-width: 700px) { .book-queue-row { grid-template-columns: minmax(0, 1fr) auto; } .book-queue-origin, .book-queue-step { grid-column: 1; } .book-queue-row form { grid-column: 2; grid-row: 1 / span 3; } .book-queue-tick { flex-basis: 100%; white-space: normal; } }
 .production-line { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }

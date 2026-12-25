@@ -113,14 +113,18 @@ def test_the_clock_outlives_a_round_that_could_not_be_sent(monkeypatch, caplog):
             raise OSError("the queue is away")
         return 3
 
+    now = [0.0]
+
     def sleep(seconds):
-        assert seconds == TICK_SECONDS
+        now[0] += seconds
         if len(rounds) == 4:
             raise _Stop
 
     monkeypatch.setattr(production_clock, "send_ticks", send)
     monkeypatch.setattr(production_clock, "send_due", lambda: 0)
+    monkeypatch.setattr(production_clock, "look", lambda: 0)
     monkeypatch.setattr(production_clock.time, "sleep", sleep)
+    monkeypatch.setattr(production_clock.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(production_clock.connections, "close_all", lambda: rounds.append("closed"))
     out = StringIO()
 
@@ -132,6 +136,45 @@ def test_the_clock_outlives_a_round_that_could_not_be_sent(monkeypatch, caplog):
     assert "could not send its ticks" in caplog.text
     # the number of productions is said when it changes, not every thirty seconds
     assert out.getvalue().splitlines() == [f"Ticking 3 production(s) every {TICK_SECONDS}s."]
+
+
+def test_between_two_rounds_the_clock_asks_the_workers_and_a_round_is_no_longer_for_it(
+    monkeypatch,
+):
+    now = [100.0]
+    asked, rounds = [], []
+
+    def look():
+        asked.append(now[0])
+        now[0] += 2.0  # the seconds the workers are given to answer
+        if len(asked) == 2:
+            raise OSError("the queue is away")
+        return 9
+
+    def send():
+        rounds.append(now[0])
+        return 0
+
+    def sleep(seconds):
+        # the command catches what a round raises, so only its wait can end the test
+        if len(rounds) == 3:
+            raise _Stop
+        assert len(asked) < 20, "the clock does not come back from its wait"
+        now[0] += seconds
+
+    monkeypatch.setattr(production_clock, "send_ticks", send)
+    monkeypatch.setattr(production_clock, "send_due", lambda: 0)
+    monkeypatch.setattr(production_clock, "look", look)
+    monkeypatch.setattr(production_clock.time, "sleep", sleep)
+    monkeypatch.setattr(production_clock.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(production_clock.connections, "close_all", lambda: None)
+
+    with pytest.raises(_Stop):
+        call_command("production_clock", stdout=StringIO())
+
+    # three questions in a round, one of them lost, and the next round starts on time
+    assert asked == [100.0, 112.0, 124.0, 130.0, 142.0, 154.0, 160.0]
+    assert rounds == [100.0, 100.0 + TICK_SECONDS, 100.0 + 2 * TICK_SECONDS]
 
 
 @pytest.mark.django_db

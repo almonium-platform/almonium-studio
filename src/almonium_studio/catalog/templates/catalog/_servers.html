@@ -1,0 +1,18 @@
+{# What every server's workers are doing, as the clock last saw them (jobs/servers.py). The inside of the dashboard's "Servers" panel; the page asks for it alone every few seconds. #}
+<summary class="book-queue-head">
+  <strong>Servers{% if seen %} · {{ seen.servers|length }}{% endif %}</strong>
+  <span class="book-queue-tick">{% if not seen %}no worker has been asked yet{% else %}{% for server in seen.servers %}{{ server.name }}{% if server.busy is not None %} {{ server.busy }}%{% endif %} · {% endfor %}{{ seen.in_hand }} job{{ seen.in_hand|pluralize }} in hand{% if seen.old %} · last seen {{ seen.seen_at|timesince }} ago{% endif %}{% endif %}</span>
+</summary>
+{% if seen %}
+{% for server in seen.servers %}
+<div class="book-queue-row server-row">
+  <strong>{{ server.name }}</strong>
+  <span class="server-load">{% if server.busy is not None %}<span class="run-bar{% if server.busy > 85 %} is-crowded{% endif %}" role="img" aria-label="Processor {{ server.busy }}% busy"><span style="width: {{ server.busy }}%"></span></span>processor {{ server.busy }}% busy · {{ server.memory_gb|floatformat:1 }} GB free{% else %}its load is not read here{% endif %}</span>
+  <span class="book-queue-step">{% for kind in server.kinds %}<span title="{{ kind.in_hand }} job{{ kind.in_hand|pluralize }} in hand in {{ kind.places }} open place{{ kind.places|pluralize }}; it may open up to {{ kind.most }}{% if kind.workers > 1 %}; {{ kind.workers }} workers{% endif %}">{{ kind.name }} {{ kind.in_hand }} of {{ kind.places }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+  <span>{{ server.in_hand }} of {{ server.places }} places taken</span>
+</div>
+{% empty %}
+<p class="book-queue-empty">No worker answered.</p>
+{% endfor %}
+<p class="book-queue-empty">A place is one job at a time. Each worker opens and closes its places by its server's processor and memory, read every few seconds. A worker that is finishing its jobs after a release is not shown.{% if seen.old %} These numbers are old: the clock has not reached the workers since {{ seen.seen_at|date:"H:i:s" }}.{% endif %}</p>
+{% endif %}

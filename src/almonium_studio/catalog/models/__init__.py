@@ -53,6 +53,7 @@ from almonium_studio.catalog.models.runs import (
     ProductionTick,
     PromptTemplate,
     WaitingJob,
+    WorkersSeen,
 )
 from almonium_studio.catalog.models.spending import (
     ApiKeyAccount,
@@ -141,5 +142,6 @@ __all__ = [
     "UserErrorReport",
     "WaitingJob",
     "Work",
+    "WorkersSeen",
     "source_upload_path",
 ]

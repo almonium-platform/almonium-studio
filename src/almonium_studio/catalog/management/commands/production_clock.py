@@ -3,7 +3,9 @@
 manage.py production_clock            every thirty seconds, for ever: the `clock` container
 ./plan-manage production_clock --once  one round now
 
-The ticks are productions/clock.py; the waiting jobs are jobs/waiting.py.
+The ticks are productions/clock.py; the waiting jobs are jobs/waiting.py. Between two
+rounds it asks every worker what it is doing and writes that down for the dashboard
+(jobs/servers.py).
 """
 
 import logging
@@ -12,6 +14,7 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import connections
 
+from almonium_studio.jobs.servers import LOOK_EVERY_SECONDS, look
 from almonium_studio.jobs.waiting import send_due
 from almonium_studio.productions.clock import send_ticks
 from almonium_studio.productions.production import TICK_SECONDS
@@ -44,7 +47,19 @@ class Command(BaseCommand):
             if ticked is not None and ticked != told:
                 self.stdout.write(f"Ticking {ticked} production(s) every {TICK_SECONDS}s.")
                 told = ticked
-            time.sleep(TICK_SECONDS)
+            self._look_until(time.monotonic() + TICK_SECONDS)
+
+    def _look_until(self, end: float) -> None:
+        """Spend the time to the next round asking the workers what they are doing."""
+
+        while True:
+            # asking takes the seconds the workers are given to answer
+            self._sent("its question to the workers", look)
+            rest = end - time.monotonic()
+            if rest <= LOOK_EVERY_SECONDS:
+                time.sleep(max(0.0, rest))
+                return
+            time.sleep(LOOK_EVERY_SECONDS)
 
     def _sent(self, what, send):
         try:
