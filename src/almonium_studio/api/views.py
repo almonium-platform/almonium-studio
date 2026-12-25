@@ -351,7 +351,7 @@ class InternalBookSummariesView(APIView):
     def get(self, request, slug=None):
         from almonium_studio.extras.book_summaries import published
 
-        copies = published(slug)
+        copies = published(slug, request.query_params.get("language") if slug else None)
         if slug is None:
             return Response(copies)
         if len(copies) != 1:

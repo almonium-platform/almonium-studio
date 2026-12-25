@@ -517,3 +517,119 @@ def test_named_repair_never_buys_an_uncached_draft_or_first_review(edition):
         books.generate(normal.pk)
         assert provider.call_args.kwargs == {"claude_plans": {"subscription"}}
         assert books.published()
+
+
+@pytest.fixture
+def french(edition):
+    e = Edition.objects.create(
+        work=edition.work,
+        source_edition=edition,
+        edition_type="machine_translation",
+        status="published",
+        language="fr",
+        title="Essai",
+        slug="trial-fr",
+        source_sha256="b" * 64,
+    )
+    for seq in (0, 4):
+        ch = Chapter.objects.create(edition=e, sequence=seq, title="un")
+        ContentBlock.objects.create(
+            edition=e, chapter=ch, sequence=0, block_id=str(seq), text="Un étranger arrive."
+        )
+    return e
+
+
+def rendered(**changes):
+    page = guide()
+    rows = page.pop("chapters")
+    return [answer({"chapters": rows}), answer({**page, **changes}), approve()]
+
+
+def test_a_translation_gets_the_approved_guide_in_its_language(
+    edition, french, client, monkeypatch
+):
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "local")
+    auth = {"HTTP_X_ALMONIUM_STUDIO_SECRET": "local"}
+    url = reverse("internal-book-summary", args=["trial"])
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [answer(guide()), approve()]
+        # nothing to translate before the original's guide is approved
+        books.generate(queue(edition).id)
+        respond.side_effect = rendered()
+        assert books.dispatch_due() == french.slug
+        run = french.pipeline_runs.get()
+        books.generate(run.id)
+        run.refresh_from_db()
+        assert run.status == "succeeded", run.error
+        sent = [json.loads(call.args[0]["input"]) for call in respond.call_args_list[2:]]
+        assert sent[0]["language"] == "fr" and sent[0]["from"] == "en"
+        assert sent[0]["title"] == "Essai" and len(sent[0]["chapters"]) == 2
+        assert set(sent[2]) == {"evidence", "candidate"}
+        assert books.dispatch_due() is None
+        [entry] = client.get(reverse("internal-book-summaries"), **auth).json()
+        assert entry["editionSlug"] == "trial-en"
+        assert [t["editionSlug"] for t in entry["translations"]] == ["trial-fr"]
+        page = client.get(url, {"language": "fr"}, **auth).json()
+        assert page["language"] == "fr" and page["sourceHash"] == "b" * 64
+        assert [c["sequence"] for c in page["chapters"]] == [0, 4]
+        assert client.get(url, **auth).json()["editionSlug"] == "trial-en"
+        assert client.get(url, {"language": "de"}, **auth).status_code == 404
+
+        # the book's words change and its guide comes out as it was: nothing is translated again
+        edition.blocks.filter(chapter__sequence=4).update(text="A stranger came.")
+        respond.side_effect = [
+            answer({"readings": [{"position": 0, "recap": "A stranger comes."}]}),
+            answer(guide()),
+            approve(),
+        ]
+        assert books.dispatch_due() == edition.slug
+        assert client.get(url, {"language": "fr"}, **auth).status_code == 200
+        books.generate(edition.pipeline_runs.get(status="queued").id)
+        assert edition.pipeline_runs.filter(status="succeeded").count() == 2
+        assert books.dispatch_due() is None
+        assert respond.call_count == 8
+
+        # one changed paragraph of the guide pays for the overview and its check, not the chapters
+        row = edition.artifacts.get(kind=books.KIND, is_current=True)
+        row.payload["nutshell"] = "Another stranger comes. " * 5
+        row.save()
+        respond.side_effect = [rendered()[1], approve()]
+        assert books.dispatch_due() == french.slug
+        assert client.get(url, {"language": "fr"}, **auth).status_code == 200
+        books.generate(french.pipeline_runs.get(status="queued").id)
+        assert respond.call_count == 10
+        assert french.artifacts.filter(kind=books.KIND, is_current=True).count() == 1
+
+        # the translation goes with its original
+        Edition.objects.filter(pk=edition.pk).update(withdrawal_requested_at=timezone.now())
+        assert client.get(url, {"language": "fr"}, **auth).status_code == 404
+
+
+def test_a_refused_translation_is_repaired_and_never_shown_unchecked(edition, french):
+    with patch.object(gateway, "provider") as provider:
+        respond = provider.return_value.respond
+        respond.side_effect = [answer(guide()), approve()]
+        books.generate(queue(edition).id)
+        respond.side_effect = [
+            *rendered()[:2],
+            refuse("Wrong name"),
+            repairs(prose=[change()]),
+            refuse("Still wrong"),
+            repairs(prose=[change(text="Autre récit. " * 10)]),
+            refuse("No"),
+        ]
+        assert books.dispatch_due() == french.slug
+        books.generate(french.pipeline_runs.get().id)
+        run = french.pipeline_runs.get()
+        assert run.status == "failed" and run.error.startswith(books.REFUSAL)
+        assert not books.published("trial", "fr")
+        assert books.dispatch_due() is None
+
+
+def test_a_translation_without_the_guides_chapters_waits(edition, french):
+    french.chapters.filter(sequence=4).delete()
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [answer(guide()), approve()]
+        books.generate(queue(edition).id)
+    assert books.dispatch_due() is None

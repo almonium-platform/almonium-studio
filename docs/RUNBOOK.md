@@ -45,6 +45,18 @@ a new guide at the next quarter-hour pass and the old one stays up meanwhile.
 A guide that is hidden had its book cut into other chapters, or its edition is
 no longer a published public original. Nothing here pays.
 
+### Translated guides
+
+Each published machine translation of a book with an approved guide gets that
+guide in its language, by the same quarter-hour pass; this **spends plan
+quota** (a translation call per 32 chapters, one for the overview, one check,
+and up to two repairs with their checks). Its runs are `book_summary` runs on
+the translated edition with `processor_version = book-summary-translation-v1`.
+The `summary_runs` and `summary_calls` views list originals only; read a
+translation's run in the Django shell
+(`PipelineRun.objects.filter(stage="book_summary", edition__slug=...)`).
+`repair_book_summary` repairs originals only.
+
 ### Repair one refused summary on a named subscription
 
 With owner approval to use that account's weekly reserve, run

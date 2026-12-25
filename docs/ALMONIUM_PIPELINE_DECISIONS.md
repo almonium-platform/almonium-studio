@@ -4259,3 +4259,47 @@ the stand-in (`release_state.rated_since_arrival`).
 Tests: `tests/catalog/test_book_queues.py` (bringing in, the limit, refusals kept, a
 failed ask tried again), `tests/catalog/test_source_ingests.py` (the gate, no source
 check, not the factory's).
+
+## A translated book gets its guide in that language (25 December 2026)
+
+The owner asked whether a guide is translated when its book is; it was not, and he asked
+for it. The guide of the original is the only one written from the book. Each of our own
+translations of that book (`machine_translation`, parallel to the original, published)
+gets that same guide rendered in its language. A human translation that stands by itself
+gets none: its chapters are not the original's.
+
+**How it is made** (`extras/book_summaries.py`, `render`; prompts in `ai/book_summary.py`).
+
+- The translator is given the approved guide, the two language codes and the translated
+  edition's title, never the book. Chapters go in batches of `BATCH` (32), the overview
+  (nutshell, the two retellings, the ending, characters, themes) in one call.
+- An independent reading checks the translation against the guide
+  (`TRANSLATION_REVIEW`), and a refusal is repaired by patch and read again, up to
+  `MAX_REPAIRS` (2) times, exactly as for the original. An unapproved translation is never
+  shown.
+- The chapter links are the guide's own: a parallel translation has the original's
+  chapters under the same numbers. A translation that lacks one of them waits.
+
+**When it is made again.** Its key is the guide it renders, the language and the edition's
+title (`keys`, version `TRANSLATION`). The words of the translated book are not in it. A
+new guide of the original with the same wording makes nothing; one changed paragraph pays
+for the overview call and its check, and the chapter batches come from the ledger. A
+translation is only made from a guide that is the one for the original's present words, so
+a guide about to be replaced is not translated twice.
+
+**When it is shown.** While the original's guide is shown and the translated edition has
+the chapters it had at approval. Like the original's, it stays up while its successor is
+written.
+
+**Order of work.** One summary job runs at a time. Translations of approved guides come
+before the next original, so a book is finished in its languages first; a finished
+translation queues the next job at once instead of at the quarter hour.
+
+**What the product reads.** `GET /internal/book-summaries/` lists each original's guide
+with `translations` (edition, language, hash, chapter count) nested in it;
+`GET /internal/book-summaries/<work>/?language=fr` is the translated page.
+
+Tests: `tests/catalog/test_book_summaries.py`
+(`test_a_translation_gets_the_approved_guide_in_its_language`,
+`test_a_refused_translation_is_repaired_and_never_shown_unchecked`,
+`test_a_translation_without_the_guides_chapters_waits`).

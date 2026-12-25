@@ -8,6 +8,12 @@ long as the edition still has the chapters it had; a book cut into other chapter
 guide, because its links would open the wrong ones.
 The paid identity contains only editorial evidence, schema, prompt and Claude seat.
 Moving a reader link can therefore require remapping without buying any new writing.
+
+A published machine translation of the book gets the same guide in its language: the
+approved guide of the original translated, checked by an independent reading and repaired
+like the original's. Its key is the guide it renders, so it is made again only when that
+guide's wording changes, and only the parts that changed are paid again. It is shown while
+the original's guide is shown and its own edition keeps its chapters.
 """
 
 import json
@@ -45,6 +51,7 @@ from almonium_studio.spending.plan_meters import plan_meters
 logger = logging.getLogger(__name__)
 
 VERSION = "book-summary-v1"
+TRANSLATION = "book-summary-translation-v1"
 MAX_REPAIRS = 2
 REFUSAL = "Summary refused: "
 STAGE = PipelineRun.Stage.BOOK_SUMMARY
@@ -68,6 +75,27 @@ def originals():
         .select_related("work")
         .defer("reader_supplements")
     )
+
+
+def translations():
+    """Our own translations of a public original, one text beside the other."""
+    return (
+        Edition.objects.filter(
+            work__visibility=Work.Visibility.PUBLIC,
+            work__owner_id__isnull=True,
+            status=Edition.Status.PUBLISHED,
+            edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+            parallel_role=Edition.ParallelRole.PARALLEL,
+            source_edition__in=originals().values("pk"),
+            withdrawal_requested_at__isnull=True,
+        )
+        .select_related("work")
+        .defer("reader_supplements")
+    )
+
+
+def is_original(edition):
+    return edition.edition_type == Edition.EditionType.ORIGINAL
 
 
 def seat_name():
@@ -118,10 +146,56 @@ def stamps(editions):
     }
 
 
-def published(slug=None):
-    """Metadata for discovery, or one checked page. Never return model evidence."""
+def page_of(row):
+    return {k: v for k, v in row.payload.items() if k != CHAPTERS}
+
+
+def approved_guides(editions):
+    """The current approved guide of each edition that has one."""
     rows = EditionArtifact.objects.filter(
-        kind=KIND, is_current=True, edition__in=originals(), pipeline_run__status=STATUS.SUCCEEDED
+        kind=KIND, is_current=True, edition__in=editions, pipeline_run__status=STATUS.SUCCEEDED
+    )
+    return {row.edition_id: row for row in rows}
+
+
+def keys(editions):
+    """What each edition's guide is made from: an original's words, a translation's source guide.
+
+    A translation has a key only while the original's guide is the one for its present words
+    and its own edition has every chapter that guide links to. Until then it waits.
+    """
+    editions = list(editions)
+    own = [e for e in editions if is_original(e)]
+    rest = [e for e in editions if not is_original(e)]
+    known = {e.id for e in own}
+    sources = {e.source_edition_id for e in rest} - known
+    texts = stamps([*own, *(originals().filter(pk__in=sources) if sources else [])])
+    result = {e.id: texts[e.id] for e in own if e.id in texts}
+    if rest:
+        guides = approved_guides({e.source_edition_id for e in rest})
+        lists = chapter_lists(rest)
+        for e in rest:
+            guide = guides.get(e.source_edition_id)
+            if not guide or texts.get(guide.edition_id, (None,))[0] != guide.input_hash:
+                continue
+            if not {c["sequence"] for c in guide.payload["chapters"]} <= set(lists[e.id]):
+                continue
+            key = digest([TRANSLATION, e.language, e.title, page_of(guide)])
+            result[e.id] = (key, len(lists[e.id]))
+    return result
+
+
+def published(slug=None, language=None):
+    """Metadata for discovery, or one checked page. Never return model evidence.
+
+    The index lists each original's guide with the translations of it that can be shown.
+    One page is the original's, or with a language the translation in it.
+    """
+    rows = EditionArtifact.objects.filter(
+        Q(edition__in=originals()) | Q(edition__in=translations()),
+        kind=KIND,
+        is_current=True,
+        pipeline_run__status=STATUS.SUCCEEDED,
     )
     rows = rows.filter(edition__work__slug=slug) if slug else rows.defer("payload")
     rows = list(rows.select_related("edition__work").defer("edition__reader_supplements"))
@@ -131,22 +205,40 @@ def published(slug=None):
             "pk", f"payload__{CHAPTERS}"
         )
     )
-    result = []
-    for row in rows:
-        # The links are right for the chapters the guide was approved with, and for no others.
-        if not chapters[row.edition_id] or approved[row.pk] != chapters[row.edition_id]:
-            continue
+    # The links are right for the chapters the guide was approved with, and for no others.
+    rows = [r for r in rows if chapters[r.edition_id] and approved[r.pk] == chapters[r.edition_id]]
+
+    def item(row):
         e = row.edition
-        item = {
+        return {
             "workSlug": e.work.slug,
             "editionSlug": e.slug,
             "sourceHash": e.source_sha256,
             "chapterCount": len(chapters[row.edition_id]),
             "language": e.language,
         }
+
+    shown = {r.edition_id for r in rows if is_original(r.edition)}
+    renderings = defaultdict(dict)
+    for row in sorted(rows, key=lambda r: r.edition.slug):
+        e = row.edition
+        if not is_original(e) and e.source_edition_id in shown:
+            renderings[e.source_edition_id].setdefault(e.language, row)
+    result = []
+    for row in rows:
+        if not is_original(row.edition):
+            continue
+        if language:
+            row = renderings[row.edition_id].get(language)
+            if row:
+                result.append({**item(row), **page_of(row)})
+            continue
+        entry = item(row)
         if slug:
-            item.update({k: v for k, v in row.payload.items() if k != CHAPTERS})
-        result.append(item)
+            entry.update(page_of(row))
+        else:
+            entry["translations"] = [item(r) for r in renderings[row.edition_id].values()]
+        result.append(entry)
     return result
 
 
@@ -273,10 +365,13 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
         ).values("edition_id")
         eligible = eligible.filter(slug=edition_slug, pk__in=refused)
     editions = list(eligible.order_by("-published_at", "slug"))
-    keys = stamps(editions)
+    if not edition_slug:
+        # A book's guide is finished in its languages before the next book is begun.
+        editions = [*translations().order_by("-published_at", "slug"), *editions]
+    stamped = keys(editions)
     previous = {
         (r.edition_id, r.input_hash): r
-        for r in runs.filter(input_hash__in=[k for k, _ in keys.values()])
+        for r in runs.filter(input_hash__in=[k for k, _ in stamped.values()])
     }
     released = set(
         EditionArtifact.objects.filter(kind=KIND, is_current=True).values_list(
@@ -287,9 +382,10 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
     pending = {run.edition_id for run in previous.values() if needs_repair(run)}
     editions.sort(key=lambda e: e.id not in pending)
     for e in editions:
-        if e.id not in keys:
+        if e.id not in stamped:
             continue
-        key, _ = keys[e.id]
+        key, _ = stamped[e.id]
+        version = VERSION if is_original(e) else TRANSLATION
         prior = previous.get((e.id, key))
         if prior and (
             (prior.status == STATUS.FAILED and not needs_repair(prior))
@@ -298,11 +394,11 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
             continue
         with transaction.atomic():
             run, created = runs.select_for_update().get_or_create(
-                idempotency_key=f"{e.id}:{VERSION}:{key}",
+                idempotency_key=f"{e.id}:{version}:{key}",
                 defaults={
                     "edition": e,
                     "input_hash": key,
-                    "processor_version": VERSION,
+                    "processor_version": version,
                     "stage": STAGE,
                 },
             )
@@ -341,7 +437,7 @@ def ask(run, instructions, data, shape):
     request = {
         "seat": seat_name(),
         "purpose": "book_summary",
-        "caller": VERSION,
+        "caller": run.processor_version,
         "instructions": instructions,
         "schema": shape.model_json_schema(),
         "input": json.dumps(data, ensure_ascii=False, sort_keys=True),
@@ -374,15 +470,52 @@ def write(run, data, sequences):
     return review(run, data, sequences, guide)
 
 
-def review(run, data, sequences, guide):
+def render(run, edition, source):
+    """The approved guide in the translation's language, in parts that are each kept."""
+    rows = [
+        {"position": i, "heading": c["heading"], "recap": c["recap"]}
+        for i, c in enumerate(source["chapters"])
+    ]
+    overview = {k: v for k, v in source.items() if k != "chapters"}
+    book = {
+        "language": edition.language,
+        "from": edition.source_edition.language,
+        "title": edition.title,
+    }
+    parts = []
+    for i in range(0, len(rows), BATCH):
+        batch = {**book, "chapters": rows[i : i + BATCH]}
+        said = ask(run, copy.TRANSLATE + "\n" + copy.TRANSLATE_CHAPTERS, batch, copy.Chapters)
+        if [c.position for c in said.chapters] != [r["position"] for r in batch["chapters"]]:
+            raise ValueError("Missing, duplicated or reordered chapters")
+        if any(c.omit for c in said.chapters):
+            raise ValueError("A translated chapter was left out")
+        parts.extend(said.chapters)
+    said = ask(
+        run,
+        copy.TRANSLATE + "\n" + copy.TRANSLATE_OVERVIEW,
+        {**book, "guide": overview},
+        copy.Overview,
+    )
+    if any(len(getattr(said, k)) != len(overview[k]) for k in ("characters", "themes")):
+        raise ValueError("Translated lists differ from the guide's")
+    return review(
+        run,
+        {**book, "source": {**overview, "chapters": rows}},
+        [c["sequence"] for c in source["chapters"]],
+        copy.Guide(**said.model_dump(), chapters=parts),
+        check=copy.TRANSLATION_REVIEW,
+        mend=copy.TRANSLATION_REPAIR,
+    )
+
+
+def review(run, data, sequences, guide, check=copy.REVIEW, mend=copy.REPAIR):
     """Replay cached verdicts and patches in order, including after a hold mid-repair."""
     feedback = []
     run.summary.update(repairs=0, feedback=feedback)
     while True:
         page = copy.reader_copy(guide, sequences)
-        verdict = ask(
-            run, copy.REVIEW, {"evidence": data, "candidate": guide.model_dump()}, copy.Verdict
-        )
+        verdict = ask(run, check, {"evidence": data, "candidate": guide.model_dump()}, copy.Verdict)
         if verdict.approved:
             return page
         feedback.append(verdict.feedback)
@@ -392,7 +525,7 @@ def review(run, data, sequences, guide):
             raise EditionChanged
         patch = ask(
             run,
-            copy.REPAIR,
+            mend,
             {"evidence": data, "candidate": copy.repair_input(guide), "feedback": verdict.feedback},
             copy.Repair,
         )
@@ -407,8 +540,11 @@ class EditionChanged(Exception):
 
 
 def current(run):
-    e = originals().filter(pk=run.edition_id).first()
-    if e and stamps([e]).get(e.id, (None,))[0] == run.input_hash:
+    e = (
+        originals().filter(pk=run.edition_id).first()
+        or translations().filter(pk=run.edition_id).select_related("source_edition").first()
+    )
+    if e and keys([e]).get(e.id, (None,))[0] == run.input_hash:
         return e
     return None
 
@@ -424,7 +560,7 @@ def release(run, page):
     rows.update_or_create(
         edition_id=run.edition_id,
         kind=KIND,
-        processor_version=VERSION,
+        processor_version=run.processor_version,
         input_hash=run.input_hash,
         defaults={
             "pipeline_run": run,
@@ -469,12 +605,31 @@ def generate(run_id):
     run = PipelineRun.objects.get(pk=run_id)
     run.summary.pop("held", None)
     try:
+        _generate(run)
+    finally:
+        # A translation takes minutes: the next one starts now, not at the quarter hour.
+        if run.processor_version == TRANSLATION and run.status in (
+            STATUS.SUCCEEDED,
+            STATUS.FAILED,
+        ):
+            try:
+                dispatch_due()
+            except Exception:
+                logger.exception("Could not queue the next book summary")
+
+
+def _generate(run):
+    try:
         with heartbeat(run.id):
             edition = current(run)
             if not edition:
                 finish(run, STATUS.CANCELLED, "Edition changed before generation")
                 return
-            page = write(run, *evidence(edition, run))
+            if is_original(edition):
+                page = write(run, *evidence(edition, run))
+            else:
+                source = approved_guides([edition.source_edition_id])[edition.source_edition_id]
+                page = render(run, edition, page_of(source))
             release(run, page)
     except EditionChanged:
         finish(run, STATUS.CANCELLED, "Edition changed during repair")
