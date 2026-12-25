@@ -20,15 +20,19 @@ in data/out/lexicon-s4), and publish_entries.py sends them. A timer runs this ev
 - when every entry has to be derived again (a script that makes an entry changed, or the first
   pass of a day), what was written since the last pass is derived and published first, and again
   after each language of the long derive, so that a new entry is not kept back by 469,000 old ones;
+- the long derive takes as many languages at once as the host has processors idle and the unit
+  has memory for (places), never the last processor, and one when the host is busy;
 - every pass is told to the dashboard, which shows when it ran and what was accepted.
 
 The publisher secret is read from production's running studio container for the length of the
 call. It is never written down or printed.
 """
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -166,12 +170,13 @@ def data_head():
     return run("git", f"--git-dir={DATA_GIT}", "rev-parse", "HEAD").stdout.strip()
 
 
-def send(page):
-    """Publish what changed to every backend; whether each could take it."""
+def send(page, languages=()):
+    """Publish what changed to every backend, of these languages or of all; whether each could take it.
+    While languages are being derived only the others are sent: a clean file is not read half written."""
     usable_all = True
     for target in BACKENDS:
         known = refused_before(target)
-        accepted, rejected, batches, skipped, line = publish(target, "", changed_only=True)
+        accepted, rejected, batches, skipped, line = publish(target, ",".join(languages), changed_only=True)
         print(f"{target}: {line}; {skipped} unchanged, not sent")
         # the entries a backend refuses stay refused and are sent again each pass; that is not
         # a backend that cannot read: nothing taken and more refused than before is
@@ -187,6 +192,110 @@ def send(page):
 
 def only(languages):
     return ["--langs", ",".join(languages)] if languages is not None else []
+
+
+# What one derive may come to hold: English, the largest language, was measured at its peak (see docs/LEXICON.md,
+# "How long a new entry waits to be published").
+ROOM = 1_200_000_000
+
+
+def memory_places():
+    """How many derives the memory allowed to this pass holds: the unit's limit is for all its processes
+    together, and one over it has the kernel end a derive. With no limit, what the host has free."""
+    try:
+        group = Path("/proc/self/cgroup").read_text().strip().splitlines()[-1].split("::")[-1].lstrip("/")
+        told = (Path("/sys/fs/cgroup") / group / "memory.max").read_text().strip()
+        limit = None if told == "max" else int(told)
+    except (OSError, ValueError, IndexError):
+        limit = None
+    if limit is None:
+        try:
+            free = next(line for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:"))
+            limit = int(free.split()[1]) * 1024 // 2  # half of it: the host's other work grows too
+        except (OSError, StopIteration, ValueError, IndexError):
+            return 1
+    return max(1, limit // ROOM)
+
+
+def places(running):
+    """How many languages may be derived at once now, counting the ones that are: the processors nobody is
+    using (the load of the last minute, less our own derives, which are in it), never the last one, and no
+    more than there is memory for. A busy host gets one, as before 25 December 2026."""
+    cores = os.cpu_count() or 1
+    try:
+        load = os.getloadavg()[0]
+    except OSError:
+        return 1
+    idle = int(cores - max(0.0, load - running))
+    return max(1, min(idle, cores - 1, memory_places()))
+
+
+def start(*options):
+    """A derive begun and not waited for; what it says goes to files, since nobody reads a pipe meanwhile."""
+    said, complained = tempfile.TemporaryFile(mode="w+"), tempfile.TemporaryFile(mode="w+")
+    process = subprocess.Popen(["nice", "-n", "19", PYTHON, "lexicon/ingest_v4.py", *options], cwd=CHECKOUT,
+                               stdout=said, stderr=complained, text=True)
+    process.said, process.complained = said, complained
+    return process
+
+
+def ended(process):
+    """A derive that has ended, as run() gives one."""
+    process.said.seek(0)
+    process.complained.seek(0)
+    done = subprocess.CompletedProcess(process.args, process.returncode, process.said.read(), process.complained.read())
+    process.said.close()
+    process.complained.close()
+    return done
+
+
+def largest_first(languages):
+    """The long ones first, so that the short ones fill the places beside them: by the size of what the last
+    derive remembered of each."""
+    def size(lang):
+        try:
+            return (HOME / "data" / "out" / "ingest-state" / f"{lang}.json").stat().st_size
+        except OSError:
+            return 0
+    return sorted(languages, key=size, reverse=True)
+
+
+def derive_every(languages, options, head, page, look_every=30):
+    """Derive every language, as many at once as there are places, and meanwhile derive and publish what is
+    written: when new entries have come in (looked for when a derive ends and every half minute), the
+    languages they are in are derived with --new-only and published, but not a language whose own derive is
+    still running, which waits for it. Gives the commit of the entries it got to, the derive that failed
+    if one did (the others are let end), and whether a publish was refused."""
+    left, running, new, broken, refused, looked = largest_first(languages), {}, set(), None, False, time.monotonic()
+    while left or running:
+        while left and broken is None and len(running) < places(len(running)):
+            lang = left.pop(0)
+            running[lang] = start("--langs", lang, *options)
+        if broken is not None:
+            left = []
+        finished = [lang for lang, process in running.items() if process.poll() is not None]
+        for lang in finished:
+            done = ended(running.pop(lang))
+            if done.returncode != 0 and broken is None:
+                broken = done
+        if broken is None and (finished or time.monotonic() - looked >= look_every):
+            looked = time.monotonic()
+            now = data_head()
+            if now and now != head:
+                came = changed_languages(head, now)
+                new |= set(languages if came is None else came)
+                head = now
+            ready = sorted(new - set(running))
+            if ready:
+                fresh = derive("--new-only", "--langs", ",".join(ready))
+                if fresh.returncode != 0:
+                    broken = fresh
+                else:
+                    new -= set(ready)
+                    refused = not send(page, ready) or refused
+        if not finished and running:
+            time.sleep(2)
+    return head, broken, refused
 
 
 def main():
@@ -236,19 +345,10 @@ def main():
             return failed_ingest(ingest)
         failed = not send(page)
         every = derive("--languages").stdout.split()
-        for lang in every:
-            ingest = derive("--langs", lang, *(["--all"] if whole else []))
-            if ingest.returncode != 0:
-                return failed_ingest(ingest)
-            now = data_head()
-            if now and now != head:
-                came = changed_languages(head, now)
-                ingest = derive("--new-only", *only(came))
-                if ingest.returncode != 0:
-                    return failed_ingest(ingest)
-                head = now
-                failed = not send(page) or failed
-        failed = not every or not send(page) or failed
+        head, broken, refused = derive_every(every, ["--all"] if whole else [], head, page)
+        if broken is not None:
+            return failed_ingest(broken)
+        failed = not every or refused or not send(page) or failed
     if not failed and (new_entries or everything):
         STATE.write_text(json.dumps({"head": head, "whole": today, "code": code}))
 

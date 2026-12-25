@@ -2774,8 +2774,21 @@ for byte against the ones the scripts before made (none differed in any run):
 | A script changed: every entry derived again | 43 s | 23 s |
 | The daily pass over every entry (`--all`) | 43 s | 24 s |
 
-The first pass after this change derives every entry once, in full: the state's shape changed. Not done: more
-than one language at a time (the pass has about half a processor on the host and a memory limit of 1.5 GB).
+The first pass after this change derives every entry once, in full: the state's shape changed.
+
+**Several languages at once.** When every entry is derived again, the pass derives as many languages side by
+side as the host has room for (`places` in `publish-entries`): the processors nobody is using by the load of
+the last minute, less the pass's own derives, never the last one, and no more than the unit's memory holds at
+1.2 GB a derive (English, the largest, held 933 MB at its peak). So a busy host derives one language at a time,
+as before, and an idle one three; nobody sets the number. The unit's limit went from 1.5 GB to 4 GB for this
+(infra, `ansible/files/lexicon/almonium-lexicon-publish.service`); under the old limit the pass still counts
+one place and nothing breaks. The largest languages go first. New entries are still derived and published
+meanwhile, every half minute and whenever a derive ends, but those of a language whose own derive is running
+wait for it, and only the languages that are not being derived are sent, so that no clean file is read half
+written. A derive that fails lets the others end, and the pass is then not remembered as done.
+Measured on the laptop with real derive processes, English, German, French and Spanish (232,000 entries),
+writing nothing: 406 s one at a time, 166 s three at once. On the three scratch languages the clean entries were
+again byte for byte the same.
 
 ## The identifiers are in the entry's file (25 December 2026)
 
