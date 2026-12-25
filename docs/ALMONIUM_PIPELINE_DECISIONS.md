@@ -3767,8 +3767,12 @@ a commit with a dated entry here saying why.
 - The second opinion on a finding one auditor raised alone is still found by the model's name
   (`_second_opinion`); it is asked only about findings from paragraphs that were just read.
 - The 34 levels production keeps for readers were audited on the laptop, and their readings
-  are not in production's ledger: for those the answers have to be brought over first, as the
-  judges' were.
+  were not in production's ledger. They were brought over the same day, as the judges' were
+  (`working_copy._import_answers`, 2,450 answers of Opus 5.5 and GPT 6.1 sol, each filed
+  under an audit run production already had, none in conflict). Before, both auditors had
+  read none of those levels' 47,346 paragraphs (2,152,687 words) as they stand; after, all
+  but 3,092 paragraphs (318,245 words), most of them in the German levels whose spelling was
+  brought up to date. That is what an audit sends when one of these levels is worked on.
 
 ## An editor's reading of a translation stands when its model moves to the next version (25 December 2026)
 

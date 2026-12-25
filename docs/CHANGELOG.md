@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- Production's ledger was given the fidelity audit answers of the 34 levels it keeps for
+  readers (2,450 answers from the laptop, `working_copy._import_answers`): of their 2,152,687
+  words, 318,245 are left for the auditors to read when the levels are worked on, where all
+  of them were.
 - The code is laid out by what it does (`docs/LAYOUT.md`). The `catalog` package held 120
   modules in one list and four files of 1,500 to 2,900 lines; 104 modules moved into thirteen
   packages beside it (`sources`, `levels`, `difficulty`, `translations`, `alignment`,
