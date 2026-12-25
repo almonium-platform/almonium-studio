@@ -28,10 +28,18 @@ def sent(settings, monkeypatch):
 
     settings.BOOK_PITCHES_AUTO = True
     settings.AI_PLANS = "claude-code,codex"
-    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: True)
+    open_plans(monkeypatch, lambda plan: True)
     told = []
     monkeypatch.setattr(pitches, "tell", lambda edition, pitch: told.append((edition.slug, pitch)))
     return told
+
+
+def open_plans(monkeypatch, answers, looks=lambda plan: False):
+    """Which plans answer, and which closed one a job may be sent to look at."""
+
+    monkeypatch.setattr(pitches.plan_health, "is_open", answers)
+    monkeypatch.setattr(pitches.plan_health, "take_trial", looks)
+    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: answers(plan) or looks(plan))
 
 
 def book(slug="havelaar", **work):
@@ -288,16 +296,20 @@ def test_nothing_starts_where_pitches_are_not_made_or_no_plan_answers(sent, sett
     settings.AI_PLANS = "codex"
     assert pitches.dispatch_all_due() == []
     settings.AI_PLANS = "claude-code,codex"
-    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: plan != "claude-code")
+    open_plans(monkeypatch, lambda plan: plan != "claude-code")
     assert pitches.dispatch_all_due() == []
     settings.BOOK_PITCH_CHECKERS = ["codex:gpt-6.2-astra:medium:search"]
-    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: plan != "codex")
+    open_plans(monkeypatch, lambda plan: plan != "codex")
     assert pitches.dispatch_all_due() == []
+    # with every checker's plan refusing, one job is sent to look
+    open_plans(monkeypatch, lambda plan: plan != "codex", looks=lambda plan: True)
+    assert pitches.dispatch_all_due() == ["havelaar"]
 
 
 def test_with_codex_used_up_another_claude_model_looks_the_claims_up(sent, monkeypatch):
     edition = book()
-    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: plan != "codex")
+    # Codex would let one job look, and is not asked while Claude answers
+    open_plans(monkeypatch, lambda plan: plan != "codex", looks=lambda plan: True)
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [draft(), verdict()]
         run = run_of(edition)

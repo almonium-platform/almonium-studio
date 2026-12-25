@@ -66,12 +66,21 @@ def checker():
     """The checker to ask now: the first whose plan is signed in here and answers, or None.
 
     Each of them looks the claims up on the web and none is the writer's model, so which one
-    answers does not change what a pitch has to pass.
+    answers does not change what a pitch has to pass. A plan that refuses is passed over
+    without being asked (the meters and the other jobs find out when it answers again); only
+    when every checker's plan refuses is one job sent to look.
     """
 
-    for written in settings.BOOK_PITCH_CHECKERS:
-        seat = gateway.route(written.removesuffix(":search"))
-        if not gateway.unavailable(seat) and plan_health.go_on(plan_health.plan_of_seat(seat)):
+    here = [
+        (written, plan_health.plan_of_seat(seat))
+        for written in settings.BOOK_PITCH_CHECKERS
+        if not gateway.unavailable(seat := gateway.route(written.removesuffix(":search")))
+    ]
+    for written, plan in here:
+        if plan_health.is_open(plan):
+            return written
+    for written, plan in here:
+        if plan_health.take_trial(plan):
             return written
     return None
 
