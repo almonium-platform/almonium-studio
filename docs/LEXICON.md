@@ -2399,6 +2399,51 @@ has each (бульон, hectare, dollar, тестировать, fietsen). A fie
 the cross-app tour runs against the live dictionary, and these entries were not published when this was
 written.
 
+### The past tense and participle of the Dutch verbs already written (25 December 2026)
+
+Before prompt v4.29 a Dutch entry listed the past tense and the past participle of a strong or irregular verb
+only, so 2,534 of the 5,058 verbs listed no form at all, and 1,235 named no conjugation. Since v4.29 every verb
+lists the two (werkte, gewerkt). `lexicon/verb_forms_pass.py` gives them to the verbs written before, in their
+own files, from Wiktionary's conjugation tables (kaikki.org's Dutch extract; `build` keeps one line for every
+conjugation of a verb in the ignored `wiktionary/nl.verbs.tsv`, `apply [--dry-run] [--show N]` writes). No
+model writes anything.
+
+What is written is what a new entry lists, with the features of the example entries: the past tense singular
+(`Mood=Ind, Tense=Past, Number=Sing, VerbForm=Fin`), the past participle (`Tense=Past, VerbForm=Part`), and
+the past tense plural only where its vowel is not the singular's (nam, namen; none of the verbs filled needed
+it: they are weak). A separable verb is written as a main clause writes it (belde op, opgebeld). No
+transcription, no note, no present form; a form the entry lists is never changed.
+
+| | verbs |
+| --- | ---: |
+| given forms (4,888 forms: 2,425 verbs both, 38 the past tense beside the participle they listed) | 2,463 |
+| listed both already | 2,475 |
+| Wiktionary has no verb of that spelling (bergbeklimmen, fitnessen, netwerken) | 55 |
+| Wiktionary has two conjugations that differ (werken: werkte, wrocht; klagen, scheppen) | 29 |
+| a phrase (`kind: multiword`) | 26 |
+| the entry has two verbs of the spelling that separate alike (handelen, posten, grinden) | 6 |
+| Wiktionary's verb separates and the entry's does not (aanbelangen, doemdenken, liplezen) | 3 |
+| Wiktionary conjugates it another way than the entry says (rieken) | 1 |
+
+No file was left for a repair record, an unsettled rule or the dictionary's check. A second run changes
+nothing, and a dry-run ingest of Dutch keeps no entry out.
+
+**The blind check.** 150 of the verbs to be written, drawn at random, went to GPT Astra 6.3 with the verb and
+its definition only; it was asked for the past tense and the participle. All 150 are the forms Wiktionary
+gives (streamde, gestreamd; vergrootte, vergroot; geëjaculeerd).
+
+**The conjugation** is not the pass's: `ingest_v4.conjugation_by_forms` now reads a Dutch verb's from the two
+forms it lists, where the entry names none (`dutch_conjugation`). Weak is a past in -de or -te on the stem of
+the infinitive with a participle in -d or -t (werkte, gewerkt; leefde, geleefd); strong a past with another
+vowel and a participle in -en (liep, gelopen); mixed one of each (bakte, gebakken; vroeg, gevraagd). The rule
+says nothing where a place is empty or holds two forms (spuugde, spoog), for a phrase, for a past of another
+stem whose participle is not the stem's (bracht, gebracht; kocht, gekocht), and for the verbs the grammars set
+apart, alone or as the last part of a verb: zijn, hebben, kunnen, mogen, moeten, willen, zullen, weten, zeggen,
+doen, gaan, staan. Measured before it was written anywhere: of the 1,847 verbs that listed forms and named a
+conjugation, the rule speaks on 1,681 and gives the entry's own value in all 1,681. `in_place.py --langs nl`
+then wrote 857 conjugations into 832 files: 671 weak, 143 strong, 43 mixed. 378 verbs still name none: 104
+phrases and 274 words, nearly all of them the irregular verbs and their compounds or verbs with two pasts.
+
 ### Three keys more: also impersonal, a rarely used form, a reformed form (25 December 2026)
 
 What the passes above had to leave as notes, because the schema had no place for it. The keys are in

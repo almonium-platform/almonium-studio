@@ -363,6 +363,33 @@ def test_a_ukrainian_or_polish_verb_gets_the_conjugation_its_listed_forms_show()
     assert read("pl", verb("pisać", cell("piszę", "1", "Sing"))) == (0, None) and read("ru", verb("писать", cell("пишут", "3", "Plur"))) == (0, None)
 
 
+def test_a_dutch_verb_gets_the_conjugation_its_past_tense_and_participle_show():
+    past = lambda form, number="Sing": {"form": form, "features": {"Mood": "Ind", "Tense": "Past", "Number": number, "VerbForm": "Fin"}}
+    done = lambda form: {"form": form, "features": {"Tense": "Past", "VerbForm": "Part"}}
+    verb = lambda lemma, *forms, **more: {"lemma": lemma, "pos": "VERB", "kind": more.pop("kind", "word"), "grammar": dict(more), "forms": list(forms)}
+    read = lambda lexeme, lang="nl": (ingest_v4.conjugation_by_forms(lang, lexeme), lexeme["grammar"].get("conjugation"))
+    for lemma, was, been in (("werken", "werkte", "gewerkt"), ("leven", "leefde", "geleefd"), ("reizen", "reisde", "gereisd"), ("maken", "maakte", "gemaakt"),
+                             ("wachten", "wachtte", "gewacht"), ("redden", "redde", "gered"), ("behandelen", "behandelde", "behandeld"),
+                             ("opbellen", "belde op", "opgebeld"), ("uitnodigen", "nodigde uit", "uitgenodigd")):
+        assert read(verb(lemma, past(was), done(been))) == (1, "weak"), lemma
+    for lemma, was, been in (("lopen", "liep", "gelopen"), ("nemen", "nam", "genomen"), ("verliezen", "verloor", "verloren"), ("aankijken", "keek aan", "aangekeken"),
+                             ("zien", "zag", "gezien"), ("worden", "werd", "geworden")):
+        assert read(verb(lemma, past(was), past(was + "en", "Plur"), done(been))) == (1, "strong"), lemma
+    for lemma, was, been in (("bakken", "bakte", "gebakken"), ("lachen", "lachte", "gelachen"), ("vragen", "vroeg", "gevraagd"), ("heten", "heette", "geheten"),
+                             ("afvragen", "vroeg af", "afgevraagd")):
+        assert read(verb(lemma, past(was), done(been))) == (1, "mixed"), lemma
+    # the verbs the grammars set apart, a past of another stem with a weak participle that is not the stem's, and forms that do not say
+    for lemma, was, been in (("kunnen", "kon", "gekund"), ("moeten", "moest", "gemoeten"), ("weten", "wist", "geweten"), ("zijn", "was", "geweest"),
+                             ("weggaan", "ging weg", "weggegaan"), ("nazeggen", "zei na", "nagezegd"), ("brengen", "bracht", "gebracht"),
+                             ("kopen", "kocht", "gekocht"), ("skiën", "skiede", "geskied")):
+        assert read(verb(lemma, past(was), done(been))) == (0, None), lemma
+    assert read(verb("spugen", past("spuugde"), past("spoog"), done("gespuugd"))) == (0, None)  # two forms for one place
+    assert read(verb("werken", done("gewerkt"))) == (0, None) and read(verb("werken", past("werkte"))) == (0, None)
+    assert read(verb("in beroep gaan", past("ging in beroep"), done("in beroep gegaan"), kind="multiword")) == (0, None)
+    assert read(verb("lopen", past("liep"), done("gelopen"), conjugation="weak")) == (0, "weak")  # what the entry says stands
+    assert read(verb("werken", past("werkte"), done("gewerkt")), "de") == (0, None)
+
+
 def test_a_polish_noun_whose_accusative_plural_is_its_genitive_plural_is_a_noun_for_men():
     form = lambda text, case: {"form": text, "features": {"Case": case, "Number": "Plur"}}
     noun = lambda lemma, *forms, **grammar: {"lemma": lemma, "pos": "NOUN", "grammar": {"gender": "Masc", **grammar}, "forms": list(forms), "senses": [{}]}

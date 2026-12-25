@@ -897,11 +897,71 @@ UK_OUTSIDE = re.compile(r"(?:дати|їсти|вісти|бути)(?:ся)?$")
 PL_CONJUGATIONS = ((r"ę", r"esz", "1"), (r"ę", r"[iy]sz", "2"), (r"am", r"asz", "3"), (r"em", r"esz", "4"))
 
 
+# Dutch verbs no forms can class: the ones the grammars set apart as irregular (zijn, hebben, the old perfects kunnen,
+# mogen, moeten, willen, zullen, weten, and zeggen, doen, gaan, staan), alone or as the last part of a verb.
+NL_OUTSIDE = re.compile(r"(?:zijn|hebben|kunnen|mogen|moeten|willen|zullen|weten|zeggen|doen|gaan|staan)$")
+
+
+def _nl_stem(text):
+    """A Dutch stem as its sounds, whatever the spelling of the syllable does to it: maak and mak-, leef and lev-,
+    reis and reiz-, bak and bakk- are one stem."""
+    text = re.sub(r"([aeou])\1", r"\1", text.lower())
+    return re.sub(r"([b-df-hj-np-tv-xz])\1", r"\1", text).replace("v", "f").replace("z", "s")
+
+
+def dutch_conjugation(lexeme):
+    """weak, strong or mixed for a Dutch verb, read from the past tense singular and the past participle it lists,
+    or None where they do not say: one of the two is missing or listed twice, the verb is one of the irregular ones,
+    or the forms fit none of the three. Weak is a past in -de or -te on the stem of the infinitive with a participle
+    in -d or -t (werkte, gewerkt); strong a past with another vowel and a participle in -en (liep, gelopen); mixed
+    one of each (bakte, gebakken; vroeg, gevraagd). A separable verb is read without its particle."""
+    lemma = (lexeme.get("lemma") or "").lower()
+    cells = {"past": set(), "participle": set()}
+    for form in lexeme.get("forms") or []:
+        features = form.get("features") if isinstance(form, dict) else None
+        if not isinstance(features, dict) or features.get("Tense") != "Past":
+            continue
+        if features.get("VerbForm") == "Part":
+            cells["participle"].add((form.get("form") or "").lower())
+        elif features.get("VerbForm", "Fin") == "Fin" and features.get("Mood", "Ind") == "Ind" and "Sing" in str(features.get("Number") or "").split(","):
+            cells["past"].add((form.get("form") or "").lower())
+    if len(cells["past"]) != 1 or len(cells["participle"]) != 1 or NL_OUTSIDE.search(lemma):
+        return None
+    past, participle = cells["past"].pop(), cells["participle"].pop()
+    if " " in past:  # belde op, opgebeld
+        past, _, particle = past.partition(" ")
+        if " " in particle or not lemma.startswith(particle) or not participle.startswith(particle):
+            return None
+        lemma, participle = lemma[len(particle):], participle[len(particle):]
+    if " " in lemma or " " in participle or not lemma.endswith("en"):
+        return None
+    stem = _nl_stem(lemma[:-2])
+    weak_past = past.endswith(("de", "te")) and _nl_stem(past[:-2]) == stem
+    told = _nl_stem(participle)
+    weak_participle = told.endswith((stem + "d", stem + "t")) or (stem.endswith(("d", "t")) and told.endswith(stem))
+    strong_participle = participle.endswith("en")
+    strong_past = not past.endswith(("de", "te"))
+    if weak_past and weak_participle:
+        return "weak"
+    if (weak_past and strong_participle) or (strong_past and weak_participle):
+        return "mixed"
+    if strong_past and strong_participle:
+        return "strong"
+    return None
+
+
 def conjugation_by_forms(lang, lexeme):
-    """Give a Ukrainian or Polish verb the conjugation its listed forms show, where it has none. Says whether it did."""
+    """Give a Ukrainian, Polish or Dutch verb the conjugation its listed forms show, where it has none. Says whether
+    it did."""
     grammar = lexeme.get("grammar") if isinstance(lexeme.get("grammar"), dict) else {}
-    if lang not in ("uk", "pl") or lexeme.get("pos") != "VERB" or grammar.get("conjugation"):
+    if lang not in ("uk", "pl", "nl") or lexeme.get("pos") != "VERB" or grammar.get("conjugation"):
         return 0
+    if lang == "nl":
+        found = dutch_conjugation(lexeme) if lexeme.get("kind") in (None, "word") else None
+        if not found:
+            return 0
+        lexeme["grammar"] = {**grammar, "conjugation": found}
+        return 1
 
     def cell(person, number):
         found = {(f.get("form") or "").lower() for f in lexeme.get("forms") or [] if isinstance(f.get("features"), dict)
