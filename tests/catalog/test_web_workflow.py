@@ -2461,6 +2461,58 @@ def test_failed_publication_hand_off_is_shown_in_the_processing_history(
     assert "Almonium API returned 503 Service Unavailable" in page.content.decode()
 
 
+def test_a_book_taken_down_is_published_again_though_nothing_about_it_changed(monkeypatch) -> None:
+    work = Work.objects.create(
+        slug="back-on-the-shelf",
+        title="Back On The Shelf",
+        author="Ada Author",
+        original_language="en",
+        publication_year=1912,
+    )
+    edition = Edition.objects.create(
+        slug="back-on-the-shelf-en",
+        work=work,
+        title="Back On The Shelf",
+        author="Ada Author",
+        language="en",
+        cefr_level=Edition.CEFRLevel.B2,
+        source_sha256="4" * 64,
+        status=Edition.Status.READY,
+    )
+    PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.SENTENCES,
+        status=PipelineRun.Status.SUCCEEDED,
+        processor_version="test",
+        input_hash=_text_hash(
+            edition.source_sha256,
+            edition.language,
+            settings.NLP_SPACY_MODELS.get(edition.language, "blank"),
+            _edition_content_hash(edition),
+        ),
+        idempotency_key="back-on-the-shelf-sentences",
+    )
+    sent = []
+    monkeypatch.setattr(
+        "almonium_studio.publishing.tasks.publish_to_almonium",
+        lambda _edition: sent.append(1) or "01a2ad7f-c8ad-7958-997a-966d35b2cc0f",
+    )
+    monkeypatch.setattr("almonium_studio.publishing.tasks.queue_cover_choice", lambda _e: None)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.queue_book_examples", lambda _e: None)
+
+    publish_edition.run(str(edition.id))
+    publish_edition.run(str(edition.id))
+    assert sent == [1]
+
+    # read again from its source: the same words, so the same publication key
+    Edition.objects.filter(id=edition.id).update(status=Edition.Status.READY)
+    publish_edition.run(str(edition.id))
+
+    edition.refresh_from_db()
+    assert sent == [1, 1]
+    assert edition.status == Edition.Status.PUBLISHED
+
+
 def test_a_publication_almonium_refuses_shows_its_reason_as_written(client, monkeypatch) -> None:
     from almonium_studio.publishing.publication import PublicationRefused
 

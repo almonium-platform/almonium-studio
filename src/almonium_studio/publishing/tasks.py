@@ -63,7 +63,10 @@ def publish_edition(edition_id: str) -> None:
             "input_hash": input_hash,
         },
     )
-    if run.status == PipelineRun.Status.SUCCEEDED:
+    # sent already, and still on the shelf. A book taken down since (read again from its
+    # source, or unpublished by a person) is sent again though nothing Almonium is told
+    # about it changed: it would stay down otherwise.
+    if run.status == PipelineRun.Status.SUCCEEDED and edition.status == Edition.Status.PUBLISHED:
         return
     run.status = PipelineRun.Status.RUNNING
     run.started_at = timezone.now()
