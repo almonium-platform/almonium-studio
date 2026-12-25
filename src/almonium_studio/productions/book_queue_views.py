@@ -1,11 +1,19 @@
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from almonium_studio.catalog import book_references
 from almonium_studio.catalog.models import PreparedBookQueue
-from almonium_studio.productions.book_queues import Goal, members, prepare, sources
+from almonium_studio.productions.book_queues import (
+    Goal,
+    bring_in,
+    members,
+    prepare,
+    shelf_progress,
+    sources,
+)
 
 
 @staff_member_required
@@ -48,7 +56,29 @@ def queues(request):
 @require_GET
 def detail(request, pk):
     queue = get_object_or_404(PreparedBookQueue, pk=pk)
-    return render(request, "catalog/book_queue.html", {"queue": queue, "members": members(queue)})
+    return render(
+        request,
+        "catalog/book_queue.html",
+        {
+            "queue": queue,
+            "members": members(queue),
+            "references": shelf_progress(queue),
+            "brings_in": queue.goal == Goal.IMPORT,
+        },
+    )
+
+
+@staff_member_required
+@require_POST
+def bring(request, pk):
+    """Start the next downloads of an import list for the shelf alone."""
+
+    queue = get_object_or_404(PreparedBookQueue, pk=pk)
+    try:
+        bring_in(queue)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect("catalog:book-queue", pk=queue.pk)
 
 
 @staff_member_required

@@ -825,6 +825,47 @@ def test_a_text_nobody_waited_for_still_needs_its_level(monkeypatch, queued) -> 
     assert gate.publication_blocker(edition) == "A CEFR level is required before publication."
 
 
+def shelf_only() -> Edition:
+    edition = arrived()
+    SourceDownload.objects.filter(edition=edition).update(live=False, shelf_only=True)
+    return Edition.objects.select_related("work", "source_download").get(id=edition.id)
+
+
+def test_a_text_brought_in_for_the_shelf_alone_goes_there_without_a_level(queued) -> None:
+    from almonium_studio.publishing.promotion import awaiting_levels
+
+    edition = shelf_only()
+
+    assert gate.publishes_as_arrived(edition)
+    assert gate.publication_blocker(edition) == ""
+    # and the factory, which makes the levels of a book a reader opened, leaves it alone
+    Edition.objects.filter(id=edition.id).update(status=Edition.Status.PUBLISHED)
+    assert awaiting_levels([edition.id]) == set()
+
+
+def test_a_text_brought_in_for_the_shelf_alone_is_not_sent_to_the_source_check(
+    monkeypatch, queued
+) -> None:
+    from almonium_studio.sources import source_check
+
+    asked: list[str] = []
+    monkeypatch.setattr(source_check, "applies", lambda edition: True)
+    monkeypatch.setattr(source_check, "queue_check", lambda edition: asked.append(edition.slug))
+    monkeypatch.setattr(tasks.split_edition_sentences, "run", lambda edition_id: None)
+    monkeypatch.setattr(publishing_tasks.publish_edition, "run", lambda edition_id: None)
+    for task in (tasks.analyze_edition_lexicon, tasks.analyze_edition_source_quality):
+        monkeypatch.setattr(task, "delay", lambda edition_id: None)
+
+    sources_tasks.process_normalized_edition.run(str(shelf_only().id))
+    assert asked == []
+
+    # a text a reader opened is still checked
+    Edition.objects.all().delete()
+    Work.objects.all().delete()
+    sources_tasks.process_normalized_edition.run(str(arrived().id))
+    assert asked == ["frankenstein-en-original"]
+
+
 def test_almonium_is_told_the_level_is_provisional_until_one_is_judged(monkeypatch, queued) -> None:
     from almonium_studio.publishing import publication
 

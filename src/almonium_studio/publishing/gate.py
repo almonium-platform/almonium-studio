@@ -23,7 +23,9 @@ def publishes_as_arrived(edition: Edition) -> bool:
 
     A text a reader asked for and waited for (``SourceDownload.live``) does, for as long as
     it has no level: text warnings do not hold it and it carries a provisional level. Once
-    a level is set it is published like any other edition.
+    a level is set it is published like any other edition. So does a text brought in for
+    the shelf alone (``SourceDownload.shelf_only``), which nobody judges until a production
+    is started for it.
     """
 
     if edition.reader_supplements is not None:
@@ -31,7 +33,7 @@ def publishes_as_arrived(edition: Edition) -> bool:
     download = getattr(edition, "source_download", None)
     return (
         download is not None
-        and download.live
+        and (download.live or download.shelf_only)
         and edition.cefr_level is None
         and edition.source_edition_id is None
     )

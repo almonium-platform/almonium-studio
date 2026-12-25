@@ -79,6 +79,9 @@ class PreparedBookQueue(TimestampedModel):
     # UUID strings keep order and let a preview identify a source removed since preparation.
     edition_ids = models.JSONField(default=list)
     book_references = models.JSONField(default=list, blank=True)
+    # What came of bringing each reference in for the shelf alone (book_queues.bring_in), by
+    # "kind:id": {"edition": id} once its download was started, {"refused": reason} otherwise.
+    shelf_outcomes = models.JSONField(default=dict, blank=True, db_default={})
 
     @property
     def member_count(self):

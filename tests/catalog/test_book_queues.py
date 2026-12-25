@@ -134,3 +134,165 @@ def test_prepare_unimported_work(admin_client, monkeypatch):
     assert not Edition.objects.exists() and not PipelineRun.objects.exists()
     with pytest.raises(ValueError):
         book_references.catalogue_picks(["tampered"])
+
+
+# --- bringing an import list in for the shelf alone -------------------------------
+
+
+def reservation(title="Carmilla", number=10007):
+    import uuid
+
+    return {
+        "preparationId": str(uuid.uuid4()),
+        "title": title,
+        "author": "Sheridan Le Fanu",
+        "publicationYear": 1872,
+        "language": "en",
+        "source": {
+            "kind": "gutenberg",
+            "pageUrl": f"https://www.gutenberg.org/ebooks/{number}",
+            "downloadUrl": f"https://www.gutenberg.org/ebooks/{number}.epub3.images",
+        },
+        "fallbacks": [
+            {
+                "kind": "wikisource",
+                "pageUrl": "https://en.wikisource.org/wiki/Carmilla",
+                "downloadUrl": "https://ws-export.wmcloud.org/?lang=en&page=Carmilla&format=epub-3",
+            }
+        ],
+    }
+
+
+def import_list(*ids):
+    from almonium_studio.productions.book_queues import prepare
+
+    return prepare(
+        "Short and famous",
+        "import",
+        [],
+        books=[{"kind": "catalogue", "id": pk, "title": f"Book {pk}"} for pk in ids]
+        + [{"kind": "gutenberg", "id": "84"}],
+    )
+
+
+@pytest.fixture
+def almonium(monkeypatch):
+    """Almonium's answers to the shelf reservation by catalogue id, and the downloads queued."""
+
+    from almonium_studio.publishing import publication
+    from almonium_studio.sources import tasks as sources_tasks
+
+    answers: dict = {}
+    downloads: list[str] = []
+
+    def post(path, payload, *, failure):
+        assert path == "/internal/books/factory/shelf"
+        answer = answers[payload["catalogWorkId"]]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(publication, "_signed_post", post)
+    monkeypatch.setattr(
+        sources_tasks.download_source_edition,
+        "delay",
+        lambda edition_id: downloads.append(edition_id),
+    )
+    return answers, downloads
+
+
+def test_bringing_a_list_in_starts_shelf_only_downloads_and_keeps_what_was_refused(
+    almonium, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions.book_queues import bring_in, shelf_progress
+    from almonium_studio.publishing.publication import PublicationRefused
+
+    answers, downloads = almonium
+    answers["a"] = reservation()
+    answers["b"] = PublicationRefused("This one is on the shelf already.")
+    queue = import_list("a", "b")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        bring_in(queue)
+
+    download = SourceDownload.objects.get()
+    assert download.shelf_only and not download.live and download.production == {}
+    assert str(download.external_id) == answers["a"]["preparationId"]
+    assert [fallback["source_kind"] for fallback in download.fallbacks] == ["wikisource"]
+    assert downloads == [str(download.edition_id)]
+    assert [state for _, _, state in shelf_progress(queue)] == [
+        "Arriving",
+        "Not brought in: This one is on the shelf already.",
+        "Not brought in: Only a catalogue work can be brought in this way.",
+    ]
+
+    # a second call asks Almonium about nothing it already has an answer for
+    answers.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        bring_in(queue)
+    assert SourceDownload.objects.count() == 1
+
+
+def test_a_call_starts_no_more_than_its_limit_and_the_next_goes_on(
+    almonium, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions.book_queues import bring_in
+
+    answers, _ = almonium
+    for number, pk in enumerate("abc"):
+        answers[pk] = reservation(f"Book {pk}", 100 + number)
+    queue = import_list("a", "b", "c")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        bring_in(queue, limit=2)
+    assert SourceDownload.objects.count() == 2
+    with django_capture_on_commit_callbacks(execute=True):
+        bring_in(queue, limit=2)
+    assert SourceDownload.objects.count() == 3
+
+
+def test_a_book_almonium_could_not_be_asked_about_is_tried_again(almonium):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions.book_queues import bring_in
+    from almonium_studio.publishing.publication import PublicationError
+
+    answers, _ = almonium
+    answers["a"] = PublicationError("The work could not be reserved: timed out.")
+    queue = import_list("a")
+
+    assert "catalogue:a" not in bring_in(queue)
+    answers["a"] = reservation()
+    assert "edition" in bring_in(queue)["catalogue:a"]
+    assert SourceDownload.objects.count() == 1
+
+
+def test_only_a_list_of_books_to_bring_in_is_brought_in(almonium):
+    from almonium_studio.productions.book_queues import bring_in
+
+    original("kept")
+    call_command("book_queue", "prepare", "Finals", "--goal", "final")
+    with pytest.raises(ValueError, match="Only a list of books to bring in"):
+        bring_in(PreparedBookQueue.objects.get(name="Finals"))
+    with pytest.raises(CommandError):
+        call_command("book_queue", "bring-in", "Finals")
+
+
+def test_the_lists_page_brings_in_and_shows_what_came_of_each_book(
+    almonium, client, django_user_model, django_capture_on_commit_callbacks
+):
+    from django.urls import reverse
+
+    answers, _ = almonium
+    answers["a"] = reservation()
+    queue = import_list("a")
+    client.force_login(django_user_model.objects.create_user("editor", is_staff=True))
+
+    page = client.get(reverse("catalog:book-queue", args=[queue.pk]))
+    assert "Bring in the next 25, text only" in page.content.decode()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = client.post(reverse("catalog:book-queue-bring-in", args=[queue.pk]))
+    assert response.status_code == 302
+    assert "Arriving" in client.get(reverse("catalog:book-queue", args=[queue.pk])).content.decode()

@@ -30,6 +30,7 @@ urlpatterns = [
     path("book-queues/", book_queue_views.queues, name="book-queues"),
     path("book-queues/search/", book_queue_views.search, name="book-queue-search"),
     path("book-queues/<int:pk>/", book_queue_views.detail, name="book-queue"),
+    path("book-queues/<int:pk>/bring-in/", book_queue_views.bring, name="book-queue-bring-in"),
     path(
         "editions/<uuid:edition_id>/characters/", character_cast_views.review, name="character-cast"
     ),

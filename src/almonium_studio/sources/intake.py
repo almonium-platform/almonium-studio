@@ -256,6 +256,7 @@ def create_source_ingest(
     languages: list[str] | None = None,
     live: bool = False,
     fallbacks: list[dict[str, str]] | None = None,
+    shelf_only: bool = False,
 ) -> tuple[Edition, bool]:
     """Seed a public catalogue edition whose text a worker fetches from a free library.
 
@@ -267,6 +268,9 @@ def create_source_ingest(
 
     ``levels`` and ``languages`` name what to make of the text once it is on the shelf; the
     factory (``productions/factory.py``) starts that production when the shelf pipeline ends.
+
+    ``shelf_only`` is a book brought in for the shelf alone (``book_queues.bring_in``): its
+    original goes to the shelf as it arrives, without a judged level or a source check.
 
     The edition exists at once, without a file, so the product API can watch
     it; ``tasks.download_source_edition`` fetches the EPUB, attaches it and
@@ -309,6 +313,7 @@ def create_source_ingest(
                     else {}
                 ),
                 live=live,
+                shelf_only=shelf_only,
                 fallbacks=[dict(fallback) for fallback in fallbacks or []],
             )
             transaction.on_commit(lambda: queue_source_download(str(edition.id), live=live))

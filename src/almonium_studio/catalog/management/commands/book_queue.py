@@ -2,11 +2,21 @@ from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.book_references import external_references
 from almonium_studio.catalog.models import PreparedBookQueue
-from almonium_studio.productions.book_queues import Goal, members, prepare
+from almonium_studio.productions.book_queues import (
+    BRING_IN_AT_ONCE,
+    Goal,
+    bring_in,
+    members,
+    prepare,
+    shelf_progress,
+)
 
 
 class Command(BaseCommand):
-    help = "Prepare and inspect named book queues. No jobs are started."
+    help = (
+        "Prepare and inspect named book queues. Only bring-in starts anything: it fetches an "
+        "import list's books for the shelf alone, with no levels, checks or summaries."
+    )
 
     def add_arguments(self, parser):
         commands = parser.add_subparsers(dest="action", required=True)
@@ -19,6 +29,11 @@ class Command(BaseCommand):
             "--reference", nargs="+", metavar="ID", help="Wikidata QIDs or gutenberg:NUMBER"
         )
         prepare.add_argument("--pick", nargs="+", metavar="EDITION", help="Ordered UUIDs or slugs")
+        bring = commands.add_parser("bring-in")
+        bring.add_argument("name")
+        bring.add_argument(
+            "--limit", type=int, default=BRING_IN_AT_ONCE, help="Downloads to start in this call"
+        )
 
     def handle(self, *args, **options):
         if options["action"] == "list":
@@ -40,6 +55,14 @@ class Command(BaseCommand):
                 queue = PreparedBookQueue.objects.get(name=name)
             except PreparedBookQueue.DoesNotExist as error:
                 raise CommandError(f"No queue called {name!r}.") from error
+        if options["action"] == "bring-in":
+            try:
+                bring_in(queue, options["limit"])
+            except ValueError as error:
+                raise CommandError(str(error)) from error
+            for ref, _, state in shelf_progress(queue):
+                self.stdout.write(f"{state or 'Waiting'}  {ref.get('title') or ref['id']}")
+            return
         self.stdout.write(f"{queue.name} · {queue.get_goal_display()} · {queue.member_count} books")
         for pk, e in members(queue):
             label = (

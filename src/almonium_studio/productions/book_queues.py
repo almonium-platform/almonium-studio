@@ -1,11 +1,23 @@
-"""Prepare lists of source editions. Preparing and reading them never dispatch production."""
+"""Prepare lists of source editions. Preparing and reading them never dispatch production.
 
+One thing is started from a list, and only when asked: ``bring_in`` fetches the books of an
+import list for the shelf alone, the original text with nothing made of it.
+"""
+
+import logging
+import uuid
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
 
 from almonium_studio.catalog.catalogue import WorkGroup
-from almonium_studio.catalog.models import Edition, PipelineRun, PreparedBookQueue, Work
+from almonium_studio.catalog.models import (
+    Edition,
+    PipelineRun,
+    PreparedBookQueue,
+    SourceDownload,
+    Work,
+)
 from almonium_studio.productions.only_started import _begun_in
 from almonium_studio.productions.production import VERSION
 
@@ -124,3 +136,135 @@ def prepare(name, goal, references=None, *, books=()):
 def members(queue):
     editions = {str(pk): e for pk, e in sources().in_bulk(queue.edition_ids).items()}
     return [(pk, editions.get(pk)) for pk in queue.edition_ids]
+
+
+SHELF_PATH = "/internal/books/factory/shelf"
+
+BRING_IN_AT_ONCE = 25
+
+UNASKED_IN_A_ROW = 3
+
+logger = logging.getLogger(__name__)
+
+
+def bring_in(queue, limit=BRING_IN_AT_ONCE):
+    """Fetch the next books of an import list for the shelf alone; what happened to each.
+
+    For each catalogue work Almonium is asked for the original's best free text
+    (``POST /internal/books/factory/shelf``): it checks the rights, refuses a work that is
+    on the shelf or being prepared, and reserves the rest. The text is then fetched like any
+    source ingest and goes to the shelf as it arrives (``SourceDownload.shelf_only``):
+    no level is judged, no source check asked, no summary written, and the factory leaves
+    it alone. A production started for the book later does all of that.
+
+    ``limit`` is how many downloads are started in one call, so a library is not asked for
+    a thousand files at once; books already started or refused do not count toward it, and
+    a second call goes on where the first stopped. A reference by Wikidata or Gutenberg
+    number is skipped: only a catalogue work can be reserved.
+    """
+
+    from almonium_studio.publishing.publication import (
+        PublicationError,
+        PublicationRefused,
+        _signed_post,
+    )
+    from almonium_studio.sources.intake import SourceIngestConflict, create_source_ingest
+    from almonium_studio.sources.source_download import (
+        DownloadRefused,
+        check_download_url,
+        check_page_url,
+    )
+
+    if queue.goal != Goal.IMPORT:
+        raise ValueError("Only a list of books to bring in can be brought in.")
+    outcomes = dict(queue.shelf_outcomes)
+    started = unasked = 0
+    for ref in queue.book_references:
+        if started >= limit:
+            break
+        key = f"{ref['kind']}:{ref['id']}"
+        if key in outcomes:
+            continue
+        if ref["kind"] != "catalogue":
+            outcomes[key] = {"refused": "Only a catalogue work can be brought in this way."}
+            continue
+        try:
+            reserved = _signed_post(
+                SHELF_PATH, {"catalogWorkId": ref["id"]}, failure="The work could not be reserved"
+            )
+        except PublicationRefused as error:
+            outcomes[key] = {"refused": error.reason or str(error)}
+            continue
+        except PublicationError as error:
+            # Almonium could not be asked about this one: it is tried again on the next call,
+            # and after a few in a row the call stops rather than time out on every book
+            logger.warning("Bringing in %s: %s", ref.get("title") or key, error)
+            unasked += 1
+            if unasked >= UNASKED_IN_A_ROW:
+                break
+            continue
+        unasked = 0
+        try:
+            texts = [reserved["source"], *reserved.get("fallbacks", [])]
+            for text in texts:
+                check_download_url(text["downloadUrl"], text["kind"])
+                check_page_url(text["pageUrl"], text["kind"])
+            edition, _ = create_source_ingest(
+                external_id=uuid.UUID(reserved["preparationId"]),
+                download_url=texts[0]["downloadUrl"],
+                source_kind=texts[0]["kind"],
+                source_page_url=texts[0]["pageUrl"],
+                title=reserved["title"],
+                author=reserved.get("author") or "",
+                language=reserved["language"],
+                publication_year=reserved.get("publicationYear"),
+                shelf_only=True,
+                fallbacks=[
+                    {
+                        "download_url": text["downloadUrl"],
+                        "source_kind": text["kind"],
+                        "source_page_url": text["pageUrl"],
+                    }
+                    for text in texts[1:]
+                ],
+            )
+        except (DownloadRefused, SourceIngestConflict, KeyError, ValueError) as error:
+            outcomes[key] = {"refused": str(error)}
+            continue
+        outcomes[key] = {"edition": str(edition.pk)}
+        started += 1
+    queue.shelf_outcomes = outcomes
+    queue.save(update_fields=["shelf_outcomes", "updated_at"])
+    return outcomes
+
+
+def shelf_progress(queue):
+    """Each book of an import list with what came of bringing it in, for the list's page."""
+
+    outcomes = queue.shelf_outcomes
+    editions = {
+        str(e.pk): e
+        for e in Edition.objects.filter(
+            pk__in=[o["edition"] for o in outcomes.values() if "edition" in o]
+        ).select_related("source_download")
+    }
+    rows = []
+    for ref in queue.book_references:
+        outcome = outcomes.get(f"{ref['kind']}:{ref['id']}")
+        edition = editions.get(outcome.get("edition")) if outcome else None
+        if outcome is None:
+            state = ""
+        elif "refused" in outcome:
+            state = f"Not brought in: {outcome['refused']}"
+        elif edition is None:
+            state = "Removed since"
+        elif edition.status == Edition.Status.PUBLISHED:
+            state = "On the shelf"
+        elif edition.status == Edition.Status.FAILED or (
+            edition.source_download.status == SourceDownload.Status.FAILED
+        ):
+            state = f"Failed: {edition.source_download.error or 'see the edition'}"
+        else:
+            state = "Arriving"
+        rows.append((ref, edition, state))
+    return rows

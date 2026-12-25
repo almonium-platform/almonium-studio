@@ -1292,6 +1292,36 @@ author or slug. Each member records the Studio edition UUID. Membership is fixed
 when prepared. A removed or inaccessible source appears as unavailable.
 Preparing a queue does not change the factory switches or dispatch any job.
 
+One thing can be started from a queue, and only by asking (25 December 2026):
+a queue with the goal **Bring books into Studio** has a button, **Bring in the
+next 25, text only**, and the command `manage.py book_queue bring-in <name>
+[--limit N]`. For each catalogue work of the list, in order:
+
+- Almonium is asked for the original's best free text (`POST
+  /internal/books/factory/shelf`). It refuses a work that is under copyright
+  where books are made, has no free text of the original in a library Studio
+  fetches, has no known year, is on the shelf already or is being prepared. The
+  refusal is kept beside the book on the queue's page and the book is not asked
+  about again.
+- The text is fetched like any source ingest, marked `SourceDownload.shelf_only`,
+  and goes to the shelf as soon as its sentences are split, with the stand-in
+  level a reader-opened book has ("not rated yet" in the product).
+- Nothing else is made of it: no level is judged (`chapter_analysis`), no source
+  check is asked, no summary written, no adaptation or translation started, and
+  the factory never takes it (`start_live_levels` reads `live`, not
+  `shelf_only`). The two cheap steps every import has still run: metadata
+  detection (a fraction of a cent) and, for English and Portuguese, the question
+  of which variety the work was written in.
+- Each call starts at most `--limit` downloads (`book_queues.BRING_IN_AT_ONCE`,
+  25), so a library is not asked for a thousand files at once; the next call
+  goes on where this one stopped. A reference by Wikidata or Gutenberg number
+  cannot be brought in this way, only a catalogue work.
+
+A book that turns out to be worth more gets an ordinary production (the
+production form, or `manage.py produce`): the production asks the source check
+before anything is paid, then judges the level, and the judged level replaces
+the stand-in on the shelf.
+
 - **Finish started work** selects sources with unfinished levels or translation
   languages that production has begun, or unfinished derived editions.
 - **Finish requested translations** and **Finish requested adaptations** also

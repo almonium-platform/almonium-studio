@@ -4221,3 +4221,41 @@ word. Each hidden guide was then written again; *Boule de Suif* three times.
 
 Tests: `tests/catalog/test_book_summaries.py`
 (`test_same_words_keep_the_guide_whatever_else_changes`, and the renumbering test).
+
+## Books brought in for the shelf alone (25 December 2026)
+
+**Why.** The owner wants the shelf wide before it is deep: many short, well-known
+originals on the shelf and in the sitemap, and money spent only on the ones readers
+come for. Measured on production the same day, the two-judge level reading is nearly
+all of what a bare original costs (31 to 41 cents per 100,000 words on four books),
+the source check about 5 cents a book, summaries about a dollar for the whole
+library.
+
+**What it is.** A queue with the goal "Bring books into Studio" can be brought in
+(`book_queues.bring_in`, the button on the queue's page, `manage.py book_queue
+bring-in`). Each book is reserved with Almonium, which picks the original's best free
+text and checks the rights, and is fetched as a source ingest marked
+`SourceDownload.shelf_only`:
+
+- it goes to the shelf as it arrives, as a reader-opened book does
+  (`publishing.gate.publishes_as_arrived`), with the stand-in level
+  `gate.PROVISIONAL_LEVEL` sent as provisional;
+- no level is judged, no source check asked at import (`sources/tasks.py`,
+  `process_normalized_edition`), no summary, adaptation or translation made;
+- the factory never takes it: `start_live_levels` and `promotion.awaiting_levels`
+  read `SourceDownload.live` only;
+- `book_queues.BRING_IN_AT_ONCE` = 25 downloads a call.
+
+**What is given up.** A shelf-only book keeps whatever its library file carries that
+is not the author's (publisher pages, an editor's preface) until a production is
+started for it, because the source check is what takes those out. The rights of the
+work itself are checked by Almonium before the text is fetched and again at
+publication; an editor's or translator's text inside the file is not.
+
+**Making more of one.** An ordinary production. It asks the source check before
+anything is paid (`production.py`), judges the level, and the judged level replaces
+the stand-in (`release_state.rated_since_arrival`).
+
+Tests: `tests/catalog/test_book_queues.py` (bringing in, the limit, refusals kept, a
+failed ask tried again), `tests/catalog/test_source_ingests.py` (the gate, no source
+check, not the factory's).

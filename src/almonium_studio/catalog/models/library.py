@@ -368,6 +368,11 @@ class SourceDownload(TimestampedModel):
     # the live queue and went to the shelf as it arrived, before anyone judged its level
     # (tasks.publishes_as_arrived).
     live = models.BooleanField(default=False)
+    # Brought in by the hundred for the shelf alone (book_queues.bring_in): the original text
+    # goes to the shelf as it arrives, like a live one, and it is not judged, checked for
+    # foreign text, summarised or made into levels until somebody starts a production for it.
+    # The factory never takes it.
+    shelf_only = models.BooleanField(default=False, db_default=False)
     # Other free texts of the same book, best first, each {"download_url", "source_kind",
     # "source_page_url"}: tried in order when this one cannot be had. The row's own three
     # fields then name the text that was stored.
