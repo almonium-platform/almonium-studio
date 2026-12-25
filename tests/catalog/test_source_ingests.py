@@ -888,7 +888,7 @@ def test_the_next_live_request_clears_the_tries_that_never_got_a_text(
 
     from django.utils import timezone
 
-    from almonium_studio.catalog.services import ABANDONED_LIVE_INGEST_AGE
+    from almonium_studio.sources.intake import ABANDONED_LIVE_INGEST_AGE
 
     def failed(live: bool, age: timedelta) -> Edition:
         edition = create(live=live)

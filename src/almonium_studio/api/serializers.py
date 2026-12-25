@@ -10,10 +10,10 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
-from almonium_studio.catalog.services import create_source_edition
 from almonium_studio.ingest.source import SUPPORTED_SOURCE_EXTENSIONS
 from almonium_studio.languages import LANGUAGE_CHOICES
 from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
+from almonium_studio.sources.intake import create_source_edition
 from almonium_studio.sources.source_download import (
     DownloadRefused,
     check_download_url,
@@ -141,7 +141,7 @@ class PrivateImportSerializer(serializers.Serializer):
         return source
 
     def create(self, validated_data):
-        from almonium_studio.catalog.services import create_private_import
+        from almonium_studio.sources.intake import create_private_import
 
         return create_private_import(**validated_data)
 

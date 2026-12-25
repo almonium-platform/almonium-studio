@@ -15,7 +15,6 @@ from django.utils import timezone
 from almonium_studio import ingest_processor_version
 from almonium_studio.catalog.metadata import adopt_source_metadata, detect_metadata
 from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, SourceDownload, Work
-from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.catalog.tasks import (
     analyze_edition_lexicon,
     analyze_edition_source_quality,
@@ -25,6 +24,7 @@ from almonium_studio.ingest.source import ingest_source, source_format
 from almonium_studio.publishing.gate import publishes_as_arrived
 from almonium_studio.publishing.tasks import publish_edition
 from almonium_studio.sources.import_events import send_private_import_event
+from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.source_shape import record_shape
 from almonium_studio.spellings.spelling import learn_variety
 from almonium_studio.spellings.spelling import measure as measure_spelling

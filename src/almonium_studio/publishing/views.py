@@ -15,7 +15,6 @@ from django.views.decorators.http import require_POST
 from almonium_studio import __version__
 from almonium_studio.catalog.forms import EditionPurgeForm
 from almonium_studio.catalog.models import Edition, EditionTombstone, PipelineRun, Work
-from almonium_studio.catalog.services import release_private_import
 from almonium_studio.publishing.gate import (
     publication_blocker,
     publication_stale,
@@ -23,6 +22,7 @@ from almonium_studio.publishing.gate import (
 )
 from almonium_studio.publishing.promotion import promotion_blocker, promotion_target
 from almonium_studio.publishing.tasks import promote_edition, publish_edition, withdraw_edition
+from almonium_studio.sources.intake import release_private_import
 from almonium_studio.storage.purge import purge_edition, removal_blocker
 
 

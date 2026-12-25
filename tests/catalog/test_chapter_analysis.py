@@ -129,7 +129,7 @@ class Provider:
 
 
 def test_adaptation_gate_checks_current_windows_not_editorial_label(edition):
-    from almonium_studio.catalog.services import complete_review
+    from almonium_studio.catalog.review_decisions import complete_review
     from almonium_studio.levels.adaptation_quality import adaptation_quality
     from almonium_studio.publishing.gate import publication_blocker
 
@@ -156,7 +156,7 @@ def test_adaptation_gate_checks_current_windows_not_editorial_label(edition):
 
 def test_passing_review_labels_an_adaptation_with_its_target(edition):
     from almonium_studio.catalog.forms import EditionMetadataForm
-    from almonium_studio.catalog.services import complete_review
+    from almonium_studio.catalog.review_decisions import complete_review
 
     edition.edition_type = Edition.EditionType.ADAPTATION
     edition.cefr_level = None
@@ -186,7 +186,7 @@ def test_passing_review_labels_an_adaptation_with_its_target(edition):
 
 
 def test_passing_review_keeps_an_explicit_editorial_label(edition):
-    from almonium_studio.catalog.services import complete_review
+    from almonium_studio.catalog.review_decisions import complete_review
 
     edition.edition_type = Edition.EditionType.ADAPTATION
     edition.cefr_level = "B1"
@@ -220,7 +220,7 @@ def test_adaptation_gate_exposes_evidence_and_below_target(edition):
 
 
 def test_worker_difficulty_warning_cannot_be_dismissed_and_clears_after_reassessment(edition):
-    from almonium_studio.catalog.services import resolve_review_warning
+    from almonium_studio.catalog.review_decisions import resolve_review_warning
     from almonium_studio.levels.adaptation_quality import DIFFICULTY_WARNING
 
     edition.edition_type = Edition.EditionType.ADAPTATION
@@ -959,7 +959,7 @@ def test_completed_pre_projection_run_backfills_without_credentials_or_ai(editio
 
 
 def test_approved_text_edit_invalidates_projection_and_retains_history(edition):
-    from almonium_studio.catalog.services import revise_block_text
+    from almonium_studio.catalog.text_revisions import revise_block_text
 
     run = queue_analysis(str(edition.id))
     analyze_chapters(str(run.id), provider=Provider())
@@ -1201,7 +1201,7 @@ def test_reader_difficulty_notes_sit_beside_the_quotes_they_cite(edition):
 
     # Editing the block makes the analysis stale; its last reading stays, marked as changed,
     # even where the quote survives the edit.
-    from almonium_studio.catalog.services import revise_block_text
+    from almonium_studio.catalog.text_revisions import revise_block_text
 
     block = ContentBlock.objects.get(edition=edition, block_id="c1.p1")
     revise_block_text(

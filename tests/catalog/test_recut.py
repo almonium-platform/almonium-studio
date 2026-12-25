@@ -7,8 +7,8 @@ from django.core.files.base import ContentFile
 from ebooklib import epub
 
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
-from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.ingest.epub import ingest_epub
+from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.recut import apply_recut, plan_recut
 
 pytestmark = pytest.mark.django_db

@@ -18,7 +18,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.services import complete_review
+from almonium_studio.catalog.review_decisions import complete_review
 from almonium_studio.productions import production
 from almonium_studio.productions.production import (
     VERSION,

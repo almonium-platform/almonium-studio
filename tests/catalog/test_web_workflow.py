@@ -32,7 +32,6 @@ from almonium_studio.catalog.models import (
     ReviewDecision,
     Work,
 )
-from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.catalog.tasks import refresh_edition_after_revision, split_edition_sentences
 from almonium_studio.extras.glosses import add_manual, review
 from almonium_studio.models import (
@@ -47,6 +46,7 @@ from almonium_studio.models import (
 )
 from almonium_studio.publishing.gate import publication_blocker
 from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.tasks import (
     process_book_pipeline,
     process_normalized_edition,
@@ -2154,7 +2154,7 @@ def test_inferred_alignment_is_built_on_demand_and_groups_split_blocks(monkeypat
 def test_rebuilding_inferred_alignment_keeps_every_reviewed_group(monkeypatch) -> None:
     """A review is keyed by block ids: a rebuild restores its group and re-infers the rest."""
 
-    from almonium_studio.catalog.services import review_alignment_group
+    from almonium_studio.alignment.review import review_alignment_group
 
     work = Work.objects.create(slug="settled-work", title="Settled Work", author="A. Author")
     source = Edition.objects.create(

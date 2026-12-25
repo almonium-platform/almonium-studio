@@ -1521,7 +1521,7 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
     minor findings alone never use the last round.
     """
 
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
     from almonium_studio.levels.adaptation_wording import repair_chapter
     from almonium_studio.levels.fidelity_audit import SEVERITIES, open_findings
 
@@ -1622,7 +1622,7 @@ def _verdict(run: PipelineRun, state: dict, level: str) -> tuple:
 def _sign_off(edition: Edition, run: PipelineRun) -> None:
     """Close the review as the gates stand. No person is recorded, because none read it."""
 
-    from almonium_studio.catalog.services import complete_review
+    from almonium_studio.catalog.review_decisions import complete_review
 
     edition = Edition.objects.select_for_update().get(pk=edition.id)
     open_items = edition.warnings.exclude(severity=QAWarning.Severity.INFO).filter(resolved_at=None)
@@ -1826,7 +1826,7 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
     editor raised and the other refused is left for a person and holds nothing.
     """
 
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
     from almonium_studio.levels.fidelity_audit import SEVERITIES, open_findings
     from almonium_studio.translations.translation_review import REVIEW_VERSION
 

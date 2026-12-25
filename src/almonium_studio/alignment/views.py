@@ -13,6 +13,13 @@ from django.views.decorators.http import require_POST
 
 from almonium_studio.ai import gateway
 from almonium_studio.alignment.ai_alignment import tier_seat as alignment_seat
+from almonium_studio.alignment.review import (
+    confirm_ai_alignment_groups,
+    repair_alignment_group,
+    review_alignment_chapter,
+    review_alignment_group,
+    translate_coverage_gap,
+)
 from almonium_studio.alignment.tasks import align_edition_to_source, prepare_ai_alignment
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
@@ -21,14 +28,7 @@ from almonium_studio.catalog.models import (
     Edition,
     QAWarning,
 )
-from almonium_studio.catalog.services import (
-    confirm_ai_alignment_groups,
-    repair_alignment_group,
-    review_alignment_chapter,
-    review_alignment_group,
-    revise_block_text,
-    translate_coverage_gap,
-)
+from almonium_studio.catalog.text_revisions import revise_block_text
 from almonium_studio.catalog.views import _recent_revisions, _review_redirect
 
 

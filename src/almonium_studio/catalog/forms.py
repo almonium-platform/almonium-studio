@@ -3,9 +3,9 @@ from __future__ import annotations
 from django import forms
 
 from almonium_studio.catalog.models import Edition, EditionTombstone, Work
-from almonium_studio.catalog.services import create_source_edition
 from almonium_studio.ingest.source import SUPPORTED_SOURCE_EXTENSIONS
 from almonium_studio.languages import LANGUAGE_CHOICES
+from almonium_studio.sources.intake import create_source_edition
 from almonium_studio.translations.ai_translation import REGISTER_CHOICES
 
 DETECT_CHOICE = ("", "Detect from the file")

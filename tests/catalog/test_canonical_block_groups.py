@@ -10,7 +10,6 @@ from django.apps import apps
 
 from almonium_studio.alignment.parallel_content import inherited_pairs
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
-from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.models import (
     BlockType,
     BookArtifact,
@@ -20,6 +19,7 @@ from almonium_studio.models import (
 from almonium_studio.models import (
     ContentBlock as ArtifactBlock,
 )
+from almonium_studio.sources.intake import persist_artifact
 
 pytestmark = pytest.mark.django_db
 

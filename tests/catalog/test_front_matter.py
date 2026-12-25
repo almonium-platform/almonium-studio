@@ -16,7 +16,6 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.difficulty.chapter_projections import (
     BOOK_VERSION,
     DIFFICULTY_VERSION,
@@ -31,6 +30,7 @@ from almonium_studio.models import (
 from almonium_studio.models import (
     ContentBlock as ArtifactBlock,
 )
+from almonium_studio.sources.intake import persist_artifact
 
 pytestmark = pytest.mark.django_db
 

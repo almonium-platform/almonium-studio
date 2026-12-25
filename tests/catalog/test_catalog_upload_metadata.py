@@ -25,8 +25,8 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.services import create_source_edition
 from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources.intake import create_source_edition
 from almonium_studio.sources.tasks import process_source_edition
 
 pytestmark = pytest.mark.django_db

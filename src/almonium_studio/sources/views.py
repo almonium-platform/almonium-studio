@@ -10,12 +10,12 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
-from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.services import (
+from almonium_studio.catalog.findings import (
     apply_high_confidence_detached_initials,
     apply_text_quality_finding,
     dismiss_text_quality_finding,
 )
+from almonium_studio.catalog.models import Edition
 from almonium_studio.catalog.tasks import analyze_edition_lexicon, analyze_edition_source_quality
 
 
@@ -83,7 +83,7 @@ def apply_source_quality_finding(
 def reopen_source_quality_finding(
     request: HttpRequest, edition_id: str, finding_id: uuid.UUID
 ) -> HttpResponse:
-    from almonium_studio.catalog.services import reopen_text_quality_finding
+    from almonium_studio.catalog.findings import reopen_text_quality_finding
 
     edition = get_object_or_404(Edition, id=edition_id)
     try:
@@ -100,7 +100,7 @@ def reopen_source_quality_finding(
 def edit_finding_block(
     request: HttpRequest, edition_id: str, finding_id: uuid.UUID
 ) -> HttpResponse:
-    from almonium_studio.catalog.services import apply_finding_with_block_text
+    from almonium_studio.catalog.findings import apply_finding_with_block_text
 
     edition = get_object_or_404(Edition, id=edition_id)
     try:

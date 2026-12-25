@@ -15,7 +15,7 @@ from almonium_studio.alignment.parallel_status import (
     pair_status,
     refresh_sentence_alignment,
 )
-from almonium_studio.catalog import services
+from almonium_studio.catalog import text_revisions
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -104,7 +104,7 @@ def align(primary, secondary, model=None):
 def revise(edition, block, text):
     editor = get_user_model().objects.create_user(username=f"editor-{uuid.uuid4()}", is_staff=True)
     with patch("almonium_studio.catalog.tasks.refresh_edition_after_revision.delay"):
-        services.revise_block_text(
+        text_revisions.revise_block_text(
             edition=edition, block_id=block.id, revised_text=text, editor=editor
         )
     # The refresh task re-splits the corrected block; emulate the split so

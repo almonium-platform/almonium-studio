@@ -10,7 +10,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     QAWarning,
 )
-from almonium_studio.catalog.services import _finish_text_revision, _record_block_revision
+from almonium_studio.catalog.text_revisions import _finish_text_revision, _record_block_revision
 from almonium_studio.difficulty.chapter_projections import LEVELS
 from almonium_studio.levels.adaptation import PILOT_VERSIONS, digest, source_snapshot
 

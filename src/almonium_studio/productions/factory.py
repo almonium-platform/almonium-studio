@@ -250,7 +250,7 @@ def _production(edition: Edition) -> PipelineRun | None:
 def start(row: dict, source: dict) -> Edition:
     """Reserve the wanted work with Almonium and ingest its free text, with what to make of it."""
 
-    from almonium_studio.catalog.services import create_source_ingest
+    from almonium_studio.sources.intake import create_source_ingest
     from almonium_studio.sources.source_download import check_download_url, check_page_url
 
     kind = str(source.get("kind", "")).lower()

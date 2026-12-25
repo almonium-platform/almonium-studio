@@ -36,11 +36,6 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.services import (
-    SourceIngestConflict,
-    create_library_ingest,
-    create_source_ingest,
-)
 from almonium_studio.catalog.tasks import split_edition_sentences
 from almonium_studio.ingest.epub_cover import find_cover
 from almonium_studio.publishing.promotion import (
@@ -55,6 +50,11 @@ from almonium_studio.publishing.promotion import (
     queue_publications,
 )
 from almonium_studio.publishing.promotion_client import TOKEN_HEADER as PROMOTION_TOKEN_HEADER
+from almonium_studio.sources.intake import (
+    SourceIngestConflict,
+    create_library_ingest,
+    create_source_ingest,
+)
 from almonium_studio.spending.spend import ai_spend
 from almonium_studio.storage.purge import purge_edition
 from almonium_studio.translations.translation_jobs import (

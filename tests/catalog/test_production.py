@@ -179,7 +179,7 @@ def world(monkeypatch):
         world.audit = "stale"
         return len(only)
 
-    patch("catalog.services.apply_fidelity_findings", apply)
+    patch("catalog.findings.apply_fidelity_findings", apply)
     patch(
         "levels.adaptation_floor.edition_gates",
         lambda edition: {

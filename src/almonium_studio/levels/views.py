@@ -85,7 +85,7 @@ def _severities(request: HttpRequest) -> list[str]:
 @staff_member_required
 @require_POST
 def apply_fidelity_findings_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     if not request.POST.get("confirm"):
@@ -110,7 +110,7 @@ def apply_fidelity_findings_view(request: HttpRequest, edition_id: str) -> HttpR
 @staff_member_required
 @require_POST
 def dismiss_fidelity_findings_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.services import dismiss_fidelity_findings
+    from almonium_studio.catalog.findings import dismiss_fidelity_findings
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     if not request.POST.get("confirm"):

@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from almonium_studio.catalog.models import ContentBlock, Edition
-from almonium_studio.catalog.services import revise_block_text
+from almonium_studio.catalog.text_revisions import revise_block_text
 from almonium_studio.catalog.views import _recent_revisions
 from almonium_studio.difficulty import difficulty_notes
 from almonium_studio.difficulty.chapter_analysis import analysis_context
@@ -388,7 +388,7 @@ def edit_block_text(request: HttpRequest, edition_id: str, block_id: uuid.UUID) 
 @staff_member_required
 @require_POST
 def remove_block_view(request: HttpRequest, edition_id: str, block_id: uuid.UUID) -> HttpResponse:
-    from almonium_studio.catalog.services import remove_block
+    from almonium_studio.catalog.text_revisions import remove_block
 
     edition = get_object_or_404(Edition, id=edition_id)
     try:

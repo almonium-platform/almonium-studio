@@ -19,7 +19,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.services import revise_block_text
+from almonium_studio.catalog.text_revisions import revise_block_text
 from almonium_studio.difficulty.chapter_analysis import (
     _hash,
     analysis_spec,

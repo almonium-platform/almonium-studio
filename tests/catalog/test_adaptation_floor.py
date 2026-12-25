@@ -762,7 +762,7 @@ def test_edition_audit_turns_every_finding_into_an_applicable_item(adaptation):
 def test_chosen_corrections_can_be_written_in_and_left_for_the_auditors_to_read_again(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
 
     run = queue_edition_audit(adaptation.id)
     second = {
@@ -796,10 +796,7 @@ def test_chosen_corrections_can_be_written_in_and_left_for_the_auditors_to_read_
 def test_fidelity_suggestions_are_applied_in_bulk_as_audited_revisions(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.services import (
-        apply_fidelity_findings,
-        dismiss_fidelity_findings,
-    )
+    from almonium_studio.catalog.findings import apply_fidelity_findings, dismiss_fidelity_findings
 
     reviewer = get_user_model().objects.create_user("editor", is_staff=True)
     run = queue_edition_audit(adaptation.id)
@@ -919,7 +916,7 @@ def passing_difficulty(monkeypatch):
 def test_the_floor_is_recorded_only_from_editions_that_pass_both_gates(
     adaptation, passing_difficulty, monkeypatch
 ):
-    from almonium_studio.catalog.services import dismiss_text_quality_finding
+    from almonium_studio.catalog.findings import dismiss_text_quality_finding
     from almonium_studio.publishing.publication import publish_to_almonium
 
     work = adaptation.work
@@ -1081,7 +1078,7 @@ def test_excerpts_mark_the_sentence_around_the_quote():
 
 
 def test_a_dismissal_can_be_reopened_and_an_unplaceable_finding_closed_by_hand(adaptation):
-    from almonium_studio.catalog.services import (
+    from almonium_studio.catalog.findings import (
         apply_finding_with_block_text,
         dismiss_text_quality_finding,
         reopen_text_quality_finding,
@@ -1161,7 +1158,7 @@ def test_the_change_preview_shows_what_the_sentence_becomes():
 def test_a_hand_edit_leaves_the_audit_stale_and_prices_the_re_read(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.services import apply_text_quality_finding
+    from almonium_studio.catalog.findings import apply_text_quality_finding
 
     reviewer = get_user_model().objects.create_user("editor", is_staff=True)
     run = queue_edition_audit(adaptation.id)
@@ -1187,7 +1184,7 @@ def test_a_hand_edit_leaves_the_audit_stale_and_prices_the_re_read(
 
 
 def test_applying_one_finding_keeps_its_neighbour_on_the_block_placeable(adaptation):
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
 
     reviewer = get_user_model().objects.create_user("editor", is_staff=True)
     run = queue_edition_audit(adaptation.id)
@@ -1237,7 +1234,7 @@ def test_an_edition_audited_by_two_auditors_queues_what_they_raised_and_said(
     assert findings["c2.b1"].evidence["raised_by"] == ["claude-opus-5-5"]
     # nothing material is open, so the fidelity gate is not held
     assert audit.summary["review"]["counts"]["material"] == 0
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
     from almonium_studio.levels.fidelity_audit import fidelity_gate
 
     assert audit_context(adaptation)["fidelity_audit_state"] == "current"
@@ -1285,7 +1282,7 @@ def _audited_then_corrected(adaptation, auditors):
     are to read it. After this they have nothing more to raise.
     """
 
-    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.catalog.findings import apply_fidelity_findings
 
     first = queue_edition_audit(adaptation.id)
     run_edition_audit(first.id, provider=auditors)
@@ -1874,7 +1871,7 @@ def test_a_chapter_the_judges_read_at_the_target_has_nothing_to_mend(adaptation)
 def test_a_corrected_phrase_keeps_the_judges_reading_and_a_rewritten_chapter_does_not(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.services import revise_block_text
+    from almonium_studio.catalog.text_revisions import revise_block_text
     from almonium_studio.levels.adaptation_wording import (
         carry_wording_forward,
         check_edition,
@@ -2013,7 +2010,8 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
 def test_a_phrase_level_fix_carries_the_difficulty_verdict_forward(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.services import apply_fidelity_findings, revise_block_text
+    from almonium_studio.catalog.findings import apply_fidelity_findings
+    from almonium_studio.catalog.text_revisions import revise_block_text
     from almonium_studio.difficulty.chapter_analysis import (
         analysis_context,
         analyze_chapters,

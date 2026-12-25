@@ -743,10 +743,7 @@ def _rewrite_paragraphs(
     (``"original"``), whose one-line paragraph may well hold an explained word.
     """
 
-    from almonium_studio.catalog.services import (
-        _finish_text_revision,
-        _record_block_revision,
-    )
+    from almonium_studio.catalog.text_revisions import _finish_text_revision, _record_block_revision
 
     blocks = {
         block.block_id: block
