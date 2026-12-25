@@ -67,7 +67,9 @@ FITS = {"number": (NOUNS, None), "countability": (("NOUN",), None), "article": (
         # the keys of prompt v4.23, for the Slavic languages
         "aspect": (VERBS, SLAVIC), "animacy": (NOUNS, SLAVIC),
         # the keys of prompt v4.29
-        "aspect_also": (VERBS, SLAVIC), "after_number": (("NOUN",), None), "be_with": (VERBS, ("nl",))}
+        "aspect_also": (VERBS, SLAVIC), "after_number": (("NOUN",), None), "be_with": (VERBS, ("nl",)),
+        # 25 December 2026: a verb with another valency that is also used without a subject
+        "valency_also": (("VERB",), None)}
 # what a clause says that is not a key of the grammar: a form, a spelling, a relation, a region or a label of the sense
 ELSEWHERE = {"plural": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "feminine": (NOUNS + ("ADJ", "DET", "PRON", "NUM"), None), "spelling": (None, None),
              "short_form": (None, None), "short_for": (None, None), "region": (None, None), "label": (None, None)}
@@ -77,7 +79,7 @@ VALUES = {"number": ("Sing", "Plur"), "countability": ("Count", "Mass", "Both"),
           "valency": ("Tr", "Intr", "Both", "Impers"), "reflexive_meaning": ("Self", "Each", "Change", "Fixed", "Passive", "NotSelf"),
           "num_type": ("Card", "Ord", "Frac", "Mult"), "object_case": ("Acc", "Dat", "Gen"), "reflexive_case": ("Acc", "Dat"),
           "mood_after": ("Sub", "Ind"), "aspect": ("Both",), "animacy": ("Anim", "Inan"),
-          "aspect_also": ("Imp", "Perf"), "after_number": ("Sing",), "be_with": ("Direction",)}
+          "aspect_also": ("Imp", "Perf"), "after_number": ("Sing",), "be_with": ("Direction",), "valency_also": ("Impers",)}
 FLAGS = {"comparable": False, "reflexive": True, "italics": True, "parenthetical": True, "invariable": True, "gender_fixed": True,
          "collective": True, "address": True, "title": True, "stands_alone": True, "proverb": True, "defective": True}
 LISTS = {"gender_also": ("Masc", "Fem", "Neut"), "sentence_place": ("Start", "End"),
@@ -93,6 +95,7 @@ LABELS = {"formality": ("formal", "informal", "slang"), "time": ("dated", "archa
 NAMED = ("plural", "feminine", "spelling", "short_form", "short_for")  # a word or form the clause names, copied from it
 UNLEVELLED = ("gender_also", "loan", "trademark", "respelling", "collective", "proverb", "defective", "num_type", "reflexive_case", "feminine",
               "short_form", "short_for", "aspect", "animacy", "aspect_also")
+ALSO = ("valency_also",)  # the key is "also": said plainly, or with "often" or "sometimes"; "usually" is the other key's
 BARE = ("after_number", "be_with")  # said plainly or with "usually", and written without a level: the key has none
 STRONG = ("region", "label")  # said plainly or of most uses, or not at all
 LEVELS = {"plain": None, "mainly": "mainly", "often": "often", "sometimes": "sometimes"}
@@ -133,7 +136,8 @@ The keys, the values, and what each says:
 - after_number: Sing. A noun of measure, time or money that stays in the singular after a number ("blijft na een telwoord in het enkelvoud": twee jaar, tien euro). plain, or mainly for "meestal" or "usually"; "vaak", "soms" (often, sometimes) give no field.
 - be_with: Direction. Dutch only: a verb of movement whose perfect takes zijn when a direction or destination is named and hebben otherwise ("voltooide tijd met zijn als er een richting of bestemming wordt genoemd, anders met hebben"). plain, or mainly for "meestal". Not for zijn or hebben chosen by anything else (an object, a change of state, one meaning).
 - animacy: Anim or Inan. Polish, Russian and Ukrainian only: the noun is animate or inanimate in its grammar ("inanimate in this sense", "animate in this sense": of the one sense the clause belongs to). Only where the clause says it plainly, not "usually inanimate".
-- valency: Tr (transitive), Intr (intransitive), Both, or Impers (impersonal: the verb, or the one sense the clause belongs to, is used without a subject and only so: "безличный глагол", "czasownik nieosobowy", "безособове дієслово"). Of the verb as a whole, or of the one sense the clause belongs to. Impers is always plain: "also used impersonally", "often impersonal" ("также безлично", "часто безособове", "też bezosobowo") give no field.
+- valency: Tr (transitive), Intr (intransitive), Both, or Impers (impersonal: the verb, or the one sense the clause belongs to, is used without a subject and only so: "безличный глагол", "czasownik nieosobowy", "безособове дієслово"). Of the verb as a whole, or of the one sense the clause belongs to. Impers is always plain and only for a verb or sense used so and not otherwise: "also used impersonally", "often impersonal" are valency_also.
+- valency_also: Impers. The verb, or the one sense the clause belongs to, has another valency and is also used impersonally, without a subject ("также безлично", "употребляется и безлично", "також безособово", "też bezosobowo", "może być użyty nieosobowo"). Its level is not the usual one: plain where the clause says "also" or only that it can be used so; often for "часто", "нередко", "нерідко", "często"; sometimes for "иногда", "іноді", "інколи", "czasem", "niekiedy". "обычно", "зазвичай", "zwykle", "mostly" (usually impersonal) give no valency_also. What the clause adds (what is said so, with which case) stays in "rest" where it is understood alone. Not for an adverb or another word used as the predicate of an impersonal sentence, and not where the clause ties it to one construction only ("с инфинитивом употребляется безлично").
 - invariable: true. The word does not change its form (for gender, number or case).
 - not_used_in: the form or kind of sentence the word is NOT used in, written as used_in is: Voice=Pass, Aspect=Prog, Mood=Imp, Mood=Int, Polarity=Neg, VerbForm=Part, VerbForm=Inf. "not used in the passive" is plain; "not usually used in the progressive" is mainly.
 - reflexive_meaning: what the reflexive pronoun of the verb means. Self (the subject acts on itself: wash oneself), Each (each other), Change (something changes or happens by itself, with no one doing it to it: the door opens, he gets angry; "marks a change of state"), Fixed (the pronoun belongs to the verb and has no meaning of its own), Passive (the passive with se or si), NotSelf (the clause only says that it is not an action on oneself). A clause that only says the pronoun makes the verb intransitive ("się czyni czasownik nieprzechodnim") is Change where the sense given is something that happens to the subject or comes about by itself (a door opens, a plant takes root, something comes into view), and NotSelf otherwise.
@@ -220,7 +224,9 @@ Examples:
 - kilometer (NOUN, nl), "blijft na een getal meestal in het enkelvoud" -> after_number=Sing mainly; rest ""
 - slenteren (VERB, nl), "voltooide tijd met zijn als er een richting of bestemming wordt genoemd, anders met hebben" -> be_with=Direction plain; rest ""
 - starten (VERB, nl), "voltooide tijd met hebben als er een lijdend voorwerp is, met zijn als er geen is" -> no fields
-- пересохнуть (VERB, ru), "также безлично, о горле или рте" -> no fields
+- пересохнуть (VERB, ru), "также безлично, о горле или рте" -> valency_also=Impers plain; rest "о горле или рте"
+- попахивать (VERB, ru), "часто употребляется безлично, без подлежащего" -> valency_also=Impers often; rest ""
+- насчитываться (VERB, ru), "обычно безличный глагол, с числительным или словом, обозначающим количество" -> no fields (usually impersonal is not "also")
 - wyłonić (VERB, pl), "się czyni czasownik nieprzechodnim: sam podmiot zaczyna istnieć", of the sense "zacząć istnieć lub stać się jasnym" -> reflexive_meaning=Change plain; rest ""
 - obgadać (VERB, pl), "zwykle z dopełnieniem w bierniku" -> no fields"""
 
@@ -398,7 +404,7 @@ def read(item, said):
         if level == "?" or (level and key in UNLEVELLED):
             return None
         if key in VALUES:
-            if value not in VALUES[key] or (key in BARE and level not in (None, "mainly")):
+            if value not in VALUES[key] or (key in BARE and level not in (None, "mainly")) or (key in ALSO and level == "mainly"):
                 return None
         elif key in FLAGS:
             if value.lower() != str(FLAGS[key]).lower():
@@ -538,6 +544,9 @@ def put(lang, lexeme, holder, key, value, level, said=()):
             return False  # the key is the word's: another meaning that takes both verbs, and does not say why, would be read so too
         grammar["be_with"] = value
         return True
+    elif key == "valency_also":
+        if own.get("valency") == value or level == "mainly":
+            return False  # a verb, or a meaning, that is impersonal already says more; "usually" is that key's too
     elif key == "valency" and value == "Impers" and level:
         return False  # "also impersonal" beside another valency is more than the one value can say
     elif key == "gender_fixed" and own.get("gender") not in ("Masc", "Fem", "Neut"):

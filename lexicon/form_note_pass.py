@@ -27,6 +27,7 @@ Usage (from the studio repository root; ask and check are paid, on a plan):
   form_note_pass.py ask [--model opus] [--effort medium] [--workers 6]
   form_note_pass.py check [--workers 6]
   form_note_pass.py apply [--dry-run]
+  form_note_pass.py reformed [--dry-run]            (a rule, no model: Ukrainian forms the 2019 orthography allows)
 """
 import argparse, json, os, re, subprocess, sys, time
 from collections import Counter
@@ -49,6 +50,7 @@ VALUES = {"Gender": ("Vir", "Nvir"), "Variant": ("Short",), "Case": ("Loc2", "Pa
 LANGUAGES = {"Vir": ("pl",), "Nvir": ("pl",), "Loc2": ("ru",), "Par": ("ru", "uk"), "Short": ("ru", "uk", "pl"), "Count": ("ru", "uk", "pl", "nl"),
              "Voc": ("ru", "uk", "pl"), "Pre": ("ru", "uk", "pl"), "Npr": ("ru", "uk", "pl"), **{style: ("ru", "uk", "pl", "nl") for style in STYLES}}
 FREQUENCIES = ("mainly", "often", "sometimes")
+SHORT = re.compile(r"(?:^|[\s(])[^\W\d_]{1,2}\.$")  # what is left of a note ends in an abbreviation of one or two letters
 
 SYSTEM = """You read notes that stand on single inflected forms in the entries of a learner's dictionary of Polish, Russian, Ukrainian or Dutch. A note is in the language of its entry; a few are still in English. A form has features (Number, Case, Gender and so on); the note says where the form is used when the features could not say it. Some notes say what a feature can now say. For each note, give the features that say what it says, how often the form is the one used if the note says that, and what is left of the note that neither says. A program writes your answer into every form that carries the note, so a feature you give wrongly becomes a wrong fact about thousands of forms: when in doubt, give nothing and return the whole note as "rest".
 
@@ -194,7 +196,9 @@ def read(lang, note, said):
         if value not in VALUES.get(key, ()) or lang not in LANGUAGES[value] or key in features:
             return None
         features[key] = value
-    frequency, rest = said.get("frequency"), (said.get("rest") or "").strip().rstrip(".").strip()
+    frequency, rest = said.get("frequency"), (said.get("rest") or "").strip()
+    if not SHORT.search(rest):  # "мн. ч.", "w lp." end in an abbreviation, whose stop is part of it
+        rest = rest.rstrip(".").strip()
     if frequency not in (*FREQUENCIES, None) or (rest and not note_pass.own_words(rest, note)):
         return None
     if not features and not frequency:
@@ -207,6 +211,10 @@ def takes(lexeme, form, key, value):
     has = form.get("features") or {}
     if key in has and has[key] == value:
         return True
+    if value in ("Vir", "Nvir") and lexeme.get("pos") == "NUM" and "Number" not in has:
+        # a numeral's forms have no number: dwóch, czterdziestu are the form for men, and a form that names no gender
+        # (pięć, tyle) is the other one. dwa and dwie say which gender they go with, and keep saying it
+        return has.get("Gender") in ((None, "Masc") if value == "Vir" else (None,))
     if value in ("Vir", "Nvir"):
         return "Plur" in str(has.get("Number") or "").split(",") and (value == "Nvir" or has.get("Gender") in (None, "Masc"))
     if value == "Short":
@@ -260,6 +268,51 @@ def mend(lexeme, form, features, frequency, rest, lang=None):
     else:
         form.pop("note", None)
     return True
+
+
+# a note that says the form is one the orthography of 2019 allows: the feature says it since 25 December 2026
+REFORM = re.compile(r"2019|новою редакцією правопису")
+
+
+def reformed(lang, form):
+    """Read "allowed by the orthography of 2019" off a Ukrainian form's note into Reformed=Yes, by rule: the clause
+    that names the reform goes, and the note with it when it said nothing else. Whether anything changed."""
+    note = form.get("note") if isinstance(form, dict) else None
+    if lang != "uk" or not isinstance(note, str) or not REFORM.search(note):
+        return False
+    kept = [clause.strip() for clause in note.split(";") if clause.strip() and not REFORM.search(clause)]
+    form["features"] = {**(form.get("features") or {}), "Reformed": "Yes"}
+    if kept:
+        form["note"] = "; ".join(kept)
+    else:
+        del form["note"]
+    return True
+
+
+def apply_reformed(langs=("uk",), dry_run=False):
+    """Write the rule into the written files. No model is asked. Says what was done."""
+    counts = Counter()
+    for lang in langs:
+        for headword, (entry, meta) in sorted(ingest_v4.load_raw(lang).items()):
+            path = OUT / meta["writer"] / lang / f"{headword}.json"
+            before = path.read_text(encoding="utf-8")
+            entry = json.loads(before)
+            done = sum(reformed(lang, form) for lexeme in entry.get("lexemes") or [] if isinstance(lexeme, dict) for form in lexeme.get("forms") or [])
+            if not done:
+                continue
+            old = json.loads(before)
+            try:
+                stands = in_place.shaped(lang, entry)[0] == entry or in_place.shaped(lang, old)[0] != old
+            except Exception:
+                stands = False
+            if not stands or (not note_pass.healthy(lang, path, entry) and note_pass.healthy(lang, path, old)):
+                counts["left as it was: a rule or the dictionary's check would not take the entry"] += done
+                continue
+            counts["forms marked as the reform's"] += done
+            counts["files changed" if not dry_run else "files that would change"] += 1
+            if not dry_run:
+                path.write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return counts
 
 
 # what a note cannot begin with: the words left over lean on the ones the feature took
@@ -356,7 +409,7 @@ def apply(dry_run=False):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["collect", "ask", "check", "apply"])
+    ap.add_argument("step", choices=["collect", "ask", "check", "apply", "reformed"])
     ap.add_argument("--langs", default="pl,ru,uk,nl")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--effort", default="medium")
@@ -376,6 +429,9 @@ if __name__ == "__main__":
         agree = Counter("not read" if at not in second else "the same" if second[at][2] is not None and got is not None
                         and second[at][2][:2] == got[:2] else "different" for at, (_, _, got) in first.items())
         for what, n in agree.most_common():
+            print(f"{what}: {n}")
+    elif a.step == "reformed":
+        for what, n in apply_reformed(dry_run=a.dry_run).items():
             print(f"{what}: {n}")
     else:
         for what, n in apply(dry_run=a.dry_run).items():

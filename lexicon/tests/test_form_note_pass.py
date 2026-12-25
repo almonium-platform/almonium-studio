@@ -145,3 +145,53 @@ def test_a_form_with_nothing_left_to_say_is_taken_out_of_the_file(tmp_path, monk
     lexeme = json.loads(path.read_text(encoding="utf-8"))["lexemes"][0]
     assert lexeme["grammar"] == {"after_number": "Sing"} and lexeme["forms"] == [{"form": "ampères", "features": {"Number": "Count"}}]
     assert counts["forms given a feature"] == 2 and form_note_pass.apply()["files changed"] == 0  # a second run changes nothing
+
+
+# 25 December 2026: a numeral's forms for men, and a form the 2019 orthography allows
+
+
+def test_a_numerals_form_takes_the_plural_gender_without_a_number():
+    numeral, men = {"pos": "NUM"}, "z rzeczownikami oznaczającymi mężczyzn lub grupy, w których są mężczyźni"
+    forty = {"form": "czterdziestu", "features": {"Case": "Nom,Acc", "Gender": "Masc", "NumType": "Card"}, "note": men}
+    assert form_note_pass.mend(numeral, forty, {"Gender": "Vir"}, None, "")
+    assert forty == {"form": "czterdziestu", "features": {"Case": "Nom,Acc", "Gender": "Vir", "NumType": "Card"}}
+    two = {"form": "dwóch", "features": {"Case": "Acc"}, "note": men}
+    assert form_note_pass.mend(numeral, two, {"Gender": "Vir"}, None, "") and two["features"] == {"Case": "Acc", "Gender": "Vir"}
+    rest = "ze wszystkimi rzeczownikami oprócz nazw mężczyzn"
+    many = {"form": "tyle", "features": {"Case": "Nom,Acc"}, "note": rest}
+    assert form_note_pass.mend(numeral, many, {"Gender": "Nvir"}, None, "") and many["features"] == {"Case": "Nom,Acc", "Gender": "Nvir"}
+    # dwa and dwie say which gender they go with: that stays
+    for gender in ("Masc,Neut", "Fem", "Masc"):
+        other = {"form": "dwa", "features": {"Case": "Nom,Acc", "Gender": gender}, "note": rest}
+        assert not form_note_pass.mend(numeral, other, {"Gender": "Nvir"}, None, "") and other["features"]["Gender"] == gender
+    women = {"form": "dwie", "features": {"Case": "Nom,Acc", "Gender": "Fem"}, "note": men}
+    assert not form_note_pass.mend(numeral, women, {"Gender": "Vir"}, None, "")  # a feminine form is not the one for men
+    # another part of speech still needs its plural
+    adjective = {"form": "dobry", "features": {"Case": "Nom"}, "note": men}
+    assert not form_note_pass.mend({"pos": "ADJ"}, adjective, {"Gender": "Vir"}, None, "")
+    single = {"form": "jednego", "features": {"Case": "Acc", "Number": "Sing"}, "note": men}
+    assert not form_note_pass.mend(numeral, single, {"Gender": "Vir"}, None, "")  # a numeral's form that names a number is judged by it
+
+
+def test_a_form_the_2019_orthography_allows_says_so_as_a_feature():
+    reformed = form_note_pass.reformed
+    form = {"form": "радости", "features": {"Case": "Gen", "Number": "Sing"}, "note": "допускається правописом 2019 року", "frequency": "sometimes"}
+    assert reformed("uk", form)
+    assert form == {"form": "радости", "features": {"Case": "Gen", "Number": "Sing", "Reformed": "Yes"}, "frequency": "sometimes"}
+    assert not reformed("uk", form)  # a second run changes nothing
+    more = {"form": "вільности", "features": {"Case": "Gen"}, "note": "варіант, дозволений новою редакцією правопису; рідко в усному мовленні"}
+    assert reformed("uk", more) and more == {"form": "вільности", "features": {"Case": "Gen", "Reformed": "Yes"}, "note": "рідко в усному мовленні"}
+    plain = {"form": "гласности", "features": {"Case": "Gen"}, "note": "менш уживаний варіант родового відмінка"}
+    assert not reformed("uk", plain) and "Reformed" not in plain["features"]  # the note does not name the reform
+    russian = {"form": "x", "features": {}, "note": "после реформы 2019 года"}
+    assert not reformed("ru", russian) and russian["note"] == "после реформы 2019 года"  # Ukrainian only
+    assert not reformed("uk", {"form": "x", "features": {}})
+
+
+def test_an_abbreviation_at_the_end_of_what_is_left_keeps_its_stop():
+    read = form_note_pass.read
+    note = "второй вариант мн. ч., в разговорной речи"
+    assert read("ru", note, said([("Style", "Coll")], rest="второй вариант мн. ч.")) == ({"Style": "Coll"}, None, "второй вариант мн. ч.")
+    note = "jako podmiot, o mężczyznach: rzeczownik w dopełniaczu, czasownik w lp."
+    assert read("pl", note, said([("Gender", "Vir")], rest="jako podmiot: rzeczownik w dopełniaczu, czasownik w lp."))[2].endswith("w lp.")
+    assert read("ru", "разговорное, наряду с супа.", said([("Style", "Coll")], rest="наряду с супа."))[2] == "наряду с супа"  # a sentence's stop goes

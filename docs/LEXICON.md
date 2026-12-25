@@ -2501,6 +2501,56 @@ in the backend's, for 22 forms. A whole word respelt by a reform stays a spellin
 
 The three are listed as not yet shown by a tour case in `tests/discover/fields.json`, with the v4.29 keys.
 
+### The notes read into the three keys (25 December 2026, evening)
+
+The same evening the notes those keys were made for were read into them, in the written files of Russian,
+Ukrainian and Polish. Nothing in ingest, the check or the repair changed, so the server derives nothing again.
+
+**Also impersonal.** 164 of the clauses stand on a verb and were sent (the others are on predicative adverbs
+and the like; the key is a verb's, and the 23 such clauses the two models split on earlier were not offered
+again).
+`note_pass.py` took the key (`valency_also`, a verb's only, `Impers` its one value, plain, `often` or
+`sometimes`, never `mainly`) and the 164 went to the two models as before, Claude Opus at medium and GPT 6.3
+Astra at medium on the `.codex` plan, six batches each. GPT answered every batch, so no other second reader
+was needed.
+
+| | Russian | Ukrainian | Polish | all |
+| --- | --- | --- | --- | --- |
+| clauses sent | 79 | 43 | 42 | 164 |
+| both read `valency_also`, same level: written | 75 | 40 | 37 | 152 |
+| of those: on a sense / on the word | 70 / 5 | 38 / 2 | 35 / 2 | 143 / 9 |
+| of those: plain / often | 44 / 31 | 18 / 22 | 22 / 15 | 84 / 68 |
+| both give no field | | | | 8 |
+| only one model gives it: left a note | 0 | 3 | 1 | 4 |
+
+149 files changed. No guard refused a clause: no sense or word among the 152 was `Impers` already. 126 clauses
+left the note or were shortened to what they add ("о горле или рте", "z osobą w bierniku"); 26 stay whole
+beside the key, because what is left leans on the words taken out. The four the models split on: Ukrainian
+засипати (two senses) and понести read by Claude only, Polish rozróżniać by GPT only. Claude's six calls were
+$0.78 at list price.
+
+**The Polish numerals.** `form_note_pass.takes` asked for a plural form before it gave `Gender=Vir` or `Nvir`,
+and a numeral's forms have no `Number`. A form of a `NUM` lexeme without `Number` now takes `Vir` where it
+states no gender or `Masc`, and `Nvir` where it states none. The readings stored on 25 December were used; no
+model was asked. 80 forms in 63 files: 69 `Vir` (dwaj, dwóch, trzej, obydwaj, ilu, kilku, wielu, stu) and 11
+`Nvir` (dwieście, pięćset, jedenaście, ile, tyle). All 80 were read by eye. Three are refused and keep their
+note: iluż is a form of a determiner, and dwadzieścia dwa and kilka state the genders they go with
+(`Masc,Neut`, `Masc,Fem,Neut`), which `Nvir` would overwrite. Four notes say more and keep it (dwaj "czasownik
+w liczbie mnogiej", dwóch, trzej, trzech).
+
+**The reformed Ukrainian forms.** By rule, no model: `form_note_pass.py reformed` gives a Ukrainian form
+`Reformed=Yes` where its note names 2019 or «новою редакцією правопису», and removes that clause, the whole
+note when it says nothing else. 22 forms in 22 files, all genitive singulars in -ости (відносности,
+ненависти, старости), every note removed whole.
+
+**A stop put back.** Reading what a form's note leaves, the pass cut a final full stop, also the one of an
+abbreviation: four Russian notes written that afternoon ended "мн. ч", "род. п" (трактора, трюфеля, будень,
+пылу). `read` now keeps the stop after a word of one or two letters, and the four notes have theirs again.
+
+A second run of each step changes no file, and `in_place.py --langs ru,uk,pl --dry-run` has nothing to move.
+In `tests/discover/fields.json` the three keys name a written entry each (моросить, пересохнуть,
+відносність); they stay listed as not yet shown by a tour case.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

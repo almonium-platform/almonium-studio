@@ -280,6 +280,26 @@ def test_impersonal_is_said_only_plainly_and_the_new_words_are_asked_about():
     assert mended["lexemes"][0]["senses"][0]["grammar"] == {"valency": "Impers"}
     also = entry("ru", "пересохнуть", "VERB", "общее", senses=[sense("также безлично")], aspect="Perf", valency="Intr")
     assert note_pass.mend("ru", also, item(also, "также безлично", holder=1), [("valency", "Impers", "sometimes")], "") is None
+
+
+def test_a_verb_also_used_impersonally_says_so_beside_its_valency():
+    clause = "также безлично, о горле или рте"
+    dry = entry("ru", "пересохнуть", "VERB", "общее", senses=[sense(clause), sense()], aspect="Perf", valency="Intr")
+    mended = note_pass.mend("ru", dry, item(dry, clause, holder=1), [("valency_also", "Impers", None)], "о горле или рте")
+    assert mended["lexemes"][0]["senses"][0]["grammar"] == {"note": "о горле или рте", "valency_also": "Impers"}  # the meaning's, where its note said it
+    assert mended["lexemes"][0]["grammar"] == {"aspect": "Perf", "valency": "Intr", "note": "общее"}
+    smell = fields_of("ru", "попахивать", "VERB", "часто употребляется безлично", [("valency_also", "Impers", "often")], valency="Intr")
+    assert smell["lexemes"][0]["grammar"] == {"valency": "Intr", "valency_also": "Impers", "often": ["valency_also"]}  # the word's, where the note is the word's
+    rarely = fields_of("pl", "znieść", "VERB", "czasem bezosobowo", [("valency_also", "Impers", "sometimes")])
+    assert rarely["lexemes"][0]["grammar"] == {"valency_also": "Impers", "sometimes": ["valency_also"]}
+    # a verb, or a meaning, that is impersonal already
+    assert fields_of("ru", "смеркаться", "VERB", "также безлично", [("valency_also", "Impers", "plain")], valency="Impers") is None
+    dusk = entry("ru", "темнеть", "VERB", "общее", senses=[sense("также безлично", valency="Impers")], valency="Intr")
+    assert note_pass.mend("ru", dusk, item(dusk, "также безлично", holder=1), [("valency_also", "Impers", None)], "") is None
+    # "usually" is valency Impers with mainly, not this key; and only a verb has it
+    assert note_pass.read({"clause": "обычно безлично", "lang": "ru"}, said([("valency_also", "Impers", "mainly")])) is None
+    assert note_pass.read({"clause": "также безлично", "lang": "ru"}, said([("valency_also", "Intr", "plain")])) is None
+    assert fields_of("uk", "зле", "ADV", "також безособово", [("valency_also", "Impers", "plain")]) is None
     for clause in ["иногда употребляется и как глагол совершенного вида", "буває також доконаного виду", "czasem też dokonany",
                    "blijft na een telwoord meestal in het enkelvoud", "zijn als er een richting wordt genoemd, anders hebben",
                    "часто употребляется безлично", "się czyni czasownik nieprzechodnim"]:
