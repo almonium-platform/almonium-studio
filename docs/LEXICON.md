@@ -2059,6 +2059,8 @@ an abbreviation that is also a word, "maybe just show both on the card? word and
   phrases it made of *б/у* kept the entry out. A lexeme's lemma and its spellings are no choice of words now
   (`ingest_v4.split_frames`). The server's pass that was running held the old rule in memory and split the
   phrases of the first entries it met in their files; those were put back from the writer's answers.
+- **Found by its letters** since 26 December (service `aa85786`): the slash is set aside with the points and
+  the spaces, so *tm* finds *t/m* and *na* finds *N/A*, only where no entry is named by those letters themselves.
 - **Written**: fourteen, in eight lists: English *N/A*, *c/o*; Spanish *c/*, *s/n*; Dutch *t/m*, *p/a*; Swedish
   *c/o*; Russian *б/у*, *ж/д*, *а/я*; Ukrainian *в/ч*, *а/с*; Italian *c/c*; Portuguese *s/n*. The six both
   models had named, and eight one of them had, each a real abbreviation of everyday text. Fifteen lexemes, all
