@@ -285,7 +285,9 @@ is a priority (4 December 2026, after a one-hour move that was mostly waiting).
 
 - A push to `develop` that changes what the image is built from (`src/`,
   `manage.py`, `pyproject.toml`, `README.md`, the `Dockerfile`, the workflows)
-  deploys production: 6 to 7 minutes when only `src/` changed. One push per
+  deploys production: live about 4 minutes after the push, and the run ends
+  a minute and a half later (measured 25 December 2026; the whole run was
+  about 9 minutes before). One push per
   change; fold follow-up fixes into the work before pushing. A push of docs,
   tests, `lexicon/` or `calibration/` alone releases nothing since 24 December
   2026 (`prod-pipeline.yaml`, `paths`), so it can go out on its own.
@@ -298,7 +300,9 @@ is a priority (4 December 2026, after a one-hour move that was mostly waiting).
   and is the one to use when the change is in what a question worker does.
   It exits 1 when the release failed and 2 when no release holds the commit.
   Since 25 December 2026 the tests and the image are made side by side and
-  the tests run on all four processors of the runner (`reusable-build.yaml`).
+  the tests run on all four processors of the runner (`reusable-build.yaml`):
+  about 90 seconds where one processor took 200. The tests are the longer of
+  the two jobs, so they are what to shorten next.
 - A release replaces every container but the plans workers: each release
   starts its own and the earlier ones finish their jobs (`almonium-infra`).
   Other jobs in hand are cut off and taken up again, so a release still costs
