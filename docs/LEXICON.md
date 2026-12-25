@@ -1925,6 +1925,34 @@ Korean): the words of `beside` and `said_of`, the auxiliary ("with *avoir*") and
 carries Unicode's isolates (U+2068, U+2069) around the word, which print nothing, so the text a check reads is
 the same.
 
+## Prompt v4.26: an abbreviation is an entry (25 December 2026)
+
+Until this day an abbreviation was refused at three points: the word lists offered it without its points and
+capitals (*Bzw*, *Etc*, *ecc*, *adn*, *ceo*), the gate drops a spelling Wiktionary files only as an abbreviation
+of another word, and the prompt told the writer to reject one. Of 39 common ones asked of the live dictionary,
+three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*, *usw.*, *z. B.*, *Mme*, *Sra.*,
+*USA*, *EU*, *ONU* were not. The owner: "i want to have abbreviations".
+
+- **Schema.** `kind` takes `abbreviation`, and the grammar has `read`: `Full` (said as the full words: *usw.* is
+  *und so weiter*), `Letters` (*USA*, *TVA*), `Word` (*NATO*, *ONU*). The lemma is the abbreviation as it is
+  written, with its points, spaces and capitals; other ways of writing it are `spellings`; the full expression is
+  the relation `short_for`, which the schema had; the transcription is of what is said.
+- **Prompt.** v4.26 is v4.25 with a paragraph on the kind, `read` among the grammar keys, and the sentence on
+  rejects changed: an abbreviation is no longer one, except when it is offered without its points or capitals
+  (*etc* for *etc.*, *usa* for *USA*: the reject names how it is written) or is met only in tables, in dictionaries
+  or in one trade. A trial of 30 (five a language, Opus at medium effort, 25 December) read well; three things it
+  showed are in the paragraph: a form is listed only where it is written differently (*Nrn.*, *Mmes*), the
+  commoner of two readings is the value and the note says the other (*e.g.*), and the transcription is of the
+  full words where the reading is `Full`.
+- **The gate is as it was.** The general list holds tokens without points, which are not abbreviations as they
+  are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. What is
+  not done: the Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of
+  an abbreviation no list holds is still not written on demand.
+- **Lookup** (the dictionary service, 8aba9f0). A tap on *usw.* in a book sends *usw*, one on *z.B.* sends *z.B*,
+  and nobody types the spaces of *z. B.*. After the exact and the folded match, a lexeme of kind abbreviation is
+  found by its letters alone, points and spaces set aside on both sides (`lexicon.letters`, with an index on
+  lexemes of that kind only, so that *in dem* does not find *indem*).
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

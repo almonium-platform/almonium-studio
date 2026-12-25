@@ -233,6 +233,7 @@
     "sense.grammar.animacy": "алкоголичка / senses.0.grammar.animacy"
   },
   "unsupported": {
-    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label."
+    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
+    "lexeme.grammar.read": "New in v4.26 (25 December 2026): no abbreviation is written yet, and the apps have no line for it."
   }
 }

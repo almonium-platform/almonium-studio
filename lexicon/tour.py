@@ -233,6 +233,8 @@ def features(lang, entry):
             note("an Italian word that takes lo or an unelided la against its first sound", lexeme.get("lemma"))
         if grammar.get("next_start") == "Double":
             note("an Italian word after which the next consonant is said double", lexeme.get("lemma"))
+        if lexeme.get("kind") == "abbreviation":
+            note("an abbreviation, with how it is read aloud", f"{lexeme.get('lemma')}: {grammar.get('read', '')}")
         if grammar.get("separable"):
             note("a separable verb", f"{lexeme.get('lemma')} ({grammar.get('separable_prefix', '')})")
         if grammar.get("auxiliary") == "both":

@@ -25,7 +25,7 @@
   },
   "reject": {
    "type": "string",
-   "description": "Set, with lexemes empty, when the headword is not a lemma: an inflected form, an abbreviation, a foreign word, a misspelling, a pre-reform spelling (name the lemma)."
+   "description": "Set, with lexemes empty, when the headword is not a lemma: an inflected form, a foreign word, a misspelling, a pre-reform spelling (name the lemma), an abbreviation offered without its points or capitals (name how it is written)."
   },
   "retired_lexemes": {
    "type": "array",
@@ -107,8 +107,10 @@
      "enum": [
       "word",
       "multiword",
-      "contraction"
-     ]
+      "contraction",
+      "abbreviation"
+     ],
+     "description": "abbreviation: a shortening written with its points or capitals that readers meet in running text (etc., z. B., Mme, USA, NATO). Its lemma is the abbreviation as it is written, it points to the full expression with a relation short_for, and its grammar says how it is read aloud (read)."
     },
     "spellings": {
      "type": "array",
@@ -250,6 +252,14 @@
         "Double"
        ],
        "description": "What the word does to the first consonant of the word after it, where spelling does not show it. Double: Italian, the next word's first consonant is said double (raddoppiamento sintattico: a casa /ak.ˈka.sa/, è vero, tre cani, come te), as the pronunciation dictionaries mark it. Stated on the short words that do it and on the few longer ones stressed elsewhere (come, dove, qualche, sopra); a word of two or more syllables stressed on its last (città, perché, andrò) does it by rule and does not state it. Not said in the north of Italy."
+      },
+      "read": {
+       "enum": [
+        "Full",
+        "Letters",
+        "Word"
+       ],
+       "description": "Only on an abbreviation: how it is said aloud. Full: as the full words it stands for (usw. is said und so weiter, Mme madame, etc. et cetera). Letters: its letters are named (USA, EU, TVA, DVD). Word: it is said as a word of its own (NATO, ONU, Unesco). The transcription is of what is said."
       },
       "h_aspire": {
        "type": "boolean",

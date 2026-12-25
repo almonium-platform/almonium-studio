@@ -114,6 +114,11 @@ PINNED = {
     # languages' prompts are v4.24's to the letter. 25 December 2026
     ("en", "v4.25"): "b8f89c87aeb5", ("de", "v4.25"): "f6cdcc911805", ("fr", "v4.25"): "9567f266ffdd", ("es", "v4.25"): "5ce03fc42f1a", ("it", "v4.25"): "0bb6eaf4cf1b", ("pt", "v4.25"): "c6f05c5e52df",
     ("ru", "v4.25"): "2cb61751c24e", ("uk", "v4.25"): "f397d5486f81", ("pl", "v4.25"): "65b463707612", ("nl", "v4.25"): "9a481aae3868",
+    # v4.26: an abbreviation readers meet in running text is a lemma (etc., z. B., Mme, USA): kind "abbreviation", its
+    # lemma written with its points and capitals, short_for the full expression, and "read" in the grammar for how it
+    # is said aloud. Offered without its points or capitals (etc, usa) it is still a reject. 25 December 2026
+    ("en", "v4.26"): "88702ac1b438", ("de", "v4.26"): "9e69f2511434", ("fr", "v4.26"): "fa62ea497ab9", ("es", "v4.26"): "79e3aaa51dbf", ("it", "v4.26"): "d3704b1ec21e", ("pt", "v4.26"): "3308d18a8bc9",
+    ("ru", "v4.26"): "f595864cb19e", ("uk", "v4.26"): "c51e3891a855", ("pl", "v4.26"): "17b8b1487393", ("nl", "v4.26"): "fa270343f4d5",
 }
 ANSWER = """# Review
 
