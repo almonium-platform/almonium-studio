@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import random
 
 from celery import shared_task
 
@@ -89,15 +90,23 @@ def queue_cover_choice(edition: Edition) -> None:
         logger.exception("Could not queue the cover choice for %s", edition.work.slug)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.choose_work_cover", acks_late=True)
-def choose_work_cover(work_slug: str) -> None:
+@shared_task(
+    name="almonium_studio.catalog.tasks.choose_work_cover",
+    bind=True,
+    acks_late=True,
+    max_retries=24,
+)
+def choose_work_cover(self, work_slug: str) -> None:
     """Choose a work's cover if Almonium has none decided for it yet.
 
     A work already decided is left alone: its other editions' publications must not look
     again. A held call leaves the work pending for the next publication or choose_covers.
+    An Almonium with no room to search Wikimedia is asked again later, each time a little
+    later, and not all the waiting works in the same second.
     """
 
     from almonium_studio.extras import covers
+    from almonium_studio.jobs import waiting
 
     try:
         if work_slug not in covers.pending():
@@ -105,5 +114,11 @@ def choose_work_cover(work_slug: str) -> None:
         said = covers.choose_cover(work_slug)
     except covers.Held as held:
         logger.info("Cover choice for %s held: %s", work_slug, held)
+        return
+    except covers.Busy as busy:
+        tries = self.request.retries or 0
+        seconds = busy.retry_after * min(tries + 1, 10) + random.randrange(60)  # noqa: S311
+        waiting.run_again(self, [work_slug], seconds=seconds, cause=busy)
+        logger.info("Cover choice for %s waits %s s: %s", work_slug, seconds, busy)
         return
     logger.info("Cover for %s: %s %s", work_slug, said["status"], said["reason"][:200])

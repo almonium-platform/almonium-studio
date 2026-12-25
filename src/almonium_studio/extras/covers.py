@@ -180,6 +180,20 @@ class CoverError(RuntimeError):
     """Almonium or the model could not be asked, or answered something unusable."""
 
 
+class Busy(CoverError):
+    """Almonium has no room to search Wikimedia for another work now: ask again later.
+
+    Wikimedia gives Almonium 200 requests a minute and one work's search is some eighty, so
+    Almonium searches two works at a time and answers the others 429 with the wait
+    (``WikimediaPace`` there). On 25 December 2026 a shelf of publications asked for all
+    their covers at once and 138 choices failed.
+    """
+
+    def __init__(self, message: str, retry_after: int = 60):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 def judge_here() -> bool:
     """Whether this environment has the plan the cover judge sits on, and judges covers.
 
@@ -230,6 +244,12 @@ def almonium(
                 pause(RESTART_WAIT_SECONDS)
                 continue
             detail = error.read().decode("utf-8", errors="replace")[:300]
+            if error.code == 429:
+                asked = (error.headers.get("Retry-After") or "").strip() if error.headers else ""
+                raise Busy(
+                    f"Almonium has no room for {path} now: {detail}",
+                    retry_after=int(asked) if asked.isdigit() else 60,
+                ) from error
             raise CoverError(
                 f"Almonium answered {path} with HTTP {error.code}: {detail}"
             ) from error

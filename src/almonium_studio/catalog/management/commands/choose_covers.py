@@ -1,6 +1,20 @@
+import time
+
 from django.core.management.base import BaseCommand
 
 from almonium_studio.extras import covers
+
+# How many times one work waits for Almonium to have room on Wikimedia before it counts as failed.
+BUSY_WAITS = 10
+
+
+def choose_when_there_is_room(slug: str) -> dict:
+    for _ in range(BUSY_WAITS):
+        try:
+            return covers.choose_cover(slug)
+        except covers.Busy as busy:
+            time.sleep(busy.retry_after)
+    return covers.choose_cover(slug)
 
 
 class Command(BaseCommand):
@@ -29,7 +43,7 @@ class Command(BaseCommand):
         spent = 0.0
         for number, slug in enumerate(works, 1):
             try:
-                said = covers.choose_cover(slug)
+                said = choose_when_there_is_room(slug)
             except covers.Held as held:
                 left = len(works) - number + 1
                 self.stdout.write(f"The gateway is holding calls: {held}")

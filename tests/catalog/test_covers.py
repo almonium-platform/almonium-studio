@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from io import BytesIO
 from types import SimpleNamespace
+from urllib.error import HTTPError
 
 import pytest
 
@@ -220,6 +222,63 @@ def test_a_work_already_decided_is_not_looked_at_again_and_a_hold_is_not_a_failu
 
     monkeypatch.setattr(covers, "choose_cover", held)
     extras_tasks.choose_work_cover.run("dracula")
+
+
+def test_an_almonium_with_no_room_on_wikimedia_says_when_to_come_back(monkeypatch):
+    monkeypatch.setenv("ALMONIUM_API_URL", "http://almonium.test/v1")
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "secret")
+    waits = []
+
+    def urlopen(request, timeout):
+        raise HTTPError(
+            request.full_url,
+            429,
+            "Too Many Requests",
+            {"Retry-After": "45"},
+            BytesIO(b'{"success":false,"message":"Other works are being searched on Wikimedia"}'),
+        )
+
+    monkeypatch.setattr(covers, "urlopen", urlopen)
+
+    with pytest.raises(covers.Busy) as refused:
+        covers.almonium("/candidates", {"workSlug": "dracula"}, pause=waits.append)
+    # it is not a restart: nothing waits here holding a place on the plan
+    assert refused.value.retry_after == 45 and waits == []
+
+
+@pytest.mark.django_db
+def test_a_work_almonium_has_no_room_for_is_asked_for_again_later(monkeypatch):
+    from almonium_studio.catalog.models import WaitingJob
+
+    def busy(slug):
+        raise covers.Busy("no room", retry_after=60)
+
+    monkeypatch.setattr(covers, "pending", lambda: ["dracula"])
+    monkeypatch.setattr(covers, "choose_cover", busy)
+
+    extras_tasks.choose_work_cover.run("dracula")
+
+    wait = WaitingJob.objects.get()
+    assert wait.task == "almonium_studio.catalog.tasks.choose_work_cover"
+    assert wait.arguments == ["dracula"] and wait.tries == 1
+
+
+def test_choose_covers_waits_for_room_and_takes_the_work_again(monkeypatch):
+    from almonium_studio.catalog.management.commands import choose_covers
+
+    asked, slept = [], []
+
+    def choose(slug):
+        asked.append(slug)
+        if len(asked) < 3:
+            raise covers.Busy("no room", retry_after=45)
+        return {"status": "NONE", "reason": "", "cost_usd": 0.0}
+
+    monkeypatch.setattr(covers, "choose_cover", choose)
+    monkeypatch.setattr(choose_covers.time, "sleep", slept.append)
+
+    assert choose_covers.choose_when_there_is_room("dracula")["status"] == "NONE"
+    assert asked == ["dracula"] * 3 and slept == [45, 45]
 
 
 def test_a_request_waits_for_an_almonium_that_is_restarting(monkeypatch):
