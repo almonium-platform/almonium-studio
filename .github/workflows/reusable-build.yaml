@@ -127,8 +127,11 @@ jobs:
           tags: ghcr.io/almonium-platform/almonium-studio:${{ inputs.commit_sha }}
           labels: org.opencontainers.image.revision=${{ inputs.commit_sha }}
           build-args: DEPENDENCIES_IMAGE=${{ steps.dependency_image.outputs.ref }}
-          sbom: true
-          provenance: mode=max
+          # No SBOM and no provenance record since 25 December 2026: nothing read them and
+          # they were a quarter of a minute of every release. The action attaches a
+          # provenance record unless told not to.
+          sbom: false
+          provenance: false
 
       - name: Record built image
         env:
