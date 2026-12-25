@@ -239,6 +239,9 @@
     "lexeme.grammar.after_number": "New in v4.29 (25 December 2026). The pass over the notes wrote it into the entries that day: the Dutch hectare. Both apps have its label; no tour case reads it yet, because the entries were not published when it was written.",
     "lexeme.grammar.aspect_also": "New in v4.29 (25 December 2026). The pass over the notes wrote it into the entries that day: the Russian тестировать (also perfective). Both apps have its label; no tour case reads it yet, because the entries were not published when it was written.",
     "lexeme.grammar.be_with": "New in v4.29 (25 December 2026). The pass over the notes wrote it into the entries that day: the Dutch fietsen. Both apps have its label; no tour case reads it yet, because the entries were not published when it was written.",
-    "sense.grammar.after_number": "New in v4.29 (25 December 2026). The pass over the notes wrote it into the entries that day: the Dutch dollar. Both apps have its label; no tour case reads it yet, because the entries were not published when it was written."
+    "sense.grammar.after_number": "New in v4.29 (25 December 2026). The pass over the notes wrote it into the entries that day: the Dutch dollar. Both apps have its label; no tour case reads it yet, because the entries were not published when it was written.",
+    "lexeme.grammar.valency_also": "New on 25 December 2026 (schema key added that evening; the prompt names it from v4.31). Both apps have its label; no written entry carries it until the pass over the Russian, Ukrainian and Polish notes that say \"also used impersonally\" has run.",
+    "sense.grammar.valency_also": "New on 25 December 2026 (schema key added that evening; the prompt names it from v4.31). Both apps have its label; no written entry carries it until the pass over the Russian, Ukrainian and Polish notes that say \"also used impersonally\" has run.",
+    "features.Reformed": "New on 25 December 2026 (the prompt names it from v4.31): a form the Ukrainian orthography of 2019 introduced beside the traditional one. Both apps have its label; the 22 Ukrainian forms whose note says so get it in a pass of their own."
   }
 }

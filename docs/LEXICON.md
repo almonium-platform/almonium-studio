@@ -2399,6 +2399,28 @@ has each (бульон, hectare, dollar, тестировать, fietsen). A fie
 the cross-app tour runs against the live dictionary, and these entries were not published when this was
 written.
 
+### Three keys more: also impersonal, a rarely used form, a reformed form (25 December 2026)
+
+What the passes above had to leave as notes, because the schema had no place for it. The keys are in
+`entry.schema.v4.json` from this evening and the dictionary service takes them (its commit `97c66b5`); the
+prompt names them from v4.31.
+
+| Key | Where | What it says |
+| --- | --- | --- |
+| `valency_also: Impers` | grammar of a word or a sense | The verb has another `valency` and is also used without a subject: Russian пахнуть is `Intr`, also impersonal (здесь пахнет дымом). `often` or `sometimes` may name it. A verb used so only or mostly keeps `valency: Impers`. |
+| `frequency: "rarely"` | a form | The form can be made by rule but is hardly met, also where it is the only one for its place: the Dutch diminutive machtje. Until now `frequency` only compared two forms for one place. |
+| `Reformed=Yes` | a form's features | A spelling reform introduced the form beside the traditional one and both are in use: Ukrainian радости beside радості (2019). |
+
+`valency` holds one value, so "also used impersonally" on a verb that is transitive or intransitive could
+only be a note: 230 Russian, Ukrainian and Polish clauses said it. `valency_also` follows `aspect_also` and
+`gender_also`.
+
+The reform mark is a feature and not a key of the form beside `frequency`, because a form's features are
+stored whole by the dictionary service and a new key of a form is a column there, a field in its answer and
+in the backend's, for 22 forms. A whole word respelt by a reform stays a spelling with `reformed`.
+
+The three are listed as not yet shown by a tour case in `tests/discover/fields.json`, with the v4.29 keys.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

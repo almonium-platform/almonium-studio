@@ -402,7 +402,8 @@
          "also_as",
          "object_case",
          "mood_after",
-         "invariable"
+         "invariable",
+         "valency_also"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -532,7 +533,8 @@
          "also_as",
          "object_case",
          "mood_after",
-         "invariable"
+         "invariable",
+         "valency_also"
         ]
        },
        "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
@@ -806,6 +808,12 @@
         "Direction"
        ],
        "description": "Direction for a verb of movement whose auxiliary is \"be\" when where it goes is said and \"have\" otherwise: Dutch ik heb gelopen, ik ben naar huis gelopen. Its auxiliary is both."
+      },
+      "valency_also": {
+       "enum": [
+        "Impers"
+       ],
+       "description": "Impers for a verb that has another \"valency\" and is also used impersonally, without a subject: Russian пахнуть is valency Intr, valency_also Impers (здесь пахнет дымом). A verb used impersonally only, or mostly, has valency Impers. \"often\" or \"sometimes\" may name it."
       }
      }
     },
@@ -1059,9 +1067,10 @@
      "enum": [
       "mainly",
       "often",
-      "sometimes"
+      "sometimes",
+      "rarely"
      ],
-     "description": "How usual this form is, where the word has another for the same place: plural usually Zaghawa (mainly), sometimes Zaghawas (sometimes). Left out where it is the only one or no more is known."
+     "description": "How usual this form is. Where the word has another for the same place: plural usually Zaghawa (mainly), sometimes Zaghawas (sometimes). \"rarely\" is for a form that can be made by rule but is hardly ever met, also where it is the only one for its place (the Dutch diminutive machtje). Left out where no more is known."
     }
    }
   },
@@ -1301,7 +1310,8 @@
          "stands_alone",
          "also_as",
          "object_case",
-         "mood_after"
+         "mood_after",
+         "valency_also"
         ]
        },
        "description": "The keys of this grammar whose value holds for many uses but not for most: number Plur with often [number] is \"often in the plural\". Weaker than mainly; a key stands under one of the two at most."
@@ -1417,7 +1427,8 @@
          "stands_alone",
          "also_as",
          "object_case",
-         "mood_after"
+         "mood_after",
+         "valency_also"
         ]
        },
        "description": "The keys of this grammar whose value holds for some uses, fewer than \"often\": reflexive true with sometimes [reflexive] is \"also used reflexively\"; article Def with sometimes [article] is \"sometimes with the\". A key stands under one of \"mainly\", \"often\" and \"sometimes\" at most."
@@ -1678,6 +1689,12 @@
         "Sing"
        ],
        "description": "Sing for a noun of measure, time or money that stays in the singular after a number: Dutch twee jaar, tien euro, German fünf Euro."
+      },
+      "valency_also": {
+       "enum": [
+        "Impers"
+       ],
+       "description": "Impers for a verb that has another \"valency\" and is also used impersonally, without a subject: Russian пахнуть is valency Intr, valency_also Impers (здесь пахнет дымом). A verb used impersonally only, or mostly, has valency Impers. \"often\" or \"sometimes\" may name it."
       }
      }
     },
@@ -2039,6 +2056,11 @@
      "type": "string",
      "pattern": "^(Coll|Form|Arch|Vrnc|Nstd)$",
      "description": "The register of a form where it is not the word's own: Coll a colloquial form, Form a bookish or official one, Arch a dated one, Vrnc a dialect form, Nstd one the standard rejects (Polish se beside sobie is Coll, Russian ехай beside поезжай is Nstd): разг., книжн., устар., pot., przest., spreektaal."
+    },
+    "Reformed": {
+     "type": "string",
+     "pattern": "^(Yes)$",
+     "description": "Yes on a form a spelling reform introduced that stands beside the traditional one, both being in use (Ukrainian, the orthography of 2019: the genitive радости beside радості). The traditional form of the pair says nothing. A whole word respelt by a reform is a spelling with \"reformed\", not a form."
     }
    }
   },
