@@ -902,6 +902,51 @@ def test_a_chapter_paid_for_is_found_again_after_the_source_was_touched_elsewher
     assert edition.blocks.get(block_id="c2.p1").text.startswith("Дощ сумно стукав")
 
 
+def test_a_translation_carried_on_by_another_model_keeps_the_chapters_it_has(settings) -> None:
+    """A chapter stands whichever model wrote it. Until 25 December 2026 a chapter was found
+    by the model's name too, and another model began the book again."""
+
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
+    _, edition, Translator = _two_chapters()
+    with pytest.raises(ValueError, match="1 chapter translation"):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=Translator(True))
+
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.2-astra"
+    working = Translator(False)
+    second = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=working)
+
+    second.refresh_from_db()
+    assert second.status == "succeeded" and working.asked == [2]
+    assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
+    # each paragraph names the model that wrote it
+    written_by = {
+        block.block_id: block.attributes["translation"]["model"] for block in edition.blocks.all()
+    }
+    assert written_by == {"c1.h1": "gpt-6.1-sol", "c1.p2": "gpt-6.1-sol", "c2.p1": "gpt-6.2-astra"}
+
+
+def test_a_translator_named_as_discarded_has_its_chapters_written_again(
+    settings, monkeypatch
+) -> None:
+    from almonium_studio.catalog import ai_translation
+    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
+    _, edition, Translator = _two_chapters()
+    with pytest.raises(ValueError, match="1 chapter translation"):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=Translator(True))
+
+    # dropping a model's chapters is said by name; it never follows from a new model
+    monkeypatch.setattr(ai_translation, "DISCARDED_TRANSLATORS", frozenset({"gpt-6.1-sol"}))
+    settings.CODEX_TRANSLATION_MODEL = "gpt-6.2-astra"
+    working = Translator(False)
+    run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=working)
+
+    assert working.asked == [1, 2]
+
+
 def test_a_chapter_of_a_run_that_stopped_part_way_brings_its_tokens_along(monkeypatch) -> None:
     """A run whose worker died never counted what it had been paid for. Found again by a later
     run, its chapters are counted there, once."""

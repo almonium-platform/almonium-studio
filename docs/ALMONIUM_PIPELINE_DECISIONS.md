@@ -2683,7 +2683,9 @@ nothing, so every chapter was asked for again. That is what happened to six refu
 November, and it is what a restart of the six translations refused on production would do.
 
 Each chapter now carries a fingerprint of its own request in the run's manifest
-(`_chapter_request`, the manifest's `request`): the model, the prompt's version, the system
+(`_chapter_request`, the manifest's `request`): the prompt's version (and until 25 December
+2026 the model; see "A translated chapter stands when another model carries the translation
+on"), the system
 prompt with all that is written into it (the work, the register, the two languages, the
 writer's note), and the chapter's paragraphs as they stand. The chapter's number and title
 are not part of it. A run that starts looks for the chapters it still needs among the earlier
@@ -2696,8 +2698,8 @@ chapters bring their tokens to the run that uses them and are left without them 
 were. A run another worker is writing at that moment (touched within `DIRECT_RUN_STALL`) is
 left alone.
 
-What it does not do. A paragraph whose text changed is a new request, and so is another model
-or prompt: the German respelling changed 1,460 paragraphs of Buddenbrooks and 782 of The
+What it does not do. A paragraph whose text changed is a new request, and so is another
+prompt: the German respelling changed 1,460 paragraphs of Buddenbrooks and 782 of The
 Golem, the recut of Os Maias most of its paragraphs, and their chapters would be asked for
 again. The runs of November carry no fingerprint, so their chapters are not found this way
 either. The next section is the tool that brings them over.
@@ -3616,7 +3618,8 @@ stand. It is a constant, changed by a commit with a dated entry here saying why.
 **Not covered: the same fault in other paid work.** These are filed under a spec or a seat
 that names the model (read in the code on 25 December, not counted), and are to be gone
 through one by one, counted first: a chapter's
-translation (`ai_translation._chapter_request`), the fidelity audit
+translation (`ai_translation._chapter_request`; done the same day, see "A translated chapter
+stands when another model carries the translation on"), the fidelity audit
 (`fidelity_audit._identity`; done the same day, see "A finished fidelity audit stands when
 its auditors move to their next versions"), the review of a translation (found later that
 day and done, see "An editor's reading of a translation stands when its model moves to the
@@ -3801,3 +3804,30 @@ paragraph is left out only when both have read it.
 
 **What stays as it was.** Another effort or a new prompt version has read nothing. The two
 editors must still be from different providers.
+
+## A translated chapter stands when another model carries the translation on (25 December 2026)
+
+The fourth place with the same fault.
+
+**What was wrong.** A translation started again asks only for the chapters it has no answer
+for (24 December, `ai_translation._paid_before`), and a chapter was found by its paragraphs,
+its prompt and the model's name (`_chapter_request`). A translation carried on by another
+model, because the tier was given a new one or because the first refused and another was
+asked, was written again from its first chapter. The code already had the rest: a chapter
+taken from another model's run names that model (`written_by`), each paragraph names who
+wrote it, and the run is filed under the model that wrote most of it.
+
+**Counted on production, 25 December, nothing written.** 98 translation runs. Seven that
+did not finish hold chapters, and all seven translations have since been finished, six of
+them by the same model that wrote the stored chapters. Nothing was waiting to be lost; the
+fault would have cost at the next translation interrupted across a change of model.
+
+**The rule.** The model is out of `_chapter_request`: a chapter is its paragraphs as they
+stand and the prompt with all that is written into it. `_paid_before` takes it from any
+earlier run of the translation, and a chapter that run had itself taken from another keeps
+the name it came with. `ai_translation.DISCARDED_TRANSLATORS = frozenset()` names the models
+whose chapters are written again.
+
+**What it does not carry.** The seven unfinished runs on production were filed with the
+model in their chapters' fingerprints and are not found by the new ones. Their translations
+are finished, so nothing is done for them.

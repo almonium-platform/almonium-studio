@@ -415,8 +415,10 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   editors; only what they still both stand behind holds it. A language that already has a
   translation in the same register is reviewed, not translated again. A
   translation started again asks only for the chapters it has no answer for:
-  an answer is found by the chapter's own paragraphs, model and prompt
-  (`ai_translation._paid_before`, since 24 December 2026), also after the
+  an answer is found by the chapter's own paragraphs and prompt, whichever
+  model wrote it (`ai_translation._paid_before`, since 24 December 2026; the
+  model's name is not part of it since 25 December, and a model whose
+  chapters are to be written again is named in `DISCARDED_TRANSLATORS`), also after the
   source was cleaned or recut elsewhere, and one refused chapter still refuses
   the whole translation, with the chapter and the reason in the hold.
   Chapters written in another Studio's ledger are brought over by paragraph

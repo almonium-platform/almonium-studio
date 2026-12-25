@@ -268,12 +268,21 @@ def _register_of(edition: Edition) -> str:
     return edition.literary_register
 
 
-def _chapter_request(model: str, prompt_version: int, system_prompt: str, rows) -> str:
-    """What was asked for one chapter, whichever run asks it and whatever the chapter is
-    numbered or called: the paragraphs as they stand, the model, and the prompt with all that
-    is written into it (the work, the register, the two languages, the writer's note)."""
+# A chapter a model translated stands when the translation is carried on by another model:
+# what was asked is the same, and the chapter names who wrote it (``written_by``). Until
+# 25 December 2026 the model's name was part of what a chapter was found by, so a translation
+# started again under another model was written again from its first chapter. A model whose
+# chapters are not to be kept is named here, and only then are they written again.
+DISCARDED_TRANSLATORS: frozenset[str] = frozenset()
 
-    asked = [model, prompt_version, system_prompt, [render_source_block(row) for row in rows]]
+
+def _chapter_request(prompt_version: int, system_prompt: str, rows) -> str:
+    """What was asked for one chapter, whichever run asks it, whichever model it asks and
+    whatever the chapter is numbered or called: the paragraphs as they stand, and the prompt
+    with all that is written into it (the work, the register, the two languages, the writer's
+    note)."""
+
+    asked = [prompt_version, system_prompt, [render_source_block(row) for row in rows]]
     return hashlib.sha256(json.dumps(asked, ensure_ascii=False).encode()).hexdigest()
 
 
@@ -308,7 +317,6 @@ def _system_prompt(prompt_template: PromptTemplate, edition: Edition, register: 
 def _manifest_entry(
     chapter: Chapter,
     rows: list[ContentBlock],
-    configuration: ModelConfiguration,
     prompt_template: PromptTemplate,
     system_prompt: str,
 ) -> dict[str, Any]:
@@ -318,9 +326,7 @@ def _manifest_entry(
         "chapter_title": chapter.title,
         "block_ids": [block.block_id for block in rows],
         "source_chars": sum(len(block.text) for block in rows),
-        "request": _chapter_request(
-            configuration.model, prompt_template.version, system_prompt, rows
-        ),
+        "request": _chapter_request(prompt_template.version, system_prompt, rows),
     }
 
 
@@ -392,9 +398,7 @@ def _prepare_translation_run(
         requests.append(
             _response_request(configuration.model, system_prompt, user_prompt, custom_id)
         )
-        manifest[custom_id] = _manifest_entry(
-            chapter, rows, configuration, prompt_template, system_prompt
-        )
+        manifest[custom_id] = _manifest_entry(chapter, rows, prompt_template, system_prompt)
 
     ai_run.status = AIRun.Status.QUEUED
     ai_run.started_at = timezone.now()
@@ -1086,12 +1090,13 @@ def _paid_before(
     """The chapters this run still needs that an earlier run of the translation has an answer
     for, found by what was asked and not by which run asked it.
 
-    A chapter is the same request while its paragraphs, the model and the prompt are the
-    same (``_chapter_request``); its number and title may have changed, and the answer is
-    checked as any other before it is taken. A run that reached its end has counted its
-    chapters, and they are taken without their tokens; one that stopped part way never did,
-    so its chapters bring their tokens along and leave none behind. A run another worker is
-    writing at this moment is left alone.
+    A chapter is the same request while its paragraphs and the prompt are the same
+    (``_chapter_request``), whichever model was asked; its number and title may have changed,
+    and the answer is checked as any other before it is taken and names the model that wrote
+    it. A model in ``DISCARDED_TRANSLATORS`` is the exception: its chapters are left. A run
+    that reached its end has counted its chapters, and they are taken without their tokens;
+    one that stopped part way never did, so its chapters bring their tokens along and leave
+    none behind. A run another worker is writing at this moment is left alone.
     """
 
     ours = {manifest[custom_id].get("request"): custom_id for custom_id in wanted}
@@ -1119,10 +1124,16 @@ def _paid_before(
                 continue
             answer = {**(_without_usage(line) if counted else line), "custom_id": custom_id}
             if run.model_configuration_id != ai_run.model_configuration_id:
-                answer["written_by"] = {
-                    "provider": run.model_configuration.provider,
-                    "model": run.model_configuration.model,
-                }
+                # a chapter that run took from one before it keeps the name it came with
+                answer.setdefault(
+                    "written_by",
+                    {
+                        "provider": run.model_configuration.provider,
+                        "model": run.model_configuration.model,
+                    },
+                )
+            if answer.get("written_by", {}).get("model") in DISCARDED_TRANSLATORS:
+                continue
             if _usable(answer, manifest, edition):
                 found[custom_id] = answer
                 taken[their_id] = _without_usage(line)

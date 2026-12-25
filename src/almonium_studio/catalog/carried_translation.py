@@ -155,7 +155,7 @@ def carry(edition: Edition, answers: dict[str, Any], *, tier: str, apply: bool =
     for chapter, rows in _chapters_to_translate(source):
         found.chapters += 1
         custom_id = f"chapter-{chapter.sequence}"
-        entry = _manifest_entry(chapter, rows, configuration, prompt_template, system_prompt)
+        entry = _manifest_entry(chapter, rows, prompt_template, system_prompt)
         blocks, how = [], Counter()
         for row in rows:
             answer = _answer(row, paragraphs, place, words)

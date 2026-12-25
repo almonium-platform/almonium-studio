@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A translated chapter stands when another model carries the translation on
+  (`ai_translation._chapter_request` without the model, `DISCARDED_TRANSLATORS = frozenset()`;
+  pipeline decisions, "A translated chapter stands when another model carries the translation
+  on"). A translation started again under another model was written from its first chapter.
+  Counted on production: no unfinished translation was waiting on it.
 - An editor's reading of a translation stands when its model moves to the next version
   (`translation_review._versions`, `DISCARDED_REVIEW_MODELS = frozenset()`; pipeline
   decisions, "An editor's reading of a translation stands when its model moves to the next
