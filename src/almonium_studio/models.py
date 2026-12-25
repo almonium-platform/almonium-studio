@@ -158,6 +158,7 @@ class IngestionWarningCode(StrEnum):
     COVER_DOCUMENT_SKIPPED = "cover_document_skipped"
     GUTENBERG_BOILERPLATE_TRIMMED = "gutenberg_boilerplate_trimmed"
     WIKISOURCE_MATTER_TRIMMED = "wikisource_matter_trimmed"
+    WIKISOURCE_CHAPTERS_NAMED = "wikisource_chapters_named"
     SPINE_DOCUMENT_SPLIT = "spine_document_split"
     LONG_DOCUMENT_UNSPLIT = "long_document_unsplit"
     LONG_DOCUMENT_SPLIT_BY_SIZE = "long_document_split_by_size"
@@ -169,6 +170,7 @@ class IngestionWarningCode(StrEnum):
     UNEXPECTED_CHAPTER_COUNT = "unexpected_chapter_count"
     TEXT_WITHOUT_A_RULE = "text_without_a_rule"
     TEXT_NOT_COMPARED = "text_not_compared"
+    CHAPTERS_WITHOUT_A_NAME = "chapters_without_a_name"
 
 
 class IngestionWarningSeverity(StrEnum):
@@ -184,6 +186,7 @@ INGESTION_WARNING_SEVERITIES: dict[str, IngestionWarningSeverity] = {
     IngestionWarningCode.COVER_DOCUMENT_SKIPPED: IngestionWarningSeverity.INFO,
     IngestionWarningCode.GUTENBERG_BOILERPLATE_TRIMMED: IngestionWarningSeverity.INFO,
     IngestionWarningCode.WIKISOURCE_MATTER_TRIMMED: IngestionWarningSeverity.INFO,
+    IngestionWarningCode.WIKISOURCE_CHAPTERS_NAMED: IngestionWarningSeverity.INFO,
     IngestionWarningCode.SPINE_DOCUMENT_SPLIT: IngestionWarningSeverity.INFO,
     IngestionWarningCode.LONG_DOCUMENT_SPLIT_BY_SIZE: IngestionWarningSeverity.INFO,
     IngestionWarningCode.WOLNE_LEKTURY_MATTER_TRIMMED: IngestionWarningSeverity.INFO,
@@ -192,9 +195,10 @@ INGESTION_WARNING_SEVERITIES: dict[str, IngestionWarningSeverity] = {
     IngestionWarningCode.EMPTY_TEI_SECTION: IngestionWarningSeverity.WARNING,
     IngestionWarningCode.BLANK_TEI_SECTION: IngestionWarningSeverity.INFO,
     IngestionWarningCode.UNEXPECTED_CHAPTER_COUNT: IngestionWarningSeverity.WARNING,
-    # both are written to the log as errors; neither keeps the book waiting for a person
+    # all three are written to the log as errors; none keeps the book waiting for a person
     IngestionWarningCode.TEXT_WITHOUT_A_RULE: IngestionWarningSeverity.INFO,
     IngestionWarningCode.TEXT_NOT_COMPARED: IngestionWarningSeverity.INFO,
+    IngestionWarningCode.CHAPTERS_WITHOUT_A_NAME: IngestionWarningSeverity.INFO,
 }
 
 

@@ -6,8 +6,10 @@ import pytest
 from ebooklib import epub
 
 from almonium_studio.ingest.epub import ingest_epub
+from almonium_studio.ingest.source import chapters_without_a_name, ingest_source
 from almonium_studio.models import (
     BlockType,
+    ContentBlock,
     IngestionWarningSeverity,
     ingestion_warning_severity,
 )
@@ -374,6 +376,243 @@ def test_a_wikisource_disambiguation_page_is_refused(tmp_path, listing) -> None:
             edition_slug="corbeau-fr-orig",
             work_slug="corbeau",
         )
+
+
+def _wiki_book(tmp_path, pages: list[tuple[str, str, str]], *, language: str = "pt") -> str:
+    """A book the wiki keeps as one page a chapter: (file, name in the contents, page)."""
+
+    source = tmp_path / "wiki-book.epub"
+    book = epub.EpubBook()
+    book.set_identifier("https://pt.wikisource.org/wiki/Senhora")
+    book.set_title("Senhora")
+    book.set_language(language)
+    book.add_author("José de Alencar")
+    book.add_metadata("DC", "contributor", "Wikisource")
+    documents = []
+    for file_name, _name, content in pages:
+        page = epub.EpubHtml(title=file_name, file_name=file_name, lang=language)
+        page.content = content
+        book.add_item(page)
+        documents.append(page)
+    book.toc = [epub.Link(file_name, name, file_name) for file_name, name, _ in pages]
+    book.add_item(epub.EpubNcx())
+    book.add_item(epub.EpubNav())
+    book.spine = ["nav", *documents]
+    epub.write_epub(source, book)
+    return str(source)
+
+
+def _titles(artifact) -> list[str]:
+    return [
+        next((b.text for b in blocks if b.type == BlockType.HEADING), "")
+        for blocks in _chapters(artifact).values()
+    ]
+
+
+def test_a_wiki_page_that_opens_in_the_story_is_named_from_the_contents(tmp_path) -> None:
+    """Senhora: "Capítulo II" is the page's name in the list of contents and nowhere in it."""
+
+    artifact = ingest_epub(
+        _wiki_book(
+            tmp_path,
+            [
+                (
+                    "c0_Senhora.xhtml",
+                    "Senhora",
+                    '<h2>Parte I: O Preço</h2><ul><li><a href="c1_Senhora_I.xhtml">Capítulo I</a>'
+                    '</li><li><a href="c2_Senhora_II.xhtml">Capítulo II</a></li></ul>',
+                ),
+                ("c1_Senhora_I.xhtml", "Capítulo I", f"<p>{_prose(60, 'estrela')}</p>"),
+                ("c2_Senhora_II.xhtml", "Capítulo II", f"<p>{_prose(60, 'sala')}</p>"),
+            ],
+        ),
+        edition_slug="senhora-pt-original",
+        work_slug="senhora",
+    )
+
+    # the first page was the wiki's list of chapters and the heading over it: no page at all
+    assert _titles(artifact) == ["Capítulo I", "Capítulo II"]
+    assert [len(blocks) for blocks in _chapters(artifact).values()] == [2, 2]
+    codes = {warning.code for warning in artifact.warnings}
+    assert codes == {"wikisource_matter_trimmed", "wikisource_chapters_named"}
+    assert ingestion_warning_severity("wikisource_chapters_named") == IngestionWarningSeverity.INFO
+
+
+def test_a_wiki_page_keeps_its_own_opening_lines_as_the_heading(tmp_path) -> None:
+    """Through the Looking-Glass and Il Corsaro Nero: the name is on the page, in plain type."""
+
+    artifact = ingest_epub(
+        _wiki_book(
+            tmp_path,
+            [
+                (
+                    "c1_Glass_I.xhtml",
+                    "THE GARDEN OF LIVE FLOWERS",
+                    '<div class="wst-center"><p><span>CHAPTER II.</span></p><p><br/>'
+                    "<span>THE GARDEN OF LIVE FLOWERS.</span></p></div>"
+                    f"<p>{_prose(60, 'hill')}</p>",
+                ),
+                (
+                    "c2_Corsaro_II.xhtml",
+                    "CAPITOLO II - Una spedizione audace",
+                    '<div class="testi letteratura"><div class="centertext"><p>CAPITOLO II<br/>'
+                    f"Una spedizione audace</p></div><p>{_prose(60, 'remo')}</p>"
+                    f"<p>{_prose(60, 'vela')}</p></div>",
+                ),
+                (
+                    "c3_Bras_II.xhtml",
+                    "O emplasto",
+                    '<h2>CAPITULO II</h2><div style="text-align:center"><b>O emplasto</b></div>'
+                    f"<p>{_prose(60, 'idea')}</p>",
+                ),
+                ("c4_Numero.xhtml", "Terceiro", f"<p>III</p><p>{_prose(60, 'rua')}</p>"),
+            ],
+        ),
+        edition_slug="glass-en-original",
+        work_slug="glass",
+    )
+
+    assert _titles(artifact) == [
+        "CHAPTER II. THE GARDEN OF LIVE FLOWERS.",
+        "CAPITOLO II - Una spedizione audace",
+        "CAPITULO II. O emplasto",
+        "III",
+    ]
+    chapters = _chapters(artifact)
+    # the name is said once, and an Italian page is paragraphs, not one letter
+    assert [len(blocks) for blocks in chapters.values()] == [2, 3, 2, 2]
+    assert {block.type for block in chapters[1][1:]} == {BlockType.PARAGRAPH}
+
+
+def test_what_the_wiki_shows_around_a_text_is_not_the_text(tmp_path) -> None:
+    """The Greek header bar and the Italian proofreading box."""
+
+    artifact = ingest_epub(
+        _wiki_book(
+            tmp_path,
+            [
+                (
+                    "c1_Phonissa_A.xhtml",
+                    "Κεφάλαιο Α΄",
+                    '<table class="headertemplate"><tr><td>←Κεφάλαιο Αʹ</td><td>Ἡ Φόνισσα '
+                    'Συγγραφέας: Παπαδιαμάντης</td></tr></table><table class="header_notes">'
+                    f"<tr><td>1903</td></tr></table><p>{_prose(60, 'λύχνος')}</p>",
+                ),
+                (
+                    "c2_Cuore.xhtml",
+                    "Prefazione",
+                    '<div id="textquality-n10" class="75%"></div><div class="quality-ns0">'
+                    "<table><tr><td>Questo testo è completo.</td></tr></table></div>"
+                    f"<p>{_prose(60, 'libro')}</p>"
+                    '<h3 id="Altri_progetti">Altri progetti</h3><div id="interProject-n3">'
+                    "<ul><li>Wikipedia</li></ul></div>",
+                ),
+            ],
+            language="el",
+        ),
+        edition_slug="phonissa-el-original",
+        work_slug="phonissa",
+    )
+
+    assert _titles(artifact) == ["Κεφάλαιο Α΄", "Prefazione"]
+    assert [len(blocks) for blocks in _chapters(artifact).values()] == [2, 2]
+
+
+def test_a_long_wiki_page_never_goes_on_into_the_next(tmp_path) -> None:
+    """Triste Fim de Policarpo Quaresma: fifteen chapters came in as four."""
+
+    long_page = "".join(f"<p>{_prose(300, f'frase{n}')}</p>" for n in range(12))
+    artifact = ingest_epub(
+        _wiki_book(
+            tmp_path,
+            [
+                ("c1_I.xhtml", "Capítulo I: A lição de violão", long_page),
+                ("c2_II.xhtml", "Capítulo II: Reformas radicais", long_page),
+            ],
+        ),
+        edition_slug="policarpo-pt-original",
+        work_slug="policarpo",
+    )
+
+    assert _titles(artifact) == [
+        "Capítulo I: A lição de violão",
+        "Capítulo II: Reformas radicais",
+    ]
+
+
+def test_a_chapter_that_arrives_without_a_name_is_logged_as_an_error(tmp_path, caplog) -> None:
+    """Whatever the next fault is: the book comes in, and the log says its chapters are bare."""
+
+    source = _wiki_book(
+        tmp_path,
+        [
+            ("c1_I.xhtml", "Capítulo I", f"<p>{_prose(60, 'um')}</p>"),
+            ("c2_II.xhtml", "", f"<p>{_prose(60, 'dois')}</p>"),
+            ("c3_III.xhtml", "", f"<p>{_prose(60, 'tres')}</p>"),
+        ],
+    )
+
+    with caplog.at_level("ERROR", logger="almonium_studio.ingest.source"):
+        artifact = ingest_source(source, edition_slug="bare-pt-original", work_slug="bare")
+
+    assert _titles(artifact) == ["Capítulo I", "", ""]
+    [warning] = [w for w in artifact.warnings if w.code == "chapters_without_a_name"]
+    assert warning.message == "2 chapters have no name and were not cut by size: 2, 3"
+    assert "bare-pt-original: 2 chapters have no name" in caplog.text
+    assert ingestion_warning_severity(warning.code) == IngestionWarningSeverity.INFO
+
+
+def test_parts_cut_by_size_and_the_pages_before_the_first_chapter_need_no_name() -> None:
+    def block(chapter, kind=BlockType.PARAGRAPH, **attributes):
+        return ContentBlock(
+            edition_slug="x",
+            block_id=f"c{chapter}.p1",
+            chapter=chapter,
+            seq=1,
+            type=kind,
+            text="t",
+            attributes=attributes,
+        )
+
+    # a title page, a named chapter, two parts of a long one cut by size
+    named = [block(0), block(1, BlockType.HEADING), block(2, cut="size"), block(3, cut="size")]
+    assert chapters_without_a_name(named) == []
+    # one text with no chapters at all, cut by size or whole
+    assert chapters_without_a_name([block(0, cut="size"), block(1, cut="size")]) == []
+    assert chapters_without_a_name([block(0)]) == []
+    # several files and not one name
+    assert chapters_without_a_name([block(0), block(1), block(2)]) == [0, 1, 2]
+
+
+def test_chapters_numbered_in_words_split_a_book_made_from_plain_text(tmp_path) -> None:
+    """Effi Briest: "Erstes Kapitel" is a paragraph and the book's only mark of a chapter."""
+
+    content = "<p>Effi Briest</p><p>Theodor Fontane</p>" + "".join(
+        f"<p>{label}</p><p>{_prose(400, f'wort{n}')}</p>"
+        for n, label in enumerate(["Erstes Kapitel", "Zweites Kapitel", "Dreizehntes Kapitel"])
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="effi-de-orig", work_slug="effi"
+    )
+
+    assert _titles(artifact) == ["", "Erstes Kapitel", "Zweites Kapitel", "Dreizehntes Kapitel"]
+    assert not any(w.code == "long_document_split_by_size" for w in artifact.warnings)
+
+
+def test_a_part_numbered_in_words_does_not_take_a_headed_chapter(tmp_path) -> None:
+    """Germinal: "Deuxième Partie" stands over an <h2> "I"; the chapters stay the headings'."""
+
+    content = (
+        f"<h2>VI</h2><p>{_prose(300, 'fosse')}</p><p>Deuxième Partie</p>"
+        f"<h2>I</h2><p>{_prose(300, 'coron')}</p><h2>II</h2><p>{_prose(300, 'cage')}</p>"
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="germinal-fr-orig", work_slug="g"
+    )
+
+    assert _titles(artifact) == ["VI", "I", "II"]
 
 
 def _one_document_epub(tmp_path, content: str, *, name: str = "book.xhtml") -> str:

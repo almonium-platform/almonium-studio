@@ -113,9 +113,22 @@ def marker_values(tag: Tag) -> set[str]:
 
 
 def has_marker(tag: Tag, markers: set[str]) -> bool:
+    """Whether one of the tag's class or type names says ``markers``.
+
+    A name says a marker when it is the marker, or holds it as a word of its own: "poem-body",
+    "z3998:letter", "footnotes". A longer word that merely begins or ends with one does not:
+    Italian Wikisource wraps every text in ``class="testi letteratura"``, and until 25
+    December 2026 that read as a letter, so each chapter of fourteen books came in as one
+    block of up to 48,000 characters.
+    """
+
     values = marker_values(tag)
-    return bool(values & markers) or any(
-        any(marker in value for marker in markers) for value in values
+    if values & markers:
+        return True
+    return any(
+        re.search(rf"(?<![a-z]){re.escape(marker)}s?(?![a-z])", value)
+        for marker in markers
+        for value in values
     )
 
 

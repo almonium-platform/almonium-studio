@@ -88,6 +88,33 @@ CHAPTER_LABEL = re.compile(
     re.IGNORECASE,
 )
 
+# A chapter numbered in words, the whole paragraph: "Erstes Kapitel", "Dreizehntes Kapitel",
+# "Première Partie", "Chapitre premier", "Capítulo primero", "Parte seconda", "Book the
+# First". Gutenberg's books made from plain text have no other mark of a chapter: Effi Briest
+# (36 chapters) and Der Tod in Venedig (5) were cut by size into 29 and 9 untitled parts.
+_ROMANCE_ORDINAL = (
+    r"(?:primeir[oa]|primer[oa]?|prim[oa]|segund[oa]|second[oa]|terceir[oa]|tercer[oa]?|terz[oa]"
+    r"|cuart[oa]|quart[oa]|quint[oa]|sext[oa]|sest[oa]|s[eé]ptim[oa]|s[eé]tim[oa]|settim[oa]"
+    r"|octav[oa]|oitav[oa]|ottav[oa]|noven[oa]|non[oa]|d[eé]cim[oa]|[uú]ltim[oa])"
+)
+_ROMANCE_WORD = r"(?:cap[ií]tulo|capitolo|parte|libro|livro|tomo)"
+_FRENCH_ORDINAL = r"(?:premi[eè]re?|seconde?|derni[eè]re?|\w+i[eè]me)"
+_FRENCH_WORD = r"(?:chapitre|livre|partie|tome)"
+_ENGLISH_NUMBER = (
+    r"(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|last"
+    r"|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen"
+    r"|sixteen|seventeen|eighteen|nineteen|twenty)"
+)
+SPELLED_LABEL = re.compile(
+    r"^(?:"
+    r"\w+te[rs]?\s+(?:kapitel|buch|teil|theil|band|abschnitt)"
+    rf"|{_FRENCH_WORD}\s+{_FRENCH_ORDINAL}|{_FRENCH_ORDINAL}\s+{_FRENCH_WORD}"
+    rf"|{_ROMANCE_WORD}\s+{_ROMANCE_ORDINAL}|{_ROMANCE_ORDINAL}\s+{_ROMANCE_WORD}"
+    rf"|(?:chapter|book|part|volume)\s+(?:the\s+)?{_ENGLISH_NUMBER}"
+    r")\s*[.:]?$",
+    re.IGNORECASE,
+)
+
 
 def split_at_chapter_headings(root: Tag) -> list[Tag]:
     """Return the chapters a document holds, in order, or ``[root]`` unchanged.
@@ -226,6 +253,7 @@ def chapter_headings(root: Tag) -> list[Tag]:
     """The elements a chapter may start at, in document order."""
 
     found: list[Tag] = []
+    spelled: set[int] = set()
     for tag in root.find_all(list(CHAPTER_HEADING_TAGS) + ["p", "div"]):
         if _inside_unsplittable(tag, root):
             continue
@@ -234,6 +262,13 @@ def chapter_headings(root: Tag) -> list[Tag]:
                 found.append(tag)
         elif _is_label(tag):
             found.append(tag)
+            if SPELLED_LABEL.match(normalize_text(tag)):
+                spelled.add(id(tag))
+    if len(spelled) < len(found):
+        # a document with any other mark of a chapter keeps to it: Germinal's "Deuxième
+        # Partie" stands over an <h2> "I", and read as a chapter's start it took that
+        # chapter's name and left the chapter to the one before
+        found = [tag for tag in found if id(tag) not in spelled]
     times = Counter(normalize_text(tag).casefold() for tag in found)
     return [tag for tag in found if times[normalize_text(tag).casefold()] < REPEATED_HEADING_TIMES]
 
@@ -268,6 +303,8 @@ def _is_label(tag: Tag) -> bool:
     if not text or len(text) > MAX_LABEL_CHARS:
         return False
     if marker_values(tag) & HEADING_CLASSES:
+        return True
+    if SPELLED_LABEL.match(text):
         return True
     match = CHAPTER_LABEL.match(text)
     if match is None:

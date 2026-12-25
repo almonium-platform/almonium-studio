@@ -32,7 +32,10 @@ from almonium_studio.ingest.gutenberg import trim_gutenberg_boilerplate
 from almonium_studio.ingest.page_markers import remove_page_markers
 from almonium_studio.ingest.text_marks import restore_first_letters, without_marks
 from almonium_studio.ingest.wikisource import (
+    contents_names,
+    drop_chapter_lists,
     is_wikisource_export,
+    name_chapters,
     trim_wikisource_matter,
 )
 from almonium_studio.ingest.wolne_lektury import (
@@ -144,9 +147,13 @@ def ingest_epub(
         )
     documents, notices = trim_gutenberg_boilerplate(documents)
     builder.warnings.extend(notices)
-    if is_wikisource_export(book):
+    # one file is one page of the wiki: a chapter, never the tail of the file before it
+    page_a_file = is_wikisource_export(book)
+    if page_a_file:
         documents, notices = trim_wikisource_matter(documents)
         builder.warnings.extend(notices)
+        builder.warnings.extend(drop_chapter_lists(documents))
+        builder.warnings.extend(name_chapters(documents, contents_names(book), book_title=title))
     if is_wolne_lektury(book):
         documents, notices = trim_wolne_lektury_matter(documents)
         builder.warnings.extend(notices)
@@ -175,7 +182,9 @@ def ingest_epub(
         first_chapter = chapter
         said, already = html_text(root), len(builder.blocks)
         length = document_length(root)
-        continues = previous_was_long and chapter > 0 and opens_without_heading(root)
+        continues = (
+            previous_was_long and chapter > 0 and not page_a_file and opens_without_heading(root)
+        )
         previous_was_long = length > LONG_DOCUMENT_CHARS
         segments = split_at_chapter_headings(root)
         # a chapter longer than a long document is cut by size, headings or none: Damiano's
