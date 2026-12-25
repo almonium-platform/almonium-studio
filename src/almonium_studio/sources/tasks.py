@@ -1,0 +1,481 @@
+"""Background jobs that fetch a book, cut it into chapters and start its pipeline."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import tempfile
+from pathlib import Path
+
+from celery import shared_task
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from almonium_studio import ingest_processor_version
+from almonium_studio.catalog.metadata import adopt_source_metadata, detect_metadata
+from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, SourceDownload, Work
+from almonium_studio.catalog.services import persist_artifact
+from almonium_studio.catalog.tasks import (
+    analyze_edition_lexicon,
+    analyze_edition_source_quality,
+    split_edition_sentences,
+)
+from almonium_studio.ingest.source import ingest_source, source_format
+from almonium_studio.publishing.gate import publishes_as_arrived
+from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources.import_events import send_private_import_event
+from almonium_studio.sources.source_shape import record_shape
+from almonium_studio.spellings.spelling import learn_variety
+from almonium_studio.spellings.spelling import measure as measure_spelling
+
+logger = logging.getLogger(__name__)
+
+
+def _copy_source_to_temporary_file(edition: Edition) -> tuple[Path, str]:
+    digest = hashlib.sha256()
+    suffix = Path(edition.source_file.name).suffix.lower()
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as temporary:
+        with edition.source_file.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+                temporary.write(chunk)
+        return Path(temporary.name), digest.hexdigest()
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.process_source_edition",
+    bind=True,
+    autoretry_for=(),
+    acks_late=True,
+)
+def process_source_edition(self, edition_id: str) -> None:
+    edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
+    temporary_path, source_hash = _copy_source_to_temporary_file(edition)
+    cut = ingest_processor_version()
+    idempotency_key = f"{edition.id}:{source_hash}:ingest:{cut}"
+    run, _ = PipelineRun.objects.get_or_create(
+        idempotency_key=idempotency_key,
+        defaults={
+            "edition": edition,
+            "stage": PipelineRun.Stage.INGEST,
+            "status": PipelineRun.Status.QUEUED,
+            "processor_version": cut,
+            "input_hash": source_hash,
+        },
+    )
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        temporary_path.unlink(missing_ok=True)
+        return
+
+    edition.status = Edition.Status.PROCESSING
+    edition.source_sha256 = source_hash
+    edition.save(update_fields=["status", "source_sha256", "updated_at"])
+    run.status = PipelineRun.Status.RUNNING
+    run.started_at = timezone.now()
+    run.progress = 5
+    run.error = ""
+    run.save(update_fields=["status", "started_at", "progress", "error", "updated_at"])
+    if edition.work.visibility == edition.work.Visibility.PRIVATE:
+        try:
+            send_private_import_event(edition, progress=run.progress)
+        except Exception:
+            logger.exception("Could not report processing state for private import %s", edition.id)
+
+    try:
+        artifact = ingest_source(
+            temporary_path,
+            edition_slug=edition.slug,
+            work_slug=edition.work.slug,
+            title=edition.title or None,
+            author=edition.author or None,
+            language=edition.language or None,
+            edition_type=edition.edition_type,
+            source_edition_slug=edition.source_edition.slug if edition.source_edition else None,
+            cefr_level=edition.cefr_level,
+        )
+        with transaction.atomic():
+            adopt_source_metadata(edition, artifact.edition)
+            persist_artifact(edition, artifact, run)
+            try:
+                record_shape(edition, artifact, source_hash, run)
+            except Exception:  # a measurement must never fail an ingest
+                logger.exception("Could not record the shape of edition %s", edition.id)
+            run.status = PipelineRun.Status.SUCCEEDED
+            run.progress = 100
+            run.finished_at = timezone.now()
+            run.summary = {
+                "celery_task_id": self.request.id,
+                "source_format": source_format(temporary_path),
+                "blocks": len(artifact.blocks),
+                "warnings": len(artifact.warnings),
+            }
+            run.save(
+                update_fields=[
+                    "status",
+                    "progress",
+                    "finished_at",
+                    "summary",
+                    "updated_at",
+                ]
+            )
+    except Exception as error:
+        edition.status = Edition.Status.FAILED
+        edition.save(update_fields=["status", "updated_at"])
+        run.status = PipelineRun.Status.FAILED
+        run.finished_at = timezone.now()
+        run.error = str(error)[:10000]
+        run.save(update_fields=["status", "finished_at", "error", "updated_at"])
+        if edition.work.visibility == edition.work.Visibility.PRIVATE:
+            try:
+                send_private_import_event(edition, progress=run.progress, error=run.error)
+            except Exception:
+                logger.exception("Could not report failure for private import %s", edition.id)
+        raise
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+
+def _finish_normalized_pipeline(edition: Edition) -> None:
+    edition.refresh_from_db()
+    has_review_items = (
+        edition.warnings.exclude(severity=QAWarning.Severity.INFO).filter(resolved_at=None).exists()
+    )
+    edition.status = (
+        Edition.Status.READY
+        if edition.work.visibility == Work.Visibility.PRIVATE
+        else Edition.Status.REVIEW
+        if has_review_items
+        else Edition.Status.READY
+    )
+    edition.save(update_fields=["status", "updated_at"])
+    if edition.status != Edition.Status.FAILED:
+        from almonium_studio.productions.factory import continue_production
+
+        continue_production(edition)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.process_book_pipeline", bind=True, acks_late=True)
+def process_book_pipeline(self, edition_id: str) -> None:
+    """Ingest a source and continue through the credential-free NLP stages."""
+
+    try:
+        process_source_edition.run(edition_id)
+        detect_edition_metadata.run(edition_id)
+        process_normalized_edition.run(edition_id)
+    except Exception:
+        logger.exception("Book pipeline failed for edition %s", edition_id)
+        raise
+
+
+DOWNLOAD_RETRIES = 3
+
+
+DOWNLOAD_RETRY_SECONDS = 120
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.download_source_edition",
+    bind=True,
+    acks_late=True,
+    max_retries=DOWNLOAD_RETRIES,
+)
+def download_source_edition(self, edition_id: str, live: bool = False) -> None:
+    """Fetch a source ingest's EPUB, attach it, and start the upload pipeline.
+
+    A library that is slow or down this minute is tried again a few times; a
+    link that cannot become a book fails the edition at once with the reason.
+    Where the request named other free texts of the book (``SourceDownload.fallbacks``),
+    the next one is tried before the edition is failed, and the row is rewritten to
+    name the text that was stored.
+
+    ``live`` is a reader waiting for the book (``settings.LIVE_QUEUE``): a library gets
+    seconds, one that is down is passed over for the next text instead of being waited
+    for, and the steps up to readable text stay on the live queue.
+    """
+
+    from django.core.files import File
+
+    from almonium_studio.sources.source_download import (
+        DownloadRefused,
+        DownloadUnavailable,
+        download,
+    )
+
+    edition = Edition.objects.select_related("source_download").get(id=edition_id)
+    record = edition.source_download
+    if record.status != SourceDownload.Status.PENDING or edition.source_file:
+        return
+    live = live or record.live
+    record.attempts += 1
+    record.save(update_fields=["attempts", "updated_at"])
+    candidates = [
+        {
+            "download_url": record.download_url,
+            "source_kind": record.source_kind,
+            "source_page_url": record.source_page_url,
+        },
+        *record.fallbacks,
+    ]
+    fetched = None
+    used = candidates[0]
+    said: list[str] = []
+    waited_for: DownloadUnavailable | None = None
+    for candidate in candidates:
+        try:
+            fetched = download(candidate["download_url"], candidate["source_kind"], live=live)
+            if reason := _unreadable(fetched.path, edition, candidate["download_url"]):
+                fetched.path.unlink(missing_ok=True)
+                fetched = None
+                raise DownloadRefused(reason)
+            used = candidate
+            break
+        except DownloadUnavailable as error:
+            # a retry minutes away is no use to a reader; nobody waiting, the library asked
+            # for is given its tries before another text takes its place
+            if not live:
+                waited_for = error
+                break
+            said.append(str(error))
+        except DownloadRefused as error:
+            said.append(str(error))
+        except Exception as error:
+            _fail_download(edition, record, f"The download failed: {error}")
+            raise
+    if fetched is None and waited_for is not None:
+        if self.request.retries < DOWNLOAD_RETRIES:
+            record.error = f"{waited_for} Trying again."
+            record.save(update_fields=["error", "updated_at"])
+            raise self.retry(
+                countdown=DOWNLOAD_RETRY_SECONDS * (self.request.retries + 1)
+            ) from waited_for
+        _fail_download(edition, record, f"{waited_for} Gave up after {record.attempts} tries.")
+        return
+    if fetched is None:
+        _fail_download(edition, record, " ".join(said))
+        return
+    if used is not candidates[0]:
+        logger.warning(
+            "Edition %s is made from %s: %s", edition.id, used["download_url"], " ".join(said)
+        )
+
+    try:
+        with fetched.path.open("rb") as stream, transaction.atomic():
+            edition.source_file.save("source.epub", File(stream), save=False)
+            edition.save(update_fields=["source_file", "updated_at"])
+            record.status = SourceDownload.Status.DOWNLOADED
+            record.error = ""
+            # the text that was stored, which the shape verdict and the provenance name
+            record.download_url = used["download_url"]
+            record.source_kind = used["source_kind"]
+            record.source_page_url = used["source_page_url"]
+            record.final_url = fetched.final_url
+            record.size_bytes = fetched.size
+            record.downloaded_at = timezone.now()
+            record.save(
+                update_fields=[
+                    "status",
+                    "error",
+                    "download_url",
+                    "source_kind",
+                    "source_page_url",
+                    "final_url",
+                    "size_bytes",
+                    "downloaded_at",
+                    "updated_at",
+                ]
+            )
+            transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=live))
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+
+def queue_source_download(edition_id: str, *, live: bool) -> None:
+    """Queue a source ingest's fetch: beside the reader who waits for it, or with the rest."""
+
+    if live:
+        download_source_edition.apply_async(
+            (edition_id,), {"live": True}, queue=settings.LIVE_QUEUE
+        )
+    else:
+        download_source_edition.delay(edition_id)
+
+
+def _queue_book_pipeline(edition_id: str, *, live: bool) -> None:
+    # the pipeline queues the word lists and the text checks itself, on the ordinary
+    # queue, so a second reader's book is not kept waiting for the first one's
+    if live:
+        process_book_pipeline.apply_async((edition_id,), queue=settings.LIVE_QUEUE)
+    else:
+        process_book_pipeline.delay(edition_id)
+
+
+def _unreadable(path: Path, edition: Edition, download_url: str) -> str | None:
+    """Why a fetched file cannot be a book, or None; the catalogue is told to rank it down."""
+
+    from almonium_studio.sources.source_shape import report_shape, unreadable_file
+
+    reason = unreadable_file(path, title=edition.title, language=edition.language)
+    if reason:
+        report_shape(download_url, "suspect")
+    return reason
+
+
+def _fail_download(edition: Edition, record: SourceDownload, reason: str) -> None:
+    with transaction.atomic():
+        record.status = SourceDownload.Status.FAILED
+        record.error = reason[:10000]
+        record.save(update_fields=["status", "error", "updated_at"])
+        edition.status = Edition.Status.FAILED
+        edition.save(update_fields=["status", "updated_at"])
+    logger.warning("Download for edition %s failed: %s", edition.id, reason)
+
+
+def retry_source_download(edition: Edition) -> bool:
+    """Queue a failed download again; whether there was one to queue."""
+
+    record = getattr(edition, "source_download", None)
+    if record is None or edition.source_file or record.status != SourceDownload.Status.FAILED:
+        return False
+    with transaction.atomic():
+        record.status = SourceDownload.Status.PENDING
+        record.error = ""
+        record.save(update_fields=["status", "error", "updated_at"])
+        edition.status = Edition.Status.QUEUED
+        edition.save(update_fields=["status", "updated_at"])
+        transaction.on_commit(lambda: download_source_edition.delay(str(edition.id)))
+    return True
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.detect_edition_metadata", bind=True, acks_late=True
+)
+def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> None:
+    """Propose bibliographic metadata for a fresh upload; tell a private owner.
+
+    Best effort: a book with header-only metadata is still a readable book, so
+    a failure here is logged and the pipeline continues. ``rerun`` is an
+    editor asking for the stage again on an already-imported book.
+    """
+
+    try:
+        detect_metadata(edition_id, rerun=rerun)
+    except Exception:
+        logger.exception("Metadata detection failed for edition %s", edition_id)
+        return
+    edition = Edition.objects.select_related("work").get(id=edition_id)
+    # Its title and author are known now: ask what English the work was written in, so the
+    # text's own spelling can be held against it before the import is called ready.
+    try:
+        learn_variety(edition)
+    except Exception:
+        logger.exception("Could not learn the variety of edition %s", edition.id)
+    if edition.work.visibility != Work.Visibility.PRIVATE:
+        return
+    try:
+        send_private_import_event(edition, progress=40)
+    except Exception:
+        logger.exception("Could not report detected metadata for private import %s", edition.id)
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.process_normalized_edition", bind=True, acks_late=True
+)
+def process_normalized_edition(self, edition_id: str) -> None:
+    """Split sentences and apply cheap QA gates."""
+
+    from almonium_studio.sources import source_check
+
+    edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
+    edition.status = Edition.Status.PROCESSING
+    edition.save(update_fields=["status", "updated_at"])
+    try:
+        split_edition_sentences.run(edition_id)
+        # An original spelled the other way than it was written is a review item, and the
+        # status below is decided by the review items there are; the lexical step that
+        # counts spelling for everything else runs after it.
+        if edition.edition_type == Edition.EditionType.ORIGINAL:
+            try:
+                measure_spelling(edition)
+            except Exception:
+                logger.exception("Could not measure the spelling of edition %s", edition.id)
+        _finish_normalized_pipeline(edition)
+        edition.refresh_from_db()
+        if publishes_as_arrived(edition):
+            # the reader is waiting: on the shelf first, the word lists and checks after
+            try:
+                publish_edition.run(edition_id)
+            except Exception:
+                # the publish run keeps the reason, and the ingest's status reports it
+                logger.exception("Could not shelve live edition %s as it arrived", edition.id)
+        for task, label in (
+            (analyze_edition_lexicon, "lexical enrichment"),
+            (analyze_edition_source_quality, "source-text QA"),
+        ):
+            try:
+                task.delay(edition_id)
+            except Exception:
+                logger.exception("Could not queue %s for edition %s", label, edition.id)
+        edition.refresh_from_db()
+        if source_check.applies(edition):
+            try:
+                source_check.queue_check(edition)
+            except Exception:
+                logger.exception("Could not queue the source check of edition %s", edition.id)
+        if edition.work.visibility == Work.Visibility.PRIVATE:
+            try:
+                send_private_import_event(edition, progress=100)
+            except Exception:
+                logger.exception("Could not report completion for private import %s", edition.id)
+    except Exception as error:
+        edition.status = Edition.Status.FAILED
+        edition.save(update_fields=["status", "updated_at"])
+        if edition.work.visibility == Work.Visibility.PRIVATE:
+            try:
+                send_private_import_event(edition, progress=0, error=str(error)[:10000])
+            except Exception:
+                logger.exception("Could not report NLP failure for private import %s", edition.id)
+        raise
+
+
+CHECK_AGAIN_SECONDS = 60
+
+
+PLAN_AGAIN_SECONDS = 900
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.check_source_text",
+    bind=True,
+    acks_late=True,
+    max_retries=None,
+)
+def check_source_text(self, run_id: str) -> None:
+    """Take what is not the author's out of a fresh book (source_check).
+
+    The book's other jobs measure the text this one changes, so it waits for them; a plan
+    that is used up or paused is asked again later.
+    """
+
+    from almonium_studio.sources import source_check
+    from almonium_studio.sources.text_cleanup import busy
+
+    run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        return
+    if busy(run.edition.work_id, but=run):
+        raise self.retry(countdown=CHECK_AGAIN_SECONDS)
+    run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
+    run.save(update_fields=["status", "started_at", "updated_at"])
+    try:
+        answer = source_check.ask(run)
+        if answer is not None:
+            source_check.act(run, answer)
+            return
+    except Exception as error:
+        run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
+        run.save(update_fields=["status", "error", "updated_at"])
+        raise
+    run.status = PipelineRun.Status.QUEUED
+    run.save(update_fields=["status", "updated_at"])
+    raise self.retry(countdown=PLAN_AGAIN_SECONDS)

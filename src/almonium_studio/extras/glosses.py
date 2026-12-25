@@ -247,7 +247,7 @@ def input_hash(source: dict, spec: dict) -> str:
 @transaction.atomic
 def queue_chapter(chapter_id, *, dispatch=True, regenerate=False) -> PipelineRun:
     """Queue one chapter; a generated chapter is paid for again only when regenerating."""
-    from almonium_studio.catalog.tasks import generate_chapter_glosses
+    from almonium_studio.extras.tasks import generate_chapter_glosses
 
     if not gloss_writer().on_plan and not settings.OPENAI_API_KEY:
         raise ValueError("Configure an OpenAI key to generate glosses.")
@@ -540,7 +540,7 @@ def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None =
         and note.scope in TRANSLATABLE_SCOPES
         and previous != (note.status, note.body, note.scope)
     ):
-        from almonium_studio.catalog.tasks import queue_approved_gloss
+        from almonium_studio.extras.tasks import queue_approved_gloss
 
         # Give a reviewer time to approve neighbouring notes in one chapter batch.
         transaction.on_commit(

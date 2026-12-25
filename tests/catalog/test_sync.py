@@ -847,12 +847,12 @@ def test_an_edition_unpublished_by_hand_stays_down_and_so_do_its_derived(ready_s
 
 
 def test_unpublishing_by_hand_marks_the_edition_to_stay_down(monkeypatch):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.publishing import tasks as publishing_tasks
 
     edition = build_edition(slug="unpublished-en", status=Edition.Status.PUBLISHED)
-    monkeypatch.setattr(tasks, "withdraw_from_almonium", lambda item: True)
+    monkeypatch.setattr(publishing_tasks, "withdraw_from_almonium", lambda item: True)
 
-    tasks.unpublish_edition.run(str(edition.id))
+    publishing_tasks.unpublish_edition.run(str(edition.id))
 
     edition.refresh_from_db()
     assert edition.status == Edition.Status.READY and edition.keep_unpublished is True

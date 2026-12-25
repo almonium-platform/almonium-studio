@@ -159,7 +159,7 @@ def test_the_restore_follows_the_adjudication_of_the_edition_s_own_alignment(dou
 def test_the_task_reads_the_pair_and_waits_out_a_refused_plan(doubted, monkeypatch):
     from celery.exceptions import Retry
 
-    from almonium_studio.catalog import tasks
+    from almonium_studio.alignment import tasks as alignment_tasks
 
     _original, adapted, french, _runs = doubted
     monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
@@ -167,11 +167,11 @@ def test_the_task_reads_the_pair_and_waits_out_a_refused_plan(doubted, monkeypat
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
     with pytest.raises(Retry):
-        tasks.adjudicate_joined_alignment.apply(args=arguments, throw=True)
+        alignment_tasks.adjudicate_joined_alignment.apply(args=arguments, throw=True)
     assert not second_group(adapted, french)["certain"]
 
     monkeypatch.setattr(adjudication.gateway, "provider", Fake())
-    assert tasks.adjudicate_joined_alignment.apply(args=arguments).get() == {
+    assert alignment_tasks.adjudicate_joined_alignment.apply(args=arguments).get() == {
         "answered": 1,
         "written": 1,
     }
@@ -181,11 +181,13 @@ def test_the_task_reads_the_pair_and_waits_out_a_refused_plan(doubted, monkeypat
 def test_the_alignment_page_prices_the_reading_and_queues_it_where_a_plan_is(
     client, doubted, settings, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.alignment import tasks as alignment_tasks
 
     original, adapted, french, _runs = doubted
     queued = []
-    monkeypatch.setattr(tasks.adjudicate_joined_alignment, "delay", lambda *ids: queued.append(ids))
+    monkeypatch.setattr(
+        alignment_tasks.adjudicate_joined_alignment, "delay", lambda *ids: queued.append(ids)
+    )
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
     url = reverse("catalog:sentence-preview", args=[adapted.id, french.id])
 

@@ -226,8 +226,8 @@ def test_only_a_few_letters_of_spelling_may_differ() -> None:
 
 
 def test_the_command_reads_here_and_files_and_starts_there(monkeypatch, tmp_path) -> None:
-    from almonium_studio.catalog import tasks
     from almonium_studio.translations import ai_translation
+    from almonium_studio.translations import tasks as translations_tasks
 
     source = canonical_edition()
     edition = create_parallel_translation(
@@ -247,7 +247,7 @@ def test_the_command_reads_here_and_files_and_starts_there(monkeypatch, tmp_path
 
     started = []
     monkeypatch.setattr(
-        tasks.translate_edition_on_plan, "delay", lambda *args: started.append(args)
+        translations_tasks.translate_edition_on_plan, "delay", lambda *args: started.append(args)
     )
     call_command("carry_translation", str(file), "--tier", CODEX_TIER)
     assert not AIRun.objects.filter(edition=edition).exists() and not started

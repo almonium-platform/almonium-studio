@@ -15,7 +15,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.tasks import publication_input_hash
+from almonium_studio.publishing.gate import publication_input_hash
 from almonium_studio.publishing.release_state import listing_release_state, release_rows
 
 pytestmark = pytest.mark.django_db
@@ -278,7 +278,7 @@ def test_the_catalogue_catches_a_target_up_on_everything_it_is_behind_on(
     monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TOKEN_STAGING", "t")
     queued = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.promote_edition.delay",
+        "almonium_studio.publishing.tasks.promote_edition.delay",
         lambda run_id, publish=False: queued.append((run_id, publish)),
     )
     # A third, never-promoted edition stays where it is.
@@ -342,11 +342,11 @@ def test_promotion_sync_promotes_all_with_publish_and_checks_or_pulls_remote_cha
     queued_promote = []
     queued_pull = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.promote_edition.delay",
+        "almonium_studio.publishing.tasks.promote_edition.delay",
         lambda run_id, publish=False: queued_promote.append((run_id, publish)),
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.pull_from_target.delay",
+        "almonium_studio.publishing.tasks.pull_from_target.delay",
         lambda target_name, slugs: queued_pull.append((target_name, slugs)),
     )
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
@@ -465,14 +465,26 @@ def test_publish_ready_queues_ready_editions_sources_first_and_skips_blocked(
         status="ready", published_at=None
     )
     monkeypatch.setattr(
+        "almonium_studio.publishing.gate.publication_blocker",
+        lambda edition, allow_unpublished_source=False: "",
+    )
+    monkeypatch.setattr(
         "almonium_studio.catalog.tasks.publication_blocker",
+        lambda edition, allow_unpublished_source=False: "",
+    )
+    monkeypatch.setattr(
+        "almonium_studio.publishing.tasks.publication_blocker",
+        lambda edition, allow_unpublished_source=False: "",
+    )
+    monkeypatch.setattr(
+        "almonium_studio.translations.tasks.publication_blocker",
         lambda edition, allow_unpublished_source=False: "",
     )
     assert [ed.slug for ed in editions_to_publish()] == [original.slug, adapted.slug]
 
     triggered = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.publish_ready_editions.delay",
+        "almonium_studio.publishing.tasks.publish_ready_editions.delay",
         lambda: triggered.append(True),
     )
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))

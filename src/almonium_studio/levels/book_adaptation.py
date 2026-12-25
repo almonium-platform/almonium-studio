@@ -152,7 +152,7 @@ def _stranded(source, target_level: str, modernisation: bool):
 
 @transaction.atomic
 def queue_book(source_id, *, target_level=TARGET_LEVEL):
-    from almonium_studio.catalog.tasks import adapt_book
+    from almonium_studio.levels.tasks import adapt_book
 
     if reason := gateway.unavailable(generator_seat()):
         raise ValueError(reason)
@@ -479,7 +479,8 @@ def run_book(run_id, *, provider=None):
 
 @transaction.atomic
 def _materialize(run, results):
-    from almonium_studio.catalog.tasks import _alignment_input_hash, enrich_adapted_book
+    from almonium_studio.catalog.content_hashes import _alignment_input_hash
+    from almonium_studio.levels.tasks import enrich_adapted_book
 
     # Source-first lock order matches queue_pilot. Never overwrite source or a prior result.
     source = (

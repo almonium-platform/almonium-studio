@@ -30,7 +30,6 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.tasks import promote_edition
 from almonium_studio.extras.glosses import add_manual, public_notes, review
 from almonium_studio.publishing import promotion
 from almonium_studio.publishing.promotion import (
@@ -47,6 +46,7 @@ from almonium_studio.publishing.promotion import (
     promotion_chain,
 )
 from almonium_studio.publishing.promotion_client import TOKEN_HEADER
+from almonium_studio.publishing.tasks import promote_edition
 
 ACCEPTED = "accepted-secret-of-this-environment"
 AUTH = {"HTTP_" + TOKEN_HEADER.upper().replace("-", "_"): ACCEPTED}
@@ -821,7 +821,7 @@ def fake_client(monkeypatch):
     FakeClient.remote = {}
     FakeClient.pushed = []
     FakeClient.fail_push = ""
-    monkeypatch.setattr("almonium_studio.catalog.tasks.PromotionClient", FakeClient)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.PromotionClient", FakeClient)
     return FakeClient
 
 
@@ -1112,7 +1112,7 @@ def test_the_listing_marks_a_book_a_reader_opened_that_nobody_has_rated():
 
 
 def test_a_landed_level_republishes_a_book_already_on_the_shelf(monkeypatch):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.publishing import gate
 
     edition = live_arrival("opened-en")
     untouched = build_edition(slug="settled-en", status=Edition.Status.PUBLISHED)
@@ -1120,7 +1120,7 @@ def test_a_landed_level_republishes_a_book_already_on_the_shelf(monkeypatch):
         # what Almonium was last told is what each holds now
         published.refresh_from_db()
         published.pipeline_runs.filter(stage=PipelineRun.Stage.PUBLISH).update(
-            input_hash=tasks.publication_input_hash(published)
+            input_hash=gate.publication_input_hash(published)
         )
     queued = []
     monkeypatch.setattr(
@@ -1149,7 +1149,7 @@ def test_promotion_does_not_queue_publication_of_a_held_source_or_its_translatio
 
 
 def test_a_work_correction_queues_updates_for_its_published_siblings(monkeypatch):
-    from almonium_studio.catalog.tasks import publication_input_hash
+    from almonium_studio.publishing.gate import publication_input_hash
 
     original = build_edition(slug="shared-work-en", status=Edition.Status.PUBLISHED)
     sibling = build_edition(

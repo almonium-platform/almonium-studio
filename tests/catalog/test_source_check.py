@@ -5,6 +5,7 @@ import json
 import pytest
 from celery.exceptions import Retry
 
+from almonium_studio.catalog.content_hashes import _edition_content_hash
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -12,8 +13,8 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.tasks import _edition_content_hash, check_source_text
 from almonium_studio.sources import source_check
+from almonium_studio.sources.tasks import check_source_text
 
 pytestmark = pytest.mark.django_db
 
@@ -29,7 +30,7 @@ BOOK = [
 @pytest.fixture
 def source(settings, monkeypatch):
     settings.AI_PLANS = "claude-code"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.check_source_text.delay", lambda run: None)
+    monkeypatch.setattr("almonium_studio.sources.tasks.check_source_text.delay", lambda run: None)
     work = Work.objects.create(slug="road", title="The Road", author="A. Smith")
     edition = Edition.objects.create(
         work=work,

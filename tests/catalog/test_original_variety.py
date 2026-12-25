@@ -267,16 +267,19 @@ def test_an_import_spelled_the_other_way_waits_in_review(monkeypatch, settings) 
     """The whole path of an import: the question after the metadata, the count before the
     status is decided."""
 
-    from almonium_studio.catalog.tasks import detect_edition_metadata, process_normalized_edition
+    from almonium_studio.sources.tasks import detect_edition_metadata, process_normalized_edition
 
     edition = original()
     Edition.objects.filter(pk=edition.pk).update(source_sha256="a" * 64)
     answers(monkeypatch, settings)
     # the metadata step itself is not what is tried here
-    monkeypatch.setattr("almonium_studio.catalog.tasks.detect_metadata", lambda *a, **k: None)
+    monkeypatch.setattr("almonium_studio.sources.tasks.detect_metadata", lambda *a, **k: None)
     monkeypatch.setattr("almonium_studio.catalog.tasks.split_sentences", lambda text, lang: [text])
-    for task in ("analyze_edition_lexicon", "analyze_edition_source_quality"):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda edition_id: None)
+    for task in (
+        "catalog.tasks.analyze_edition_lexicon",
+        "catalog.tasks.analyze_edition_source_quality",
+    ):
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda edition_id: None)
 
     detect_edition_metadata.run(str(edition.id))
     process_normalized_edition.run(str(edition.id))

@@ -371,7 +371,7 @@ def confirm_metadata(
             ]
         )
         if language_changed and edition.status == Edition.Status.READY:
-            from almonium_studio.catalog.tasks import process_normalized_edition
+            from almonium_studio.sources.tasks import process_normalized_edition
 
             edition.status = Edition.Status.PROCESSING
             transaction.on_commit(lambda: process_normalized_edition.delay(str(edition.id)))

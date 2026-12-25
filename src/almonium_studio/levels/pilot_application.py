@@ -167,7 +167,7 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
         source_ref=f"pilot:{run.id}",
     )
     _finish_text_revision(target, changed)
-    from almonium_studio.catalog.tasks import reassess_applied_pilot
+    from almonium_studio.levels.tasks import reassess_applied_pilot
 
     transaction.on_commit(lambda: reassess_applied_pilot.delay(str(target.id)))
     return len(changed)

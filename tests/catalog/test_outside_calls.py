@@ -236,7 +236,9 @@ def test_a_queued_request_is_answered_by_a_plan_worker_and_read_back(client, mon
 
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "s3cret")
     queued = []
-    monkeypatch.setattr("almonium_studio.catalog.tasks.answer_outside_request.delay", queued.append)
+    monkeypatch.setattr(
+        "almonium_studio.spending.tasks.answer_outside_request.delay", queued.append
+    )
     secret = {"HTTP_X_ALMONIUM_STUDIO_SECRET": "s3cret"}
 
     assert (
@@ -263,11 +265,11 @@ def test_a_request_somebody_waits_on_goes_to_the_worker_kept_for_it(monkeypatch,
     settings.LIVE_ASK_QUEUE = "asks-live"
     sent = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.answer_outside_request.apply_async",
+        "almonium_studio.spending.tasks.answer_outside_request.apply_async",
         lambda args, queue, **limits: sent.append((args, queue)),
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.answer_outside_request.delay",
+        "almonium_studio.spending.tasks.answer_outside_request.delay",
         lambda request_id: sent.append(([request_id], None)),
     )
 
@@ -281,7 +283,7 @@ def test_a_request_somebody_waits_on_goes_to_the_worker_kept_for_it(monkeypatch,
 
 def test_a_queued_request_that_breaks_or_is_held_says_so_to_its_caller(monkeypatch):
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.answer_outside_request.delay", lambda _id: None
+        "almonium_studio.spending.tasks.answer_outside_request.delay", lambda _id: None
     )
     held = outside_calls.queue(REQUEST)
     monkeypatch.setattr(
@@ -314,7 +316,7 @@ def test_a_lost_handoff_is_relayed_and_duplicate_delivery_claims_once(monkeypatc
     from django.utils import timezone
 
     from almonium_studio.catalog.models import OutsideRequest
-    from almonium_studio.catalog.tasks import answer_outside_request
+    from almonium_studio.spending.tasks import answer_outside_request
 
     def offline(_id):
         raise OSError("broker offline")
@@ -345,7 +347,7 @@ def test_rollback_does_not_send_work_and_expired_worker_cannot_overwrite_recover
     from django.utils import timezone
 
     from almonium_studio.catalog.models import OutsideRequest
-    from almonium_studio.catalog.tasks import answer_outside_request
+    from almonium_studio.spending.tasks import answer_outside_request
 
     sent = []
     monkeypatch.setattr(answer_outside_request, "delay", sent.append)
@@ -373,7 +375,7 @@ def test_rollback_does_not_send_work_and_expired_worker_cannot_overwrite_recover
 
 
 def test_a_request_with_worker_local_images_can_be_handed_off(monkeypatch):
-    from almonium_studio.catalog.tasks import answer_outside_request
+    from almonium_studio.spending.tasks import answer_outside_request
 
     sent = []
     monkeypatch.setattr(answer_outside_request, "delay", sent.append)

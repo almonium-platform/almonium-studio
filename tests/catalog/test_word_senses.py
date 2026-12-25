@@ -4,10 +4,10 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import LexiconGap, PassageResolution
 from almonium_studio.dictionary import book_senses
 from almonium_studio.dictionary import passage_resolution as passages
+from almonium_studio.dictionary import tasks as dictionary_tasks
 from almonium_studio.processing import word_senses
 
 TEXT = "🙂 She turned the offer down."
@@ -29,7 +29,7 @@ def test_paid_target_is_resumable_and_shared_by_component(
 ):
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test")
     jobs = []
-    monkeypatch.setattr(tasks.resolve_passage, "delay", jobs.append)
+    monkeypatch.setattr(dictionary_tasks.resolve_passage, "delay", jobs.append)
 
     def request(entry=None, read=False):
         return client.post(

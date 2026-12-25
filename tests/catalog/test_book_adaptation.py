@@ -15,8 +15,8 @@ pytestmark = pytest.mark.django_db
 def source(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_book.delay", lambda _: None)
-    monkeypatch.setattr("almonium_studio.catalog.tasks.enrich_adapted_book.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_book.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.enrich_adapted_book.delay", lambda _: None)
     work = Work.objects.create(slug="book-adapt", title="Novel", author="Author")
     edition = Edition.objects.create(
         work=work,

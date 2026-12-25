@@ -165,7 +165,7 @@ def ready_to_generate(edition: Edition) -> bool:
 
 @transaction.atomic
 def queue_advice(edition_id, *, dispatch=True) -> PipelineRun:
-    from almonium_studio.catalog.tasks import modernisation_advice
+    from almonium_studio.levels.tasks import modernisation_advice
 
     seat = gateway.route(settings.OPENAI_TRANSLATION_QUALITY_MODEL)
     if reason := gateway.unavailable(seat):

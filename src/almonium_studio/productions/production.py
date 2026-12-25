@@ -167,9 +167,9 @@ def queue_production(
     made from it, so a reading copy of it will do.
     """
 
-    from almonium_studio.catalog.tasks import produce_edition
     from almonium_studio.difficulty.chapter_projections import LEVELS
     from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
+    from almonium_studio.productions.tasks import produce_edition
 
     if any(level not in PROBE_LEVELS for level in levels):
         raise ValueError(f"Choose the levels to produce from {', '.join(PROBE_LEVELS)}.")
@@ -1647,7 +1647,7 @@ def _sign_off(edition: Edition, run: PipelineRun) -> None:
             ),
         )
     if edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION:
-        from almonium_studio.catalog.tasks import publish_assessed_translation
+        from almonium_studio.translations.tasks import publish_assessed_translation
 
         # one that was ordered goes out, and one readers have already is brought up to date
         transaction.on_commit(lambda: publish_assessed_translation.delay(str(edition.id)))
@@ -1655,8 +1655,8 @@ def _sign_off(edition: Edition, run: PipelineRun) -> None:
 
 def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
     from almonium_studio import __version__
-    from almonium_studio.catalog.tasks import promote_edition
     from almonium_studio.publishing.promotion import promotion_blocker, promotion_target
+    from almonium_studio.publishing.tasks import promote_edition
 
     edition = _edition(state, level)
     promotions = state.setdefault("promotions", {})
@@ -1689,11 +1689,11 @@ def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
 def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     """A parallel translation into ``language``: the one that exists, or a new one."""
 
-    from almonium_studio.catalog.tasks import translate_edition_on_plan
     from almonium_studio.translations.ai_translation import (
         DIRECT_RUN_STALL,
         create_parallel_translation,
     )
+    from almonium_studio.translations.tasks import translate_edition_on_plan
 
     source = run.edition
     if language not in state["editions"]:
@@ -1765,7 +1765,7 @@ def _refused_chapters(writing) -> str | None:
 def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     """The two editors' reading of the translation, or of the chapters rewritten since."""
 
-    from almonium_studio.catalog.tasks import review_edition_translation
+    from almonium_studio.translations.tasks import review_edition_translation
     from almonium_studio.translations.translation_gate import read_since_written
     from almonium_studio.translations.translation_review import (
         REVIEW_STALL,

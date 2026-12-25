@@ -3,8 +3,8 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from almonium_studio.catalog.tasks import recheck_book_gaps
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
+from almonium_studio.dictionary.tasks import recheck_book_gaps
 from almonium_studio.extras import book_summaries
 from almonium_studio.productions.factory import tick
 from almonium_studio.productions.production import check_translations

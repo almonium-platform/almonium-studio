@@ -61,7 +61,7 @@ def create_source_edition(*, source_file: File, **fields) -> Edition:
 
     edition = _create_catalogue_edition(source_file=source_file, **fields)
 
-    from almonium_studio.catalog.tasks import process_book_pipeline
+    from almonium_studio.sources.tasks import process_book_pipeline
 
     transaction.on_commit(lambda: process_book_pipeline.delay(str(edition.id)))
     return edition
@@ -291,7 +291,7 @@ def create_source_ingest(
     if Edition.objects.filter(external_job_id=external_id).exists():
         raise SourceIngestConflict("This id already names another kind of job.")
 
-    from almonium_studio.catalog.tasks import queue_source_download
+    from almonium_studio.sources.tasks import queue_source_download
 
     if live:
         clear_abandoned_live_ingests()
@@ -394,7 +394,7 @@ def create_private_import(
         status=Edition.Status.QUEUED,
     )
 
-    from almonium_studio.catalog.tasks import process_book_pipeline
+    from almonium_studio.sources.tasks import process_book_pipeline
 
     transaction.on_commit(lambda: process_book_pipeline.delay(str(edition.id)))
     return edition
@@ -1462,7 +1462,7 @@ def release_private_import(
         edition.status = Edition.Status.READY
         edition.save(update_fields=["status", "updated_at"])
 
-    from almonium_studio.catalog.tasks import report_private_import_available
+    from almonium_studio.publishing.tasks import report_private_import_available
 
     transaction.on_commit(lambda: report_private_import_available.delay(str(edition.id)))
     return decision

@@ -330,7 +330,8 @@ class _Edition:
     """One edition: what stood before the clean-up, and moving it to the text after."""
 
     def __init__(self, edition: Edition):
-        from almonium_studio.catalog.tasks import _edition_content_hash, publication_blocker
+        from almonium_studio.catalog.content_hashes import _edition_content_hash
+        from almonium_studio.publishing.gate import publication_blocker
 
         self.edition = edition
         self.light = edition.reader_supplements is not None
@@ -775,7 +776,7 @@ class _Edition:
     def _carry_source_check(self) -> None:
         """The book was checked for what is not the author's; less of it needs no new check."""
 
-        from almonium_studio.catalog.tasks import _edition_content_hash
+        from almonium_studio.catalog.content_hashes import _edition_content_hash
 
         self.edition.pipeline_runs.filter(
             stage=PipelineRun.Stage.SOURCE_CHECK, input_hash=self.content
@@ -1091,7 +1092,7 @@ class _Edition:
     def verify(self) -> None:
         """The clean-up cost this edition nothing, or it does not happen."""
 
-        from almonium_studio.catalog.tasks import publication_blocker
+        from almonium_studio.publishing.gate import publication_blocker
 
         edition = Edition.objects.select_related("work", "source_edition").get(pk=self.edition.pk)
         if edition.status != self.status:
@@ -1372,7 +1373,7 @@ def _have_read(state: _Edition, counts: Counter) -> None:
     A light copy cannot be sent: a paid job would take it for the working copy.
     """
 
-    from almonium_studio.catalog.tasks import review_edition_translation
+    from almonium_studio.translations.tasks import review_edition_translation
     from almonium_studio.translations.translation_gate import read_since_written
 
     if state.light or not state.grown or not read_since_written(state.edition):
@@ -1401,7 +1402,8 @@ def _link_again(source: Edition) -> None:
 def _follow_up(state: _Edition, counts: Counter) -> None:
     from celery import chain
 
-    from almonium_studio.catalog.tasks import analyze_edition_lexicon, publish_edition
+    from almonium_studio.catalog.tasks import analyze_edition_lexicon
+    from almonium_studio.publishing.tasks import publish_edition
 
     edition, jobs = state.edition, []
     published = state.status == Edition.Status.PUBLISHED

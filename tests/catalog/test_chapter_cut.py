@@ -42,8 +42,11 @@ CHAPTERS = (
 def book(edition, settings, monkeypatch):  # noqa: F811
     """An original and its B1, read by the judges of their day, the paragraphs linked."""
 
-    for task in ("align_edition_sentences", "analyze_edition_lexicon"):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+    for task in (
+        "alignment.tasks.align_edition_sentences",
+        "catalog.tasks.analyze_edition_lexicon",
+    ):
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda _: None)
     settings.DIFFICULTY_READINGS = 1
     edition.chapters.all().delete()
     level = Edition.objects.create(

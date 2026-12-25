@@ -146,8 +146,11 @@ def _book(edition, settings, monkeypatch, original, written, language=""):  # no
     called that after they have read it.
     """
 
-    for task in ("align_edition_sentences", "analyze_edition_lexicon"):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+    for task in (
+        "alignment.tasks.align_edition_sentences",
+        "catalog.tasks.analyze_edition_lexicon",
+    ):
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda _: None)
     monkeypatch.setattr("almonium_studio.sources.text_cleanup._follow_up", lambda *_: None)
     settings.DIFFICULTY_READINGS = 1
     edition.chapters.all().delete()

@@ -85,7 +85,7 @@ def test_a_writer_is_told_which_form_of_the_language_to_write():
 def test_the_line_rides_on_the_request_and_not_on_the_saved_prompt(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_chapter_pilot.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_chapter_pilot.delay", lambda _: None)
     source = _edition("gatsby", [BRITISH] * 3, cefr_level="C1", status=Edition.Status.READY)
     version, text = pilot_prompt("B2", "en")
 
@@ -107,7 +107,7 @@ def test_the_line_rides_on_the_request_and_not_on_the_saved_prompt(settings, mon
 def test_a_chapter_paid_for_before_the_line_is_not_bought_again(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_chapter_pilot.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_chapter_pilot.delay", lambda _: None)
     source = _edition("gatsby", [BRITISH] * 3, cefr_level="C1", status=Edition.Status.READY)
     chapter = source.chapters.get()
     # as it was asked for before any writer was told

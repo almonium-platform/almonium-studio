@@ -52,7 +52,7 @@ def test_offline_job_caches_inverts_and_keeps_review_status(pair, monkeypatch): 
 
 
 def test_a_job_whose_worker_was_stopped_goes_on_when_its_message_comes_back(pair):  # noqa: F811
-    from almonium_studio.catalog.tasks import align_edition_sentences
+    from almonium_studio.alignment.tasks import align_edition_sentences
 
     p, s = pair
     run = queue_alignment(p.id, s.id)

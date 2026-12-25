@@ -91,6 +91,6 @@ def sentence_pipeline():
 def no_example_sentences_queued(monkeypatch):
     """A publication in a test must not hand work to whatever broker this machine runs."""
 
-    from almonium_studio.catalog import tasks
+    from almonium_studio.dictionary import tasks as dictionary_tasks
 
-    monkeypatch.setattr(tasks.build_book_examples, "delay", lambda *args: None)
+    monkeypatch.setattr(dictionary_tasks.build_book_examples, "delay", lambda *args: None)

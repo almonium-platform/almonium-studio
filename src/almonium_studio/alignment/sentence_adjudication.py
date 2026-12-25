@@ -878,7 +878,7 @@ def queue_after(run: PipelineRun) -> bool:
 
     from django.conf import settings
 
-    from almonium_studio.catalog.tasks import adjudicate_sentence_alignment
+    from almonium_studio.alignment.tasks import adjudicate_sentence_alignment
 
     seat = gateway.route(settings.SENTENCE_ADJUDICATION_MODEL)
     if not seat.on_plan or gateway.unavailable(seat):
@@ -1026,7 +1026,7 @@ def queue_joined(edition, other) -> str:
 
     from django.conf import settings
 
-    from almonium_studio.catalog.tasks import adjudicate_joined_alignment
+    from almonium_studio.alignment.tasks import adjudicate_joined_alignment
 
     seat = gateway.route(settings.SENTENCE_ADJUDICATION_MODEL)
     if not seat.on_plan:

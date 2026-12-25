@@ -15,16 +15,16 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.tasks import (
-    analyze_edition_lexicon,
-    process_normalized_edition,
+from almonium_studio.catalog.tasks import analyze_edition_lexicon
+from almonium_studio.processing.lexical import LexicalModelUnavailable, WordTally
+from almonium_studio.processing.word_counts import count_words
+from almonium_studio.publishing.gate import (
     publication_description_hash,
     publication_input_hash,
     publication_stale,
 )
-from almonium_studio.processing.lexical import LexicalModelUnavailable, WordTally
-from almonium_studio.processing.word_counts import count_words
 from almonium_studio.publishing.publication import publication_payload, vocabulary_profile
+from almonium_studio.sources.tasks import process_normalized_edition
 
 pytestmark = pytest.mark.django_db
 
@@ -283,8 +283,13 @@ def _counted(monkeypatch, edition) -> list[str]:
             _tally(),
         ),
     )
+    monkeypatch.setattr("almonium_studio.publishing.gate.publication_blocker", lambda edition: "")
     monkeypatch.setattr("almonium_studio.catalog.tasks.publication_blocker", lambda edition: "")
-    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_edition.delay", announced.append)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publication_blocker", lambda edition: "")
+    monkeypatch.setattr(
+        "almonium_studio.translations.tasks.publication_blocker", lambda edition: ""
+    )
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_edition.delay", announced.append)
     analyze_edition_lexicon.run(str(edition.id))
     return announced
 

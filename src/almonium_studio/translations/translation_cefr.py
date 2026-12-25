@@ -324,7 +324,7 @@ def queue(edition_id, *, reviewed=False, restart=False, dispatch=True):
 
 
 def dispatch_one(pk):
-    from almonium_studio.catalog.tasks import assess_translation
+    from almonium_studio.translations.tasks import assess_translation
 
     if PipelineRun.objects.filter(pk=pk, processor_version=VERSION, status="queued").update(
         status="running", started_at=timezone.now(), updated_at=timezone.now()
@@ -334,7 +334,7 @@ def dispatch_one(pk):
 
 def dispatch_due():
     """Bound bulk work. Recover a lost Celery delivery without restarting paid requests."""
-    from almonium_studio.catalog.tasks import assess_translation
+    from almonium_studio.translations.tasks import assess_translation
 
     runs = PipelineRun.objects.filter(processor_version=VERSION)
     running = runs.filter(status="running")
@@ -442,7 +442,8 @@ def collect(run, requests):
 
 
 def finish(run, edition, payload):
-    from almonium_studio.catalog.tasks import publication_blocker, publish_edition
+    from almonium_studio.publishing.gate import publication_blocker
+    from almonium_studio.publishing.tasks import publish_edition
 
     edition.artifacts.filter(
         kind=EditionArtifact.Kind.DIFFICULTY, processor_version=VERSION, is_current=True

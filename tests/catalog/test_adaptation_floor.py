@@ -47,16 +47,16 @@ def source(settings, monkeypatch):
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-quality"
     settings.OPENAI_TRANSLATION_DRAFT_MODEL = "test-draft"
     for task in (
-        "adapt_chapter_pilot",
-        "run_floor_probe",
-        "audit_edition_fidelity",
-        "adapt_book",
-        "enrich_adapted_book",
-        "analyze_edition_chapters",
-        "project_chapter_analysis",
-        "refresh_edition_after_revision",
+        "levels.tasks.adapt_chapter_pilot",
+        "levels.tasks.run_floor_probe",
+        "levels.tasks.audit_edition_fidelity",
+        "levels.tasks.adapt_book",
+        "levels.tasks.enrich_adapted_book",
+        "difficulty.tasks.analyze_edition_chapters",
+        "difficulty.tasks.project_chapter_analysis",
+        "catalog.tasks.refresh_edition_after_revision",
     ):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda _: None)
     work = Work.objects.create(slug="floor", title="Frankenstein", author="Shelley")
     edition = Edition.objects.create(
         work=work,
@@ -1727,9 +1727,7 @@ def test_a_chapter_read_above_the_target_is_revised_and_applied_only_at_the_targ
         revise_chapter,
     )
 
-    monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.reassess_applied_pilot.delay", lambda _: None
-    )
+    monkeypatch.setattr("almonium_studio.levels.tasks.reassess_applied_pilot.delay", lambda _: None)
     chapter = adaptation.chapters.get(sequence=1)
     verdict = check_chapter(adaptation, chapter, provider=Judge("C1"))
 

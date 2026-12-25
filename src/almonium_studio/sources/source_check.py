@@ -266,7 +266,7 @@ def latest(edition: Edition) -> PipelineRun | None:
     A re-ingest brings a new text and is checked again; a clean-up moves the check along.
     """
 
-    from almonium_studio.catalog.tasks import _edition_content_hash
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
 
     return edition.pipeline_runs.filter(
         stage=PipelineRun.Stage.SOURCE_CHECK, input_hash=_edition_content_hash(edition)
@@ -276,7 +276,8 @@ def latest(edition: Edition) -> PipelineRun | None:
 def queue_check(edition: Edition) -> PipelineRun:
     """Queue the check, once per text; one that failed or went quiet starts over."""
 
-    from almonium_studio.catalog.tasks import _edition_content_hash, check_source_text
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
+    from almonium_studio.sources.tasks import check_source_text
 
     digest = _edition_content_hash(edition)
     with transaction.atomic():
@@ -320,7 +321,7 @@ def ask(run: PipelineRun) -> dict | None:
 def act(run: PipelineRun, answer: dict) -> None:
     """Do what the answer says to the book, and leave what it doubts to a person."""
 
-    from almonium_studio.catalog.tasks import _edition_content_hash
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
 
     edition = Edition.objects.select_related("work").get(pk=run.edition_id)
     cleaning, unsure = decide(edition, answer)

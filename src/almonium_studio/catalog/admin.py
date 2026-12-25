@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import admin
 
 from almonium_studio.alignment.alignment_evidence import payload_for
+from almonium_studio.alignment.tasks import align_edition_to_source
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentGroupReview,
@@ -23,7 +24,6 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.tasks import (
-    align_edition_to_source,
     analyze_edition_lexicon,
     analyze_edition_source_quality,
     split_edition_sentences,

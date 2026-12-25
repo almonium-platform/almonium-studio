@@ -424,7 +424,7 @@ def _queue_targets(source, **scope):
 
 def queue_reader_notes(edition, *, dispatch, approval=None, cast_only=False):
     """Called under the target edition lock by metadata, gloss and cast review."""
-    from almonium_studio.catalog.tasks import translate_reader_notes
+    from almonium_studio.translations.tasks import translate_reader_notes
 
     chapter = approval.chapter.sequence if approval else None
     work = plan(edition, gloss_chapter=chapter, cast_only=cast_only)

@@ -36,11 +36,18 @@ def test_a_plan_judge_or_auditor_alone_also_sends_them_there():
     assert plan_task_routes("", "openai:gpt-6.1-sol", "") == {}
 
 
-def test_the_routed_names_are_real_tasks():
-    from almonium_studio.catalog import tasks
+def known_tasks():
+    """The tasks a worker knows, by the names they are queued under (config/celery.py)."""
 
+    from almonium_studio.config.celery import app
+
+    app.loader.import_default_modules()
+    return app.tasks
+
+
+def test_the_routed_names_are_real_tasks():
     for name in plan_task_routes("claude-code:claude-opus-5-5"):
-        assert getattr(tasks, name.rsplit(".", 1)[1]).name == name
+        assert name in known_tasks(), name
 
 
 def test_a_bare_model_on_a_plan_sends_the_generating_tasks_to_the_host_worker():
@@ -71,12 +78,16 @@ def test_each_step_with_a_model_alone_goes_to_the_host_worker_when_its_model_is_
 
 
 def test_the_step_routed_names_are_real_tasks():
-    from almonium_studio.catalog import tasks
+    from django.conf import settings
+
     from almonium_studio.config.settings import STEP_TASKS
 
     for names, _ in STEP_TASKS:
         for name in names:
-            assert getattr(tasks, name).name == f"almonium_studio.catalog.tasks.{name}"
+            assert f"almonium_studio.catalog.tasks.{name}" in known_tasks()
+    # and every route a setting names is a task a worker knows, wherever its code lives
+    for name in settings.CELERY_TASK_ROUTES:
+        assert name in known_tasks(), name
 
 
 def test_a_single_question_goes_to_the_plan_workers_unless_a_queue_is_named_for_it():

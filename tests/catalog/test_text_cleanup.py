@@ -359,11 +359,13 @@ def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read
     django_capture_on_commit_callbacks,
     monkeypatch,
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import tasks as translations_tasks
 
     original, level, translation = family
     read, linked = [], []
-    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    monkeypatch.setattr(
+        translations_tasks.review_edition_translation, "delay", lambda *a: read.append(a)
+    )
     monkeypatch.setattr(
         "almonium_studio.sources.text_cleanup._link_again", lambda source: linked.append(source.pk)
     )
@@ -477,7 +479,7 @@ def test_an_answer_about_a_chapter_does_not_speak_for_the_paragraph_put_into_it(
 def test_a_song_goes_in_as_a_song_and_a_light_copy_gets_its_words_too(
     family, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import tasks as translations_tasks
 
     original, level, translation = family
     picture = original.blocks.get(block_id="c2.p2")
@@ -498,7 +500,9 @@ def test_a_song_goes_in_as_a_song_and_a_light_copy_gets_its_words_too(
     }
     Edition.objects.filter(pk=translation.pk).update(reader_supplements=supplements)
     read = []
-    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    monkeypatch.setattr(
+        translations_tasks.review_edition_translation, "delay", lambda *a: read.append(a)
+    )
     monkeypatch.setattr("almonium_studio.sources.text_cleanup._link_again", lambda source: None)
     monkeypatch.setattr("celery.canvas._chain.apply_async", lambda self: None)
     standing = judged_as_it_stands(level)
@@ -587,13 +591,15 @@ def test_a_new_passage_needs_its_words_in_every_edition(family):
 
 @pytest.mark.parametrize("light", [False, True])
 def test_a_preface_opens_a_chapter_before_the_first_in_every_edition(family, light, monkeypatch):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import tasks as translations_tasks
     from almonium_studio.translations import translation_cefr
 
     original, level, translation = family
     monkeypatch.setattr("almonium_studio.sources.text_cleanup._link_again", lambda source: None)
     read = []
-    monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
+    monkeypatch.setattr(
+        translations_tasks.review_edition_translation, "delay", lambda *a: read.append(a)
+    )
     rows = translation_cefr.chapters(translation)
     judges = [{"model": "reader"}]
     key = translation_cefr.fingerprint(rows, judges)

@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog import tasks
 from almonium_studio.extras import covers
+from almonium_studio.extras import tasks as extras_tasks
 
 FRONTISPIECE = {
     "title": "File:Frontispiece 1831.jpg",
@@ -193,14 +193,14 @@ def edition(owner_id=None):
 
 def test_a_published_public_work_has_its_cover_looked_for_where_the_plan_is(monkeypatch, settings):
     queued = []
-    monkeypatch.setattr(tasks.choose_work_cover, "delay", queued.append)
+    monkeypatch.setattr(extras_tasks.choose_work_cover, "delay", queued.append)
 
-    tasks.queue_cover_choice(edition())
+    extras_tasks.queue_cover_choice(edition())
     assert queued == ["frankenstein"]
 
-    tasks.queue_cover_choice(edition(owner_id="01989f47-4c2a-7a10-9e5b-751983624a30"))
+    extras_tasks.queue_cover_choice(edition(owner_id="01989f47-4c2a-7a10-9e5b-751983624a30"))
     settings.AI_PLANS = ""
-    tasks.queue_cover_choice(edition())
+    extras_tasks.queue_cover_choice(edition())
     assert queued == ["frankenstein"]
 
 
@@ -211,15 +211,15 @@ def test_a_work_already_decided_is_not_looked_at_again_and_a_hold_is_not_a_failu
         covers, "choose_cover", lambda slug: chosen.append(slug) or {"status": "NONE", "reason": ""}
     )
 
-    tasks.choose_work_cover.run("frankenstein")
-    tasks.choose_work_cover.run("dracula")
+    extras_tasks.choose_work_cover.run("frankenstein")
+    extras_tasks.choose_work_cover.run("dracula")
     assert chosen == ["dracula"]
 
     def held(slug):
         raise covers.Held("Allowance used up")
 
     monkeypatch.setattr(covers, "choose_cover", held)
-    tasks.choose_work_cover.run("dracula")
+    extras_tasks.choose_work_cover.run("dracula")
 
 
 def test_a_request_waits_for_an_almonium_that_is_restarting(monkeypatch):

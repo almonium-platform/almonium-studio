@@ -365,8 +365,8 @@ def snapshot(edition: Edition, spec: dict) -> dict:
 
 def queue_analysis(edition_id: str) -> PipelineRun:
     """Snapshot inputs in HTTP; dispatch only after the queued record commits."""
-    from almonium_studio.catalog.tasks import analyze_edition_chapters
     from almonium_studio.difficulty.chapter_projections import enqueue_projection
+    from almonium_studio.difficulty.tasks import analyze_edition_chapters
 
     edition = Edition.objects.select_related("work").get(id=edition_id)
     spec = edition_spec(edition)

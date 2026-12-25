@@ -140,11 +140,11 @@ def translation_run(edition, *, status, execution="batch", counts=None, cost="0.
 def stub_queues(monkeypatch) -> dict:
     calls: dict = {"batch": [], "inline": []}
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.prepare_translation.delay",
+        "almonium_studio.translations.tasks.prepare_translation.delay",
         lambda *args, **kwargs: calls["batch"].append((args, kwargs)),
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.translate_edition_inline.delay",
+        "almonium_studio.translations.tasks.translate_edition_inline.delay",
         lambda *args, **kwargs: calls["inline"].append((args, kwargs)),
     )
     return calls

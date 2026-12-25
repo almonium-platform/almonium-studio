@@ -21,8 +21,8 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.tasks import process_source_edition
 from almonium_studio.sources.import_events import send_private_import_event
+from almonium_studio.sources.tasks import process_source_edition
 
 pytestmark = pytest.mark.django_db
 
@@ -301,7 +301,7 @@ def test_owner_confirmation_updates_fields_and_requeues_nlp_on_language_change(
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", SECRET)
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.process_normalized_edition.delay",
+        "almonium_studio.sources.tasks.process_normalized_edition.delay",
         lambda edition_id: queued.append(edition_id),
     )
     edition = private_edition(title="Detected Title", author="Detected Author", language="de")
@@ -353,7 +353,7 @@ def test_owner_confirmation_updates_fields_and_requeues_nlp_on_language_change(
 def test_confirming_the_same_language_does_not_reprocess(monkeypatch) -> None:
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.process_normalized_edition.delay",
+        "almonium_studio.sources.tasks.process_normalized_edition.delay",
         lambda edition_id: queued.append(edition_id),
     )
     edition = private_edition(title="Detected Title", author="Detected Author", language="de")

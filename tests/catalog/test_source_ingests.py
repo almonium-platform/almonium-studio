@@ -13,9 +13,12 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog import tasks
-from almonium_studio.catalog.models import Edition, SourceDownload, Work
+from almonium_studio.catalog import content_hashes, tasks
+from almonium_studio.catalog.models import Edition, PipelineRun, SourceDownload, Work
+from almonium_studio.publishing import gate
+from almonium_studio.publishing import tasks as publishing_tasks
 from almonium_studio.sources import source_download
+from almonium_studio.sources import tasks as sources_tasks
 from almonium_studio.sources.source_download import (
     MAX_BYTES,
     USER_AGENT,
@@ -47,12 +50,12 @@ def queued(monkeypatch):
 
     log: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        tasks.download_source_edition,
+        sources_tasks.download_source_edition,
         "delay",
         lambda edition_id: log.append(("download", edition_id)),
     )
     monkeypatch.setattr(
-        tasks.process_book_pipeline,
+        sources_tasks.process_book_pipeline,
         "delay",
         lambda edition_id: log.append(("pipeline", edition_id)),
     )
@@ -295,7 +298,7 @@ def test_the_worker_follows_the_redirect_attaches_the_file_and_starts_the_pipeli
     )
 
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
 
     assert [request.full_url for request in seen] == [GUTENBERG_EPUB, GUTENBERG_CACHE]
     assert all(request.get_header("User-agent") == USER_AGENT for request in seen)
@@ -316,7 +319,7 @@ def test_the_worker_follows_the_redirect_attaches_the_file_and_starts_the_pipeli
     assert status["phase"] == "ingesting"
 
     # A second delivery of the same message does nothing.
-    tasks.download_source_edition.run(str(edition.id))
+    sources_tasks.download_source_edition.run(str(edition.id))
     assert len(seen) == 2
 
 
@@ -342,7 +345,7 @@ def test_a_download_that_cannot_become_a_book_fails_the_edition(
     edition = create()
     fake_web(monkeypatch, {GUTENBERG_EPUB: answer})
 
-    tasks.download_source_edition.run(str(edition.id))
+    sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.refresh_from_db()
     assert edition.status == Edition.Status.FAILED
@@ -376,7 +379,7 @@ def test_a_library_that_is_down_is_tried_again_then_given_up_on(monkeypatch, que
     fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503)})
 
     with pytest.raises(Retry):
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.refresh_from_db()
     edition.source_download.refresh_from_db()
@@ -386,11 +389,11 @@ def test_a_library_that_is_down_is_tried_again_then_given_up_on(monkeypatch, que
     assert APIClient().get(f"{ENDPOINT}{edition.id}/", **HEADERS).json()["phase"] == ("downloading")
 
     fake_web(monkeypatch, {GUTENBERG_EPUB: URLError(TimeoutError("timed out"))})
-    tasks.download_source_edition.push_request(retries=tasks.DOWNLOAD_RETRIES)
+    sources_tasks.download_source_edition.push_request(retries=sources_tasks.DOWNLOAD_RETRIES)
     try:
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
     finally:
-        tasks.download_source_edition.pop_request()
+        sources_tasks.download_source_edition.pop_request()
 
     edition.refresh_from_db()
     edition.source_download.refresh_from_db()
@@ -427,7 +430,7 @@ def test_a_failed_download_is_retried_from_the_edition_page(
 ) -> None:
     edition = create()
     fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 404)})
-    tasks.download_source_edition.run(str(edition.id))
+    sources_tasks.download_source_edition.run(str(edition.id))
     page = staff_client.get(reverse("catalog:edition-detail", args=[edition.id])).content.decode()
     assert "The download failed" in page
 
@@ -493,7 +496,7 @@ def sent(monkeypatch):
     log: list[tuple[str, tuple, dict, str]] = []
     for name in ("download_source_edition", "process_book_pipeline"):
         monkeypatch.setattr(
-            getattr(tasks, name),
+            getattr(sources_tasks, name),
             "apply_async",
             lambda args=(), kwargs=None, *, queue, name=name: log.append(
                 (name, tuple(args), kwargs or {}, queue)
@@ -535,7 +538,7 @@ def test_a_live_book_is_made_readable_on_the_live_queue(
     monkeypatch.setattr(source_download, "_open", urlopen)
 
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.download_source_edition.run(str(edition.id), live=True)
+        sources_tasks.download_source_edition.run(str(edition.id), live=True)
 
     assert timeouts == [source_download.LIVE_READ_TIMEOUT_SECONDS]
     assert sent == [("process_book_pipeline", (str(edition.id),), {}, "live")]
@@ -546,7 +549,7 @@ def test_a_library_that_is_down_fails_a_live_ingest_at_once(monkeypatch, queued,
     edition = create(live=True)
     fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503)})
 
-    tasks.download_source_edition.run(str(edition.id), live=True)
+    sources_tasks.download_source_edition.run(str(edition.id), live=True)
 
     edition.refresh_from_db()
     edition.source_download.refresh_from_db()
@@ -620,7 +623,7 @@ def test_a_live_ingest_takes_the_next_text_when_its_library_is_down(
     )
 
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.download_source_edition.run(str(edition.id), live=True)
+        sources_tasks.download_source_edition.run(str(edition.id), live=True)
 
     assert [request.full_url for request in seen] == [GUTENBERG_EPUB, STANDARD]
     edition.refresh_from_db()
@@ -645,7 +648,7 @@ def test_a_text_that_cannot_become_a_book_gives_way_to_the_next(
     fake_web(monkeypatch, {STANDARD: FakeResponse(EPUB_BYTES)})
 
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.source_download.refresh_from_db()
     assert edition.source_download.source_kind == "standard_ebooks"
@@ -702,7 +705,7 @@ def test_a_text_with_no_paragraphs_gives_way_to_the_next(
     )
 
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.source_download.refresh_from_db()
     assert edition.source_download.source_kind == "standard_ebooks"
@@ -719,7 +722,7 @@ def test_a_text_with_no_paragraphs_and_no_other_fails_with_the_reason(
     )
     fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(_wrapped_epub(tmp_path))})
 
-    tasks.download_source_edition.run(str(edition.id))
+    sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.refresh_from_db()
     record = edition.source_download
@@ -739,7 +742,7 @@ def test_nobody_waiting_the_library_asked_for_is_tried_again_before_another(
     )
 
     with pytest.raises(Retry):
-        tasks.download_source_edition.run(str(edition.id))
+        sources_tasks.download_source_edition.run(str(edition.id))
 
     assert [request.full_url for request in seen] == [GUTENBERG_EPUB]
 
@@ -751,7 +754,7 @@ def test_a_live_ingest_fails_with_what_every_library_said(monkeypatch, queued, s
         {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503), STANDARD: http_error(STANDARD, 500)},
     )
 
-    tasks.download_source_edition.run(str(edition.id), live=True)
+    sources_tasks.download_source_edition.run(str(edition.id), live=True)
 
     edition.refresh_from_db()
     edition.source_download.refresh_from_db()
@@ -791,13 +794,13 @@ def arrived(**overrides) -> Edition:
     SourceDownload.objects.filter(edition=edition).update(status=SourceDownload.Status.DOWNLOADED)
     edition = Edition.objects.select_related("work", "source_download").get(id=edition.id)
     model = settings.NLP_SPACY_MODELS.get(edition.language, "blank")
-    tasks.PipelineRun.objects.create(
+    PipelineRun.objects.create(
         edition=edition,
-        stage=tasks.PipelineRun.Stage.SENTENCES,
-        status=tasks.PipelineRun.Status.SUCCEEDED,
+        stage=PipelineRun.Stage.SENTENCES,
+        status=PipelineRun.Status.SUCCEEDED,
         idempotency_key=f"{edition.id}:sentences",
         processor_version="test",
-        input_hash=tasks._text_hash(edition.source_sha256, edition.language, model),
+        input_hash=content_hashes._text_hash(edition.source_sha256, edition.language, model),
     )
     return edition
 
@@ -805,12 +808,12 @@ def arrived(**overrides) -> Edition:
 def test_a_live_text_goes_to_the_shelf_without_a_level(monkeypatch, queued) -> None:
     edition = arrived()
 
-    assert tasks.publishes_as_arrived(edition)
-    assert tasks.publication_blocker(edition) == ""
+    assert gate.publishes_as_arrived(edition)
+    assert gate.publication_blocker(edition) == ""
 
     Edition.objects.filter(id=edition.id).update(status=Edition.Status.REVIEW)
     edition.refresh_from_db()
-    assert tasks.publication_blocker(edition) == ""
+    assert gate.publication_blocker(edition) == ""
 
 
 def test_a_text_nobody_waited_for_still_needs_its_level(monkeypatch, queued) -> None:
@@ -818,8 +821,8 @@ def test_a_text_nobody_waited_for_still_needs_its_level(monkeypatch, queued) -> 
     SourceDownload.objects.filter(edition=edition).update(live=False)
     edition = Edition.objects.select_related("work", "source_download").get(id=edition.id)
 
-    assert not tasks.publishes_as_arrived(edition)
-    assert tasks.publication_blocker(edition) == "A CEFR level is required before publication."
+    assert not gate.publishes_as_arrived(edition)
+    assert gate.publication_blocker(edition) == "A CEFR level is required before publication."
 
 
 def test_almonium_is_told_the_level_is_provisional_until_one_is_judged(monkeypatch, queued) -> None:
@@ -847,24 +850,26 @@ def test_the_pipeline_shelves_a_live_text_before_its_word_lists(monkeypatch, que
     edition = arrived()
     order: list[str] = []
     monkeypatch.setattr(tasks.split_edition_sentences, "run", lambda edition_id: None)
-    monkeypatch.setattr(tasks.publish_edition, "run", lambda edition_id: order.append("publish"))
+    monkeypatch.setattr(
+        publishing_tasks.publish_edition, "run", lambda edition_id: order.append("publish")
+    )
     for task, name in (
         (tasks.analyze_edition_lexicon, "lexical"),
         (tasks.analyze_edition_source_quality, "source_qa"),
     ):
         monkeypatch.setattr(task, "delay", lambda edition_id, name=name: order.append(name))
 
-    tasks.process_normalized_edition.run(str(edition.id))
+    sources_tasks.process_normalized_edition.run(str(edition.id))
 
     assert order == ["publish", "lexical", "source_qa"]
 
 
 def test_a_live_text_the_shelf_refused_has_failed_its_reader(queued) -> None:
     edition = arrived()
-    tasks.PipelineRun.objects.create(
+    PipelineRun.objects.create(
         edition=edition,
-        stage=tasks.PipelineRun.Stage.PUBLISH,
-        status=tasks.PipelineRun.Status.FAILED,
+        stage=PipelineRun.Stage.PUBLISH,
+        status=PipelineRun.Status.FAILED,
         idempotency_key="refused",
         processor_version="test",
         input_hash="x",

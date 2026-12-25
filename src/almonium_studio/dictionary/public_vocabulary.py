@@ -14,7 +14,7 @@ from almonium_studio.processing.lexical import (
 
 
 def lexical_input_hash(edition, runtime):
-    from almonium_studio.catalog.tasks import _text_hash
+    from almonium_studio.catalog.content_hashes import _text_hash
 
     return _text_hash(
         edition.source_sha256,

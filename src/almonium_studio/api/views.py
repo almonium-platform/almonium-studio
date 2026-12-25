@@ -14,6 +14,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from almonium_studio.alignment.tasks import align_edition_to_source
 from almonium_studio.api.serializers import (
     ContentBlockSerializer,
     EditionSerializer,
@@ -40,10 +41,7 @@ from almonium_studio.catalog.services import (
     create_library_ingest,
     create_source_ingest,
 )
-from almonium_studio.catalog.tasks import (
-    align_edition_to_source,
-    split_edition_sentences,
-)
+from almonium_studio.catalog.tasks import split_edition_sentences
 from almonium_studio.ingest.epub_cover import find_cover
 from almonium_studio.publishing.promotion import (
     PieceConflict,

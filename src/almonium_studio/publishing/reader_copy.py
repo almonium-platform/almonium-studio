@@ -29,9 +29,9 @@ def glosses(queryset):
 def supplements(edition):
     if edition.reader_supplements is not None:
         return edition.reader_supplements
-    from almonium_studio.catalog.tasks import publishes_as_arrived
     from almonium_studio.dictionary.book_senses import reader_maps
     from almonium_studio.extras.character_cast import released_rows
+    from almonium_studio.publishing.gate import publishes_as_arrived
     from almonium_studio.publishing.public_chapters import chapter_rows
 
     senses = reader_maps(edition)

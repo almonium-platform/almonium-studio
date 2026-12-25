@@ -14,8 +14,8 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     ReviewDecision,
 )
-from almonium_studio.catalog.tasks import publication_blocker
 from almonium_studio.publishing import promotion, reader_copy, sync
+from almonium_studio.publishing.gate import publication_blocker
 from almonium_studio.publishing.public_chapters import public_chapters
 from almonium_studio.publishing.working_copy import export_working_copy, import_working_copy
 from almonium_studio.spending.spend import edition_spend

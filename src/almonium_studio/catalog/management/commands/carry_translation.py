@@ -45,7 +45,7 @@ class Command(BaseCommand):
                 with transaction.atomic():
                     found = carry(edition, answers, tier=options["tier"], apply=apply)
                     if options["start"]:
-                        from almonium_studio.catalog.tasks import translate_edition_on_plan
+                        from almonium_studio.translations.tasks import translate_edition_on_plan
 
                         transaction.on_commit(
                             lambda edition=edition: translate_edition_on_plan.delay(

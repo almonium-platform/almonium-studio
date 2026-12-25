@@ -263,8 +263,8 @@ def test_the_withdrawal_task_tells_almonium_before_it_destroys_anything(monkeypa
         assert Edition.objects.filter(id=target.id).exists()
         return True
 
-    monkeypatch.setattr("almonium_studio.catalog.tasks.withdraw_from_almonium", fake_withdraw)
-    from almonium_studio.catalog.tasks import withdraw_edition
+    monkeypatch.setattr("almonium_studio.publishing.tasks.withdraw_from_almonium", fake_withdraw)
+    from almonium_studio.publishing.tasks import withdraw_edition
 
     withdraw_edition.run(str(edition.id), reason="copyright", notes="DMCA 12")
 
@@ -281,8 +281,8 @@ def test_a_failed_withdrawal_leaves_the_book_intact(monkeypatch) -> None:
     def fake_withdraw(target):
         raise RuntimeError("Almonium withdrawal failed.")
 
-    monkeypatch.setattr("almonium_studio.catalog.tasks.withdraw_from_almonium", fake_withdraw)
-    from almonium_studio.catalog.tasks import withdraw_edition
+    monkeypatch.setattr("almonium_studio.publishing.tasks.withdraw_from_almonium", fake_withdraw)
+    from almonium_studio.publishing.tasks import withdraw_edition
 
     with pytest.raises(RuntimeError):
         withdraw_edition.run(str(edition.id), reason="copyright")
@@ -484,12 +484,14 @@ def test_a_completed_withdrawal_leaves_the_in_flight_list_for_a_tombstone(monkey
         "almonium_studio.catalog.views.withdraw_edition.delay",
         lambda *args, **kwargs: None,
     )
-    monkeypatch.setattr("almonium_studio.catalog.tasks.withdraw_from_almonium", lambda target: True)
+    monkeypatch.setattr(
+        "almonium_studio.publishing.tasks.withdraw_from_almonium", lambda target: True
+    )
     client.post(
         reverse("catalog:purge-edition", args=[edition.id]),
         {"reason": "copyright", "notes": "DMCA 12", "confirm_slug": edition.slug},
     )
-    from almonium_studio.catalog.tasks import withdraw_edition
+    from almonium_studio.publishing.tasks import withdraw_edition
 
     withdraw_edition.run(str(edition.id), reason="copyright", notes="DMCA 12")
 
@@ -503,10 +505,10 @@ def test_unpublishing_takes_a_book_off_almonium_and_keeps_it_here(monkeypatch) -
     edition = build_edition(status=Edition.Status.PUBLISHED, published_book_id=uuid.uuid4())
     calls: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.withdraw_from_almonium",
+        "almonium_studio.publishing.tasks.withdraw_from_almonium",
         lambda target: calls.append(target.slug) or True,
     )
-    from almonium_studio.catalog.tasks import unpublish_edition
+    from almonium_studio.publishing.tasks import unpublish_edition
 
     unpublish_edition.run(str(edition.id))
 
@@ -534,7 +536,7 @@ def test_a_source_cannot_be_unpublished_under_its_published_translation(monkeypa
     )
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.unpublish_edition.delay",
+        "almonium_studio.publishing.tasks.unpublish_edition.delay",
         lambda edition_id: queued.append(edition_id),
     )
     client = Client()

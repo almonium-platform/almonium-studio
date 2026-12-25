@@ -3,9 +3,9 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import LexiconGap, PassageResolution
 from almonium_studio.dictionary import book_enrichment, book_gap_rechecks, passage_resolution
+from almonium_studio.dictionary import tasks as dictionary_tasks
 
 
 @pytest.mark.django_db
@@ -24,7 +24,7 @@ def test_passage_resolves_and_enriches_without_a_book(
     assert client.post(cached, payload, **options).json() == {"status": "unresolved"}
     assert not PassageResolution.objects.exists()
     jobs = []
-    monkeypatch.setattr(tasks.resolve_passage, "delay", jobs.append)
+    monkeypatch.setattr(dictionary_tasks.resolve_passage, "delay", jobs.append)
     with django_capture_on_commit_callbacks(execute=True):
         assert client.post(path, payload, **options).status_code == 202
         assert client.post(path, payload, **options).status_code == 202

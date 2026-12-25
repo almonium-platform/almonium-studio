@@ -10,13 +10,13 @@ from django.utils import timezone
 from almonium_studio import __version__
 from almonium_studio.alignment.offline_sentence_alignment import _digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
     EditionArtifact,
     PipelineRun,
 )
-from almonium_studio.catalog.tasks import _edition_content_hash, _text_hash
 from almonium_studio.difficulty import chapter_analysis, chapter_projections
 from almonium_studio.processing.sentence_correspondence import VERSION
 

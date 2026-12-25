@@ -57,7 +57,7 @@ def cached(language, text, target=None):
 
 @transaction.atomic
 def submit(language, text, target=None):
-    from almonium_studio.catalog.tasks import resolve_passage
+    from almonium_studio.dictionary.tasks import resolve_passage
 
     scope = None
     key = _key(language, text)

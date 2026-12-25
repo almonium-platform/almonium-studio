@@ -26,7 +26,8 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import create_source_edition
-from almonium_studio.catalog.tasks import process_source_edition, publish_edition
+from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources.tasks import process_source_edition
 
 pytestmark = pytest.mark.django_db
 
@@ -83,7 +84,7 @@ def fake_openai(monkeypatch, settings, *, proposal=None, error=None) -> dict:
 def test_upload_form_needs_only_the_file(tmp_path, monkeypatch, django_capture_on_commit_callbacks):
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.process_book_pipeline.delay",
+        "almonium_studio.sources.tasks.process_book_pipeline.delay",
         lambda edition_id: queued.append(edition_id),
     )
     form = EditionUploadForm(data={}, files={"source_file": upload(tmp_path)})

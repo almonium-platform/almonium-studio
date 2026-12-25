@@ -222,10 +222,10 @@ def test_a_long_stretch_and_one_asked_before_each_get_a_call_to_themselves():
 def test_a_pair_is_queued_for_a_model_when_its_alignment_succeeds_only_where_a_plan_is(
     aligned, settings, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.alignment import tasks as alignment_tasks
 
     queued = []
-    monkeypatch.setattr(tasks.adjudicate_sentence_alignment, "delay", queued.append)
+    monkeypatch.setattr(alignment_tasks.adjudicate_sentence_alignment, "delay", queued.append)
     settings.SENTENCE_ADJUDICATION_MODEL = "claude-sonnet-5-5"
     settings.AI_PLANS = ""
     assert not adjudication.queue_after(aligned)
@@ -239,16 +239,16 @@ def test_the_task_notes_the_outcome_on_the_run_and_waits_out_a_refused_plan(
 ):
     from celery.exceptions import Retry
 
-    from almonium_studio.catalog import tasks
+    from almonium_studio.alignment import tasks as alignment_tasks
 
     settings.SENTENCE_ADJUDICATION_MODEL = MODEL
     monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
     with pytest.raises(Retry):
-        tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)], throw=True)
+        alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)], throw=True)
     monkeypatch.setattr(adjudication.gateway, "provider", Fake())
-    assert tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)]).get() == {
+    assert alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)]).get() == {
         "answered": 1,
         "written": 1,
     }

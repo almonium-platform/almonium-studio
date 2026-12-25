@@ -156,7 +156,7 @@ def test_the_dashboard_shows_the_newest_report_and_runs_the_guard_on_request(
 
     ran = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.run_spend_guard.delay", lambda: ran.append(1)
+        "almonium_studio.spending.tasks.run_spend_guard.delay", lambda: ran.append(1)
     )
     response = client.post(reverse("catalog:run-spend-guard"))
     assert response.status_code == 302 and ran == [1]

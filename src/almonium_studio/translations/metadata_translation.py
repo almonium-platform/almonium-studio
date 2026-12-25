@@ -234,7 +234,7 @@ def _plan_hash(plan: dict) -> str:
 
 @transaction.atomic
 def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> PipelineRun:
-    from almonium_studio.catalog.tasks import translate_edition_metadata
+    from almonium_studio.translations.tasks import translate_edition_metadata
 
     # Lock only this row: source_edition is nullable, and PostgreSQL refuses
     # FOR UPDATE across the outer join a joined fetch would make.

@@ -118,8 +118,8 @@ def reader_spans(edition, chapter=None):
 
 
 def queue_edition(edition, sequence=None):
-    from almonium_studio.catalog.tasks import resolve_book_chapter
     from almonium_studio.dictionary.book_enrichment import enqueue
+    from almonium_studio.dictionary.tasks import resolve_book_chapter
 
     if not eligible(edition):
         return 0
@@ -176,7 +176,7 @@ def queue_edition(edition, sequence=None):
 
 def recover_due():
     """Recover a chapter whose message never arrived or whose worker stopped mid-window."""
-    from almonium_studio.catalog.tasks import resolve_book_chapter
+    from almonium_studio.dictionary.tasks import resolve_book_chapter
 
     stale = timezone.now() - timezone.timedelta(minutes=15)
     runs = PipelineRun.objects.filter(

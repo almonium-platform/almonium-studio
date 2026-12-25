@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+from almonium_studio.alignment.tasks import align_edition_to_source
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -15,7 +16,6 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.tasks import (
-    align_edition_to_source,
     analyze_edition_source_quality,
     refresh_edition_after_revision,
 )
@@ -71,7 +71,7 @@ def finding_for(block: ContentBlock) -> SourceQAFinding:
 def test_source_qa_task_persists_artifact_and_reviewable_finding(client, monkeypatch) -> None:
     edition, block = edition_with_split_word()
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.importlib.metadata.version",
+        "importlib.metadata.version",
         lambda package: "test",
     )
     monkeypatch.setattr(
@@ -458,7 +458,9 @@ def test_revision_refresh_leaves_inferred_alignment_alone(monkeypatch) -> None:
         lambda edition_id: None,
     )
     aligned = []
-    monkeypatch.setattr("almonium_studio.catalog.tasks.align_edition_to_source.run", aligned.append)
+    monkeypatch.setattr(
+        "almonium_studio.alignment.tasks.align_edition_to_source.run", aligned.append
+    )
 
     refresh_edition_after_revision.run(str(source.id))
     refresh_edition_after_revision.run(str(target.id))
@@ -491,7 +493,7 @@ def test_alignment_is_versioned_by_normalized_content(monkeypatch) -> None:
         lambda text, language: [text],
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: [[1.0, 0.0] for _ in texts],
     )
 
@@ -524,7 +526,7 @@ def test_staff_can_queue_alignment_rebuild_from_edition_page(client, monkeypatch
     client.force_login(user)
     queued = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.align_edition_to_source.delay",
+        "almonium_studio.alignment.tasks.align_edition_to_source.delay",
         queued.append,
     )
 
@@ -539,7 +541,7 @@ def test_staff_can_queue_alignment_rebuild_from_edition_page(client, monkeypatch
 def test_a_source_rescan_leaves_review_findings_open(monkeypatch) -> None:
     edition, block = edition_with_split_word()
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.importlib.metadata.version",
+        "importlib.metadata.version",
         lambda package: "test",
     )
     monkeypatch.setattr(

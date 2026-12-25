@@ -21,6 +21,7 @@ from almonium_studio import __version__
 from almonium_studio.ai import gateway
 from almonium_studio.alignment.ai_alignment import tier_seat as alignment_seat
 from almonium_studio.alignment.alignment_overview import alignment_overview
+from almonium_studio.alignment.tasks import align_edition_to_source, prepare_ai_alignment
 from almonium_studio.catalog.catalogue import (
     catalogue_groups,
     catalogue_page,
@@ -74,24 +75,7 @@ from almonium_studio.catalog.services import (
     revise_block_text,
     translate_coverage_gap,
 )
-from almonium_studio.catalog.tasks import (
-    align_edition_to_source,
-    analyze_edition_lexicon,
-    analyze_edition_source_quality,
-    detect_edition_metadata,
-    prepare_ai_alignment,
-    prepare_translation,
-    process_book_pipeline,
-    process_normalized_edition,
-    promote_edition,
-    publication_blocker,
-    publication_stale,
-    publish_edition,
-    retry_source_download,
-    translate_edition_inline,
-    unpublish_blocker,
-    withdraw_edition,
-)
+from almonium_studio.catalog.tasks import analyze_edition_lexicon, analyze_edition_source_quality
 from almonium_studio.difficulty import difficulty_notes
 from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
 from almonium_studio.difficulty.chapter_projections import (
@@ -106,6 +90,11 @@ from almonium_studio.levels.adaptation import (
 from almonium_studio.levels.adaptation import (
     TARGET_LEVEL as ADAPTATION_TARGET_LEVEL,
 )
+from almonium_studio.publishing.gate import (
+    publication_blocker,
+    publication_stale,
+    unpublish_blocker,
+)
 from almonium_studio.publishing.promotion import (
     promotion_blocker,
     promotion_chain,
@@ -113,6 +102,13 @@ from almonium_studio.publishing.promotion import (
     promotion_targets,
 )
 from almonium_studio.publishing.publication import vocabulary_profile
+from almonium_studio.publishing.tasks import promote_edition, publish_edition, withdraw_edition
+from almonium_studio.sources.tasks import (
+    detect_edition_metadata,
+    process_book_pipeline,
+    process_normalized_edition,
+    retry_source_download,
+)
 from almonium_studio.spending.plan_meters import (
     PlanMeter,
     archived_plan_meters,
@@ -129,6 +125,7 @@ from almonium_studio.translations.ai_translation import (
     last_translation_tier,
 )
 from almonium_studio.translations.ai_translation import tier_seat as translation_seat
+from almonium_studio.translations.tasks import prepare_translation, translate_edition_inline
 
 
 @staff_member_required
@@ -2282,8 +2279,8 @@ def lexicon_publish_view(request: HttpRequest) -> HttpResponse:
 def sync_action_view(request: HttpRequest) -> HttpResponse:
     """The sync's buttons: a pass now, a person's answer to a conflict, keeping the copies."""
 
-    from almonium_studio.catalog.tasks import sync_peers_now
     from almonium_studio.publishing import sync
+    from almonium_studio.publishing.tasks import sync_peers_now
 
     action = request.POST.get("action", "")
     back = request.POST.get("back") or "dashboard"
@@ -2536,7 +2533,7 @@ def plan_account_details_view(request: HttpRequest) -> HttpResponse:
 def run_spend_guard_view(request: HttpRequest) -> HttpResponse:
     """Read the ledger for money paid twice, now, from the dashboard."""
 
-    from almonium_studio.catalog.tasks import run_spend_guard
+    from almonium_studio.spending.tasks import run_spend_guard
 
     run_spend_guard.delay()
     messages.info(request, "The spend guard is reading the ledger; the line updates in a minute.")
@@ -2633,12 +2630,12 @@ def promote_behind_view(request: HttpRequest) -> HttpResponse:
 def promotion_sync_view(request: HttpRequest) -> HttpResponse:
     """Promote all ready editions to a target, check for remote changes, or pull them."""
 
-    from almonium_studio.catalog.tasks import pull_from_target
     from almonium_studio.publishing.release_state import (
         check_target_sync,
         editions_to_promote,
         queue_promotions,
     )
+    from almonium_studio.publishing.tasks import pull_from_target
 
     action = request.POST.get("action", "")
     target = promotion_target(request.POST.get("target"))
@@ -2721,7 +2718,7 @@ def promotion_sync_view(request: HttpRequest) -> HttpResponse:
 def publish_ready_view(request: HttpRequest) -> HttpResponse:
     """Queue publication to this environment's Almonium for every ready/stale public edition."""
 
-    from almonium_studio.catalog.tasks import publish_ready_editions
+    from almonium_studio.publishing.tasks import publish_ready_editions
 
     publish_ready_editions.delay()
     messages.success(
@@ -2762,7 +2759,7 @@ def publish_edition_to_almonium(request: HttpRequest, edition_id: str) -> HttpRe
 def unpublish_edition_view(request: HttpRequest, edition_id: str) -> HttpResponse:
     """Take an edition off Almonium without removing it from Books."""
 
-    from almonium_studio.catalog.tasks import unpublish_edition
+    from almonium_studio.publishing.tasks import unpublish_edition
 
     edition = get_object_or_404(Edition.objects.select_related("work"), id=edition_id)
     if blocked := unpublish_blocker(edition):

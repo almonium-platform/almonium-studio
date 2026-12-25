@@ -16,9 +16,9 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
-from almonium_studio.catalog.tasks import publication_input_hash, publication_stale
 from almonium_studio.levels.adaptation import queue_pilot, run_pilot
 from almonium_studio.processing import spelling
+from almonium_studio.publishing.gate import publication_input_hash, publication_stale
 from almonium_studio.publishing.publication import publication_payload
 from almonium_studio.spellings.spelling import measure, published_spelling, recorded, written_in
 
@@ -204,7 +204,7 @@ class Writer:
 def _pilot(source: Edition, written: dict[str, str], settings, monkeypatch) -> dict[str, dict]:
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_chapter_pilot.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_chapter_pilot.delay", lambda _: None)
     source.cefr_level = "C1"
     source.status = Edition.Status.READY
     source.save(update_fields=["cefr_level", "status"])

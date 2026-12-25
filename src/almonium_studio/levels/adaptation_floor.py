@@ -266,8 +266,8 @@ def _wavering(results: list[dict], level: str) -> bool:
 
 @transaction.atomic
 def queue_probe(source_id, target_level: str, *, dispatch: bool = True) -> PipelineRun:
-    from almonium_studio.catalog.tasks import run_floor_probe
     from almonium_studio.levels.book_adaptation import STANDS_ALONE
+    from almonium_studio.levels.tasks import run_floor_probe
 
     if reason := gateway.unavailable(generator_seat()):
         raise ValueError(reason)

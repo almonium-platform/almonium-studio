@@ -1312,7 +1312,8 @@ def queue_publications(slugs: list[str], *, changed_works: list[str] | None = No
 
     from celery import chain
 
-    from almonium_studio.catalog.tasks import publication_stale, publish_edition
+    from almonium_studio.publishing.gate import publication_stale
+    from almonium_studio.publishing.tasks import publish_edition
 
     if changed_works:
         siblings = Edition.objects.filter(

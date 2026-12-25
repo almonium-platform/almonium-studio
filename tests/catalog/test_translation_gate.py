@@ -19,7 +19,6 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import complete_review
-from almonium_studio.catalog.tasks import publication_blocker, publish_assessed_translation
 from almonium_studio.productions import production
 from almonium_studio.productions.production import (
     VERSION,
@@ -27,12 +26,14 @@ from almonium_studio.productions.production import (
     check_translations,
     queue_production,
 )
+from almonium_studio.publishing.gate import publication_blocker
 from almonium_studio.translations.ai_translation import PROMPT_NAME
+from almonium_studio.translations.tasks import publish_assessed_translation
 from almonium_studio.translations.translation_gate import translation_blocker
 from almonium_studio.translations.translation_jobs import continue_after_translation
 
 pytestmark = pytest.mark.django_db
-CATALOG = "almonium_studio.catalog"
+STUDIO = "almonium_studio"
 
 
 @pytest.fixture(autouse=True)
@@ -46,8 +47,11 @@ def queued(monkeypatch):
     """The productions and the sentence splits that were asked for, in order."""
 
     log = []
-    for name in ("produce_edition", "split_edition_sentences"):
-        monkeypatch.setattr(f"{CATALOG}.tasks.{name}.delay", lambda *a, _n=name: log.append(_n))
+    for module, name in (
+        ("productions.tasks", "produce_edition"),
+        ("catalog.tasks", "split_edition_sentences"),
+    ):
+        monkeypatch.setattr(f"{STUDIO}.{module}.{name}.delay", lambda *a, _n=name: log.append(_n))
     return log
 
 
@@ -346,7 +350,7 @@ def test_a_published_mistake_nothing_is_putting_right_is_reported(source, caplog
 def test_the_factorys_timer_looks_for_unchecked_translations(source, monkeypatch):
     edition = translation(source)
     monkeypatch.setattr(
-        f"{CATALOG}.management.commands.factory_tick.tick",
+        f"{STUDIO}.catalog.management.commands.factory_tick.tick",
         lambda: {"started": None, "reason": "off"},
     )
     call_command("factory_tick")
@@ -369,9 +373,9 @@ def test_a_checked_translation_goes_out_if_ordered_and_a_corrected_one_is_update
 ):
     edition = translation(source, status=status, auto_publish=auto_publish)
     published = []
-    monkeypatch.setattr(f"{CATALOG}.tasks.publish_edition.delay", published.append)
-    monkeypatch.setattr(f"{CATALOG}.tasks.publication_stale", lambda edition: stale)
-    monkeypatch.setattr(f"{CATALOG}.tasks.publication_blocker", lambda edition: "")
+    monkeypatch.setattr(f"{STUDIO}.publishing.tasks.publish_edition.delay", published.append)
+    monkeypatch.setattr(f"{STUDIO}.translations.tasks.publication_stale", lambda edition: stale)
+    monkeypatch.setattr(f"{STUDIO}.translations.tasks.publication_blocker", lambda edition: "")
 
     publish_assessed_translation.run(str(edition.pk))
 
@@ -383,7 +387,7 @@ def test_a_translation_read_before_is_not_read_again_to_put_its_findings_right(s
 
     sent = []
     monkeypatch.setattr(
-        f"{CATALOG}.tasks.review_edition_translation.delay", lambda *a: sent.append(a)
+        f"{STUDIO}.translations.tasks.review_edition_translation.delay", lambda *a: sent.append(a)
     )
     first = Chapter.objects.create(edition=source, sequence=1, title="1")
     source.blocks.create(

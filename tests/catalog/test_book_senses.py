@@ -78,7 +78,7 @@ def test_partial_model_output_cannot_be_published():
 def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
     monkeypatch, django_capture_on_commit_callbacks, edition_type
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.dictionary import tasks as dictionary_tasks
 
     work = Work.objects.create(slug="test", original_language="de")
     edition = Edition.objects.create(
@@ -93,7 +93,7 @@ def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
         edition=edition, chapter=chapter, block_id="p", sequence=1, text="steht früh auf"
     )
     dispatched = []
-    monkeypatch.setattr(tasks.resolve_book_chapter, "delay", dispatched.append)
+    monkeypatch.setattr(dictionary_tasks.resolve_book_chapter, "delay", dispatched.append)
     with django_capture_on_commit_callbacks(execute=True):
         jobs.queue_edition(edition)
     run = edition.pipeline_runs.get()
@@ -307,7 +307,7 @@ def test_a_dictionary_that_is_away_is_waited_out_and_a_refusal_is_not(settings, 
 def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
     from celery.exceptions import Retry
 
-    from almonium_studio.catalog import tasks
+    from almonium_studio.dictionary import tasks as dictionary_tasks
     from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     def away(run_id):
@@ -320,7 +320,7 @@ def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
         retried.append(countdown)
         return Retry()
 
-    monkeypatch.setattr(tasks.resolve_book_chapter, "retry", retry)
+    monkeypatch.setattr(dictionary_tasks.resolve_book_chapter, "retry", retry)
     with pytest.raises(Retry):
-        tasks.resolve_book_chapter.run("00000000-0000-0000-0000-000000000000")
+        dictionary_tasks.resolve_book_chapter.run("00000000-0000-0000-0000-000000000000")
     assert retried == [60]

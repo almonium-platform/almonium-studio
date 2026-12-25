@@ -216,11 +216,17 @@ def test_bulk_resume_and_republish_only_changed_published_editions(
     target, monkeypatch, django_capture_on_commit_callbacks
 ):
     from almonium_studio.catalog import tasks
+    from almonium_studio.publishing import gate
+    from almonium_studio.publishing import tasks as publishing_tasks
+    from almonium_studio.translations import tasks as translations_tasks
 
     sent = []
-    monkeypatch.setattr(tasks.assess_translation, "delay", lambda pk: sent.append(pk))
-    monkeypatch.setattr(tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(translations_tasks.assess_translation, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(publishing_tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(gate, "publication_blocker", lambda e: "")
     monkeypatch.setattr(tasks, "publication_blocker", lambda e: "")
+    monkeypatch.setattr(publishing_tasks, "publication_blocker", lambda e: "")
+    monkeypatch.setattr(translations_tasks, "publication_blocker", lambda e: "")
     target.status = "published"
     target.cefr_level = "C1"
     target.save()
@@ -238,10 +244,10 @@ def test_bulk_resume_and_republish_only_changed_published_editions(
 def test_automatic_dispatch_and_refusal_to_grade_private_or_withdrawn(
     target, monkeypatch, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import tasks as translations_tasks
 
     sent = []
-    monkeypatch.setattr(tasks.assess_translation, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(translations_tasks.assess_translation, "delay", lambda pk: sent.append(pk))
     with django_capture_on_commit_callbacks(execute=True):
         job = cefr.queue(target.pk)
         assert cefr.queue(target.pk).pk == job.pk
@@ -407,19 +413,35 @@ def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
     from celery.exceptions import Retry
 
     from almonium_studio.catalog import tasks
+    from almonium_studio.publishing import gate
+    from almonium_studio.publishing import tasks as publishing_tasks
+    from almonium_studio.translations import tasks as translations_tasks
 
     target.auto_publish = True
     target.status = "ready"
     target.save()
     sent = []
-    monkeypatch.setattr(tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(publishing_tasks.publish_edition, "delay", lambda pk: sent.append(pk))
+    monkeypatch.setattr(
+        gate, "publication_blocker", lambda e: "" if e.cefr_level else "A level is required."
+    )
     monkeypatch.setattr(
         tasks, "publication_blocker", lambda e: "" if e.cefr_level else "A level is required."
     )
+    monkeypatch.setattr(
+        publishing_tasks,
+        "publication_blocker",
+        lambda e: "" if e.cefr_level else "A level is required.",
+    )
+    monkeypatch.setattr(
+        translations_tasks,
+        "publication_blocker",
+        lambda e: "" if e.cefr_level else "A level is required.",
+    )
     with pytest.raises(Retry):
-        tasks.publish_assessed_translation.run(str(target.pk))
+        translations_tasks.publish_assessed_translation.run(str(target.pk))
     assert sent == []
     target.cefr_level = "B2"
     target.save()
-    tasks.publish_assessed_translation.run(str(target.pk))
+    translations_tasks.publish_assessed_translation.run(str(target.pk))
     assert sent == [str(target.pk)]

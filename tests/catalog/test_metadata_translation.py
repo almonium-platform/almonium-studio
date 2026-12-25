@@ -20,7 +20,6 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import revise_block_text
-from almonium_studio.catalog.tasks import publication_blocker
 from almonium_studio.difficulty.chapter_analysis import (
     _hash,
     analysis_spec,
@@ -30,6 +29,7 @@ from almonium_studio.difficulty.chapter_projections import (
     DIFFICULTY_VERSION,
     SUMMARY_VERSION,
 )
+from almonium_studio.publishing.gate import publication_blocker
 from almonium_studio.publishing.public_chapters import chapter_rows, public_chapters
 from almonium_studio.translations import metadata_translation
 from almonium_studio.translations.metadata_translation import (
@@ -48,7 +48,7 @@ def configured(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.translate_edition_metadata.delay", lambda _: None
+        "almonium_studio.translations.tasks.translate_edition_metadata.delay", lambda _: None
     )
 
 
@@ -224,7 +224,7 @@ class Provider:
 def _sentence_hash(edition):
     from django.conf import settings
 
-    from almonium_studio.catalog.tasks import _edition_content_hash, _text_hash
+    from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 
     return _text_hash(
         edition.source_sha256,
@@ -1037,12 +1037,12 @@ def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, r
 def test_approval_queues_only_changed_reusable_notes_after_commit(
     reader_material, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import glosses
+    from almonium_studio.extras import tasks as extras_tasks
 
     queued = []
     monkeypatch.setattr(
-        tasks.queue_approved_gloss,
+        extras_tasks.queue_approved_gloss,
         "apply_async",
         lambda *, args, countdown: queued.append((args[0], countdown)),
     )
@@ -1066,9 +1066,10 @@ def test_approval_queues_only_changed_reusable_notes_after_commit(
 def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
     source, ukrainian, reader_material, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.extras import tasks as extras_tasks
     from almonium_studio.translations import reader_translation
+    from almonium_studio.translations import tasks as translations_tasks
 
     stage = PipelineRun.Stage.TRANSLATE_READER
     provider = ReaderProvider()
@@ -1086,10 +1087,10 @@ def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
         )
         glosses.review(note.pk, actor=None, approve=True)
     dispatched = []
-    monkeypatch.setattr(tasks.translate_reader_notes, "delay", dispatched.append)
+    monkeypatch.setattr(translations_tasks.translate_reader_notes, "delay", dispatched.append)
     with django_capture_on_commit_callbacks(execute=True):
         for n in chapter.glosses.all():
-            tasks.queue_approved_gloss(str(n.pk))
+            extras_tasks.queue_approved_gloss(str(n.pk))
     assert len(dispatched) == 1
     assert ukrainian.pipeline_runs.count() == 3
     assert ukrainian.pipeline_runs.get(pk=dispatched[0]).summary["gloss_chapter"] == 2
@@ -1101,26 +1102,26 @@ def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
     assert glosses.public_notes(ukrainian)["c2.p1"][0]["quote"] == "Женеви"
     assert character_cast.released_rows(ukrainian) == cast
     with django_capture_on_commit_callbacks(execute=True):
-        tasks.queue_approved_gloss(str(note.pk))
+        extras_tasks.queue_approved_gloss(str(note.pk))
     assert len(dispatched) == 1
 
 
 def test_approval_skips_ineligible_editions_and_revocations(source, ukrainian, reader_material):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import glosses
+    from almonium_studio.extras import tasks as extras_tasks
 
     note = reader_material[1]["Geneva"]
     ukrainian.edition_type = Edition.EditionType.HUMAN_TRANSLATION
     ukrainian.save()
-    tasks.queue_approved_gloss(str(note.pk))
+    extras_tasks.queue_approved_gloss(str(note.pk))
     ukrainian.edition_type = Edition.EditionType.MACHINE_TRANSLATION
     ukrainian.save()
     block = ukrainian.blocks.get(block_id="c1.p1")
     ukrainian.blocks.filter(pk=block.pk).update(align_group=None)
-    tasks.queue_approved_gloss(str(note.pk))
+    extras_tasks.queue_approved_gloss(str(note.pk))
     block.save()
     glosses.review(note.pk, actor=None, approve=False)
-    tasks.queue_approved_gloss(str(note.pk))
+    extras_tasks.queue_approved_gloss(str(note.pk))
     assert not ukrainian.pipeline_runs.exists()
 
 
@@ -1143,8 +1144,8 @@ def test_gloss_review_prices_only_approvals_that_can_trigger_translation(
 def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batches(
     source, ukrainian, reader_material
 ):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import glosses
+    from almonium_studio.extras import tasks as extras_tasks
     from almonium_studio.translations import reader_translation
 
     other = Edition.objects.get(pk=ukrainian.pk)
@@ -1154,7 +1155,7 @@ def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batch
     other.save(force_insert=True)
     _chapters(other, {b.chapter.sequence: b.align_group for b in source.blocks.all()})
     other.blocks.filter(block_id="c1.p1").update(text="Волтон їхав із Женеви.")
-    tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
+    extras_tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
     provider = ReaderProvider()
     for edition in [ukrainian, other]:
         run = edition.pipeline_runs.get()
@@ -1167,11 +1168,11 @@ def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batch
 
 
 def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_material):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import glosses
+    from almonium_studio.extras import tasks as extras_tasks
     from almonium_studio.translations import reader_translation
 
-    tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
+    extras_tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
     first = ukrainian.pipeline_runs.get()
     glosses.review(reader_material[1]["coach"].pk, actor=None, approve=False)
     provider = ReaderProvider()
@@ -1187,10 +1188,11 @@ def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_m
 def test_cast_approval_prices_and_translates_only_changed_reminders(
     source, ukrainian, reader_material, client, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import character_cast as cast
     from almonium_studio.extras import glosses
+    from almonium_studio.extras import tasks as extras_tasks
     from almonium_studio.translations import reader_translation
+    from almonium_studio.translations import tasks as translations_tasks
 
     provider = ReaderProvider()
     queue_metadata_translation(ukrainian.pk, dispatch=False)
@@ -1220,8 +1222,10 @@ def test_cast_approval_prices_and_translates_only_changed_reminders(
     assert page.context["translation_price"].usd > 0
     assert "1 new model call." in page.content.decode()
     dispatched = []
-    monkeypatch.setattr(tasks.queue_published_cast, "delay", tasks.queue_published_cast.run)
-    monkeypatch.setattr(tasks.translate_reader_notes, "delay", dispatched.append)
+    monkeypatch.setattr(
+        extras_tasks.queue_published_cast, "delay", extras_tasks.queue_published_cast.run
+    )
+    monkeypatch.setattr(translations_tasks.translate_reader_notes, "delay", dispatched.append)
     with django_capture_on_commit_callbacks(execute=True):
         client.post(
             reverse("catalog:save-character-cast", args=[source.pk]),
@@ -1242,14 +1246,14 @@ def test_cast_approval_prices_and_translates_only_changed_reminders(
 def test_cast_jobs_ignore_replaced_releases_and_protect_a_local_cast(
     source, ukrainian, reader_material
 ):
-    from almonium_studio.catalog import tasks
     from almonium_studio.extras import character_cast as cast
+    from almonium_studio.extras import tasks as extras_tasks
     from almonium_studio.translations import reader_translation
 
     key = cast.digest(cast.released_rows(source))
-    tasks.queue_published_cast(str(source.pk), "outdated")
+    extras_tasks.queue_published_cast(str(source.pk), "outdated")
     assert not ukrainian.pipeline_runs.exists()
-    tasks.queue_published_cast(str(source.pk), key)
+    extras_tasks.queue_published_cast(str(source.pk), key)
     first = ukrainian.pipeline_runs.get()
     release = reader_material[0]
     release.payload["cast"][0]["updates"][0]["reminder"] = "New version."
@@ -1262,7 +1266,7 @@ def test_cast_jobs_ignore_replaced_releases_and_protect_a_local_cast(
     ukrainian.artifacts.create(
         kind=cast.RELEASE, processor_version="local", input_hash="local", payload={"cast": []}
     )
-    tasks.queue_published_cast(str(source.pk), cast.digest(cast.released_rows(source)))
+    extras_tasks.queue_published_cast(str(source.pk), cast.digest(cast.released_rows(source)))
     assert ukrainian.pipeline_runs.count() == 1
     assert not ukrainian.artifacts.filter(kind=reader_translation.KIND).exists()
 

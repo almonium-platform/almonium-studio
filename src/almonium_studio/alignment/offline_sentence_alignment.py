@@ -68,7 +68,7 @@ def _digest(pairs):
 
 @transaction.atomic
 def queue_alignment(primary_id, secondary_id, model=None, *, local_only=False):
-    from almonium_studio.catalog.tasks import align_edition_sentences
+    from almonium_studio.alignment.tasks import align_edition_sentences
 
     model = model or settings.NLP_EMBEDDING_MODEL
     if model not in available_models():

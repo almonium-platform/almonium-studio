@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
-from almonium_studio.catalog.tasks import publication_input_hash, publication_stale
+from almonium_studio.publishing.gate import publication_input_hash, publication_stale
 
 pytestmark = pytest.mark.django_db
 

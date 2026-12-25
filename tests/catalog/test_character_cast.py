@@ -231,7 +231,7 @@ def test_passage_resolution_preserves_the_edition_punctuation(edition):
 def test_publish_schedules_only_new_reader_content_after_commit(
     edition, staff, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.tasks import queue_published_cast
+    from almonium_studio.extras.tasks import queue_published_cast
 
     draft = generate(edition)
     with patch.object(queue_published_cast, "delay") as send:

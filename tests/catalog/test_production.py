@@ -65,7 +65,7 @@ def world(monkeypatch):
     def patch(name, value):
         monkeypatch.setattr(f"{STUDIO}.{name}", value)
 
-    patch("catalog.tasks.produce_edition.delay", lambda run_id: world.calls.append("tick"))
+    patch("productions.tasks.produce_edition.delay", lambda run_id: world.calls.append("tick"))
     patch("publishing.publication.check_rights", lambda edition: world.rights)
     patch(
         "difficulty.chapter_analysis.analysis_context",

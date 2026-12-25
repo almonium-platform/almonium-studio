@@ -161,7 +161,7 @@ def _studio_edition(edition_id, *, lock=False):
 
 @transaction.atomic
 def queue_cast(edition_id, *, dispatch=True):
-    from almonium_studio.catalog.tasks import generate_character_cast
+    from almonium_studio.extras.tasks import generate_character_cast
 
     blocks = edition_blocks(Edition(pk=edition_id), lock=True)
     edition = _studio_edition(edition_id, lock=True)
@@ -389,7 +389,7 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
             },
         )
         if not current_release or current_release.payload["cast"] != released:
-            from almonium_studio.catalog.tasks import queue_published_cast
+            from almonium_studio.extras.tasks import queue_published_cast
 
             transaction.on_commit(
                 lambda: queue_published_cast.delay(str(edition.pk), digest(released)), robust=True

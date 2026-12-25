@@ -249,7 +249,7 @@ def needs_repair(run):
 
 def dispatch_due(*, edition_slug=None, repair_account=None):
     """One outstanding job on the authoritative planner, including crash recovery."""
-    from almonium_studio.catalog.tasks import generate_book_summary
+    from almonium_studio.extras.tasks import generate_book_summary
 
     if (
         not settings.BOOK_SUMMARIES_AUTO

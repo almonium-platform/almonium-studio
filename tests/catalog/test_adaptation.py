@@ -34,9 +34,7 @@ def application(chapter, monkeypatch):
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay", lambda _: None
     )
-    monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.reassess_applied_pilot.delay", lambda _: None
-    )
+    monkeypatch.setattr("almonium_studio.levels.tasks.reassess_applied_pilot.delay", lambda _: None)
     for block in chapter.blocks.all():
         block.align_group = uuid.uuid4()
         block.save()
@@ -522,8 +520,11 @@ def _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge):
 
     settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
     settings.DIFFICULTY_READINGS = 3
-    for task in ("refresh_edition_after_revision", "reassess_applied_pilot"):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+    for task in (
+        "catalog.tasks.refresh_edition_after_revision",
+        "levels.tasks.reassess_applied_pilot",
+    ):
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda _: None)
     for block in chapter.blocks.all():
         block.align_group = uuid.uuid4()
         block.save()
@@ -676,7 +677,7 @@ def test_editorial_feedback_is_versioned_without_mutating_source(chapter):
 def chapter(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_chapter_pilot.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_chapter_pilot.delay", lambda _: None)
     work = Work.objects.create(slug="pilot", title="A book")
     edition = Edition.objects.create(
         work=work, slug="pilot-en", language="en", cefr_level="C1", status="ready"
@@ -1079,7 +1080,7 @@ def test_b1_cannot_generate_into_an_unrelated_edition(chapter):
 
 
 def test_staff_can_queue_b1_from_pilot_form(chapter, client, monkeypatch):
-    monkeypatch.setattr("almonium_studio.catalog.tasks.adapt_chapter_pilot.delay", lambda _: None)
+    monkeypatch.setattr("almonium_studio.levels.tasks.adapt_chapter_pilot.delay", lambda _: None)
     client.force_login(get_user_model().objects.create_user("b1editor", is_staff=True))
     response = client.post(
         reverse("catalog:queue-adaptation-pilot", args=[chapter.edition_id]),

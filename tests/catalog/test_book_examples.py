@@ -8,7 +8,6 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import (
     BookExample,
     Chapter,
@@ -21,6 +20,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.dictionary import book_examples
+from almonium_studio.dictionary import tasks as dictionary_tasks
 
 RIVER = "11111111-1111-1111-1111-111111111111"
 MONEY = "22222222-2222-2222-2222-222222222222"
@@ -458,9 +458,9 @@ def test_a_publication_survives_a_queue_that_cannot_take_the_examples(library, m
     def refuse(*args):
         raise RuntimeError("broker down")
 
-    monkeypatch.setattr(tasks.build_book_examples, "delay", refuse)
+    monkeypatch.setattr(dictionary_tasks.build_book_examples, "delay", refuse)
 
-    tasks.queue_book_examples(library[0])
+    dictionary_tasks.queue_book_examples(library[0])
 
 
 @pytest.mark.django_db

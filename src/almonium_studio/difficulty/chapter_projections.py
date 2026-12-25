@@ -626,7 +626,7 @@ def projection_context(edition: Edition, analysis: dict) -> dict:
 
 
 def enqueue_projection(run_id: str) -> None:
-    from almonium_studio.catalog.tasks import project_chapter_analysis
+    from almonium_studio.difficulty.tasks import project_chapter_analysis
 
     def dispatch():
         try:

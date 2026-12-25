@@ -30,8 +30,11 @@ def edition(settings, monkeypatch):
     settings.OPENAI_API_KEY = ""
     settings.DIFFICULTY_JUDGES = JUDGES
     settings.DIFFICULTY_READINGS = 3
-    for task in ("analyze_edition_chapters", "project_chapter_analysis"):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
+    for task in (
+        "difficulty.tasks.analyze_edition_chapters",
+        "difficulty.tasks.project_chapter_analysis",
+    ):
+        monkeypatch.setattr(f"almonium_studio.{task}.delay", lambda _: None)
     work = Work.objects.create(slug="judged", title="A book", author="Author")
     edition = Edition.objects.create(
         work=work,

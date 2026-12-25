@@ -111,7 +111,7 @@ def queue_pilot(
     a run that failed so is returned as it failed, and nothing is bought.
     """
 
-    from almonium_studio.catalog.tasks import adapt_chapter_pilot
+    from almonium_studio.levels.tasks import adapt_chapter_pilot
 
     modernisation = target_level in {"C1", "C2"}
     processor_version = (

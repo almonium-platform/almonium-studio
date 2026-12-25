@@ -36,10 +36,10 @@ def edition(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake-key"
     settings.OPENAI_TRANSLATION_DRAFT_MODEL = "test-analysis-model"
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.analyze_edition_chapters.delay", lambda _: None
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", lambda _: None
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.project_chapter_analysis.delay", lambda _: None
+        "almonium_studio.difficulty.tasks.project_chapter_analysis.delay", lambda _: None
     )
     work = Work.objects.create(slug="analysis", title="A book", author="Author")
     edition = Edition.objects.create(
@@ -130,8 +130,8 @@ class Provider:
 
 def test_adaptation_gate_checks_current_windows_not_editorial_label(edition):
     from almonium_studio.catalog.services import complete_review
-    from almonium_studio.catalog.tasks import publication_blocker
     from almonium_studio.levels.adaptation_quality import adaptation_quality
+    from almonium_studio.publishing.gate import publication_blocker
 
     edition.edition_type = Edition.EditionType.ADAPTATION
     edition.cefr_level = "B2"
@@ -663,7 +663,7 @@ def test_staff_action_requires_post_and_queues_after_commit(
     assert client.get(url).status_code == 405
     calls = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.analyze_edition_chapters.delay", calls.append
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", calls.append
     )
     with django_capture_on_commit_callbacks(execute=True):
         assert client.post(url).status_code == 302
@@ -747,7 +747,9 @@ def test_broker_failure_is_visible_and_same_job_can_be_requeued(
     def unavailable(_):
         raise ConnectionError("queue unavailable")
 
-    monkeypatch.setattr("almonium_studio.catalog.tasks.analyze_edition_chapters.delay", unavailable)
+    monkeypatch.setattr(
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", unavailable
+    )
     with (
         pytest.raises(ValueError, match="job queue"),
         django_capture_on_commit_callbacks(execute=True),
@@ -757,7 +759,7 @@ def test_broker_failure_is_visible_and_same_job_can_be_requeued(
     assert run.status == "failed"
     calls = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.analyze_edition_chapters.delay", calls.append
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", calls.append
     )
     with django_capture_on_commit_callbacks(execute=True):
         retry = queue_analysis(str(edition.id))
@@ -1013,7 +1015,7 @@ def test_staff_can_queue_free_refresh_and_edit_chapter_role(
     assert client.get(url).status_code == 405
     calls = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.project_chapter_analysis.delay", calls.append
+        "almonium_studio.difficulty.tasks.project_chapter_analysis.delay", calls.append
     )
     with django_capture_on_commit_callbacks(execute=True):
         assert client.post(url).status_code == 302
@@ -1076,7 +1078,7 @@ def test_projection_broker_failure_is_reported_without_changing_analysis(
         raise ConnectionError("broker unavailable")
 
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.project_chapter_analysis.delay",
+        "almonium_studio.difficulty.tasks.project_chapter_analysis.delay",
         unavailable,
     )
     with (

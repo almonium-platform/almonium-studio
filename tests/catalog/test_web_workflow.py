@@ -12,7 +12,9 @@ from django.urls import reverse
 from ebooklib import epub
 from rest_framework.test import APIClient
 
+from almonium_studio.alignment.tasks import align_edition_to_source
 from almonium_studio.catalog.admin import EditionAdminForm, WorkAdminForm
+from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.forms import EditionUploadForm
 from almonium_studio.catalog.models import (
     AIRun,
@@ -31,18 +33,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import persist_artifact
-from almonium_studio.catalog.tasks import (
-    _edition_content_hash,
-    _text_hash,
-    align_edition_to_source,
-    process_book_pipeline,
-    process_normalized_edition,
-    process_source_edition,
-    publication_blocker,
-    publish_edition,
-    refresh_edition_after_revision,
-    split_edition_sentences,
-)
+from almonium_studio.catalog.tasks import refresh_edition_after_revision, split_edition_sentences
 from almonium_studio.extras.glosses import add_manual, review
 from almonium_studio.models import (
     BlockType,
@@ -53,6 +44,13 @@ from almonium_studio.models import (
 )
 from almonium_studio.models import (
     ContentBlock as ArtifactBlock,
+)
+from almonium_studio.publishing.gate import publication_blocker
+from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources.tasks import (
+    process_book_pipeline,
+    process_normalized_edition,
+    process_source_edition,
 )
 
 pytestmark = pytest.mark.django_db
@@ -205,7 +203,7 @@ def test_source_upload_queues_the_complete_pipeline(
 ) -> None:
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.process_book_pipeline.delay",
+        "almonium_studio.sources.tasks.process_book_pipeline.delay",
         lambda edition_id: queued.append(edition_id),
     )
     form = EditionUploadForm(
@@ -234,12 +232,12 @@ def test_source_upload_queues_the_complete_pipeline(
 def test_complete_pipeline_runs_ingestion_before_local_nlp(monkeypatch) -> None:
     stages: list[tuple[str, str]] = []
     for name, stage in (
-        ("process_source_edition", "ingest"),
-        ("detect_edition_metadata", "metadata"),
-        ("process_normalized_edition", "nlp"),
+        ("sources.tasks.process_source_edition", "ingest"),
+        ("sources.tasks.detect_edition_metadata", "metadata"),
+        ("sources.tasks.process_normalized_edition", "nlp"),
     ):
         monkeypatch.setattr(
-            f"almonium_studio.catalog.tasks.{name}.run",
+            f"almonium_studio.{name}.run",
             lambda edition_id, stage=stage: stages.append((stage, edition_id)),
         )
     edition_id = str(uuid.uuid4())
@@ -1520,7 +1518,7 @@ def test_generated_parallel_edition_never_infers_alignment(monkeypatch) -> None:
     edition, blocks = reader_records()
     embedded: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: embedded.extend(texts) or [[0.0] for _ in texts],
     )
 
@@ -1555,15 +1553,15 @@ def test_revision_refresh_skips_alignment_for_a_parallel_edition(client, monkeyp
     edition, blocks = reader_records()
     aligned: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.align_edition_to_source.run",
+        "almonium_studio.alignment.tasks.align_edition_to_source.run",
         lambda edition_id: aligned.append(edition_id),
     )
     for name in (
-        "split_edition_sentences",
-        "analyze_edition_lexicon",
-        "analyze_edition_source_quality",
+        "catalog.tasks.split_edition_sentences",
+        "catalog.tasks.analyze_edition_lexicon",
+        "catalog.tasks.analyze_edition_source_quality",
     ):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{name}.run", lambda edition_id: None)
+        monkeypatch.setattr(f"almonium_studio.{name}.run", lambda edition_id: None)
 
     refresh_edition_after_revision.run(str(edition.id))
     assert aligned == []
@@ -1752,7 +1750,7 @@ def test_staff_can_release_repaired_private_content(
     )
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.report_private_import_available.delay",
+        "almonium_studio.publishing.tasks.report_private_import_available.delay",
         lambda edition_id: queued.append(edition_id),
     )
     client.force_login(staff)
@@ -1800,7 +1798,7 @@ def test_staff_can_retry_failed_legacy_edition(client, monkeypatch) -> None:
     )
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.process_normalized_edition.delay",
+        "almonium_studio.sources.tasks.process_normalized_edition.delay",
         lambda edition_id: queued.append(edition_id),
     )
     client.force_login(staff)
@@ -1984,7 +1982,7 @@ def test_offline_sentence_and_alignment_tasks(monkeypatch) -> None:
         lambda text, language: ["One.", "Two."],
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: [[1.0, 0.0] for _ in texts],
     )
 
@@ -2057,7 +2055,7 @@ def test_alignment_maps_merged_chapters_before_aligning_blocks(monkeypatch) -> N
         lambda text, language: [text],
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: next(vectors),
     )
 
@@ -2133,7 +2131,7 @@ def test_inferred_alignment_is_built_on_demand_and_groups_split_blocks(monkeypat
         lambda text, language: [text],
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: [[1.0, 0.0] for _ in texts],
     )
 
@@ -2200,7 +2198,7 @@ def test_rebuilding_inferred_alignment_keeps_every_reviewed_group(monkeypatch) -
     # for the second one, so it lands in the review queue.
     strong, weak, third = [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: [strong, [0.0, 0.6, 0.8] if "Deux" in texts[1] else weak, third][
             : len(texts)
         ],
@@ -2294,7 +2292,7 @@ def test_inferred_alignment_raises_a_review_item_for_a_low_confidence_group(monk
         lambda text, language: [text],
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.embed_texts",
+        "almonium_studio.alignment.tasks.embed_texts",
         lambda texts: next(vectors),
     )
 
@@ -2416,7 +2414,7 @@ def test_failed_publication_hand_off_is_shown_in_the_processing_history(
     def refuse(_edition):
         raise RuntimeError("Almonium API returned 503 Service Unavailable")
 
-    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_to_almonium", refuse)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_to_almonium", refuse)
     client.force_login(staff)
 
     with pytest.raises(RuntimeError):
@@ -2467,7 +2465,7 @@ def test_a_publication_almonium_refuses_shows_its_reason_as_written(client, monk
     def refuse(_edition):
         raise PublicationRefused(reason)
 
-    monkeypatch.setattr("almonium_studio.catalog.tasks.publish_to_almonium", refuse)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_to_almonium", refuse)
     client.force_login(staff)
 
     with pytest.raises(PublicationRefused):

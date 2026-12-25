@@ -957,7 +957,7 @@ def queue_edition_audit(edition_id, *, tier: str | None = None, record: bool = T
     and never counts as the edition's audit.
     """
 
-    from almonium_studio.catalog.tasks import audit_edition_fidelity
+    from almonium_studio.levels.tasks import audit_edition_fidelity
 
     edition = Edition.objects.select_related("source_edition", "work").get(pk=edition_id)
     # A named tier is one API model, as a comparison asks for; otherwise the configured

@@ -210,7 +210,7 @@ def vocabulary_profile(edition: Edition) -> dict[str, Any] | None:
 
 def publication_payload(edition: Edition) -> dict[str, Any]:
     """What a product API is told about a published edition."""
-    from almonium_studio.catalog.tasks import PROVISIONAL_LEVEL, publishes_as_arrived
+    from almonium_studio.publishing.gate import PROVISIONAL_LEVEL, publishes_as_arrived
 
     as_arrived = publishes_as_arrived(edition)
     payload: dict[str, Any] = {

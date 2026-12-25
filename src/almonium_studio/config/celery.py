@@ -10,7 +10,21 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "almonium_studio.config.settings
 app = Celery("almonium_studio")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
-app.conf.imports = ("almonium_studio.alignment.sentence_alignment",)
+# The tasks live with what they do. Each keeps the name it had in catalog/tasks.py
+# (``name=`` on its decorator): the routes in settings and the jobs waiting in a queue say it.
+app.conf.imports = (
+    "almonium_studio.alignment.sentence_alignment",
+    "almonium_studio.alignment.tasks",
+    "almonium_studio.dictionary.tasks",
+    "almonium_studio.difficulty.tasks",
+    "almonium_studio.extras.tasks",
+    "almonium_studio.levels.tasks",
+    "almonium_studio.productions.tasks",
+    "almonium_studio.publishing.tasks",
+    "almonium_studio.sources.tasks",
+    "almonium_studio.spending.tasks",
+    "almonium_studio.translations.tasks",
+)
 
 
 def prefer_this_worker(queues, priority: int) -> None:

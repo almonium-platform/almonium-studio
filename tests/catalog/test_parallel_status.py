@@ -170,11 +170,11 @@ def test_refresh_task_keeps_the_orientation_of_the_last_job(tree, monkeypatch):
     original, adapted, ukrainian = tree
     first = align(ukrainian, adapted)
     for name in (
-        "split_edition_sentences",
-        "analyze_edition_lexicon",
-        "analyze_edition_source_quality",
+        "catalog.tasks.split_edition_sentences",
+        "catalog.tasks.analyze_edition_lexicon",
+        "catalog.tasks.analyze_edition_source_quality",
     ):
-        monkeypatch.setattr(f"almonium_studio.catalog.tasks.{name}.run", lambda edition_id: None)
+        monkeypatch.setattr(f"almonium_studio.{name}.run", lambda edition_id: None)
     revise(adapted, adapted.blocks.get(block_id="c1.p2"), "Night! Comes.")
 
     refresh_edition_after_revision.run(str(adapted.id))

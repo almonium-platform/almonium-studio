@@ -1,0 +1,84 @@
+"""Background jobs for what a reader gets beside the text: the guide, the cast, notes, the cover."""
+
+from __future__ import annotations
+
+import logging
+
+from celery import shared_task
+
+from almonium_studio.catalog.models import Edition
+
+logger = logging.getLogger(__name__)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.generate_book_summary", acks_late=True)
+def generate_book_summary(run_id):
+    from almonium_studio.extras.book_summaries import generate
+
+    generate(run_id)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.generate_character_cast", acks_late=True)
+def generate_character_cast(run_id):
+    from almonium_studio.extras.character_cast import run_cast
+
+    run_cast(run_id)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.generate_chapter_glosses", acks_late=True)
+def generate_chapter_glosses(run_id):
+    from almonium_studio.extras.glosses import run_chapter
+
+    return run_chapter(run_id)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.queue_approved_gloss", acks_late=True)
+def queue_approved_gloss(note_id: str) -> None:
+    from almonium_studio.translations.reader_translation import queue_for_approval
+
+    queue_for_approval(note_id)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.queue_published_cast", acks_late=True)
+def queue_published_cast(source_id: str, cast_hash: str) -> None:
+    from almonium_studio.translations.reader_translation import queue_for_cast
+
+    queue_for_cast(source_id, cast_hash)
+
+
+def queue_cover_choice(edition: Edition) -> None:
+    """A published public work gets its cover looked for, where the judge's plan is signed in.
+
+    A reader's own upload has no place on the shelf and no Commons page; its cover comes from
+    the file itself. Queuing must never fail the publication it follows.
+    """
+
+    from almonium_studio.extras import covers
+
+    if edition.work.owner_id is not None:
+        return
+    try:
+        if covers.judge_here():
+            choose_work_cover.delay(edition.work.slug)
+    except Exception:  # noqa: BLE001 - the book is published either way
+        logger.exception("Could not queue the cover choice for %s", edition.work.slug)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.choose_work_cover", acks_late=True)
+def choose_work_cover(work_slug: str) -> None:
+    """Choose a work's cover if Almonium has none decided for it yet.
+
+    A work already decided is left alone: its other editions' publications must not look
+    again. A held call leaves the work pending for the next publication or choose_covers.
+    """
+
+    from almonium_studio.extras import covers
+
+    try:
+        if work_slug not in covers.pending():
+            return
+        said = covers.choose_cover(work_slug)
+    except covers.Held as held:
+        logger.info("Cover choice for %s held: %s", work_slug, held)
+        return
+    logger.info("Cover for %s: %s %s", work_slug, said["status"], said["reason"][:200])

@@ -9,7 +9,6 @@ import pytest
 from django.core.files.base import ContentFile
 from django.core.management import CommandError, call_command
 
-from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -19,6 +18,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
+from almonium_studio.sources import tasks as sources_tasks
 
 pytestmark = pytest.mark.django_db
 
@@ -31,7 +31,7 @@ def media_root(settings, tmp_path):
 @pytest.fixture
 def queued(monkeypatch):
     log: list[str] = []
-    monkeypatch.setattr(tasks.process_book_pipeline, "delay", log.append)
+    monkeypatch.setattr(sources_tasks.process_book_pipeline, "delay", log.append)
     return log
 
 

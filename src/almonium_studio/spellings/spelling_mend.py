@@ -324,13 +324,13 @@ def _keep_source_quotes(printing: Mend, family: list[Edition]) -> None:
 def _standing(edition: Edition) -> dict:
     """What an edition's gates say of it, for the text as it is."""
 
-    from almonium_studio.catalog.tasks import publication_blocker
     from almonium_studio.levels.adaptation_quality import (
         adaptation_blocker,
         finished,
         judged_as_it_stands,
     )
     from almonium_studio.levels.fidelity_audit import audit_context
+    from almonium_studio.publishing.gate import publication_blocker
 
     edition = Edition.objects.select_related("work", "source_edition").get(pk=edition.pk)
     audit = audit_context(edition)

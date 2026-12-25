@@ -209,10 +209,7 @@ def start_translation_job(
     source = _published_canonical(edition_slug)
     _check_options(source, target_language, tier, mode)
 
-    from almonium_studio.catalog.tasks import (
-        prepare_translation,
-        translate_edition_inline,
-    )
+    from almonium_studio.translations.tasks import prepare_translation, translate_edition_inline
 
     with transaction.atomic():
         edition = create_parallel_translation(

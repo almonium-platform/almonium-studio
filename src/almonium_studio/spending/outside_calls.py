@@ -344,7 +344,7 @@ def queue(request: dict[str, Any]):
 def dispatch_due(request_id):
     """Lease the handoff before sending. A missed or ambiguous send becomes eligible again."""
     from almonium_studio.catalog.models import OutsideRequest
-    from almonium_studio.catalog.tasks import answer_outside_request
+    from almonium_studio.spending.tasks import answer_outside_request
 
     now = timezone.now()
     row = OutsideRequest.objects.filter(pk=request_id, status="queued", redispatch_at__lte=now)

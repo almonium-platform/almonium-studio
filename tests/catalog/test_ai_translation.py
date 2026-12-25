@@ -523,7 +523,7 @@ def test_failed_parallel_edition_is_retried_by_resubmitting_translation(
     client.force_login(user)
     queued = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.prepare_translation.delay",
+        "almonium_studio.translations.tasks.prepare_translation.delay",
         lambda edition_id, tier="quality": queued.append((edition_id, tier)),
     )
 

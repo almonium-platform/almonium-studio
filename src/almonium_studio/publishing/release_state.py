@@ -42,7 +42,7 @@ def _since(editions, moment) -> dict[str, int]:
 def release_rows(edition: Edition) -> list[dict[str, Any]]:
     """One row per place this edition has been released to, local first."""
 
-    from almonium_studio.catalog.tasks import publication_stale
+    from almonium_studio.publishing.gate import publication_stale
     from almonium_studio.publishing.promotion import promotion_chain, promotion_targets
 
     rows: list[dict[str, Any]] = []
@@ -194,7 +194,7 @@ def listing_release_state(editions) -> dict[Any, ListingReleaseState]:
     the edition page walks the whole chain.
     """
 
-    from almonium_studio.catalog.tasks import publication_input_hash
+    from almonium_studio.publishing.gate import publication_input_hash
     from almonium_studio.publishing.promotion import promotion_targets
 
     editions = list(editions)
@@ -315,7 +315,7 @@ def queue_promotions(
     """
 
     from almonium_studio import __version__
-    from almonium_studio.catalog.tasks import promote_edition
+    from almonium_studio.publishing.tasks import promote_edition
 
     runs: list[PipelineRun] = []
     for edition in editions:
@@ -523,7 +523,7 @@ def editions_to_publish() -> list[Edition]:
 
     from almonium_studio.catalog.catalogue import _editions
     from almonium_studio.catalog.models import Work
-    from almonium_studio.catalog.tasks import publication_blocker, publication_stale
+    from almonium_studio.publishing.gate import publication_blocker, publication_stale
     from almonium_studio.publishing.promotion import promotion_chain
 
     editions = list(_editions(Work.Visibility.PUBLIC))
@@ -567,8 +567,8 @@ def queue_bulk_publications(editions: list[Edition]) -> list[Edition]:
 
     from celery import chain
 
-    from almonium_studio.catalog.tasks import publish_edition
     from almonium_studio.publishing.promotion import promotion_chain
+    from almonium_studio.publishing.tasks import publish_edition
 
     by_root: dict[Any, list[Edition]] = {}
     for edition in editions:
