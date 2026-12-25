@@ -1953,7 +1953,7 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. What is
   not done: the Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of
   an abbreviation no list holds is still not written on demand.
-- **The list** (`headwords/abbr-<lang>.json`, 606 headwords: en 109, de 104, fr 105, es 103, it 88, pt 97). Our
+- **The list** (`headwords/abbr-<lang>.json`, 605 headwords: en 109, de 104, fr 105, es 103, it 88, pt 96). Our
   own books were counted first (read-only, on production: 187 English, 129 German, 129 French, 112 Spanish
   books) and hold few: titles (*Mr.*, *Mrs.*, *M.*, *Sr.*), *etc.* in 36 to 41 books of each language, *usw.* in
   41, *Nr.* in 25, *n.º* in 15, *z. B.* in four, and a handful more (*P.S.*, *a.m.*, *Esq.*, *Cía.*, *V. E.*). So
@@ -1961,14 +1961,48 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   abbreviations a learner meets in running text of today, most frequent first, and the list is what both name
   (some 100 a language of 111 to 148 each gave), in Opus's way of writing it (in GPT's for Spanish, where it
   kept the small letters of *avda.* and *dpto.*), with the few our books add. Left out: an abbreviation an entry
-  already writes as an ordinary word (20: *TV*, *DVD*, *OK*, *DNA*, *SMS*, *WLAN*, *HLM*; they keep kind `word`
-  until they are read again), and four with a slash, which cannot be a file's name (*N/A*, *c/*, *s/n*, *c/o*).
+  already writes as an ordinary word (20: *TV*, *DVD*, *OK*, *DNA*, *SMS*, *WLAN*, *HLM*; see "The older
+  entries" below), and four with a slash, which cannot be a file's name (*N/A*, *c/*, *s/n*, *c/o*).
   Four German refusals of the same name (*UN*, *EM*, *UdSSR*, *ICE*) were taken out so that the entries are
   written. Written with `LEXICON_DIRECT=1 claude_code_writer.py --model claude-opus-5-6 --headwords abbr --no-gate`.
 - **Lookup** (the dictionary service, 8aba9f0). A tap on *usw.* in a book sends *usw*, one on *z.B.* sends *z.B*,
   and nobody types the spaces of *z. B.*. After the exact and the folded match, a lexeme of kind abbreviation is
   found by its letters alone, points and spaces set aside on both sides (`lexicon.letters`, with an index on
-  lexemes of that kind only, so that *in dem* does not find *indem*).
+  lexemes of that kind only, so that *in dem* does not find *indem*). A word is matched without regard to capitals, so
+  *US* and *us*, *IT* and *it* both answer; the lexeme written as the reader wrote the word is first, and for a
+  word that only begins with a capital the one in small letters (service 4147eeb).
+- **What was written.** 599 entries and six refusals, 672 lexemes of kind abbreviation (en 123, de 116, fr 117,
+  es 112, it 95, pt 109): 286 read by their letters, 303 as the full words, 83 as a word. The six refusals are
+  right: a plural that is a form of an entry written beside it (*MM.* of *M.*, *Mmes*, *Sres.*, *págs.*, *pp.*,
+  *sigg.*), and each singular lists it among its forms. The Portuguese *apto.* was written twice as the adjective
+  *apto* and is off the list. All 599 pass the check the dictionary makes of an entry (`note_pass.healthy`).
+- **A word of the same letters.** Under a headword in capitals the writer also wrote the ordinary word in small
+  letters: *us* under *US*, *it* under *IT*, *who* under *WHO*, *pin* under *PIN*, 23 lexemes in 21 files. Where
+  that word has an entry of its own the lexeme was taken out of the abbreviation's file (*tom* under French *TOM*,
+  *eso* under Spanish *ESO* and *pin* under Italian *PIN* have none and stay). The sentence that tells the writer
+  that such a word has a headword of its own is in v4.29.
+- **Read a second time.** GPT Astra 6.3 was shown each abbreviation with its part of speech and the first six
+  words of its definition, and gave the full expression and the reading without seeing ours: the reading was the
+  same for 658 of 672, the full expression for 643. The 28 other full expressions are one thing said two ways
+  (*USA* in German as *Vereinigte Staaten von Amerika* or in English, *hrsg.* as the verb's dictionary form);
+  French *PME* is *petite et moyenne entreprise*, as Larousse has it. The 14 readings were looked up, not counted:
+  German *a. D.* and *PLZ* (the German Wiktionary gives the letters alone), French *HT* (Wiktionnaire: \aʃ.te\),
+  Italian *ONG* (Treccani: the letters first), English *e.g.* (letters first, and it stands for *exempli gratia*)
+  and *ASAP* (the word first, English Wiktionary) were changed in their files, the other reading kept in the note
+  and the transcriptions; French *FAQ*, Spanish *OMS*, English *VAT* stand as written by the same sources;
+  English *Messrs*, Italian *P.S.* (pubblica sicurezza), Portuguese *EUA* and *URSS* had no source that could be
+  read that day and stand as written.
+- **The tour** (`docs/LEXICON_TOUR.md`, 54 entries, 147 features) shows the kind on *USA*: `tour.py` takes
+  headwords made of letters only, so its abbreviation has no points. `lexeme.grammar.read` is among the tested
+  fields, and the backend's run through the dictionary, the web and the mobile app passes with it (147 tour
+  features and 65 additional checks). The checks of *Kraft* moved with the new order (the noun before *kraft*), and
+  two of *au-dessus de* follow what its file holds now.
+- **The older entries.** Of the 20 written earlier as ordinary words, 14 with their capitals in the lemma, and
+  *Mrs*, are kind `abbreviation` now, in their files, with `read` and `short_for`: English *TV*, *DNA*, *Nasa*,
+  *PhD*, *DVD*, *RSVP*, *DIY*, *SMS*, *Mrs*; French *HLM*; Spanish *DVD*; Italian *DVD*, *GPS*, *Unesco*;
+  Portuguese *SMS*. The table was mine, and GPT's blind reading gave the same reading for all 15. The others are
+  words by now and stay so: *OK*, German *WLAN* (said *We-Lan*, neither letters nor a word), Italian *sms*,
+  *tac*, *doc*, Portuguese *vip*, written in small letters.
 
 ## Prompt v4.28: Swedish and Turkish (25 December 2026)
 
