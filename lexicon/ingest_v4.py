@@ -922,6 +922,25 @@ def conjugation_by_forms(lang, lexeme):
     return 1
 
 
+def animacy_by_forms(lang, lexeme):
+    """A Polish masculine noun whose accusative plural is its genitive plural is a noun for men (widzę studentów,
+    lekarzy): no other noun of the language has that, so the forms the entry lists say it. Makes such a noun Hum
+    where it was Anim or said nothing, and leaves a noun whose senses give their own animacy. Says whether it did."""
+    grammar = lexeme.get("grammar") if isinstance(lexeme.get("grammar"), dict) else {}
+    if (lang != "pl" or lexeme.get("pos") != "NOUN" or grammar.get("gender") != "Masc" or grammar.get("animacy") not in (None, "Anim")
+            or any((sense.get("grammar") or {}).get("animacy") for sense in lexeme.get("senses") or [] if isinstance(sense, dict))):
+        return 0
+
+    def cell(case):
+        return {(f.get("form") or "").lower() for f in lexeme.get("forms") or [] if isinstance(f.get("features"), dict)
+                and case in (f["features"].get("Case") or "").split(",") and f["features"].get("Number") == "Plur"}
+
+    if not cell("Acc") or cell("Acc") != cell("Gen"):
+        return 0
+    lexeme["grammar"] = {**grammar, "animacy": "Hum"}
+    return 1
+
+
 BE_WHEN_PRONOMINAL = {"fr", "it"}  # être, essere: every pronominal use of a verb, without exception
 
 
@@ -1016,6 +1035,7 @@ def _settle_once(lang, lexeme, phrases):
         done[name.replace(" ", "_").lower()] += n
     done["pronominal_auxiliaries_set"] += pronominal_auxiliary(lang, lexeme)
     done["conjugations_read_from_forms"] += conjugation_by_forms(lang, lexeme)
+    done["nouns_for_men_read_from_forms"] += animacy_by_forms(lang, lexeme)
     done["initials_set"] += bool(initial.settle(lang, lexeme))
     done["readings_coded"] += said_when.settle(lang, lexeme)
     done["forms_given_their_sound"] += form_sounds.settle(lang, lexeme)

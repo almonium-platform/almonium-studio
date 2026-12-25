@@ -2145,8 +2145,13 @@ reageren (each form confirmed by a blind second reading), and Belgium's /ˈɑntw
 rule above. `GOLD_SINCE` has the three from v4.30; the template is v4.29's and the other nine prompts are
 unchanged. Swedish and Turkish have none yet: there are no written entries to pick candidates from.
 
-Not done in this version, each needing a pass of its own: Polish `Hum` on the nouns already written (about
-10,400 Polish nouns name no animacy at all), the Dutch diminutive of the nouns already written, and the model
+- **A Polish noun for men** (`animacy_by_forms`): a masculine noun whose listed accusative plural is its genitive
+  plural (lekarzy, studentów) is `Hum`; no other noun of the language has that. All but 66 of the 8,639
+  masculine nouns already named an animacy (the 10,400 Polish nouns without one are feminine and neuter, which
+  have none to name); the rule turns 2,400 of the 3,134 that said `Anim` into `Hum` and leaves the animals
+  (526 show an animal's plural) and the nouns that list no accusative plural.
+
+Not done yet, each needing a pass of its own: the Dutch diminutive of the nouns already written, and the model
 pass that reads the six new fields out of the notes of the four languages.
 
 ## The identifiers are in the entry's file (25 December 2026)

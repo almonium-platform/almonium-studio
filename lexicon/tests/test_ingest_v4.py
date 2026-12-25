@@ -349,6 +349,22 @@ def test_a_ukrainian_or_polish_verb_gets_the_conjugation_its_listed_forms_show()
     assert read("pl", verb("pisać", cell("piszę", "1", "Sing"))) == (0, None) and read("ru", verb("писать", cell("пишут", "3", "Plur"))) == (0, None)
 
 
+def test_a_polish_noun_whose_accusative_plural_is_its_genitive_plural_is_a_noun_for_men():
+    form = lambda text, case: {"form": text, "features": {"Case": case, "Number": "Plur"}}
+    noun = lambda lemma, *forms, **grammar: {"lemma": lemma, "pos": "NOUN", "grammar": {"gender": "Masc", **grammar}, "forms": list(forms), "senses": [{}]}
+    read = lambda lexeme, lang="pl": (ingest_v4.animacy_by_forms(lang, lexeme), lexeme["grammar"].get("animacy"))
+    assert read(noun("lekarz", form("lekarze", "Nom,Voc"), form("lekarzy", "Gen,Acc"), animacy="Anim")) == (1, "Hum")
+    assert read(noun("student", form("studenci", "Nom"), form("studentów", "Gen"), form("studentów", "Acc"))) == (1, "Hum")
+    assert read(noun("pies", form("psy", "Nom,Acc"), form("psów", "Gen"), animacy="Anim")) == (0, "Anim")  # an animal: the plural is not a man's
+    assert read(noun("stół", form("stoły", "Nom,Acc"), form("stołów", "Gen"), animacy="Inan")) == (0, "Inan")
+    assert read(noun("lekarz", form("lekarzy", "Gen"), animacy="Anim")) == (0, "Anim")  # no accusative listed: nothing to read
+    assert read(noun("lekarz", form("lekarzy", "Gen,Acc"), animacy="Inan")) == (0, "Inan")  # what the entry says otherwise stands
+    assert read(noun("врач", form("врачей", "Gen,Acc"), animacy="Anim"), "ru") == (0, "Anim")
+    mixed = noun("singiel", form("singli", "Gen,Acc"), animacy="Anim")
+    mixed["senses"] = [{"grammar": {"animacy": "Inan"}}]
+    assert read(mixed) == (0, "Anim")  # its senses say their own
+
+
 def test_a_transcription_gets_the_dot_it_lacks_before_a_stress_mark():
     assert ingest_v4.dotted("/əˈlaʊ/") == "/ə.ˈlaʊ/"
     assert ingest_v4.dotted("/ˌɪn.təˈɹɛs.tɪd/") == "/ˌɪn.tə.ˈɹɛs.tɪd/"
