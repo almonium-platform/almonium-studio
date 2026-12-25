@@ -4374,3 +4374,35 @@ the re-cut matches stored paragraphs to the file by their text (`recut._match`),
 its own piece of work.
 
 Tests: `tests/catalog/test_scene_breaks.py`.
+
+## A worker's places follow its server's load (25 December 2026)
+
+The owner asked how one server could be loaded and the other not ("we don't have a proper
+load balancing"), did not want places moved by hand again, and is considering a third server.
+At 13:52 Kyiv time andromeda stood at a load of 28 on four cores and the first server at 6.
+The queue gives a job to whoever has a free place, and the places were fixed numbers that knew
+nothing of what else a server does: andromeda's database, website and dictionary passes, and
+after each release a second set of book workers finishing their jobs.
+
+- **The rule** (`jobs/places.py`, `PLACES_BY_LOAD`). Every worker reads the processor and the
+  memory of the server it is on every fifteen seconds (`LOOK_EVERY_SECONDS`), over the last
+  thirty (`MEASURED_OVER_SECONDS`). It opens a place when all of its places are taken, the
+  processor is under 75% busy (`ROOM_BELOW`) and over 4 GB are free
+  (`MEMORY_FOR_ONE_MORE_GB`); two at a time under 50% (`PLENTY_BELOW`). Over 85%
+  (`CROWDED_ABOVE`) or under 3 GB (`MEMORY_KEPT_GB`) it closes its empty places and then a
+  quarter of the rest at a time, never under two (`FEWEST_PLACES`). Its container's memory
+  limit is read the same way (70% and 85%). It starts with four (`PLACES_AT_START`).
+- **One rule, no numbers per server.** A new server finds its own number of places. The
+  numbers in `almonium-infra` are caps: 20 book jobs, 24 questions, 3 general jobs, 3
+  alignments, the same on both servers.
+- **No job is stopped, and none moves.** A crowded server takes nothing new until jobs end;
+  with book jobs that can take an hour. What a job will cost is not known beforehand.
+- **Sentence alignment runs on the first server too.** 37 pairs were waiting behind one place
+  on andromeda. Each run is claimed by one worker, so several at once are safe.
+- **Not covered:** a reader's word and a reader's import keep fixed places. A job on the first
+  server still works andromeda's database, and andromeda's workers cannot go under two, so if
+  the database alone fills andromeda this rule cannot help it.
+- Tried with a real worker on a scratch queue of 140 four-second jobs, the load given by hand:
+  4 to 12 places with room, down to 2 when crowded, back to work after its connection was cut,
+  and no job cut off when it was told to stop. The lost connection had two jobs run twice, as
+  it always has: the queue gives out again what was not yet acknowledged.

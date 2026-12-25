@@ -13,6 +13,10 @@ keeps only what is open. Cross-repository work names its repository.
   run on production before the release. The web and mobile readers draw a break as three
   centred marks (almonium-fe 971ff962, almonium-mobile e0f482b); the web reader had drawn
   it invisibly.
+- A worker's number of places follows the load of its server and is no longer set by hand
+  (`jobs/places.py`, `PLACES_BY_LOAD`; pipeline decisions, "A worker's places follow its
+  server's load"). Sentence alignment runs on the first server too. Infra: the `*_places`
+  numbers are caps now, `aligner_reserve` is new.
 - A job on the plans queue that has to wait writes the wait down and the clock sends it
   (`jobs/waiting.py`, `WaitingJob`, migration `0097_waiting_job`; pipeline decisions, "A job
   that waits is a row the clock sends"). Five jobs asked Celery to run them again after a

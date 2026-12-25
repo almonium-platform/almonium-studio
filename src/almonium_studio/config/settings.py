@@ -158,6 +158,11 @@ CELERY_TASK_SOFT_TIME_LIMIT = int(os.getenv("CELERY_TASK_SOFT_TIME_LIMIT", "1770
 # One message in hand per process: a worker busy for hours must not hold the plans queue's
 # next jobs away from the other worker, nor a production's tick behind a book-length job.
 CELERY_WORKER_PREFETCH_MULTIPLIER = int(os.getenv("CELERY_WORKER_PREFETCH_MULTIPLIER", "1"))
+# A worker started with --autoscale=N,M fits its number of places to the load of the server it
+# is on (jobs/places.py), up to N. Off, as on the laptop, it grows to N whenever jobs queue.
+PLACES_BY_LOAD = env_bool("PLACES_BY_LOAD", False)
+if PLACES_BY_LOAD:
+    CELERY_WORKER_AUTOSCALER = "almonium_studio.jobs.places:PlacesByLoad"
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 CELERY_TASK_EAGER_PROPAGATES = True
 

@@ -390,7 +390,7 @@ There is no limit by the day. The first release had one (4,000 word rounds a lan
 first fill is done once. A seat whose plan refuses rests `HELD_REST` and the next one is
 asked.
 
-How fast it goes is the question workers (`ask_places` in the infra `vars.yaml`, 16 since
+How fast it goes is the question workers (as many as the servers' load allows since 25 December 2026; 16 since
 24 December 2026). Measured that day on production with 8: a call takes 23 seconds (median;
 32 at the ninth decile), 573 calls in 95 minutes, 3% of the Pro Codex week, $1.00 as the
 ledger counts. The owner wanted both Codex accounts used up within the day, their banked

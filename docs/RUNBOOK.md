@@ -334,7 +334,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   sign-ins under `~/.local/share/almonium-factory-pilot` on the host, with
   `FACTORY_WANTED_QUEUE=false` so it makes only opened books, two at a time
   (`FACTORY_MAX_PRODUCTIONS=2`, every `*_WORKERS` setting 1). The `plans` worker
-  grows to 12 processes when jobs queue (infra `plan_places`; 4 until 24 December 2026). A books deploy
+  grows when jobs queue, as far as its server's load allows ("How many jobs run at once"). A books deploy
   replaces that worker: a job cut off goes back to the queue.
   `FACTORY_ENABLED=false` (the default) says this host makes no books and
   keeps the tick from doing anything. Where it is on, the catalogue page's
@@ -1166,19 +1166,43 @@ production's 15-minute pass; `docs/BOOK_EXAMPLES.md` has the rules and the measu
   call on Codex and 30 on Claude (`BATCH_OF`); a call is about 0.2 to 0.5 cents as the plan ledger counts (6 cents at list
   prices). A plan that refuses is tried again `HELD_REST = 30 minutes` later, the other
   asked meanwhile.
-- Speed: the `asks` workers (`ask_places`, infra `vars.yaml`; 24 on andromeda since the evening of 24 December 2026. On the first server, shared with everything else, 8: 16 were tried there that day and took the host down for ten minutes during a release,
+- Speed: the `asks` workers (as many as the servers' load allows, "How many jobs run at once";
   a Codex call takes 23 s, a Claude Sonnet call 43 s) and the Codex accounts working at once (Codex set to "Side by side"
   on the dashboard: one account answers about 18 calls a minute, two about 35). To slow it down lower `AUTO_WORDS_UNDER_WAY`; the workers are shared
   with every other question, which waits behind what is queued (up to a quarter of an hour).
-- If the host is short of memory or its load is far above its four cores, lower the question
-  workers at once and without a release: `celery -A almonium_studio.config control
-  cancel_consumer asks -d asks-oci@<container's hostname>`, wait for the calls in hand,
-  `control autoscale N 1 -d ...`, `control add_consumer asks -d ...` (run in the `asks`
-  container). `autoscale` alone does not shrink workers that are all busy. Never pause a
-  worker's processes (SIGSTOP) while a release may run: its stop then times out.
+- To hold the question workers down by hand, at once and without a release: `celery -A
+  almonium_studio.config control autoscale N 1 -d asks-oci@<container's hostname>` (run in
+  the `asks` container). N is then the most places that worker opens, until the next release;
+  jobs in hand finish. Never pause a worker's processes (SIGSTOP) while a release may run:
+  its stop then times out.
 - A language with fewer than `AUTO_MIN_EDITIONS = 20` editions is not asked about.
 - The missing-meanings list: `manage.py book_examples --missing --language en`. A list to
   read; never a queue for the writers without the owner's yes.
+
+## How many jobs run at once (25 December 2026)
+
+Nobody sets it. A worker with `PLACES_BY_LOAD=true` (`plans`, `asks`, `worker`, `aligner`, on
+andromeda and on every server that lends workers) reads its server every fifteen seconds
+(`jobs/places.py`):
+
+| Its server | The worker |
+|---|---|
+| processor under 75% busy over the last half minute, over 4 GB free, container under 70% of its memory limit | opens one place when all are taken (two under 50%) |
+| processor over 85% busy, or under 3 GB free, or container over 85% | closes the empty places, then a quarter of the rest at a time, down to two |
+| between | changes nothing |
+
+- A worker starts with four places. A closed place never stops a job: nothing new is taken
+  until enough have ended, which for book jobs can be an hour.
+- Low-priority processes (`nice`, the dictionary's passes) count as free; time the machine's
+  owner takes back (steal) counts as used.
+- `asks_live` and `live` keep fixed places: a reader is waiting on them.
+- See it: `docker logs <worker container> 2>&1 | grep Places`. Each change says why, for
+  example `Places 6 -> 7: processor 62% busy, 11.2 GB free, 6 jobs in hand.`
+- The caps are `*_places` in `almonium-infra` (`ansible/vars/apps/studio/vars.yaml`). Raise
+  one only when a worker stands at its cap while its server has room.
+- Queues long and the servers not busy means the plans' accounts are the limit (one Codex
+  account answers about 18 calls a minute): add an account, not a server.
+- The laptop does not set it: `./plan-worker` grows to its number whenever jobs queue.
 
 ## Question workers on another machine (24 December 2026)
 
@@ -1215,7 +1239,7 @@ about 20.
   container name in `asks-for-production` move with it.
 - **The first server does the same, kept by the pipeline (24 December 2026):** 16 question
   workers in the container `almonium_studio_asks_reserve_prod` on `almonium` (`ssh oci`),
-  through `almonium-studio-reserve-tunnel.service` there. The number is
+  through `almonium-studio-reserve-tunnel.service` there. The most it opens is
   `studio.shared.reserve.ask_places` in `almonium-infra`; its README, "The reserve", says how
   the key, the tunnel and the sign-ins are set up. To change the number or start it without a
   release: "Prod Pipeline" by hand with `reserve_only` and the digest production runs. To
@@ -1223,9 +1247,8 @@ about 20.
   questions in hand); the questions stay with andromeda's own workers. Look at its first
   answers the same way as the laptop's (`OutsideRequest` rows that failed in the last
   minutes).
-- **Since 25 December 2026 the first server is given work first and takes book jobs too:**
-  `reserve.ask_places` 20 and `reserve.plan_places` 10 in `almonium-infra` (andromeda's own
-  `plan_places` 8 and `ask_places` 16 since the same night: places were moved, not added), both workers
+- **Since 25 December 2026 the first server is given work first and takes book jobs and
+  sentence alignment (`almonium_studio_aligner_reserve_prod`) too:** its workers are
   started with `QUEUE_CONSUMER_PRIORITY=10` (`reserve.consumer_priority`), so the queue gives
   a job to the first server while it has a free place and to andromeda when it is full. To
   see it: `docker exec rabbitmq rabbitmqctl -q list_consumers -p /almonium_studio_prod` on
