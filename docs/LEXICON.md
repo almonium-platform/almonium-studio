@@ -2236,25 +2236,26 @@ the form was listed for, and the form is taken out when its note said nothing el
 with "than", "and", "or" in any of the languages, or is the note's first word alone, leaves the note whole.
 
 **Which clauses.** Of the 4,992 clauses the rules leave in the grammar notes of the four languages, the 836
-with a word a new key could say (Dutch 231, Russian 220, Polish 211, Ukrainian 174), and a sample of 400 of
-the others. Of the notes on forms, every wording once: 1,245 wordings on 2,175 forms (Russian 530 on 946,
+with a word a new key could say (Dutch 231, Russian 220, Polish 211, Ukrainian 174), then a sample of 400 of
+the others, then the 3,756 that were left (Polish 1,319, Russian 1,072, Dutch 706, Ukrainian 659), so that
+every clause of the four languages was read, as the six first languages' were. Of the notes on forms, every wording once: 1,245 wordings on 2,175 forms (Russian 530 on 946,
 Polish 377 on 615, Dutch 276 on 516, Ukrainian 62 on 98).
 
-| of the clauses | with a word a key could say (836) | sample of the others (400) |
-|---|---|---|
-| both give no field | 424 | 280 |
-| the same fields | 337 | 84 |
-| only Claude gives a field | 27 | 12 |
-| only GPT gives a field | 27 | 13 |
-| different fields | 21 | 11 |
+| of the clauses | with a word a key could say (836) | sample of the others (400) | the rest (3,756) |
+|---|---|---|---|
+| both give no field | 424 | 280 | 2,505 |
+| the same fields | 337 | 84 | 827 |
+| only Claude gives a field | 27 | 12 | 164 |
+| only GPT gives a field | 27 | 13 | 152 |
+| different fields | 21 | 11 | 108 |
 
 Of the form wordings, the two gave the same features and frequency for 1,201 and differed on 44.
 
-**The sample decided against sending the rest.** None of the 400 clauses without such a word states a key of
-v4.29. What the two agreed on there is the older keys, and three quarters of it is what the grammar says
-already beside a clause that was left whole. About 25 in 400 would be a new field of an older key (`beside`,
-`said_of`, a short form), so a pass over the 3,356 clauses not asked about would find some 200: a decision
-about the older keys, not made here.
+**The clauses without such a word hold none of the new keys.** Not one of the 400 sampled, and not one of
+the 3,756 after them, states a key of v4.29. What the two models agree on there is the older keys, and most of
+it is what the grammar says already beside a clause that was left whole on 24 December. The sample alone
+argued against sending the rest for the new keys; it was sent the same afternoon for the older ones (95
+batches), so that no clause of the four languages is left unread.
 
 **Written** (25 December, about 15:08 EET; `pytest lexicon/tests` passed first, and a second run of each
 apply changes no file):
@@ -2270,6 +2271,25 @@ apply changes no file):
   27 from grammar notes makes 73 Dutch nouns or senses with the key. The other
   readings (`Case=Loc2`, `Case=Par`, `Variant=Short`, a Slavic `Number=Count`) were on the forms already.
 - `in_place.py --langs ru,uk,pl,nl --dry-run` afterwards: nothing to move.
+- The other 3,756 clauses (about 15:44 EET, after `pytest lexicon/tests` passed again): 252 clauses in 233
+  entry files (Polish 119, Russian 48, Dutch 37, Ukrainian 29), all of them older keys: `reflexive_meaning`
+  78 (24 a value the sense did not have: Change 10, Passive 7, NotSelf 3, Each 2, Self 2; the others a clause
+  taken out beside its value), `beside` 76, `said_of` 36, `reflexive` 12, `sentence_place` 10, `also_as` 6,
+  `address` 6, `gender_also` 5, `used_in` 5, `collective` 5, and 38 of fifteen smaller ones. For 490 more
+  clauses both models gave what the grammar has already and the clause stays whole beside it, as it did.
+
+  | as the files show it | Dutch | Polish | Russian | Ukrainian |
+  |---|---|---|---|---|
+  | `reflexive_meaning` | 0 | 64 | 5 | 5 |
+  | `beside` | 29 | 31 | 9 | 7 |
+  | `said_of` | 2 | 16 | 10 | 8 |
+  | `sentence_place` | 2 | 1 | 5 | 2 |
+  | other keys | 17 | 18 | 27 | 11 |
+
+  (The split by language is counted from the files afterwards and finds 269 of the 277 fields.) A second dry
+  run of the apply changed no file. `in_place.py` then took one field off a word (zullen: `beside`, which eight
+  of its nine senses state themselves), and its dry run after that shows nothing to move. The apply would put
+  that one back: the clause stays whole in the word's note.
 
 **Left as notes**, by cause:
 
@@ -2278,6 +2298,12 @@ apply changes no file):
   5 `aspect: Both` said of one sense of a verb with several ("в этом значении и совершенного, и
   несовершенного вида"), which the schema keeps on the word; 5 `be_with` of rijden, varen and galopperen,
   where another sense takes both verbs and gives no reason. And 14 of the sample, all older keys.
+- Of the 3,756, the guards refused 142 agreed clauses: 54 `reflexive_meaning` (32 senses that have another
+  value, mostly NotSelf where both now read Fixed or Change; 22 Polish nouns of action like kruszenie and
+  docieranie, where the key is a verb's); 38 `gender_also` on a noun that has a second gender already; 23
+  `object_case` on Polish, Russian and Ukrainian words ("łączy się z dopełniaczem"), a key the pass gives
+  German only; 7 plurals, 6 `agreement`, 5 `valency`, and a few others. The two models disagreed on 424 clauses,
+  215 of them with no field in common; 57 gave the fields both named and kept the clause whole.
 - The two models disagreed on 75 clauses of the first set (40 with no field in common). Most: 23 Ukrainian
   and Russian words like зле, годі, не можна, "присудок безособового речення", which GPT reads as `position:
   Pred` and Claude leaves; 14 Dutch verbs of movement Claude reads and GPT does not; 10 Polish senses where
@@ -2292,9 +2318,9 @@ apply changes no file):
   at once, or the 2019 Ukrainian spelling; 105 forms where the feature is set and the note stays whole because
   the two models left different words (52) or the leftover is half a sentence (53: "dan het meervoud op -s").
 
-**Cost.** Claude: 66 calls, $6.63 at list price as the CLI counts it (23 + 10 batches of clauses, 33 of form
-notes), about one point of the plan's week. GPT: the same 66 calls on the Pro account (`~/.codex`), whose week
-went from 56% to 58% used while other work ran on it.
+**Cost.** Claude: 161 calls, $16.23 at list price as the CLI counts it (23 + 10 + 95 batches of clauses, 33 of
+form notes); the plan's week went from 49% to 52% used while other sessions ran on it. GPT: the same 161
+calls on the Pro account (`~/.codex`), whose week went from 56% to 63% used, other work included.
 
 **The tour.** The five new fields stay "unsupported" in `tests/discover/fields.json`, now naming an entry that
 has each (бульон, hectare, dollar, тестировать, fietsen). A field is "tested" by a case in `checks.jsonl` that
