@@ -4295,6 +4295,11 @@ written.
 before the next original, so a book is finished in its languages first; a finished
 translation queues the next job at once instead of at the quarter hour.
 
+**A job a release killed is taken up after ten minutes** (`LEASE`, was two hours). A
+running summary job touches its run every minute, so ten silent minutes mean its worker is
+gone. On 25 December a release removed the worker three minutes into a guide and nothing
+else could start until the two hours were over.
+
 **What the product reads.** `GET /internal/book-summaries/` lists each original's guide
 with `translations` (edition, language, hash, chapter count) nested in it;
 `GET /internal/book-summaries/<work>/?language=fr` is the translated page.

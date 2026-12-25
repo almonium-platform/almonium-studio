@@ -58,7 +58,9 @@ STAGE = PipelineRun.Stage.BOOK_SUMMARY
 KIND = EditionArtifact.Kind.BOOK_SUMMARY
 STATUS = PipelineRun.Status
 BATCH = 32
-LEASE = timedelta(hours=2)
+# A running job touches its run every minute (`heartbeat`), so one silent this long is dead:
+# its worker went with a release. Two hours of waiting stopped every summary on 25 December.
+LEASE = timedelta(minutes=10)
 # Kept beside the page: the edition's chapters on the day the guide was approved.
 CHAPTERS = "editionChapters"
 
