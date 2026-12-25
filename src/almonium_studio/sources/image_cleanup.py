@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio import __version__
-from almonium_studio.alignment.offline_sentence_alignment import _digest
+from almonium_studio.alignment.offline_sentence_alignment import text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.models import (
@@ -71,7 +71,7 @@ def _alignment_runs(edition_ids):
 
 def _clean_alignment(run, primary, secondary, changed_ids):
     pairs = inherited_pairs(primary, secondary)
-    if not pairs or _digest(pairs) != run.input_hash:
+    if not pairs or text_digest(pairs) != run.input_hash:
         return 0
     changes = []
     for left, right in pairs:
@@ -113,7 +113,7 @@ def _clean_alignment(run, primary, secondary, changed_ids):
             reasons[payload.get("fallback_reason", "low_confidence")] -= 1
         reasons["missing_sentences"] += 1
     summary["fallback_reasons"] = +reasons
-    digest = _digest(pairs)
+    digest = text_digest(pairs)
     carried = _carry(run, f"{run.processor_version}:{digest}", digest, summary)
     artifacts.update(is_current=False)
     for chapter_id, _, new in changes:

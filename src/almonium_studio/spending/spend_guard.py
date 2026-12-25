@@ -238,7 +238,7 @@ def _modal_embeddings(since) -> dict:
         cost = Decimal(embedding.get("usd") or "0")
         usd += cost
         seconds += float(embedding.get("gpu_seconds") or 0)
-        if status == PipelineRun.Status.FAILED:
+        if status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
             failed_usd += cost
     return {
         "runs": runs,

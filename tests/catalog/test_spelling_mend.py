@@ -6,7 +6,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.offline_sentence_alignment import processor_version, text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import (
     AIRun,
@@ -204,7 +204,7 @@ def _book(edition, settings, monkeypatch, original, written, language=""):  # no
         stage="align",
         status="succeeded",
         idempotency_key="links",
-        input_hash=_digest(rows),
+        input_hash=text_digest(rows),
         processor_version=processor_version(MODEL),
         summary={"secondary_id": str(level.pk), "model": MODEL, "method": VERSION},
     )
@@ -285,7 +285,7 @@ def test_a_mixed_level_is_respelled_where_it_stands_and_keeps_what_was_paid_for(
     rows = inherited_pairs(original, level)
     served = original.artifacts.filter(kind="sentence_alignment", is_current=True)
     assert set(served.values_list("input_hash", flat=True)) == {pair_hash(*pair) for pair in rows}
-    assert original.pipeline_runs.get(stage="align").input_hash == _digest(rows)
+    assert original.pipeline_runs.get(stage="align").input_hash == text_digest(rows)
     # the old words are kept with the reason they went
     archived = level.pipeline_runs.get(summary__has_key="blocks_edited").summary
     assert archived["reason"] == "spelling"

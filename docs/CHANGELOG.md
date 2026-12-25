@@ -6,6 +6,9 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A sentence alignment whose text changes is cancelled and replaced by one for the new text, and
+  one that failed for a passing reason is started again by the quarter-hour pass
+  (`sentence_alignment_queue.restart_failed`). Six pairs had stood failed, one since November.
 - The dashboard shows everything that waits ("Queues", under "Servers"): the jobs sent to
   each queue and not yet taken, the runs queued and running by step of a book (and those
   marked running that nothing has touched for an hour), and the book summaries waiting for

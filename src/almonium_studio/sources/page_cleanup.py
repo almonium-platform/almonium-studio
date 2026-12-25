@@ -11,9 +11,9 @@ from django.utils import timezone
 
 from almonium_studio import __version__
 from almonium_studio.alignment.offline_sentence_alignment import (
-    _digest,
     processor_version,
     queue_alignment,
+    text_digest,
 )
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import (
@@ -180,7 +180,7 @@ def _current_alignments(changes, edition_ids):
         if key in current or processor_version(run.summary["model"]) != run.processor_version:
             continue
         pairs = inherited_pairs(primary, secondary)
-        if pairs and _digest(pairs) == run.input_hash:
+        if pairs and text_digest(pairs) == run.input_hash:
             touched = [
                 pair_hash(left, right)
                 for left, right in pairs

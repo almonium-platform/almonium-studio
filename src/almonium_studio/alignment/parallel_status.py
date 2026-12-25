@@ -15,12 +15,13 @@ pair is as current as its two alignments with the original are.
 import logging
 
 from django.conf import settings
-from django.db.models import Q
 
 from almonium_studio.alignment.offline_sentence_alignment import (
     available_models,
     processor_version,
     queue_alignment,
+    runs_of_pair,
+    text_digest,
 )
 from almonium_studio.alignment.parallel_content import (
     canonical_root,
@@ -29,7 +30,6 @@ from almonium_studio.alignment.parallel_content import (
     pair_hash,
 )
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun
-from almonium_studio.processing.sentence_correspondence import VERSION
 from almonium_studio.spending import estimates
 
 logger = logging.getLogger(__name__)
@@ -63,20 +63,21 @@ def companions(edition):
 
 
 def latest_run(edition, other):
-    return (
-        PipelineRun.objects.filter(stage=PipelineRun.Stage.ALIGN, summary__method=VERSION)
-        .filter(
-            Q(edition=edition, summary__secondary_id=str(other.id))
-            | Q(edition=other, summary__secondary_id=str(edition.id))
-        )
-        .order_by("-created_at")
-        .first()
-    )
+    return runs_of_pair(edition.id, other.id).first()
+
+
+def _is_for_this_text(run, edition, other, pairs, read):
+    """Whether the job was queued for the text and sentences the pair has now."""
+
+    if run.edition_id != edition.id:
+        pairs = inherited_pairs(other, edition, read)
+    return run.input_hash == text_digest(pairs)
 
 
 def pair_status(edition, other, read=None):
     """Where the pair's own sentence job stands. ``read`` as in ``inherited_pairs``."""
 
+    read = {} if read is None else read
     pairs = inherited_pairs(edition, other, read)
     run = latest_run(edition, other)
     status = {
@@ -88,6 +89,9 @@ def pair_status(edition, other, read=None):
         "changed": 0,
         "run": run,
         "model": (run.summary.get("model") if run else None),
+        # A corrected paragraph has no sentences until they are split again; the split queues
+        # the pair, and a job queued before it would only fail on the missing ones.
+        "unsplit": any(b.text.strip() and not b.sentences for pair in pairs for b in pair),
         "state": "incomplete",
     }
     if not pairs:
@@ -118,7 +122,12 @@ def pair_status(edition, other, read=None):
     status["estimate"] = estimates.offline_alignment(
         embed_chars, model or settings.NLP_EMBEDDING_MODEL
     )
-    if run and run.status in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
+    # Whether the last job was for the text and sentences the pair has now.
+    status["same_text"] = bool(run) and _is_for_this_text(run, edition, other, pairs, read)
+    if status["same_text"] and run.status in (
+        PipelineRun.Status.QUEUED,
+        PipelineRun.Status.RUNNING,
+    ):
         status["state"] = "running"
     elif status["current"] == len(pairs):
         status["state"] = "current"
@@ -183,7 +192,7 @@ def refresh_sentence_alignment(edition):
 
     queued = []
     for status in companion_rows(edition):
-        if status["state"] not in {"stale", "failed"}:
+        if status["state"] not in {"stale", "failed"} or status["unsplit"]:
             continue
         run = status["run"]
         primary_id, secondary_id = (

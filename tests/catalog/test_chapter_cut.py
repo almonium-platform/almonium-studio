@@ -6,7 +6,7 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.db import transaction
 
-from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.offline_sentence_alignment import processor_version, text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import (
     AIRun,
@@ -93,7 +93,7 @@ def book(edition, settings, monkeypatch):  # noqa: F811
         stage="align",
         status="succeeded",
         idempotency_key="links",
-        input_hash=_digest(rows),
+        input_hash=text_digest(rows),
         processor_version=processor_version(MODEL),
         summary={"secondary_id": str(level.pk), "model": MODEL, "method": VERSION},
     )
@@ -178,7 +178,7 @@ def test_the_chapters_leave_both_editions_and_the_rest_keeps_its_readings_and_li
     assert set(kept.values_list("input_hash", flat=True)) == {
         pair_hash(*pair) for pair in rows if pair[0].block_id != "c1.p2"
     }
-    assert original.pipeline_runs.get(stage="align").input_hash == _digest(rows)
+    assert original.pipeline_runs.get(stage="align").input_hash == text_digest(rows)
     assert not PipelineRun.objects.filter(status__in=("queued", "running")).exists()
 
 

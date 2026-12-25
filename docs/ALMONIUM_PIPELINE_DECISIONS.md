@@ -5031,3 +5031,23 @@ marked so that no more is spent on them.
   productions and are not refused. The marks are not sent to Almonium and no reader sees
   them.
 
+## An alignment follows its text, and a failed one goes again (25 December 2026)
+
+Six pairs stood failed on the dashboard, one since 18 November. Five had been queued for a text
+that then changed. The new text's sentences asked for a job of their own, found one open and
+left it; the open one started, found the text changed and failed, and nobody asked again. The
+sixth lost its worker. (The owner: "ofc should cancel and replace".)
+
+- **A new text replaces the job of the old one.** `queue_alignment` cancels the pair's open jobs
+  that are for another text. One that waits never starts; one at work stops at its next
+  paragraph, and what it wrote is found again by content. The cancelled job names the new one
+  (`replaced_by`) and no longer speaks for the pair.
+- **Not before the sentences are split.** A corrected paragraph has no sentences until then, and
+  a job queued in between failed on "Sentence offsets omit text". The split queues the pair.
+- **The quarter-hour pass starts failed pairs again** (`restart_failed`, from `factory_tick`),
+  `REST` = 10 minutes after they stopped. A pair with a new text gets a job for it. For the same
+  text only a failure that may pass is tried again (a lost worker, the network, the database,
+  Modal), `RESTARTS_AT_MOST` = 3 times, and then logged as an error. A refusal of our own code
+  would be the same every time and stays failed.
+- **The dashboard** counts a pair whose job was cancelled and not yet replaced as waiting.
+  "Failed" is now a fault that a person should look at, or one about to be started again.

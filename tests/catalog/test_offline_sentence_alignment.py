@@ -95,14 +95,13 @@ def test_local_only_alignment_never_checks_modal(pair):  # noqa: F811
     assert "modal_calls" not in run.summary["embedding"]
 
 
-def test_changed_source_fails_without_provider_call(pair):  # noqa: F811
+def test_changed_source_cancels_without_provider_call(pair):  # noqa: F811
     p, s = pair
     run = queue_alignment(p.id, s.id)
     p.blocks.update(text="Changed.")
-    with pytest.raises(ValueError, match="changed"):
-        run_alignment(run.id)
+    run_alignment(run.id)
     run.refresh_from_db()
-    assert run.status == "failed"
+    assert run.status == "cancelled"
     assert not p.artifacts.exists()
 
 

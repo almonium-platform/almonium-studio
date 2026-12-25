@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.offline_sentence_alignment import processor_version, text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.alignment.parallel_status import pair_status
 from almonium_studio.catalog.models import (
@@ -98,7 +98,7 @@ def family(book, settings):  # noqa: F811
         stage="align",
         status="succeeded",
         idempotency_key="translation-links",
-        input_hash=_digest(rows),
+        input_hash=text_digest(rows),
         processor_version=processor_version(MODEL),
         summary={"secondary_id": str(translation.pk), "model": MODEL, "method": VERSION},
     )

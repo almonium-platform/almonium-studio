@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio.alignment.alignment_evidence import payloads_for
@@ -49,6 +50,28 @@ def processor_version(model=None):
     return f"{VERSION}:{digest}"
 
 
+TEXT_CHANGED = "The text or its sentences changed after this job was queued"
+
+
+class Overtaken(Exception):
+    """The job's work is no longer wanted: its text changed, or another job has its place."""
+
+
+def runs_of_pair(first_id, second_id):
+    """The offline jobs of two editions, whichever was the primary, newest first. A job
+    another one replaced says nothing about the pair any more and is left out."""
+
+    return (
+        PipelineRun.objects.filter(stage=PipelineRun.Stage.ALIGN, summary__method=VERSION)
+        .filter(
+            Q(edition_id=first_id, summary__secondary_id=str(second_id))
+            | Q(edition_id=second_id, summary__secondary_id=str(first_id))
+        )
+        .exclude(summary__has_key="replaced_by")
+        .order_by("-created_at")
+    )
+
+
 def _pairs(primary_id, secondary_id):
     editions = Edition.objects.select_related("work").filter(
         work__visibility=Work.Visibility.PUBLIC
@@ -62,7 +85,9 @@ def _pairs(primary_id, secondary_id):
     return pairs
 
 
-def _digest(pairs):
+def text_digest(pairs):
+    """The fingerprint of the text and sentences a job is queued for."""
+
     return hashlib.sha256(json.dumps([pair_hash(p, s) for p, s in pairs]).encode()).hexdigest()
 
 
@@ -74,7 +99,7 @@ def queue_alignment(primary_id, secondary_id, model=None, *, local_only=False):
     if model not in available_models():
         raise ValueError("Choose a supported offline model")
     pairs = _pairs(primary_id, secondary_id)
-    digest, version = _digest(pairs), processor_version(model)
+    digest, version = text_digest(pairs), processor_version(model)
     run, created = PipelineRun.objects.get_or_create(
         idempotency_key=f"{version}:{digest}",
         defaults={
@@ -106,9 +131,10 @@ def queue_alignment(primary_id, secondary_id, model=None, *, local_only=False):
     )
     retry = PipelineRun.objects.filter(
         pk=run.pk,
-        status__in=[PipelineRun.Status.FAILED]
+        status__in=[PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED]
         + ([PipelineRun.Status.SUCCEEDED] if retired else []),
     ).update(status=PipelineRun.Status.QUEUED, error="", finished_at=None, progress=0)
+    _replace_overtaken(run, digest, primary_id, secondary_id)
     if created or retry:
         if local_only and not run.summary.get("local_only"):
             run.summary = {**run.summary, "local_only": True}
@@ -128,6 +154,42 @@ def queue_alignment(primary_id, secondary_id, model=None, *, local_only=False):
         transaction.on_commit(dispatch)
     run.refresh_from_db()
     return run
+
+
+def _replace_overtaken(run, digest, primary_id, secondary_id):
+    """Close the pair's jobs that were queued for a text it no longer has.
+
+    One that waits never starts; one at work stops at its next paragraph, and what it wrote
+    until then is found again by content. Until 25 December 2026 an open job, whatever text it
+    was for, kept a new one from being queued: it then found the text changed and failed, and
+    nothing linked the new text.
+    """
+
+    reversed_digest = None
+    for other in (
+        runs_of_pair(primary_id, secondary_id)
+        .select_for_update()
+        .exclude(pk=run.pk)
+        .exclude(status=PipelineRun.Status.SUCCEEDED)
+    ):
+        wanted = digest
+        if str(other.edition_id) != str(primary_id):
+            if reversed_digest is None:
+                reversed_digest = text_digest(_pairs(secondary_id, primary_id))
+            wanted = reversed_digest
+        still_open = other.status in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
+        if still_open and other.input_hash == wanted:
+            continue  # the same text in the other direction, or by another model
+        if still_open:
+            other.status = PipelineRun.Status.CANCELLED
+            other.error = TEXT_CHANGED
+            other.finished_at = timezone.now()
+        other.summary = {**other.summary, "replaced_by": str(run.pk)}
+        other.save(update_fields=["status", "error", "finished_at", "summary", "updated_at"])
+    if "replaced_by" in run.summary:
+        # the text came back to what this job was for: it stands for the pair again
+        run.summary = {k: v for k, v in run.summary.items() if k != "replaced_by"}
+        run.save(update_fields=["summary", "updated_at"])
 
 
 class _LookAhead:
@@ -168,11 +230,17 @@ def run_alignment(run_id, *, taken_over=False):
     open_to_us = [PipelineRun.Status.QUEUED]
     if taken_over:
         open_to_us.append(PipelineRun.Status.RUNNING)
+    started = timezone.now()
     claimed = PipelineRun.objects.filter(pk=run_id, status__in=open_to_us).update(
-        status=PipelineRun.Status.RUNNING, started_at=timezone.now(), updated_at=timezone.now()
+        status=PipelineRun.Status.RUNNING, started_at=started, updated_at=started
     )
     if not claimed:
         return
+    # The run while it is this worker's: not once it was cancelled for a newer text, or
+    # taken over by another worker. Every write below goes through it.
+    ours = PipelineRun.objects.filter(
+        pk=run_id, status=PipelineRun.Status.RUNNING, started_at=started
+    )
     run = PipelineRun.objects.get(pk=run_id)
     remote = contextlib.ExitStack()
     spent_before = remote_embeddings.usage()
@@ -182,8 +250,8 @@ def run_alignment(run_id, *, taken_over=False):
         if model not in available_models() or run.processor_version != processor_version(model):
             raise ValueError("Embedding model changed; queue a new alignment")
         pairs = _pairs(run.edition_id, run.summary["secondary_id"])
-        if _digest(pairs) != run.input_hash:
-            raise ValueError("Text or sentence boundaries changed; queue a new alignment")
+        if text_digest(pairs) != run.input_hash:
+            raise Overtaken
         highlighted = fallback = 0
         fallback_reasons = Counter()
         uncertain_groups = unmatched_sentences = 0
@@ -264,7 +332,7 @@ def run_alignment(run_id, *, taken_over=False):
                 ):
                     raise ValueError("Edition removed during alignment")
                 if pair_hash(locked[primary.id], locked[secondary.id]) != digest:
-                    raise ValueError("Text or sentence boundaries changed during alignment")
+                    raise Overtaken
                 defaults = {
                     "chapter": primary.chapter,
                     "pipeline_run": run,
@@ -297,12 +365,11 @@ def run_alignment(run_id, *, taken_over=False):
                 if not g["primary"] or not g["secondary"]
             )
             # Touch the row: the janitor reads silence as a dead worker.
-            PipelineRun.objects.filter(pk=run.id).update(
-                progress=100 * (index + 1) // len(pairs), updated_at=timezone.now()
-            )
-        if _digest(_pairs(run.edition_id, run.summary["secondary_id"])) != run.input_hash:
-            raise ValueError("Pair changed before completion; queue a new alignment")
-        PipelineRun.objects.filter(pk=run.id).update(
+            if not ours.update(progress=100 * (index + 1) // len(pairs), updated_at=timezone.now()):
+                raise Overtaken
+        if text_digest(_pairs(run.edition_id, run.summary["secondary_id"])) != run.input_hash:
+            raise Overtaken
+        finished = ours.update(
             status=PipelineRun.Status.SUCCEEDED,
             finished_at=timezone.now(),
             summary={
@@ -316,19 +383,45 @@ def run_alignment(run_id, *, taken_over=False):
                 "embedding": _embedding_record(runtime, spent_before),
             },
         )
+        if not finished:
+            raise Overtaken
         _queue_adjudication(run)
+    except Overtaken:
+        # Not a failure: the text's new sentences queue their own job, and the quarter-hour
+        # pass (sentence_alignment_queue.restart_failed) looks for a pair nobody queued.
+        ours.update(
+            status=PipelineRun.Status.CANCELLED,
+            error=TEXT_CHANGED,
+            finished_at=timezone.now(),
+            updated_at=timezone.now(),
+        )
+        _record_spending(run.id, runtime, spent_before)
     except Exception as error:
-        failed = {"status": PipelineRun.Status.FAILED, "error": str(error)[:1000]}
-        if remote_embeddings.usage().since(spent_before).calls:
-            # What a failed run bought on Modal stays on the record for the spend guard.
-            failed["summary"] = {
-                **run.summary,
-                "embedding": _embedding_record(runtime, spent_before),
-            }
-        PipelineRun.objects.filter(pk=run.id).update(**failed, finished_at=timezone.now())
+        # A ValueError is this code's own refusal and would be the same the next time; anything
+        # else (the network, the database, Modal) may pass, and the job is started again.
+        run.summary = {**run.summary, "may_pass": not isinstance(error, ValueError)}
+        ours.update(
+            status=PipelineRun.Status.FAILED,
+            error=(str(error) or type(error).__name__)[:1000],
+            summary=run.summary,
+            finished_at=timezone.now(),
+            updated_at=timezone.now(),
+        )
+        _record_spending(run.id, runtime, spent_before)
         raise
     finally:
         remote.close()
+
+
+def _record_spending(run_id, runtime, spent_before):
+    """What a run that did not finish bought on Modal stays on the record for the spend guard."""
+
+    if not remote_embeddings.usage().since(spent_before).calls:
+        return
+    with transaction.atomic():
+        run = PipelineRun.objects.select_for_update().get(pk=run_id)
+        run.summary = {**run.summary, "embedding": _embedding_record(runtime, spent_before)}
+        run.save(update_fields=["summary", "updated_at"])
 
 
 def _queue_adjudication(run):

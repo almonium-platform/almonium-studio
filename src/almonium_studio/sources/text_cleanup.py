@@ -1199,7 +1199,7 @@ def _moved_links(payload: dict, side: str, block, gone: set[int], edits) -> dict
 def _link_runs(editions) -> list[tuple]:
     """The runs whose links stand for the text as it is, each with the two editions it linked."""
 
-    from almonium_studio.alignment.offline_sentence_alignment import _digest
+    from almonium_studio.alignment.offline_sentence_alignment import text_digest
 
     by_id = {str(edition.pk): edition for edition in editions}
     read, runs = {}, []
@@ -1208,20 +1208,20 @@ def _link_runs(editions) -> list[tuple]:
         if None in two:
             continue
         rows = inherited_pairs(*two, read)
-        if rows and _digest(rows) == run.input_hash:
+        if rows and text_digest(rows) == run.input_hash:
             runs.append((run, *two))
     return runs
 
 
 def _carry_link_runs(runs) -> None:
-    from almonium_studio.alignment.offline_sentence_alignment import _digest
+    from almonium_studio.alignment.offline_sentence_alignment import text_digest
 
     read = {}
     for run, primary, secondary in runs:
         rows = inherited_pairs(primary, secondary, read)
         if not rows:
             raise ValueError(f"{primary.slug} and {secondary.slug} would no longer be parallel.")
-        digest = _digest(rows)
+        digest = text_digest(rows)
         key = f"{run.processor_version}:{digest}"
         if (
             digest == run.input_hash

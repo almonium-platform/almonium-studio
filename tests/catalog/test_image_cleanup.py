@@ -2,7 +2,7 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.offline_sentence_alignment import processor_version, text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import AIRun, ContentBlock, EditionArtifact, PipelineRun
 from almonium_studio.difficulty import chapter_analysis, chapter_projections
@@ -50,7 +50,7 @@ def test_cleanup_carries_alignment_without_changing_paid_or_prose_inputs(pair): 
     run = _run(
         original,
         "align",
-        _digest(rows),
+        text_digest(rows),
         version=processor_version(model),
         secondary_id=str(target.pk),
         model=model,
@@ -105,7 +105,7 @@ def test_cleanup_carries_alignment_without_changing_paid_or_prose_inputs(pair): 
     assert not old_image.is_current and old_image.payload["groups"]
     current = EditionArtifact.objects.get(input_hash=pair_hash(*rows[1]))
     assert current.payload["groups"] == []
-    assert current.pipeline_run.input_hash == _digest(rows)
+    assert current.pipeline_run.input_hash == text_digest(rows)
     assert current.pipeline_run.summary["highlighted_groups"] == 1
     assert "embedding" not in current.pipeline_run.summary
     assert current.pipeline_run.summary["image_cleanup"]["from_run"] == str(run.id)

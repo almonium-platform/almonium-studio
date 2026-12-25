@@ -3,6 +3,7 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from almonium_studio.alignment.sentence_alignment_queue import restart_failed
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
 from almonium_studio.dictionary.tasks import recheck_book_gaps
 from almonium_studio.extras import book_summaries
@@ -57,6 +58,12 @@ class Command(BaseCommand):
                 )
         except Exception:
             logger.exception("The book examples pass failed")
+        # an alignment whose job failed for a passing reason, or whose text changed under it
+        try:
+            if restarted := restart_failed():
+                self.stdout.write(f"sentence alignment queued again for {len(restarted)} pair(s)")
+        except Exception:
+            logger.exception("Could not look for failed sentence alignments")
         # once a day, the ledger read for money paid twice; the books come first, so a
         # guard that cannot read the ledger costs the pass nothing
         try:
