@@ -40,6 +40,12 @@ keeps only what is open. Cross-repository work names its repository.
   longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A
   chapter too long to rewrite whole gets more rounds by paragraph". The production's tests no
   longer start the plans' programs to read their meters: the file runs in seconds.
+- A chapter that fits one call gets the same three more rounds by paragraph, after its rewrite
+  whole; the record of a level not reached names each chapter's rounds. Pipeline decisions, "A
+  chapter too long to rewrite whole gets more rounds by paragraph".
+- Plan calls cost what the plans' meters say: 0.03 of the list price for Claude, 0.06 for
+  Codex, 0.03 for Google (0.05, 0.08 and 0.08 before), and everything stored was recalculated
+  once (migration 0100). Pipeline decisions, "What a plan call costs, measured again".
 - A job whose worker stops under it (a release, a reboot, a worker out of memory) is
   started again by itself five minutes later, whoever asked for it: `jobs/watch.py`. While
   it works it touches its run every minute and keeps a note for the clock; a job that

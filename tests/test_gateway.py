@@ -67,9 +67,9 @@ def test_a_plan_call_costs_its_share_of_the_plan_and_an_api_call_its_table():
     table = {"input": "2.00", "cached_input": "0.20", "output": "12.00"}
     assert gateway.cost(Seat("openai", "gpt-5.6-terra"), api_table=table, **tokens) == 2
     assert gateway.cost(Seat("openai", "gpt-5.6-terra"), api_table=table, batch=True, **tokens) == 1
-    # the Codex plan's measured share of the list price, 0.08
+    # the Codex plan's measured share of the list price, 0.06
     assert gateway.cost(Seat("codex", "gpt-5.6-terra"), api_table=table, **tokens) == Decimal(
-        "0.16"
+        "0.12"
     )
 
 

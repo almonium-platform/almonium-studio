@@ -4577,10 +4577,41 @@ for, and the count says nothing about the next round. The limit alone ends them.
 
 What is recorded says what was done, with the rounds each long chapter had. A record from
 before this day that says "chapter" for a long one is not believed, so a production still
-under way gives it its rounds. A chapter that fits one call is treated as before.
+under way gives it its rounds.
+
+**Short chapters too (the same evening).** A chapter that fits one call had its cited
+paragraphs rewritten once and then itself whole, once, and no more. *La Dame aux camélias*
+showed the difference: with the new rounds five of its six long chapters came down to B1, and
+all six of its short ones that needed work stayed above, so the B1 was closed with seven
+chapters above and five allowed. Now a short chapter also gets up to `MORE_ROUNDS` more rounds
+by paragraph, after its rewrite whole, in every book. A round in which nothing changed ends the
+chapter's tries: the next would read the same text. The record names every chapter with its
+rounds and says which were also rewritten whole. A level closed under the older rule is not
+opened by itself; a book taken up again gets the rounds it did not have.
 
 Tests: `test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_more_rounds`
-and the four after it (`tests/catalog/test_production.py`).
+and the six after it (`tests/catalog/test_production.py`).
+
+## What a plan call costs, measured again (25 December 2026)
+
+A call on a flat-rate plan is stored at its list price times the plan's share
+(`pricing.PLAN_SHARE_OF_LIST`). The shares had been 0.05 for Claude and 0.08 for Codex and
+Google, each read over a few hundred calls. Two months of stored calls beside the readings of
+the plans' own meters give less: **0.03 for Claude, 0.06 for Codex, 0.03 for Google**. They
+are still estimates: the meters move in whole points and also count what others use on an
+account.
+
+The stored costs were recalculated once, by migration 0100, on each database: every plan
+call, and the totals an audit, a probe or a pilot wrote down for its page. Calls on an API key
+are billed at list price and were left. Workers still finishing their jobs on the code before
+the release go on writing at the old shares for a few hours. A share changed again needs such a
+migration too. No reading is bought again for it: prices are no part of what a reading is
+found by (`chapter_analysis.spec_identity`, `fidelity_audit._identity`).
+
+Not measured yet: Google's plan since the end of December, and the Claude account whose plan
+changed on 25 December.
+
+Test: `tests/test_plan_costs_migration.py`.
 
 ## A job whose worker stops is started again by itself (25 December 2026)
 

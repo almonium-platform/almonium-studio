@@ -92,10 +92,17 @@ ACCOUNT_PLAN_MONTH_USD = {
 #   session some USD 230 of it, two fifths of the week. USD 46.15 of plan for USD 560 of tokens
 #   is 0.08, the Codex plan's figure. The first 24 entries alone had read 0.3: the meter moves in
 #   whole points and late, so nothing under a hundred calls says anything.
+#
+# All three measured again on 2026-12-25, over two months of stored calls beside the readings
+# the plan commands kept of each account's meter: Claude at most 0.03, Codex about 0.06, Google
+# about 0.03 (its Ultra plan; the plan since the end of December has not been measured). The
+# figures above came from a few hundred calls and a meter that moves in whole points. What was
+# stored at 0.05, 0.08 and 0.08 until then was recalculated once (migration 0100). A figure
+# changed here needs such a migration too, or the old costs and the new cannot be added up.
 PLAN_SHARE_OF_LIST = {
-    "codex": Decimal("0.08"),
-    "claude-code": Decimal("0.05"),
-    "antigravity": Decimal("0.08"),
+    "codex": Decimal("0.06"),
+    "claude-code": Decimal("0.03"),
+    "antigravity": Decimal("0.03"),
 }
 
 
