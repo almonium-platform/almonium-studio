@@ -7,7 +7,7 @@ class Command(BaseCommand):
     help = (
         "Queue one refused summary on a named Claude subscription, including its reserve. "
         "Only repairs and their reviews can spend. All earlier answers must match the cache. "
-        "--more-rounds gives a draft whose two repairs are spent two more."
+        "--more-rounds gives a draft whose repairs are spent as many again."
     )
 
     def add_arguments(self, parser):

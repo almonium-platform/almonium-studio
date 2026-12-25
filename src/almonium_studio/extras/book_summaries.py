@@ -52,7 +52,7 @@ logger = logging.getLogger(__name__)
 
 VERSION = "book-summary-v1"
 TRANSLATION = "book-summary-translation-v1"
-MAX_REPAIRS = 2
+MAX_REPAIRS = 4
 REFUSAL = "Summary refused: "
 STAGE = PipelineRun.Stage.BOOK_SUMMARY
 KIND = EditionArtifact.Kind.BOOK_SUMMARY
@@ -361,7 +361,7 @@ def needs_repair(run):
 
 
 def rounds(run):
-    """How many repairs a draft may have: two, and two more each time an operator grants them."""
+    """How many repairs a draft may have: ``MAX_REPAIRS``, and as many more each time granted."""
     return run.summary.get(ROUNDS, MAX_REPAIRS)
 
 

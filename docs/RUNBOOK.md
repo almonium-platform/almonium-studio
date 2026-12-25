@@ -74,7 +74,7 @@ no longer a published public original. Nothing here pays.
 Each published machine translation of a book with an approved guide gets that
 guide in its language, by the same quarter-hour pass; this **spends plan
 quota** (a translation call per 32 chapters, one for the overview, one check,
-and up to two repairs with their checks). Its runs are `book_summary` runs on
+and up to four repairs with their checks). Its runs are `book_summary` runs on
 the translated edition with `processor_version = book-summary-translation-v1`.
 The `summary_runs` and `summary_calls` views list originals only; read a
 translation's run in the Django shell
@@ -92,13 +92,14 @@ requires a fresh meter and respects account pauses, the session limit and
 the provider budget. It cannot fall back to another account or an API key.
 
 The worker must find every reading, draft and first review by content in
-the ledger. A cache miss holds the job. Only the two allowed patches and
+the ledger. A cache miss holds the job. Only the allowed patches and
 their reviews can use the selected subscription. Check `summary_runs` for
 the result. A later automatic dispatch clears the account choice.
 
-A draft refused after both repairs (`MAX_REPAIRS = 2`) is not taken up again:
+A draft refused after its four repairs (`MAX_REPAIRS = 4`, two until 26 December
+2026) is not taken up again:
 every answer is kept, so a second run would only read the same refusal. Add
-`--more-rounds` to give that draft two more repairs, each with its check, on
+`--more-rounds` to give that draft four more repairs, each with its check, on
 top of what was paid for. The allowance is kept on the run
 (`summary["rounds"]`) and can be granted again.
 

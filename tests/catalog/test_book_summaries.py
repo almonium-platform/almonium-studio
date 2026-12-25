@@ -25,6 +25,12 @@ from almonium_studio.extras import book_summaries as books
 pytestmark = pytest.mark.django_db
 
 
+@pytest.fixture(autouse=True)
+def two_repairs(monkeypatch):
+    # These tests walk a draft to its last repair; two keep that walk short. Production allows four.
+    monkeypatch.setattr(books, "MAX_REPAIRS", 2)
+
+
 @pytest.fixture
 def edition(settings, monkeypatch):
     settings.BOOK_SUMMARIES_AUTO = True

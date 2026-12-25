@@ -5145,3 +5145,14 @@ kept by content, so the job did not pay for those books again.
 **What it does not cover.** Only English, the interface's one language. A work without a
 published original, a reader's own upload and a work marked "no more spending" (8 that day)
 get none. The story told is not compared with the text: the checker confirms it on the web.
+
+## A guide gets four repairs, not two (26 December 2026)
+
+`MAX_REPAIRS` in `extras/book_summaries.py` is 4 (it was 2). When the first
+pass over the library ended, 3 originals and 10 translated guides stood
+refused after two repairs, most with one correction left to make, and the two
+given two more rounds by hand the day before both passed. A repair and its
+check cost a few cents; a guide left refused costs the book its page, and its
+translations theirs. The refused runs are taken up again by themselves, from
+the last refusal, with every earlier answer kept. `--more-rounds` now adds
+four. Book pitches keep their own limit of two (`extras/book_pitches.py`).
