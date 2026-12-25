@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A level's finished fidelity audit stands when its auditors move to their next versions
+  (`fidelity_audit.stands_for`, `standing_audit`, `DISCARDED_AUDIT_MODELS = frozenset()`;
+  pipeline decisions, "A finished fidelity audit stands when its auditors move to their next
+  versions"). The model's name was part of what an audit was found by, so 83 levels on
+  production (6.4 million words) with a finished audit of exactly their text read as stale
+  after 22 December, and the next production of each would have sent the whole book to both
+  auditors: about $283 at list price, $17 as the plans' share.
 - A chapter is marked out of date only when its own words change
   (`chapter_projections.words_hash`, `made_from_these_words`; pipeline decisions, "A chapter
   is out of date only when its own words change"). The mark took in the book's fingerprint,

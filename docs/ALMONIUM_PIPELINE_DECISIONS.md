@@ -3205,7 +3205,9 @@ and reading unchanged paragraphs a second time raised new findings by chance.
 
 - A paragraph is its place, the source and the adapted text (`_pair_key`). The auditors have
   read it when a finished reading of each carried it as it stands now (`read_by_all`). A reading
-  counts for the model, effort and prompt version that made it.
+  counts for the auditor, effort and prompt version that made it; until 25 December 2026 it
+  counted for the model's name too (see "A finished fidelity audit stands when its auditors
+  move to their next versions").
 - A chapter with no such paragraph is sent whole, as before. Otherwise the auditors are sent the
   paragraphs not yet read by all, with one line saying the rest is not shown
   (`CHANGED_ONLY_NOTE`). A chapter with nothing unread makes no call. The line is in the
@@ -3613,8 +3615,9 @@ stand. It is a constant, changed by a commit with a dated entry here saying why.
 **Not covered: the same fault in other paid work.** These are filed under a spec or a seat
 that names the model (read in the code on 25 December, not counted), and are to be gone
 through one by one, counted first: a chapter's
-translation (`ai_translation._chapter_request`), the fidelity audit's windows
-(`fidelity_audit._identity`), glosses (`glosses.input_hash`), a level's chapters
+translation (`ai_translation._chapter_request`), the fidelity audit
+(`fidelity_audit._identity`; done the same day, see "A finished fidelity audit stands when
+its auditors move to their next versions"), glosses (`glosses.input_hash`), a level's chapters
 (`book_adaptation`, `digest([plan, spec])`), a mended paragraph
 (`adaptation_wording`, `SPOT_FIX_VERSION` identity), modernisation advice, and the title page
 and contents of a translation (`metadata_translation`). A finished book is not asked for
@@ -3700,3 +3703,61 @@ code on 25 December; to be counted on production and gone through in this order.
   books' fingerprints in the key), the useful-words list (`public_vocabulary`), a chapter
   pilot's source snapshot (`adaptation.py`), a level's plan (`book_adaptation`), and
   modernisation advice.
+
+## A finished fidelity audit stands when its auditors move to their next versions (25 December 2026)
+
+The second place with the fault of "A judge's answer stands when its model moves to the next
+version", under the same rule of the owner's: a paid answer is discarded by name only.
+
+**What was wrong.** A level's fidelity audit is kept under a key made of its auditors and the
+text (`fidelity_audit._edition_audit_hash`), and the auditors' part of the key held the
+model's name (`_identity`). `audit_context` looked for an audit under today's auditors' key
+and found none after `FIDELITY_AUDITORS` moved from Opus 5.5 and GPT 6.1 sol to Opus 5.6 and
+GPT 6.2 sol, so a level audited the week before read as "stale". A production then queued
+the audit again, and the rule that sends only the paragraphs the auditors have not read
+(`read_by_all`) looked for readings by today's model alone, found none, and sent the whole
+book to both.
+
+**Counted on production, 25 December, nothing written.** Of the levels worked on there:
+
+| Levels | Words | |
+|---|---|---|
+| 83 | 6,422,586 | a finished audit of exactly the text as it stands, by Opus 5.5 (high) and GPT 6.1 sol (medium), not found |
+| 4 | | audited by today's auditors, found |
+| 23 | | the text changed since the audit |
+| 19 | | no finished audit |
+| 1 | | audited another way (a different effort or prompt) |
+
+Auditing the 83 again would have cost about $283 at list price, about $17 as the plans'
+share ($0.0441 a thousand words of a level, from the ledger since 1 December).
+
+**The rule.** `fidelity_audit.stands_for(read, asked)`: an auditor's reading stands for
+today's when the provider, the effort, the prompt version and the window size are the same;
+the model's name is who answered. It is used in the three places a reading is looked for:
+
+- the level's audit (`standing_audit`, read by `audit_context`, `fidelity_gate` and
+  `queue_edition_audit`): a finished audit whose own auditors' key matches the text as it
+  stands is the level's audit, and asking for an audit returns it;
+- the paragraphs not to send again (`read_by_all`, through `_readers`): a paragraph an
+  earlier version read as it stands is not sent to the new one, so after a correction the new
+  auditors read the corrected paragraphs and nothing else;
+- a pilot's audit (`audit_pilot`): a probe that finds its stored pilot does not audit it
+  again.
+
+**Discarding is by name.** `fidelity_audit.DISCARDED_AUDIT_MODELS = frozenset()`, changed by
+a commit with a dated entry here saying why.
+
+**What stays as it was.**
+
+- Another effort, prompt version or window size is another audit; so is one auditor in the
+  other's place.
+- An audit that did not finish is not taken over: a failed or interrupted one by an earlier
+  version is started again by today's, which are sent only what was not read.
+- A named discarded model makes the whole audit stale, and both auditors then read the book:
+  a paragraph counts as read only when both read it.
+- A comparison (`record=False`) reads the whole text, as before.
+- The second opinion on a finding one auditor raised alone is still found by the model's name
+  (`_second_opinion`); it is asked only about findings from paragraphs that were just read.
+- The 34 levels production keeps for readers were audited on the laptop, and their readings
+  are not in production's ledger: for those the answers have to be brought over first, as the
+  judges' were.

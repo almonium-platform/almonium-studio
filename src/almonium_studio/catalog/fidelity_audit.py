@@ -159,6 +159,61 @@ def _identity(spec: dict) -> dict:
     }
 
 
+# An auditor's reading stands when its model moves to the next version: it was asked the same
+# thing the same way, and the owner chose that model when it read. Reading a book again
+# because a name changed buys the same answer twice (83 finished levels on 25 December 2026).
+# A model whose readings are not to be trusted is named here, and only then are they dropped.
+DISCARDED_AUDIT_MODELS: frozenset[str] = frozenset()
+
+
+def stands_for(read: dict | None, asked: dict) -> bool:
+    """Whether a reading made under ``read`` answers what ``asked`` asks today.
+
+    The same provider, effort, prompt and window size: everything that changes the question.
+    The model's name is who answered, not what was asked.
+    """
+
+    try:
+        read, asked = _identity(read), _identity(asked)
+    except (KeyError, TypeError):
+        return False
+    if read["model"] in DISCARDED_AUDIT_MODELS:
+        return False
+    return {**read, "model": None} == {**asked, "model": None}
+
+
+def _run_specs(run: PipelineRun) -> list[dict]:
+    """The auditors an audit was read by, as it recorded them."""
+
+    return run.summary.get("specs") or [run.summary["spec"]]
+
+
+def _asked_alike(run: PipelineRun, specs: list[dict]) -> list[dict] | None:
+    """The run's own auditors, when each one's reading stands for today's in its place."""
+
+    try:
+        own = _run_specs(run)
+    except KeyError:
+        return None
+    if len(own) != len(specs):
+        return None
+    if all(stands_for(was, now) for was, now in zip(own, specs, strict=True)):
+        return own
+    return None
+
+
+def _readers(spec: dict) -> tuple[list, PromptTemplate]:
+    """Every saved auditor whose readings stand for ``spec``: today's and its earlier versions."""
+
+    configuration, prompt = _configuration(spec)
+    standing = [
+        saved.pk
+        for saved in ModelConfiguration.objects.filter(purpose=PURPOSE)
+        if saved.pk == configuration.pk or stands_for(saved.parameters, spec)
+    ]
+    return standing, prompt
+
+
 def _configuration(spec: dict) -> tuple[ModelConfiguration, PromptTemplate]:
     configuration, _ = ModelConfiguration.objects.get_or_create(
         name=f"fidelity-audit-{_hash(_identity(spec))[:32]}",
@@ -613,14 +668,28 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
     if len(specs) > 2:
         raise ValueError("A pilot is audited by one auditor or by two that check each other.")
     spec = specs[0]
-    # One auditor keeps the identity past audits were saved under.
-    identity = _hash(
-        [
-            _identity(spec) if len(specs) == 1 else [_identity(s) for s in specs],
-            str(generation.id),
-            pairs,
-        ]
-    )
+
+    def key(auditors: list[dict]) -> str:
+        # One auditor keeps the identity past audits were saved under.
+        return _hash(
+            [
+                _identity(auditors[0]) if len(auditors) == 1 else [_identity(a) for a in auditors],
+                str(generation.id),
+                pairs,
+            ]
+        )
+
+    # the pilot was audited already, by today's auditors or their earlier versions
+    for earlier in pilot.edition.pipeline_runs.filter(
+        processor_version=AUDIT_VERSION,
+        status=PipelineRun.Status.SUCCEEDED,
+        summary__kind="pilot",
+        summary__pilot_id=str(pilot.id),
+    ):
+        own = _asked_alike(earlier, specs)
+        if own is not None and earlier.input_hash == key(own):
+            return earlier.summary["review"]
+    identity = key(specs)
     run, _ = PipelineRun.objects.get_or_create(
         idempotency_key=f"{pilot.id}:fidelity-audit:{identity}",
         defaults={
@@ -747,10 +816,16 @@ def edition_plan(edition: Edition, spec: dict) -> dict:
     if not windows:
         raise ValueError("The edition has no text to audit.")
     return {
-        "hash": _hash([_identity(spec), [c["hash"] for c in chapters]]),
+        "hash": _plan_hash(spec, chapters),
         "chapters": chapters,
         "windows": windows,
     }
+
+
+def _plan_hash(spec: dict, chapters: list[dict]) -> str:
+    """One auditor's reading of the whole text: who is asked how, and every chapter as it is."""
+
+    return _hash([_identity(spec), [c["hash"] for c in chapters]])
 
 
 def _pair_key(pair: dict) -> str:
@@ -762,22 +837,23 @@ def _pair_key(pair: dict) -> str:
 def read_by_all(edition: Edition, specs: list[dict]) -> set[str]:
     """The paragraphs every auditor in ``specs`` has read as they stand, by ``_pair_key``.
 
-    A reading counts for the model, effort and prompt version that made it, as a window's
-    cached answer does: another model or a new prompt has read nothing yet. What a reading
-    was sent is in its ledger row, so a window carried over a correction without a reading
-    (``carry_audit_forward``, a clean-up) still says the text it was really read with.
+    A reading counts for the effort and prompt version that made it, whichever version of
+    the auditor's model read (``stands_for``): another way of asking, or a new prompt, has
+    read nothing yet. What a reading was sent is in its ledger row, so a window carried over
+    a correction without a reading (``carry_audit_forward``, a clean-up) still says the text
+    it was really read with.
     """
 
     read: set[str] | None = None
     for spec in specs:
-        configuration, prompt = _configuration(spec)
+        readers, prompt = _readers(spec)
         seen = {
             _pair_key(pair)
             for blocks in AIRun.objects.filter(
                 edition=edition,
                 status=AIRun.Status.SUCCEEDED,
                 prompt_template=prompt,
-                model_configuration=configuration,
+                model_configuration__in=readers,
             )
             # a long book's readings are its text several times over: one row at a time
             .values_list("request_payload__window__blocks", flat=True)
@@ -842,8 +918,34 @@ def _keep_findings(run: PipelineRun, edition: Edition, plan: dict, read: set[str
 def _edition_audit_hash(edition: Edition, specs: list[dict]) -> str:
     """What an edition audit is of. One auditor keeps the hash past audits were saved under."""
 
-    hashes = [edition_plan(edition, spec)["hash"] for spec in specs]
+    return _audit_hash(specs, edition_plan(edition, specs[0])["chapters"])
+
+
+def _audit_hash(specs: list[dict], chapters: list[dict]) -> str:
+    """``_edition_audit_hash`` from chapters already paired: they are the same for any auditor."""
+
+    hashes = [_plan_hash(spec, chapters) for spec in specs]
     return hashes[0] if len(hashes) == 1 else _hash(hashes)
+
+
+def standing_audit(edition: Edition, specs: list[dict], plan: dict) -> PipelineRun | None:
+    """The finished audit of the text as it stands, by today's auditors or earlier versions.
+
+    An audit is of a text under the auditors that read it, so it is found by its own
+    auditors' key for the text as it is now, and it stands when they were asked as today's
+    are (``stands_for``).
+    """
+
+    finished = edition.pipeline_runs.filter(
+        processor_version=AUDIT_VERSION,
+        summary__kind="edition",
+        status=PipelineRun.Status.SUCCEEDED,
+    )
+    for run in finished:
+        own = _asked_alike(run, specs)
+        if own is not None and run.input_hash == _audit_hash(own, plan["chapters"]):
+            return run
+    return None
 
 
 def queue_edition_audit(edition_id, *, tier: str | None = None, record: bool = True) -> PipelineRun:
@@ -866,7 +968,9 @@ def queue_edition_audit(edition_id, *, tier: str | None = None, record: bool = T
         raise ValueError("Configure an OpenAI key to audit fidelity.")
     spec = specs[0]
     plan = edition_plan(edition, spec)
-    plan_hash = _edition_audit_hash(edition, specs)
+    if record and not tier and (standing := standing_audit(edition, specs, plan)):
+        return standing
+    plan_hash = _audit_hash(specs, plan["chapters"])
     with transaction.atomic():
         run, _ = PipelineRun.objects.get_or_create(
             idempotency_key=f"{edition.id}:fidelity-audit:{plan_hash}",
@@ -1684,11 +1788,13 @@ def audit_context(edition: Edition) -> dict:
     try:
         specs = auditor_specs()
         plan = edition_plan(edition, specs[0])
-        current_hash = _edition_audit_hash(edition, specs)
+        current_hash = _audit_hash(specs, plan["chapters"])
     except ValueError:
         context.update(fidelity_audit_run=latest, fidelity_audit_state="stale")
         return context
-    current = audits.filter(input_hash=current_hash).first()
+    # a finished audit of this text stands, whichever version of the auditors made it; failing
+    # that, the one today's auditors were asked for and have not finished
+    current = standing_audit(edition, specs, plan) or audits.filter(input_hash=current_hash).first()
     run = current or latest
     context["fidelity_audit_run"] = run
     if current is None:

@@ -1369,6 +1369,103 @@ def test_an_audit_cut_off_between_the_two_auditors_takes_up_where_it_stopped(
     assert adaptation.text_quality_findings.filter(stable_block_id="c1.b2").count() == 1
 
 
+NEXT_VERSIONS = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium"
+
+
+def test_the_auditors_next_versions_do_not_read_what_the_earlier_ones_read(
+    adaptation, two_auditors, settings
+):
+    """A finished audit stands when the auditors move to their next versions.
+
+    On 25 December 2026, 83 finished levels on production had an audit of exactly the text
+    they held, and none was found, because the auditors' names had changed three days before.
+    """
+
+    from almonium_studio.catalog.fidelity_audit import fidelity_gate
+
+    auditors = ReadingAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": []})
+    first = queue_edition_audit(adaptation.id)
+    run_edition_audit(first.id, provider=auditors)
+    del auditors.read[:]
+
+    settings.FIDELITY_AUDITORS = NEXT_VERSIONS
+
+    context = audit_context(adaptation)
+    assert context["fidelity_audit_state"] == "current"
+    assert context["fidelity_audit_run"].id == first.id
+    assert fidelity_gate(adaptation) == (True, first)
+    # asking for the audit gives the one that was made, and nobody reads anything
+    assert queue_edition_audit(adaptation.id).id == first.id
+    assert auditors.read == []
+    assert PipelineRun.objects.filter(processor_version=AUDIT_VERSION).count() == 1
+
+
+def test_after_the_auditors_move_on_a_changed_paragraph_is_all_the_new_ones_read(
+    adaptation, two_auditors, settings
+):
+    both = [MATERIAL, AFRAID]
+    auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
+    _audited_then_corrected(adaptation, auditors)
+    settings.FIDELITY_AUDITORS = NEXT_VERSIONS
+    auditors.by_model = {"claude-opus-5-6": [], "gpt-6.2-sol": []}
+    assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
+
+    again = queue_edition_audit(adaptation.id)
+    run_edition_audit(again.id, provider=auditors)
+
+    # the eleven paragraphs the earlier versions read as they stand are not sent to the new ones
+    assert [model for model, _ in auditors.read] == ["claude-opus-5-6", "gpt-6.2-sol"]
+    for _, sent in auditors.read:
+        assert sent["blocks"] == [CORRECTED]
+    assert audit_context(adaptation)["fidelity_audit_state"] == "current"
+    # what the earlier versions found in a paragraph that was not sent again is still open
+    assert adaptation.text_quality_findings.get(stable_block_id="c1.b2").status == "open"
+
+
+def test_an_auditor_named_as_discarded_is_read_again(
+    adaptation, two_auditors, settings, monkeypatch
+):
+    from almonium_studio.catalog import fidelity_audit
+
+    auditors = ReadingAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": []})
+    first = queue_edition_audit(adaptation.id)
+    run_edition_audit(first.id, provider=auditors)
+    settings.FIDELITY_AUDITORS = NEXT_VERSIONS
+    assert audit_context(adaptation)["fidelity_audit_state"] == "current"
+
+    # dropping a model's readings is said by name; it never follows from a new version
+    monkeypatch.setattr(fidelity_audit, "DISCARDED_AUDIT_MODELS", frozenset({"gpt-6.1-sol"}))
+
+    assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
+    assert queue_edition_audit(adaptation.id).id != first.id
+
+
+def test_another_way_of_asking_an_auditor_is_another_audit(adaptation, two_auditors, settings):
+    auditors = ReadingAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": []})
+    first = queue_edition_audit(adaptation.id)
+    run_edition_audit(first.id, provider=auditors)
+
+    # the same model asked to think harder was not asked the same thing
+    settings.FIDELITY_AUDITORS = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol:high"
+
+    assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
+    assert queue_edition_audit(adaptation.id).id != first.id
+
+
+def test_a_pilot_audited_by_the_earlier_versions_is_not_audited_again(
+    source, two_auditors, settings
+):
+    pilot = _pilot(source)
+    auditors = TwoAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": [MATERIAL]}, confirms=False)
+    review = audit_pilot(pilot.id, provider=auditors)
+    asked = len(auditors.calls)
+
+    settings.FIDELITY_AUDITORS = NEXT_VERSIONS
+
+    assert audit_pilot(pilot.id, provider=auditors) == review
+    assert len(auditors.calls) == asked
+
+
 def test_a_chapter_whose_paragraphs_were_all_read_as_they_stand_is_not_sent_again(
     adaptation, two_auditors
 ):

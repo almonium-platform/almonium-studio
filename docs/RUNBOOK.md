@@ -438,6 +438,14 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   is run once more, which asks nobody where the text is what was read. To have one model's
   answers read again, put its name in `pilot_difficulty.DISCARDED_JUDGE_MODELS` (empty) in a
   commit that says why in the pipeline decisions; nothing else discards an answer.
+- **Auditors moved to their next models do not read again.** Changing a model in
+  `FIDELITY_AUDITORS` keeps every finished audit and every paragraph's reading
+  (`fidelity_audit.stands_for`, `standing_audit`, since 25 December 2026): a level audited by
+  the earlier versions stays "Current", and after a correction the new versions are sent the
+  corrected paragraphs alone. Changing the effort, the prompt version or the window size is
+  another audit. To have one model's audits made again, put its name in
+  `fidelity_audit.DISCARDED_AUDIT_MODELS` (empty) in a commit that says why in the pipeline
+  decisions.
 - **A chapter is out of date only when its own words change**
   (`chapter_projections.made_from_these_words`, since 25 December 2026). A corrected
   paragraph elsewhere in the book, a new chapter number or a new title leaves a chapter's
