@@ -134,7 +134,8 @@ def test_persist_verified_page_and_reuse_paid_answers_after_renumbering(
         assert [c["sequence"] for c in books.published("trial")[0]["chapters"]] == [0, 8]
         assert provider.return_value.respond.call_count == 2
     edition.blocks.filter(chapter__sequence=8).update(text="Edited")
-    assert books.published() == []
+    # the approved guide stays up while its successor is written
+    assert books.published("trial")[0]["chapters"][1]["sequence"] == 8
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [
             answer({"readings": [{"position": 0, "recap": "Changed plot"}]}),
@@ -145,6 +146,30 @@ def test_persist_verified_page_and_reuse_paid_answers_after_renumbering(
         passages = json.loads(provider.return_value.respond.call_args_list[0].args[0]["input"])
         assert passages["passages"] == [{"position": 0, "text": "Edited"}]
         assert books.published()
+
+
+def test_same_words_keep_the_guide_whatever_else_changes(edition, settings):
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [answer(guide()), approve()]
+        books.generate(queue(edition).id)
+    # a new copy of the same text: other ids, hash, titles and recaps, another model
+    Edition.objects.filter(pk=edition.pk).update(source_sha256="c" * 64)
+    for chapter in list(edition.chapters.all()):
+        blocks = list(chapter.blocks.values("sequence", "block_id", "text"))
+        sequence = chapter.sequence
+        chapter.delete()
+        again = Chapter.objects.create(edition=edition, sequence=sequence, title="another")
+        for block in blocks:
+            ContentBlock.objects.create(
+                edition=edition, chapter=again, **block, attributes={"x": 1}
+            )
+    edition.refresh_from_db()
+    project(edition)
+    settings.CLAUDE_CODE_MODEL = "claude-next"
+    assert books.dispatch_due() is None
+    page = books.published("trial")[0]
+    assert page["sourceHash"] == "c" * 64 and books.CHAPTERS not in page
+    assert [c["sequence"] for c in page["chapters"]] == [0, 4]
 
 
 def test_held_review_resumes_without_rebuying_draft(edition):

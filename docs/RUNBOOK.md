@@ -36,6 +36,15 @@ withdrawals. Keep reviewer feedback and unpublished summary drafts private.
 The infra repository documents provisioning in its README under
 “Reading Studio summary runs”.
 
+### Why a guide is not shown
+
+A guide is shown while its run succeeded and the edition still has the chapters
+it was approved with (`editionChapters` in the artifact's payload, set against
+the edition's chapter sequences). Changed words alone never hide it: they queue
+a new guide at the next quarter-hour pass and the old one stays up meanwhile.
+A guide that is hidden had its book cut into other chapters, or its edition is
+no longer a published public original. Nothing here pays.
+
 ### Repair one refused summary on a named subscription
 
 With owner approval to use that account's weekly reserve, run

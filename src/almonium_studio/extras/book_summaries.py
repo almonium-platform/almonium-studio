@@ -1,6 +1,11 @@
 """Produce one approved study guide per published original, off the reader path.
 
-The release stamp includes live links, chapter analysis and the database text revision.
+A guide is made from the book's words and from nothing else: its key is the text of each
+chapter, in order. A new copy of the same text, a chapter read again, another model or a
+block that only changed its alignment leaves the guide as it is.
+When the words do change, the approved guide stays up until its successor is approved, as
+long as the edition still has the chapters it had; a book cut into other chapters hides the
+guide, because its links would open the wrong ones.
 The paid identity contains only editorial evidence, schema, prompt and Claude seat.
 Moving a reader link can therefore require remapping without buying any new writing.
 """
@@ -13,16 +18,17 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import MD5
 from django.utils import timezone
 
 from almonium_studio.ai import book_summary as copy
 from almonium_studio.ai import gateway
 from almonium_studio.catalog.models import (
     Chapter,
+    ContentBlock,
     Edition,
     EditionArtifact,
     PipelineRun,
-    ReaderAlignmentRevision,
     Work,
 )
 from almonium_studio.difficulty.chapter_analysis import (
@@ -46,6 +52,8 @@ KIND = EditionArtifact.Kind.BOOK_SUMMARY
 STATUS = PipelineRun.Status
 BATCH = 32
 LEASE = timedelta(hours=2)
+# Kept beside the page: the edition's chapters on the day the guide was approved.
+CHAPTERS = "editionChapters"
 
 
 def originals():
@@ -75,46 +83,36 @@ def summaries(*, current_only=True):
     return rows.filter(is_current=True) if current_only else rows
 
 
-def stamps(editions):
-    """Bulk index without loading prose. Block changes also cover bulk writes."""
-    items = {e.id: e for e in editions}
-    revisions = dict(
-        ReaderAlignmentRevision.objects.filter(edition_id__in=items).values_list(
-            "edition_id", "revision"
-        )
-    )
+def chapter_lists(editions):
+    """Every chapter an edition has, by its place in the book."""
     rows = defaultdict(list)
-    for eid, cid, seq, title, role in (
-        Chapter.objects.filter(edition_id__in=items)
+    for eid, seq in (
+        Chapter.objects.filter(edition_id__in=[e.id for e in editions])
         .order_by("edition_id", "sequence")
-        .values_list("edition_id", "id", "sequence", "title", "analysis_role")
+        .values_list("edition_id", "sequence")
     ):
-        rows[eid].append((str(cid), seq, title, role))
-    artifacts = defaultdict(list)
-    for eid, key in (
-        summaries()
-        .filter(edition_id__in=items)
-        .order_by("input_hash")
-        .values_list("edition_id", "input_hash")
+        rows[eid].append(seq)
+    return rows
+
+
+def stamps(editions):
+    """The words a guide is made from, without loading them: each chapter's paragraphs in order.
+
+    The database hashes each paragraph. Ids, titles, the source hash, the recaps and the
+    model are left out on purpose: none of them changes what the book says.
+    """
+    items = {e.id: e for e in editions}
+    rows = chapter_lists(items.values())
+    words = defaultdict(list)
+    for eid, seq, text in (
+        ContentBlock.objects.filter(edition_id__in=items)
+        .exclude(text__regex=r"^\s*$")
+        .order_by("edition_id", "chapter__sequence", "sequence")
+        .values_list("edition_id", "chapter__sequence", MD5("text"))
     ):
-        artifacts[eid].append(key)
+        words[eid].append((seq, text))
     return {
-        eid: (
-            digest(
-                [
-                    VERSION,
-                    seat_name(),
-                    e.source_sha256,
-                    e.language,
-                    e.title,
-                    e.work.author,
-                    revisions.get(eid, 0),
-                    rows[eid],
-                    artifacts[eid],
-                ]
-            ),
-            len(rows[eid]),
-        )
+        eid: (digest([VERSION, e.language, words[eid]]), len(rows[eid]))
         for eid, e in items.items()
         if rows[eid]
     }
@@ -127,22 +125,27 @@ def published(slug=None):
     )
     rows = rows.filter(edition__work__slug=slug) if slug else rows.defer("payload")
     rows = list(rows.select_related("edition__work").defer("edition__reader_supplements"))
-    current = stamps(r.edition for r in rows)
+    chapters = chapter_lists(r.edition for r in rows)
+    approved = dict(
+        EditionArtifact.objects.filter(pk__in=[r.pk for r in rows]).values_list(
+            "pk", f"payload__{CHAPTERS}"
+        )
+    )
     result = []
     for row in rows:
-        key, count = current.get(row.edition_id, (None, 0))
-        if key != row.input_hash:
+        # The links are right for the chapters the guide was approved with, and for no others.
+        if not chapters[row.edition_id] or approved[row.pk] != chapters[row.edition_id]:
             continue
         e = row.edition
         item = {
             "workSlug": e.work.slug,
             "editionSlug": e.slug,
             "sourceHash": e.source_sha256,
-            "chapterCount": count,
+            "chapterCount": len(chapters[row.edition_id]),
             "language": e.language,
         }
         if slug:
-            item.update(row.payload)
+            item.update({k: v for k, v in row.payload.items() if k != CHAPTERS})
         result.append(item)
     return result
 
@@ -423,7 +426,11 @@ def release(run, page):
         kind=KIND,
         processor_version=VERSION,
         input_hash=run.input_hash,
-        defaults={"pipeline_run": run, "payload": page, "is_current": True},
+        defaults={
+            "pipeline_run": run,
+            "payload": {**page, CHAPTERS: chapter_lists([run.edition])[run.edition_id]},
+            "is_current": True,
+        },
     )
     run.summary = {
         **run.summary,

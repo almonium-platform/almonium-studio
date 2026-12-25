@@ -4195,3 +4195,29 @@ to the queue.
 
 Tests: `tests/test_waiting_jobs.py`, and the tests of the four jobs
 (`test_source_check.py`, `test_sentence_adjudication.py`, `test_joined_adjudication.py`).
+
+## A book's guide is made from its words and stays up while it is rewritten (25 December 2026)
+
+**What was wrong.** On 25 December 17 of the 40 approved guides answered 404, *Great
+Expectations* among them. A guide was shown only while a stamp of the edition held, and the
+stamp counted things that are not the book: the chapters' database ids and titles, the
+source hash, the number that rises with every write to a paragraph row (alignment writes
+too), the keys of the chapter recaps and the name of the model. Moving 56 originals to
+working copies that day and reading their chapters again changed all of these and not one
+word. Each hidden guide was then written again; *Boule de Suif* three times.
+
+**The rule now** (`extras/book_summaries.py`).
+
+- The key of a guide (`stamps`) is the text of the edition's paragraphs, chapter by chapter
+  in order, with the prompt version `VERSION` and the language. Nothing else. The database
+  hashes the paragraphs, so no prose is loaded.
+- An approved guide is shown as long as the edition has the chapters it had when the guide
+  was approved (`CHAPTERS`, the list kept beside the page). Changed words inside those
+  chapters queue a new guide and the old one stays up until the new one is approved.
+- When the list of chapters changes, the guide is hidden until its successor is approved:
+  its links would open other chapters. The successor reuses every paid answer whose
+  evidence reads the same.
+- Another model does not make a guide stale. A new prompt version does.
+
+Tests: `tests/catalog/test_book_summaries.py`
+(`test_same_words_keep_the_guide_whatever_else_changes`, and the renumbering test).
