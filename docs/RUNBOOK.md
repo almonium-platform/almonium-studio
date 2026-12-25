@@ -418,8 +418,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   writes the book, has the judges read it, mends a chapter read above the
   target (its cited paragraphs once, the whole chapter once; a chapter over
   100 blocks or 40,000 characters cannot be rewritten whole, and has its cited
-  paragraphs rewritten up to `production.MORE_ROUNDS = 3` more times instead,
-  for as long as each round helps), has both
+  paragraphs rewritten up to `production.MORE_ROUNDS = 3` more times instead),
+  has both
   auditors read it, writes in the corrections more than one model stands
   behind, sends the chapters those touched back to the judges and auditors
   (twice at most), and ends with the level ready or held with the reasons. A

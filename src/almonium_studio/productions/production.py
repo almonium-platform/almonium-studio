@@ -17,7 +17,7 @@ signed off unless such a finding is still left.
 Nothing here decides quality. Each step asks the same gate a person's click would have met,
 and the production only knows what to start next, how long to wait, and when to stop trying:
 a failed step is started once more, a chapter is mended once by paragraph and once whole (or,
-where it is too long for that, by paragraph in up to three more rounds that each help),
+where it is too long for that, by paragraph in up to three more rounds),
 corrections are applied and re-read twice at most, and a step nobody finishes in three hours
 holds the book instead of waiting for ever.
 
@@ -112,9 +112,10 @@ INTERRUPTED = frozenset({Cause.LEFT_BEHIND, Cause.BUSY})
 # left after two rounds. A round that applies nothing ends it earlier.
 SETTLE_ROUNDS = 5
 # How many more times the cited paragraphs of a chapter too long to be written again whole
-# are rewritten, after the first. A round that leaves as much of the chapter above the level
-# as it found ends it earlier. Hemsöborna's B1 brought one more chapter down with each of its
-# two rounds, and was given up after them with a whole-chapter try recorded that was never made.
+# are rewritten, after the first. Hemsöborna's B1 brought one more chapter down with each of
+# its two rounds, and was given up after them with a whole-chapter try recorded that was never
+# made. How many paragraphs the judges cite does not say whether another round will help: its
+# third chapter went from 12 cited to 18, and the next round brought it down.
 MORE_ROUNDS = 3
 # How long a tick's claim on its production holds without being renewed, and how often the
 # tick renews it: a worker that dies leaves the production to the next tick after this long.
@@ -229,7 +230,6 @@ def queue_production(
                 # how often a held production of this book was started again
                 "resumed": int((carried or {}).get("resumed", 0)) + (carried is not None),
                 "mended": dict((carried or {}).get("mended") or {}),
-                "left_above": dict((carried or {}).get("left_above") or {}),
                 "repaired": dict((carried or {}).get("repaired") or {}),
                 "polished": dict((carried or {}).get("polished") or {}),
                 "settled": dict((carried or {}).get("settled") or {}),
@@ -1456,8 +1456,7 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
 
     One too long to be written again in one call has no whole-chapter try. Its cited
     paragraphs, cited afresh by each reading, are rewritten in up to ``MORE_ROUNDS`` more
-    rounds, for as long as each leaves less of the chapter above the target
-    (``adaptation_wording.still_above``).
+    rounds.
     """
 
     from almonium_studio.levels.adaptation import fits_one_pilot
@@ -1466,7 +1465,6 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
         check_chapter,
         revise_chapter,
         spot_fix_chapter,
-        still_above,
     )
 
     edition = _edition(state, level)
@@ -1484,7 +1482,6 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
             )
         return ("goto", "audit", note)
     mended = state["mended"].setdefault(level, {})
-    left_above = state.setdefault("left_above", {}).setdefault(level, {})
     source = edition.source_edition
     long_chapters = [
         sequence for sequence in above if not fits_one_pilot(source.chapters.get(sequence=sequence))
@@ -1497,14 +1494,10 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
         # a written book is dropped.
         if sequence in long_chapters:
             rounds = done.count("paragraphs")
-            reading = still_above(edition, chapter)
-            before = left_above.get(str(sequence))
-            helped = before is None or reading < before
-            if rounds > MORE_ROUNDS or not helped:
+            if rounds > MORE_ROUNDS:
                 continue
             spot = spot_fix_chapter(edition, chapter)
             done.append("paragraphs")
-            left_above[str(sequence)] = reading
             if spot["changed"]:
                 return (
                     "goto",

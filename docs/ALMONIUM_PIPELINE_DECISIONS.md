@@ -4565,21 +4565,22 @@ two in two productions, and each brought one more of its four chapters down to B
 
 **The rule.** A chapter that does not fit one call (`adaptation.fits_one_pilot`) has its cited
 paragraphs rewritten once, as every chapter does, and then up to `production.MORE_ROUNDS = 3`
-more times, each time those the judges cite in the text as it then stands. A round that
-leaves as much above the level as it found is the last: fewer steps above it over every
-window and judge, or as many with fewer paragraphs cited, is progress
-(`adaptation_wording.still_above`, kept per chapter in the production's `left_above`). The
-chapter was not cut in parts to be rewritten whole: most of it reads at the level already,
+more times, each time those the judges cite in the text as it then stands. The chapter was not cut in parts to be rewritten whole: most of it reads at the level already,
 and a rewrite would put that back in question, with its meaning check.
+
+**No early end.** For its first three hours the rule ended the rounds after one that left as
+many sections above the level and as many paragraphs cited. It closed the B1 of *Cuentos de
+amor de locura y de muerte* after one round each on two chapters (13 cited to 14, 41 to 48).
+*Hemsöborna*'s own third chapter had gone from 12 cited to 18, with the same section above,
+and its next round brought it down: the judge cites about as many paragraphs as it is asked
+for, and the count says nothing about the next round. The limit alone ends them.
 
 What is recorded says what was done, with the rounds each long chapter had. A record from
 before this day that says "chapter" for a long one is not believed, so a production still
 under way gives it its rounds. A chapter that fits one call is treated as before.
 
 Tests: `test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_more_rounds`
-and the five after it (`tests/catalog/test_production.py`),
-`test_only_the_windows_read_above_the_target_are_mended`
-(`tests/catalog/test_adaptation_floor.py`).
+and the four after it (`tests/catalog/test_production.py`).
 
 ## A job whose worker stops is started again by itself (25 December 2026)
 

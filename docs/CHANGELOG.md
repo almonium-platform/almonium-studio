@@ -27,7 +27,7 @@ keeps only what is open. Cross-repository work names its repository.
   levels and its translations. The website had been calling the parts of "Der Amokläufer"
   "Chapter 3" to "Chapter 7". Backend, web and mobile carry the field; none shows it yet.
 - A chapter too long to be written again whole has its cited paragraphs rewritten in up to
-  three more rounds, for as long as each helps (`production.MORE_ROUNDS`), and a level is no
+  three more rounds (`production.MORE_ROUNDS`), and a level is no
   longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A
   chapter too long to rewrite whole gets more rounds by paragraph". The production's tests no
   longer start the plans' programs to read their meters: the file runs in seconds.

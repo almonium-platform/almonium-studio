@@ -32,7 +32,6 @@ class World:
         self.above = []  # chapters the judges read above the target, per reading of the gate
         self.tolerated = []  # of those, the ones the allowance covers, per reading of the gate
         self.long = set()  # chapters too long to be written again whole
-        self.left = []  # how much of a long chapter reads above the target, per reading
         self.dropped = []  # (edition slug, level, reason) of the levels the production dropped
         self.audit = "none"
         self.audit_touched = timezone.now()
@@ -155,7 +154,6 @@ def world(monkeypatch):
         ),
     )
     patch("levels.adaptation.fits_one_pilot", lambda chapter: chapter.sequence not in world.long)
-    patch("levels.adaptation_wording.still_above", lambda edition, chapter: world.left.pop(0))
     patch("levels.adaptation_wording.check_chapter", lambda edition, chapter: {"max_level": "C1"})
     patch(
         "levels.fidelity_audit.audit_context",
@@ -1652,7 +1650,6 @@ def test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_mor
     world.ladder["B2"] = "probe_passed"
     world.long = {2}
     world.above = [[2], [2], [2], []]
-    world.left = [[3, 20], [2, 24], [1, 18]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -1667,7 +1664,6 @@ def test_the_rounds_of_a_long_chapter_end_at_the_limit_and_the_reason_says_what_
     world.ladder["B2"] = "probe_passed"
     world.long = {2}
     world.above = [[2]] * 5
-    world.left = [[9, 9], [8, 9], [7, 9], [6, 9], [5, 9]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -1679,31 +1675,18 @@ def test_the_rounds_of_a_long_chapter_end_at_the_limit_and_the_reason_says_what_
     assert "each rewritten once" not in reason
 
 
-def test_a_round_that_did_not_help_a_long_chapter_is_its_last(world):
-    world.ladder["B2"] = "probe_passed"
-    world.long = {2}
-    world.above = [[2]] * 2
-    world.left = [[1, 18], [1, 18]]
-
-    run_to_the_end(queue_production(world.source.id, ["B2"]))
-
-    assert _rewrites(world) == ["paragraphs 2"]
-    assert len(world.dropped) == 1
-
-
 def test_a_long_chapter_does_not_take_the_whole_chapter_try_from_the_others(world):
     world.ladder["B2"] = "probe_passed"
     world.long = {1}
-    world.above = [[1, 2]] * 4
-    world.left = [[1, 5]] * 4
-    world.tolerated = [[], [], [], [1, 2]]
+    world.above = [[1, 2]] * 7
+    world.tolerated = [[]] * 6 + [[1, 2]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
-    assert _rewrites(world) == ["paragraphs 1", "paragraphs 2", "chapter 2"]
+    assert _rewrites(world) == ["paragraphs 1"] * 4 + ["paragraphs 2", "chapter 2"]
     assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
     assert any(
-        "too long to rewrite whole: chapter 1 1 time(s)), and each of the others whole, once"
+        "too long to rewrite whole: chapter 1 4 time(s)), and each of the others whole, once"
         in e["note"]
         for e in run.summary["log"]
     )
@@ -1715,10 +1698,8 @@ def test_rounds_a_long_chapter_was_denied_are_made_when_the_book_is_taken_up_aga
     world.ladder["B2"] = "probe_passed"
     world.long = {2}
     world.above = [[2], []]
-    world.left = [[1, 18]]
     run = queue_production(world.source.id, ["B2"])
     run.summary["mended"] = {"B2": {"2": ["paragraphs", "chapter"]}}
-    del run.summary["left_above"]
     run.save()
 
     run = run_to_the_end(run)
@@ -1764,7 +1745,6 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
             "register": "",
             "sign_off": True,
             "mended": {"B2": {"2": ["paragraphs", "chapter"]}},
-            "left_above": {"B2": {"2": [1, 18]}},
             "repaired": {"B2": [1, 2]},
             "polished": {"B2": [3]},
             "settled": {"B2": 2},
@@ -1775,7 +1755,6 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
 
     assert again.id != held.id
     assert again.summary["mended"] == {"B2": {"2": ["paragraphs", "chapter"]}}
-    assert again.summary["left_above"] == {"B2": {"2": [1, 18]}}
     assert again.summary["repaired"] == {"B2": [1, 2]}
     assert again.summary["polished"] == {"B2": [3]}
     assert again.summary["settled"] == {"B2": 2}

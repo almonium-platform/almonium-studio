@@ -450,58 +450,33 @@ class SpotFix(BaseModel):
     blocks: list[RevisedBlock]
 
 
-def _windows_above(edition: Edition, chapter: Chapter, target: str) -> list[tuple[tuple, dict]]:
-    """Every window of the chapter's current text a judge read above the target, under the
-    judge's model and the window's place. A long chapter is read in several windows; only those
-    hold it up, and the paragraphs of the others are left alone."""
+def citations(edition: Edition, chapter: Chapter, target: str) -> dict[str, list[str]]:
+    """What the judges who read the chapter's current text above the target cited, by block."""
 
-    above = []
+    digest = text_hash(chapter_blocks(chapter))
+    notes: dict[str, list[str]] = {}
     for run in edition.pipeline_runs.filter(
         processor_version=WORDING_VERSION,
         status=PipelineRun.Status.SUCCEEDED,
         summary__chapter_id=str(chapter.id),
-        summary__text_hash=text_hash(chapter_blocks(chapter)),
+        summary__text_hash=digest,
     ):
         assessment = run.summary["assessment"]
         if LEVELS.index(assessment["max_level"]) <= LEVELS.index(target):
             continue
-        above += [
-            ((run.summary["spec"]["model"], place), window)
-            for place, window in enumerate(assessment["windows"])
-            if LEVELS.index(window["cefr_estimate"]) > LEVELS.index(target)
-        ]
-    return above
-
-
-def still_above(edition: Edition, chapter: Chapter) -> list[int]:
-    """How much of the chapter's current text reads above the target: the steps above it, over
-    every window and judge, then the paragraphs cited. Less than before, compared in that
-    order, is a rewrite that helped."""
-
-    from almonium_studio.levels.adaptation_quality import adaptation_target
-
-    target = adaptation_target(edition)
-    steps: dict[tuple, int] = {}
-    for read, window in _windows_above(edition, chapter, target):
-        # a judge that read the text once and then three times is counted once
-        above = LEVELS.index(window["cefr_estimate"]) - LEVELS.index(target)
-        steps[read] = max(steps.get(read, 0), above)
-    return [sum(steps.values()), len(citations(edition, chapter, target))]
-
-
-def citations(edition: Edition, chapter: Chapter, target: str) -> dict[str, list[str]]:
-    """What the judges who read the chapter's current text above the target cited, by block."""
-
-    notes: dict[str, list[str]] = {}
-    for _, window in _windows_above(edition, chapter, target):
-        for item in window.get("hard_words", []):
-            notes.setdefault(item["block_id"], []).append(f"word: {item['surface']}")
-        for item in window.get("evidence", []):
-            # what a passage is about is the author's; only its wording is ours to change
-            if item["dimension"] != "content":
-                notes.setdefault(item["block_id"], []).append(
-                    f"passage: \u201c{item['quote']}\u201d: {item['explanation']}"
-                )
+        for window in assessment["windows"]:
+            # a long chapter is read in several windows; only those read above the target
+            # hold it up, and the paragraphs of the others are left alone
+            if LEVELS.index(window["cefr_estimate"]) <= LEVELS.index(target):
+                continue
+            for item in window.get("hard_words", []):
+                notes.setdefault(item["block_id"], []).append(f"word: {item['surface']}")
+            for item in window.get("evidence", []):
+                # what a passage is about is the author's; only its wording is ours to change
+                if item["dimension"] != "content":
+                    notes.setdefault(item["block_id"], []).append(
+                        f"passage: \u201c{item['quote']}\u201d: {item['explanation']}"
+                    )
     return {block_id: list(dict.fromkeys(found)) for block_id, found in notes.items()}
 
 
