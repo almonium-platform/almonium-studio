@@ -1685,7 +1685,13 @@ and Ukrainian (29,000 notes, 11,600 notes of forms, 41,800 `why`, 1,300 `context
   either. A fresh `collect` still finds 4,242 places that do not plainly read as the entry's language, of the
   80,207 the pass began with (Polish 973, Russian 596, Ukrainian 515, Dutch 496, French 446, German 367,
   Portuguese 329, Italian 277, Spanish 243); part of those are short pieces that are in the language and the
-  detector cannot tell, the rest were faulted twice. A third round is the same four commands.
+  detector cannot tell, the rest were faulted twice.
+- **A third round, the last** (25 December 2026, work folder `~/.cache/almonium-own-language-3`, 106 batches,
+  $11 at list price): of those 4,242 places the first model called 1,985 already in the language, GPT passed
+  1,312 and faulted 809, and 1,283 pieces went into 1,257 files (published: 1,128 accepted, none rejected).
+  3,045 places are still flagged: the 1,985 that are in the language already, and about 1,060 that three
+  rewrites did not get past the second reader or the guards (faulted 793, dropping a cited word 56, the rest
+  small). Those stay in English: they need a person or another way, not a fourth try.
 - **Claude Fable is not a second reader for this** (measured 25 December on 12 batches GPT had read, 480
   pieces, $1.96 at list price): GPT faulted 49, Fable 3, and only 2 were the same. Some of GPT's faults are
   taste, but it also caught a dropped preposition and a meaning made stronger, which Fable passed.
