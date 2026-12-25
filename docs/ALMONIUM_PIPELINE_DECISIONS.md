@@ -4929,3 +4929,18 @@ What does not change:
 - **Nothing reopens by itself.** A level recorded as not reached and a closed level trial
   stay closed until someone names them (runbook, "A level one judge holds"). Levels purged
   before 25 December cannot come back; their text is gone.
+
+## A refused guide can be given two more repairs (25 December 2026)
+
+A guide refused after its two repairs (`MAX_REPAIRS = 2`) stayed refused for
+good: its draft, checks and repairs are all kept answers, so running it again
+read the same refusal and spent nothing. Two translated guides stopped there
+with a handful of small faults left (`little-women-fr-parallel`,
+`verne-around-world-uk-parallel`).
+
+`repair_book_summary <edition-slug> --account <subscription> --more-rounds`
+now gives such a draft two more repairs, each followed by its check, starting
+from the last refusal. The allowance is `summary["rounds"]` on the run
+(`book_summaries.rounds`); without it a run has `MAX_REPAIRS`. Nothing grants
+it by itself, and the command now takes a translation's slug as well as an
+original's.

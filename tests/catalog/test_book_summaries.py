@@ -654,6 +654,18 @@ def test_a_refused_translation_is_repaired_and_never_shown_unchecked(edition, fr
         assert not books.published("trial", "fr")
         assert books.dispatch_due() is None
 
+        # its repairs are spent: a named repair does nothing until it is given more rounds
+        with pytest.raises(CommandError):
+            call_command("repair_book_summary", french.slug, account="family")
+        respond.reset_mock()
+        respond.side_effect = [repairs(prose=[change(text="Bon récit. " * 12)]), approve()]
+        call_command("repair_book_summary", french.slug, account="family", more_rounds=True)
+        books.generate(french.pipeline_runs.get(status="queued").id)
+        run.refresh_from_db()
+        assert run.status == "succeeded", run.error
+        assert respond.call_count == 2 and run.summary["repairs"] == 3
+        assert "Bon récit." in books.published("trial", "fr")[0]["quick"]
+
 
 def test_a_translation_without_the_guides_chapters_waits(edition, french):
     french.chapters.filter(sequence=4).delete()

@@ -68,6 +68,7 @@ LEASE = timedelta(minutes=10)
 AT_ONCE = 3
 # Kept beside the page: the edition's chapters on the day the guide was approved.
 CHAPTERS = "editionChapters"
+ROUNDS = "rounds"
 
 
 def originals():
@@ -345,8 +346,13 @@ def needs_repair(run):
         run.status == STATUS.FAILED
         and run.error.startswith(REFUSAL)
         and run.error != REFUSAL
-        and run.summary.get("repairs", 0) < MAX_REPAIRS
+        and run.summary.get("repairs", 0) < rounds(run)
     )
+
+
+def rounds(run):
+    """How many repairs a draft may have: two, and two more each time an operator grants them."""
+    return run.summary.get(ROUNDS, MAX_REPAIRS)
 
 
 def dispatch_all_due():
@@ -360,10 +366,12 @@ def dispatch_all_due():
     return started
 
 
-def dispatch_due(*, edition_slug=None, repair_account=None):
+def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
     """The next job on the authoritative planner, including crash recovery.
 
-    Nothing starts while ``AT_ONCE`` are under way. A named repair is one job on its own.
+    Nothing starts while ``AT_ONCE`` are under way. A named repair is one job on its own,
+    an original or a translation; with ``more_rounds`` a draft whose repairs are spent
+    gets ``MAX_REPAIRS`` more, on top of every answer already paid for.
     """
     from almonium_studio.extras.tasks import generate_book_summary
 
@@ -379,16 +387,21 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
     active = runs.filter(status__in=[STATUS.RUNNING, STATUS.QUEUED])
     if active.filter(updated_at__gt=now - LEASE).count() >= (1 if edition_slug else AT_ONCE):
         return None
-    eligible = originals()
     if edition_slug:
         refused = runs.filter(
             Q(error__startswith=REFUSAL) | Q(summary__feedback__0__isnull=False)
         ).values("edition_id")
-        eligible = eligible.filter(slug=edition_slug, pk__in=refused)
-    editions = list(eligible.order_by("-published_at", "slug"))
-    if not edition_slug:
+        editions = [
+            e
+            for kind in (originals(), translations())
+            for e in kind.filter(slug=edition_slug, pk__in=refused)
+        ]
+    else:
         # A book's guide is finished in its languages before the next book is begun.
-        editions = [*translations().order_by("-published_at", "slug"), *editions]
+        editions = [
+            *translations().order_by("-published_at", "slug"),
+            *originals().order_by("-published_at", "slug"),
+        ]
     stamped = keys(editions)
     previous = {
         (r.edition_id, r.input_hash): r
@@ -399,6 +412,12 @@ def dispatch_due(*, edition_slug=None, repair_account=None):
             "edition_id", "input_hash"
         )
     )
+    if edition_slug and more_rounds:
+        for run in previous.values():
+            spent = run.summary.get("repairs", 0)
+            if run.status == STATUS.FAILED and run.error.startswith(REFUSAL) and spent:
+                run.summary[ROUNDS] = max(rounds(run), spent + MAX_REPAIRS)
+                run.save(update_fields=["summary"])
     # Finish drafts already reviewed before starting another book.
     pending = {run.edition_id for run in previous.values() if needs_repair(run)}
     editions.sort(key=lambda e: e.id not in pending)
@@ -533,6 +552,7 @@ def render(run, edition, source):
 def review(run, data, sequences, guide, check=copy.REVIEW, mend=copy.REPAIR):
     """Replay cached verdicts and patches in order, including after a hold mid-repair."""
     feedback = []
+    allowed = rounds(run)
     run.summary.update(repairs=0, feedback=feedback)
     while True:
         page = copy.reader_copy(guide, sequences)
@@ -540,7 +560,7 @@ def review(run, data, sequences, guide, check=copy.REVIEW, mend=copy.REPAIR):
         if verdict.approved:
             return page
         feedback.append(verdict.feedback)
-        if len(feedback) > MAX_REPAIRS or not verdict.feedback:
+        if len(feedback) > allowed or not verdict.feedback:
             raise ValueError(REFUSAL + verdict.feedback)
         if not current(run):
             raise EditionChanged

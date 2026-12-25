@@ -62,14 +62,15 @@ the translated edition with `processor_version = book-summary-translation-v1`.
 The `summary_runs` and `summary_calls` views list originals only; read a
 translation's run in the Django shell
 (`PipelineRun.objects.filter(stage="book_summary", edition__slug=...)`).
-`repair_book_summary` repairs originals only.
+`repair_book_summary` repairs a translation by its own edition slug.
 
 ### Repair one refused summary on a named subscription
 
 With owner approval to use that account's weekly reserve, run
 `python manage.py repair_book_summary <edition-slug> --account <subscription>`
 in the active hosted Studio planner. This command **can spend plan quota**.
-It queues a single public original with an earlier editorial refusal. It
+It queues a single public original, or a translation of one, with an earlier
+editorial refusal. It
 requires a fresh meter and respects account pauses, the session limit and
 the provider budget. It cannot fall back to another account or an API key.
 
@@ -78,6 +79,12 @@ the ledger. A cache miss holds the job. Only the two allowed patches and
 their reviews can use the selected subscription. Check `summary_runs` for
 the result. A later automatic dispatch clears the account choice and follows
 the usual reserve.
+
+A draft refused after both repairs (`MAX_REPAIRS = 2`) is not taken up again:
+every answer is kept, so a second run would only read the same refusal. Add
+`--more-rounds` to give that draft two more repairs, each with its check, on
+top of what was paid for. The allowance is kept on the run
+(`summary["rounds"]`) and can be granted again.
 
 ## The local stack
 
