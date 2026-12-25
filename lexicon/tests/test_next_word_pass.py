@@ -153,3 +153,37 @@ def test_a_spanish_noun_gets_the_article_both_models_name_and_loses_only_the_not
     arras = _noun("arras", "/ˈa.ras/")
     assert pass_.mend("el", "es", arras, pass_.candidate("el", "es", arras), (None, None), (None, None), counts) == 0
     assert counts["the two name different articles"] == 1 and counts["neither article can be said"] == 1
+
+
+def test_a_third_reading_is_set_beside_what_the_entry_says_today():
+    done = copy(BELLO)
+    done["forms"][0]["features"]["Before"] = "Cons"
+    shown = pass_.candidate("forms", "it", BELLO)
+    assert pass_.stands("forms", done, shown) == {0: ("Cons", None)}
+    assert pass_.said("forms", ({0: ("Cons", None, ""), 2: ("Vowel,Impure", None, "optional in speech")}, None)) == {0: ("Cons", None), 2: ("Vowel,Impure", None)}
+    assert pass_.stands("forms", {**done, "forms": done["forms"][:2]}, shown) is None  # not the forms that were shown
+    word = {"lemma": "évènement", "pos": "NOUN", "spellings": [{"text": "événement"}, {"text": "évènement", "reformed": True}]}
+    assert pass_.stands("reformed", word, {"word": "évènement", "pos": "NOUN"}) == pass_.said("reformed", frozenset({"évènement"})) == {"évènement": True}
+    assert pass_.said("double", True) == {"": "Double"} and pass_.said("double", False) == {} and pass_.said("el", ("Vowel", None)) == {"": "Vowel"}
+    assert pass_.said("reformed", None) is None  # an answer that cannot be
+
+
+def test_what_the_sources_settled_is_written_and_taken_out(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(pass_, "OUT", tmp_path / "out")
+    monkeypatch.setattr(pass_, "WORK", tmp_path / "work")
+    monkeypatch.setattr(pass_.note_pass, "healthy", lambda lang, path, entry: True)
+    folder = tmp_path / "out" / "writer" / "fr"
+    folder.mkdir(parents=True)
+    (tmp_path / "work" / "reformed").mkdir(parents=True)
+    entry = {"lexemes": [{"lemma": "relais", "pos": "NOUN", "spellings": [{"text": "relais"}, {"text": "relai"}]},
+                         {"lemma": "rewriter", "pos": "NOUN", "spellings": [{"text": "rewriter"}, {"text": "rewriteur", "reformed": True}]}]}
+    (folder / "relais.json").write_text(pass_.in_place.text_of(entry), encoding="utf-8")
+    (tmp_path / "work" / "reformed" / "settled.json").write_text(json.dumps([
+        {"place": ["writer", "relais", 0], "word": "relais", "of": "relai", "value": True, "why": "the list"},
+        {"place": ["writer", "relais", 1], "word": "rewriter", "of": "rewriteur", "value": None, "why": "in no source"},
+        {"place": ["writer", "relais", 1], "word": "another", "of": "rewriteur", "value": True, "why": "not this lexeme"}]), encoding="utf-8")
+    counts = pass_.settle("reformed")
+    assert counts["written"] == 1 and counts["taken out"] == 1 and counts["not the lexeme that was shown"] == 1
+    after = json.loads((folder / "relais.json").read_text(encoding="utf-8"))["lexemes"]
+    assert after[0]["spellings"][1] == {"text": "relai", "reformed": True} and after[1]["spellings"][1] == {"text": "rewriteur"}

@@ -15,18 +15,26 @@ Four facts that the dictionaries of the languages print and an older entry says 
 
 The steps are the ones of form_note_pass.py, and so is the rule: a value is written only where two models that do
 not see each other's answers give the same one, the entry can take it, and the dictionary's own check still takes
-the entry afterwards. Both models are on the Claude plan (the first Opus, the second Sonnet).
+the entry afterwards. Both models are on the Claude plan (the first Opus, the second Sonnet), so a third one of
+another maker (GPT, on the Codex plan) reads the same batches afterwards, and what it does not say as the entries do
+is listed to be looked up in the sources.
 
   collect   the words of one kind, in batches
   ask       each batch to the first model
   check     the same batches to the second model
   apply     what both gave is written into the entries' files
+  third     the same batches to a model of another maker, which sees no answer
+  compare   what the third one says beside what the entries say today; what differs is written to third-differs.json
+  settle    what a look into the sources settled of those differences (settled.json) is written into the entries
 
 Usage (from the studio repository root; ask and check are paid, on a plan):
   next_word_pass.py forms|double|reformed|el collect
   next_word_pass.py forms|double|reformed|el ask [--model opus] [--effort medium] [--workers 6]
   next_word_pass.py forms|double|reformed|el check [--model sonnet] [--workers 6]
   next_word_pass.py forms|double|reformed|el apply [--dry-run]     (LEXICON_NEXT_WORD_PASS_DIR names the work folder)
+  next_word_pass.py forms|double|reformed|el third [--model gpt-6.3-astra] [--workers 6]
+  next_word_pass.py forms|double|reformed|el compare [--also FOLDER]   (a work folder whose two answers count as well)
+  next_word_pass.py double|reformed settle [--dry-run]
 """
 import argparse, json, os, re, subprocess, sys, time
 from collections import Counter
@@ -215,7 +223,28 @@ def ask_claude(kind, batch, model, effort):
     raise RuntimeError("no answer")
 
 
-def run(kind, which, model, effort, workers):
+def ask_codex(kind, batch, model, effort):
+    """(answer, usage) from the Codex plan: the same question, to a model that sees no answer."""
+    cmd = [note_pass.CODEX, "exec", "-m", model, "--skip-git-repo-check", "--ephemeral", "--json", "--sandbox", "read-only", "-c", "mcp_servers={}",
+           "-c", f"model_reasoning_effort={effort}", "--output-schema", str(WORK / kind / "answer.schema.json"), "-"]
+    note_pass.EMPTY.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(cmd, input=SYSTEM[kind] + "\n\nDo not search the web: answer from what you know.\n\n" + question(batch), capture_output=True,
+                       text=True, timeout=1500, cwd=note_pass.EMPTY)
+    last = None
+    for line in r.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        item = event.get("item") or {}
+        if item.get("type") == "agent_message":
+            last = item.get("text")
+    if last is None:
+        raise RuntimeError("no answer: " + " ".join((r.stdout or r.stderr or "")[-300:].split()))
+    return json.loads(last), {}
+
+
+def run(kind, which, model, effort, workers, ask=ask_claude):
     """Ask every batch of the kind that has no answer of this model yet. The answers are files, so a run can be stopped."""
     (WORK / kind / which).mkdir(parents=True, exist_ok=True)
 
@@ -225,7 +254,7 @@ def run(kind, which, model, effort, workers):
             return 0
         batch = json.loads((WORK / kind / "batches" / name).read_text(encoding="utf-8"))
         try:
-            answer, usage = ask_claude(kind, batch, model, effort)
+            answer, usage = ask(kind, batch, model, effort)
         except Exception as e:  # one batch that fails does not end the run
             print(f"  {name}: {type(e).__name__}: {str(e)[:120]}", flush=True)
             return 0
@@ -289,11 +318,11 @@ def _rest_of(note, rest):
     return rest.strip() if rest.strip() == note.strip() else rest.strip().rstrip(".").strip()
 
 
-def answers(kind, which):
+def answers(kind, which, work=None):
     """{(batch name, n): (language, item, the reading or None)} for every answered item."""
-    got = {}
-    for path in sorted((WORK / kind / which).glob("*.json")):
-        batch = json.loads((WORK / kind / "batches" / path.name).read_text(encoding="utf-8"))
+    got, work = {}, work or WORK
+    for path in sorted((work / kind / which).glob("*.json")):
+        batch = json.loads((work / kind / "batches" / path.name).read_text(encoding="utf-8"))
         said = {i.get("n"): i for i in json.loads(path.read_text(encoding="utf-8"))["answer"].get("items", [])}
         for n, item in enumerate(batch["items"], 1):
             if n not in said and kind == "forms":
@@ -443,14 +472,130 @@ def apply(kind, dry_run=False):
     return counts
 
 
+def said(kind, got):
+    """A reading as {what it is said of: the value}: of the word (""), of one spelling, of one form by its place."""
+    if got is None:
+        return None
+    if kind == "double":
+        return {"": "Double"} if got else {}
+    if kind == "el":
+        return {"": got[0]} if got[0] else {}
+    if kind == "reformed":
+        return {text: True for text in got}
+    return {i: (before, placement) for i, (before, placement, _) in got[0].items()}
+
+
+def stands(kind, lexeme, shown):
+    """What the entry says today, as said() gives a reading; None when the lexeme is not the one that was shown."""
+    if not isinstance(lexeme, dict) or lexeme.get("lemma") != shown["word"] or lexeme.get("pos") != shown["pos"]:
+        return None
+    grammar = lexeme.get("grammar") or {}
+    if kind == "double":
+        return {"": "Double"} if grammar.get("next_start") == "Double" else {}
+    if kind == "el":
+        return {"": grammar["initial"]} if grammar.get("initial") else {}
+    if kind == "reformed":
+        return {s.get("text"): True for s in lexeme.get("spellings") or [] if isinstance(s, dict) and s.get("reformed")}
+    forms = lexeme.get("forms") or []
+    if [f.get("form") if isinstance(f, dict) else None for f in forms] != [f["form"] for f in shown["forms"]]:
+        return None
+    return {i: (f["features"].get("Before"), f["features"].get("Placement")) for i, f in enumerate(forms)
+            if "Before" in (f.get("features") or {}) or "Placement" in (f.get("features") or {})}
+
+
+def compare(kind, also=()):
+    """What the third model says beside what the entries say today. The counts, and every difference."""
+    third, counts, differs, entries = answers(kind, "third"), Counter(), [], {}
+    two = {}  # the place of a lexeme: what each of the first two said of it, in any of the work folders
+    for work in (WORK, *also):
+        for which in ("first", "second"):
+            for _, item, got in answers(kind, which, work).values():
+                if got is not None:
+                    two.setdefault(tuple(item["place"]), {}).setdefault(which, {}).update(said(kind, got))
+    for lang, item, got in third.values():
+        writer, headword, li = item["place"]
+        path = OUT / writer / lang / f"{headword}.json"
+        if path not in entries:
+            entries[path] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        lexemes = entries[path].get("lexemes") or []
+        now, gives = stands(kind, lexemes[li] if li < len(lexemes) else None, item["shown"]), said(kind, got)
+        if now is None or gives is None:
+            counts["not the lexeme that was shown" if now is None else "an answer of the third that cannot be"] += 1
+            continue
+        for unit in sorted(set(now) | set(gives), key=str):
+            before = two.get(tuple(item["place"]), {})
+            others = [before.get(which, {}).get(unit) for which in ("first", "second")]
+            if now.get(unit) == gives.get(unit):
+                counts["in the entry, and the third says the same"] += 1
+                continue
+            if unit in now:
+                what = "in the entry, and the third says another value" if unit in gives else "in the entry, and the third does not say it"
+            else:
+                what = "not in the entry: the third says it, and so did one of the two" if gives[unit] in others else "not in the entry: only the third says it"
+            counts[what] += 1
+            differs.append({"what": what, "lang": lang, "place": item["place"], "word": item["shown"]["word"], "pos": item["shown"]["pos"],
+                            "of": item["shown"]["forms"][unit]["form"] if kind == "forms" else unit, "entry": now.get(unit), "third": gives.get(unit),
+                            "first": others[0], "second": others[1]})
+        if not set(now) | set(gives):
+            counts["nothing in the entry, and the third says nothing"] += 1
+    (WORK / kind / "third-differs.json").write_text(json.dumps(differs, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return counts
+
+
+def settle(kind, dry_run=False):
+    """Write what the sources settled where the third model and the entries differ: settled.json in the work folder, a
+    list of {"place": [writer, headword, lexeme], "word", "of": "" or one spelling, "value": the value or null to take
+    it out, "why": the source}. The same care as apply: the dictionary's own check must still take the entry."""
+    counts, files = Counter(), {}
+    for one in json.loads((WORK / kind / "settled.json").read_text(encoding="utf-8")):
+        writer, headword, li = one["place"]
+        lang = LANGS[kind][0]
+        path = OUT / writer / lang / f"{headword}.json"
+        if path not in files:
+            files[path] = (lang, json.loads(path.read_text(encoding="utf-8")), [])
+        lexemes = files[path][1].get("lexemes") or []
+        lexeme = lexemes[li] if li < len(lexemes) else None
+        if not isinstance(lexeme, dict) or lexeme.get("lemma") != one["word"]:
+            counts["not the lexeme that was shown"] += 1
+            continue
+        if kind == "double":
+            grammar = {k: v for k, v in (lexeme.get("grammar") or {}).items() if k != "next_start"}
+            lexeme["grammar"] = {**grammar, **({"next_start": one["value"]} if one["value"] else {})}
+        elif kind == "reformed":
+            spelling = next((x for x in lexeme.get("spellings") or [] if isinstance(x, dict) and x.get("text") == one["of"]), None)
+            if spelling is None or (one["value"] and spelling.get("pre_reform")):
+                counts["no such spelling, or one from before a reform"] += 1
+                continue
+            spelling.pop("reformed", None)
+            if one["value"]:
+                spelling["reformed"] = True
+        else:
+            raise SystemExit("settle is for double and reformed")
+        files[path][2].append("written" if one["value"] else "taken out")
+    for path, (lang, entry, done) in files.items():
+        text, before = in_place.text_of(entry), path.read_text(encoding="utf-8")
+        if text == before:
+            counts["as the entry already had it"] += len(done)
+            continue
+        if not note_pass.healthy(lang, path, entry) and note_pass.healthy(lang, path, json.loads(before)):
+            counts["left as it was: the dictionary's check would not take the entry"] += len(done)
+            continue
+        counts.update(done)
+        counts["files changed" if not dry_run else "files that would change"] += 1
+        if not dry_run:
+            path.write_text(text, encoding="utf-8")
+    return counts
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=sorted(LANGS))
-    ap.add_argument("step", choices=["collect", "ask", "check", "apply"])
+    ap.add_argument("step", choices=["collect", "ask", "check", "apply", "third", "compare", "settle"])
     ap.add_argument("--model")
     ap.add_argument("--effort", default="medium")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--also", action="append", default=[], help="another work folder whose first and second answers count")
     a = ap.parse_args()
     if a.step == "collect":
         for lang, n in sorted(collect(a.kind).items()):
@@ -464,6 +609,16 @@ if __name__ == "__main__":
             for what, n in Counter("not read" if at not in second else "the same" if second[at][2] == got else "different"
                                    for at, (_, _, got) in first.items()).most_common():
                 print(f"{what}: {n}")
+    elif a.step == "third":
+        (WORK / a.kind / "answer.schema.json").write_text(json.dumps(ANSWER[a.kind]), encoding="utf-8")
+        n, _ = run(a.kind, "third", a.model or "gpt-6.3-astra", a.effort, a.workers, ask=ask_codex)
+        print(f"third: {len(list((WORK / a.kind / 'third').glob('*.json')))} of {n} batches answered")
+    elif a.step == "settle":
+        for what, n in sorted(settle(a.kind, dry_run=a.dry_run).items()):
+            print(f"{what}: {n}")
+    elif a.step == "compare":
+        for what, n in sorted(compare(a.kind, [Path(p) for p in a.also]).items()):
+            print(f"{what}: {n}")
     else:
         for what, n in apply(a.kind, dry_run=a.dry_run).items():
             print(f"{what}: {n}")

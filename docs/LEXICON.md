@@ -1853,6 +1853,27 @@ page and the mobile sheet; the four new keys are `tested` in `tests/discover/fie
 checks the three keys of v4.23 that had waited for their fill (`Variant` on *адресован*, `PrepCase` on *її* and
 *неї*, a sense's `animacy` on *алкоголичка*).
 
+**A third reading by a model of another maker** (25 December 2026, the morning after). The two models that
+filled v4.24 and v4.25 are both Claude models, so GPT Astra 6.3 (medium effort, the ChatGPT plan, 92 calls) read
+the same batches without seeing an answer (`next_word_pass.py <kind> third`), and `compare` set what it says
+beside what the entries hold. Where the two differ, a source decides, not a count of models, and `settle` writes
+the outcome (`settled.json` in the work folder names each word and its source):
+
+| Kind | In the entries | The third says the same | What the sources settled |
+|---|---|---|---|
+| forms (fr, it, es, pt) | 53 values | 53, and it names no other | nothing to settle |
+| el (es) | 103 nouns | 103, and the same 10 with neither | nothing to settle |
+| double (it) | 96 words | 91 | the five it does not name stay (*bra*, *ghi*, *go*, *ni*, *pro*: stressed words of one syllable, which all double); *mo* and *sciò*, which Opus named and Sonnet did not, are written; *ah* and *deh*, which only the third names, are not. 98 words now |
+| reformed (fr) | 544 spellings | 528 | of the 16 it does not name, 15 are in the Renouvo list of the 1990 spellings, the 1990 report itself (*sénestre*) or marked in the French Wiktionary (*courbattu*) and stay; *rewriteur* is in none and is taken out. 86 spellings left out the night before are written: 64 the Renouvo list has as a headword (*féérie*, *relai*, *ballotage*, *lieudit*, *supporteur*, *iglou*), 12 the French Wiktionary marks (*extraconjugal*, *libéro*, *kébab*), and 10 that two models of the two makers name and the report's rule joins (*ultragauche*, *vidéoclub*, *sociopolitique*). 629 spellings now |
+
+A spelling only one model names and no source has is not written (50 French ones, *startup*, *pitbull*,
+*showroom* among them), nor is one two models name that neither list has and no rule of the report gives
+(*guetapens*, *halebas*, *kilowattheure*, *pourcent*, *chacha*). The sources are read, not kept: the Renouvo list
+(renouvo.org, "Mots concernés"), the report in the Journal officiel of 6 December 1990 as the Académie française
+publishes it, and the French Wiktionary's mark of a 1990 spelling. The list holds single words, so the 107
+expressions written the night before (*boite de nuit*, *s'il vous plait*, *cent-mille*) rest on the three models,
+which all name them.
+
 Regenerating the tour after the notes went into the entries' languages showed two of its detectors reading what
 is no longer there, and both are corrected: a second locative is a form with `Case` Loc2 (a plain Loc is the
 Russian prepositional since v4.23), and a weak form is one with `weak: true` (the tour looked for the English
