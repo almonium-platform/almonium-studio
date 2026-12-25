@@ -1,0 +1,547 @@
+[
+ {
+  "headword": "Mr.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "US",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Mrs.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Dr.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "UK",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "a.m.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "p.m.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "etc.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "EU",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "e.g.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "i.e.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "St.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "vs.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "UN",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "AI",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "CEO",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "USA",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "No.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Jr.",
+  "zipf": 5.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "MP",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "FBI",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "GDP",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ID",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "CIA",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "NHS",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "IT",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "PC",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "DC",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Inc.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Ltd.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Co.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "P.S.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "FAQ",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "PDF",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "URL",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "GP",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "AIDS",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Prof.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sen.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Gov.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Rep.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Gen.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sr.",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "WHO",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "IMF",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "NGO",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "HR",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "PR",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "VIP",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "CV",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "BC",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "AD",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "VAT",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ATM",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "PIN",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "CCTV",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "CD",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "GPS",
+  "zipf": 4.5,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "USB",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "SUV",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ASAP",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "FYI",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Ave.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Rd.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Rev.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Capt.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Lt.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sgt.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Col.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Jan.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Feb.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Aug.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sept.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Oct.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Nov.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Dec.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Mon.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Fri.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sat.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Sun.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "approx.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "dept.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Apt.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "P.O. Box",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "MBA",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "BA",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "MA",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "MD",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ER",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ICU",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "MRI",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "ADHD",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "PTSD",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "NYC",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "LA",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "GMT",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "USSR",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "OPEC",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "UNESCO",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "UNICEF",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "R.I.P.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "TBA",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "DOB",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Esq.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "viz.",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "Messrs",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ }
+]

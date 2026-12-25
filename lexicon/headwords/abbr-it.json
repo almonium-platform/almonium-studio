@@ -1,0 +1,442 @@
+[
+ {
+  "headword": "ecc.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "UE",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "USA",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "n.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "art.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "dott.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sig.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sig.ra",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "TV",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "S.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "IVA",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ONU",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "PIL",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "a.C.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "d.C.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "prof.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "prof.ssa",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "dott.ssa",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "p.",
+  "zipf": 5.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "pag.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "pp.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "es.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "p.es.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "S.p.A.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "S.r.l.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "avv.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ing.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "on.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "P.S.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "INPS",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ISTAT",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "BCE",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "FMI",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "OMS",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ASL",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "CD",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "PC",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "PDF",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "CV",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "PIN",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "SIM",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "IA",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "CAP",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "C.F.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sigg.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sig.na",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "gent.mo",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "gent.ma",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "egr.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "c.a.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "cfr.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "vol.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "fig.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sec.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "all.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "N.B.",
+  "zipf": 4.5,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "arch.",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "geom.",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "rag.",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "sen.",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "IRPEF",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "IMU",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "TFR",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "INAIL",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "TAR",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "CSM",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "PM",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "GIP",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "DDL",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ONG",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "OCSE",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "UNICEF",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "CIA",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "FBI",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "NASA",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "URSS",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "AIDS",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "VIP",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "DJ",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "USB",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "DOP",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "IGP",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "ZTL",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ },
+ {
+  "headword": "OGM",
+  "zipf": 4.0,
+  "set": "abbr-it"
+ }
+]

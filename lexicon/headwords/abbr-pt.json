@@ -1,0 +1,487 @@
+[
+ {
+  "headword": "etc.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "EUA",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Sr.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Sra.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Dr.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Dra.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "n.º",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "UE",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "ONU",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "TV",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "D.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "p.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PIB",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "IA",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "ex.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "p. ex.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "a.C.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "d.C.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Prof.",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Prof.ª",
+  "zipf": 5.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "S.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Sto.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Sta.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Av.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "R.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CPF",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CNPJ",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "RG",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CEP",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "NIF",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "IVA",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "SUS",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "SNS",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "OMS",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "STF",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "INSS",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "OTAN",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "FMI",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "ONG",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "ADN",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PM",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PF",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "GNR",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PSP",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "MP",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "V. Ex.ª",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "V. S.ª",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Ex.mo",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Ex.ma",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "P.S.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Ltda.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Lda.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "S.A.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Cia.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "art.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "séc.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "pág.",
+  "zipf": 4.5,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "vol.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "ed.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "cap.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "i.e.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "cf.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "obs.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "vs.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "apto.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Pe.",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "DVD",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CD",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PDF",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "GPS",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "USB",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PC",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PIN",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "VIH",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "UTI",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "UCI",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CLT",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "IPTU",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "IPVA",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "IRS",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "FGTS",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CNH",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "PALOP",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "CPLP",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "URSS",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "OVNI",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "QI",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "WC",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "DJ",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Unesco",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "Unicef",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "OMC",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ },
+ {
+  "headword": "OCDE",
+  "zipf": 4.0,
+  "set": "abbr-pt"
+ }
+]

@@ -1,0 +1,522 @@
+[
+ {
+  "headword": "z. B.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "usw.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Dr.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "EU",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "USA",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ca.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "d. h.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Nr.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "bzw.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Mio.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Mrd.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "etc.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Prof.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "St.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Str.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Tel.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "u. a.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "vgl.",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "UNO",
+  "zipf": 5.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "UN",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "DDR",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "BRD",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "GmbH",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "AG",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "KI",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "MwSt.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "inkl.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "MfG",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ggf.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "evtl.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "sog.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "v. a.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "S.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Abs.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Art.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Jh.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "v. Chr.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "n. Chr.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "geb.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Hbf.",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "WM",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "EM",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "TV",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "PC",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "IT",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "PDF",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "SMS",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "DVD",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "CD",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "USB",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "WC",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "WG",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "PLZ",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "PIN",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ADHS",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "BIP",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "EZB",
+  "zipf": 4.5,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "GG",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "BGB",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "StGB",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "WHO",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "IWF",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "UdSSR",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "NGO",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "NRW",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ICE",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ÖPNV",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "e. V.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Hrsg.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Fr.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Mo.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Di.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Mi.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Do.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Sa.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "So.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Jan.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Aug.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Sept.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Okt.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Nov.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Dez.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "z. T.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "z. Zt.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "o. Ä.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "i. d. R.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "s. u.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "u. U.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "m. E.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "a. D.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "i. A.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "PS",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "max.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "mind.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "exkl.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "zzgl.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Bd.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Abb.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Anm.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "ff.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ },
+ {
+  "headword": "Co.",
+  "zipf": 4.0,
+  "set": "abbr-de"
+ }
+]

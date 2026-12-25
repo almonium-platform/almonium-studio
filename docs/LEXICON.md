@@ -1953,6 +1953,18 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. What is
   not done: the Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of
   an abbreviation no list holds is still not written on demand.
+- **The list** (`headwords/abbr-<lang>.json`, 606 headwords: en 109, de 104, fr 105, es 103, it 88, pt 97). Our
+  own books were counted first (read-only, on production: 187 English, 129 German, 129 French, 112 Spanish
+  books) and hold few: titles (*Mr.*, *Mrs.*, *M.*, *Sr.*), *etc.* in 36 to 41 books of each language, *usw.* in
+  41, *Nr.* in 25, *n.º* in 15, *z. B.* in four, and a handful more (*P.S.*, *a.m.*, *Esq.*, *Cía.*, *V. E.*). So
+  the list is the everyday one: Opus 5.6 and GPT Astra 6.3, neither seeing the other, each listed up to 150
+  abbreviations a learner meets in running text of today, most frequent first, and the list is what both name
+  (some 100 a language of 111 to 148 each gave), in Opus's way of writing it (in GPT's for Spanish, where it
+  kept the small letters of *avda.* and *dpto.*), with the few our books add. Left out: an abbreviation an entry
+  already writes as an ordinary word (20: *TV*, *DVD*, *OK*, *DNA*, *SMS*, *WLAN*, *HLM*; they keep kind `word`
+  until they are read again), and four with a slash, which cannot be a file's name (*N/A*, *c/*, *s/n*, *c/o*).
+  Four German refusals of the same name (*UN*, *EM*, *UdSSR*, *ICE*) were taken out so that the entries are
+  written. Written with `LEXICON_DIRECT=1 claude_code_writer.py --model claude-opus-5-6 --headwords abbr --no-gate`.
 - **Lookup** (the dictionary service, 8aba9f0). A tap on *usw.* in a book sends *usw*, one on *z.B.* sends *z.B*,
   and nobody types the spaces of *z. B.*. After the exact and the folded match, a lexeme of kind abbreviation is
   found by its letters alone, points and spaces set aside on both sides (`lexicon.letters`, with an index on
