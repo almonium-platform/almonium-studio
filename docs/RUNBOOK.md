@@ -115,9 +115,9 @@ here. The laptop and production each show their own.
   that cannot publish), and one place decides what the dictionary holds. Production's studio
   asks the same way since 24 December 2026 and no longer reads the dictionary's database, so
   that it can run on a server of its own; a dictionary that does not answer is waited out
-  (`sense_candidates.DictionaryAway`), a refused key fails the job. The clean entries with
-  the sense ids (`out/lexicon-s4`) are in the data repository since
-  3 December 2026 and reach every machine with the sync.
+  (`sense_candidates.DictionaryAway`), a refused key fails the job. The sense ids are in
+  the written entry files since 25 December 2026 and reach every machine with the sync; the
+  clean entries (`out/lexicon-s4`) are each machine's own and are not shared.
 - **Single questions have their own lane where `ASK_QUEUE` is set.**
   Production sets `ASK_QUEUE=asks` and runs the container
   `almonium_studio_asks_prod_<slot>` for it: one process when idle, up to four

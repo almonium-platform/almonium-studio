@@ -1842,8 +1842,11 @@ and all 113,138 byte for byte the same again. 30,895 Dutch and 95,661 English fi
 rest are refusals and words written under another spelling), and a dry run of `in_place.py` afterwards changes
 none of them.
 
-The clean entries are still shared for now; they leave the data repository once the server's first ingest
-under this code has written the identifiers into every file.
+The clean entries are no longer in the data repository (`lexicon_data_sync.py`: `lexicon-s4` is one of the
+folders each machine keeps for itself, `OWN`). The server's first ingest under this code wrote the identifiers
+into every file, and after that the sync on each machine took the folder out of its index and left the files on
+its disk. The server derives and publishes from its own; a laptop that wants clean entries to read derives them
+itself (`ingest_v4.py` with a scratch `LEXICON_OUT`) or asks the live dictionary.
 
 ## A review's patches are written into the file (25 December 2026)
 
@@ -4181,8 +4184,9 @@ page does not settle.
 8. **One set of checks**: `entry_checks.py` and `entry_repair.py` (schema 3) and `check_v4.py` and
    `ingest_v4.py` (schema 4) overlap.
 9. ~~One owner of sense identity~~ Done with item 1: ingest owns it, the backend takes the id.
-   Since 3 December 2026 `out/lexicon-s4/` is in the data repository, so the ids are on every
-   machine that syncs.
+   Since 25 December 2026 the ids are in the written files ("The identifiers are in the entry's
+   file"), which are on every machine that syncs; `out/lexicon-s4/` was shared for them from
+   3 December until that day and is each machine's own again.
 10. ~~The lookup normaliser (apostrophes, soft hyphens)~~ Done on 3 December 2026, accents with
    them ("When the dictionary has no entry").
 11. ~~Entries that come back broken~~ Built on 3 December 2026: "Broken entries", below. Left of it:

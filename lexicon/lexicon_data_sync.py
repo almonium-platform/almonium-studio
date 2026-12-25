@@ -5,9 +5,10 @@ paid entry, and a cloud session cannot read them. The data repository tracks out
 directory is ../almonium-lexicon-data/.git and its work tree is out/, so nothing is copied (the disk
 is nearly full and the entries are some 160,000 small files). out/.gitignore, rewritten on every
 run, lets in only what holds entries: every writer directory, the mender's
-directories and lexicon-s4/ (the clean
-entries, for the sense ids they carry; since 3 December 2026) and repair/ (what repair_v4.py found
-broken and how it was mended). Logs, caches, failed answers, the status page's file and audio stay out.
+directories and repair/ (what repair_v4.py found broken and how it was mended). Logs, caches, failed
+answers, the status page's file and audio stay out. So do the clean entries (lexicon-s4/): from 3 to
+25 December 2026 they were shared for the sense ids they carried, which are in the written files now
+(ingest_v4.identified), and each machine derives its own.
 
 A host timer runs it every five minutes (three hours until 3 December 2026; a run is some 13 seconds and 5 of CPU) (almonium-lexicon-data-sync.timer); a run with nothing new
 commits nothing.
@@ -32,11 +33,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prompting import SPOKEN_FOR  # noqa: E402
 
 OUT = Path("lexicon/out").resolve()
-# The clean entries ingest_v4.py derives. They are derived, but they carry what cannot be derived
-# again: a sense whose definition was rewritten keeps its id only because ingest finds the entry
-# of its last run here. Shared like the written entries, so every machine that ingests continues
-# from the same ids and a lost disk loses none. What a backend took (_published/) is each
-# machine's own note and stays out.
+# The clean entries ingest_v4.py derives: each machine's own. Until 25 December 2026 they were shared, because
+# only they carried the ids of senses; the written files carry them now, so a clean entry is derived again
+# anywhere and a lost disk loses no id. Shared, they were every entry stored and sent a second time, and a new
+# version of each on every change of a rule.
 CLEAN = "lexicon-s4"
 DATA = (Path(__file__).resolve().parents[2] / "almonium-lexicon-data" / ".git")
 README = """# Almonium lexicon data
@@ -52,9 +52,10 @@ The code that writes and checks them is `lexicon/` in `almonium-studio`.
 - `repair/<writer>/<lang>/<headword>.json`: a written entry the dictionary's schema does not allow and that
   is not mended yet (`repair_v4.py`): waiting for a paid call, or given up. A mended entry is in its own file,
   whose meta says how it was mended; `repair/_mended.<machine>.json` counts them.
-- `lexicon-s4/<lang>/<headword>.json`: the clean entry `ingest_v4.py` derives from the written one,
-  which is what a backend is sent. Derived, and kept here because it holds the ids of senses: a
-  rewritten sense keeps its id only when ingest finds its last clean entry.
+
+The ids of lexemes and senses are in the written files (`id`, `homograph`, `retired`), set by
+`ingest_v4.py`. The clean entries it derives from them (`lexicon-s4/`) are not here any more (they
+were until 25 December 2026): every machine derives its own.
 
 A review folder marked `written-for-the-dictionary` also contributes entries.
 `lexicon_data_sync.py` commits changes every five minutes. Do not edit by hand.
@@ -66,14 +67,14 @@ A review folder marked `written-for-the-dictionary` also contributes entries.
 # The repair step's summary is each machine's too: both write it every ten minutes with the time in it, so it was
 # always "changed here since the commit and there too", and on 24 December 2026 the host, slow under load, took
 # nothing in from the laptop for that reason. Each machine counts the same records and tallies and makes its own.
-OWN = ("ingest-state", "repair-state", "repair/_summary.json")
+OWN = ("ingest-state", "repair-state", "repair/_summary.json", CLEAN)
 
 
 def entry_dirs():
     """Every folder that holds the dictionary's entries. A review- folder a writer on another plan wrote for the
     dictionary (marked written-for-the-dictionary) is one: until 3 December 2026 it was left out, and the
     Gemini entries were neither backed up nor shared."""
-    names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in (CLEAN, "repair", "enrichment")
+    names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in ("repair", "enrichment")
                                                                or (d / SPOKEN_FOR).is_file())}
     return sorted(names - set(OWN))
 
@@ -116,12 +117,22 @@ def take_in(ref):
         print(f"did not merge {ref}: {len(clash)} file(s) changed here since the commit and there too ({sorted(clash)[0]}); the next run does")
         return False
     r = git("merge", "--no-edit", "-X", "ours", "-m", f"Entries written elsewhere ({ref})", "FETCH_HEAD", check=False)
+    if r.returncode != 0 and (unmerged := names("diff", "--name-only", "--diff-filter=U")) and all(own(name) for name in unmerged):
+        # The other side changed what this side no longer shares (its clean entries, while it still shared them):
+        # that is no conflict. They stay out of the index, and the merge is made.
+        git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *OWN, check=False)
+        r = git("commit", "-q", "--no-edit", check=False)
     if r.returncode != 0:
         git("merge", "--abort", check=False)
         print(f"could not merge {ref}: {(r.stderr or r.stdout).strip()[:200]}")
         return False
     print(f"merged {ref}")
     return True
+
+
+def own(name):
+    """Whether the path is one each machine keeps for itself (OWN)."""
+    return any(name == kept or name.startswith(kept + "/") for kept in OWN)
 
 
 def names(*args):
@@ -195,12 +206,13 @@ def main():
     if not DATA.is_dir():
         sys.exit(f"no data repository at {DATA}: git clone git@github.com:almonium-platform/almonium-lexicon-data.git next to almonium-studio")
     (OUT / ".gitignore").write_text(
-        "/*\n!/.gitignore\n!/README.md\n" + "".join(f"!/{name}/\n" for name in entry_dirs()) + f"/{CLEAN}/_published/\n"
+        "/*\n!/.gitignore\n!/README.md\n" + "".join(f"!/{name}/\n" for name in entry_dirs())
         + "".join(f"/{name}\n" for name in OWN if "/" in name)  # a machine's own file inside a shared folder
     )
     (OUT / "README.md").write_text(README)
     name_the_machine()
-    git("rm", "-r", "-q", "--cached", "--ignore-unmatch", *OWN, check=False)  # they were shared once, the last until 24 December 2026
+    # they were shared once (the clean entries until 25 December 2026): out of the index, and left on this disk
+    git("rm", "-r", "-q", "--cached", "--ignore-unmatch", *OWN, check=False)
     git("add", "-A")
     held = hold_back()
     if held:

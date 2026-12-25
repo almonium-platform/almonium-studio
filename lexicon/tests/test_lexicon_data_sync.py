@@ -17,7 +17,7 @@ def test_a_folder_written_for_the_dictionary_on_another_plan_is_shared(tmp_path,
 
 def test_what_a_machine_keeps_for_itself_is_not_shared(tmp_path, monkeypatch):
     monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
-    for name in ("ingest-state", "repair-state", "repair", "cc-claude-opus-5-5-v4"):
+    for name in ("ingest-state", "repair-state", "repair", "cc-claude-opus-5-5-v4", "lexicon-s4"):
         (tmp_path / name).mkdir()
 
     assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4", "repair"]
@@ -193,3 +193,55 @@ def test_commits_a_failed_push_left_here_are_owed_until_they_are_pushed(tmp_path
     assert lexicon_data_sync.ahead("main") is True  # and yet there is something to push
     git("push", "-q", "origin", "HEAD:main")
     assert lexicon_data_sync.ahead("main") is False
+
+
+def test_the_clean_entries_leave_the_repository_and_stay_on_each_machines_disk(tmp_path, monkeypatch):
+    """The ids are in the written files, so the clean entries are each machine's own. Both machines shared them
+    until 25 December 2026: each takes them out of its index itself, and taking in the other's commit that did
+    the same deletes nothing here, also where this machine's ingest had changed one since."""
+    import subprocess
+
+    there, here, other = tmp_path / "there.git", tmp_path / "here", tmp_path / "other"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(there)], check=True)
+    subprocess.run(["git", "clone", "-q", str(there), str(here)], check=True, capture_output=True)
+    monkeypatch.setattr(lexicon_data_sync, "hold_back", lambda: 0)
+    monkeypatch.setattr(lexicon_data_sync, "name_the_machine", lambda: 0)
+    monkeypatch.setattr(sys, "argv", ["lexicon_data_sync.py"])
+
+    def at(machine):
+        monkeypatch.setattr(lexicon_data_sync, "OUT", machine)
+        monkeypatch.setattr(lexicon_data_sync, "DATA", machine / ".git")
+        for key, value in (("user.email", "t@t"), ("user.name", "t")):
+            lexicon_data_sync.git("config", key, value)
+
+    at(here)
+    for folder, name in (("lexicon-s4/en", "camp.json"), ("cc-claude-opus-5-5-v4/en", "camp.json")):
+        (here / folder).mkdir(parents=True)
+        (here / folder / name).write_text("as shared\n")
+    lexicon_data_sync.git("add", "-A", "-f")
+    lexicon_data_sync.git("commit", "-q", "-m", "as it was shared")
+    lexicon_data_sync.git("push", "-q", "origin", "HEAD:main")
+    subprocess.run(["git", "clone", "-q", str(there), str(other)], check=True, capture_output=True)
+    (other / "lexicon-s4" / "en" / "camp.json").write_text("derived again on the other machine\n")
+    (other / "cc-claude-opus-5-5-v4" / "en" / "tent.json").write_text("written there\n")
+    # committed there while it still shared them, and pushed
+    subprocess.run(["git", "-C", str(other), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-am", "clean entries, as the old sync shared them"], check=True)
+    subprocess.run(["git", "-C", str(other), "push", "-q", "origin", "HEAD:main"], check=True, capture_output=True)
+
+    at(here)
+    lexicon_data_sync.main()
+    at(other)
+    lexicon_data_sync.main()
+    at(here)
+    lexicon_data_sync.main()
+
+    for machine in (here, other):
+        at(machine)
+        tracked = lexicon_data_sync.git("ls-files").stdout.split()
+        assert not [name for name in tracked if name.startswith("lexicon-s4/")]
+        # Still on the disk. The machine whose ingest derived it has its own untouched; the one that stopped
+        # sharing first was handed the other's last shared version by git on the way, which its next ingest
+        # derives again if it differs from what its files say.
+        assert (machine / "lexicon-s4" / "en" / "camp.json").read_text() == "derived again on the other machine\n"
+        assert (machine / "cc-claude-opus-5-5-v4" / "en" / "tent.json").read_text() == "written there\n"  # entries still travel
+
