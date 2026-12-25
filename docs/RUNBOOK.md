@@ -1259,6 +1259,17 @@ for the product API. A purge keeps the ledger rows on the tombstone. Batch
 mode has been off since the provider's file-access regression of 2026-08-30;
 every job runs direct at full price.
 
+## Scene breaks (25 December 2026)
+
+A scene break is a block without text (`separator`) in the original and in a level. A
+translation has none by design: its page, alone or beside another edition, is served the
+original's, each after the paragraph it follows (`publishing/scene_breaks.py`). So a
+translation with fewer blocks than its original is not short of text when
+`blocks.exclude(text="")` agree. Readers get a changed page the next time it is opened; no
+edition is published again. Pictures are in no page. The backend draws a break only between
+two passages of text, so one at a chapter's end or under a heading is in Studio's answer and
+not on the reader's page.
+
 ## A long book (25 December 2026)
 
 A source of more than `LONG_BOOK_WORDS` words (120,000; a setting, an environment variable of

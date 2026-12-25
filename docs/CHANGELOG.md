@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A translation's page, alone or beside another edition, shows the original's scene breaks,
+  each after the paragraph it follows (`publishing/scene_breaks.py`; pipeline decisions, "A
+  scene break is shown in every edition"). None is written into a translation, so no
+  fingerprint moved: 2,912 breaks in 191 translations of 59 books, all placed in a read-only
+  run on production before the release. The web and mobile readers draw a break as three
+  centred marks (almonium-fe 971ff962, almonium-mobile e0f482b); the web reader had drawn
+  it invisibly.
 - A job on the plans queue that has to wait writes the wait down and the clock sends it
   (`jobs/waiting.py`, `WaitingJob`, migration `0097_waiting_job`; pipeline decisions, "A job
   that waits is a row the clock sends"). Five jobs asked Celery to run them again after a

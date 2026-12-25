@@ -701,6 +701,10 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                 row["character_mentions"] = matches
             if row["block_id"] in spans:
                 row["sense_spans"] = spans[row["block_id"]]
+        # a translation holds no scene breaks of its own: its page shows the original's
+        from almonium_studio.publishing.scene_breaks import with_breaks
+
+        payload = with_breaks(edition, payload)
         self._attach_cast(payload, characters)
         return Response(payload)
 
@@ -766,6 +770,10 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
                 add_reader_spans(row, row["secondary_chapter"])
                 row["primary_notes"] = primary_notes.get(row["primary_block_id"], [])
                 row["secondary_notes"] = secondary_notes.get(row["secondary_block_id"], [])
+            # only what both editions hold is paired, so the original's scene breaks are added
+            from almonium_studio.publishing.scene_breaks import pair_with_breaks
+
+            inherited["blocks"] = pair_with_breaks(edition, inherited["blocks"])
             self._attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
 

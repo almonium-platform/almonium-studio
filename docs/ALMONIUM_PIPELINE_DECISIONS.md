@@ -4303,3 +4303,74 @@ Tests: `tests/catalog/test_book_summaries.py`
 (`test_a_translation_gets_the_approved_guide_in_its_language`,
 `test_a_refused_translation_is_repaired_and_never_shown_unchecked`,
 `test_a_translation_without_the_guides_chapters_waits`).
+
+## A scene break is shown in every edition, and is never written into a translation (25 December 2026)
+
+**What a scene break is.** The place inside a chapter where the story moves on in time or
+place: in Buddenbrooks, Tony is welcomed home in the evening, and after the break "Tony
+schlief fest und gut die erste Nacht". The import keeps one as a block of its own with no
+text (`BlockType.SEPARATOR`), made from a rule in the source file (`<hr>`, TEI `milestone`
+and `space`).
+
+**What was found.** The owner asked which five paragraphs of Buddenbrooks its Spanish
+translation lacked (3,466 blocks against 3,471): four scene breaks and the publisher's logo
+after "Ende", no words. Counted on production: the 119 originals hold 906 breaks in 52
+books; no translation held one (2,912 absent from 191 translations of 59 books), because a
+translation is made of what was translated (`ai_translation._chapters_to_translate` leaves
+out a block without text) and two editions side by side show only the paragraphs both hold
+(`parallel_content.inherited_pairs`). The web reader drew even an original's break as a
+transparent rule one pixel high: the gap across it was 17 px against 16 px between
+paragraphs. Pictures are in no page at all (the backend leaves `image` blocks out).
+
+**The owner's decisions.** A break is shown as a centred mark; pictures stay hidden for now.
+He asked how breaks of other forms are caught, and for a clean way that keeps them away
+from the models and ends the mismatch of counts.
+
+**The rule.** The break is the original's. Nothing that asks a model is given it, and a
+translation does not store it: every fingerprint a finished edition's alignment, word list
+and analyses are filed under takes in the edition's blocks (`_edition_content_hash`,
+`lexical_input_hash`, `chapter_analysis.chapter_hash`), so a block added to the 191 finished
+translations would have put that work out of date; `sources/image_cleanup.py` shows what
+carrying it over takes. The served page takes the breaks from the original instead
+(`publishing/scene_breaks.py`): `with_breaks` for an edition's own page
+(`/public/editions/<slug>/blocks/`) and `pair_with_breaks` for two editions side by side
+(`…/parallel/<other>/`). Each break the page lacks is put after the paragraph it follows in
+the original, found by the group the two paragraphs share (`align_group`), never by a
+number; a chapter that opens with a break gets it before its first paragraph; a break in a
+chapter the edition has nothing of is left out. A level copies its source's breaks, holds
+them, and is served them once. The backend's stored pages are asked for again when a page
+is opened (`BookTextCopies`), so no edition is published again for it.
+
+**Counting.** A translation is therefore complete when it has every block of its source
+that has words; blocks without text are not expected in it. Compare
+`blocks.exclude(text="")`, not `blocks.count()`.
+
+**Proved before the release, read only, on production's text.** The rule places all 2,912
+breaks and leaves none out; Buddenbrooks' four fall after the same paragraphs in the French
+as in the German. The slowest edition took 2.4 seconds.
+
+**The readers.** Web: `reader-text.less`, three centred marks with room around them, the
+next paragraph flush (almonium-fe 971ff962). Mobile: the same in the reader's page style
+(almonium-mobile e0f482b).
+
+**Only between two passages of text.** Sorted by where they stand, 304 of the 906 breaks
+are between two paragraphs (29 books; *Le Grand Meaulnes* 64, *Lettres de mon moulin* 61,
+*The Great Gatsby* 25). The rest separate nothing: 487 are the last thing in their chapter,
+72 stand beside another break or a hidden picture, 21 are in front matter, 19 beside a
+heading, 3 open a chapter. With a mark drawn, each of those would be a stray `* * *`. The
+backend therefore writes a break into the page only when text stands on both sides of it
+within the chapter (`PublishedBookContentService.SceneBreak`, almonium-be 9e7a043e). Studio
+keeps and serves every break as the source has it.
+
+**Breaks in other forms: measured, not changed yet.** 342 blocks of 18 originals are a
+paragraph of marks and nothing else, which the import took for text and the translator was
+sent: rows of asterisks (157: `* * * * *` 91, `*` 36, `* * *` 23, `***` 1, and the six rows
+of *Through the Looking-Glass*), rows of dashes (140, 104 of them in *Der Golem*) and rows
+of dots (44). The asterisks are breaks. The dashes and dots are the author's own line, a
+pause or something left out, and one of the marks-only paragraphs is speech (`—¡…!`). A gap
+made of an empty paragraph is dropped at import and was not counted. Turning the stored
+ones into breaks changes text in finished originals and in everything made from them, and
+the re-cut matches stored paragraphs to the file by their text (`recut._match`), so it is
+its own piece of work.
+
+Tests: `tests/catalog/test_scene_breaks.py`.
