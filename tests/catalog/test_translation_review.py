@@ -421,20 +421,85 @@ def test_findings_in_paragraphs_that_did_not_change_are_kept_and_the_others_read
     assert third.summary["review"]["kept_findings"] == 0
 
 
-def test_another_model_in_an_editors_seat_reads_the_whole_chapter(settings):
+EARLIER = "claude-code:claude-opus-5-5,codex:gpt-6-astra:medium"
+NEXT_VERSIONS = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium"
+
+
+def test_the_editors_next_versions_read_only_what_the_earlier_ones_did_not(settings):
+    """An editor's reading stands when its model moves to the next version.
+
+    Until 25 December 2026 a reading counted for the model's name, and after the editors
+    moved on 22 December a corrected translation went to both again in full.
+    """
+
+    settings.TRANSLATION_REVIEWERS = EARLIER
     edition = translated_edition()
     opus, outside = FakeReviewer([]), FakeReviewer([])
     providers = {"claude-code": opus, "codex": outside}
     review_translation(str(edition.id), providers=providers)
 
-    # a reading counts for the model that made it: the new editor has read nothing, and a
-    # paragraph is left out only when both have read it
-    settings.TRANSLATION_REVIEWERS = "claude-code:claude-opus-5-6,codex:gpt-6.2-astra:medium"
+    settings.TRANSLATION_REVIEWERS = NEXT_VERSIONS
+    rewrite(edition, "c1.p2", CORRECTED)
+    second = review_translation(str(edition.id), providers=providers)
+
+    # the heading both earlier versions read as it stands is not sent to the new ones
+    assert read_blocks(opus) == read_blocks(outside) == ["c1.p2"]
+    assert [body["model"] for body in (opus.bodies[-1], outside.bodies[-1])] == [
+        "claude-opus-5-6",
+        "gpt-6.2-sol",
+    ]
+    assert second.summary["review"]["paragraphs"] == {"read": 1, "of": 2}
+
+
+def test_a_review_cut_off_before_the_editors_moved_on_is_finished_from_what_was_read(settings):
+    settings.TRANSLATION_REVIEWERS = EARLIER
+    edition = translated_edition()
+    opus, outside = FakeReviewer([]), FakeReviewer([])
+    providers = {"claude-code": opus, "codex": outside}
+    first = review_translation(str(edition.id), providers=providers)
+    PipelineRun.objects.filter(pk=first.pk).update(status=PipelineRun.Status.FAILED)
+
+    settings.TRANSLATION_REVIEWERS = NEXT_VERSIONS
+    again = review_translation(str(edition.id), providers=providers)
+
+    # every window's answer is found; nobody is asked anything
+    assert again.pk == first.pk and again.status == PipelineRun.Status.SUCCEEDED
+    assert len(opus.bodies) == len(outside.bodies) == 1
+
+
+def test_an_editor_named_as_discarded_is_read_again(settings, monkeypatch):
+    from almonium_studio.catalog import translation_review
+
+    settings.TRANSLATION_REVIEWERS = EARLIER
+    edition = translated_edition()
+    opus, outside = FakeReviewer([]), FakeReviewer([])
+    providers = {"claude-code": opus, "codex": outside}
+    review_translation(str(edition.id), providers=providers)
+
+    # dropping a model's readings is said by name; it never follows from a new version
+    monkeypatch.setattr(translation_review, "DISCARDED_REVIEW_MODELS", frozenset({"gpt-6-astra"}))
+    settings.TRANSLATION_REVIEWERS = NEXT_VERSIONS
+    rewrite(edition, "c1.p2", CORRECTED)
+    review_translation(str(edition.id), providers=providers)
+
+    # a paragraph is left out only when both have read it, so both get the whole chapter
+    assert read_blocks(opus) == read_blocks(outside) == ["c1.h1", "c1.p2"]
+    assert "note" not in json.loads(outside.bodies[-1]["input"])
+
+
+def test_another_effort_in_an_editors_seat_reads_the_whole_chapter(settings):
+    settings.TRANSLATION_REVIEWERS = EARLIER
+    edition = translated_edition()
+    opus, outside = FakeReviewer([]), FakeReviewer([])
+    providers = {"claude-code": opus, "codex": outside}
+    review_translation(str(edition.id), providers=providers)
+
+    # the same model asked to think harder was not asked the same thing
+    settings.TRANSLATION_REVIEWERS = "claude-code:claude-opus-5-5,codex:gpt-6-astra:high"
     rewrite(edition, "c1.p2", CORRECTED)
     review_translation(str(edition.id), providers=providers)
 
     assert read_blocks(opus) == read_blocks(outside) == ["c1.h1", "c1.p2"]
-    assert "note" not in json.loads(outside.bodies[-1]["input"])
 
 
 def test_a_review_of_some_chapters_leaves_the_findings_of_the_others_open():

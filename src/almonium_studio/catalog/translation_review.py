@@ -22,7 +22,8 @@ cost more a token than the model that translates. So a paragraph is read once as
 When a chapter changes after its reading (a correction written in, a paragraph rewritten), the
 editors are sent the paragraphs that changed and no others, and what they found in the rest
 is kept (``read_by_both``, ``_keep_findings``). Until 24 December 2026 they were sent the whole
-chapter again, which was about a quarter of all readings.
+chapter again, which was about a quarter of all readings. A reading stands when the editor's
+model moves to its next version (``_versions``, 25 December 2026).
 """
 
 from __future__ import annotations
@@ -253,8 +254,9 @@ def _pair_key(pair: dict) -> str:
 def read_by_both(edition: Edition, panel: list[dict]) -> set[str]:
     """The paragraphs both editors have read as they stand, by ``_pair_key``.
 
-    A reading counts for the editor, effort and prompt version that made it, as a window's
-    cached answer does: another model or a new prompt has read nothing yet.
+    A reading counts for the editor, effort and prompt version that made it, whichever
+    version of the editor's model read (``_versions``), as a window's kept answer does:
+    another effort or a new prompt has read nothing yet.
     """
 
     read: set[str] | None = None
@@ -266,12 +268,41 @@ def read_by_both(edition: Edition, panel: list[dict]) -> set[str]:
                 edition=edition,
                 status=AIRun.Status.SUCCEEDED,
                 prompt_template=prompt,
-                model_configuration=configuration,
+                model_configuration__in=_versions(configuration),
             ).values_list("request_payload", flat=True)
             for pair in (payload.get("window") or {}).get("blocks") or []
         }
         read = seen if read is None else read & seen
     return read or set()
+
+
+# An editor's reading stands when its model moves to the next version: the editor is the
+# provider, asked with the same prompt at the same effort, and the owner chose the model that
+# read. Until 25 December 2026 a reading counted for the model's name alone, so after the
+# editors moved on 22 December a corrected translation was sent to both again in full
+# (436,000 words in two days that both had read as they stand). A model whose readings are
+# not to be trusted is named here, and only then are they dropped.
+DISCARDED_REVIEW_MODELS: frozenset[str] = frozenset()
+
+
+def _versions(configuration: ModelConfiguration) -> list:
+    """The saved editors whose answers stand for this one: itself and its earlier versions.
+
+    The same provider and the same effort. The step and the prompt's version are in the
+    prompt every answer is also looked up by.
+    """
+
+    return [
+        saved.pk
+        for saved in ModelConfiguration.objects.filter(
+            purpose=PURPOSE, provider=configuration.provider
+        )
+        if saved.pk == configuration.pk
+        or (
+            saved.parameters == configuration.parameters
+            and saved.model not in DISCARDED_REVIEW_MODELS
+        )
+    ]
 
 
 def _configuration(reviewer: dict) -> tuple[ModelConfiguration, PromptTemplate]:
@@ -346,7 +377,7 @@ def _review_window(
         input_hash=window["hash"],
         status=AIRun.Status.SUCCEEDED,
         prompt_template=prompt,
-        model_configuration=configuration,
+        model_configuration__in=_versions(configuration),
     ).first()
     if cached:
         pairs = (cached.request_payload.get("window") or {}).get("blocks") or []
@@ -528,13 +559,13 @@ def _ask(run, edition, reviewer: dict, step: str, system: str, payload: dict, mo
         },
     }
     # A review that fails part-way is started again: an answer already paid for is reused,
-    # as a window's first reading is.
+    # as a window's first reading is, whichever version of the editor gave it.
     answered = AIRun.objects.filter(
         edition=edition,
         input_hash=_hash([step, payload]),
         status=AIRun.Status.SUCCEEDED,
         prompt_template=prompt,
-        model_configuration=configuration,
+        model_configuration__in=_versions(configuration),
     ).first()
     if answered:
         return model.model_validate(answered.response_payload["answer"])

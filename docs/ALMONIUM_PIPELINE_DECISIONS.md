@@ -2363,8 +2363,9 @@ changed, in nine of ten 14% or less, and of all the text sent again 5.3% was new
 
 - A paragraph is its place, the original and the translation (`_pair_key`). Both editors have
   read it when a finished reading of each carried it as it stands now (`read_by_both`). A
-  reading counts for the model, effort and prompt version that made it, as a window's cached
-  answer does.
+  reading counts for the editor, effort and prompt version that made it, as a window's cached
+  answer does; until 25 December 2026 it counted for the model's name too (see "An editor's
+  reading of a translation stands when its model moves to the next version").
 - A chapter with no such paragraphs is sent whole, as before. Otherwise the editors are sent the
   paragraphs not yet read by both, with one line saying the rest is not shown
   (`CHANGED_ONLY_NOTE`), so a gap is not taken for a passage left out. The line is in the
@@ -3617,7 +3618,9 @@ that names the model (read in the code on 25 December, not counted), and are to 
 through one by one, counted first: a chapter's
 translation (`ai_translation._chapter_request`), the fidelity audit
 (`fidelity_audit._identity`; done the same day, see "A finished fidelity audit stands when
-its auditors move to their next versions"), glosses (`glosses.input_hash`), a level's chapters
+its auditors move to their next versions"), the review of a translation (found later that
+day and done, see "An editor's reading of a translation stands when its model moves to the
+next version"), glosses (`glosses.input_hash`), a level's chapters
 (`book_adaptation`, `digest([plan, spec])`), a mended paragraph
 (`adaptation_wording`, `SPOT_FIX_VERSION` identity), modernisation advice, and the title page
 and contents of a translation (`metadata_translation`). A finished book is not asked for
@@ -3761,3 +3764,40 @@ a commit with a dated entry here saying why.
 - The 34 levels production keeps for readers were audited on the laptop, and their readings
   are not in production's ledger: for those the answers have to be brought over first, as the
   judges' were.
+
+## An editor's reading of a translation stands when its model moves to the next version (25 December 2026)
+
+The third place with the same fault, and the one that was spending while it was found.
+
+**What was wrong.** A finished review of a translation was never lost to a new model: its key
+is the text and the prompt (`translation_review.review_plan`). What was lost is the rule of
+24 December that sends the editors only the paragraphs that changed (`read_by_both`): a
+reading counted for the editor's saved configuration, whose name holds the model
+(`translation-review-<provider>-<model>-<effort>-v2`). That was written down as a decision
+that day ("another model in an editor's seat reads the whole chapter"), and it was the wrong
+one. The editors had moved on 22 December (`TRANSLATION_REVIEWERS`: Opus 5.5 and GPT 6 astra
+to Opus 5.6 and GPT 6.2 sol), so every translation corrected after that went to both again
+in full.
+
+**Counted on production, 25 December, nothing written.** The earlier editors made 4,183 and
+4,160 readings over 78 translations. On 24 December the new ones made 1,279 and 1,274
+readings over the same 78: 2.37 million words sent to each, of which 436,000 (18%) both
+earlier editors had read exactly as they stand, in 29 translations (*Max Havelaar* in German
+101,607 words, *Le Rouge et le Noir* in English 80,703, *Kidnapped* in Spanish 45,001). Only
+67 of the 1,279 calls left any paragraph out. Every later correction of any of the 78 would
+have paid the same again.
+
+**The rule.** `translation_review._versions(configuration)`: an editor's answers are those of
+every saved configuration of the same provider at the same effort; the step and the prompt's
+version are in the prompt an answer is also looked up by. It is used in the three places an
+answer is looked for: the paragraphs both have read (`read_by_both`), a window's kept
+reading (`_review_window`), and a second opinion, a ruling or a final wording asked before
+(`_ask`). The editor is the provider's seat: GPT 6 astra's reading stands for GPT 6.2 sol's,
+as the owner's rule has it (a paid answer is discarded by name only).
+
+**Discarding is by name.** `translation_review.DISCARDED_REVIEW_MODELS = frozenset()`.
+A named model's readings are dropped, and both editors then read a changed chapter whole: a
+paragraph is left out only when both have read it.
+
+**What stays as it was.** Another effort or a new prompt version has read nothing. The two
+editors must still be from different providers.

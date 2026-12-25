@@ -438,6 +438,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   is run once more, which asks nobody where the text is what was read. To have one model's
   answers read again, put its name in `pilot_difficulty.DISCARDED_JUDGE_MODELS` (empty) in a
   commit that says why in the pipeline decisions; nothing else discards an answer.
+- **Editors moved to their next models do not read a translation again.** Changing a model
+  in `TRANSLATION_REVIEWERS` keeps every reading the earlier model of the same provider made
+  at the same effort (`translation_review._versions`, since 25 December 2026): after a
+  correction the new editors are sent the changed paragraphs alone. To have one model's
+  readings made again, put its name in `translation_review.DISCARDED_REVIEW_MODELS` (empty)
+  in a commit that says why in the pipeline decisions.
 - **Auditors moved to their next models do not read again.** Changing a model in
   `FIDELITY_AUDITORS` keeps every finished audit and every paragraph's reading
   (`fidelity_audit.stands_for`, `standing_audit`, since 25 December 2026): a level audited by

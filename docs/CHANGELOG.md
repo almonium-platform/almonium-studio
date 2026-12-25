@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- An editor's reading of a translation stands when its model moves to the next version
+  (`translation_review._versions`, `DISCARDED_REVIEW_MODELS = frozenset()`; pipeline
+  decisions, "An editor's reading of a translation stands when its model moves to the next
+  version"). A reading counted for the model's name, so after the editors moved on
+  22 December a corrected translation went to both again in full: on 24 December 436,000
+  of the 2.37 million words sent to each had been read as they stand by both earlier
+  editors, in 29 translations.
 - A level's finished fidelity audit stands when its auditors move to their next versions
   (`fidelity_audit.stands_for`, `standing_audit`, `DISCARDED_AUDIT_MODELS = frozenset()`;
   pipeline decisions, "A finished fidelity audit stands when its auditors move to their next
