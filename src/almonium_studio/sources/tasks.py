@@ -98,7 +98,11 @@ def process_source_edition(self, edition_id: str) -> None:
             adopt_source_metadata(edition, artifact.edition)
             persist_artifact(edition, artifact, run)
             try:
-                record_shape(edition, artifact, source_hash, run)
+                # A savepoint of its own: a statement of the measurement that the database
+                # refused would otherwise leave the ingest's transaction unusable, and the
+                # next line would fail the ingest with it.
+                with transaction.atomic():
+                    record_shape(edition, artifact, source_hash, run)
             except Exception:  # a measurement must never fail an ingest
                 logger.exception("Could not record the shape of edition %s", edition.id)
             run.status = PipelineRun.Status.SUCCEEDED

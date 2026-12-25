@@ -283,6 +283,40 @@ def test_internal_private_import_is_owner_scoped(tmp_path, monkeypatch) -> None:
     assert hidden.status_code == 404
 
 
+def test_a_measurement_the_database_refuses_does_not_fail_the_ingest(
+    tmp_path, settings, monkeypatch
+) -> None:
+    """The shape is recorded inside the ingest's transaction, behind a savepoint of its own."""
+
+    from django.db import IntegrityError
+
+    settings.MEDIA_ROOT = tmp_path / "media"
+    work = Work.objects.create(slug="refused-shape", title="Upload Test", author="Ada Author")
+    edition = Edition.objects.create(
+        slug="refused-shape-de",
+        work=work,
+        title="Upload Test",
+        language="de",
+        source_file=SimpleUploadedFile("upload.epub", epub_bytes(tmp_path)),
+        status=Edition.Status.QUEUED,
+    )
+
+    def refused(edition, artifact, source_hash, run=None):
+        # a statement the database refuses, as a column too short or a clashing key would be
+        with pytest.raises(IntegrityError):
+            Work.objects.create(slug=work.slug, title="The same slug again", author="Nobody")
+        raise IntegrityError("the shape could not be kept")
+
+    monkeypatch.setattr("almonium_studio.sources.tasks.record_shape", refused)
+
+    process_source_edition.run(str(edition.id))
+
+    edition.refresh_from_db()
+    assert edition.status == Edition.Status.READY
+    assert edition.blocks.count() == 2
+    assert edition.pipeline_runs.get().status == PipelineRun.Status.SUCCEEDED
+
+
 def test_epub_task_persists_normalized_content(tmp_path, settings) -> None:
     settings.MEDIA_ROOT = tmp_path / "media"
     work = Work.objects.create(
