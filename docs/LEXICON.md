@@ -1672,8 +1672,20 @@ and Ukrainian (29,000 notes, 11,600 notes of forms, 41,800 `why`, 1,300 `context
   18,768 entry files on 25 December (`why` 8,936, notes 10,218, form notes 1,833, `said_of` 2,082, contexts
   209). Refused at `apply`: 217 that drop a word the English cites, 57 longer than the schema allows, 21 that
   still read as English, 11 with no answer, 1 a rule would read as something else; 5 files the dictionary's
-  check would keep out were left. The other 1,171 batches (46,453 places) are answered and wait for the second
-  model: `own_language.py check` continues where it stopped, then `apply`, then the second round.
+  check would keep out were left. The other 1,171 batches (46,453 places) waited for the second model.
+- **The rest of the first run and a second round** (25 December 2026, when a Codex account was back): GPT read
+  the other 1,171 batches; over the whole run it passed 60,044 pieces and faulted 9,083. `apply` wrote 38,932
+  more pieces into 33,734 files (`why` 26,387, notes 9,616, form notes 1,887, contexts 596, `said_of` 446);
+  33,995 places were no longer as collected, most of them the ones written the night before and the notes the
+  note passes had moved into fields meanwhile. The second round (`collect --after`, work folder
+  `~/.cache/almonium-own-language-2`) asked again about 12,132 places in 307 batches, each with what was
+  wrong: GPT passed 8,491 and faulted 2,031, the first model called 1,603 already in the language, and 9,661
+  pieces went into 8,453 files ($64 at list price on the Claude plan for the round). The server published
+  33,671 and 8,017 entries from the two, none rejected, and `in_place.py --dry-run` changes nothing after
+  either. A fresh `collect` still finds 4,242 places that do not plainly read as the entry's language, of the
+  80,207 the pass began with (Polish 973, Russian 596, Ukrainian 515, Dutch 496, French 446, German 367,
+  Portuguese 329, Italian 277, Spanish 243); part of those are short pieces that are in the language and the
+  detector cannot tell, the rest were faulted twice. A third round is the same four commands.
 - **Claude Fable is not a second reader for this** (measured 25 December on 12 batches GPT had read, 480
   pieces, $1.96 at list price): GPT faulted 49, Fable 3, and only 2 were the same. Some of GPT's faults are
   taste, but it also caught a dropped preposition and a meaning made stronger, which Fable passed.
