@@ -237,6 +237,7 @@ def test_failed_first_publish_is_shown_on_a_ready_edition(client, published, mon
     original.published_at = None
     original.save()
     monkeypatch.setattr("almonium_studio.catalog.views.publication_blocker", lambda e: "")
+    monkeypatch.setattr("almonium_studio.publishing.views.publication_blocker", lambda e: "")
     original.pipeline_runs.all().delete()
     PipelineRun.objects.create(
         edition=original,

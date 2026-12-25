@@ -665,7 +665,7 @@ def test_detect_button_queues_a_rerun_for_staff(settings, monkeypatch) -> None:
     edition = _legacy_edition()
     queued: list[tuple] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.detect_edition_metadata.delay",
+        "almonium_studio.sources.tasks.detect_edition_metadata.delay",
         lambda edition_id, **kwargs: queued.append((edition_id, kwargs)),
     )
     staff = get_user_model().objects.create_user(
@@ -689,7 +689,7 @@ def test_detect_button_refuses_without_a_model(settings, monkeypatch) -> None:
     settings.OPENAI_API_KEY = ""
     edition = _legacy_edition()
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.detect_edition_metadata.delay",
+        "almonium_studio.sources.tasks.detect_edition_metadata.delay",
         lambda *args, **kwargs: pytest.fail("must not queue"),
     )
     staff = get_user_model().objects.create_user(

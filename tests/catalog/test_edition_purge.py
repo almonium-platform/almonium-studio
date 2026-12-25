@@ -236,7 +236,7 @@ def test_a_published_edition_is_withdrawn_through_the_product_api(monkeypatch) -
         queued["edition_id"] = edition_id
         queued.update(kwargs)
 
-    monkeypatch.setattr("almonium_studio.catalog.views.withdraw_edition.delay", fake_delay)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.withdraw_edition.delay", fake_delay)
 
     response = client.post(
         reverse("catalog:purge-edition", args=[edition.id]),
@@ -455,7 +455,7 @@ def test_a_queued_withdrawal_is_visible_before_almonium_confirms(monkeypatch) ->
     edition = build_edition(status=Edition.Status.PUBLISHED, published_book_id=uuid.uuid4())
     client, staff = staff_client("withdrawal-watcher")
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.withdraw_edition.delay",
+        "almonium_studio.publishing.tasks.withdraw_edition.delay",
         lambda *args, **kwargs: None,
     )
 
@@ -481,7 +481,7 @@ def test_a_completed_withdrawal_leaves_the_in_flight_list_for_a_tombstone(monkey
     edition = build_edition(status=Edition.Status.PUBLISHED, published_book_id=uuid.uuid4())
     client, _ = staff_client("withdrawal-finisher")
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.withdraw_edition.delay",
+        "almonium_studio.publishing.tasks.withdraw_edition.delay",
         lambda *args, **kwargs: None,
     )
     monkeypatch.setattr(

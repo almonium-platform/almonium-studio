@@ -220,7 +220,9 @@ def test_staff_route_and_failed_retry_do_not_call_translation(client, source, mo
     def unexpected(*args, **kwargs):
         pytest.fail("Adaptation must not retry as translation")
 
-    monkeypatch.setattr("almonium_studio.catalog.views.translate_edition_inline.delay", unexpected)
+    monkeypatch.setattr(
+        "almonium_studio.translations.tasks.translate_edition_inline.delay", unexpected
+    )
     response = client.post(reverse("catalog:retry-edition", args=[target.id]))
     assert response.status_code == 302
     run.refresh_from_db()

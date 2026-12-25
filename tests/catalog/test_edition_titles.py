@@ -149,8 +149,9 @@ def test_the_page_offers_to_update_almonium_and_the_view_queues_it(
 ):
     _published(original)
     queued: list[str] = []
-    monkeypatch.setattr("almonium_studio.catalog.views.publish_edition.delay", queued.append)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_edition.delay", queued.append)
     monkeypatch.setattr("almonium_studio.catalog.views.publication_blocker", lambda edition: "")
+    monkeypatch.setattr("almonium_studio.publishing.views.publication_blocker", lambda edition: "")
     url = reverse("catalog:edition-detail", args=[original.id])
     assert "Update in Almonium" not in client.get(url).content.decode()
 
@@ -171,8 +172,9 @@ def test_confirming_metadata_on_a_published_edition_updates_almonium(
 ):
     _published(ukrainian)
     queued: list[str] = []
-    monkeypatch.setattr("almonium_studio.catalog.views.publish_edition.delay", queued.append)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_edition.delay", queued.append)
     monkeypatch.setattr("almonium_studio.catalog.views.publication_blocker", lambda edition: "")
+    monkeypatch.setattr("almonium_studio.publishing.views.publication_blocker", lambda edition: "")
     form = client.get(reverse("catalog:edition-detail", args=[ukrainian.id])).context[
         "metadata_form"
     ]

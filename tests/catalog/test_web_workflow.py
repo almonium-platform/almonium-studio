@@ -1373,7 +1373,7 @@ def test_publication_requires_source_release_before_queueing(client, monkeypatch
     target.save(update_fields=["status", "cefr_level"])
     reader_staff(client, "source-publication-gate")
     queued = []
-    monkeypatch.setattr("almonium_studio.catalog.views.publish_edition.delay", queued.append)
+    monkeypatch.setattr("almonium_studio.publishing.tasks.publish_edition.delay", queued.append)
     assert publication_blocker(target) == "Both editors have to read this translation first."
     monkeypatch.setattr(
         "almonium_studio.translations.translation_gate.read_since_written", lambda edition: True
@@ -2356,7 +2356,7 @@ def test_publish_view_refuses_and_names_the_blocker_instead_of_queueing(
     )
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.publish_edition.delay",
+        "almonium_studio.publishing.tasks.publish_edition.delay",
         lambda edition_id: queued.append(edition_id),
     )
     client.force_login(staff)

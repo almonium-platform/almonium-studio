@@ -1,10 +1,13 @@
 from django.urls import path
 
+from almonium_studio.alignment import views as alignment_views
 from almonium_studio.alignment.sentence_preview_views import (
     queue_sentence_alignment,
     sentence_preview,
 )
-from almonium_studio.catalog import views
+from almonium_studio.catalog import reader_views, views
+from almonium_studio.dictionary import views as dictionary_views
+from almonium_studio.difficulty import views as difficulty_views
 from almonium_studio.extras import character_cast_views, gloss_views
 from almonium_studio.jobs.activity import (
     catalogue_activity_view,
@@ -12,8 +15,14 @@ from almonium_studio.jobs.activity import (
     removed_activity_view,
 )
 from almonium_studio.jobs.operations import operations_activity_view, operations_view
+from almonium_studio.levels import views as levels_views
 from almonium_studio.productions import book_queue_views, demand_list_views
+from almonium_studio.productions import views as productions_views
 from almonium_studio.productions.demand import demand_view
+from almonium_studio.publishing import views as publishing_views
+from almonium_studio.sources import views as sources_views
+from almonium_studio.spending import views as spending_views
+from almonium_studio.translations import views as translations_views
 
 app_name = "catalog"
 
@@ -53,22 +62,22 @@ urlpatterns = [
     ),
     path(
         "editions/<uuid:edition_id>/modernisation/advice/",
-        views.queue_modernisation_advice_view,
+        levels_views.queue_modernisation_advice_view,
         name="queue-modernisation-advice",
     ),
     path(
         "editions/<uuid:edition_id>/modernisation/pilot/",
-        views.queue_modernisation_pilot_view,
+        levels_views.queue_modernisation_pilot_view,
         name="queue-modernisation-pilot",
     ),
     path(
         "editions/<uuid:edition_id>/modernisation/book/",
-        views.queue_modernisation_book_view,
+        levels_views.queue_modernisation_book_view,
         name="queue-modernisation-book",
     ),
     path(
         "editions/<uuid:edition_id>/adaptation-pilot/<uuid:run_id>/apply/",
-        views.apply_adaptation_pilot,
+        levels_views.apply_adaptation_pilot,
         name="apply-adaptation-pilot",
     ),
     path(
@@ -83,47 +92,47 @@ urlpatterns = [
     ),
     path(
         "editions/<uuid:edition_id>/adaptation/queue/",
-        views.queue_book_adaptation,
+        levels_views.queue_book_adaptation,
         name="queue-book-adaptation",
     ),
     path(
         "editions/<uuid:edition_id>/adaptation-floor/probe/",
-        views.queue_floor_probe,
+        levels_views.queue_floor_probe,
         name="queue-floor-probe",
     ),
     path(
         "editions/<uuid:edition_id>/adaptation-floor/produce/",
-        views.queue_production_view,
+        productions_views.queue_production_view,
         name="queue-production",
     ),
     path(
         "editions/<uuid:edition_id>/fidelity-audit/queue/",
-        views.queue_fidelity_audit,
+        levels_views.queue_fidelity_audit,
         name="queue-fidelity-audit",
     ),
     path(
         "editions/<uuid:edition_id>/fidelity-audit/apply-all/",
-        views.apply_fidelity_findings_view,
+        levels_views.apply_fidelity_findings_view,
         name="apply-fidelity-findings",
     ),
     path(
         "editions/<uuid:edition_id>/fidelity-audit/dismiss-all/",
-        views.dismiss_fidelity_findings_view,
+        levels_views.dismiss_fidelity_findings_view,
         name="dismiss-fidelity-findings",
     ),
     path(
         "editions/<uuid:edition_id>/adaptation-pilot/queue/",
-        views.queue_adaptation_pilot,
+        levels_views.queue_adaptation_pilot,
         name="queue-adaptation-pilot",
     ),
     path(
         "editions/<uuid:edition_id>/adaptation-pilot/<uuid:run_id>/",
-        views.adaptation_pilot,
+        levels_views.adaptation_pilot,
         name="adaptation-pilot",
     ),
     path(
         "editions/<uuid:edition_id>/chapter-analysis/project/",
-        views.refresh_chapter_projections,
+        difficulty_views.refresh_chapter_projections,
         name="refresh-chapter-projections",
     ),
     path(
@@ -152,15 +161,15 @@ urlpatterns = [
     path("removed/", views.removed_books, name="removed-books"),
     path("upload/", views.upload_source, name="upload"),
     path("editions/<uuid:edition_id>/", views.edition_detail, name="edition-detail"),
-    path("editions/<uuid:edition_id>/reader/", views.edition_reader, name="edition-reader"),
+    path("editions/<uuid:edition_id>/reader/", reader_views.edition_reader, name="edition-reader"),
     path(
         "editions/<uuid:edition_id>/chapter-analysis/queue/",
-        views.queue_chapter_analysis,
+        difficulty_views.queue_chapter_analysis,
         name="queue-chapter-analysis",
     ),
     path(
         "editions/<uuid:edition_id>/metadata/translate/",
-        views.queue_metadata_translation_view,
+        translations_views.queue_metadata_translation_view,
         name="queue-metadata-translation",
     ),
     path(
@@ -175,97 +184,97 @@ urlpatterns = [
     ),
     path(
         "editions/<uuid:edition_id>/blocks/<uuid:block_id>/edit/",
-        views.edit_block_text,
+        reader_views.edit_block_text,
         name="edit-block-text",
     ),
     path(
         "editions/<uuid:edition_id>/blocks/<uuid:block_id>/remove/",
-        views.remove_block_view,
+        reader_views.remove_block_view,
         name="remove-block",
     ),
     path(
         "editions/<uuid:edition_id>/lexical/queue/",
-        views.queue_lexical_analysis,
+        sources_views.queue_lexical_analysis,
         name="queue-lexical-analysis",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/queue/",
-        views.queue_source_quality_scan,
+        sources_views.queue_source_quality_scan,
         name="queue-source-quality-scan",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/detached-initials/approve/",
-        views.approve_detached_initials,
+        sources_views.approve_detached_initials,
         name="approve-detached-initials",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/<uuid:finding_id>/apply/",
-        views.apply_source_quality_finding,
+        sources_views.apply_source_quality_finding,
         name="apply-source-quality-finding",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/<uuid:finding_id>/reopen/",
-        views.reopen_source_quality_finding,
+        sources_views.reopen_source_quality_finding,
         name="reopen-source-quality-finding",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/<uuid:finding_id>/edit-block/",
-        views.edit_finding_block,
+        sources_views.edit_finding_block,
         name="edit-finding-block",
     ),
     path(
         "editions/<uuid:edition_id>/source-qa/<uuid:finding_id>/dismiss/",
-        views.dismiss_source_quality_finding,
+        sources_views.dismiss_source_quality_finding,
         name="dismiss-source-quality-finding",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/",
-        views.alignment_review,
+        alignment_views.alignment_review,
         name="alignment-review",
     ),
     path(
         "editions/<uuid:edition_id>/alignment/queue/",
-        views.queue_source_alignment,
+        alignment_views.queue_source_alignment,
         name="queue-source-alignment",
     ),
     path(
         "editions/<uuid:edition_id>/translate/queue/",
-        views.queue_parallel_translation,
+        translations_views.queue_parallel_translation,
         name="queue-parallel-translation",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/ai/queue/",
-        views.queue_ai_alignment_review,
+        alignment_views.queue_ai_alignment_review,
         name="queue-ai-alignment-review",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/ai/confirm-safe/",
-        views.confirm_ai_safe_alignments,
+        alignment_views.confirm_ai_safe_alignments,
         name="confirm-ai-safe-alignments",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/groups/<uuid:group_id>/accept/",
-        views.accept_alignment_group,
+        alignment_views.accept_alignment_group,
         name="accept-alignment-group",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/chapters/accept/",
-        views.accept_alignment_chapter,
+        alignment_views.accept_alignment_chapter,
         name="accept-alignment-chapter",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/repair/",
-        views.repair_alignment,
+        alignment_views.repair_alignment,
         name="repair-alignment",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/gaps/<uuid:source_block_id>/translate/",
-        views.translate_alignment_gap,
+        alignment_views.translate_alignment_gap,
         name="translate-alignment-gap",
     ),
     path(
         "editions/<uuid:edition_id>/alignment-review/blocks/<uuid:block_id>/edit/",
-        views.edit_alignment_target,
+        alignment_views.edit_alignment_target,
         name="edit-alignment-target",
     ),
     path(
@@ -285,37 +294,43 @@ urlpatterns = [
     ),
     path(
         "editions/<uuid:edition_id>/publish/",
-        views.publish_edition_to_almonium,
+        publishing_views.publish_edition_to_almonium,
         name="publish-edition",
     ),
     path(
         "editions/<uuid:edition_id>/unpublish/",
-        views.unpublish_edition_view,
+        publishing_views.unpublish_edition_view,
         name="unpublish-edition",
     ),
     path(
         "editions/<uuid:edition_id>/promote/",
-        views.promote_edition_view,
+        publishing_views.promote_edition_view,
         name="promote-edition",
     ),
-    path("promote-behind/", views.promote_behind_view, name="promote-behind"),
-    path("promotions/sync/", views.promotion_sync_view, name="promotion-sync"),
-    path("publish-ready/", views.publish_ready_view, name="publish-ready"),
-    path("spend-guard/run/", views.run_spend_guard_view, name="run-spend-guard"),
-    path("spending/", views.spending_view, name="spending"),
-    path("spending/caps/", views.set_budgets_view, name="set-budgets"),
-    path("plan-accounts/pause/", views.plan_account_pause_view, name="plan-account-pause"),
-    path("plan-accounts/details/", views.plan_account_details_view, name="plan-account-details"),
-    path("plan-accounts/api-key/", views.plan_api_key_view, name="plan-api-key"),
-    path("plan-accounts/routing/", views.plan_routing_view, name="plan-routing"),
-    path("factory/switch/", views.factory_switch_view, name="factory-switch"),
-    path("sync/", views.sync_action_view, name="sync-action"),
-    path("operations/writers/", views.lexicon_writer_view, name="lexicon-writer"),
-    path("operations/writers/publish/", views.lexicon_publish_view, name="lexicon-publish"),
-    path("editions/<uuid:edition_id>/pause/", views.book_pause_view, name="book-pause"),
+    path("promote-behind/", publishing_views.promote_behind_view, name="promote-behind"),
+    path("promotions/sync/", publishing_views.promotion_sync_view, name="promotion-sync"),
+    path("publish-ready/", publishing_views.publish_ready_view, name="publish-ready"),
+    path("spend-guard/run/", spending_views.run_spend_guard_view, name="run-spend-guard"),
+    path("spending/", spending_views.spending_view, name="spending"),
+    path("spending/caps/", spending_views.set_budgets_view, name="set-budgets"),
+    path("plan-accounts/pause/", spending_views.plan_account_pause_view, name="plan-account-pause"),
+    path(
+        "plan-accounts/details/",
+        spending_views.plan_account_details_view,
+        name="plan-account-details",
+    ),
+    path("plan-accounts/api-key/", spending_views.plan_api_key_view, name="plan-api-key"),
+    path("plan-accounts/routing/", spending_views.plan_routing_view, name="plan-routing"),
+    path("factory/switch/", productions_views.factory_switch_view, name="factory-switch"),
+    path("sync/", publishing_views.sync_action_view, name="sync-action"),
+    path("operations/writers/", dictionary_views.lexicon_writer_view, name="lexicon-writer"),
+    path(
+        "operations/writers/publish/", dictionary_views.lexicon_publish_view, name="lexicon-publish"
+    ),
+    path("editions/<uuid:edition_id>/pause/", productions_views.book_pause_view, name="book-pause"),
     path(
         "editions/<uuid:edition_id>/purge/",
-        views.purge_edition_view,
+        publishing_views.purge_edition_view,
         name="purge-edition",
     ),
     path(
@@ -325,7 +340,7 @@ urlpatterns = [
     ),
     path(
         "editions/<uuid:edition_id>/release-private/",
-        views.release_private_import_to_owner,
+        publishing_views.release_private_import_to_owner,
         name="release-private-import",
     ),
 ]

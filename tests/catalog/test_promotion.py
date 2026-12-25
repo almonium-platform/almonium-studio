@@ -719,7 +719,7 @@ def test_the_page_offers_promotion_and_the_form_queues_a_run(monkeypatch):
 
     queued: list[tuple] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.promote_edition.delay",
+        "almonium_studio.publishing.tasks.promote_edition.delay",
         lambda run_id, publish: queued.append((run_id, publish)),
     )
     response = client.post(
@@ -775,7 +775,7 @@ def test_the_form_refuses_a_blocked_edition_and_an_unknown_target(monkeypatch, s
     client = Client()
     client.force_login(staff)
     monkeypatch.setattr(
-        "almonium_studio.catalog.views.promote_edition.delay",
+        "almonium_studio.publishing.tasks.promote_edition.delay",
         lambda *args, **kwargs: pytest.fail("nothing should be queued"),
     )
 
