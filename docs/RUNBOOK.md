@@ -861,6 +861,25 @@ edition would change its status, its level, its gate or what a reader is told of
 overrule the check, change `start` and `end` in that summary (block ids of the original) and run
 the command; a mark set by hand on the edition page lasts until the next run.
 
+## Chapters without a name
+
+```bash
+python manage.py reread_source --all            # a preview: every original with an EPUB
+python manage.py reread_source <originals>      # a preview of these
+python manage.py reread_source <originals> --apply
+```
+
+In production's web container (it has the source files). Each book's stored file is read with
+today's import rules and compared with what is stored; a book that reads the same is not listed.
+`--apply` does two things and no more. A book nothing was made from (`afresh`) has its import and
+the free steps queued again, and goes back to the shelf as it arrives; its chapter ids change.
+A book with levels, readings or translations whose chapters are the same (`names`) gets the
+names the file has into `Chapter.found_title`; no title, block or fingerprint moves and no model
+is asked. `recut` and `text` are only reported: `recut_source` moves the paragraphs of the first
+and has the chapters read again, which costs. Run the preview after any change of the import
+rules (`ingest/`), and look in the log for `chapters have no name`, which a new import writes
+when a file's chapters came in bare.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every

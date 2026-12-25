@@ -1947,7 +1947,8 @@ def test_public_parallel_api_exposes_reviewed_alignment(client) -> None:
         "blocks": [
             {
                 "chapter": 1,
-                "chapter_title": "",
+                # its one chapter has no title: a book that is one text is called by its title
+                "chapter_title": "Paralleles Werk",
                 "sequence": 1,
                 "block_type": "paragraph",
                 "primary_text": "Übersetzter Text.",

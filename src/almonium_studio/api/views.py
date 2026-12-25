@@ -39,6 +39,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.catalog.tasks import split_edition_sentences
 from almonium_studio.ingest.epub_cover import find_cover
+from almonium_studio.publishing.chapter_names import name_blocks
 from almonium_studio.publishing.promotion import (
     PieceConflict,
     PromotionError,
@@ -742,8 +743,8 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             # only what both editions hold is paired, so the original's scene breaks are added
             from almonium_studio.publishing.scene_breaks import pair_with_breaks, pair_with_marks
 
-            inherited["blocks"] = pair_with_breaks(
-                edition, pair_with_marks(edition, inherited["blocks"])
+            inherited["blocks"] = name_blocks(
+                edition, pair_with_breaks(edition, pair_with_marks(edition, inherited["blocks"]))
             )
             reading.attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
@@ -795,7 +796,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             add_reader_spans(blocks[-1], secondary.chapter.sequence)
         from almonium_studio.publishing.scene_breaks import pair_with_marks
 
-        blocks = pair_with_marks(edition, blocks)
+        blocks = name_blocks(edition, pair_with_marks(edition, blocks))
         reading.attach_cast(blocks, primary_cast, secondary_cast)
         return Response(
             {

@@ -4638,3 +4638,71 @@ The janitor stays as it is, for what no note brings back. `production._left` sta
 it now finds little to do.
 
 Tests: `tests/test_watched_jobs.py`.
+
+## Every chapter has a name (25 December 2026)
+
+**What happened.** Forty-eight originals had story chapters without a title. About thirty were
+cut by size, which is by design. In eighteen the file had the names and the import did not
+read them:
+
+- Sixteen were Wikisource books kept as one page a chapter. The exporter writes the page's
+  name into the book's list of contents (`nav.xhtml`, `toc.ncx`) and seldom into the page;
+  the import opened the file with `ignore_ncx` and named a chapter only by a heading
+  element. *Senhora* had "Capítulo II" nowhere in its text. *Through the Looking-Glass* had
+  "CHAPTER II." and "THE GARDEN OF LIVE FLOWERS." as two paragraphs. The Italian books
+  were worse: every text there is wrapped in `class="testi letteratura"`, the marker rule
+  matched "letter" inside "letteratura", and each chapter came in as one block of up to
+  48,000 characters with its name glued to its first word. The Greek book began every
+  chapter with the wiki's bar of author and neighbouring chapters. *Memórias Póstumas de
+  Brás Cubas* began with 160 chapters of two words each: the wiki's list of chapters.
+  *Triste Fim de Policarpo Quaresma* came in as 5 chapters for 15, because a long file that
+  opens in prose was taken for the tail of the file before it, a rule made for Gutenberg.
+- *Effi Briest* and *Der Tod in Venedig* are Gutenberg books made from plain text.
+  "Erstes Kapitel" is a paragraph there, the import knew chapter labels only with a
+  numeral, found none and cut by size: 29 and 9 untitled parts for 36 and 5 chapters.
+
+**The rules, at import.**
+
+- A Wikisource page is given a heading (`ingest/wikisource.py`, `name_chapters`): its own
+  opening lines where they are the chapter's name (they spell the name in the list of
+  contents; or a chapter's number over that name, joined: "CHAPTER II. THE GARDEN OF LIVE
+  FLOWERS."; or a chapter's number alone), else the name from the list of contents
+  (`contents_names`). A page that opens with a heading is left alone.
+- What the wiki shows around a text is dropped (`FURNITURE_CLASSES`, `FURNITURE_IDS`), and
+  so are the lines that are links to the book's other files, with the heading over them
+  (`drop_chapter_lists`, `LINKED_SHARE = 0.5`).
+- A Wikisource file never goes on into the next one (`page_a_file` in `ingest/epub.py`).
+- A class or type name says a marker only as a word of its own (`common.has_marker`).
+- A paragraph that is a chapter numbered in words starts a chapter (`chapter_split.py`,
+  `SPELLED_LABEL`: German, French, Spanish, Portuguese, Italian, English), in a document
+  that has no other mark of a chapter. Where there are headings they decide: Germinal's
+  "Deuxième Partie" stands over an `<h2>` "I".
+- Chapters that still arrive without a name, and were not cut by size, are written to the
+  log as an error and kept as a notice on the edition (`chapters_without_a_name`,
+  `ingest/source.py`). The book is not held.
+
+**Books already imported** (`manage.py reread_source`, `sources/reread.py`). The stored file
+is read with today's rules and compared with what is stored:
+
+- *afresh*: a book nothing was made from (brought in for the shelf, no level, no
+  translation, only the free steps run) has its import and the free steps run again.
+- *names*: the same paragraphs in the same chapters, some of them stored without a name
+  the file has. The name is recorded in `Chapter.found_title`. The stored `title` and
+  every block stay: the chapter's readings (`chapter_analysis.chapter_hash`), a level's
+  meaning check and the cast are filed under fingerprints that take the title in.
+- *recut* and *text*: the cut or the text reads differently now and the book has work made
+  from it. Reported, never changed by this command.
+
+**The name a reader is shown** (`publishing/chapter_names.py`), given as the chapters and
+the text are served and never stored: the title; else `found_title` (a level is called what
+its source is); else nothing for a later part of a chapter cut by size, whose row says
+which part it is; else a part label the import kept as the chapter's first heading; else the
+book's title for the pages before the story and for a book that is one text, "Notes" for
+the pages after it; else "Chapter 7" in the book's language (`CHAPTER`, `NOTES`: one entry
+for every language a book can be in, which a test holds). The opening lines that spell a
+chapter's name are not served a second time under it (`without_the_name_twice`).
+
+**Not done.** *Effi Briest* and *Der Tod in Venedig* cannot be re-cut by `recut_source`:
+their stored text was respelled to today's German after import, and the re-cut finds a
+paragraph by its exact words (1,125 of 1,801 found). They stay cut by size until the re-cut
+can find a respelled paragraph by its place.

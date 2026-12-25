@@ -16,9 +16,10 @@ from almonium_studio.catalog.models import Edition
 
 
 def chapters(edition: Edition) -> list[dict]:
+    from almonium_studio.publishing.chapter_names import name_chapters
     from almonium_studio.publishing.public_chapters import public_chapters
 
-    return public_chapters(edition)
+    return name_chapters(edition, public_chapters(edition))
 
 
 def vocabulary(edition: Edition, sequence: int) -> dict:
@@ -31,6 +32,7 @@ def blocks(edition: Edition) -> list[dict]:
     from almonium_studio.dictionary.book_senses import reader_spans
     from almonium_studio.extras.character_mentions import CharacterMentions
     from almonium_studio.extras.glosses import public_notes
+    from almonium_studio.publishing.chapter_names import name_blocks, without_the_name_twice
     from almonium_studio.publishing.scene_breaks import with_breaks, with_marks
 
     stored = edition.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
@@ -47,6 +49,8 @@ def blocks(edition: Edition) -> list[dict]:
     # a row of marks is shown as the break it is, and a translation, which holds no
     # scene breaks of its own, is shown the original's
     payload = with_breaks(edition, with_marks(payload))
+    # no chapter is shown without a name, and none says its name twice
+    payload = without_the_name_twice(name_blocks(edition, payload))
     attach_cast(payload, characters)
     return payload
 

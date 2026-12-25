@@ -6,6 +6,15 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- Every chapter has a name. The import names the chapters of a Wikisource book (from its own
+  opening lines or the book's list of contents), no longer reads an Italian page as one
+  letter, drops the wiki's page furniture and list of chapters, and cuts a plain-text book at
+  chapters numbered in words ("Erstes Kapitel"). `manage.py reread_source` reads stored books
+  again: one nothing was made from is imported afresh, one with paid work gets the names
+  beside its titles (`Chapter.found_title`, migration 0099). A chapter that still has none is
+  served "Kapitel 7" in the book's language, the book's title or "Notes"
+  (`publishing/chapter_names.py`), and an import that leaves chapters bare logs an error.
+  Pipeline decisions, "Every chapter has a name"; runbook, "Chapters without a name".
 - A reader's own upload is served by the code that serves a published book (`api/reading.py`):
   its text gets the dotted lines it lacked, and `internal/imports/<id>/chapters/` and
   `.../chapters/<n>/vocabulary/` give its chapters, with `part`, and its useful words. The

@@ -402,6 +402,11 @@ class Chapter(TimestampedModel):
     edition = models.ForeignKey(Edition, related_name="chapters", on_delete=models.CASCADE)
     sequence = models.PositiveIntegerField()
     title = models.CharField(max_length=500, blank=True)
+    # The name today's import rules read for a chapter that was stored without one, set by
+    # reading the file again (sources/reread.py) on a book that already has levels, readings
+    # or translations. Those are filed under fingerprints that take in ``title``, so the
+    # title is left as it was imported and readers are shown this (publishing/chapter_names.py).
+    found_title = models.CharField(max_length=500, blank=True, default="", db_default="")
     analysis_role = models.CharField(
         max_length=10,
         choices=AnalysisRole.choices,
