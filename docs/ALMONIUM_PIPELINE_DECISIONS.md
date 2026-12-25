@@ -4488,8 +4488,12 @@ the check of the new text. The owner: yes, Studio should wait for a running or o
   queued; one that failed is logged as an error and asked for again after three hours
   (`MEANING_CHECK_REST`).
 - **Not held:** what is published already, whose text may be corrected in place while the check
-  reads it again; a level judged in another environment; an adaptation made elsewhere, which
-  has no target. On the day of the change one level was ready and unpublished.
+  reads it again; a reading copy; an adaptation made elsewhere, which has no target. On the
+  day of the change one level was ready and unpublished.
+- **A level brought over from another Studio waits too** (the same evening). It was let through
+  at first as "judged where it was made", by its `promoted_from`. That mark stays for good, and
+  151 of the 164 levels carry it: *Hemsöborna* B1, brought over in November and rewritten here,
+  was published eight minutes into its check. No other unpublished level was ready.
 - **Page numbers.** Every level and translation was compared with its original for bare numbers
   the original does not have: only *Hemsöborna* had page numbers, five in B2 and three in B1.
 ## A verdict read in other windows does not fail the book (25 December 2026)

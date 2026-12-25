@@ -40,6 +40,7 @@ keeps only what is open. Cross-repository work names its repository.
 - A level is published only after its meaning check has read it as it stands, and the
   publishing sweep asks for a check nobody asked for (`publishing/gate.py`,
   `publishing/release_state.py`; pipeline decisions, "A level waits for its meaning check").
+  Since the evening this holds for levels brought over from another Studio too.
 - A chapter whose stored verdict was read in other windows than it is cut into today no
   longer fails its book's whole assessment (`adaptation_wording.judge_verdicts`). Three
   published levels could not be assessed after their reading-copy label came off (*Ein

@@ -47,8 +47,10 @@ def meaning_check_blocker(edition: Edition) -> str:
 
     A level goes to readers once both auditors have read its present text and nothing serious
     is open, as a translation does once both editors have read it (``translation_blocker``).
-    What is published already is not taken back by a later change of its text, and a level
-    judged where it was made, or adapted elsewhere, has no audit here to ask for.
+    What is published already is not taken back by a later change of its text, and a reading
+    copy, or a level adapted elsewhere, has no audit here to ask for. One brought over from
+    another Studio waits like any other: it is worked on here, and nearly all of them were
+    brought over once (Hemsöborna's B1, published during its check on 25 December 2026).
     """
 
     from almonium_studio.levels.adaptation_quality import adaptation_target
@@ -58,7 +60,6 @@ def meaning_check_blocker(edition: Edition) -> str:
         edition.status == Edition.Status.PUBLISHED
         or edition.edition_type != Edition.EditionType.ADAPTATION
         or edition.reader_supplements is not None
-        or edition.promoted_from
         or not adaptation_target(edition)
     ):
         return ""

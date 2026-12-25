@@ -58,13 +58,20 @@ def test_what_is_published_or_was_judged_elsewhere_is_not_held(level, monkeypatc
     level.audit["fidelity_audit_state"] = "stale"
     level.status = Edition.Status.PUBLISHED
     assert gate.meaning_check_blocker(level) == ""
-    level.status, level.promoted_from = Edition.Status.READY, "laptop"
-    assert gate.meaning_check_blocker(level) == ""
-    level.promoted_from, level.reader_supplements = "", {"provisional_level": False}
+    level.status = Edition.Status.READY
+    level.reader_supplements = {"provisional_level": False}
     assert gate.meaning_check_blocker(level) == ""
     level.reader_supplements = None
     monkeypatch.setattr(adaptation_quality, "adaptation_target", lambda _: None)
     assert gate.meaning_check_blocker(level) == ""
+
+
+def test_a_level_brought_over_from_another_studio_waits_like_any_other(level):
+    """Hemsöborna's B1 was published eight minutes into its check, by this mark alone."""
+
+    level.audit["fidelity_audit_state"] = "running"
+    level.promoted_from = "staging.books.almonium.com"
+    assert gate.meaning_check_blocker(level) == gate.MEANING_NOT_CHECKED
 
 
 @pytest.fixture
