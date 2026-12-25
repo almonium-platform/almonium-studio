@@ -2699,6 +2699,15 @@ it among its own. `apply` does not run without that file.
   spelling 11, has another gender 9, lacks a form the entry lists 7, has another number 3, has two nouns that
   decline apart 2; the entry states no gender or Com 3, or lists the spelling as another form 1.
 
+### Prompt v4.32: a Dutch irregular verb says `irregular`, not a conjugation (25 December 2026)
+
+The Dutch note of v4.29 gave "irregular" as a fourth value of `conjugation`, beside weak, strong and mixed.
+No written Dutch entry does that: zijn, hebben, kunnen, mogen, moeten, willen, weten, zeggen, doen, gaan, staan,
+brengen, denken, kopen, zoeken and slaan all say `irregular: true` and name no class, and so do 193 of the 194
+verbs and phrases made from them (found while the last verbs without a class were given one, above). The note
+now says what the entries do, so a Dutch verb written from here on does not differ from the 5,000 already
+there. Only the Dutch prompt changes; the other eleven are v4.31's.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

@@ -140,6 +140,10 @@ PINNED = {
     # and Turkish are shown their five reviewed example entries and told what their trial entries got wrong more than once.
     ("en", "v4.31"): "40b186e8b714", ("de", "v4.31"): "35abe425dd01", ("fr", "v4.31"): "eaed185c12b2", ("es", "v4.31"): "cc1745a861e7", ("it", "v4.31"): "043dd3b1e6f7", ("pt", "v4.31"): "a35c74dcb45b",
     ("ru", "v4.31"): "ed3b2d736329", ("uk", "v4.31"): "0bbfe9727a85", ("pl", "v4.31"): "deee6c9f6d34", ("nl", "v4.31"): "a5b9a55cc98b", ("sv", "v4.31"): "985b1a6fe98b", ("tr", "v4.31"): "a8d4b4c55059",
+    # v4.32: the Dutch note says irregular true and no conjugation for zijn, hebben, kunnen, as every written Dutch entry
+    # does, where v4.29 named "irregular" as a conjugation; the other eleven prompts are v4.31's.
+    ("en", "v4.32"): "40b186e8b714", ("de", "v4.32"): "35abe425dd01", ("fr", "v4.32"): "eaed185c12b2", ("es", "v4.32"): "cc1745a861e7", ("it", "v4.32"): "043dd3b1e6f7", ("pt", "v4.32"): "a35c74dcb45b",
+    ("ru", "v4.32"): "ed3b2d736329", ("uk", "v4.32"): "0bbfe9727a85", ("pl", "v4.32"): "deee6c9f6d34", ("nl", "v4.32"): "6a08a50eb3c7", ("sv", "v4.32"): "985b1a6fe98b", ("tr", "v4.32"): "a8d4b4c55059",
 }
 ANSWER = """# Review
 

@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4", "v4.31": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4", "v4.31": "4", "v4.32": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.31")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.32")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -860,6 +860,16 @@ LANGUAGE_NOTES_V4[("tr", "v4.31")] = LANGUAGE_NOTES_V4["tr"].rstrip("\n") + (
     "(\"yağmurun başlaması\")." + _ALIKE_V4_31.format(frame_wrong='kolay: not "birine kolay gelmek", which is a frame of gelmek') + "\n")
 
 
+# v4.32 (25 December 2026): the Dutch note of v4.29 named "irregular" as a conjugation, where every written Dutch entry
+# says irregular true and names no class (zijn, hebben, kunnen, and brengen, denken, kopen, zoeken with them).
+_NL_IRREGULAR = "mixed for bakken, bakte, gebakken; irregular for zijn, hebben, kunnen)"
+assert LANGUAGE_NOTES_V4[("nl", "v4.29")].count(_NL_IRREGULAR) == 1
+LANGUAGE_NOTES_V4[("nl", "v4.32")] = LANGUAGE_NOTES_V4[("nl", "v4.29")].replace(
+    _NL_IRREGULAR,
+    "mixed for bakken, bakte, gebakken), or, where it follows none of the three, irregular true and no conjugation (zijn, "
+    "hebben, kunnen, gaan, doen, and brengen, denken, kopen, zoeken; a verb made from one of them the same: aangaan, bezoeken),")
+
+
 def fill_v4(table, lang, version):
     """A language's text from one of the tables above. A text that changed in some version stands beside the old one
     under (language, version), so that an older prompt still renders to the letter; the latest that applies is used."""
@@ -892,7 +902,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.31")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.32")
     schema_path = HERE / "entry.schema.v4.json"
     whole = lang in PRONUNCIATION_V4 and not (lang in LISTED_SINCE and since_v4(version, LISTED_SINCE[lang]))
     inv = [] if whole else [sounds_v4(v, version) for v in VARIETIES[lang]]
