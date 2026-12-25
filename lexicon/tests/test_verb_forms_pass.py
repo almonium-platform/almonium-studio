@@ -153,3 +153,119 @@ def test_the_pass_writes_the_file_and_leaves_one_the_repair_step_has_a_record_of
         {"form": "werkte", "features": PAST}, {"form": "gewerkt", "features": PARTICIPLE}]
     assert "liep" not in (folder / "lopen.json").read_text(encoding="utf-8")
     assert verb_forms_pass.run(rows=table)[0]["files changed"] == 0
+
+
+def past(form, number="Sing"):
+    return {"form": form, "features": {"Mood": "Ind", "Tense": "Past", "Number": number, "VerbForm": "Fin"}}
+
+
+def done(form):
+    return {"form": form, "features": {"Tense": "Past", "VerbForm": "Part"}}
+
+
+def classed(lemma, conjugation=None, *forms, **more):
+    grammar = {**({"conjugation": conjugation} if conjugation else {}), **more.pop("grammar", {})}
+    return verb(lemma, grammar=grammar, **({"forms": list(forms)} if forms else {}), **more)
+
+
+def read(lexeme, *others):
+    """(the conjugation the step gives the verb, how it is known) or the reason it is left."""
+    found, why = verb_forms_pass.conjugation_for(lexeme, verb_forms_pass.verbs_of([entry(other) for other in (lexeme, *others)]))
+    return found or why
+
+
+def test_a_verb_made_from_another_takes_its_conjugation_as_the_entry_names_the_other():
+    komen = classed("komen", "strong", past("kwam"), past("kwamen", "Plur"), done("gekomen"))
+    back = classed("terugkomen", None, {"form": "kom terug", "features": {"Mood": "Ind", "Tense": "Pres", "Number": "Sing", "Person": "1", "VerbForm": "Fin"}},
+                   past("kwam terug"), grammar={"separable": True, "separable_prefix": "terug"})
+    assert read(back, komen) == ("strong", "particle")
+    # a derived_from relation to a verb the spelling ends in, and the entry's own inflects_like, which comes first
+    keren = classed("keren", "weak", past("keerde"), done("gekeerd"))
+    assert read(classed("bekeren", relations=[{"type": "derived_from", "lemma": "keren", "pos": "VERB"}]), keren) == ("weak", "relation")
+    assert read(classed("bekeren", relations=[{"type": "derived_from", "lemma": "keer", "pos": "NOUN"}]), keren) == "lists no forms that say it and names no verb it is made from"
+    lopen = classed("lopen", "strong", past("liep"), done("gelopen"))
+    assert read(classed("wadlopen", None, done("wadgelopen"), relations=[{"type": "inflects_like", "lemma": "lopen", "pos": "VERB"}]), lopen) == ("strong", "relation")
+    # a prefix that does not separate counts only where a listed form is the other verb's with the prefix
+    grijpen = classed("grijpen", "strong", past("greep"), done("gegrepen"))
+    assert read(classed("begrijpen", None, done("begrepen")), grijpen) == ("strong", "prefix")
+    nieten = classed("nieten", "weak", past("niette"), done("geniet"))
+    assert read(classed("genieten", None, past("genoot"), done("genoten")), nieten) == ("strong", "its own forms")
+    assert read(classed("genieten", None, done("genoten")), nieten) == "lists no forms that say it and names no verb it is made from"
+    zinken = classed("zinken", "strong", past("zonk"), done("gezonken"))
+    assert read(classed("verzinken"), zinken) == "lists no forms that say it and names no verb it is made from"  # to coat with zinc: nothing says ver + zinken
+    # through a verb that names none itself, to the verb that one is made from
+    stop = classed("ophouden", None, past("hield op"), grammar={"separable": True, "separable_prefix": "op"})
+    houden = classed("houden", "strong", past("hield"), done("gehouden"))
+    assert read(classed("weer ophouden", kind="multiword", forms=[past("hield weer op")]), stop, houden) == ("strong", "phrase")
+    assert read(classed("weer ophouden", kind="multiword", forms=[past("hield weer op")]), stop) == "the verb it is made from names no conjugation, or two"
+
+
+def test_a_phrase_takes_the_conjugation_of_the_verb_its_past_tense_begins_with():
+    vallen = classed("vallen", "strong", past("viel"), done("gevallen"))
+    slapen = classed("slapen", "strong", past("sliep"), done("geslapen"))
+    asleep = classed("in slaap vallen", None, past("viel in slaap"), done("in slaap gevallen"), kind="multiword")
+    assert read(asleep, vallen, slapen) == ("strong", "phrase")
+    blijven = classed("blijven", "strong", past("bleef"), done("gebleven"))
+    hangen = classed("hangen", "strong", past("hing"), done("gehangen"))
+    assert read(classed("blijven hangen", None, past("bleef hangen"), kind="multiword"), blijven, hangen) == ("strong", "phrase")
+    # no form listed: the last word, if it is the phrase's only verb and no other word is a form of one
+    maken = classed("maken", "weak", past("maakte"), done("gemaakt"))
+    assert read(classed("aanstalten maken", kind="multiword"), maken) == ("weak", "phrase")
+    assert read(classed("maken en breken", kind="multiword"), maken) == "lists no forms that say it and names no verb it is made from"
+    leren = classed("leren", "weak", past("leerde"), done("geleerd"))
+    zullen = {**classed("zullen", None, {"form": "zal", "features": {"Mood": "Ind", "Tense": "Pres", "Number": "Sing", "VerbForm": "Fin"}}), "pos": "AUX"}
+    assert read(classed("de tijd zal het leren", kind="multiword"), leren, zullen) == "lists no forms that say it and names no verb it is made from"
+
+
+def test_an_irregular_verb_what_is_made_from_one_and_a_verb_with_two_pasts_get_no_conjugation():
+    gaan = classed("gaan", None, past("ging"), done("gegaan"), grammar={"irregular": True})
+    assert read(gaan) == "is irregular and names no verb it is made from"
+    away = classed("weggaan", None, past("ging weg"), done("weggegaan"), grammar={"irregular": True, "separable": True, "separable_prefix": "weg"})
+    assert read(away, gaan) == "the verb it is made from names no conjugation, or two"
+    assert read(classed("in beroep gaan", None, past("ging in beroep"), kind="multiword", grammar={"irregular": True}), gaan) == "the verb it is made from names no conjugation, or two"
+    jagen = classed("jagen", None, past("joeg"), past("jaagde"), done("gejaagd"))
+    assert read(jagen) == "lists two pasts or two participles"
+    vragen = classed("vragen", "mixed", past("vroeg"), done("gevraagd"))
+    assert read(classed("bevragen", None, past("bevroeg"), past("bevraagde"), done("bevraagd"), relations=[{"type": "inflects_like", "lemma": "vragen"}]), vragen) == "lists two pasts or two participles"
+    # one past in two word orders is one
+    leggen = classed("leggen", "weak", past("legde"), done("gelegd"))
+    still = classed("stilleggen", None, past("legde stil"), past("stillegde"), done("stilgelegd"), grammar={"separable": True, "separable_prefix": "stil"})
+    assert not verb_forms_pass.two_pasts(still) and read(still, leggen) == ("weak", "particle")
+    # two verbs of one spelling that name two classes say nothing of what is made from them
+    wassen = [classed("wassen", "mixed", past("waste"), done("gewassen")), classed("wassen", "strong", past("wies"), done("gewassen"))]
+    off = classed("afwassen", grammar={"separable": True, "separable_prefix": "af"})
+    assert verb_forms_pass.conjugation_for(off, verb_forms_pass.verbs_of([entry(*wassen), entry(off)]))[1] == "the verb it is made from names no conjugation, or two"
+
+
+def test_a_weak_verb_the_rule_could_not_read_for_its_spelling_is_read_by_its_own_forms():
+    for lemma, was, been in (("installeren", "installeerde", "geïnstalleerd"), ("appreciëren", "apprecieerde", "geapprecieerd"), ("enten", "entte", "geënt"),
+                             ("uploaden", "uploadde", "geüpload"), ("racen", "racete", "geracet"), ("pleasen", "pleasede", "gepleased")):
+        lexeme = classed(lemma, None, past(was), done(been))
+        assert ingest_v4.dutch_conjugation(lexeme) is None and read(lexeme) == ("weak", "its own forms"), lemma
+    assert read(classed("brengen", None, past("bracht"), done("gebracht"), grammar={"irregular": True})) == "is irregular and names no verb it is made from"
+
+
+def test_the_conjugation_step_writes_the_file_and_a_second_run_changes_nothing(tmp_path, monkeypatch):
+    folder = tmp_path / "writer-v4" / "nl"
+    folder.mkdir(parents=True)
+    komen = classed("komen", "strong", past("kwam"), past("kwamen", "Plur"), done("gekomen"))
+    back = classed("terugkomen", None, past("kwam terug"), grammar={"separable": True, "separable_prefix": "terug"})
+    again = classed("weer terugkomen", None, past("kwam weer terug"), kind="multiword")
+    gaan = classed("gaan", None, past("ging"), done("gegaan"), grammar={"irregular": True})
+    for lexeme in (komen, back, again, gaan):
+        (folder / f"{lexeme['lemma']}.json").write_text(in_place.text_of(entry(lexeme)), encoding="utf-8")
+    monkeypatch.setattr(ingest_v4, "OUT", tmp_path)
+    monkeypatch.setattr(verb_forms_pass, "dictionary_folders", lambda lang, out: [folder])
+    monkeypatch.setattr(ingest_v4, "load_raw", lambda lang: {})
+    monkeypatch.setattr(in_place, "refused", lambda lang, new, meta: False)
+    counts, _ = verb_forms_pass.conjugate(dry_run=True)
+    assert counts["conjugations that would be written, by the verb it is made from: strong"] == 1
+    assert counts["conjugations that would be written, by a phrase's verb: strong"] == 1 and counts["files that would change"] == 2
+    assert "conjugation" not in json.loads((folder / "terugkomen.json").read_text(encoding="utf-8"))["lexemes"][0]["grammar"]
+    counts, _ = verb_forms_pass.conjugate()
+    assert counts["files changed"] == 2 and counts["verbs left: is irregular and names no verb it is made from"] == 1
+    new = json.loads((folder / "terugkomen.json").read_text(encoding="utf-8"))
+    assert new["lexemes"][0]["grammar"]["conjugation"] == "strong" and not list(check_v4.VALID.iter_errors(new))
+    assert json.loads((folder / "weer terugkomen.json").read_text(encoding="utf-8"))["lexemes"][0]["grammar"]["conjugation"] == "strong"
+    assert "conjugation" not in json.loads((folder / "gaan.json").read_text(encoding="utf-8"))["lexemes"][0]["grammar"]
+    assert verb_forms_pass.conjugate()[0]["files changed"] == 0

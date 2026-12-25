@@ -2479,6 +2479,45 @@ conjugation, the rule speaks on 1,681 and gives the entry's own value in all 1,6
 then wrote 857 conjugations into 832 files: 671 weak, 143 strong, 43 mixed. 378 verbs still name none: 104
 phrases and 274 words, nearly all of them the irregular verbs and their compounds or verbs with two pasts.
 
+**The conjugation another entry shows** (`verb_forms_pass.py conjugation [--dry-run] [--show N]`). A rule that
+sees one entry cannot give terugkomen the class of komen, so the 378 went to a step of the pass that reads the
+other entry. First what the entries do today: zijn, hebben, kunnen, mogen, moeten, willen, weten, zeggen, doen,
+gaan, staan, and brengen, denken, kopen, zoeken, slaan beside them, all say `irregular: true` and name no
+conjugation, and so do the verbs and phrases made from them (193 of the 194 the step meets; wegwezen says
+neither). That convention is kept: nothing is written for them. The step gives a class in three ways:
+
+- **The verb it is made from.** What a verb is made from is what its entry says: an `inflects_like` relation,
+  its `separable_prefix`, a `derived_from` relation to a verb its spelling ends in, or a prefix that does not
+  separate (be-, ge-, er-, her-, ont-, ver-, mis-, onder-, over-, door-, om-, voor-, weer-, vol-) before a verb
+  that has an entry. Measured on the verbs that name a class, with their own class hidden: relation 1,157 of
+  1,157 the same, particle 647 of 647, and the prefix list 179 of 182, which is too few (genieten is not ge +
+  nieten, herbergen not her + bergen, verzinken not ver + zinken). So a prefix counts only where a form the
+  verb lists is the other verb's with the prefix (begrepen, gegrepen): 141 of 141. A verb that names no class
+  is followed to the verb it is made from in turn; two verbs of one spelling with two classes (wassen) say
+  nothing.
+- **A phrase's verb**: the word of the phrase whose past tense the phrase's own past tense begins with (in
+  slaap vallen: viel in slaap), or, where the phrase lists no form, its last word if that is the only verb in
+  it and no other word is a form some verb lists (de tijd zal het leren is a sentence). 46 of 46 the same.
+- **Its own forms**, where only the spelling stood in the rule's way: a diaeresis on the participle or the
+  stem (geïnstalleerd, apprecieerde), and a loan whose stem keeps its e (racete, geracet). 116 of 116 the same.
+  `ingest_v4.dutch_conjugation` should fold the diaeresis itself the next time ingest is changed; it was left
+  alone here so that the server did not derive every entry again for 25 verbs.
+
+| | verbs |
+| --- | ---: |
+| given a class by a phrase's verb (37 strong, 16 weak) | 53 |
+| given a class by their own forms (all weak) | 25 |
+| given a class by the verb they are made from (5 strong, 3 weak, 1 mixed) | 9 |
+| left: made from a verb that names no class (weggaan, bezoeken, nodig hebben), 193 of them `irregular: true` | 194 |
+| left: two pasts or two participles (jagen: joeg, jaagde; uitspugen) | 49 |
+| left: no form that says it and no verb it is made from (bergbeklimmen, consulteren, posten) | 32 |
+| left: irregular itself (zijn, brengen, slaan, plegen) | 16 |
+
+A verb with two pasts is left because the entries have no convention for it: of the 58 that list two, 49 name
+no class, and the nine that do are weak (5), mixed (2) and strong (2). All 87 classes went to GPT Astra 6.3
+blind, with the verb and its definition only: 87 of 87 the same. A second run changes nothing, and
+`in_place.py --langs nl --dry-run` moves nothing. 291 Dutch verbs name no conjugation now.
+
 ### Three keys more: also impersonal, a rarely used form, a reformed form (25 December 2026)
 
 What the passes above had to leave as notes, because the schema had no place for it. The keys are in
