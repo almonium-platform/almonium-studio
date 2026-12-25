@@ -1951,9 +1951,10 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   without its points is a reject, since ingest keeps a lexeme whose lemma or spelling is the headword, whatever
   the case, and *etc* is not *etc.*.
 - **The gate is as it was.** The general list holds tokens without points, which are not abbreviations as they
-  are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. What is
-  not done: the Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of
-  an abbreviation no list holds is still not written on demand.
+  are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. The
+  Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of an
+  abbreviation no list holds was not written on demand until 26 December ("Abbreviations a reader asks for",
+  below).
 - **The list** (`headwords/abbr-<lang>.json`, 605 headwords: en 109, de 104, fr 105, es 103, it 88, pt 96). Our
   own books were counted first (read-only, on production: 187 English, 129 German, 129 French, 112 Spanish
   books) and hold few: titles (*Mr.*, *Mrs.*, *M.*, *Sr.*), *etc.* in 36 to 41 books of each language, *usw.* in
@@ -2073,9 +2074,40 @@ an abbreviation that is also a word, "maybe just show both on the card? word and
   for a text with a capital first (*fig.* for "Fig. 3"); one with a capital is not meant by small letters, so
   *no.* before a full stop is the word alone, and so is any word that merely ends a sentence (*Hause.*). Where
   the word alone names nothing (*Dr.*, *etc.*, *usw.*) nothing changed.
-- **Not done.** An unlisted abbreviation is still not written when a reader asks for it. A sentence that ends in
-  a word written exactly like an abbreviation (*Я дал это им.* and *им.* for имени) shows both; that is the
-  price of not guessing.
+- **Not done.** A sentence that ends in a word written exactly like an abbreviation (*Я дал это им.* and *им.*
+  for имени) shows both; that is the price of not guessing.
+
+## Abbreviations a reader asks for (26 December 2026)
+
+The owner: "make unlisted abbreviations written on demand too". Until now a member could ask for a word no list
+holds, and an abbreviation no list holds answered "an abbreviation or a misspelling" with nothing to press.
+
+- **Who may ask, and for what** is the dictionary service's (`LexiconLookupService.anAbbreviationToWrite`,
+  service `1b25010`; the table is in the backend's `docs/LEXICON.md`, "What is said when nothing is found"). In
+  short: a text with its points or around a slash can be asked for as it is written; a few letters the index
+  has with a point after them are asked for under that spelling; a few letters the index calls a shortening
+  keep the name "an abbreviation or a misspelling" and can be asked for, since the reader sees the sentence and
+  the index cannot tell which of the two it is (up to six letters, so *recieve* is not offered). Only in the six languages `answer_wanted.py` writes, and only by
+  a Premium or Unlimited member's button, as for any word no list holds.
+- **Three things stopped such a word here**, all in `answer_wanted.py`:
+  - a word with a slash was refused as "not a word an entry file can be named after". Its file is named as the
+    writers name it (`entry_file.stem`, *km%2Fh.json*), and the mender's and the reviews' records are read by
+    that name;
+  - the writers' gate stops a spelling Wiktionary has only as an abbreviation or a misspelling. `row()` marks
+    such a word `shortening`, and `claude_code_writer.write_one` writes a marked row past the gate. Nothing else
+    passes: a list's rows carry no such mark. The writer is the judge, and it refuses a misspelling (*recieve*:
+    "misspelling of receive");
+  - asked for an abbreviation without its point, the writer refuses with the way it is written (*attn*:
+    "abbreviation, written attn."). `written_as` reads that spelling out of the refusal, only when it has the
+    same letters as the word asked for, and `answer` writes and publishes the entry under it. The request for
+    the spelling refused is closed as refused; the reader's waiting sheet is told the entry is there, because
+    the service finds an abbreviation by its letters.
+- **Tried** on a scratch folder before the release, six words, about $2.20: *thx* (interjection, read in full
+  as *thanks*), *km/h* (in *km%2Fh.json*), *bzgl.*, *recieve* (refused), *attn* (written as *attn.*), *vllt*
+  (written as *vllt.*).
+- **Not done.** The other six languages have no writing on demand at all. A listed spelling without its point
+  (*bzgl* is on the German general list) is still written under the list's spelling. An abbreviation of several
+  parts that no entry holds, tapped in a book, sends only the part tapped.
 
 ## Prompt v4.28: Swedish and Turkish (25 December 2026)
 
