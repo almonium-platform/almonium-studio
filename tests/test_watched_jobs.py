@@ -9,6 +9,7 @@ from datetime import timedelta
 
 import pytest
 from django.conf import settings as django_settings
+from django.db import OperationalError
 from django.utils import timezone
 
 from almonium_studio.catalog.models import Edition, PipelineRun, WaitingJob, Work
@@ -182,6 +183,18 @@ def test_a_job_that_decides_for_itself_is_only_sent_again():
     assert run.status == PipelineRun.Status.RUNNING and "taken_back" not in run.summary
 
 
+def _patiently(ask):
+    """The test's database lets one connection at a time at a table and turns the other away
+    instead of having it wait; the thread that gives the signs of life has its own."""
+
+    for _ in range(100):
+        try:
+            return ask()
+        except OperationalError:
+            time.sleep(0.02)
+    return ask()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_living_job_touches_its_run_and_moves_its_note_forward():
     run = _run(PipelineRun.Status.RUNNING)
@@ -189,18 +202,19 @@ def test_a_living_job_touches_its_run_and_moves_its_note_forward():
     before = run.updated_at
 
     with watch.watched(_Task(), args, run.pk, take=False, every=0.05):
-        first = _note().due_at
+        first = _patiently(_note).due_at
         # somebody else's copy of the job ended and took the note away: the next sign of
         # life writes it again
-        WaitingJob.objects.all().delete()
+        _patiently(WaitingJob.objects.all().delete)
+        moved_on = WaitingJob.objects.filter(due_at__gt=first)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
-            run.refresh_from_db()
-            if run.updated_at > before and WaitingJob.objects.filter(due_at__gt=first).exists():
+            _patiently(run.refresh_from_db)
+            if run.updated_at > before and _patiently(moved_on.all().exists):
                 break
             time.sleep(0.05)
         assert run.updated_at > before
-        assert _note().due_at > first
+        assert _patiently(_note).due_at > first
 
     assert not WaitingJob.objects.exists()
 
