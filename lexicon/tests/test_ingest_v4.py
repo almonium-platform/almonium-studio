@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_v4  # noqa: E402
+import entry_file  # noqa: E402
 import ingest_v4  # noqa: E402
 from as_ingested import published, ruled  # noqa: E402
 import lemma_gate  # noqa: E402
@@ -240,6 +241,19 @@ def test_ingest_writes_clean_entries_and_a_second_run_writes_nothing(out):
     assert (written["id"], written["senses"][0]["id"]) == (clean["lexemes"][0]["id"], clean["lexemes"][0]["senses"][0]["id"])
     # a lexeme that is another headword's has none
     assert "id" not in json.loads((out / "cc-claude-opus-5-5-v4" / "en" / "colour.json").read_text())["lexemes"][0]
+
+
+def test_a_headword_with_a_slash_is_kept_in_a_file_whose_name_has_none(out):
+    """A file name cannot hold a slash: "N/A" is written to N%2FA.json, and the entry says its headword itself."""
+    assert (entry_file.stem("N/A"), entry_file.headword("N%2FA"), entry_file.stem("usw.")) == ("N%2FA", "N/A", "usw.")
+    assert entry_file.headword(entry_file.stem("50%/50%")) == "50%/50%"
+    d = out / "cc-claude-opus-5-5-v4" / "en"
+    (d / "N%2FA.json").write_text(json.dumps(entry("N/A", lexeme("N/A"))))
+    (d / "N%2FA.meta.json").write_text(json.dumps({k: v for k, v in META.items() if k != "writer"}))
+    ingest_v4.ingest("en")
+    clean = json.loads((out / "lexicon-s4" / "en" / "N%2FA.json").read_text())
+    assert (clean["headword"], [lx["lemma"] for lx in clean["lexemes"]]) == ("N/A", ["N/A"])
+    assert json.loads((d / "N%2FA.json").read_text())["lexemes"][0]["id"] == clean["lexemes"][0]["id"]
 
 
 def test_the_ids_in_the_files_are_all_a_machine_needs_to_keep_them(out):

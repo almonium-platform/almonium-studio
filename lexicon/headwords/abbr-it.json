@@ -438,5 +438,10 @@
   "headword": "OGM",
   "zipf": 4.0,
   "set": "abbr-it"
+ },
+ {
+  "headword": "c/c",
+  "zipf": 4.0,
+  "set": "abbr-it"
  }
 ]

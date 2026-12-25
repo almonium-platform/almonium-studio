@@ -33,6 +33,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, "lexicon")
+import entry_file
 import lemma_gate
 import repair_v4
 import review_v4
@@ -146,7 +147,7 @@ def through_gateway(model, effort, lang, system, row, prompt, d, f, about_eviden
                  "input_tokens": usage.get("input"), "output_tokens": usage.get("output"), "cache_read": usage.get("cache_read")})
     f.write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n")
     meta.update(repair_v4.stamp(lang, entry))
-    (d / f"{row['headword']}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+    (d / f"{entry_file.stem(row['headword'])}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
     if not TRIAL_FOLDER:
         lemma_gate.register(lang, entry)
     status = "error" if "error" in entry else f"{len(entry.get('lexemes', []))} lexemes"
@@ -158,14 +159,14 @@ def through_gateway(model, effort, lang, system, row, prompt, d, f, about_eviden
 def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, retries=0):
     d = OUT / (TRIAL_FOLDER or f"cc-{model}{WRITER_SUFFIX}") / lang
     d.mkdir(parents=True, exist_ok=True)
-    f = d / f"{row['headword']}.json"
+    f = d / f"{entry_file.stem(row['headword'])}.json"
     if f.exists():
         return "skip"
     # a v4 entry from any writer (the API writer, Codex) is the word's entry: never buy it twice. A trial folder is
     # the exception it was made for: the same words written a second way, kept apart from the dictionary's entries.
-    if WRITER_SUFFIX and not TRIAL_FOLDER and any((o / f"{row['headword']}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")):
+    if WRITER_SUFFIX and not TRIAL_FOLDER and any((o / f"{entry_file.stem(row['headword'])}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")):
         return "skip"
-    if not TRIAL_FOLDER and spoken_for(lang, row["headword"]):  # another plan's writer has it
+    if not TRIAL_FOLDER and spoken_for(lang, entry_file.stem(row["headword"])):  # another plan's writer has it
         return "skip"
     if lemma_gate.stop(lang, row, f"cc-{model}{WRITER_SUFFIX}", GATE):
         return "gated"
@@ -227,13 +228,13 @@ def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, r
         # an unusable answer is kept for a look outside the writer's directory, so the next run writes the word
         failed = OUT / "failed" / f"cc-{model}{WRITER_SUFFIX}" / lang
         failed.mkdir(parents=True, exist_ok=True)
-        (failed / f"{row['headword']}.json").write_text(json.dumps(
+        (failed / f"{entry_file.stem(row['headword'])}.json").write_text(json.dumps(
             {"error": f"{type(e).__name__}: {str(e)[:200]}", "meta": meta, "raw": (r.stdout or "")[:20000]}, ensure_ascii=False, indent=1) + "\n")
         print(f"cc-{model}{WRITER_SUFFIX} {lang} {row['headword']:22} unusable answer, kept under out/failed/", flush=True)
         return "error"
     f.write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n")
     meta.update(repair_v4.stamp(lang, entry))
-    (d / f"{row['headword']}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+    (d / f"{entry_file.stem(row['headword'])}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
     if not TRIAL_FOLDER:
         lemma_gate.register(lang, entry)
     status = "error" if "error" in entry else f"{len(entry.get('lexemes', []))} lexemes"

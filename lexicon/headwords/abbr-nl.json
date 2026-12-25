@@ -443,5 +443,15 @@
   "headword": "art.",
   "zipf": 4.0,
   "set": "abbr-nl"
+ },
+ {
+  "headword": "t/m",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "p/a",
+  "zipf": 4.0,
+  "set": "abbr-nl"
  }
 ]

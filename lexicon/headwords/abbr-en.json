@@ -543,5 +543,15 @@
   "headword": "Messrs",
   "zipf": 4.0,
   "set": "abbr-en"
+ },
+ {
+  "headword": "N/A",
+  "zipf": 4.0,
+  "set": "abbr-en"
+ },
+ {
+  "headword": "c/o",
+  "zipf": 4.0,
+  "set": "abbr-en"
  }
 ]

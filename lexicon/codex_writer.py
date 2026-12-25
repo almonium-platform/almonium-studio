@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, "lexicon")
+import entry_file
 import lemma_gate
 import repair_v4
 from prompting import HERE, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt
@@ -36,7 +37,8 @@ LIMIT_LOCK = threading.Lock()
 
 
 def has_entry(lang, headword):
-    return any((d / f"{headword}.json").exists() for d in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")) or spoken_for(lang, headword)
+    name = entry_file.stem(headword)
+    return any((d / f"{name}.json").exists() for d in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")) or spoken_for(lang, name)
 
 
 def parse(text):
@@ -53,7 +55,7 @@ def parse(text):
 def write_one(model, effort, lang, system, row, shared=False, attempt=1):
     d = OUT / f"codex-{model}-{effort}{WRITER_SUFFIX}" / lang
     # a quality comparison needs the same words another model wrote; everything else skips them
-    if (d / f"{row['headword']}.json").exists() or (not shared and has_entry(lang, row["headword"])):
+    if (d / f"{entry_file.stem(row['headword'])}.json").exists() or (not shared and has_entry(lang, row["headword"])):
         return "skip"
     if lemma_gate.stop(lang, row, f"codex-{model}-{effort}{WRITER_SUFFIX}", GATE):
         return "gated"
@@ -111,12 +113,12 @@ def write_one(model, effort, lang, system, row, shared=False, attempt=1):
         # kept for a look outside the writer's directory, so the next run writes the word
         failed = OUT / "failed" / d.parent.name / lang
         failed.mkdir(parents=True, exist_ok=True)
-        (failed / f"{row['headword']}.json").write_text(json.dumps({**entry, "meta": meta}, ensure_ascii=False, indent=1) + "\n")
+        (failed / f"{entry_file.stem(row['headword'])}.json").write_text(json.dumps({**entry, "meta": meta}, ensure_ascii=False, indent=1) + "\n")
         print(f"codex-{model}-{effort} {lang} {row['headword']:20} unusable answer, kept under out/failed/", flush=True)
         return "error"
-    (d / f"{row['headword']}.json").write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n")
+    (d / f"{entry_file.stem(row['headword'])}.json").write_text(json.dumps(entry, ensure_ascii=False, indent=1) + "\n")
     meta.update(repair_v4.stamp(lang, entry))
-    (d / f"{row['headword']}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+    (d / f"{entry_file.stem(row['headword'])}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
     lemma_gate.register(lang, entry)
     status = "error" if "error" in entry else f"{len(entry.get('lexemes', []))} lexemes"
     print(f"codex-{model}-{effort} {lang} {row['headword']:20} {status:12} {wall}s in={meta['input_tokens']} cached={meta['cache_read']} out={meta['output_tokens']} reasoning={meta['reasoning_tokens']}", flush=True)

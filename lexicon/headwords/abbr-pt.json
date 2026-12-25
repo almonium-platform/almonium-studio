@@ -478,5 +478,10 @@
   "headword": "OCDE",
   "zipf": 4.0,
   "set": "abbr-pt"
+ },
+ {
+  "headword": "s/n",
+  "zipf": 4.0,
+  "set": "abbr-pt"
  }
 ]

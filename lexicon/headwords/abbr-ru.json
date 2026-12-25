@@ -503,5 +503,20 @@
   "headword": "проф.",
   "zipf": 4.0,
   "set": "abbr-ru"
+ },
+ {
+  "headword": "б/у",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ж/д",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "а/я",
+  "zipf": 4.0,
+  "set": "abbr-ru"
  }
 ]

@@ -433,5 +433,10 @@
   "headword": "UD",
   "zipf": 4.0,
   "set": "abbr-sv"
+ },
+ {
+  "headword": "c/o",
+  "zipf": 4.0,
+  "set": "abbr-sv"
  }
 ]

@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_v4  # noqa: E402
+import entry_file  # noqa: E402
 from prompting import HERE, TARGET_LANGUAGES, VARIETIES, dictionary_folders, schema_of_meta  # noqa: E402
 
 OUT = HERE / "out"
@@ -95,7 +96,7 @@ def build(queue):
             for path in folder.glob("*.json"):
                 if path.name.endswith(".meta.json"):
                     continue
-                written.add(path.stem)
+                written.add(entry_file.headword(path.stem))
                 seen = read_entry(path, lang, cache)
                 row["entries"] += 1
                 row["by_writer"][writer] += 1

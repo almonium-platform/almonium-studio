@@ -513,5 +513,15 @@
   "headword": "V. E.",
   "zipf": 4.0,
   "set": "abbr-es"
+ },
+ {
+  "headword": "c/",
+  "zipf": 4.0,
+  "set": "abbr-es"
+ },
+ {
+  "headword": "s/n",
+  "zipf": 4.0,
+  "set": "abbr-es"
  }
 ]

@@ -25,6 +25,7 @@ from pathlib import Path
 
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
+import entry_file  # noqa: E402
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
@@ -38,11 +39,11 @@ _lock, _spent, _stop = threading.Lock(), [0.0], []
 def write_one(a, lang, system, row):
     folder = OUT / a.out / lang
     folder.mkdir(parents=True, exist_ok=True)
-    target = folder / f"{row['headword']}.json"
+    target = folder / f"{entry_file.stem(row['headword'])}.json"
     if target.exists():
         return "have"
-    if getattr(a, "for_dictionary", False) and (spoken_for(lang, row["headword"], but=a.out)
-                             or any((o / f"{row['headword']}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}"))):
+    if getattr(a, "for_dictionary", False) and (spoken_for(lang, entry_file.stem(row["headword"]), but=a.out)
+                             or any((o / f"{entry_file.stem(row['headword'])}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}"))):
         return "have"  # the dictionary has the word, or another plan's writer does
     if _stop or _spent[0] >= a.budget_usd or (a.stop_file and Path(a.stop_file).exists()):
         return "stopped"

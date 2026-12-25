@@ -548,5 +548,15 @@
   "headword": "гр.",
   "zipf": 4.0,
   "set": "abbr-uk"
+ },
+ {
+  "headword": "в/ч",
+  "zipf": 4.0,
+  "set": "abbr-uk"
+ },
+ {
+  "headword": "а/с",
+  "zipf": 4.0,
+  "set": "abbr-uk"
  }
 ]
