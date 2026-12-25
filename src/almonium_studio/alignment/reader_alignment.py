@@ -95,9 +95,9 @@ def projected_alignments(edition, other, digests):
     first, second = _ordered(edition, other)
     stamp = _stamp(first, second, _revisions([first.id, second.id]))
     documents = list(
-        ReaderAlignmentPair.objects.filter(first=first, second=second, **stamp).values_list(
-            "chapters__rows", flat=True
-        )
+        ReaderAlignmentPair.objects.filter(
+            first=first, second=second, complete=True, **stamp
+        ).values_list("chapters__rows", flat=True)
     )
     if not documents:
         return None
@@ -118,6 +118,7 @@ def rebuild_pair(edition, other, *, read=None, revisions=None):
     stamp = _stamp(first, second, revisions if revisions is not None else _revisions(ids))
     pairs = inherited_pairs(first, second, read)
     if not pairs:
+        _record_incomplete(first, second, stamp)
         return False
     chapters_by_digest = {
         digest: primary.chapter_id
@@ -150,10 +151,31 @@ def rebuild_pair(edition, other, *, read=None, revisions=None):
             unique_fields=["pair", "chapter"],
             update_fields=["rows"],
         )
-        for field, value in stamp.items():
+        for field, value in {**stamp, "complete": True}.items():
             setattr(pair, field, value)
-        pair.save(update_fields=stamp)
+        pair.save(update_fields=[*stamp, "complete"])
     return True
+
+
+def _record_incomplete(first, second, stamp):
+    """Remember that the two cannot be read side by side as they now stand.
+
+    Without the record every refresh, and every listing of the pairs, read both books again
+    to find the same answer: 415 such pairs made the listing take twenty seconds
+    (25 December 2026). A change to either book moves its revision and the pair is read again.
+    """
+
+    with transaction.atomic():
+        pair, _ = ReaderAlignmentPair.objects.select_for_update().get_or_create(
+            first=first, second=second, defaults={**stamp, "complete": False}
+        )
+        if stamp != _stamp(first, second, _revisions([first.id, second.id])):
+            transaction.set_rollback(True)
+            return
+        pair.chapters.all().delete()
+        for field, value in {**stamp, "complete": False}.items():
+            setattr(pair, field, value)
+        pair.save(update_fields=[*stamp, "complete"])
 
 
 def refresh_published(*, budget_seconds=0, work_slug=None):
@@ -240,7 +262,7 @@ def available_companions(editions):
     # of the sentences within those paragraphs could be paired confidently.
     revisions = _revisions(published)
     current = {
-        (row.first_id, row.second_id)
+        (row.first_id, row.second_id): row.complete
         for row in ReaderAlignmentPair.objects.filter(
             first_id__in=published, second_id__in=published
         )
@@ -259,7 +281,10 @@ def available_companions(editions):
         read = {}
         for first, second in combinations(family, 2):
             key = tuple(sorted((first.id, second.id)))
-            if key not in current:
+            if key in current:
+                if not current[key]:
+                    continue
+            else:
                 # A newly published pair may not have its projection yet. Check
                 # the actual groups, without reading sentences or running a model.
                 for edition in (first, second):

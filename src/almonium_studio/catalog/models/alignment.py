@@ -148,6 +148,9 @@ class ReaderAlignmentPair(models.Model):
     selector = models.CharField(max_length=64)
     first_revision = models.PositiveBigIntegerField()
     second_revision = models.PositiveBigIntegerField()
+    # False: at these revisions the two cannot be read side by side. Kept so that nothing reads
+    # both books again to learn it. The database fills it for a slot that does not know it.
+    complete = models.BooleanField(db_default=True)
 
     class Meta:
         constraints = [

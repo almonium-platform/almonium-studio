@@ -214,7 +214,7 @@ def test_each_sentence_group_is_one_row_and_weak_ones_are_marked():
 def test_public_companions_require_actual_groups_or_an_explicit_pair(
     client, pair, django_assert_max_num_queries
 ):
-    from almonium_studio.alignment.reader_alignment import rebuild_pair
+    from almonium_studio.alignment.reader_alignment import projected_alignments, rebuild_pair
     from almonium_studio.catalog.models import BlockAlignment
 
     original, adapted = pair
@@ -229,6 +229,17 @@ def test_public_companions_require_actual_groups_or_an_explicit_pair(
     expected = {"original": ["adapted"], "adapted": ["original"]}
     with django_assert_max_num_queries(6):
         assert client.get(url).json() == expected
+    assert rebuild_pair(original, adapted)
+    assert client.get(url).json() == expected
+    adapted.blocks.update(align_group=uuid.uuid4())
+    assert client.get(url).json() == {}
+    # The answer is kept: the listing does not read the two books again until one changes.
+    assert not rebuild_pair(original, adapted)
+    with django_assert_max_num_queries(4):
+        assert client.get(url).json() == {}
+    assert projected_alignments(original, adapted, []) is None
+    adapted.blocks.update(align_group=original.blocks.get().align_group)
+    assert client.get(url).json() == expected
     assert rebuild_pair(original, adapted)
     assert client.get(url).json() == expected
     adapted.blocks.update(align_group=uuid.uuid4())
