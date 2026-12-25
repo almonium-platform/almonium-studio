@@ -63,9 +63,10 @@ ACCOUNT_PLAN_MONTH_USD = {
     # Ultra since 1 December 2026
     ("claude-code", "claude-family"): Decimal(200),
     ("claude-code", ".claude"): Decimal(200),
-    # familsubs ChatGPT: Pro 100 from 4 October 2026, down to Plus on 4 December 2026
-    ("codex", "codex-family"): Decimal(20),
-    ("codex", ".codex"): Decimal(20),
+    # familsubs ChatGPT: Pro 100 from 4 October 2026, Plus ($20) from 4 December 2026, Pro 100
+    # again from 25 December 2026, when both Codex accounts had used up their week
+    ("codex", "codex-family"): Decimal(100),
+    ("codex", ".codex"): Decimal(100),
 }
 
 # Plan dollars consumed per list-price dollar of tokens, measured on 2026-10-04.

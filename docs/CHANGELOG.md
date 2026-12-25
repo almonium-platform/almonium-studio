@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- The second Codex account (`codex-family`) is Pro 100 again since 07:37 UTC, after both
+  accounts had used up their week; its week is counted at $100 a month in the meters
+  (`pricing.ACCOUNT_PLAN_MONTH_USD`), where it was $20. A call's stored cost does not depend
+  on it.
 - Production's ledger was given the fidelity audit answers of the 34 levels it keeps for
   readers (2,450 answers from the laptop, `working_copy._import_answers`): of their 2,152,687
   words, 318,245 are left for the auditors to read when the levels are worked on, where all
