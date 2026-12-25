@@ -1925,7 +1925,7 @@ Korean): the words of `beside` and `said_of`, the auxiliary ("with *avoir*") and
 carries Unicode's isolates (U+2068, U+2069) around the word, which print nothing, so the text a check reads is
 the same.
 
-## Prompt v4.26: an abbreviation is an entry (25 December 2026)
+## Prompt v4.26 and v4.27: an abbreviation is an entry (25 December 2026)
 
 Until this day an abbreviation was refused at three points: the word lists offered it without its points and
 capitals (*Bzw*, *Etc*, *ecc*, *adn*, *ceo*), the gate drops a spelling Wiktionary files only as an abbreviation
@@ -1944,6 +1944,11 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   showed are in the paragraph: a form is listed only where it is written differently (*Nrn.*, *Mmes*), the
   commoner of two readings is the value and the note says the other (*e.g.*), and the transcription is of the
   full words where the reading is `Full`.
+- **v4.27, an hour later.** v4.26 also rejected an abbreviation offered without its capitals (*usa*, *tv*), which
+  is how the general list offers every one, and how the entries *tv* and *dvd* were written: a repair of such an
+  entry would have turned it into a reject. v4.27 writes it, with its capitals in the lemma; only one offered
+  without its points is a reject, since ingest keeps a lexeme whose lemma or spelling is the headword, whatever
+  the case, and *etc* is not *etc.*.
 - **The gate is as it was.** The general list holds tokens without points, which are not abbreviations as they
   are written, so the gate's reject stands for it. A list of abbreviations is written with `--no-gate`. What is
   not done: the Wiktionary index gives an abbreviation and a misspelling one flag, so a reader's missed lookup of

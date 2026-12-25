@@ -25,7 +25,7 @@
   },
   "reject": {
    "type": "string",
-   "description": "Set, with lexemes empty, when the headword is not a lemma: an inflected form, a foreign word, a misspelling, a pre-reform spelling (name the lemma), an abbreviation offered without its points or capitals (name how it is written)."
+   "description": "Set, with lexemes empty, when the headword is not a lemma: an inflected form, a foreign word, a misspelling, a pre-reform spelling (name the lemma), an abbreviation offered without its points (name how it is written)."
   },
   "retired_lexemes": {
    "type": "array",

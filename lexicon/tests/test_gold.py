@@ -119,6 +119,10 @@ PINNED = {
     # is said aloud. Offered without its points or capitals (etc, usa) it is still a reject. 25 December 2026
     ("en", "v4.26"): "88702ac1b438", ("de", "v4.26"): "9e69f2511434", ("fr", "v4.26"): "fa62ea497ab9", ("es", "v4.26"): "79e3aaa51dbf", ("it", "v4.26"): "d3704b1ec21e", ("pt", "v4.26"): "3308d18a8bc9",
     ("ru", "v4.26"): "f595864cb19e", ("uk", "v4.26"): "c51e3891a855", ("pl", "v4.26"): "17b8b1487393", ("nl", "v4.26"): "fa270343f4d5",
+    # v4.27 is v4.26 with one sentence put right, an hour later: an abbreviation offered in small letters (usa, tv) is
+    # written with its capitals, as the entries tv and dvd were; only one offered without its points is a reject.
+    ("en", "v4.27"): "3b91544bd765", ("de", "v4.27"): "0710cf72f493", ("fr", "v4.27"): "74dafe2293fb", ("es", "v4.27"): "1d71f4cc4d86", ("it", "v4.27"): "bc199a3f1bc6", ("pt", "v4.27"): "3e4e94c794da",
+    ("ru", "v4.27"): "f79a0eddb46a", ("uk", "v4.27"): "d364ea78c0bc", ("pl", "v4.27"): "0114c872a059", ("nl", "v4.27"): "a99e14e9cbdd",
 }
 ANSWER = """# Review
 
