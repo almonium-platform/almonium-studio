@@ -1977,7 +1977,7 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   *sigg.*), and each singular lists it among its forms. The Portuguese *apto.* was written twice as the adjective
   *apto* and is off the list. All 599 pass the check the dictionary makes of an entry (`note_pass.healthy`).
 - **A word of the same letters.** Under a headword in capitals the writer also wrote the ordinary word in small
-  letters: *us* under *US*, *it* under *IT*, *who* under *WHO*, *pin* under *PIN*, 23 lexemes in 21 files. Where
+  letters: *us* under *US*, *it* under *IT*, *who* under *WHO*, *pin* under *PIN*, 25 lexemes in 22 files. Where
   that word has an entry of its own the lexeme was taken out of the abbreviation's file (*tom* under French *TOM*,
   *eso* under Spanish *ESO* and *pin* under Italian *PIN* have none and stay). The sentence that tells the writer
   that such a word has a headword of its own is in v4.29.
