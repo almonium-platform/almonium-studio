@@ -35,15 +35,19 @@ again. It refuses a book that would lose its place on the shelf or a finished ch
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models.functions import Length
 from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog.front_matter import PROSE_WORDS, prose_words
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -51,11 +55,117 @@ from almonium_studio.catalog.models import (
     EditionArtifact,
     PipelineRun,
 )
-from almonium_studio.publishing.served_chapters import ServedChapters, _cut, _labels
+from almonium_studio.ingest.chapter_split import MAX_LABEL_CHARS, SPELLED_LABEL
 
 REASON = "chapter-lines"
 LINKS = EditionArtifact.Kind.SENTENCE_ALIGNMENT
 _PER_QUERY = 500
+# fewer lines than this are a part label or a chance sentence, not a book's chapters
+LABELS = 2
+
+
+@dataclass(frozen=True)
+class NewChapter:
+    id: str
+    sequence: int
+    title: str
+    front: bool
+
+
+@dataclass
+class Cut:
+    """One edition cut at the chapter lines: its chapters, and where each paragraph goes."""
+
+    chapters: list[NewChapter]
+    of_block: dict[str, int]  # block id -> the chapter it is in
+    # chapter -> piece -> paragraphs: counted, not measured in letters, so that a translation,
+    # whose paragraphs are the original's, is cut exactly as the original is
+    weight: dict[int, dict[int, int]]
+
+    def most_of(self) -> dict[int, int]:
+        """The chapter that holds most of each piece."""
+
+        held: dict[int, tuple[int, int]] = {}
+        for chapter in self.chapters:
+            for piece, paragraphs in self.weight.get(chapter.sequence, {}).items():
+                if piece not in held or paragraphs > held[piece][0]:
+                    held[piece] = (paragraphs, chapter.sequence)
+        return {piece: chapter for piece, (_, chapter) in held.items()}
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def chapter_lines(root_id) -> list[str]:
+    """The block ids of the original's chapter lines, or nothing where the book has chapters.
+
+    No stored chapter has a name (``title`` or ``found_title``), and two or more short
+    paragraphs are a chapter line as the import reads one (``chapter_split.SPELLED_LABEL``).
+    """
+
+    if Chapter.objects.filter(edition_id=root_id).exclude(title="", found_title="").exists():
+        return []
+    rows = (
+        ContentBlock.objects.filter(
+            edition_id=root_id, block_type=ContentBlock.BlockType.PARAGRAPH.value
+        )
+        .annotate(letters=Length("text"))
+        .filter(letters__lte=MAX_LABEL_CHARS)
+        .order_by("chapter__sequence", "sequence")
+        .values_list("block_id", "text")
+    )
+    labels = [block_id for block_id, text in rows if SPELLED_LABEL.match(_plain(text))]
+    return labels if len(labels) >= LABELS else []
+
+
+def _cut(edition: Edition, labels: list[str]) -> Cut | None:
+    """The edition cut at the paragraphs it holds under the original's block ids.
+
+    A chapter is named by the edition's own line ("Chapter One" in a translation), and its id
+    is made from the edition and the line's block id, so cutting twice gives the same ids.
+    What stands before the first line is a chapter named as the book is.
+    """
+
+    blocks = list(
+        edition.blocks.order_by("chapter__sequence", "sequence").values_list(
+            "block_id", "chapter__sequence", "text"
+        )
+    )
+    starts = set(labels)
+    if not blocks or not starts <= {block_id for block_id, _, _ in blocks}:
+        return None
+    sequence = blocks[0][1]
+    chapters: list[NewChapter] = []
+    of_block: dict[str, int] = {}
+    weight: dict[int, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    opening: list[str] = []
+    for block_id, piece, text in blocks:
+        if block_id in starts:
+            if chapters or opening:
+                sequence += 1
+            if opening and not chapters:
+                chapters.append(
+                    NewChapter(
+                        id=str(uuid.uuid5(edition.id, "before-the-first-chapter")),
+                        sequence=blocks[0][1],
+                        title=edition.title or edition.work.title,
+                        front=prose_words(opening) < PROSE_WORDS,
+                    )
+                )
+            chapters.append(
+                NewChapter(
+                    id=str(uuid.uuid5(edition.id, block_id)),
+                    sequence=sequence,
+                    title=_plain(text),
+                    front=False,
+                )
+            )
+        elif not chapters:
+            opening.append(text)
+        of_block[block_id] = sequence
+        weight[sequence][piece] += 1
+    return Cut(chapters, of_block, {chapter: dict(pieces) for chapter, pieces in weight.items()})
 
 
 def _archive(edition: Edition) -> list[dict]:
@@ -82,11 +192,11 @@ def _archive(edition: Edition) -> list[dict]:
     ]
 
 
-def _move(edition: Edition, cut: ServedChapters) -> dict:
+def _move(edition: Edition, cut: Cut) -> dict:
     """Give the edition its chapters and put every paragraph into its own, in order.
 
-    A chapter keeps the id it was handed out under while the book was cut as it was served
-    (``publishing/served_chapters.py``), so nothing a reader's app holds points elsewhere.
+    The two books this was written for were handed out under these ids before they were
+    stored so (25 December 2026), so nothing a reader's app holds points elsewhere.
     """
 
     old = list(edition.chapters.order_by("sequence"))
@@ -190,7 +300,7 @@ def recut_at_lines(source: Edition, *, apply: bool = False) -> Counter:
     list(Edition.objects.select_for_update().filter(pk__in=ids).order_by("id"))
     if text_cleanup.busy(source.work_id):
         raise ValueError("The work has a queued or running job.")
-    labels = _labels(source.pk)
+    labels = chapter_lines(source.pk)
     if not labels:
         raise ValueError(f"{source.slug} has chapters of its own, or no chapter lines.")
     cuts = {edition.pk: _cut(edition, labels) for edition in editions}

@@ -4704,6 +4704,9 @@ for every language a book can be in, which a test holds). The opening lines that
 chapter's name are not served a second time under it (`without_the_name_twice`).
 
 **A book whose import found no chapter is cut as it is handed out (25 December 2026).**
+*Replaced the same day by the section after this one: the books are stored in their chapters
+now and `publishing/served_chapters.py` is removed. Kept for the reasoning and the mistake in
+it.*
 *Effi Briest* and *Der Tod in Venedig* cannot be re-cut by `recut_source`: their stored text
 was respelled to today's German after import, and the re-cut finds a paragraph by its exact
 words (1,125 of 1,801 found). A re-cut by place would have found them, and would have cost
@@ -4759,7 +4762,7 @@ words in order, and stands when only the place a chapter begins moves:
 | a chapter's level and description, their translations, a translation's level by chapter, the guide's recaps, the word lists | the chapter | made again |
 
 `sources/chapter_lines.py` (`manage.py recut_at_chapter_lines <original> [--apply]`) does the
-cut for a book the rule above finds: in the original and every edition made from it the
+cut for a book the rule above finds (`chapter_lines()` there holds the rule now): in the original and every edition made from it the
 chapters become rows, each named by its own line, with the ids they were handed out under, and
 every paragraph is put into its chapter in order. It refuses a work with a job queued or
 running, a light copy, and a book with chapters of its own. Without `--apply` everything is
@@ -4785,3 +4788,7 @@ production: *Der Tod in Venedig* 5 editions, 45 pieces into 25 chapters, 1,148 s
 kept, $0.26 at list price; *Effi Briest* 6 editions, 174 pieces into 216 chapters, 11,387
 links kept, $1.22; in both every page and chapter list was identical before and after, both
 B2 levels stayed passed, and no review or meaning check was lost.
+
+Both books were cut on production that day, and the layer that cut them while serving was
+removed with every hook it had in the reader's routes, the guide, the examples and the
+publication. A stored chapter is again the only chapter there is.

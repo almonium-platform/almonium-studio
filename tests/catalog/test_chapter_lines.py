@@ -3,6 +3,8 @@ paragraph stands."""
 
 from __future__ import annotations
 
+import uuid
+
 import pytest
 
 from almonium_studio.alignment.parallel_content import pair_hash
@@ -17,13 +19,64 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.levels.adaptation_quality import adaptation_blocker
-from almonium_studio.publishing.served_chapters import served_chapters
-from almonium_studio.sources.chapter_lines import recut_at_lines
+from almonium_studio.sources.chapter_lines import chapter_lines, recut_at_lines
 from almonium_studio.translations.translation_review import REVIEW_VERSION, review_plan
-from tests.catalog.test_served_chapters import ENGLISH, PIECES, _edition, _stored
 
 pytestmark = pytest.mark.django_db
 LINKS = EditionArtifact.Kind.SENTENCE_ALIGNMENT
+BODY = Chapter.AnalysisRole.BODY
+LONG = "Es war ein langer Tag, und niemand im Haus wusste, was der Abend bringen würde. " * 3
+
+# Three pieces cut by size; the book's three chapters begin at p1, p4 and p9.
+PIECES = [
+    ["Erstes Kapitel", LONG, LONG, "Zweites Kapitel", LONG],
+    [LONG, LONG, LONG],
+    ["Drittes Kapitel", LONG, LONG],
+]
+ENGLISH = {
+    "Erstes Kapitel": "Chapter One",
+    "Zweites Kapitel": "Chapter Two",
+    "Drittes Kapitel": "Chapter Three",
+}
+
+
+def _edition(work, slug, language, pieces, *, source=None, kind="original"):
+    edition = Edition.objects.create(
+        work=work,
+        slug=slug,
+        title="Effi Briest",
+        language=language,
+        status="published",
+        source_edition=source,
+        edition_type=kind,
+        parallel_role="parallel" if source else "canonical",
+    )
+    number = 0
+    for sequence, texts in enumerate(pieces):
+        chapter = Chapter.objects.create(
+            edition=edition, sequence=sequence, title="", analysis_role=BODY
+        )
+        for position, text in enumerate(texts, 1):
+            number += 1
+            ContentBlock.objects.create(
+                edition=edition,
+                chapter=chapter,
+                block_id=f"c0.p{number}",
+                sequence=position,
+                block_type="paragraph",
+                text=text,
+                align_group=uuid.uuid5(uuid.NAMESPACE_URL, f"{work.slug}:{number}"),
+                sentences=[{"start": 0, "end": len(text)}],
+            )
+    return edition
+
+
+def _stored(edition):
+    return [
+        (chapter.sequence, chapter.title, block.block_id, block.sequence, block.text)
+        for chapter in edition.chapters.order_by("sequence")
+        for block in chapter.blocks.order_by("sequence")
+    ]
 
 
 @pytest.fixture
@@ -52,10 +105,6 @@ def _page(edition):
     ]
 
 
-def _list(edition):
-    return [(r["id"], r["sequence"], r["title"]) for r in reading.chapters(edition)]
-
-
 def test_a_rehearsal_does_it_and_takes_it_back(original, translation):
     before = _stored(original), _stored(translation)
 
@@ -68,8 +117,8 @@ def test_a_rehearsal_does_it_and_takes_it_back(original, translation):
 def test_the_chapters_are_stored_as_they_were_handed_out_and_no_paragraph_moves(
     original, translation
 ):
-    pages = _page(original), _page(translation)
-    lists = _list(original), _list(translation)
+    assert chapter_lines(original.pk) == ["c0.p1", "c0.p4", "c0.p9"]
+    pages = [(block, text) for _, _, block, text in _page(original)]
     words = _edition_content_hash(original), _edition_content_hash(translation)
     stamps = dict(ContentBlock.objects.values_list("pk", "updated_at"))
 
@@ -85,10 +134,22 @@ def test_the_chapters_are_stored_as_they_were_handed_out_and_no_paragraph_moves(
         "Chapter Two",
         "Chapter Three",
     ]
-    # the book is cut as it is stored now, and reads exactly as it was handed out
-    assert served_chapters(original) is None and served_chapters(translation) is None
-    assert (_page(original), _page(translation)) == pages
-    assert (_list(original), _list(translation)) == lists
+    # the chapters are the book's own now, and nothing is left to cut
+    assert chapter_lines(original.pk) == []
+    assert [(r["sequence"], r["title"]) for r in reading.chapters(translation)] == [
+        (0, "Chapter One"),
+        (1, "Chapter Two"),
+        (2, "Chapter Three"),
+    ]
+    # a page gives the same paragraphs in the same order, each under its chapter, and the
+    # line that names the chapter is its heading, not printed a second time under it
+    page = _page(original)
+    assert [(block, text) for _, _, block, text in page] == [
+        row for row in pages if row[1] not in ENGLISH
+    ]
+    assert [(chapter, title) for chapter, title, block, _ in page if block == "c0.p5"] == [
+        (1, "Zweites Kapitel")
+    ]
     # the same words in the same order, and no paragraph was touched
     assert (_edition_content_hash(original), _edition_content_hash(translation)) == words
     assert dict(ContentBlock.objects.values_list("pk", "updated_at")) == stamps

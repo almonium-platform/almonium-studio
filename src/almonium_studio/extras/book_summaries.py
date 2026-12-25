@@ -210,28 +210,15 @@ def published(slug=None, language=None):
     # The links are right for the chapters the guide was approved with, and for no others.
     rows = [r for r in rows if chapters[r.edition_id] and approved[r.pk] == chapters[r.edition_id]]
 
-    # a book handed out in other chapters than it is stored in: the guide counts and links
-    # the chapters a reader is given (``publishing/served_chapters.py``)
-    from almonium_studio.publishing.served_chapters import served_for
-
-    cuts = served_for(r.edition for r in rows)
-
     def item(row):
         e = row.edition
-        cut = cuts.get(row.edition_id)
         return {
             "workSlug": e.work.slug,
             "editionSlug": e.slug,
             "sourceHash": e.source_sha256,
-            "chapterCount": len(cut.chapters) if cut else len(chapters[row.edition_id]),
+            "chapterCount": len(chapters[row.edition_id]),
             "language": e.language,
         }
-
-    def page(row):
-        shown = page_of(row)
-        if cut := cuts.get(row.edition_id):
-            shown["chapters"] = cut.guide_chapters(shown["chapters"])
-        return shown
 
     shown = {r.edition_id for r in rows if is_original(r.edition)}
     renderings = defaultdict(dict)
@@ -246,11 +233,11 @@ def published(slug=None, language=None):
         if language:
             row = renderings[row.edition_id].get(language)
             if row:
-                result.append({**item(row), **page(row)})
+                result.append({**item(row), **page_of(row)})
             continue
         entry = item(row)
         if slug:
-            entry.update(page(row))
+            entry.update(page_of(row))
         else:
             entry["translations"] = [item(r) for r in renderings[row.edition_id].values()]
         result.append(entry)

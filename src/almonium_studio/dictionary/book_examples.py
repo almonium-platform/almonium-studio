@@ -879,7 +879,6 @@ def public_examples(language: str, word: str) -> dict[str, Any]:
         .values_list("edition_id", "block_id", "text")
     }
     examples, shown = [], defaultdict(int)
-    edition_of: dict[int, Any] = {}
     for row in rows:
         standing = texts.get((row["edition_id"], row["block_id"]), "")
         if standing[row["start"] : row["end"]] != row["text"]:
@@ -900,14 +899,6 @@ def public_examples(language: str, word: str) -> dict[str, Any]:
                 "score": row["score"],
             }
         )
-        edition_of[id(examples[-1])] = row["edition_id"]
-    # a book handed out in other chapters than it is stored in is linked by those
-    from almonium_studio.publishing.served_chapters import served_places
-
-    served = served_places([(edition_of[id(row)], row["blockId"]) for row in examples])
-    for row in examples:
-        place = (edition_of[id(row)], row["blockId"])
-        row["chapterSequence"] = served.get(place, row["chapterSequence"])
     return {"language": language, "word": word, "examples": examples}
 
 

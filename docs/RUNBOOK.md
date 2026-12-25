@@ -895,21 +895,6 @@ takes over a minute and more memory than the web container has, and not during a
 which ends the command (it is one transaction, so nothing is half done). It refuses a work with
 a job under way. Pipeline decisions, "A book stored in pieces is cut at its chapters for good".
 
-Until such a book is cut it is served in its chapters anyway (`publishing/served_chapters.py`).
-To see which editions are served so and in how many chapters (none, once they are cut):
-
-```python
-from almonium_studio.catalog.models import Edition
-from almonium_studio.publishing.served_chapters import served_for
-for cut in served_for(Edition.objects.filter(status="published").select_related("work")).values():
-    print(cut.edition.slug, cut.edition.chapters.count(), "->", len(cut.chapters))
-```
-
-The product keeps each book's chapter count from its publication. After the rule first applies to
-a book, send every edition of it again (`publish_to_almonium(edition)` in a shell: free, and
-`publish_edition` would skip a book that is published and unchanged), or its guide is hidden and
-a reading place beyond the old count is refused.
-
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every

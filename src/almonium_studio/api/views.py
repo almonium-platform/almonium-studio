@@ -659,21 +659,10 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             ) from error
         if through < 0 or through > 2_147_483_647:
             raise ValidationError({"through": "Invalid chapter sequence."})
-        from almonium_studio.publishing.served_chapters import served_chapters
-
-        cut = served_chapters(edition)
-        known = (
-            through in cut.by_sequence
-            if cut
-            else edition.chapters.filter(sequence=through).exists()
-        )
-        if not known:
+        if not edition.chapters.filter(sequence=through).exists():
             if through == 0:
                 return Response([])
             raise NotFound("Chapter not found.")
-        if cut:
-            # the cast is kept by stored chapter: only those wholly read by then
-            through = cut.stored_through(through)
         return Response(visible_cast(released_rows(edition), through))
 
     @action(detail=False, methods=["get"], url_path="aligned-editions")
@@ -702,13 +691,6 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         )
         for slug, sequence in rows:
             sequences.setdefault(slug, []).append(sequence)
-        from almonium_studio.publishing.served_chapters import served_for
-
-        # a book handed out in other chapters than it is stored in: three small queries more,
-        # and the book's text only where there is such a book
-        light = editions.select_related(None).only("id", "slug", "title", "work_id")
-        for cut in served_for(light).values():
-            sequences[cut.edition.slug] = cut.sequences
         return Response(sequences)
 
     @action(detail=True, methods=["get"], url_path=r"chapters/(?P<sequence>\d+)/vocabulary")
@@ -738,11 +720,6 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         primary_spans, secondary_spans = reader_spans(edition), reader_spans(other)
 
         primary_cast, secondary_cast = CharacterMentions(edition), CharacterMentions(other)
-        from almonium_studio.publishing.served_chapters import served_chapters
-
-        # the pairs are made by stored chapter and the page is cut after
-        cut = served_chapters(edition)
-        stored = cut.stored_at() if cut else None
 
         def add_reader_spans(row, secondary_chapter):
             for side, spans, cast, chapter in (
@@ -769,9 +746,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             inherited["blocks"] = name_blocks(
                 edition, pair_with_breaks(edition, pair_with_marks(edition, inherited["blocks"]))
             )
-            if cut:
-                inherited["blocks"] = cut.blocks(inherited["blocks"])
-            reading.attach_cast(inherited["blocks"], primary_cast, secondary_cast, stored=stored)
+            reading.attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
 
         alignments = BlockAlignment.objects.filter(
@@ -822,9 +797,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         from almonium_studio.publishing.scene_breaks import pair_with_marks
 
         blocks = name_blocks(edition, pair_with_marks(edition, blocks))
-        if cut:
-            blocks = cut.blocks(blocks)
-        reading.attach_cast(blocks, primary_cast, secondary_cast, stored=stored)
+        reading.attach_cast(blocks, primary_cast, secondary_cast)
         return Response(
             {
                 "primary_language": edition.language,

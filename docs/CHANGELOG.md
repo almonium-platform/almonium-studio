@@ -15,18 +15,14 @@ keeps only what is open. Cross-repository work names its repository.
   served "Kapitel 7" in the book's language, the book's title or "Notes"
   (`publishing/chapter_names.py`), and an import that leaves chapters bare logs an error.
   Pipeline decisions, "Every chapter has a name"; runbook, "Chapters without a name".
-- *Effi Briest* and *Der Tod in Venedig* are read in their own chapters, in every edition,
-  without a stored row changed or a model asked. Their import had found no chapter and cut
-  them by size; everything paid for them is filed under those pieces, so the pieces stay and
-  the book is cut at its "Erstes Kapitel" lines as it is served
-  (`publishing/served_chapters.py`). Pipeline decisions, "A book whose import found no
-  chapter is cut as it is handed out".
 - A book stored in pieces can be cut at its chapters for good: `manage.py
   recut_at_chapter_lines` moves every paragraph of the original, its levels and its
   translations into real chapter rows and carries what is filed by paragraph (text, sentence
   links, the meaning check, the reviews, a level's passed verdict). Only what is a chapter's
   own is made again: levels and descriptions, the translations' levels, the guide. Rehearsed
-  on production for *Effi Briest* ($1.22 at list price) and *Der Tod in Venedig* ($0.26).
+  on production for *Effi Briest* ($1.22 at list price) and *Der Tod in Venedig* ($0.26),
+  then applied to both. The layer that had cut them while serving since the morning
+  (`publishing/served_chapters.py`, studio `6d9f8e4`) is removed.
   Pipeline decisions, "A book stored in pieces is cut at its chapters for good".
 - A book taken down and published again is sent again even when nothing Almonium is told
   about it changed (`publish_edition`). Two books read again for their chapter names had the
