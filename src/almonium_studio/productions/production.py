@@ -14,12 +14,12 @@ two editors, corrected where both stand behind a correction, its paragraph rewri
 where no replacement could correct a serious finding both stand behind (and read again), and
 signed off unless such a finding is still left.
 
-Nothing here decides quality. Each step asks the same gate a person's click would have met,
-and the production only knows what to start next, how long to wait, and when to stop trying:
-a failed step is started once more, a chapter is mended once by paragraph and once whole (or,
-where it is too long for that, by paragraph in up to three more rounds),
-corrections are applied and re-read twice at most, and a step nobody finishes in three hours
-holds the book instead of waiting for ever.
+Nothing here decides quality. Each step asks the same gate a person's click would have met, and
+the production only knows what to start next, how long to wait, and when to stop trying: a
+failed step is started once more, a chapter is mended once by paragraph, once whole (where it
+fits one call) and then by paragraph in up to three more rounds, corrections are applied and
+re-read twice at most, and a step nobody finishes in three hours holds the book instead of
+waiting for ever.
 
 Before any of it, Almonium is asked whether the work may be prepared at all: editions are
 made in Ukraine and hosted in Germany, and a work under copyright in either holds every
@@ -111,11 +111,13 @@ INTERRUPTED = frozenset({Cause.LEFT_BEHIND, Cause.BUSY})
 # something new there: The Sign of Four's B1 was held with two agreed, placeable corrections
 # left after two rounds. A round that applies nothing ends it earlier.
 SETTLE_ROUNDS = 5
-# How many more times the cited paragraphs of a chapter too long to be written again whole
-# are rewritten, after the first. Hemsöborna's B1 brought one more chapter down with each of
-# its two rounds, and was given up after them with a whole-chapter try recorded that was never
-# made. How many paragraphs the judges cite does not say whether another round will help: its
-# third chapter went from 12 cited to 18, and the next round brought it down.
+# How many more times the cited paragraphs of a chapter still above the target are rewritten,
+# after the first round and, where the chapter fits one call, after its rewrite whole.
+# Hemsöborna's B1 brought one more long chapter down with each of its two rounds; five of the
+# six long chapters of La Dame aux camélias came down in theirs, while its six short ones,
+# which had the first round and the rewrite whole and no more, all stayed above. How many
+# paragraphs the judges cite does not say whether another round will help: Hemsöborna's third
+# chapter went from 12 cited to 18, and the next round brought it down.
 MORE_ROUNDS = 3
 # How long a tick's claim on its production holds without being renewed, and how often the
 # tick renews it: a worker that dies leaves the production to the next tick after this long.
@@ -1452,11 +1454,12 @@ def _changes(state: dict, level: str) -> int:
 
 
 def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
-    """A chapter read above the target: its cited paragraphs once, the whole chapter once.
+    """A chapter read above the target: its cited paragraphs, the whole chapter, then its
+    paragraphs again.
 
-    One too long to be written again in one call has no whole-chapter try. Its cited
-    paragraphs, cited afresh by each reading, are rewritten in up to ``MORE_ROUNDS`` more
-    rounds.
+    The whole chapter is written again once, where it fits one call. Its paragraphs, cited
+    afresh by each reading, are rewritten once before that and in up to ``MORE_ROUNDS`` more
+    rounds after it.
     """
 
     from almonium_studio.levels.adaptation import fits_one_pilot
@@ -1483,65 +1486,55 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
         return ("goto", "audit", note)
     mended = state["mended"].setdefault(level, {})
     source = edition.source_edition
-    long_chapters = [
-        sequence for sequence in above if not fits_one_pilot(source.chapters.get(sequence=sequence))
-    ]
+    whole = {
+        sequence for sequence in above if fits_one_pilot(source.chapters.get(sequence=sequence))
+    }
     for sequence in above:
         done = mended.setdefault(str(sequence), [])
         chapter = edition.chapters.get(sequence=sequence)
         # A try is counted once the adapter has answered. One that broke on the way (a
         # timeout, a refused plan, a worker lost) is made again; it must never be the reason
         # a written book is dropped.
-        if sequence in long_chapters:
+        idle = False  # the last round changed nothing, and another would read the same text
+        while True:
             rounds = done.count("paragraphs")
-            if rounds > MORE_ROUNDS:
-                continue
-            spot = spot_fix_chapter(edition, chapter)
-            done.append("paragraphs")
-            if spot["changed"]:
-                return (
-                    "goto",
-                    "levels",
-                    f"Chapter {sequence}, too long to rewrite whole: {spot['changed']} cited "
-                    f"paragraph(s) rewritten, round {rounds + 1}.",
-                )
-            continue
-        if "paragraphs" not in done:
-            spot = spot_fix_chapter(edition, chapter)
-            done.append("paragraphs")
-            if spot["changed"]:
-                return (
-                    "goto",
-                    "levels",
-                    f"Chapter {sequence}: {spot['changed']} cited paragraph(s) rewritten.",
-                )
-        if "chapter" not in done:
-            outcome = revise_chapter(edition, chapter, check_chapter(edition, chapter))
-            if outcome["applied"]:
+            if rounds and sequence in whole and "chapter" not in done:
+                outcome = revise_chapter(edition, chapter, check_chapter(edition, chapter))
+                if outcome["applied"]:
+                    done.append("chapter")
+                    return ("goto", "levels", f"Chapter {sequence}: rewritten whole and applied.")
+                if "pilot_id" not in outcome:
+                    # nobody was asked, so nobody decided the book cannot come down
+                    raise Held(
+                        f"Chapter {sequence} cannot be rewritten whole and reads above {level}: "
+                        f"{outcome['reason']}"
+                    )
+                if outcome["reason"].startswith("generation"):
+                    # the revision never came back; the step is tried again, not the book given up
+                    raise RuntimeError(
+                        f"Chapter {sequence}: the revision pilot ended as '{outcome['reason']}'."
+                    )
                 done.append("chapter")
-                return ("goto", "levels", f"Chapter {sequence}: rewritten whole and applied.")
-            if "pilot_id" not in outcome:
-                # nobody was asked, so nobody decided the book cannot come down
-                raise Held(
-                    f"Chapter {sequence} cannot be rewritten whole and reads above {level}: "
-                    f"{outcome['reason']}"
+                continue
+            if idle or rounds > MORE_ROUNDS:
+                break
+            spot = spot_fix_chapter(edition, chapter)
+            done.append("paragraphs")
+            if spot["changed"]:
+                return (
+                    "goto",
+                    "levels",
+                    f"Chapter {sequence}: {spot['changed']} cited paragraph(s) rewritten, "
+                    f"round {rounds + 1}.",
                 )
-            if outcome["reason"].startswith("generation"):
-                # the revision never came back; the step is tried again, not the book given up
-                raise RuntimeError(
-                    f"Chapter {sequence}: the revision pilot ended as '{outcome['reason']}'."
-                )
-            done.append("chapter")
+            idle = True
     # the adapter has had all its tries at every chapter above the target
-    tried = "the cited paragraphs and the whole chapter were each rewritten once"
-    if long_chapters:
-        rounds = ", ".join(
-            f"chapter {sequence} {mended[str(sequence)].count('paragraphs')} time(s)"
-            for sequence in long_chapters
-        )
-        tried = f"their cited paragraphs were rewritten (too long to rewrite whole: {rounds})"
-        if len(long_chapters) < len(above):
-            tried += ", and each of the others whole, once"
+    tries = ", ".join(
+        f"chapter {sequence} {mended[str(sequence)].count('paragraphs')} time(s)"
+        + (" and whole" if sequence in whole else "")
+        for sequence in above
+    )
+    tried = f"their cited paragraphs were rewritten ({tries})"
     tolerated = quality.get("adaptation_tolerated_chapters") or []
     if sorted(tolerated) == sorted(above):
         return (

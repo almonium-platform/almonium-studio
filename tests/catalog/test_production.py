@@ -346,22 +346,23 @@ def test_a_level_the_ladder_remembers_as_not_reached_is_not_tried_again(world):
     assert "probe B2" not in world.calls
 
 
-def test_a_chapter_above_the_target_is_mended_twice_then_the_level_is_kept_unpublished(world):
-    world.above = [[2], [2], [2]]
+def test_a_chapter_above_the_target_has_every_try_then_the_level_is_kept_unpublished(world):
+    world.above = [[2]] * 6
 
     run = run_to_the_end(queue_production(world.source.id, ["B2", "B1"]))
 
     assert [call for call in world.calls if call.startswith(("paragraphs", "chapter"))] == [
         "paragraphs 2",
         "chapter 2",
+        *["paragraphs 2"] * 3,
     ]
     # every change sends the edition back to the judges before anything else looks at it
-    assert world.calls.count("analysis") == 3
+    assert world.calls.count("analysis") == 6
     # the book does not come down to B2: the ladder remembers it and B1 is not tried
     assert run.status == "succeeded"
     reason = (
-        "Chapter(s) 2 still read above B2 after the cited paragraphs and the whole chapter "
-        "were each rewritten once."
+        "Chapter(s) 2 still read above B2 after their cited paragraphs were rewritten "
+        "(chapter 2 4 time(s) and whole)."
     )
     kept = f"{reason} The text is kept, unpublished: book-b2."
     assert run.summary["outcomes"]["B2"] == {"outcome": "not reached", "reasons": [kept]}
@@ -375,15 +376,16 @@ def test_a_chapter_above_the_target_is_mended_twice_then_the_level_is_kept_unpub
 
 
 def test_a_few_chapters_one_level_above_are_rewritten_then_labelled_within_the_allowance(world):
-    # Dubliners' B1: one chapter of sixteen read B2 by both judges after both rewrites
-    world.above = [[2], [2], [2]]
-    world.tolerated = [[], [], [2]]
+    # Dubliners' B1: one chapter of sixteen read B2 by both judges after every rewrite
+    world.above = [[2]] * 6
+    world.tolerated = [[]] * 5 + [[2]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
     assert [call for call in world.calls if call.startswith(("paragraphs", "chapter"))] == [
         "paragraphs 2",
         "chapter 2",
+        *["paragraphs 2"] * 3,
     ]
     assert run.status == "succeeded"
     assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
@@ -1671,32 +1673,72 @@ def test_the_rounds_of_a_long_chapter_end_at_the_limit_and_the_reason_says_what_
     assert run.status == "succeeded"
     ((level, reason),) = world.dropped
     assert level == "B2"
-    assert "chapter 2 4 time(s)" in reason and "too long to rewrite whole" in reason
-    assert "each rewritten once" not in reason
+    assert "(chapter 2 4 time(s))" in reason and "whole" not in reason
 
 
 def test_a_long_chapter_does_not_take_the_whole_chapter_try_from_the_others(world):
     world.ladder["B2"] = "probe_passed"
     world.long = {1}
-    world.above = [[1, 2]] * 7
-    world.tolerated = [[]] * 6 + [[1, 2]]
+    world.above = [[1, 2]] * 10
+    world.tolerated = [[]] * 9 + [[1, 2]]
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
-    assert _rewrites(world) == ["paragraphs 1"] * 4 + ["paragraphs 2", "chapter 2"]
+    assert _rewrites(world) == [
+        *["paragraphs 1"] * 4,
+        *["paragraphs 2", "chapter 2"],
+        *["paragraphs 2"] * 3,
+    ]
     assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
     assert any(
-        "too long to rewrite whole: chapter 1 4 time(s)), and each of the others whole, once"
-        in e["note"]
+        "rewritten (chapter 1 4 time(s), chapter 2 4 time(s) and whole)" in e["note"]
         for e in run.summary["log"]
     )
 
 
-def test_rounds_a_long_chapter_was_denied_are_made_when_the_book_is_taken_up_again(world):
-    """The older record says "chapter" for a try that was never made."""
+def test_a_short_chapter_comes_down_in_a_round_after_its_rewrite_whole(world):
+    """La Dame aux camélias: six short chapters were given up with no such round."""
 
     world.ladder["B2"] = "probe_passed"
-    world.long = {2}
+    world.above = [[2], [2], [2], []]
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert _rewrites(world) == ["paragraphs 2", "chapter 2", "paragraphs 2"]
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+    assert world.dropped == []
+
+
+def test_a_round_that_changes_nothing_is_not_asked_again(world, monkeypatch):
+    world.ladder["B2"] = "probe_passed"
+    world.above = [[2]] * 3
+    asked = []
+    monkeypatch.setattr(
+        f"{STUDIO}.levels.adaptation_wording.spot_fix_chapter",
+        lambda edition, chapter: asked.append(chapter.sequence) or {"changed": 0, "skipped": []},
+    )
+    monkeypatch.setattr(
+        f"{STUDIO}.levels.adaptation_wording.revise_chapter",
+        lambda edition, chapter, verdict: {
+            "applied": False,
+            "reason": "the revision was read at C1",
+            "pilot_id": "p1",
+        },
+    )
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert asked == [2]
+    assert run.summary["outcomes"]["B2"]["outcome"] == "not reached"
+
+
+@pytest.mark.parametrize("long", [{2}, set()])
+def test_rounds_a_chapter_was_denied_are_made_when_the_book_is_taken_up_again(world, long):
+    """An older record ends at "chapter": for a long one a try that was never made, for a
+    short one the last it was given then."""
+
+    world.ladder["B2"] = "probe_passed"
+    world.long = long
     world.above = [[2], []]
     run = queue_production(world.source.id, ["B2"])
     run.summary["mended"] = {"B2": {"2": ["paragraphs", "chapter"]}}
