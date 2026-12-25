@@ -2267,11 +2267,46 @@ where its vowel is /ə/: a full vowel without a mark may carry a second stress t
 of the nouns in -ing that are still written, 148 of 148 as GPT gives them; of the other nouns, 144 the same and
 6 with a second accepted form on one side, none different.
 
-Open, and not this pass's to decide: the same reading called the diminutive of about one noun in five formable
-but hardly ever used (machtje, lentetje, farmacoloogje; one in three of the nouns in -ing). Wiktionary lists
-those like the rest and so do the entries now. Nothing free says which ones are rare, and a form's `frequency`
-compares two forms for one place, not a form with the language: marking them would take a key and a model pass
-of two readers.
+**Which of them are in use.** The same reading called the diminutive of about one noun in five formable but
+hardly ever used (machtje, lentetje, farmacoloogje). Wiktionary lists those like the rest, and nothing free tells
+them apart. Since schema v4.31 a form can say so (`frequency: "rarely"`: can be made by rule, hardly ever met,
+also where it is the only form for its place), and the pass has the steps that find them: `rarity collect` puts
+every listed diminutive that states no frequency into batches of 150 (shuffled once, so each batch is a mix),
+`rarity ask first|second|third` gives the batches to a reader, who sees the noun, its article, its first
+definition and the form and calls it usual, rare or wrong, and `rarity apply` writes "rarely" where the first
+and the second both say rare. The answers are kept in `~/.cache/almonium-diminutive-rarity`
+(`LEXICON_DIMINUTIVE_PASS_DIR`).
+
+Read on 25 December 2026: 11,387 forms (every diminutive of the Dutch entries but those of wc, dvd and sms,
+which were being rewritten as abbreviations), by Opus and by Sonnet, both at medium effort on the Claude plan
+($14.19 and $8.18 at list price), neither seeing the other.
+
+| Opus / Sonnet | forms |
+| --- | ---: |
+| usual / usual | 7,409 |
+| rare / rare | 2,523 |
+| rare / usual | 1,077 |
+| usual / rare | 284 |
+| wrong / wrong | 49 |
+| wrong / usual | 24 |
+| wrong / rare | 9 |
+| rare / wrong | 6 |
+| usual / wrong | 6 |
+
+**2,523 forms in 2,519 files say `rarely`.** The 1,361 the two split on say nothing, like the usual ones. A
+second run changes nothing, and `in_place.py` leaves the files as they are.
+
+The 49 that both call wrong were not touched and are listed with what each reader said
+(`both-wrong.json` in the work folder). 25 are the second of two diminutives Wiktionary names, where the readers
+take only the other for standard (wegje beside weggetje, brugje beside bruggetje, wieletje beside wieltje,
+kindertje beside kindje, speeltje beside spelletje, staafje beside stafje). 24 are the noun's only diminutive
+(senioortje, vorstendomtje, breteltje, fietspadje, tramhaltje and bushaltje, nazi'tje, albino'tje, the
+compounds of meid given meisje). Each needs a look into the sources before it is changed or removed.
+
+**This mark rests on two models of one family.** The reader of another maker is owed: GPT's Codex week was
+at 89% that day, so it was not called. When it has read the same batches (`rarity ask third --through codex`),
+`rarity settle` takes "rarely" off every form it calls usual and lists in `third-differs.json` what it calls
+rare or wrong and the two did not.
 
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 

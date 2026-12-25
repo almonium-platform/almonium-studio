@@ -29,19 +29,43 @@ both are written, in its order, and neither is given a frequency: Wiktionary sta
 
 A second run changes nothing. The pass asks nothing of a model.
 
+Which of them are in use (rarity). Wiktionary names the diminutive of nearly every noun that can be counted, and a
+good part of those can be made by the rule and are hardly ever met (machtje, lentetje, farmacoloogje). Such a form
+says so: frequency "rarely". Nothing free tells them apart, so two models read every diminutive the entries list,
+neither seeing the other's answer, and call it usual, rare or wrong:
+
+  rarity collect   every listed diminutive that states no frequency yet, in batches (the order is shuffled once,
+                   so every batch is a mix of words)
+  rarity ask       the batches to one reader: first, second or third
+  rarity apply     frequency "rarely" on the forms the first and the second both call rare. A form both call wrong
+                   is not touched: it is listed, with what each said, in both-wrong.json of the work folder
+  rarity settle    after a third reader of another maker: "rarely" is taken off a form it calls usual, and what it
+                   calls rare and the two did not is listed in third-differs.json
+
+The first two are on the Claude plan (Opus, Sonnet) as in next_word_pass.py; the third is GPT on the Codex plan.
+
 Usage (from the studio repository root):
   diminutive_pass.py build [--from FOLDER]      (a folder that holds Dutch.jsonl already, instead of streaming it)
   diminutive_pass.py apply [--dry-run] [--show N]
+  diminutive_pass.py rarity collect [--skip wc,dvd]                 (headwords another pass is rewriting)
+  diminutive_pass.py rarity ask first [--model opus] [--effort medium] [--workers 6]
+  diminutive_pass.py rarity ask second [--model sonnet]
+  diminutive_pass.py rarity ask third --through codex [--model gpt-6.3-astra]
+  diminutive_pass.py rarity apply [--dry-run]      (LEXICON_DIMINUTIVE_PASS_DIR names the work folder)
+  diminutive_pass.py rarity settle [--dry-run]
 """
-import argparse, copy, io, json, re, sys, urllib.request
+import argparse, copy, io, json, os, random, re, subprocess, sys, time, urllib.request
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_v4  # noqa: E402
 import in_place  # noqa: E402
 import ingest_v4  # noqa: E402
 import lemma_index  # noqa: E402
 import note_links  # noqa: E402
+import note_pass  # noqa: E402
 import repair_v4  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 
@@ -296,9 +320,302 @@ def run(dry_run=False, show=0, rows=None):
     return counts, shown[:show] if show else []
 
 
+# ---- which of the diminutives are in use ----
+
+WORK = Path(os.environ.get("LEXICON_DIMINUTIVE_PASS_DIR", Path.home() / ".cache/almonium-diminutive-rarity"))
+BATCH = 150
+RARELY = "rarely"
+USES = ("usual", "rare", "wrong")
+READERS = ("first", "second", "third")
+SYSTEM = """You are a Dutch lexicographer. Each item is a Dutch noun with its article, a short meaning that tells you which word is meant, and the diminutive (verkleinwoord) a learner's dictionary lists for it. For each item say how the diminutive stands in today's Dutch. A program writes your answer into the dictionary, so judge each form on its own and from what you know of how Dutch is spoken and written.
+
+"use" is one of:
+- usual: the diminutive is met in ordinary speech and writing. It need not be frequent: it is enough that speakers say and write it without it being a joke or an invention of the moment. huisje, boompje, mannetje, biertje, briefje, probleempje, vergaderingetje are usual.
+- rare: the form is made correctly by the rule but is hardly ever said or written, because nobody makes this thing small: an abstraction, a science, an institution, a long technical compound. machtje, lentetje, farmacoloogje, persoonlijkheidsstoornisje are rare.
+- wrong: this is not the diminutive of the noun as standard Dutch forms and spells it (koningje for koninkje, bloemje for bloempje), or it is not a diminutive of this noun at all.
+
+"why" is empty for usual and rare. For wrong it says in a few words what is wrong and gives the right form.
+
+Answer for every item, by its number."""
+ANSWER = {"type": "object", "additionalProperties": False, "required": ["items"], "properties": {"items": {"type": "array", "items": {
+    "type": "object", "additionalProperties": False, "required": ["n", "use", "why"],
+    "properties": {"n": {"type": "integer"}, "use": {"enum": list(USES)}, "why": {"type": "string"}}}}}}
+
+
+def _dim(form):
+    return isinstance(form, dict) and (form.get("features") or {}).get("Degree") == "Dim"
+
+
+def listed(skip=()):
+    """Every diminutive the Dutch entries list without a frequency: {"file", "lexeme" (its place in the entry),
+    "noun", "article", "meaning", "form"}."""
+    items = []
+    for folder in dictionary_folders(LANG, ingest_v4.OUT):
+        for path in sorted(folder.glob("*.json")):
+            if path.name.endswith(".meta.json") or path.stem in skip:
+                continue
+            try:
+                entry = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(entry, dict) or "error" in entry or not entry.get("lexemes"):
+                continue
+            for index, lexeme in enumerate(entry["lexemes"]):
+                if not isinstance(lexeme, dict) or lexeme.get("pos") != "NOUN":
+                    continue
+                senses = [sense for sense in lexeme.get("senses") or [] if isinstance(sense, dict)]
+                for form in lexeme.get("forms") or []:
+                    if _dim(form) and "frequency" not in form:
+                        items.append({"file": f"{folder.parent.name}/{LANG}/{path.name}", "lexeme": index, "noun": lexeme.get("lemma"),
+                                      "article": "/".join(sorted(articles_of(lexeme))), "meaning": senses[0].get("definition", "") if senses else "",
+                                      "form": form.get("form")})
+    return items
+
+
+def collect_rarity(skip=()):
+    """Write the batches. The same forms in the same order give the same batches, so answers already kept stay
+    with their questions."""
+    items = listed(skip)
+    random.Random(20261225).shuffle(items)
+    folder = WORK / "batches"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.json"):
+        old.unlink()
+    for start in range(0, len(items), BATCH):
+        (folder / f"{start // BATCH:04d}.json").write_text(json.dumps({"items": items[start:start + BATCH]}, ensure_ascii=False, indent=1) + "\n",
+                                                            encoding="utf-8")
+    return len(items)
+
+
+def question(batch):
+    return "\n".join(json.dumps({"n": n, "noun": f"{item['article']} {item['noun']}".strip(), "meaning": item["meaning"], "diminutive": item["form"]},
+                                ensure_ascii=False) for n, item in enumerate(batch["items"], 1))
+
+
+def ask_claude(batch, model, effort):
+    """(answer, usage) from the Claude plan, waiting out a plan's limit."""
+    cmd = ["claude", "-p", question(batch), "--model", model, "--effort", effort, "--tools", "", "--system-prompt", SYSTEM,
+           "--json-schema", json.dumps(ANSWER), "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",
+           "--mcp-config", "{\"mcpServers\": {}}"]
+    note_pass.EMPTY.mkdir(parents=True, exist_ok=True)
+    for attempt in range(40):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=note_pass.EMPTY)
+            res = json.loads(r.stdout)
+        except (subprocess.TimeoutExpired, json.JSONDecodeError) as e:
+            res = {"is_error": True, "result": f"{type(e).__name__}"}
+        if not res.get("is_error"):
+            answer = res.get("structured_output")
+            if answer is None:
+                try:
+                    answer = json.loads((res.get("result") or "").strip().strip("`").removeprefix("json"))
+                except json.JSONDecodeError:
+                    answer = None
+            if answer is not None:
+                return answer, {"cost_usd": res.get("total_cost_usd")}
+        limited = re.search(r"limit|usage|quota", str(res.get("result") or ""), re.I)
+        print(f"  {'limit' if limited else 'error'}: {str(res.get('result'))[:100]!r}; waiting", flush=True)
+        time.sleep(600 if limited else 30)
+    raise RuntimeError("no answer")
+
+
+def ask_codex(batch, model, effort):
+    """(answer, usage) from the Codex plan: the same question, to a model that sees no answer."""
+    schema = WORK / "answer.schema.json"
+    if not schema.exists() or schema.read_text(encoding="utf-8") != json.dumps(ANSWER):
+        schema.write_text(json.dumps(ANSWER), encoding="utf-8")
+    note_pass.EMPTY.mkdir(parents=True, exist_ok=True)
+    cmd = [note_pass.CODEX, "exec", "-m", model, "--skip-git-repo-check", "--ephemeral", "--json", "--sandbox", "read-only", "-c", "mcp_servers={}",
+           "-c", f"model_reasoning_effort={effort}", "--output-schema", str(schema), "-"]
+    r = subprocess.run(cmd, input=SYSTEM + "\n\nDo not search the web: answer from what you know.\n\n" + question(batch), capture_output=True,
+                       text=True, timeout=1500, cwd=note_pass.EMPTY)
+    last = None
+    for line in r.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        item = event.get("item") or {}
+        if item.get("type") == "agent_message":
+            last = item.get("text")
+    if last is None:
+        raise RuntimeError("no answer: " + " ".join((r.stdout or r.stderr or "")[-300:].split()))
+    return json.loads(last), {}
+
+
+def ask(reader, model, effort, workers, through=ask_claude):
+    """Ask every batch that has no answer of this reader yet. The answers are files, so a run can be stopped."""
+    (WORK / reader).mkdir(parents=True, exist_ok=True)
+
+    def one(name):
+        target = WORK / reader / name
+        if target.exists():
+            return 0
+        batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
+        try:
+            answer, usage = through(batch, model, effort)
+        except Exception as e:  # one batch that fails does not end the run
+            print(f"  {name}: {type(e).__name__}: {str(e)[:120]}", flush=True)
+            return 0
+        target.write_text(json.dumps({"answer": answer, "usage": usage, "model": model}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"  {reader} {name}: ${usage.get('cost_usd') or 0:.3f}", flush=True)
+        return usage.get("cost_usd") or 0
+
+    names = sorted(p.name for p in (WORK / "batches").glob("*.json"))
+    with ThreadPoolExecutor(workers) as pool:
+        return len(names), sum(pool.map(one, names))
+
+
+def readings(reader, work=None):
+    """{(batch name, n): (the item, use, why)} for every item the reader answered with one of the three."""
+    got, work = {}, work or WORK
+    for path in sorted((work / reader).glob("*.json")):
+        batch = json.loads((work / "batches" / path.name).read_text(encoding="utf-8"))
+        said = {i.get("n"): i for i in json.loads(path.read_text(encoding="utf-8"))["answer"].get("items", []) if isinstance(i, dict)}
+        for n, item in enumerate(batch["items"], 1):
+            if n in said and said[n].get("use") in USES:
+                got[path.name, n] = (item, said[n]["use"], str(said[n].get("why") or "").strip())
+    return got
+
+
+def marked(entry, item, frequency):
+    """The entry with the item's diminutive given the frequency (None takes it off), or None when the entry has no
+    such form to change: the form is gone, or states another frequency than the one this pass writes."""
+    new = copy.deepcopy(entry)
+    lexemes = new.get("lexemes") or []
+    lexeme = lexemes[item["lexeme"]] if item["lexeme"] < len(lexemes) else None
+    if not isinstance(lexeme, dict) or lexeme.get("lemma") != item["noun"]:
+        return None
+    for form in lexeme.get("forms") or []:
+        if _dim(form) and form.get("form") == item["form"]:
+            if form.get("frequency") not in (None, RARELY) or form.get("frequency") == frequency:
+                return None
+            if frequency:
+                form["frequency"] = frequency
+            else:
+                del form["frequency"]
+            return new
+    return None
+
+
+def _others(item):
+    """The other diminutives the item's noun lists: a form called wrong may be the second of two."""
+    try:
+        lexeme = json.loads((ingest_v4.OUT / item["file"]).read_text(encoding="utf-8"))["lexemes"][item["lexeme"]]
+    except (OSError, ValueError, LookupError):
+        return []
+    return [form["form"] for form in lexeme.get("forms") or [] if _dim(form) and form.get("form") != item["form"]]
+
+
+def _written(changes, dry_run, counts):
+    """Write the changed entries, each file once: {file: [(item, frequency)]}. A file is left, and counted, as in
+    apply: the repair step has a record of it, the rules would change it again, or the dictionary's check would
+    keep the new entry out and takes the old one. Returns how many forms were changed."""
+    done = 0
+    written = note_links.known((headword, entry) for headword, (entry, _) in ingest_v4.load_raw(LANG).items())
+    for name, wanted in sorted(changes.items()):
+        path = ingest_v4.OUT / name
+        writer = path.parent.parent.name
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            counts["forms left: the file is gone"] += len(wanted)
+            continue
+        new, n = entry, 0
+        for item, frequency in wanted:
+            step = marked(new, item, frequency)
+            if step is None:
+                counts["forms left: the entry says so already, or no longer lists the form"] += 1
+            else:
+                new, n = step, n + 1
+        if not n:
+            continue
+        if repair_v4.record_path(ingest_v4.OUT, writer, LANG, path.stem).is_file():
+            why = "the repair step has a record of the file"
+        else:
+            try:
+                phrases = note_links.linked(entry, LANG, written)
+                if list(check_v4.VALID.iter_errors(new)):
+                    why = "the schema does not take it"
+                elif in_place.shaped(LANG, entry, phrases)[0] == entry and in_place.shaped(LANG, new, phrases)[0] != new:
+                    why = "the rules would change the entry again"
+                elif not note_pass.healthy(LANG, path, new) and note_pass.healthy(LANG, path, entry):
+                    why = "the dictionary's check would keep the entry out"
+                else:
+                    why = None
+            except Exception as broken:
+                why = type(broken).__name__
+        if why:
+            counts[f"forms left: {why}"] += n
+            continue
+        done += n
+        counts["files changed" if not dry_run else "files that would change"] += 1
+        if not dry_run:
+            path.write_text(in_place.text_of(new), encoding="utf-8")
+    return done
+
+
+def takes_rarely():
+    """Whether the schema lets a form say "rarely"."""
+    schema = json.loads((Path(__file__).resolve().parent / "entry.schema.v4.json").read_text(encoding="utf-8"))
+    return RARELY in (schema["$defs"]["form"]["properties"]["frequency"].get("enum") or [])
+
+
+def apply_rarity(dry_run=False):
+    """Give "rarely" to every diminutive the first and the second reader both call rare. Returns the counts: the
+    agreement table (first/second), what was written and what was left."""
+    first, second = readings("first"), readings("second")
+    counts, changes, wrong = Counter(), defaultdict(list), []
+    for key, (item, use, why) in sorted(first.items()):
+        if key not in second:
+            counts["read by the first only"] += 1
+            continue
+        other, other_why = second[key][1], second[key][2]
+        counts[f"table: {use}/{other}"] += 1
+        if use == other == "rare":
+            changes[item["file"]].append((item, RARELY))
+        elif use == other == "wrong":
+            wrong.append({**item, "also": _others(item), "first": why, "second": other_why})
+    if not dry_run and not takes_rarely():
+        raise SystemExit(f'the schema does not let a form say "{RARELY}" yet: nothing written')
+    counts['forms given "rarely"' if not dry_run else 'forms that would be given "rarely"'] = _written(changes, dry_run, counts)
+    (WORK / "both-wrong.json").write_text(json.dumps(wrong, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    counts["forms both call wrong (both-wrong.json), not touched"] = len(wrong)
+    return +counts
+
+
+def settle_rarity(dry_run=False):
+    """The third reader's word: "rarely" is taken off a form it calls usual; a form it calls rare that has no mark,
+    and one it calls wrong, is listed in third-differs.json for a look into the sources."""
+    first, second = readings("first"), readings("second")
+    counts, changes, differs = Counter(), defaultdict(list), []
+    for key, (item, use, why) in sorted(readings("third").items()):
+        pair = (first.get(key, (None, None))[1], second.get(key, (None, None))[1])
+        counts[f"third {use}, the two {pair[0]}/{pair[1]}"] += 1
+        if use == "usual" and pair == ("rare", "rare"):
+            changes[item["file"]].append((item, None))
+        elif use != "usual" and pair != (use, use):
+            differs.append({**item, "third": use, "why": why, "first": pair[0], "second": pair[1]})
+    counts['forms that lose "rarely"' if not dry_run else 'forms that would lose "rarely"'] = _written(changes, dry_run, counts)
+    (WORK / "third-differs.json").write_text(json.dumps(differs, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    counts["forms the third reads otherwise (third-differs.json)"] = len(differs)
+    return +counts
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="step", required=True)
+    r = sub.add_parser("rarity").add_subparsers(dest="part", required=True)
+    c = r.add_parser("collect")
+    c.add_argument("--skip", default="", help="headwords to leave out, comma-separated")
+    q = r.add_parser("ask")
+    q.add_argument("reader", choices=READERS)
+    q.add_argument("--through", choices=("claude", "codex"), default="claude")
+    q.add_argument("--model")
+    q.add_argument("--effort", default="medium")
+    q.add_argument("--workers", type=int, default=6)
+    for name in ("apply", "settle"):
+        r.add_parser(name).add_argument("--dry-run", action="store_true")
     b = sub.add_parser("build")
     b.add_argument("--from", dest="folder", help="a folder that holds Dutch.jsonl already, instead of streaming it")
     p = sub.add_parser("apply")
@@ -308,6 +625,15 @@ if __name__ == "__main__":
     if a.step == "build":
         out, nouns, named = build(a.folder)
         print(f"{LANG}: {nouns:,} nouns, {named:,} of them with a diminutive -> {out}")
+    elif a.step == "rarity" and a.part == "collect":
+        print(f"{LANG}: {collect_rarity(tuple(filter(None, a.skip.split(',')))):,} diminutives -> {WORK / 'batches'}")
+    elif a.step == "rarity" and a.part == "ask":
+        model = a.model or {"first": "opus", "second": "sonnet", "third": "gpt-6.3-astra"}[a.reader]
+        batches, cost = ask(a.reader, model, a.effort, a.workers, through=ask_codex if a.through == "codex" else ask_claude)
+        print(f"{a.reader}: {len(list((WORK / a.reader).glob('*.json')))} of {batches} batches answered; ${cost:.2f} at list price in this run")
+    elif a.step == "rarity":
+        for name, n in sorted((apply_rarity if a.part == "apply" else settle_rarity)(a.dry_run).items()):
+            print(f"{LANG} {name}: {n:,}")
     else:
         counts, shown = run(a.dry_run, a.show)
         for name, n in sorted(counts.items(), key=lambda item: (item[0].startswith("  "), item[0])):

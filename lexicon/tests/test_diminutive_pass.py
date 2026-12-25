@@ -4,6 +4,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_v4  # noqa: E402
 import diminutive_pass  # noqa: E402
@@ -157,3 +159,123 @@ def test_the_pass_writes_the_file_and_leaves_one_the_repair_step_has_a_record_of
     assert json.loads((folder / "huis.json").read_text(encoding="utf-8"))["lexemes"][0]["forms"][-1] == {"form": "huisje", "features": DIM}
     assert "boekje" not in (folder / "boek.json").read_text(encoding="utf-8")
     assert diminutive_pass.run(rows=table)[0]["files changed"] == 0
+
+
+# ---- which of the diminutives are in use ----
+
+def rarity_folder(tmp_path, monkeypatch, *lexemes):
+    """A dictionary of the given nouns, each with its diminutive, and an empty work folder."""
+    import ingest_v4
+    import note_pass
+    folder = tmp_path / "out" / "writer-v4" / "nl"
+    folder.mkdir(parents=True)
+    for lexeme in lexemes:
+        (folder / f"{lexeme['lemma']}.json").write_text(in_place.text_of(entry(lexeme)), encoding="utf-8")
+    monkeypatch.setattr(ingest_v4, "OUT", tmp_path / "out")
+    monkeypatch.setattr(diminutive_pass, "dictionary_folders", lambda lang, out: [folder])
+    monkeypatch.setattr(ingest_v4, "load_raw", lambda lang: {})
+    monkeypatch.setattr(note_pass, "healthy", lambda lang, path, new: True)
+    monkeypatch.setattr(diminutive_pass, "WORK", tmp_path / "work")
+    return folder
+
+
+def with_dim(lemma, *named, **more):
+    word = noun(lemma, **more)
+    word["forms"] += [{"form": form, "features": DIM} for form in named]
+    return word
+
+
+def answer(reader, *uses):
+    """The reader's answer to the one batch: a use, or (use, why), for each item in order."""
+    folder = diminutive_pass.WORK / reader
+    folder.mkdir(parents=True, exist_ok=True)
+    items = [{"n": n, "use": use if isinstance(use, str) else use[0], "why": "" if isinstance(use, str) else use[1]} for n, use in enumerate(uses, 1)]
+    (folder / "0000.json").write_text(json.dumps({"answer": {"items": items}}), encoding="utf-8")
+
+
+def forms_of(folder, lemma):
+    return json.loads((folder / f"{lemma}.json").read_text(encoding="utf-8"))["lexemes"][0]["forms"][1:]
+
+
+def test_every_listed_diminutive_without_a_frequency_is_asked_about_once(tmp_path, monkeypatch):
+    weg = with_dim("weg", "wegje", "weggetje", gender="Masc")
+    weg["forms"][1]["frequency"] = "sometimes"  # one that compares with the other already is not asked about
+    rarity_folder(tmp_path, monkeypatch, with_dim("huis", "huisje"), with_dim("macht", "machtje", gender="Fem"), weg, with_dim("wc", "wc'tje", gender="Masc"))
+    assert diminutive_pass.collect_rarity(skip=("wc",)) == 3
+    batch = json.loads((diminutive_pass.WORK / "batches" / "0000.json").read_text(encoding="utf-8"))
+    assert sorted(item["form"] for item in batch["items"]) == ["huisje", "machtje", "weggetje"]
+    huis = next(item for item in batch["items"] if item["form"] == "huisje")
+    assert huis == {"file": "writer-v4/nl/huis.json", "lexeme": 0, "noun": "huis", "article": "het", "meaning": "gebouw dat bedoeld is om in te wonen",
+                    "form": "huisje"}
+    # a reader sees the noun, its article, the meaning and the form, and nothing of what another reader said
+    shown = [json.loads(line) for line in diminutive_pass.question(batch).splitlines()]
+    assert {"n": batch["items"].index(huis) + 1, "noun": "het huis", "meaning": huis["meaning"], "diminutive": "huisje"} in shown
+    # the same forms give the same batches again, so an answer kept stays with its question
+    assert diminutive_pass.collect_rarity(skip=("wc",)) == 3
+    assert json.loads((diminutive_pass.WORK / "batches" / "0000.json").read_text(encoding="utf-8")) == batch
+
+
+def test_rarely_is_written_only_where_both_readers_say_rare(tmp_path, monkeypatch):
+    folder = rarity_folder(tmp_path, monkeypatch, with_dim("huis", "huisje"), with_dim("lente", "lentetje", gender="Fem"),
+                           with_dim("macht", "machtje", gender="Fem"), with_dim("wiel", "wieletje"))
+    diminutive_pass.collect_rarity()
+    order = [item["form"] for item in json.loads((diminutive_pass.WORK / "batches" / "0000.json").read_text(encoding="utf-8"))["items"]]
+    first = {"huisje": "usual", "lentetje": "rare", "machtje": "rare", "wieletje": ("wrong", "wieltje")}
+    second = {"huisje": "usual", "lentetje": "usual", "machtje": "rare", "wieletje": ("wrong", "het is wieltje")}
+    answer("first", *(first[form] for form in order))
+    answer("second", *(second[form] for form in order))
+    counts = diminutive_pass.apply_rarity(dry_run=True)
+    assert counts['forms that would be given "rarely"'] == 1 and "frequency" not in (folder / "macht.json").read_text(encoding="utf-8")
+    counts = diminutive_pass.apply_rarity()
+    assert {name: n for name, n in counts.items() if name.startswith("table")} == {
+        "table: usual/usual": 1, "table: rare/usual": 1, "table: rare/rare": 1, "table: wrong/wrong": 1}
+    assert counts['forms given "rarely"'] == 1 and counts["files changed"] == 1
+    assert forms_of(folder, "macht") == [{"form": "machtje", "features": DIM, "frequency": "rarely"}]
+    assert forms_of(folder, "lente") == [{"form": "lentetje", "features": DIM}] and forms_of(folder, "huis") == [{"form": "huisje", "features": DIM}]
+    # a form both call wrong is listed with what each said, and stays
+    assert forms_of(folder, "wiel") == [{"form": "wieletje", "features": DIM}]
+    wrong = json.loads((diminutive_pass.WORK / "both-wrong.json").read_text(encoding="utf-8"))
+    assert [(w["noun"], w["form"], w["also"], w["first"], w["second"]) for w in wrong] == [("wiel", "wieletje", [], "wieltje", "het is wieltje")]
+    # the entry is one the schema takes and the rules leave, and a second run changes nothing
+    macht = json.loads((folder / "macht.json").read_text(encoding="utf-8"))
+    assert not list(check_v4.VALID.iter_errors(macht)) and in_place.shaped("nl", macht)[0] == macht
+    again = diminutive_pass.apply_rarity()
+    assert again['forms given "rarely"'] == 0 and again["forms left: the entry says so already, or no longer lists the form"] == 1
+
+
+def test_nothing_is_written_while_the_schema_has_no_such_frequency_or_the_repair_step_holds_the_file(tmp_path, monkeypatch):
+    import repair_v4
+    folder = rarity_folder(tmp_path, monkeypatch, with_dim("macht", "machtje", gender="Fem"))
+    diminutive_pass.collect_rarity()
+    answer("first", "rare")
+    answer("second", "rare")
+    monkeypatch.setattr(diminutive_pass, "takes_rarely", lambda: False)
+    with pytest.raises(SystemExit):
+        diminutive_pass.apply_rarity()
+    assert "rarely" not in (folder / "macht.json").read_text(encoding="utf-8")
+    monkeypatch.setattr(diminutive_pass, "takes_rarely", lambda: True)
+    record = repair_v4.record_path(tmp_path / "out", "writer-v4", "nl", "macht")
+    record.parent.mkdir(parents=True)
+    record.write_text("{}", encoding="utf-8")
+    counts = diminutive_pass.apply_rarity()
+    assert counts["forms left: the repair step has a record of the file"] == 1 and "rarely" not in (folder / "macht.json").read_text(encoding="utf-8")
+
+
+def test_a_third_reader_takes_rarely_off_what_it_calls_usual_and_lists_what_it_alone_calls_rare(tmp_path, monkeypatch):
+    folder = rarity_folder(tmp_path, monkeypatch, with_dim("huis", "huisje"), with_dim("lente", "lentetje", gender="Fem"),
+                           with_dim("macht", "machtje", gender="Fem"))
+    diminutive_pass.collect_rarity()
+    order = [item["form"] for item in json.loads((diminutive_pass.WORK / "batches" / "0000.json").read_text(encoding="utf-8"))["items"]]
+    two = {"huisje": "usual", "lentetje": "rare", "machtje": "rare"}
+    for reader in ("first", "second"):
+        answer(reader, *(two[form] for form in order))
+    assert diminutive_pass.apply_rarity()['forms given "rarely"'] == 2
+    third = {"huisje": ("rare", "zelden"), "lentetje": "usual", "machtje": "rare"}
+    answer("third", *(third[form] for form in order))
+    counts = diminutive_pass.settle_rarity()
+    assert counts['forms that lose "rarely"'] == 1
+    assert forms_of(folder, "lente") == [{"form": "lentetje", "features": DIM}]
+    assert forms_of(folder, "macht") == [{"form": "machtje", "features": DIM, "frequency": "rarely"}]
+    differs = json.loads((diminutive_pass.WORK / "third-differs.json").read_text(encoding="utf-8"))
+    assert [(d["form"], d["third"], d["first"], d["second"]) for d in differs] == [("huisje", "rare", "usual", "usual")]
+    assert diminutive_pass.settle_rarity()['forms that lose "rarely"'] == 0
