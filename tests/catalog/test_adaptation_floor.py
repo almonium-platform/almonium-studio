@@ -2179,6 +2179,7 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
     from almonium_studio.levels.adaptation_wording import (
         WORDING_VERSION,
         citations,
+        still_above,
         text_hash,
     )
 
@@ -2191,7 +2192,7 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
             "evidence": [],
         }
 
-    PipelineRun.objects.create(
+    reading = PipelineRun.objects.create(
         edition=adaptation,
         stage="adapt",
         processor_version=WORDING_VERSION,
@@ -2199,6 +2200,7 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
         idempotency_key="long-chapter-wording",
         status="succeeded",
         summary={
+            "spec": {"model": "judge"},
             "chapter_id": str(chapter.id),
             "text_hash": text_hash(chapter_blocks(chapter)),
             "assessment": {
@@ -2210,6 +2212,12 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
     )
 
     assert citations(adaptation, chapter, "B2") == {"c1.b2": ["word: afraid"]}
+    assert still_above(adaptation, chapter) == [1, 1]
+    # the same judge's second reading of the same text is not counted beside its first
+    reading.pk, reading.idempotency_key = uuid.uuid4(), "read-again"
+    reading._state.adding = True
+    reading.save()
+    assert still_above(adaptation, chapter) == [1, 1]
 
 
 def test_a_phrase_level_fix_carries_the_difficulty_verdict_forward(

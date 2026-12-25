@@ -54,6 +54,13 @@ def generator_seat() -> Seat:
     return gateway.route(settings.OPENAI_TRANSLATION_QUALITY_MODEL)
 
 
+def fits_one_pilot(chapter) -> bool:
+    """Whether a chapter of the source is short enough to be written again whole, in one call."""
+
+    texts = list(chapter.blocks.values_list("text", flat=True))
+    return len(texts) <= MAX_BLOCKS and sum(map(len, texts)) <= MAX_CHARS
+
+
 def source_snapshot(chapter, block_ids=None, *, target_level=TARGET_LEVEL):
     edition = chapter.edition
     pilot_prompt(target_level, edition.language)

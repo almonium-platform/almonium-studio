@@ -416,7 +416,10 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   the panel shows the verdict, and Almonium checks the publication again. Then, level by
   level, highest first, it has the source's chapters read, runs the probe,
   writes the book, has the judges read it, mends a chapter read above the
-  target (its cited paragraphs once, the whole chapter once), has both
+  target (its cited paragraphs once, the whole chapter once; a chapter over
+  100 blocks or 40,000 characters cannot be rewritten whole, and has its cited
+  paragraphs rewritten up to `production.MORE_ROUNDS = 3` more times instead,
+  for as long as each round helps), has both
   auditors read it, writes in the corrections more than one model stands
   behind, sends the chapters those touched back to the judges and auditors
   (twice at most), and ends with the level ready or held with the reasons. A
@@ -514,7 +517,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   text their level is the one the edition's gate uses. `--revise` sends a
   substantive chapter read above the target is mended: the adapter rewrites the
   paragraphs the judges cited, and the whole chapter once if that was not
-  enough. A corrected phrase keeps the judges' reading: a chapter that changed
+  enough (one too long for that is only rewritten by paragraph here; a
+  production gives it more rounds). A corrected phrase keeps the judges' reading: a chapter that changed
   by two percent of its words or less carries it automatically, measured
   against the text they really read. Run the command again after larger edits,
   or after editing a chapter read above the target; the judges read only

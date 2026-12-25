@@ -31,6 +31,8 @@ class World:
         self.ladder = {"B2": "untried", "B1": "untried"}
         self.above = []  # chapters the judges read above the target, per reading of the gate
         self.tolerated = []  # of those, the ones the allowance covers, per reading of the gate
+        self.long = set()  # chapters too long to be written again whole
+        self.left = []  # how much of a long chapter reads above the target, per reading
         self.dropped = []  # (edition slug, level, reason) of the levels the production dropped
         self.audit = "none"
         self.audit_touched = timezone.now()
@@ -59,6 +61,8 @@ def world(monkeypatch):
     source = Edition.objects.create(
         work=work, slug="book-en", language="en", status=Edition.Status.READY, cefr_level="C1"
     )
+    Chapter.objects.create(edition=source, sequence=1, title="1")
+    Chapter.objects.create(edition=source, sequence=2, title="2")
     world = World(source)
     world.analysis[str(source.id)] = "complete"
 
@@ -66,6 +70,9 @@ def world(monkeypatch):
         monkeypatch.setattr(f"{STUDIO}.{name}", value)
 
     patch("productions.tasks.produce_edition.delay", lambda run_id: world.calls.append("tick"))
+    # the plans' meters are read by starting their programs, five seconds a reading
+    patch("ai.codex_provider.codex_meter", lambda **kwargs: None)
+    patch("ai.claude_code_provider.claude_meter", lambda **kwargs: None)
     patch("publishing.publication.check_rights", lambda edition: world.rights)
     patch(
         "difficulty.chapter_analysis.analysis_context",
@@ -147,6 +154,8 @@ def world(monkeypatch):
             changed(edition, f"chapter {chapter.sequence}") or {"applied": True}
         ),
     )
+    patch("levels.adaptation.fits_one_pilot", lambda chapter: chapter.sequence not in world.long)
+    patch("levels.adaptation_wording.still_above", lambda edition, chapter: world.left.pop(0))
     patch("levels.adaptation_wording.check_chapter", lambda edition, chapter: {"max_level": "C1"})
     patch(
         "levels.fidelity_audit.audit_context",
@@ -1633,41 +1642,107 @@ def test_a_revision_that_never_came_back_is_not_the_adapters_answer(world, monke
     assert run.status == "succeeded"
 
 
-def test_a_chapter_too_long_to_rewrite_whole_holds_the_book_instead_of_dropping_it(
+def _rewrites(world):
+    return [call for call in world.calls if call.startswith(("paragraphs", "chapter"))]
+
+
+def test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_more_rounds(world):
+    """Hemsöborna's B1 was dropped as "rewritten whole", a try its long chapters never had."""
+
+    world.ladder["B2"] = "probe_passed"
+    world.long = {2}
+    world.above = [[2], [2], [2], []]
+    world.left = [[3, 20], [2, 24], [1, 18]]
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert _rewrites(world) == ["paragraphs 2"] * 3
+    # every round is read by the judges before the next
+    assert world.calls.count("analysis") == 4
+    assert run.status == "succeeded" and world.dropped == []
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+
+
+def test_the_rounds_of_a_long_chapter_end_at_the_limit_and_the_reason_says_what_was_done(world):
+    world.ladder["B2"] = "probe_passed"
+    world.long = {2}
+    world.above = [[2]] * 5
+    world.left = [[9, 9], [8, 9], [7, 9], [6, 9], [5, 9]]
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert _rewrites(world) == ["paragraphs 2"] * 4
+    assert run.status == "succeeded"
+    ((level, reason),) = world.dropped
+    assert level == "B2"
+    assert "chapter 2 4 time(s)" in reason and "too long to rewrite whole" in reason
+    assert "each rewritten once" not in reason
+
+
+def test_a_round_that_did_not_help_a_long_chapter_is_its_last(world):
+    world.ladder["B2"] = "probe_passed"
+    world.long = {2}
+    world.above = [[2]] * 2
+    world.left = [[1, 18], [1, 18]]
+
+    run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert _rewrites(world) == ["paragraphs 2"]
+    assert len(world.dropped) == 1
+
+
+def test_a_long_chapter_does_not_take_the_whole_chapter_try_from_the_others(world):
+    world.ladder["B2"] = "probe_passed"
+    world.long = {1}
+    world.above = [[1, 2]] * 4
+    world.left = [[1, 5]] * 4
+    world.tolerated = [[], [], [], [1, 2]]
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert _rewrites(world) == ["paragraphs 1", "paragraphs 2", "chapter 2"]
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+    assert any(
+        "too long to rewrite whole: chapter 1 1 time(s)), and each of the others whole, once"
+        in e["note"]
+        for e in run.summary["log"]
+    )
+
+
+def test_rounds_a_long_chapter_was_denied_are_made_when_the_book_is_taken_up_again(world):
+    """The older record says "chapter" for a try that was never made."""
+
+    world.ladder["B2"] = "probe_passed"
+    world.long = {2}
+    world.above = [[2], []]
+    world.left = [[1, 18]]
+    run = queue_production(world.source.id, ["B2"])
+    run.summary["mended"] = {"B2": {"2": ["paragraphs", "chapter"]}}
+    del run.summary["left_above"]
+    run.save()
+
+    run = run_to_the_end(run)
+
+    assert _rewrites(world) == ["paragraphs 2"]
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+
+
+def test_a_chapter_nobody_was_asked_to_rewrite_holds_the_book_instead_of_dropping_it(
     world, monkeypatch
 ):
     world.ladder["B2"] = "probe_passed"
     world.above = [[2]] * 6
     monkeypatch.setattr(
         f"{STUDIO}.levels.adaptation_wording.revise_chapter",
-        lambda edition, chapter, verdict: {"applied": False, "reason": "too many blocks"},
+        lambda edition, chapter, verdict: {"applied": False, "reason": "no key"},
     )
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
     assert run.status == "failed"
-    assert "cannot be rewritten whole" in run.error and "chapter 2: too many blocks" in run.error
+    assert "Chapter 2 cannot be rewritten whole" in run.error and "no key" in run.error
     assert world.dropped == []
     assert Edition.objects.filter(slug="book-b2").exists()
-
-
-def test_a_chapter_too_long_to_rewrite_whole_is_still_labelled_within_the_allowance(
-    world, monkeypatch
-):
-    world.ladder["B2"] = "probe_passed"
-    world.above = [[2], [2], [2]]
-    world.tolerated = [[], [2], [2]]
-    monkeypatch.setattr(
-        f"{STUDIO}.levels.adaptation_wording.revise_chapter",
-        lambda edition, chapter, verdict: {"applied": False, "reason": "too many blocks"},
-    )
-
-    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
-
-    assert run.status == "succeeded"
-    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
-    assert run.summary["mended"]["B2"]["2"] == ["paragraphs", "chapter"]
-    assert world.dropped == []
 
 
 def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
@@ -1689,6 +1764,7 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
             "register": "",
             "sign_off": True,
             "mended": {"B2": {"2": ["paragraphs", "chapter"]}},
+            "left_above": {"B2": {"2": [1, 18]}},
             "repaired": {"B2": [1, 2]},
             "polished": {"B2": [3]},
             "settled": {"B2": 2},
@@ -1699,6 +1775,7 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
 
     assert again.id != held.id
     assert again.summary["mended"] == {"B2": {"2": ["paragraphs", "chapter"]}}
+    assert again.summary["left_above"] == {"B2": {"2": [1, 18]}}
     assert again.summary["repaired"] == {"B2": [1, 2]}
     assert again.summary["polished"] == {"B2": [3]}
     assert again.summary["settled"] == {"B2": 2}

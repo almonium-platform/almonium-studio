@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A chapter too long to be written again whole has its cited paragraphs rewritten in up to
+  three more rounds, for as long as each helps (`production.MORE_ROUNDS`), and a level is no
+  longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A
+  chapter too long to rewrite whole gets more rounds by paragraph". The production's tests no
+  longer start the plans' programs to read their meters: the file runs in seconds.
 - A fidelity correction that repeats the words it is about no longer holds a book: it is a
   finding without a replacement (`TextQualityFinding.writes_a_correction`), and a step that
   wrote nothing goes on to the rewriting. One such finding held the B2 of Os Maias as broken

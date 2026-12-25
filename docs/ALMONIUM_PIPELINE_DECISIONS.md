@@ -4542,3 +4542,37 @@ Tests: `test_a_suggestion_that_repeats_the_words_it_is_about_is_no_correction`
 `test_corrections_that_change_nothing_do_not_hold_the_book_or_use_a_round`
 (`tests/catalog/test_production.py`).
 
+## A chapter too long to rewrite whole gets more rounds by paragraph (25 December 2026)
+
+**What happened.** The B1 of *Hemsöborna* was recorded as not reached: "Chapter(s) 2, 3 still
+read above B1 after the cited paragraphs and the whole chapter were each rewritten once."
+Neither had been rewritten whole. A whole chapter is written again in one call of at most
+100 blocks or 40,000 characters (`adaptation.MAX_BLOCKS`, `MAX_CHARS`); these have 150 and
+196 blocks. The refusal was written down as a try. Where the refusal came on the last pass
+the book was held, "cannot be rewritten whole", for a person nobody sends; where it came on
+an earlier one the level was dropped with a reason that was not true. B1 of *The Memoirs of
+Sherlock Holmes*, *La Dame aux camélias*, *The Great Gatsby* and *Cuentos de amor de locura y
+de muerte* are held so, and long chapters were among those that closed the B1 of *Jane Eyre*,
+*Le Fantôme de l'Opéra*, *Au Bonheur des Dames* and *A Pál utcai fiúk*.
+
+**The measure.** Rewriting only the cited paragraphs works on a chapter of any length, and
+goes on working when it is done again: a production is given one such round, *Hemsöborna* had
+two in two productions, and each brought one more of its four chapters down to B1.
+
+**The rule.** A chapter that does not fit one call (`adaptation.fits_one_pilot`) has its cited
+paragraphs rewritten once, as every chapter does, and then up to `production.MORE_ROUNDS = 3`
+more times, each time those the judges cite in the text as it then stands. A round that
+leaves as much above the level as it found is the last: fewer steps above it over every
+window and judge, or as many with fewer paragraphs cited, is progress
+(`adaptation_wording.still_above`, kept per chapter in the production's `left_above`). The
+chapter was not cut in parts to be rewritten whole: most of it reads at the level already,
+and a rewrite would put that back in question, with its meaning check.
+
+What is recorded says what was done, with the rounds each long chapter had. A record from
+before this day that says "chapter" for a long one is not believed, so a production still
+under way gives it its rounds. A chapter that fits one call is treated as before.
+
+Tests: `test_a_chapter_too_long_to_rewrite_whole_has_its_paragraphs_rewritten_in_more_rounds`
+and the five after it (`tests/catalog/test_production.py`),
+`test_only_the_windows_read_above_the_target_are_mended`
+(`tests/catalog/test_adaptation_floor.py`).
