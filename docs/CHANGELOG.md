@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- The public chapters say which of them are only parts of one chapter the import cut by size
+  (`part`: `first`, `number`, `count`; `public_chapters.chapter_parts`), in the original, its
+  levels and its translations. The website had been calling the parts of "Der Amokläufer"
+  "Chapter 3" to "Chapter 7". Backend, web and mobile carry the field; none shows it yet.
 - A chapter too long to be written again whole has its cited paragraphs rewritten in up to
   three more rounds, for as long as each helps (`production.MORE_ROUNDS`), and a level is no
   longer given up on for a whole-chapter rewrite that was never made; pipeline decisions, "A

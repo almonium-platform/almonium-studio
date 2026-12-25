@@ -109,10 +109,63 @@ def chapter_rows(edition) -> list[dict]:
 PUBLIC_KEYS = ("id", "sequence", "title", "analysisStatus", "cefrEstimate", "descriptions")
 
 
+def chapter_parts(edition) -> dict[int, dict]:
+    """Which chapters are only parts of one the import cut by size, by sequence.
+
+    ``first`` is the sequence of the part the chapter begins with, which carries its title when
+    it has one. The cut is the original's: a level and a translation keep its chapter numbers,
+    and a translation's own blocks do not say it. A titled chapter begins anew; an untitled one
+    cut by size goes on with the cut chapter before it. An edition whose chapters are not
+    numbered as the original's are is told nothing.
+    """
+
+    from almonium_studio.alignment.parallel_content import canonical_root
+    from almonium_studio.catalog.models import Chapter, ContentBlock
+
+    root = canonical_root(edition)
+    cut = set(
+        ContentBlock.objects.filter(edition_id=root, attributes__cut="size")
+        .order_by()
+        .values_list("chapter_id", flat=True)
+        .distinct()
+    )
+    if not cut:
+        return {}
+    chapters = list(
+        Chapter.objects.filter(edition_id=root)
+        .order_by("sequence")
+        .values_list("id", "sequence", "title")
+    )
+    if root != edition.id and [sequence for _, sequence, _ in chapters] != list(
+        edition.chapters.order_by("sequence").values_list("sequence", flat=True)
+    ):
+        return {}
+    groups: list[list[int]] = []
+    going_on = False
+    for chapter_id, sequence, title in chapters:
+        if chapter_id not in cut:
+            going_on = False
+            continue
+        if going_on and not title.strip():
+            groups[-1].append(sequence)
+        else:
+            groups.append([sequence])
+        going_on = True
+    return {
+        sequence: {"first": group[0], "number": number, "count": len(group)}
+        for group in groups
+        if len(group) > 1
+        for number, sequence in enumerate(group, start=1)
+    }
+
+
 def public_chapters(edition):
     if edition.is_parallel_translation:
-        return _translated_chapters(edition)
-    return [{key: row[key] for key in PUBLIC_KEYS} for row in chapter_rows(edition)]
+        rows = _translated_chapters(edition)
+    else:
+        rows = [{key: row[key] for key in PUBLIC_KEYS} for row in chapter_rows(edition)]
+    parts = chapter_parts(edition)
+    return [{**row, "part": parts.get(row["sequence"])} for row in rows]
 
 
 def _translated_chapters(edition):

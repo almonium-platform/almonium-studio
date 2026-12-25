@@ -46,6 +46,7 @@ def test_public_chapters_are_safe_current_projections(client):
                 "analysisStatus": "complete",
                 "cefrEstimate": "B2",
                 "descriptions": ["A difficult choice."],
+                "part": None,
             }
         ]
         context["chapter_projections"][0]["difficulty"]["complete"] = False
@@ -178,3 +179,59 @@ def test_chapter_sequences_list_every_published_public_edition_in_one_query(
         response = client.get("/api/v1/public/editions/chapter-sequences/", {"edition": slug})
         assert response.status_code == 200
         assert response.json() == {}
+
+
+def _numbered(edition, titles, cut=()):
+    for sequence, title in enumerate(titles):
+        chapter = Chapter.objects.create(edition=edition, sequence=sequence, title=title)
+        for place in range(2):
+            ContentBlock.objects.create(
+                edition=edition,
+                chapter=chapter,
+                block_id=f"{edition.slug}-{sequence}-{place}",
+                sequence=sequence * 2 + place,
+                block_type="paragraph",
+                text="Text.",
+                attributes={"cut": "size"} if sequence in cut else {},
+            )
+
+
+@pytest.mark.django_db
+def test_a_chapter_cut_by_size_says_which_part_it_is_in_every_edition(client):
+    work = Work.objects.create(slug="amok", title="Amok", author="Author")
+    original = Edition.objects.create(work=work, slug="amok-de", language="de", status="published")
+    # a poem, a story in three parts, two untitled chapters of the source's own, a story in two
+    # parts right behind a cut chapter that stayed whole
+    titles = ["Amok", "Der Amokläufer", "", "", "Die Frau", "", "Nacht", "Brief", ""]
+    _numbered(original, titles, cut={1, 2, 3, 6, 7, 8})
+    translation = Edition.objects.create(
+        work=work,
+        slug="amok-en",
+        language="en",
+        status="published",
+        source_edition=original,
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+    )
+    _numbered(translation, titles)  # a translation's blocks carry no mark
+
+    def parts(slug):
+        rows = client.get(f"/api/v1/public/editions/{slug}/chapters/").json()
+        return [row["part"] and tuple(row["part"].values()) for row in rows]
+
+    expected = [None, (1, 1, 3), (1, 2, 3), (1, 3, 3), None, None, None, (7, 1, 2), (7, 2, 2)]
+    assert parts("amok-de") == expected
+    assert parts("amok-en") == expected
+
+    translation.chapters.filter(sequence=8).delete()  # no longer numbered as the original is
+    assert parts("amok-en") == [None] * 8
+
+
+@pytest.mark.django_db
+def test_a_text_with_no_titles_at_all_is_one_text_in_parts(client):
+    work = Work.objects.create(slug="else", title="Else", author="Author")
+    edition = Edition.objects.create(work=work, slug="else-de", language="de", status="published")
+    _numbered(edition, ["", "", ""], cut={0, 1, 2})
+    rows = client.get("/api/v1/public/editions/else-de/chapters/").json()
+    assert [row["part"] for row in rows] == [
+        {"first": 0, "number": number, "count": 3} for number in (1, 2, 3)
+    ]
