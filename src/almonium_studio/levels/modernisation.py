@@ -133,6 +133,7 @@ def ready_to_generate(edition: Edition) -> bool:
     """A positive current advisory and one clean sample precede whole-book spend."""
     from almonium_studio.difficulty.chapter_projections import LEVELS
     from almonium_studio.levels.adaptation import source_snapshot
+    from almonium_studio.levels.pilot_difficulty import holds
 
     if not recommended_now(edition):
         return False
@@ -152,11 +153,10 @@ def ready_to_generate(edition: Edition) -> bool:
             continue
         judge = pilot.summary.get("difficulty_check") or {}
         audit = pilot.summary.get("fidelity_audit") or {}
-        maximum = judge.get("max_level")
         if (
             same_source
-            and maximum in LEVELS
-            and LEVELS.index(maximum) <= LEVELS.index(edition.cefr_level)
+            and judge.get("max_level") in LEVELS
+            and holds(judge, edition.cefr_level)
             and audit.get("counts", {}).get("material") == 0
         ):
             return True

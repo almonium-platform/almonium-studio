@@ -417,11 +417,9 @@ class PanelJudge:
         }
 
 
-def test_judges_who_disagree_read_three_times_and_the_strictest_middle_reading_decides(
-    chapter, settings
-):
+def test_judges_who_disagree_read_three_times_and_one_at_the_target_is_enough(chapter, settings):
     from almonium_studio.levels.adaptation_floor import probe_spec
-    from almonium_studio.levels.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot, holds, lowest_reading
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False, target_level="B1")
     run_pilot(run.id, provider=Provider())
@@ -445,7 +443,11 @@ def test_judges_who_disagree_read_three_times_and_the_strictest_middle_reading_d
         {"model": "claude-opus-5-5", "level": "B1", "readings": ["B1", "B2", "B1"]},
         {"model": "gpt-6.1-sol", "level": "B2", "readings": ["B2", "B2", "B1"]},
     ]
+    # the stricter judge's middle reading is the level kept with the text
     assert result["max_level"] == "B2"
+    # the other judge's is what the text holds: B1, and no level below it
+    assert lowest_reading(result) == "B1"
+    assert holds(result, "B1") and not holds(result, "A2")
     assert result["model"] == "claude-opus-5-5 + gpt-6.1-sol"
     # a plan judge's reading costs the share of the plan it used, not nothing, and the sum
     # is exact: a float's long tail would be printed on the pilot's page

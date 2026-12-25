@@ -5,20 +5,18 @@ from almonium_studio.difficulty.chapter_projections import LEVELS
 
 DIFFICULTY_WARNING = "adaptation_difficulty_gate"
 
-# The share of an adaptation's substantive chapters that may sit one level above its target
-# when the judges disagree about them. A ceiling every chapter must pass, taken from the
-# stricter of two judges, holds a sound book on one wavering reading: among thirty chapters
-# one judge calling one of them a level higher is the expected case, not a finding. A book's
-# level is what nearly all of it reads at, as an original's is the level three quarters of its
-# chapters reach. A chapter both judges read above the target, or one read two levels above,
-# still holds the book.
-SPLIT_CHAPTER_SHARE = 0.10
-# The share of the substantive chapters that may read one level above the target for both
-# judges, once the adapter has had its two tries at each of them (productions/production.py). A
+# A chapter holds the target when one judge reads it there (``pilot_difficulty.holds``), and
+# is above it only when every judge reads it above. Until 25 December 2026 the stricter judge
+# decided, and the chapters the judges disagreed about could be a tenth of the book
+# (``SPLIT_CHAPTER_SHARE = 0.10``, removed that day); any more and all of them held it.
+#
+# The share of the substantive chapters that may read one level above the target for every
+# judge, once the adapter has had its tries at each of them (productions/production.py). A
 # book is its level when four chapters in five hold it; the chapters that do not are shown to
-# the reader at their own level, which every chapter carries anyway. A chapter two levels
-# above, or a larger share, still holds the book: on 24 October 2026 Dubliners' B1 was held
-# on one chapter of sixteen while Arsène Lupin's read B2 in eight of nine.
+# the reader at their own level, which every chapter carries anyway. A chapter every judge
+# reads two levels above, or a larger share, still holds the book: on 24 October 2026
+# Dubliners' B1 was held on one chapter of sixteen while Arsène Lupin's read B2 in eight of
+# nine.
 ABOVE_CHAPTER_SHARE = 0.20
 
 
@@ -115,7 +113,7 @@ def _quality(edition, analysis=None):
     above = []
     below = []
     split = []
-    far = []  # two levels or more above the target: no allowance covers these
+    far = []  # two levels or more above the target for every judge: no allowance covers these
     if not analysis.get("chapter_projections"):
         result["adaptation_blocker"] = "Every adaptation chapter needs a current estimate."
         return result
@@ -135,32 +133,28 @@ def _quality(edition, analysis=None):
         if level not in LEVELS or not row["difficulty"].get("complete"):
             result["adaptation_blocker"] = "Every adaptation chapter needs a current estimate."
             return result
-        row["above_adaptation_target"] = LEVELS.index(level) > LEVELS.index(target)
+        # one judge reading the chapter at the target is enough for it to hold the target
+        lowest = _lowest_reading(row, level)
+        row["above_adaptation_target"] = LEVELS.index(lowest) > LEVELS.index(target)
         # Front and back matter is adapted as far as it goes and may sit above the target:
         # an author's introduction is an essay, and must not close a level for the story.
-        if row["above_adaptation_target"] and row["chapter"].analysis_role == "body":
-            levels = [LEVELS.index(read) for _, read in row["wording_judges"]]
-            disputed = (
-                len(levels) > 1
-                and min(levels) <= LEVELS.index(target)
-                and max(levels) == LEVELS.index(target) + 1
-            )
-            (split if disputed else above).append(row["chapter"].sequence)
-            if LEVELS.index(level) >= LEVELS.index(target) + 2:
-                far.append(row["chapter"].sequence)
+        if row["chapter"].analysis_role == "body":
+            if row["above_adaptation_target"]:
+                above.append(row["chapter"].sequence)
+                if LEVELS.index(lowest) >= LEVELS.index(target) + 2:
+                    far.append(row["chapter"].sequence)
+            elif LEVELS.index(level) > LEVELS.index(target):
+                split.append(row["chapter"].sequence)
         if LEVELS.index(row["difficulty"]["cefr_estimate"]) < LEVELS.index(target):
             below.append(row["chapter"].sequence)
     body = sum(
         row["chapter"].analysis_role == "body" for row in analysis.get("chapter_projections", [])
     )
-    if len(split) > int(body * SPLIT_CHAPTER_SHARE):
-        # more disputed chapters than a book may carry: all of them hold it
-        above, split = sorted(above + split), []
     result["adaptation_above_chapters"] = above
     result["adaptation_below_chapters"] = below
-    # read a level above the target by one judge and at it by another; within the allowance
+    # read above the target by one judge and at it by another: they hold it, and are listed
     result["adaptation_split_chapters"] = split
-    # read one level above by both judges, few enough to be labelled rather than to hold
+    # read one level above by every judge, few enough to be labelled rather than to hold
     tolerated = [] if far or len(above) > int(body * ABOVE_CHAPTER_SHARE) else list(above)
     result["adaptation_tolerated_chapters"] = tolerated
     if above and not tolerated:
@@ -170,6 +164,20 @@ def _quality(edition, analysis=None):
             "the text or assessment. Changing the editorial label does not clear this gate."
         )
     return result
+
+
+def _lowest_reading(row: dict, level: str) -> str:
+    """The lowest level any judge read a chapter at; ``level`` where no judge is named.
+
+    The judges of its wording where they have read its present text, else those the chapter's
+    stored analysis names, else the one level that analysis has.
+    """
+
+    read = [found for _, found in row["wording_judges"]] or [
+        judge.get("level") for judge in row["difficulty"].get("judges") or []
+    ]
+    read = [found for found in read if found in LEVELS]
+    return min(read, key=LEVELS.index) if read else level
 
 
 def finished(edition) -> bool:

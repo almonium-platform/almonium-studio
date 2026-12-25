@@ -430,6 +430,8 @@ The rules now:
   to rate the wording alone (`ai/chapter_analysis.py`, `WORDING_NOTE`).
 - **The judge is a panel** (`DIFFICULTY_JUDGES`): each judge reads the text
   three times and its middle reading counts; the strictest judge decides.
+  (Since 25 December 2026 one judge at the target is enough: see "One judge
+  at the target is enough" at the end of this document.)
   With no panel configured, a deployed environment keeps the single judge.
 - **A chapter read above the target goes back to the adapter once** with
   what the judges cited. The revision stands only if they read it easier.
@@ -475,7 +477,9 @@ ones it had.
   blocking" mismatch on the B1 Frankenstein.
 - **The level of an adaptation is not a ceiling on every chapter.** One
   substantive chapter in ten may sit one level above the target when the
-  judges disagree about it (`SPLIT_CHAPTER_SHARE`). The strict ceiling took
+  judges disagree about it (`SPLIT_CHAPTER_SHARE`; removed on 25 December
+  2026, when such a chapter came to hold the target however many there are:
+  "One judge at the target is enough"). The strict ceiling took
   the stricter of two judges on every chapter, so among thirty chapters one
   wavering reading held a sound book: the B1 Frankenstein stood at 27
   chapters B1 and one, its last, read B1 by Opus and B2 by gpt-6.1-sol after
@@ -4845,3 +4849,65 @@ B2 levels stayed passed, and no review or meaning check was lost.
 Both books were cut on production that day, and the layer that cut them while serving was
 removed with every hook it had in the reader's routes, the guide, the examples and the
 publication. A stored chapter is again the only chapter there is.
+
+## One judge at the target is enough (25 December 2026)
+
+The owner: "one of two judges is enough to pass review. We have lost a lot of paid-for work
+already due to strict judging." Until today the stricter of the two level judges decided
+everywhere a text was held to a target, and a chapter the two disagreed about passed only
+while such chapters were a tenth of the book.
+
+What it cost, counted on production that day from the judges' stored readings:
+
+- *Sense and Sensibility* B1 was given up as "not reached" after 1,098 calls of rewriting and
+  reading. 39 of its 50 chapters were read B1 by both judges. The other 11 were read B1 by
+  Claude and B2 by GPT, ten of them B2 in all three of GPT's readings. GPT's B2 readings cite
+  sentence shapes (unreal past, conditions, inverted order: 28% of its citations there, 3% in
+  its own B1 readings); Claude names the same sentences and calls them B1. No rewrite moves
+  that.
+- 17 of the 39 level trials closed for their level were closed on chapters one judge had
+  read at the target. Twelve of those books never had the level written.
+- In all 81 chapters of unpublished and published levels where one judge held the target and
+  the other did not, the two were exactly one level apart. Nothing two levels apart is let
+  through by this rule today.
+
+The rule now, in one place (`levels/pilot_difficulty.py`, `holds(assessment, target)` and
+`lowest_reading(assessment)`): **a text holds its target when one judge reads it at the
+target or below.** It is above the target only when every judge reads it above. Everything
+that asks whether a text is at its level asks `holds`:
+
+- **The book's gate** (`adaptation_quality._quality`). A body chapter counts as above
+  (`adaptation_above_chapters`) only when every judge reads it above. A chapter one judge
+  holds is listed in `adaptation_split_chapters` and never holds the book, however many
+  there are: `SPLIT_CHAPTER_SHARE` (0.10) is removed. `ABOVE_CHAPTER_SHARE = 0.20` is
+  unchanged and now counts only chapters every judge reads one level above; a chapter every
+  judge reads two levels above still holds the book.
+- **The production** (`productions/production.py`, `_mend`) rewrites only the chapters the
+  gate lists as above, so a chapter one judge holds is no longer rewritten, read again and
+  given up on.
+- **The level trial** (`adaptation_floor.judged_pilot`, `_probe_reasons`). A sampled chapter
+  one judge reads at the level is not sent back to the adapter and does not close the level.
+  A result keeps both levels: `judge_max_level` (the stricter) and `judge_lowest_level`
+  (the one that decides); a result stored before today has the first alone and is read as
+  it was.
+- **A chapter written again whole** (`adaptation_wording.revise_chapter`,
+  `pilot_application.apply_pilot`) is applied when one judge reads the revision at the
+  target. The modernisation check (`modernisation.py`) and `check_adaptation_wording` ask
+  the same.
+- **Readings carried over a small edit** (`adaptation_wording.carry_wording_forward`) are
+  carried for every chapter that held its target, so a corrected phrase in a chapter one
+  judge holds does not put it to the vote again. Only a chapter every judge read above is
+  read again after an edit.
+
+What does not change:
+
+- **The level kept with a text is still the stricter judge's** (`max_level` in a panel's
+  assessment, a chapter's stored level and description, the label a reader sees on the
+  chapter). A chapter one judge holds is shown at the other judge's level, as the chapters
+  within the old allowance were. The Studio's page shows both judges' levels beside it.
+- How often the judges read (`DIFFICULTY_READINGS`, three times each only where their first
+  readings differ), what each is told (`WORDING_NOTE`, `FREQUENCY_NOTE`), and fidelity: a
+  level still needs a clean meaning check.
+- **Nothing reopens by itself.** A level recorded as not reached and a closed level trial
+  stay closed until someone names them (runbook, "A level one judge holds"). Levels purged
+  before 25 December cannot come back; their text is gone.

@@ -287,7 +287,8 @@ class ByChapter(Judges):
         return super().respond(body)
 
 
-def test_one_chapter_in_ten_may_read_a_level_higher_when_the_judges_disagree(edition, settings):
+def test_a_chapter_one_judge_reads_at_the_target_holds_it(edition, settings):
+    from almonium_studio.difficulty.difficulty_panel import difficulty_panel
     from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
@@ -296,11 +297,15 @@ def test_one_chapter_in_ten_may_read_a_level_higher_when_the_judges_disagree(edi
     judges = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": {10}})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
 
-    quality = adaptation_quality(edition)
+    analysis = analysis_context(edition)
+    quality = adaptation_quality(edition, analysis)
 
     assert quality["adaptation_blocker"] == ""
     assert quality["adaptation_split_chapters"] == [10]
     assert quality["adaptation_above_chapters"] == []
+    # the page shows the stricter judge's level, and that the chapter holds the target
+    row = difficulty_panel({**analysis, **quality})["rows"][-1]
+    assert (row["level"], row["above"], row["within_target"]) == ("B2", False, True)
 
 
 def test_one_chapter_both_judges_read_above_the_target_is_above_but_within_the_allowance(
@@ -399,18 +404,38 @@ def test_more_chapters_above_the_target_than_the_allowance_hold_the_book(edition
     assert "Target B1 not achieved" in quality["adaptation_blocker"]
 
 
-def test_more_disputed_chapters_than_the_allowance_all_hold_the_book(edition, settings):
+def test_however_many_chapters_one_judge_alone_reads_above_the_target_the_book_holds_it(
+    edition, settings
+):
     from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 10)
-    judges = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": {9, 10}})
+    # until 25 December 2026 more than one such chapter in ten held the book
+    judges = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": {5, 6, 7, 8, 9, 10}})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
 
     quality = adaptation_quality(edition)
 
-    assert quality["adaptation_above_chapters"] == [9, 10]
-    assert quality["adaptation_split_chapters"] == []
+    assert quality["adaptation_blocker"] == ""
+    assert quality["adaptation_above_chapters"] == []
+    assert quality["adaptation_split_chapters"] == [5, 6, 7, 8, 9, 10]
+
+
+def test_chapters_every_judge_reads_above_the_target_still_hold_the_book(edition, settings):
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
+
+    settings.DIFFICULTY_READINGS = 1
+    _adaptation_of(edition, 10)
+    # chapters 8 to 10 are above for both; chapter 7 for one of them alone
+    judges = ByChapter({"claude-opus-5-5": {8, 9, 10}, "gpt-6.1-sol": {7, 8, 9, 10}})
+    analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
+
+    quality = adaptation_quality(edition)
+
+    assert quality["adaptation_above_chapters"] == [8, 9, 10]
+    assert quality["adaptation_split_chapters"] == [7]
+    assert "Target B1 not achieved: 3 chapter(s)" in quality["adaptation_blocker"]
 
 
 def test_a_cancelled_analysis_is_not_started_again_by_its_old_message(edition):

@@ -166,6 +166,31 @@ def agreed(verdicts: list[dict]) -> bool:
     return len(verdicts) > 1 and len({verdict["max_level"] for verdict in verdicts}) == 1
 
 
+def lowest_reading(assessment: dict) -> str:
+    """The lowest level any judge read a text at; one judge's own assessment has one level."""
+
+    judges = [judge["level"] for judge in assessment.get("judges") or []]
+    return min(judges or [assessment["max_level"]], key=LEVELS.index)
+
+
+def holds(assessment: dict, target: str) -> bool:
+    """Whether a text holds its target: one judge reading it at the target, or below, is enough.
+
+    Until 25 December 2026 every judge had to (the strictest decided). The judges are two
+    opinions, and one of them alone closed levels the other had passed: Sense and Sensibility's
+    B1 was given up after 1,098 calls with 39 of its 50 chapters read B1 by both and the other
+    11 read B1 by Claude and B2 by GPT, all three times by ten of them, for sentence shapes
+    Claude names too and calls B1. Seventeen of the 39 level trials closed for their level were
+    closed on chapters one judge had read at the target. Of 81 chapters on production one judge
+    held and the other did not, the two were one level apart in every one.
+
+    The level kept with a text (``max_level``, a chapter's label) is still the stricter
+    judge's: this decides only whether the text passes.
+    """
+
+    return LEVELS.index(lowest_reading(assessment)) <= LEVELS.index(target)
+
+
 def panel_readings(read, specs: list[dict], readings: int, standing=None) -> list[dict]:
     """Each judge's verdict on a text, read no more often than the judges need to agree.
 
@@ -543,7 +568,9 @@ def _judged(
 
 
 def assess_pilot(pilot_id, *, provider=None):
-    """Judge a pilot's text blind; the highest of the judges' levels is the pilot's.
+    """Judge a pilot's text blind; the highest of the judges' levels is kept as the pilot's.
+
+    Whether the pilot holds a target is asked of ``holds``: one judge at the target is enough.
 
     ``provider`` stands in for every judge's own, for tests.
     """
@@ -604,7 +631,10 @@ def assess_pilot(pilot_id, *, provider=None):
 
 
 def panel_verdict(verdicts: list[dict], language: str, readings: int) -> dict:
-    """The panel's assessment: the strictest judge decides, and its windows are the evidence."""
+    """The panel's assessment: the strictest judge's level and windows, and every judge's level.
+
+    Its level is the label a text carries; whether the text holds a target is ``holds``.
+    """
 
     decisive = max(verdicts, key=lambda verdict: LEVELS.index(verdict["max_level"]))
     return {

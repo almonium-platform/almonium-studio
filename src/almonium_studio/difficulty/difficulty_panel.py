@@ -72,8 +72,14 @@ def difficulty_panel(assessment: dict, blocks: dict | None = None) -> dict:
             {
                 "chapter": row["chapter"],
                 "level": level,
+                # the level shown is the stricter judge's; one judge at the target holds it
                 "within_target": bool(
-                    target and level and LEVEL_INDEX[level] <= LEVEL_INDEX[target]
+                    target
+                    and level
+                    and (
+                        LEVEL_INDEX[level] <= LEVEL_INDEX[target]
+                        or row.get("above_adaptation_target") is False
+                    )
                 ),
                 # Above the target counts against the gate only in a body chapter.
                 "above": above and body,

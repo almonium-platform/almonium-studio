@@ -90,7 +90,7 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
     from almonium_studio.levels.pilot_difficulty import judge_specs, stands_for
 
     # Every judge configured now must have assessed this pilot, itself or its earlier version
-    # (``stands_for``); the strictest one decides.
+    # (``stands_for``); one of them reading it at the target is enough (``holds``).
     assessed = list(
         source.pipeline_runs.filter(
             processor_version="pilot-difficulty-v1",
@@ -106,7 +106,7 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
         levels.append(
             assessment.summary.get("assessment", {}).get("max_level") if assessment else None
         )
-    level = max(levels, key=LEVELS.index) if all(found in LEVELS for found in levels) else None
+    level = min(levels, key=LEVELS.index) if all(found in LEVELS for found in levels) else None
     if level not in LEVELS or LEVELS.index(level) > LEVELS.index(target_level):
         raise ValueError(
             f"The pilot needs a current, complete assessment at or below {target_level}."

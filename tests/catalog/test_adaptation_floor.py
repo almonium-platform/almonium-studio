@@ -653,6 +653,53 @@ def test_a_revision_the_judges_read_no_easier_leaves_the_first_draft_standing(so
     assert all("revised_from" not in r for r in run.summary["results"])
 
 
+class JudgeByModel(Judge):
+    """Each judge reads every text at its own level."""
+
+    def __init__(self, levels: dict[str, str]):
+        super().__init__()
+        self.levels = levels
+
+    def respond(self, body):
+        self.level = self.levels[body["model"]]
+        return super().respond(body)
+
+
+@pytest.fixture
+def two_judges(settings):
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
+    settings.DIFFICULTY_READINGS = 1
+
+
+def test_one_judge_reading_the_chapters_at_the_level_is_enough_for_the_probe(source, two_judges):
+    run = queue_probe(source.id, "B2")
+    generator = RevisingGenerator()
+    judge = JudgeByModel({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+
+    run_probe(run.id, provider=generator, judge=judge, auditor=Auditor())
+
+    run.refresh_from_db()
+    assert run.summary["verdict"] == "passed"
+    # no chapter went back to the adapter for the other judge's reading
+    assert generator.calls == 3
+    assert [
+        (r["judge_max_level"], r["judge_lowest_level"], r["difficulty_ok"])
+        for r in run.summary["results"]
+    ] == [("C1", "B2", True)] * 3
+
+
+def test_chapters_both_judges_read_above_the_level_close_it(source, two_judges):
+    run = queue_probe(source.id, "B2")
+    judge = JudgeByModel({"claude-opus-5-5": "C1", "gpt-6.1-sol": "C2"})
+
+    run_probe(run.id, provider=RevisingGenerator(), judge=judge, auditor=Auditor())
+
+    run.refresh_from_db()
+    assert run.summary["verdict"] == "failed"
+    # the reason names the level the easier judge read
+    assert all(reason.endswith("judged C1") for reason in run.summary["reasons"])
+
+
 def test_feedback_names_the_cited_words_and_passages_but_not_the_content_notes():
     from almonium_studio.levels.adaptation_floor import level_feedback
 
@@ -1952,6 +1999,29 @@ def test_a_chapter_read_above_the_target_is_revised_and_applied_only_at_the_targ
     assert block.text == "Before dawn, he went away."
     revision = block.revisions.latest("created_at")
     assert "Applied automatically" in revision.notes and "No person has reviewed" in revision.notes
+
+
+def test_a_revision_one_judge_reads_at_the_target_is_applied(adaptation, monkeypatch, two_judges):
+    from almonium_studio.levels.adaptation_wording import (
+        check_chapter,
+        revise_chapter,
+    )
+
+    monkeypatch.setattr("almonium_studio.levels.tasks.reassess_applied_pilot.delay", lambda _: None)
+    chapter = adaptation.chapters.get(sequence=1)
+    both_above = JudgeByModel({"claude-opus-5-5": "C1", "gpt-6.1-sol": "C1"})
+    verdict = check_chapter(adaptation, chapter, provider=both_above)
+
+    applied = revise_chapter(
+        adaptation,
+        chapter,
+        verdict,
+        provider=RevisingGenerator(),
+        judge=JudgeByModel({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"}),
+    )
+
+    assert applied == {"applied": True, "level": "B2", "pilot_id": applied["pilot_id"]}
+    assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he went away."
 
 
 class CitingJudge(Judge):

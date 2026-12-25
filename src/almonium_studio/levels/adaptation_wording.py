@@ -47,9 +47,11 @@ from almonium_studio.difficulty.chapter_analysis import (
 from almonium_studio.difficulty.chapter_projections import LEVELS
 from almonium_studio.levels.pilot_difficulty import (
     agreed,
+    holds,
     judge_readings,
     judge_specs,
     judge_text,
+    lowest_reading,
     panel_readings,
     panel_verdict,
     stands_for,
@@ -257,8 +259,9 @@ def carry_wording_forward(edition: Edition, *, max_change: float = 0.02) -> list
     to confirm a corrected phrase costs money and invites judge noise into a level the text
     did not move.
 
-    Only a reading at the target is carried. A chapter read above it was edited to bring it
-    down, and whether that worked is for the judges to say.
+    Only the readings of a chapter that held the target are carried, which one judge at the
+    target is enough for. A chapter every judge read above it was edited to bring it down, and
+    whether that worked is for the judges to say.
     """
 
     import difflib
@@ -294,7 +297,7 @@ def carry_wording_forward(edition: Edition, *, max_change: float = 0.02) -> list
             for run in previous
             if not any(stands_for(run.summary["spec"], earlier) for earlier in again)
         ]
-        if target in LEVELS and any(
+        if target in LEVELS and all(
             LEVELS.index(run.summary["assessment"]["max_level"]) > LEVELS.index(target)
             for run in previous
         ):
@@ -353,7 +356,7 @@ def revise_chapter(
     """Send a chapter read above the target back to the adapter once, with what was cited.
 
     The revision is a whole-chapter pilot from the source, judged like any pilot, and is
-    applied to the edition only when every judge puts it at the target. Says what happened.
+    applied to the edition only when a judge puts it at the target. Says what happened.
     """
 
     from almonium_studio.levels.adaptation import queue_pilot, run_pilot
@@ -390,10 +393,10 @@ def revise_chapter(
     if pilot.status != PipelineRun.Status.SUCCEEDED:
         return {"applied": False, "reason": f"generation {pilot.status}", "pilot_id": str(pilot.id)}
     assessment = assess_pilot(pilot.id, provider=judge)
-    if LEVELS.index(assessment["max_level"]) > LEVELS.index(target):
+    if not holds(assessment, target):
         return {
             "applied": False,
-            "reason": f"the revision was read at {assessment['max_level']}",
+            "reason": f"the revision was read at {lowest_reading(assessment)}",
             "pilot_id": str(pilot.id),
         }
     apply_pilot(
@@ -401,9 +404,9 @@ def revise_chapter(
         target_id=edition.id,
         expected_revision=chapter_revision(chapter),
         editor=None,
-        notes=AUTOMATIC_NOTE.format(first=verdict["max_level"], level=assessment["max_level"]),
+        notes=AUTOMATIC_NOTE.format(first=verdict["max_level"], level=lowest_reading(assessment)),
     )
-    return {"applied": True, "level": assessment["max_level"], "pilot_id": str(pilot.id)}
+    return {"applied": True, "level": lowest_reading(assessment), "pilot_id": str(pilot.id)}
 
 
 # ---------------------------------------------------------------------------

@@ -309,9 +309,11 @@ GLOSS_WRITER = os.getenv("GLOSS_WRITER", "")
 
 # The blind difficulty judges of a chapter pilot, and so of a floor probe, as seats separated
 # by commas. Each judge reads the text DIFFICULTY_READINGS times and its middle reading counts;
-# the pilot's level is the highest of the judges'. Empty means the chapter-analysis model
-# alone, read once: on 2026-10-04 that model called B1 attempts and B2 adaptations alike B2,
-# where Opus and GPT-6.1-sol told them apart, so the owner's machine names those two.
+# the level kept with the pilot is the highest of the judges', and one judge reading it at its
+# target is enough for it to hold the target (pilot_difficulty.holds). Empty means the
+# chapter-analysis model alone, read once: on 2026-10-04 that model called B1 attempts and B2
+# adaptations alike B2, where Opus and GPT-6.1-sol told them apart, so the owner's machine
+# names those two.
 DIFFICULTY_JUDGES = os.getenv("DIFFICULTY_JUDGES", "")
 # The fidelity auditors of a chapter pilot, as seats separated by commas. With two, each reads
 # the whole pilot, and a material finding only one of them raised holds the gate only if the

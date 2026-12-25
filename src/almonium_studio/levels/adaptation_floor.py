@@ -50,9 +50,11 @@ from almonium_studio.levels.fidelity_audit import (
 )
 from almonium_studio.levels.pilot_difficulty import (
     assess_pilot,
+    holds,
     judge_label,
     judge_readings,
     judge_specs,
+    lowest_reading,
 )
 
 PROBE_VERSION = "floor-probe-v1"
@@ -144,17 +146,16 @@ def judged_pilot(
             raise GenerationFailed(f"generation {pilot.status}. {pilot.error}".strip())
         return pilot, assess_pilot(pilot.id, provider=judge)
 
-    def above(assessment: dict) -> bool:
-        return LEVELS.index(assessment["max_level"]) > LEVELS.index(level)
-
     pilot, assessment = generate()
     first = None
     for _ in range(REVISION_ROUNDS):
-        if not above(assessment):
+        # one judge reading the chapter at the level is enough; it is not written again
+        if holds(assessment, level):
             break
         revised, reassessment = generate(level_feedback(assessment, level))
-        # a revision the judges read no easier is not an improvement; the first stands
-        if LEVELS.index(reassessment["max_level"]) < LEVELS.index(assessment["max_level"]):
+        # a revision no judge reads easier than the easiest read the first is not an
+        # improvement; the first stands
+        if LEVELS.index(lowest_reading(reassessment)) < LEVELS.index(lowest_reading(assessment)):
             first = first or {"pilot_id": str(pilot.id), "level": assessment["max_level"]}
             pilot, assessment = revised, reassessment
     return {
@@ -263,9 +264,13 @@ def probe_extra(edition: Edition, read: set[str]) -> list[Chapter]:
 
 
 def _above(result: dict, level: str) -> int:
-    """How many levels above the target a sampled chapter was judged; 0 when it holds it."""
+    """How many levels above the target every judge read a sampled chapter; 0 when it holds it.
 
-    return max(0, LEVELS.index(result["judge_max_level"]) - LEVELS.index(level))
+    A result kept before 25 December 2026 has the stricter judge's level alone.
+    """
+
+    judged = result.get("judge_lowest_level") or result["judge_max_level"]
+    return max(0, LEVELS.index(judged) - LEVELS.index(level))
 
 
 def _allowed_above(results: list[dict]) -> int:
@@ -412,7 +417,8 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
                     "pilot_id": str(pilot.id),
                     "judge_estimate": assessment["cefr_estimate"],
                     "judge_max_level": judged,
-                    "difficulty_ok": LEVELS.index(judged) <= LEVELS.index(level),
+                    "judge_lowest_level": lowest_reading(assessment),
+                    "difficulty_ok": holds(assessment, level),
                     "material": review["counts"]["material"],
                     "minor": review["counts"]["minor"],
                     "uncertain": review["counts"]["uncertain"],
@@ -519,7 +525,7 @@ def edition_gates(edition: Edition) -> dict:
         "level": target,
         "difficulty_ok": difficulty_ok,
         "difficulty_note": quality.get("adaptation_blocker") or "",
-        # chapters the judges disagree about, a level above the target, within the allowance
+        # chapters one judge reads at the target and another above it; they hold the level
         "difficulty_split": quality.get("adaptation_split_chapters") or [],
         "difficulty_run": analysis.get("chapter_analysis_run"),
         "fidelity_ok": fidelity_ok,
@@ -827,7 +833,8 @@ def backfill_probe(source: Edition, target_level: str) -> PipelineRun:
                 "pilot_id": str(pilot.id),
                 "judge_estimate": check["cefr_estimate"],
                 "judge_max_level": check["max_level"],
-                "difficulty_ok": LEVELS.index(check["max_level"]) <= LEVELS.index(target_level),
+                "judge_lowest_level": lowest_reading(check),
+                "difficulty_ok": holds(check, target_level),
                 "material": review["counts"]["material"],
                 "minor": review["counts"]["minor"],
                 "uncertain": review["counts"]["uncertain"],
@@ -888,7 +895,9 @@ def _probe_reasons(results: list[dict], level: str) -> list[str]:
     above = [r for r in results if not r["difficulty_ok"]]
     if len(above) <= _allowed_above(results) and all(_above(r, level) == 1 for r in above):
         above = []
-    reasons = [f"{name(r)} judged {r['judge_max_level']}" for r in above]
+    reasons = [
+        f"{name(r)} judged {r.get('judge_lowest_level') or r['judge_max_level']}" for r in above
+    ]
     reasons += [
         f"{name(r)}: {r['material']} material fidelity finding(s)"
         for r in results

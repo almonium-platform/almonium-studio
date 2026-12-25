@@ -1454,8 +1454,8 @@ def _changes(state: dict, level: str) -> int:
 
 
 def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
-    """A chapter read above the target: its cited paragraphs, the whole chapter, then its
-    paragraphs again.
+    """A chapter every judge read above the target: its cited paragraphs, the whole chapter,
+    then its paragraphs again.
 
     The whole chapter is written again once, where it fits one call. Its paragraphs, cited
     afresh by each reading, are rewritten once before that and in up to ``MORE_ROUNDS`` more
@@ -1480,8 +1480,8 @@ def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
         note = "Every chapter holds the level."
         if split:
             note = (
-                f"The level holds; the judges disagree about chapter(s) {_list(split)}, "
-                "within the allowance."
+                f"The level holds; one judge reads chapter(s) {_list(split)} at {level} and "
+                "another above it, and one is enough."
             )
         return ("goto", "audit", note)
     mended = state["mended"].setdefault(level, {})

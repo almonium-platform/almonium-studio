@@ -378,8 +378,10 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   fidelity auditors the same way, e.g.
   `claude-code:claude-opus-5-6,codex:gpt-6.2-sol` and
   `claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium`. Each judge reads
-  `DIFFICULTY_READINGS` times (three) and its middle reading counts; the
-  strictest judge decides. A `gpt-` judge reads an adaptation with a note of
+  `DIFFICULTY_READINGS` times (three) and its middle reading counts. The
+  stricter judge's level is the one kept with the text; whether the text holds
+  its target is decided by the easier one, since 25 December 2026
+  (`pilot_difficulty.holds`: one judge at the target is enough). A `gpt-` judge reads an adaptation with a note of
   its own, `FREQUENCY_NOTE` (prompt version 7, 8 in other languages), since 23
   December 2026; every other judge reads with `WORDING_NOTE` (5 and 6). Two
   auditors each read the whole pilot, and a material finding only one raised
@@ -499,8 +501,10 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   `DIFFICULTY_JUDGES` set, "Analyze" on an edition's page (and the analysis
   queued after an import, a generation or an edit) has every judge read every
   chapter, on the host worker, `DIFFICULTY_JUDGE_WORKERS` chapters at a time.
-  The strictest judge decides a chapter's level and its reading supplies the
-  chapter's description and recap; the single API model is not asked. An
+  The strictest judge decides the level a chapter is shown at and its reading
+  supplies the chapter's description and recap (whether an adaptation's
+  chapter holds its target is another question, and one judge at the target
+  answers it: "A level one judge holds"); the single API model is not asked. An
   original is read by the whole rubric and once per judge. An adaptation is
   read for its wording alone: once per judge, and `DIFFICULTY_READINGS` times
   each only where their first readings give different levels. A chapter the judges have
@@ -1349,6 +1353,51 @@ the author's dotted line (`ingest/mark_rows.py`). A book imported since 25 Decem
 holds them as breaks. An older book holds them as paragraphs and is not rewritten: the page
 is given the mark when it is served, and the translator is not shown the row. So in an
 older book `blocks.filter(text="* * * * *")` still finds them, and that is right.
+
+## A level one judge holds (25 December 2026)
+
+A text holds its target when one of the level judges reads it at the target or below
+(`pilot_difficulty.holds`); it is above only when every judge reads it above. Pipeline
+decisions, "One judge at the target is enough", has the reasons and the counts.
+
+- **What you see.** On a level's page a chapter one judge holds shows the stricter judge's
+  level in green, with both judges' levels beside it, and no "Above target" mark; that mark
+  is now only on chapters every judge reads above. A production's log says "The level
+  holds; one judge reads chapter(s) … at B1 and another above it, and one is enough." A
+  level trial's results keep `judge_max_level` (the stricter) and `judge_lowest_level` (the
+  one that decides).
+- **What still holds a level.** More than a fifth of the body chapters read one level above
+  by every judge (`adaptation_quality.ABOVE_CHAPTER_SHARE = 0.20`), or one chapter every
+  judge reads two levels above; and the meaning check, as before.
+- **Nothing closed before the rule reopens by itself.** To take up a level recorded as not
+  reached whose text was kept, in a shell in the planner container:
+
+  ```python
+  from almonium_studio.catalog.models import Edition, PipelineRun
+  from almonium_studio.levels.adaptation_floor import OUTCOME_VERSION, refresh_adaptation_floor
+  from almonium_studio.productions.production import queue_production
+
+  source = Edition.objects.get(slug="<the original's slug>")
+  record = source.pipeline_runs.filter(
+      processor_version=OUTCOME_VERSION, summary__target_level="B1", status="succeeded"
+  ).latest("created_at")
+  earlier = PipelineRun.objects.get(pk=record.summary["production_id"])
+  record.status = "cancelled"  # never deleted: it says what was tried
+  record.save(update_fields=["status", "updated_at"])
+  refresh_adaptation_floor(source.work)
+  queue_production(source.id, ["B1"], carried=earlier.summary)
+  ```
+
+  The production finds the written edition, has the judges read nothing they have read,
+  and goes on to the meaning check; `carried` keeps the rewrites already made from being
+  bought again. Do it only after a release's old plan workers have said "Warm shutdown" on
+  both servers, or an old worker closes the level again by the old rule.
+- **A closed level trial** is tried again by name as before: "Probe B1 again" on the
+  source's page, or `queue_probe(source_id, "B1", again=True)`. It takes the chapters and
+  the readings already bought, so it costs what is new (GPT reads with its note of 23
+  December where it has not; the meaning check of a first draft that was passed over for a
+  revision). A trial that passes opens the level; writing the level is then a production
+  like any other and is paid in full.
 
 ## A long book (25 December 2026)
 

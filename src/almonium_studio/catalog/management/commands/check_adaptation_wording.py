@@ -17,6 +17,7 @@ from almonium_studio.levels.adaptation_wording import (
     revise_chapter,
     spot_fix_chapter,
 )
+from almonium_studio.levels.pilot_difficulty import holds
 
 
 class Command(BaseCommand):
@@ -60,7 +61,8 @@ class Command(BaseCommand):
             verdict = verdicts.get(str(chapter.id))
             if verdict is None:
                 continue
-            above = LEVELS.index(verdict["max_level"]) > LEVELS.index(target)
+            # one judge reading the chapter at the target is enough for it to hold
+            above = not holds(verdict, target)
             line = f"{chapter.sequence:>3} {chapter.title[:28]:28} {verdict['max_level']}"
             line += "  " + "; ".join(
                 f"{judge['model']} {', '.join(judge['readings'])}"
@@ -92,7 +94,7 @@ class Command(BaseCommand):
         """The cited paragraphs first; the whole chapter once if that was not enough."""
 
         def too_hard(reading) -> bool:
-            return LEVELS.index(reading["max_level"]) > LEVELS.index(target)
+            return not holds(reading, target)
 
         self._wait_idle(edition, timeout)
         spot = spot_fix_chapter(edition, edition.chapters.get(pk=chapter.id))

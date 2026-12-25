@@ -6,6 +6,16 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- One of the two level judges reading a text at its target is enough for it to hold the
+  target (`pilot_difficulty.holds`); until now the stricter judge decided. A chapter of a
+  level counts as above only when every judge reads it above, and the tenth of a book the
+  judges could disagree about (`SPLIT_CHAPTER_SHARE`) is removed. The level trial, the
+  production's rewriting, a chapter written again whole and the readings carried over a
+  small edit all ask the same. The level shown on a chapter is still the stricter judge's.
+  Counted on production first: *Sense and Sensibility* B1 was given up with 39 of 50
+  chapters B1 for both judges and 11 for one; 17 of 39 closed level trials were closed on
+  chapters one judge read at the target. Nothing reopens by itself.
+  Pipeline decisions, "One judge at the target is enough"; runbook, "A level one judge holds".
 - Every chapter has a name. The import names the chapters of a Wikisource book (from its own
   opening lines or the book's list of contents), no longer reads an Italian page as one
   letter, drops the wiki's page furniture and list of chapters, and cuts a plain-text book at
