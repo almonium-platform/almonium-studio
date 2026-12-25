@@ -25,6 +25,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
+from almonium_studio.ingest.common import further_pieces
 from almonium_studio.models import (
     BookArtifact,
     IngestionWarningSeverity,
@@ -467,7 +468,9 @@ def persist_artifact(edition: Edition, artifact: BookArtifact, run: PipelineRun)
     )
     for number, role in zip(chapter_numbers, roles, strict=True):
         chapters[number].analysis_role = role
-    Chapter.objects.bulk_update(list(chapters.values()), ["title", "analysis_role"])
+    for number in further_pieces(artifact.blocks):
+        chapters[number].continues = True
+    Chapter.objects.bulk_update(list(chapters.values()), ["title", "analysis_role", "continues"])
 
     QAWarning.objects.bulk_create(
         [

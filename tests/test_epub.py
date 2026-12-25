@@ -5,6 +5,7 @@ import os
 import pytest
 from ebooklib import epub
 
+from almonium_studio.ingest.common import further_pieces
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.ingest.source import chapters_without_a_name, ingest_source
 from almonium_studio.models import (
@@ -966,6 +967,8 @@ def test_a_long_chapter_after_a_heading_and_a_continuing_file_are_cut_by_size(tm
     assert sum(1 for w in artifact.warnings if w.code == "long_document_split_by_size") == 2
     # every part carries the mark that makes it the story for the chapter roles
     assert all(block.attributes.get("cut") == "size" for block in artifact.blocks)
+    # and every one but the first says it only goes on with the one before
+    assert further_pieces(artifact.blocks) == set(chapters) - {0}
 
 
 def test_a_closing_word_ends_the_last_chapter_instead_of_opening_one(tmp_path) -> None:

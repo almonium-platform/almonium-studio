@@ -191,6 +191,7 @@ def ingest_epub(
         # four files of 170,000 characters each had a heading or two and no chapters
         sized: list[Tag] = []
         cut_by_size: set[int] = set()
+        further_pieces: set[int] = set()
         by_size = 0
         for segment in segments:
             parts = (
@@ -201,6 +202,7 @@ def ingest_epub(
             by_size += len(parts) - 1
             if len(parts) > 1:
                 cut_by_size.update(range(len(sized), len(sized) + len(parts)))
+                further_pieces.update(range(len(sized) + 1, len(sized) + len(parts)))
             sized.extend(parts)
         segments = sized
         for index, segment in enumerate(segments):
@@ -216,6 +218,9 @@ def ingest_epub(
             if index in cut_by_size:
                 # the parts of a text cut by size are the story, whatever they are called
                 builder.mark(target_chapter, since=previous_count, cut="size")
+            if index in further_pieces:
+                # known for certain only here: this piece goes on with the one before it
+                builder.mark(target_chapter, since=previous_count, continues=True)
             if len(builder.blocks) > previous_count and not (continues and index == 0):
                 chapter += 1
         keep_what_is_left_out(

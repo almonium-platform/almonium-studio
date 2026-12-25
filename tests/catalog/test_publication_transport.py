@@ -318,3 +318,10 @@ def test_the_library_is_announced_originals_first(monkeypatch):
         "dead-souls-ru",
         "a-dead-souls-en",
     ]
+
+    monkeypatch.setenv("ALMONIUM_API_URL", "http://main.example.test/v1")
+    both = {"main.example.test": {"bookId": "b"}, "staging.example.test": {"bookId": "s"}}
+    sent, answer = _recording(both)
+    monkeypatch.setattr(publication, "urlopen", answer)
+    call_command("announce_library", "--main", "--only", "dead-souls-ru")
+    assert [request.host for request in sent] == ["main.example.test", "staging.example.test"]

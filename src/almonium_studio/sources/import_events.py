@@ -23,8 +23,10 @@ def send_private_import_event(
     if not api_url or not token or edition.work.owner_id is None:
         return
 
+    from almonium_studio.publishing.public_chapters import chapter_outline
     from almonium_studio.publishing.publication import vocabulary_profile
 
+    outline = chapter_outline(edition)
     payload = {
         "importId": str(edition.id),
         "ownerId": str(edition.work.owner_id),
@@ -34,6 +36,8 @@ def send_private_import_event(
         "wordCount": edition.word_count,
         # None until the words are counted, which is after the book is ready to read
         "vocabulary": vocabulary_profile(edition),
+        # None until the file is read into chapters
+        "outline": {"chapters": outline} if outline else None,
         "error": error or None,
         "metadata": _camel_case(metadata_payload(edition)),
     }

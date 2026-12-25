@@ -15,7 +15,13 @@ keeps only what is open. Cross-repository work names its repository.
   workers of an older image answer that they do not know the question and are left out.
   A third server, altair, has lent its processors since 17:49 UTC (`almonium-infra`
   `c64fc8e`, `f515abe`; its host keys in the deploy workflow, `f98f2af`).
-
+- Which stored pieces make up a chapter of the author's is recorded when the file is cut
+  (`Chapter.continues`, migration 0102) and no longer guessed from a missing title while
+  answering. The guess had joined chapters 7 and 8 of *Der Prozess*, both cut and both without
+  a title; the fill asks that two pieces come from one file of the book. A publication and an
+  import event send `chapterCount` as the author's count and the pieces of each chapter as
+  `outline`. `manage.py announce_library --main` tells the main API as well as the mirrors.
+  Pipeline decisions, "A piece says whose chapter it is".
 - One of the two level judges reading a text at its target is enough for it to hold the
   target (`pilot_difficulty.holds`); until now the stricter judge decided. A chapter of a
   level counts as above only when every judge reads it above, and the tenth of a book the

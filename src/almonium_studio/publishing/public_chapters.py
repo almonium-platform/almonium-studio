@@ -112,53 +112,49 @@ def chapter_rows(edition) -> list[dict]:
 PUBLIC_KEYS = ("id", "sequence", "title", "analysisStatus", "cefrEstimate", "descriptions")
 
 
-def chapter_parts(edition) -> dict[int, dict]:
-    """Which chapters are only parts of one the import cut by size, by sequence.
+def chapter_outline(edition) -> list[list[int]]:
+    """The author's chapters in order, each as the sequences of the pieces it is stored in.
 
-    ``first`` is the sequence of the part the chapter begins with, which carries its title when
-    it has one. The cut is the original's: a level and a translation keep its chapter numbers,
-    and a translation's own blocks do not say it. A titled chapter begins anew; an untitled one
-    cut by size goes on with the cut chapter before it. An edition whose chapters are not
-    numbered as the original's are is told nothing.
+    A chapter too long to handle whole was cut by size when the book was imported, and the
+    original's rows say which pieces go on with the one before (``Chapter.continues``). A level
+    and a translation keep the original's numbers and are read through it; an edition numbered
+    otherwise is taken as it is stored, a chapter a row.
     """
 
     from almonium_studio.alignment.parallel_content import canonical_root
-    from almonium_studio.catalog.models import Chapter, ContentBlock
+    from almonium_studio.catalog.models import Chapter
 
     root = canonical_root(edition)
-    cut = set(
-        ContentBlock.objects.filter(edition_id=root, attributes__cut="size")
-        .order_by()
-        .values_list("chapter_id", flat=True)
-        .distinct()
-    )
-    if not cut:
-        return {}
-    chapters = list(
+    rows = list(
         Chapter.objects.filter(edition_id=root)
         .order_by("sequence")
-        .values_list("id", "sequence", "title")
+        .values_list("sequence", "continues")
     )
-    if root != edition.id and [sequence for _, sequence, _ in chapters] != list(
-        edition.chapters.order_by("sequence").values_list("sequence", flat=True)
-    ):
-        return {}
-    groups: list[list[int]] = []
-    going_on = False
-    for chapter_id, sequence, title in chapters:
-        if chapter_id not in cut:
-            going_on = False
-            continue
-        if going_on and not title.strip():
-            groups[-1].append(sequence)
+    if root != edition.id:
+        own = list(edition.chapters.order_by("sequence").values_list("sequence", flat=True))
+        if own != [sequence for sequence, _ in rows]:
+            rows = [(sequence, False) for sequence in own]
+    outline: list[list[int]] = []
+    for sequence, continues in rows:
+        if continues and outline:
+            outline[-1].append(sequence)
         else:
-            groups.append([sequence])
-        going_on = True
+            outline.append([sequence])
+    return outline
+
+
+def chapter_parts(edition) -> dict[int, dict]:
+    """Which stored chapters are only parts of one of the author's, by sequence.
+
+    ``first`` is the sequence of the part the chapter begins with, which carries its title when
+    it has one.
+    """
+
     return {
-        sequence: {"first": group[0], "number": number, "count": len(group)}
-        for group in groups
-        if len(group) > 1
-        for number, sequence in enumerate(group, start=1)
+        sequence: {"first": pieces[0], "number": number, "count": len(pieces)}
+        for pieces in chapter_outline(edition)
+        if len(pieces) > 1
+        for number, sequence in enumerate(pieces, start=1)
     }
 
 

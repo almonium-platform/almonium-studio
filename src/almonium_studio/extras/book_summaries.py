@@ -222,6 +222,7 @@ def published(slug=None, language=None):
             "workSlug": e.work.slug,
             "editionSlug": e.slug,
             "sourceHash": e.source_sha256,
+            # the pieces the recaps link to, not the author's chapters
             "chapterCount": len(chapters[row.edition_id]),
             "language": e.language,
         }

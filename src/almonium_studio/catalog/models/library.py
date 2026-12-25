@@ -407,6 +407,11 @@ class Chapter(TimestampedModel):
     # or translations. Those are filed under fingerprints that take in ``title``, so the
     # title is left as it was imported and readers are shown this (publishing/chapter_names.py).
     found_title = models.CharField(max_length=500, blank=True, default="", db_default="")
+    # This row is not a chapter of the author's but the next piece of the one before it: the
+    # import cut a chapter too long to handle whole (``ingest/chapter_split.split_by_size``).
+    # Said of an original only; a level and a translation keep its numbers and are read
+    # through it (``publishing/public_chapters.chapter_outline``).
+    continues = models.BooleanField(default=False, db_default=False)
     analysis_role = models.CharField(
         max_length=10,
         choices=AnalysisRole.choices,

@@ -7,7 +7,7 @@ import hashlib
 import posixpath
 import re
 import statistics
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -672,6 +672,22 @@ def epub_image_resolver(document_name: str) -> Callable[[str], str]:
 
 def parse_html(content: bytes | str) -> BeautifulSoup:
     return BeautifulSoup(content, "html.parser")
+
+
+def further_pieces(blocks: Iterable[ContentBlock]) -> set[int]:
+    """The chapters that only go on with the one before them, a cut of ours and not the author's.
+
+    A piece that opens under a heading of its own is a chapter, wherever the cut fell.
+    """
+
+    going_on: set[int] = set()
+    titled: set[int] = set()
+    for block in blocks:
+        if block.attributes.get("continues"):
+            going_on.add(block.chapter)
+        if block.type == BlockType.HEADING and not block.attributes.get("part"):
+            titled.add(block.chapter)
+    return going_on - titled
 
 
 def fold_heading_only_chapters(

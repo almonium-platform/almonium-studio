@@ -1,6 +1,8 @@
+from importlib import import_module
 from unittest.mock import patch
 
 import pytest
+from django.apps import apps
 
 from almonium_studio.catalog.models import (
     Chapter,
@@ -11,6 +13,8 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.difficulty.chapter_analysis import current_chapter_hashes
 from almonium_studio.difficulty.chapter_projections import DIFFICULTY_VERSION, SUMMARY_VERSION
+from almonium_studio.publishing.public_chapters import chapter_outline
+from almonium_studio.publishing.publication import publication_payload
 
 
 @pytest.mark.django_db
@@ -181,9 +185,11 @@ def test_chapter_sequences_list_every_published_public_edition_in_one_query(
         assert response.json() == {}
 
 
-def _numbered(edition, titles, cut=()):
+def _numbered(edition, titles, continues=()):
     for sequence, title in enumerate(titles):
-        chapter = Chapter.objects.create(edition=edition, sequence=sequence, title=title)
+        chapter = Chapter.objects.create(
+            edition=edition, sequence=sequence, title=title, continues=sequence in continues
+        )
         for place in range(2):
             ContentBlock.objects.create(
                 edition=edition,
@@ -192,7 +198,6 @@ def _numbered(edition, titles, cut=()):
                 sequence=sequence * 2 + place,
                 block_type="paragraph",
                 text="Text.",
-                attributes={"cut": "size"} if sequence in cut else {},
             )
 
 
@@ -203,7 +208,7 @@ def test_a_chapter_cut_by_size_says_which_part_it_is_in_every_edition(client):
     # a poem, a story in three parts, two untitled chapters of the source's own, a story in two
     # parts right behind a cut chapter that stayed whole
     titles = ["Amok", "Der Amokläufer", "", "", "Die Frau", "", "Nacht", "Brief", ""]
-    _numbered(original, titles, cut={1, 2, 3, 6, 7, 8})
+    _numbered(original, titles, continues={2, 3, 8})
     translation = Edition.objects.create(
         work=work,
         slug="amok-en",
@@ -212,7 +217,7 @@ def test_a_chapter_cut_by_size_says_which_part_it_is_in_every_edition(client):
         source_edition=original,
         edition_type=Edition.EditionType.MACHINE_TRANSLATION,
     )
-    _numbered(translation, titles)  # a translation's blocks carry no mark
+    _numbered(translation, titles)  # only the original's rows say it
 
     def parts(slug):
         rows = client.get(f"/api/v1/public/editions/{slug}/chapters/").json()
@@ -221,6 +226,11 @@ def test_a_chapter_cut_by_size_says_which_part_it_is_in_every_edition(client):
     expected = [None, (1, 1, 3), (1, 2, 3), (1, 3, 3), None, None, None, (7, 1, 2), (7, 2, 2)]
     assert parts("amok-de") == expected
     assert parts("amok-en") == expected
+    outline = [[0], [1, 2, 3], [4], [5], [6], [7, 8]]
+    for edition in (original, translation):
+        payload = publication_payload(edition)
+        assert payload["outline"] == {"chapters": outline}
+        assert payload["chapterCount"] == 6
 
     translation.chapters.filter(sequence=8).delete()  # no longer numbered as the original is
     assert parts("amok-en") == [None] * 8
@@ -230,8 +240,35 @@ def test_a_chapter_cut_by_size_says_which_part_it_is_in_every_edition(client):
 def test_a_text_with_no_titles_at_all_is_one_text_in_parts(client):
     work = Work.objects.create(slug="else", title="Else", author="Author")
     edition = Edition.objects.create(work=work, slug="else-de", language="de", status="published")
-    _numbered(edition, ["", "", ""], cut={0, 1, 2})
+    _numbered(edition, ["", "", ""], continues={1, 2})
     rows = client.get("/api/v1/public/editions/else-de/chapters/").json()
     assert [row["part"] for row in rows] == [
         {"first": 0, "number": number, "count": 3} for number in (1, 2, 3)
     ]
+
+
+@pytest.mark.django_db
+def test_the_fill_joins_the_pieces_of_one_file_and_no_others():
+    # Der Prozess: chapters 7 and 8 were both cut by size and neither has a title. Only the
+    # file each piece came from tells them apart; a picture's own path says nothing.
+    work = Work.objects.create(slug="prozess", title="Der Prozess", author="Author")
+    edition = Edition.objects.create(work=work, slug="prozess-de", language="de")
+    pieces = [("", "h-6", False), ("", "h-7", True), ("", "h-7", True), ("", "h-8", True)]
+    pieces += [("", "h-8", True), ("Im Dom", "h-8", True), ("", "h-9", False)]
+    for sequence, (title, name, cut) in enumerate(pieces):
+        chapter = Chapter.objects.create(edition=edition, sequence=sequence, title=title)
+        for place, (kind, ref) in enumerate((("image", "a.jpg"), ("paragraph", f"{name}#p"))):
+            ContentBlock.objects.create(
+                edition=edition,
+                chapter=chapter,
+                block_id=f"c{sequence}.{place}",
+                sequence=place,
+                block_type=kind,
+                text="Text.",
+                source_ref=ref,
+                attributes={"cut": "size"} if cut else {},
+            )
+
+    import_module("almonium_studio.catalog.migrations.0102_chapter_continues").fill(apps, None)
+
+    assert chapter_outline(edition) == [[0], [1, 2], [3, 4], [5], [6]]

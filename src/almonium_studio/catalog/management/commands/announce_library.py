@@ -1,11 +1,13 @@
-"""Tell the mirrors (ALMONIUM_API_MIRROR_URLS) every edition this library has published."""
+"""Tell the mirrors, or with --main Almonium too, every edition this library has published."""
 
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition
 from almonium_studio.publishing.publication import (
+    PublicationError,
     announce_publication_to_mirrors,
     mirror_urls,
+    publish_to_almonium,
 )
 
 
@@ -24,14 +26,16 @@ class Command(BaseCommand):
         "edition each was made from before it, so an empty mirror's catalogue (staging's) "
         "holds the same library as the main API's. Publishing is idempotent on the API side, "
         "so running it again only refreshes what the mirror holds. --only limits it to these "
-        "edition slugs."
+        "edition slugs. --main tells the main API as well, for when what a publication says has "
+        "changed and no edition has: such a change never makes one stale by itself."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("--only", default="", help="comma-separated edition slugs")
+        parser.add_argument("--main", action="store_true", help="tell the main API as well")
 
-    def handle(self, *args, only="", **options):
-        if not mirror_urls():
+    def handle(self, *args, only="", main=False, **options):
+        if not main and not mirror_urls():
             raise CommandError("ALMONIUM_API_MIRROR_URLS names no mirror.")
         editions = Edition.objects.filter(status=Edition.Status.PUBLISHED).select_related(
             "work", "source_edition"
@@ -42,7 +46,14 @@ class Command(BaseCommand):
         ordered = sorted(editions, key=lambda edition: (lineage_depth(edition), edition.slug))
         failed = 0
         for number, edition in enumerate(ordered, 1):
-            failures = announce_publication_to_mirrors(edition)
+            if main:
+                try:
+                    publish_to_almonium(edition)  # the mirrors are told by it
+                    failures = {}
+                except PublicationError as error:
+                    failures = {"main": str(error)}
+            else:
+                failures = announce_publication_to_mirrors(edition)
             if failures:
                 failed += 1
                 for url, error in failures.items():

@@ -4954,3 +4954,27 @@ from the last refusal. The allowance is `summary["rounds"]` on the run
 (`book_summaries.rounds`); without it a run has `MAX_REPAIRS`. Nothing grants
 it by itself, and the command now takes a translation's slug as well as an
 original's.
+
+## A piece says whose chapter it is (25 December 2026)
+
+A chapter over `UNSPLIT_DOCUMENT_CHARS` is cut into pieces by size and each piece is a
+`Chapter` row. Until now the rows did not say which of them were the author's chapters: it was
+worked out while answering, from the `cut` mark on the blocks and an empty title. Two cut
+chapters without titles, one behind the other, came out as one, as chapters 7 and 8 of *Der
+Prozess* did.
+
+`Chapter.continues` is true for a piece that goes on with the row before it. The import sets it
+where the cut is made (`ingest/epub.py`, a `continues` mark on the piece's blocks, read by
+`ingest/common.further_pieces`), and `recut_source` sets it the same way. A piece that opens
+under a heading of its own is a chapter. Only an original's rows say it; a level and a
+translation keep its numbers and are read through it. `publishing/public_chapters.
+chapter_outline` is the one place that reads the field: the author's chapters, each as the
+sequences of its pieces.
+
+Migration 0102 filled the 22 stored originals that have pieces. It joins a cut, untitled row to
+the cut row before it when both hold text of one file of the book, because a cut is always made
+inside one file. Compared on production first, every original came out as it was served but
+*Der Prozess*. No block, title or number changed, so nothing paid for is made again.
+
+`continues` is not part of what makes a publication stale. After a change to what every
+publication says, tell the API again with `manage.py announce_library --main`.

@@ -412,12 +412,11 @@ def test_an_upload_is_read_as_a_published_book_is(monkeypatch) -> None:
 
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", SECRET)
     edition = private_edition(title="Upload", author="Author", language="en")
-    first = edition.chapters.get()
-    second = Chapter.objects.create(edition=edition, sequence=2, title="")
+    second = Chapter.objects.create(edition=edition, sequence=2, title="", continues=True)
     for place, (kind, text, attributes) in enumerate(
         (
-            (ContentBlock.BlockType.SEPARATOR, "", {"mark": "dots", "cut": "size"}),
-            (ContentBlock.BlockType.PARAGRAPH, "The storm went on.", {"cut": "size"}),
+            (ContentBlock.BlockType.SEPARATOR, "", {"mark": "dots"}),
+            (ContentBlock.BlockType.PARAGRAPH, "The storm went on.", {}),
         ),
         start=1,
     ):
@@ -430,7 +429,6 @@ def test_an_upload_is_read_as_a_published_book_is(monkeypatch) -> None:
             text=text,
             attributes=attributes,
         )
-    first.blocks.update(attributes={"cut": "size"})
     client = APIClient()
     upload = f"/api/v1/internal/imports/{edition.id}"
     owner = {"owner_id": str(edition.work.owner_id)}

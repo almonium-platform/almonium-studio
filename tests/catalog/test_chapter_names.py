@@ -74,7 +74,8 @@ def test_a_book_whose_chapters_all_have_titles_asks_for_nothing(django_assert_nu
 def test_a_book_that_is_one_text_is_called_by_its_title_and_its_later_parts_by_nothing():
     """Der Sandmann, cut by size into parts: the first is the book, the rest say "part 2 of 3"."""
 
-    edition = _book([("", BODY, _prose(cut="size")) for _ in range(3)], title="Der Sandmann")
+    edition = _book([("", BODY, _prose()) for _ in range(3)], title="Der Sandmann")
+    edition.chapters.filter(sequence__gt=0).update(continues=True)
 
     assert names_for(edition) == {0: "Der Sandmann"}
 

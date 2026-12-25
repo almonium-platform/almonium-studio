@@ -26,6 +26,7 @@ from almonium_studio import ingest_processor_version
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words, story_of
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun
 from almonium_studio.ingest import mark_rows
+from almonium_studio.ingest.common import further_pieces
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.models import BlockType, BookArtifact
 
@@ -49,6 +50,7 @@ class RecutPlan:
     unmatched_fresh: list[str] = field(default_factory=list)  # first words
     chapter_of_block: dict[str, int] = field(default_factory=dict)  # block id -> new chapter
     chapters: list[tuple[int, str, str]] = field(default_factory=list)  # number, title, role
+    continues: set[int] = field(default_factory=set)  # chapters that are only a further piece
     derived: list[Edition] = field(default_factory=list)
     file_sha256: str = ""
 
@@ -193,6 +195,7 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
     plan.chapters = [
         (number, titles.get(number, ""), role) for number, role in zip(numbers, roles, strict=True)
     ]
+    plan.continues = further_pieces(artifact.blocks)
     plan.derived = list(Edition.objects.filter(source_edition=source).order_by("created_at"))
     return plan
 
@@ -208,7 +211,11 @@ def apply_recut(plan: RecutPlan) -> PipelineRun:
             chapter.save(update_fields=["sequence"])
         new = {
             number: Chapter.objects.create(
-                edition=edition, sequence=number, title=title, analysis_role=role
+                edition=edition,
+                sequence=number,
+                title=title,
+                analysis_role=role,
+                continues=number in plan.continues,
             )
             for number, title, role in plan.chapters
         }

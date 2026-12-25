@@ -211,8 +211,10 @@ def vocabulary_profile(edition: Edition) -> dict[str, Any] | None:
 def publication_payload(edition: Edition) -> dict[str, Any]:
     """What a product API is told about a published edition."""
     from almonium_studio.publishing.gate import PROVISIONAL_LEVEL, publishes_as_arrived
+    from almonium_studio.publishing.public_chapters import chapter_outline
 
     as_arrived = publishes_as_arrived(edition)
+    outline = chapter_outline(edition)
     payload: dict[str, Any] = {
         "editionSlug": edition.slug,
         "sourceHash": edition.source_sha256,
@@ -241,8 +243,10 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         # en-US, en-GB, or mixed for a text taken in as it was printed; null until measured,
         # where the text is too short to say, and for a text of ours that is not one spelling
         "spelling": published_spelling(edition),
-        # What every shelf says "chapter 3 of 24" against; the processor is its one source.
-        "chapterCount": edition.chapters.count(),
+        # What every shelf says "chapter 3 of 24" against: the author's chapters. Which stored
+        # pieces make up each is the outline, so a place kept by piece can be told by chapter.
+        "chapterCount": len(outline),
+        "outline": {"chapters": outline},
         "editionId": str(edition.id),
         "externalJobId": str(edition.external_job_id) if edition.external_job_id else None,
     }
