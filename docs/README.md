@@ -32,7 +32,7 @@ record is not updated when later work supersedes it; the backlog says so.
 - [PARALLEL_READING_NEXT.md](PARALLEL_READING_NEXT.md) — parallel reading coverage assessment, 2026-09-18.
 - [FRANKENSTEIN_TEXT_AND_CLAUSES.md](FRANKENSTEIN_TEXT_AND_CLAUSES.md) — legacy text defects, clause alignment and passage provenance.
 - [ALIGNMENT_FIX_20260916.md](ALIGNMENT_FIX_20260916.md) — the Ukrainian–English sentence alignment fix and its real-model verification.
-- `evidence/` — JSON, screenshots and run ids behind the claims above: `b1-20260918`, `parallel-20260918`, `reader-20260916`, `ukrainian-20260918`, and the superseded afternoon checkpoint `morning-brief-20260918.md`.
+- `evidence/` — JSON, screenshots and run ids behind the claims above: `b1-20260918`, `parallel-20260918`, `reader-20260916`, `ukrainian-20260918`, `layout-20261225` (the scripts that moved the code and proved nothing else changed), and the superseded afternoon checkpoint `morning-brief-20260918.md`.
 
 Sibling repositories document their own side of each contract:
 `../almonium-be/docs/PROCESSOR_READER_CONTRACT.md`, `../almonium-fe/docs/PROCESSOR_READER.md`,

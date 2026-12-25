@@ -97,6 +97,11 @@ the tests ran:
 
 Then the whole test suite, on the untouched tree first and on each step.
 
+The pages were compared too: every route asked with GET against the laptop's
+database by the old code and the new answered the same, all 70 pages that
+answer 200 byte for byte. The scripts that made the move and each of these
+checks are in `docs/evidence/layout-20261225/`, with what they found.
+
 ## What was not done
 
 - **The dictionary's scripts** (`lexicon/`) are untouched: the laptop's timers
