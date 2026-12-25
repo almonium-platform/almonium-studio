@@ -23,6 +23,8 @@ def send_private_import_event(
     if not api_url or not token or edition.work.owner_id is None:
         return
 
+    from almonium_studio.publishing.publication import vocabulary_profile
+
     payload = {
         "importId": str(edition.id),
         "ownerId": str(edition.work.owner_id),
@@ -30,6 +32,8 @@ def send_private_import_event(
         "title": edition.title,
         "progress": progress,
         "wordCount": edition.word_count,
+        # None until the words are counted, which is after the book is ready to read
+        "vocabulary": vocabulary_profile(edition),
         "error": error or None,
         "metadata": _camel_case(metadata_payload(edition)),
     }

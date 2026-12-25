@@ -18,6 +18,7 @@ from almonium_studio.catalog.models import (
     EditionArtifact,
     PipelineRun,
     TextQualityFinding,
+    Work,
 )
 from almonium_studio.processing.lexical import (
     LEXICAL_PROCESSOR_VERSION,
@@ -248,8 +249,18 @@ def _announce_word_counts(edition: Edition) -> None:
     A live book is published before its words are counted, and a backfill counts books
     published long ago. The edition is sent again only when what was measured is all
     Almonium lacks: where an editor's correction waits for "Update in Almonium", so does this.
+    The owner of an upload is told as soon as they are counted.
     """
 
+    if edition.work.visibility == Work.Visibility.PRIVATE:
+        if edition.status == Edition.Status.READY:
+            from almonium_studio.sources.import_events import send_private_import_event
+
+            try:
+                send_private_import_event(edition, progress=100)
+            except Exception:
+                logger.exception("Could not report the words of private import %s", edition.id)
+        return
     if edition.status != Edition.Status.PUBLISHED or not publication_stale(edition):
         return
     sent = (

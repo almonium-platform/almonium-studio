@@ -18,6 +18,7 @@ from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
     Edition,
+    EditionArtifact,
     PipelineRun,
     Work,
 )
@@ -403,6 +404,95 @@ def test_import_event_carries_detected_metadata(monkeypatch) -> None:
         "detected": False,
         "hasCover": False,
     }
+    assert sent["body"]["vocabulary"] is None  # not counted yet
+
+
+def test_an_upload_is_read_as_a_published_book_is(monkeypatch) -> None:
+    """Whatever a reader is given of a published book, the owner is given of an upload."""
+
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", SECRET)
+    edition = private_edition(title="Upload", author="Author", language="en")
+    first = edition.chapters.get()
+    second = Chapter.objects.create(edition=edition, sequence=2, title="")
+    for place, (kind, text, attributes) in enumerate(
+        (
+            (ContentBlock.BlockType.SEPARATOR, "", {"mark": "dots", "cut": "size"}),
+            (ContentBlock.BlockType.PARAGRAPH, "The storm went on.", {"cut": "size"}),
+        ),
+        start=1,
+    ):
+        ContentBlock.objects.create(
+            edition=edition,
+            chapter=second,
+            block_id=f"c2.b{place}",
+            sequence=place,
+            block_type=kind,
+            text=text,
+            attributes=attributes,
+        )
+    first.blocks.update(attributes={"cut": "size"})
+    client = APIClient()
+    upload = f"/api/v1/internal/imports/{edition.id}"
+    owner = {"owner_id": str(edition.work.owner_id)}
+    secret = {"HTTP_X_ALMONIUM_STUDIO_SECRET": SECRET}
+    pages = ("blocks/", "chapters/", "chapters/2/vocabulary/")
+    given = [client.get(f"{upload}/{page}", owner, **secret) for page in pages]
+    assert [answer.status_code for answer in given] == [200, 200, 200]
+    text, chapters, _ = (answer.json() for answer in given)
+    assert [row.get("mark") for row in text] == [None, None, "dots", None]
+    assert [row["part"] for row in chapters] == [
+        {"first": 1, "number": 1, "count": 2},
+        {"first": 1, "number": 2, "count": 2},
+    ]
+    assert client.get(f"{upload}/chapters/9/vocabulary/", owner, **secret).status_code == 404
+    for page in pages:  # nobody but the owner, and nobody without the secret
+        stranger = {"owner_id": str(uuid.uuid4())}
+        assert client.get(f"{upload}/{page}", stranger, **secret).status_code == 404
+        assert client.get(f"{upload}/{page}", owner).status_code == 403
+
+    Work.objects.filter(pk=edition.work_id).update(visibility=Work.Visibility.PUBLIC)
+    Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.PUBLISHED)
+    published = f"/api/v1/public/editions/{edition.slug}"
+    assert [client.get(f"{published}/{page}").json() for page in pages] == [
+        answer.json() for answer in given
+    ]
+
+
+def test_the_owner_is_told_once_the_words_are_counted(monkeypatch) -> None:
+    from almonium_studio.catalog.tasks import _announce_word_counts
+
+    edition = private_edition(title="Upload", author="Author", language="en")
+    EditionArtifact.objects.create(
+        edition=edition,
+        kind=EditionArtifact.Kind.WORD_COUNTS,
+        schema_version="1",
+        processor_version="1",
+        input_hash="a" * 64,
+        payload={"profile": {"words": 7}},
+        is_current=True,
+    )
+    monkeypatch.setenv("ALMONIUM_API_URL", "http://almonium.test/v1")
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", SECRET)
+    sent = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        sent.append(json.loads(request.data))
+        return FakeResponse()
+
+    monkeypatch.setattr("almonium_studio.sources.import_events.urlopen", fake_urlopen)
+    _announce_word_counts(edition)
+    assert [(row["status"], row["vocabulary"]) for row in sent] == [("ready", {"words": 7})]
+
+    edition.status = Edition.Status.PROCESSING  # it is being read again: the counts are not its
+    _announce_word_counts(edition)
+    assert len(sent) == 1
 
 
 def test_opening_excerpt_is_capped(monkeypatch, settings) -> None:

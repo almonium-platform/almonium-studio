@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.alignment.tasks import align_edition_to_source
+from almonium_studio.api import reading
 from almonium_studio.api.serializers import (
     ContentBlockSerializer,
     EditionSerializer,
@@ -185,8 +186,29 @@ class PrivateImportBlocksView(APIView):
                 {"detail": "Private book content is not ready."},
                 status=status.HTTP_409_CONFLICT,
             )
-        blocks = edition.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
-        return Response(ContentBlockSerializer(blocks, many=True).data)
+        return Response(reading.blocks(edition))
+
+
+class PrivateImportChaptersView(APIView):
+    """The upload's chapters, as a library book's are given."""
+
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [InternalBooksPermission]
+
+    def get(self, request, import_id):
+        edition = _private_import(import_id, request.query_params.get("owner_id"))
+        return Response(reading.chapters(edition))
+
+
+class PrivateImportVocabularyView(APIView):
+    """The useful words of one chapter of the upload, as a library book's are given."""
+
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [InternalBooksPermission]
+
+    def get(self, request, import_id, sequence):
+        edition = _private_import(import_id, request.query_params.get("owner_id"))
+        return Response(reading.vocabulary(edition, sequence))
 
 
 class PrivateImportSourceView(APIView):
@@ -619,9 +641,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def chapters(self, request, slug=None):
-        from almonium_studio.publishing.public_chapters import public_chapters
-
-        return Response(public_chapters(self.get_object()))
+        return Response(reading.chapters(self.get_object()))
 
     @action(detail=True, methods=["get"], url_path="characters")
     def characters(self, request, slug=None):
@@ -674,63 +694,11 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"], url_path=r"chapters/(?P<sequence>\d+)/vocabulary")
     def chapter_vocabulary(self, request, slug=None, sequence=None):
-        from django.shortcuts import get_object_or_404
-
-        from almonium_studio.dictionary.public_vocabulary import public_vocabulary
-
-        edition = self.get_object()
-        chapter = get_object_or_404(edition.chapters, sequence=sequence)
-        return Response(public_vocabulary(edition, chapter))
+        return Response(reading.vocabulary(self.get_object(), sequence))
 
     @action(detail=True, methods=["get"])
     def blocks(self, request, slug=None):
-        from almonium_studio.dictionary.book_senses import reader_spans
-        from almonium_studio.extras.character_mentions import CharacterMentions
-        from almonium_studio.extras.glosses import public_notes
-
-        edition = self.get_object()
-        blocks = edition.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
-
-        spans = reader_spans(edition)
-        notes = public_notes(edition)
-        characters = CharacterMentions(edition)
-        payload = ContentBlockSerializer(blocks, many=True).data
-        for row in payload:
-            row["notes"] = notes.get(row["block_id"], [])
-            if matches := characters.in_block(row["text"], row["chapter"]):
-                row["character_mentions"] = matches
-            if row["block_id"] in spans:
-                row["sense_spans"] = spans[row["block_id"]]
-        # a row of marks is shown as the break it is, and a translation, which holds no
-        # scene breaks of its own, is shown the original's
-        from almonium_studio.publishing.scene_breaks import with_breaks, with_marks
-
-        payload = with_breaks(edition, with_marks(payload))
-        self._attach_cast(payload, characters)
-        return Response(payload)
-
-    @staticmethod
-    def _attach_cast(blocks, primary, secondary=None):
-        from itertools import groupby
-        from operator import itemgetter
-
-        for chapter, group in groupby(blocks, key=itemgetter("chapter")):
-            rows = list(group)
-            sides = [(primary, chapter, "primary_" if secondary else "")]
-            if secondary:
-                # A primary chapter can span several companion chapters. Never
-                # reveal a companion update beyond the first aligned passage.
-                sides.append(
-                    (secondary, min(row.pop("secondary_chapter") for row in rows), "secondary_")
-                )
-            cast = []
-            for source, sequence, prefix in sides:
-                mentions = (
-                    hit for row in rows for hit in row.get(f"{prefix}character_mentions", [])
-                )
-                cast.extend(source.contents(sequence, mentions))
-            if cast:
-                rows[0]["character_cast"] = cast
+        return Response(reading.blocks(self.get_object()))
 
     @action(
         detail=True,
@@ -777,7 +745,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             inherited["blocks"] = pair_with_breaks(
                 edition, pair_with_marks(edition, inherited["blocks"])
             )
-            self._attach_cast(inherited["blocks"], primary_cast, secondary_cast)
+            reading.attach_cast(inherited["blocks"], primary_cast, secondary_cast)
             return Response(inherited)
 
         alignments = BlockAlignment.objects.filter(
@@ -828,7 +796,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         from almonium_studio.publishing.scene_breaks import pair_with_marks
 
         blocks = pair_with_marks(edition, blocks)
-        self._attach_cast(blocks, primary_cast, secondary_cast)
+        reading.attach_cast(blocks, primary_cast, secondary_cast)
         return Response(
             {
                 "primary_language": edition.language,

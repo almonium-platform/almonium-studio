@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A reader's own upload is served by the code that serves a published book (`api/reading.py`):
+  its text gets the dotted lines it lacked, and `internal/imports/<id>/chapters/` and
+  `.../chapters/<n>/vocabulary/` give its chapters, with `part`, and its useful words. The
+  import event carries the word counts (`vocabulary`) and is sent again once they are made.
 - The public chapters say which of them are only parts of one chapter the import cut by size
   (`part`: `first`, `number`, `count`; `public_chapters.chapter_parts`), in the original, its
   levels and its translations. The website had been calling the parts of "Der Amokläufer"
