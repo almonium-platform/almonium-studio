@@ -2655,6 +2655,50 @@ class the entry names is never changed.
   no genitive singular listed, 2 with no gender, 2 with a genitive in -ого (мій, свій), 1 written with a
   capital (Господь).
 
+### Polish nouns: no declension class, and the forms the rare ones lacked (25 December 2026)
+
+Polish gets no declension class. Its dictionaries and textbooks number none a learner would know: the endings
+follow from the gender and, for a masculine noun, from `animacy` (Hum, Anim, Inan), and both are in the entry.
+What a learner cannot work out is the forms themselves, so prompt v4.29 asks every noun for its genitive
+singular, nominative plural and genitive plural. Measured on the 18,134 Polish nouns that decline: 4,020 that
+have a singular list no nominative or no genitive plural, and nearly all of them are not to list one.
+
+| The noun | Nouns | Wiktionary gives a plural |
+| --- | --- | --- |
+| `countability: Mass` on the word | 2,849 | 513 |
+| `number: Sing` | 1,049 | 149 |
+| Mass softened by `mainly`, `often` or `sometimes` | 29 | 17 |
+| Mass on every sense that states it | 8 | 2 |
+| Count or Both on the word | 42 | 36 |
+| a sense is Count or Both | 24 | 10 |
+| no countability stated | 19 | 14 |
+
+2,325 of the 4,020 end in -ość, -anie, -enie, -stwo or -cie, and all but 6 of those are Mass or `number: Sing`:
+the writers left the plural out on purpose, and the pass leaves it out too. That leaves the last three rows, 85
+nouns, with 4 nouns without a singular that list no genitive plural and 22 nouns without a genitive singular.
+
+`lexicon/noun_forms_pass.py` fills them from Wiktionary's declension tables (`build` writes
+`lexicon/wiktionary/pl.nouns.tsv`, 36,555 nouns) where the table is the entry's noun: the same gender and
+animacy, every form the entry lists among the table's, one reading of the spelling. Forms Wiktionary marks
+depreciative or archaic are not taken. A form is written as the entries write them, one form for the cases of
+a number that are spelled the same (`Case: "Nom,Acc,Voc"`), the genitive singular first and the plurals last,
+without `ipa`: six in ten Polish noun forms carry none, and nothing here transcribes Polish by rule.
+
+These are rare words, where Wiktionary is thinnest, so the blind check covers all of them and decides what is
+written: `ask` writes the question (each noun with its gender and meanings, without Wiktionary's forms), `read`
+turns the answer into the file `apply --read` takes, and a form is written only where the second reader gives
+it among its own. `apply` does not run without that file.
+
+- **Blind check:** GPT 6.3 Astra, one call, all 55 nouns the pass would change: 64 of 69 forms the same.
+- **Written:** 64 forms in 51 files: 12 genitive singulars, 6 nominative plurals, 46 genitive plurals. A
+  second run changes nothing, and `in_place.py --langs pl` has nothing to add.
+- **Left, the readers differ, 5 forms:** bezcen and kretes (Wiktionary: bezcenu, kretesu; the reader: no
+  genitive, the words live in *za bezcen* and *z kretesem*), pisia (pisi; piś), szczaw the boy (szczawi;
+  szczawiów), wole (wól; woli, which Wiktionary has too and is written).
+- **Left, Wiktionary does not settle it, 50 nouns:** it gives the noun no plural 14, has no noun of the
+  spelling 11, has another gender 9, lacks a form the entry lists 7, has another number 3, has two nouns that
+  decline apart 2; the entry states no gender or Com 3, or lists the spelling as another form 1.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives
