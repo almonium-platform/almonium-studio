@@ -5107,3 +5107,41 @@ again for a minute.
 name the level (for a long book, with the owner's yes), and the book's "no more spending"
 mark (`catalog/book_worth.py`) is the way to refuse every new production of a book.
 
+
+## Every book gets a pitch (26 December 2026)
+
+**What happened.** The owner, of his own shelf: "even I don't know most of the books ...
+would be nice to sell it to them. Max Havelaar, I never knew." The description every edition
+has is told to be neutral, is made from the first two pages and is in the book's language,
+so it gives nobody a reason to open the book and a beginner cannot read it; 75 of the 193
+public works had none at all (the text-only arrivals).
+
+**The rule.** Each public work gets a pitch in English (`extras/book_pitches.py`,
+`docs/BOOK_PITCHES.md`): a hook of `HOOK_MAX` = 70 characters at most for the card, and a
+paragraph of `WHY_MIN` to `WHY_MAX` = 150 to 420 characters for the page, shown in place of
+the description. The writer (`BOOK_PITCH_WRITER`, Claude Opus at medium effort) is given the
+catalogue's facts and nothing of the text. A checker that is another model and searches the
+web (`BOOK_PITCH_CHECKERS`: Codex GPT-6.2 Astra, else Claude Sonnet 5.6) must pass every
+claim about the world outside the story; a rejected pitch is corrected `MAX_REPAIRS` = 2
+times at most and then refused. `AT_ONCE` = 6 are written side by side; a job held by a plan
+is taken up again after `LEASE` = 10 minutes by the quarter-hour pass.
+
+**Why a checker with the web.** A pitch is written from what a model remembers, and the
+phrase the owner offered, "the book that ended colonialism", is the kind of sentence that
+sells and is not true (Pramoedya Ananta Toer called it "the book that killed colonialism";
+the book ended nothing). On the trial the checker took "first" out of "first published in
+All the Year Round" (Harper's Weekly printed the first part a week earlier) and turned
+judgements given as facts into plain description.
+
+**Where it stops a book.** Nowhere, on purpose: a refused pitch is not sent, the work shows
+its description as before, and no publication waits for one. Only an approved pitch reaches
+Almonium, and the pitch kept there stays until a newer one is approved.
+
+**The trial.** Eight books on production (Max Havelaar, Great Expectations, Ved Vejen,
+Seitsemän veljestä, Η Φόνισσα, O Alienista, La barraca, Carmilla), four of them without a
+description. Both Codex accounts were used up, so Claude Sonnet checked. The answers are
+kept by content, so the job did not pay for those books again.
+
+**What it does not cover.** Only English, the interface's one language. A work without a
+published original, a reader's own upload and a work marked "no more spending" (8 that day)
+get none. The story told is not compared with the text: the checker confirms it on the web.

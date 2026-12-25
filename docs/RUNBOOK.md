@@ -4,6 +4,21 @@ Operator procedures that exist nowhere else. Each names the page or command,
 what it changes, and whether it pays a provider. Nothing here calls a provider
 unless it says so.
 
+## Book pitches
+
+Nothing to operate: the quarter-hour pass writes them (`docs/BOOK_PITCHES.md`). To see what
+happened to one book, read its run in the Django shell of the web container:
+
+```python
+from almonium_studio.catalog.models import PipelineRun
+run = PipelineRun.objects.filter(stage="book_pitch", edition__work__slug="max-havelaar").latest("created_at")
+run.status, run.error, run.summary  # the checker's findings and sources are in summary["checked"]
+```
+
+A refused pitch (`failed`, "Pitch refused: ...") is written again only when the work's title,
+author, language or year changes, or the prompt version does. To send every approved pitch
+to Almonium again: `python manage.py announce_library --main` (it pays nothing).
+
 ## Production book summary diagnostics
 
 Up to twelve summaries are written side by side on the Claude plan (`book_summaries.AT_ONCE`),

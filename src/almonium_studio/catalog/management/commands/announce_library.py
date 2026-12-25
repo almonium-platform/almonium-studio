@@ -1,4 +1,5 @@
-"""Tell the mirrors, or with --main Almonium too, every edition this library has published."""
+"""Tell the mirrors, or with --main Almonium too, every edition this library has published
+and every work's pitch."""
 
 from django.core.management.base import BaseCommand, CommandError
 
@@ -59,3 +60,12 @@ class Command(BaseCommand):
                 for url, error in failures.items():
                     self.stdout.write(f"[{number}/{len(ordered)}] {edition.slug}: {url}: {error}")
         self.stdout.write(f"Announced {len(ordered) - failed} of {len(ordered)} editions.")
+        if not slugs:
+            # a work's pitch is no edition's: it is sent after the books it belongs to
+            from almonium_studio.extras import book_pitches
+
+            sent, unsent = book_pitches.send_all(main=main)
+            self.stdout.write(
+                f"Sent {sent} book pitches"
+                + (f"; not taken: {', '.join(unsent)}." if unsent else ".")
+            )

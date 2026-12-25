@@ -40,6 +40,7 @@ class PipelineRun(TimestampedModel):
         LEXICAL = "lexical", "Lexical analysis"
         GLOSSES = "glosses", "Contextual glosses"
         BOOK_SUMMARY = "book_summary", "Book summary"
+        BOOK_PITCH = "book_pitch", "Book pitch"
         CHARACTER_CAST = "character_cast", "Who’s Who"
         SOURCE_QA = "source_qa", "Source text QA"
         SOURCE_CHECK = "source_check", "Whose text it is"
@@ -90,6 +91,7 @@ class PipelineRun(TimestampedModel):
                 self.Stage.ALIGN,
                 self.Stage.TRANSLATE_READER,
                 self.Stage.BOOK_SUMMARY,
+                self.Stage.BOOK_PITCH,
             )
         ):
             from almonium_studio.publishing.reader_copy import begin_work
@@ -184,6 +186,7 @@ class EditionArtifact(TimestampedModel):
         DIFFICULTY = "difficulty", "Difficulty assessment"
         DESCRIPTION = "description", "Generated description"
         BOOK_SUMMARY = "book_summary", "Published book summary"
+        BOOK_PITCH = "book_pitch", "Book pitch"
         CHARACTER_CAST_DRAFT = "character_cast_draft", "Who’s Who draft"
         CHARACTER_CAST = "character_cast", "Published Who’s Who"
         CHAPTER_SUMMARY = "chapter_summary", "Chapter summary"
@@ -362,6 +365,7 @@ class AIRun(TimestampedModel):
                 in (
                     PipelineRun.Stage.TRANSLATE_READER,
                     PipelineRun.Stage.BOOK_SUMMARY,
+                    PipelineRun.Stage.BOOK_PITCH,
                 )
             )
             # It settles which sentences belong together and leaves the text alone.

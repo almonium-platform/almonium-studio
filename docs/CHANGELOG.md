@@ -6,6 +6,15 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- Every public work gets a pitch: a line for its card and a paragraph for its page that
+  say why the book is worth opening, in English (`extras/book_pitches.py`,
+  `docs/BOOK_PITCHES.md`, migration `0107`). Claude writes it from the catalogue's facts, a
+  second model looks every claim up on the web, a rejected one is corrected twice at most,
+  and only an approved one is sent to Almonium (`PUT /internal/books/pitches`). Six are
+  written side by side (`book_pitches.AT_ONCE`); the dashboard's "Queues" shows what waits.
+- A claude-code seat may search the web (`:search`, until now Codex only): the CLI is given
+  the WebSearch tool and leave to use it (`ai/claude_code_provider.py`). The pitch checker
+  uses it when the Codex plan does not answer.
 - A production under way can finish without one of its levels or languages:
   `produce <slug> --leave-out B1` (`production.leave_out`, the state's `left_out`). The part
   named is passed over as "not needed", stays left out when a held production is started

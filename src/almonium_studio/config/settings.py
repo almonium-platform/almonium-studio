@@ -463,6 +463,7 @@ CELERY_TASK_ROUTES = {
     # queued only where a plan serves the model (source_check.applies)
     "almonium_studio.catalog.tasks.check_source_text": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.write_book_pitch": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)
     "almonium_studio.catalog.tasks.choose_work_cover": {"queue": PLAN_QUEUE},
 }
@@ -503,6 +504,21 @@ CODEX_HOMES = [home.strip() for home in os.getenv("CODEX_HOMES", "").split(",") 
 FACTORY_ENABLED = env_bool("FACTORY_ENABLED", False)
 # Only the authoritative catalogue buys book summaries, never the laptop's replica.
 BOOK_SUMMARIES_AUTO = env_bool("BOOK_SUMMARIES_AUTO", False)
+# A pitch for every public work (extras/book_pitches.py): the line and the paragraph that make
+# a reader want the book. Written where the summaries are, unless this says otherwise. The
+# writer is a seat as the gateway writes one, the summaries' when empty. A checker is another
+# model than the writer and searches the web for every claim (":search"); the first in this
+# list whose plan answers is asked, so a used-up Codex week does not stop the pitches.
+BOOK_PITCHES_AUTO = env_bool("BOOK_PITCHES_AUTO", BOOK_SUMMARIES_AUTO)
+BOOK_PITCH_WRITER = os.getenv("BOOK_PITCH_WRITER", "")
+BOOK_PITCH_CHECKERS = [
+    seat.strip()
+    for seat in os.getenv(
+        "BOOK_PITCH_CHECKERS",
+        "codex:gpt-6.2-astra:medium:search,claude-code:claude-sonnet-5-6:medium:search",
+    ).split(",")
+    if seat.strip()
+]
 # Book sentences as dictionary examples (dictionary/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.

@@ -19,7 +19,7 @@ All paths below are under `src/almonium_studio/`.
 | `translations` | Machine translations: writing them, the two editors' review, their level, their titles and extras. |
 | `alignment` | Parallel reading: which paragraph and sentence of one edition answers which of another. |
 | `spellings` | Which spelling and regional form a text is in, and holding our own writing to one. |
-| `extras` | What a reader gets beside the text: passage notes, the cast, the study guide, the cover. |
+| `extras` | What a reader gets beside the text: passage notes, the cast, the study guide, the cover, the pitch. |
 | `dictionary` | Where books meet the dictionary: the senses of a book's words, book sentences as examples, the entry writers. |
 | `productions` | Books made with nobody reading them: a production, the factory, the lists that feed them. |
 | `publishing` | What readers are served, the checks before it, and carrying editions between environments. |

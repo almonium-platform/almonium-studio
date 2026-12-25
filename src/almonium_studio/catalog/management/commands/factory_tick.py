@@ -6,7 +6,7 @@ from django.utils import timezone
 from almonium_studio.alignment.sentence_alignment_queue import restart_failed
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
 from almonium_studio.dictionary.tasks import recheck_book_gaps
-from almonium_studio.extras import book_summaries
+from almonium_studio.extras import book_pitches, book_summaries
 from almonium_studio.jobs import waiting
 from almonium_studio.productions import clock
 from almonium_studio.productions.factory import tick
@@ -49,6 +49,11 @@ class Command(BaseCommand):
                 self.stdout.write(f"Book summary queued for {', '.join(slugs)}")
         except Exception:
             logger.exception("Could not queue a book summary")
+        try:
+            if slugs := book_pitches.dispatch_all_due():
+                self.stdout.write(f"Book pitch queued for {', '.join(slugs)}")
+        except Exception:
+            logger.exception("Could not queue a book pitch")
         # which meaning the new book sentences show (docs/BOOK_EXAMPLES.md); it only queues
         # and collects, and a failure here must not cost the pass its books
         try:
