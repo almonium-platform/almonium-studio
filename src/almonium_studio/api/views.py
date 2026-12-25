@@ -35,7 +35,17 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.promotion import (
+from almonium_studio.catalog.services import (
+    SourceIngestConflict,
+    create_library_ingest,
+    create_source_ingest,
+)
+from almonium_studio.catalog.tasks import (
+    align_edition_to_source,
+    split_edition_sentences,
+)
+from almonium_studio.ingest.epub_cover import find_cover
+from almonium_studio.publishing.promotion import (
     PieceConflict,
     PromotionError,
     accepted_promotion_token,
@@ -46,19 +56,10 @@ from almonium_studio.catalog.promotion import (
     piece_inventory,
     queue_publications,
 )
-from almonium_studio.catalog.promotion_client import TOKEN_HEADER as PROMOTION_TOKEN_HEADER
-from almonium_studio.catalog.purge import purge_edition
-from almonium_studio.catalog.services import (
-    SourceIngestConflict,
-    create_library_ingest,
-    create_source_ingest,
-)
-from almonium_studio.catalog.spend import ai_spend
-from almonium_studio.catalog.tasks import (
-    align_edition_to_source,
-    split_edition_sentences,
-)
-from almonium_studio.catalog.translation_jobs import (
+from almonium_studio.publishing.promotion_client import TOKEN_HEADER as PROMOTION_TOKEN_HEADER
+from almonium_studio.spending.spend import ai_spend
+from almonium_studio.storage.purge import purge_edition
+from almonium_studio.translations.translation_jobs import (
     JobConflict,
     JobNotFound,
     cancel_translation,
@@ -70,7 +71,6 @@ from almonium_studio.catalog.translation_jobs import (
     translation_job,
     translation_status,
 )
-from almonium_studio.ingest.epub_cover import find_cover
 
 
 class EditionViewSet(viewsets.ReadOnlyModelViewSet):
@@ -351,7 +351,7 @@ class InternalBookSummariesView(APIView):
     permission_classes = [InternalBooksPermission]
 
     def get(self, request, slug=None):
-        from almonium_studio.catalog.book_summaries import published
+        from almonium_studio.extras.book_summaries import published
 
         copies = published(slug)
         if slug is None:
@@ -388,7 +388,7 @@ class AiRequestView(APIView):
     permission_classes = [InternalBooksPermission]
 
     def post(self, request):
-        from almonium_studio.catalog import outside_calls
+        from almonium_studio.spending import outside_calls
 
         try:
             row = outside_calls.queue(request.data)
@@ -397,7 +397,7 @@ class AiRequestView(APIView):
         return Response({"id": str(row.id), "status": row.status}, status=status.HTTP_202_ACCEPTED)
 
     def get(self, request, request_id):
-        from almonium_studio.catalog import outside_calls
+        from almonium_studio.spending import outside_calls
 
         said = outside_calls.answer_of(str(request_id))
         if said is None:
@@ -479,7 +479,7 @@ class PromotionExportListView(APIView):
 
 
 class PromotionRemovalView(APIView):
-    """A peer that cannot be pulled from says it removed an edition (catalog/sync.py).
+    """A peer that cannot be pulled from says it removed an edition (publishing/sync.py).
 
     The removal is taken only once it is older than the hold, checked here as well, and only
     for an edition that nothing generated here still depends on.
@@ -489,7 +489,7 @@ class PromotionRemovalView(APIView):
     permission_classes = [PromotionPermission]
 
     def post(self, request):
-        from almonium_studio.catalog.sync import receive_removal
+        from almonium_studio.publishing.sync import receive_removal
 
         missing = [
             name for name in ("edition_id", "reason", "removed_at") if not request.data.get(name)
@@ -505,14 +505,14 @@ class PromotionRemovalView(APIView):
 
 
 class PromotionCoverDecisionView(APIView):
-    """The studio where covers are judged hands over a decision (catalog/covers.py): it is kept
+    """The studio where covers are judged hands over a decision (extras/covers.py): it is kept
     and this environment's API and mirrors are told. Nothing is asked of a model here."""
 
     authentication_classes = [SessionAuthentication]
     permission_classes = [PromotionPermission]
 
     def post(self, request):
-        from almonium_studio.catalog.covers import CoverError, receive
+        from almonium_studio.extras.covers import CoverError, receive
 
         try:
             return Response(receive(dict(request.data)))
@@ -598,7 +598,7 @@ class PublicExamplesView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        from almonium_studio.catalog.book_examples import public_examples
+        from almonium_studio.dictionary.book_examples import public_examples
 
         word = (request.query_params.get("word") or "").strip()
         language = (request.query_params.get("language") or "").strip()
@@ -621,7 +621,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def chapters(self, request, slug=None):
-        from almonium_studio.catalog.public_chapters import public_chapters
+        from almonium_studio.publishing.public_chapters import public_chapters
 
         return Response(public_chapters(self.get_object()))
 
@@ -629,7 +629,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
     def characters(self, request, slug=None):
         from rest_framework.exceptions import ValidationError
 
-        from almonium_studio.catalog.character_cast import released_rows, visible_cast
+        from almonium_studio.extras.character_cast import released_rows, visible_cast
 
         edition = self.get_object()
         try:
@@ -648,7 +648,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="aligned-editions")
     def aligned_editions(self, request):
-        from almonium_studio.catalog.reader_alignment import available_companions
+        from almonium_studio.alignment.reader_alignment import available_companions
 
         return Response(available_companions(self.get_queryset()))
 
@@ -678,7 +678,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
     def chapter_vocabulary(self, request, slug=None, sequence=None):
         from django.shortcuts import get_object_or_404
 
-        from almonium_studio.catalog.public_vocabulary import public_vocabulary
+        from almonium_studio.dictionary.public_vocabulary import public_vocabulary
 
         edition = self.get_object()
         chapter = get_object_or_404(edition.chapters, sequence=sequence)
@@ -686,9 +686,9 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def blocks(self, request, slug=None):
-        from almonium_studio.catalog.book_senses import reader_spans
-        from almonium_studio.catalog.character_mentions import CharacterMentions
-        from almonium_studio.catalog.glosses import public_notes
+        from almonium_studio.dictionary.book_senses import reader_spans
+        from almonium_studio.extras.character_mentions import CharacterMentions
+        from almonium_studio.extras.glosses import public_notes
 
         edition = self.get_object()
         blocks = edition.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
@@ -741,9 +741,9 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
         except Edition.DoesNotExist as error:
             raise NotFound("Published edition variant not found.") from error
 
-        from almonium_studio.catalog.book_senses import reader_spans
-        from almonium_studio.catalog.character_mentions import CharacterMentions
-        from almonium_studio.catalog.parallel_content import inherited_payload
+        from almonium_studio.alignment.parallel_content import inherited_payload
+        from almonium_studio.dictionary.book_senses import reader_spans
+        from almonium_studio.extras.character_mentions import CharacterMentions
 
         primary_spans, secondary_spans = reader_spans(edition), reader_spans(other)
 
@@ -761,7 +761,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
         inherited = inherited_payload(edition, other, compact=True, include_secondary_chapter=True)
         if inherited is not None:
-            from almonium_studio.catalog.glosses import public_notes
+            from almonium_studio.extras.glosses import public_notes
 
             primary_notes, secondary_notes = public_notes(edition), public_notes(other)
             for row in inherited["blocks"]:
@@ -791,7 +791,7 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             else ("source_block__chapter__sequence", "source_block__sequence")
         )
         blocks = []
-        from almonium_studio.catalog.glosses import public_notes
+        from almonium_studio.extras.glosses import public_notes
 
         primary_notes, secondary_notes = public_notes(edition), public_notes(other)
         for alignment in alignments.order_by(*order_fields):

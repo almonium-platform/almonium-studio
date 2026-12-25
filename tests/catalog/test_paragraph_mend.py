@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog import paragraph_mend, translation_cefr
+from almonium_studio.alignment.parallel_status import pair_status, refresh_sentence_alignment
 from almonium_studio.catalog.models import (
     AIRun,
     ContentBlock,
@@ -12,12 +12,13 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     TextQualityFinding,
 )
-from almonium_studio.catalog.paragraph_mend import REASON, mend, plan
-from almonium_studio.catalog.parallel_status import pair_status, refresh_sentence_alignment
-from almonium_studio.catalog.text_cleanup import Cleaning, clean
-from almonium_studio.catalog.translation_review import REVIEW_VERSION, review_plan
 from almonium_studio.models import BlockType
 from almonium_studio.processing.text_edits import Edit
+from almonium_studio.sources import paragraph_mend
+from almonium_studio.sources.paragraph_mend import REASON, mend, plan
+from almonium_studio.sources.text_cleanup import Cleaning, clean
+from almonium_studio.translations import translation_cefr
+from almonium_studio.translations.translation_review import REVIEW_VERSION, review_plan
 from tests.catalog.test_chapter_cut import book  # noqa: F401
 from tests.catalog.test_panel_analysis import edition  # noqa: F401
 from tests.catalog.test_text_cleanup import family  # noqa: F401

@@ -16,7 +16,7 @@ DIRECT_TIMEOUT_SECONDS = 1800.0
 def _within_budget() -> None:
     """Refuse before the request leaves once the owner's monthly cap is spent."""
 
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     budgets.check("openai")
 

@@ -6,7 +6,6 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog import reader_copy, sync
 from almonium_studio.catalog.models import (
     Edition,
     EditionFingerprint,
@@ -15,7 +14,8 @@ from almonium_studio.catalog.models import (
     SyncPeerEdition,
     SyncRun,
 )
-from almonium_studio.catalog.promotion import (
+from almonium_studio.publishing import reader_copy, sync
+from almonium_studio.publishing.promotion import (
     PromotionError,
     edition_content_fingerprint,
     export_bundle,
@@ -23,8 +23,7 @@ from almonium_studio.catalog.promotion import (
     import_bundle,
     work_fingerprint,
 )
-from almonium_studio.catalog.purge import purge_edition
-from almonium_studio.catalog.sync import (
+from almonium_studio.publishing.sync import (
     CONFLICT,
     HOLD_REMOVAL,
     PULL,
@@ -37,6 +36,7 @@ from almonium_studio.catalog.sync import (
     Side,
     decide,
 )
+from almonium_studio.storage.purge import purge_edition
 from tests.catalog.test_promotion import ACCEPTED, AUTH, build_edition, manifest_of, wipe
 
 pytestmark = pytest.mark.django_db
@@ -58,7 +58,7 @@ def environment(settings, tmp_path, monkeypatch):
     # landing a published edition here tells this environment's Almonium; not in a test
     monkeypatch.setattr(sync, "queue_publications", lambda slugs, **options: list(slugs))
     # the sweep that publishes what is ready has tests of its own below
-    from almonium_studio.catalog.release_state import set_auto_publish
+    from almonium_studio.publishing.release_state import set_auto_publish
 
     set_auto_publish(False)
 
@@ -327,7 +327,7 @@ class Peer:
 def peer(monkeypatch):
     the_peer = Peer()
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion_client.PromotionClient",
+        "almonium_studio.publishing.promotion_client.PromotionClient",
         lambda target: the_peer,
     )
     return the_peer
@@ -546,7 +546,7 @@ def test_an_environment_without_peers_still_fingerprints_its_library(settings):
 
 def test_production_holds_only_its_unfinished_outputs(peer, settings):
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.production import VERSION
+    from almonium_studio.productions.production import VERSION
 
     settings.SYNC_PUSH = True
     source = build_edition(slug="source-en", status=Edition.Status.PUBLISHED)
@@ -641,7 +641,7 @@ def test_a_removal_on_prod_reaches_this_copy_a_day_later(peer, monkeypatch):
     edition = build_edition(slug="removed-there-en", status=Edition.Status.PUBLISHED)
     told = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.publication.withdraw_from_almonium",
+        "almonium_studio.publishing.publication.withdraw_from_almonium",
         lambda item: told.append(item.slug) or True,
     )
     removal = {
@@ -800,7 +800,7 @@ def test_a_held_removal_can_keep_the_other_copies(staff_client):
 def ready_sweep(monkeypatch):
     """What the sweep would hand to publication, without a product API."""
 
-    from almonium_studio.catalog import release_state
+    from almonium_studio.publishing import release_state
 
     sent: list[str] = []
     monkeypatch.setattr(
@@ -812,7 +812,7 @@ def ready_sweep(monkeypatch):
 
 
 def test_a_ready_edition_is_published_by_itself_unless_switched_off(ready_sweep, monkeypatch):
-    from almonium_studio.catalog import release_state
+    from almonium_studio.publishing import release_state
 
     ready = build_edition(slug="ready-en")
     monkeypatch.setattr(release_state, "editions_to_publish", lambda: [ready])
@@ -828,7 +828,7 @@ def test_a_ready_edition_is_published_by_itself_unless_switched_off(ready_sweep,
 
 
 def test_an_edition_unpublished_by_hand_stays_down_and_so_do_its_derived(ready_sweep, monkeypatch):
-    from almonium_studio.catalog import release_state
+    from almonium_studio.publishing import release_state
 
     source = build_edition(slug="taken-down-en")
     derived = build_edition(
@@ -859,7 +859,7 @@ def test_unpublishing_by_hand_marks_the_edition_to_stay_down(monkeypatch):
 
 
 def test_the_dashboard_switches_auto_publish(staff_client):
-    from almonium_studio.catalog.release_state import publish_switch, set_auto_publish
+    from almonium_studio.publishing.release_state import publish_switch, set_auto_publish
 
     set_auto_publish(True)
     assert "Turn auto-publish off" in staff_client.get("/").content.decode()
@@ -882,7 +882,7 @@ DECISION = {
 
 @pytest.mark.django_db
 def test_a_cover_decision_is_pushed_once_and_again_only_when_it_is_decided_anew(peer, settings):
-    from almonium_studio.catalog import covers
+    from almonium_studio.extras import covers
 
     settings.SYNC_PUSH = True
     covers.keep(DECISION)
@@ -907,7 +907,7 @@ def test_a_cover_decision_is_pushed_once_and_again_only_when_it_is_decided_anew(
 
 @pytest.mark.django_db
 def test_a_side_that_only_pulls_pushes_no_cover_decision(peer):
-    from almonium_studio.catalog import covers
+    from almonium_studio.extras import covers
 
     covers.keep(DECISION)
     sync.sync_with("prod")
@@ -918,8 +918,8 @@ def test_a_side_that_only_pulls_pushes_no_cover_decision(peer):
 def test_a_received_cover_decision_is_kept_and_told_without_asking_a_model(monkeypatch):
     from django.urls import reverse
 
-    from almonium_studio.catalog import covers
     from almonium_studio.catalog.models import CoverDecision
+    from almonium_studio.extras import covers
 
     told = []
     monkeypatch.setattr(covers, "tell", lambda decision: told.append(decision) or "APPROVED")
@@ -940,7 +940,7 @@ def test_a_received_cover_decision_is_kept_and_told_without_asking_a_model(monke
 
 @pytest.mark.django_db
 def test_a_cover_decision_goes_to_the_peers_the_moment_it_is_made(peer, settings, monkeypatch):
-    from almonium_studio.catalog import covers
+    from almonium_studio.extras import covers
 
     covers.keep(DECISION)
     sync.send_cover_decisions()
@@ -961,8 +961,9 @@ def test_a_lost_resplit_of_a_published_edition_is_queued_again(monkeypatch):
     """2 December 2026: paragraphs of 29 published translations were rewritten and never split
     again; production then refused to publish one of them."""
 
-    from almonium_studio.catalog import release_state, tasks
+    from almonium_studio.catalog import tasks
     from almonium_studio.catalog.models import PipelineRun
+    from almonium_studio.publishing import release_state
 
     queued = []
     monkeypatch.setattr(
@@ -1027,7 +1028,7 @@ def test_push_reuses_a_source_already_in_sync(peer, settings, monkeypatch, suppo
 def test_sync_retries_once_with_the_full_snapshot_if_inventory_goes_stale(
     peer, settings, monkeypatch
 ):
-    from almonium_studio.catalog import promotion
+    from almonium_studio.publishing import promotion
 
     settings.SYNC_PUSH = True
     edition = build_edition(slug="stale-piece-en", status=Edition.Status.PUBLISHED)

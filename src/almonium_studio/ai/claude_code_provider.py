@@ -250,7 +250,7 @@ class ClaudeCodeProvider:
         self.plan_only = plan_only
         self.model = model or settings.CLAUDE_CODE_MODEL
         # Which accounts a call may use, asked afresh for every call: the owner pauses one on
-        # the dashboard and the next call goes to the next (catalog/plan_pause.py).
+        # the dashboard and the next call goes to the next (spending/plan_pause.py).
         self.accounts = accounts
         self.clock = clock
         self.binary = binary or settings.CLAUDE_CODE_BINARY
@@ -264,11 +264,11 @@ class ClaudeCodeProvider:
 
     @staticmethod
     def _key_of(account: Path | None) -> dict[str, str]:
-        """The key of an account the owner added as an API key (catalog/api_keys.py)."""
+        """The key of an account the owner added as an API key (spending/api_keys.py)."""
 
         if account is None or not account.name.startswith(KEY_ACCOUNT_PREFIX):
             return {}
-        from almonium_studio.catalog import api_keys
+        from almonium_studio.spending import api_keys
 
         return api_keys.environment("claude-code", account.name)
 
@@ -278,7 +278,7 @@ class ClaudeCodeProvider:
 
         if account is None or not result or not account.name.startswith(KEY_ACCOUNT_PREFIX):
             return
-        from almonium_studio.catalog import api_keys
+        from almonium_studio.spending import api_keys
 
         api_keys.record_spend("claude-code", account.name, result.get("total_cost_usd"))
 
@@ -288,7 +288,7 @@ class ClaudeCodeProvider:
 
         if account is None or not account.name.startswith(KEY_ACCOUNT_PREFIX):
             return
-        from almonium_studio.catalog import api_keys, plan_pause
+        from almonium_studio.spending import api_keys, plan_pause
 
         if not api_keys.REFUSED.search(said):
             return
@@ -320,8 +320,8 @@ class ClaudeCodeProvider:
         none left the call raises ``AllowanceUsedUp``, which holds the book without a start.
         """
 
-        from almonium_studio.catalog import budgets
-        from almonium_studio.catalog.cut_off import in_flight
+        from almonium_studio.jobs.cut_off import in_flight
+        from almonium_studio.spending import budgets
 
         budgets.check("claude-code")  # the owner's monthly cap, before any account is asked
         with in_flight("claude-code", body):

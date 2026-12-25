@@ -8,7 +8,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from almonium_studio.catalog import book_examples, tasks
+from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import (
     BookExample,
     Chapter,
@@ -20,6 +20,7 @@ from almonium_studio.catalog.models import (
     ExampleWord,
     Work,
 )
+from almonium_studio.dictionary import book_examples
 
 RIVER = "11111111-1111-1111-1111-111111111111"
 MONEY = "22222222-2222-2222-2222-222222222222"

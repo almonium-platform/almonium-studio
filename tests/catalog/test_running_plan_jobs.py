@@ -6,7 +6,7 @@ import pytest
 from django.core.management import call_command
 
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
-from almonium_studio.catalog.production import VERSION
+from almonium_studio.productions.production import VERSION
 
 pytestmark = pytest.mark.django_db
 

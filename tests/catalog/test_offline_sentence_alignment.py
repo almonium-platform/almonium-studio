@@ -4,12 +4,12 @@ from unittest.mock import patch
 
 import pytest
 
-from almonium_studio.catalog.models import AIRun, PipelineRun
-from almonium_studio.catalog.offline_sentence_alignment import (
+from almonium_studio.alignment.offline_sentence_alignment import (
     queue_alignment,
     run_alignment,
 )
-from almonium_studio.catalog.parallel_content import inherited_payload
+from almonium_studio.alignment.parallel_content import inherited_payload
+from almonium_studio.catalog.models import AIRun, PipelineRun
 from almonium_studio.processing import sentence_correspondence
 from almonium_studio.processing.sentence_correspondence import _cover_groups, correspond
 from tests.catalog.test_sentence_alignment import pair  # noqa: F401
@@ -80,7 +80,7 @@ def test_local_only_alignment_never_checks_modal(pair):  # noqa: F811
     run = queue_alignment(p.id, s.id, local_only=True)
     with (
         patch(
-            "almonium_studio.catalog.offline_sentence_alignment._on_modal",
+            "almonium_studio.alignment.offline_sentence_alignment._on_modal",
             side_effect=AssertionError("Local alignment must not consider Modal"),
         ),
         patch(
@@ -266,9 +266,9 @@ def test_model_selection_is_versioned_and_invalid_model_rejected(pair):  # noqa:
 
 
 def test_clause_spans_invert_and_edits_invalidate(pair):  # noqa: F811
+    from almonium_studio.alignment.offline_sentence_alignment import processor_version
+    from almonium_studio.alignment.parallel_content import pair_hash
     from almonium_studio.catalog.models import EditionArtifact
-    from almonium_studio.catalog.offline_sentence_alignment import processor_version
-    from almonium_studio.catalog.parallel_content import pair_hash
 
     p, s = pair
     a, b = p.blocks.get(), s.blocks.get()
@@ -294,7 +294,7 @@ def test_clause_spans_invert_and_edits_invalidate(pair):  # noqa: F811
 
 
 def test_newer_reverse_model_result_wins_over_older_direct(pair):  # noqa: F811
-    from almonium_studio.catalog.parallel_content import aligned_data, pair_hash
+    from almonium_studio.alignment.parallel_content import aligned_data, pair_hash
 
     p, s = (e.blocks.get() for e in pair)
     artifacts = {
@@ -786,7 +786,7 @@ def _more_pairs(p, s, texts):
 def test_the_next_window_is_fetched_while_this_one_is_matched(pair, settings):  # noqa: F811
     import threading
 
-    from almonium_studio.catalog import offline_sentence_alignment
+    from almonium_studio.alignment import offline_sentence_alignment
 
     p, s = pair
     _more_pairs(
@@ -831,7 +831,7 @@ def test_the_next_window_is_fetched_while_this_one_is_matched(pair, settings):  
 
 
 def test_the_look_ahead_thread_may_send_what_the_run_marked_public_and_nothing_else():
-    from almonium_studio.catalog.offline_sentence_alignment import _LookAhead
+    from almonium_studio.alignment.offline_sentence_alignment import _LookAhead
     from almonium_studio.processing import remote_embeddings
 
     seen = []

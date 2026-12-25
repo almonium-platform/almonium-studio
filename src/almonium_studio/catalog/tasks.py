@@ -17,7 +17,6 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
-from almonium_studio.catalog.import_events import send_private_import_event
 from almonium_studio.catalog.metadata import (
     adopt_source_metadata,
     detect_metadata,
@@ -37,28 +36,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.promotion import (
-    PromotionError,
-    bundle_hash,
-    compatibility_problem,
-    export_bundle,
-    promotion_chain,
-    promotion_target,
-)
-from almonium_studio.catalog.promotion_client import PromotionClient
-from almonium_studio.catalog.publication import (
-    PublicationError,
-    PublicationRefused,
-    publish_to_almonium,
-    vocabulary_profile,
-    withdraw_from_almonium,
-)
-from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.services import persist_artifact
-from almonium_studio.catalog.source_shape import record_shape
-from almonium_studio.catalog.spelling import learn_variety, published_spelling, spelling_updated
-from almonium_studio.catalog.spelling import measure as measure_spelling
-from almonium_studio.catalog.translation_jobs import continue_after_translation
 from almonium_studio.ingest.source import ingest_source, source_format
 from almonium_studio.processing.lexical import (
     LEXICAL_PROCESSOR_VERSION,
@@ -87,13 +65,35 @@ from almonium_studio.processing.word_counts import (
     WORD_COUNTS_VERSION,
     count_words,
 )
+from almonium_studio.publishing.promotion import (
+    PromotionError,
+    bundle_hash,
+    compatibility_problem,
+    export_bundle,
+    promotion_chain,
+    promotion_target,
+)
+from almonium_studio.publishing.promotion_client import PromotionClient
+from almonium_studio.publishing.publication import (
+    PublicationError,
+    PublicationRefused,
+    publish_to_almonium,
+    vocabulary_profile,
+    withdraw_from_almonium,
+)
+from almonium_studio.sources.import_events import send_private_import_event
+from almonium_studio.sources.source_shape import record_shape
+from almonium_studio.spellings.spelling import learn_variety, published_spelling, spelling_updated
+from almonium_studio.spellings.spelling import measure as measure_spelling
+from almonium_studio.storage.purge import purge_edition, removal_blocker
+from almonium_studio.translations.translation_jobs import continue_after_translation
 
 logger = logging.getLogger(__name__)
 
 
 @shared_task(bind=True, acks_late=True)
 def align_edition_sentences(self, run_id):
-    from almonium_studio.catalog.offline_sentence_alignment import run_alignment
+    from almonium_studio.alignment.offline_sentence_alignment import run_alignment
 
     # The broker gives the message out again when the worker holding it was stopped by a release.
     given_again = (self.request.delivery_info or {}).get("redelivered")
@@ -102,14 +102,14 @@ def align_edition_sentences(self, run_id):
 
 @shared_task(acks_late=True)
 def generate_book_summary(run_id):
-    from almonium_studio.catalog.book_summaries import generate
+    from almonium_studio.extras.book_summaries import generate
 
     generate(run_id)
 
 
 @shared_task(acks_late=True)
 def generate_character_cast(run_id):
-    from almonium_studio.catalog.character_cast import run_cast
+    from almonium_studio.extras.character_cast import run_cast
 
     run_cast(run_id)
 
@@ -118,7 +118,7 @@ def generate_character_cast(run_id):
 def answer_outside_request(self, request_id):
     """One model request from outside the processor (a writer's word), on a plan worker."""
 
-    from almonium_studio.catalog import outside_calls
+    from almonium_studio.spending import outside_calls
 
     outside_calls.answer_queued(request_id, (self.request.timelimit or (None, None))[0])
 
@@ -131,7 +131,7 @@ def adjudicate_sentence_alignment(self, run_id):
     each try asks only what is not yet paid for.
     """
 
-    from almonium_studio.catalog.sentence_adjudication import adjudicate_run
+    from almonium_studio.alignment.sentence_adjudication import adjudicate_run
 
     tally = adjudicate_run(run_id)
     if tally is not None and tally.held:
@@ -147,7 +147,7 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
     try asks only what is not yet paid for.
     """
 
-    from almonium_studio.catalog.sentence_adjudication import adjudicate_joined
+    from almonium_studio.alignment.sentence_adjudication import adjudicate_joined
 
     editions = {str(e.id): e for e in Edition.objects.filter(pk__in=[edition_id, other_id])}
     if len(editions) != 2:
@@ -160,7 +160,7 @@ def adjudicate_joined_alignment(self, edition_id, other_id):
 
 @shared_task(acks_late=True)
 def generate_chapter_glosses(run_id):
-    from almonium_studio.catalog.glosses import run_chapter
+    from almonium_studio.extras.glosses import run_chapter
 
     return run_chapter(run_id)
 
@@ -180,7 +180,7 @@ ALIGNMENT_PROCESSOR_VERSION = f"{__version__}:hierarchical-v1"
 
 @shared_task(bind=True, acks_late=True, max_retries=25)
 def analyze_edition_chapters(self, run_id: str) -> None:
-    from almonium_studio.catalog.chapter_analysis import AnalysisBusy, analyze_chapters
+    from almonium_studio.difficulty.chapter_analysis import AnalysisBusy, analyze_chapters
 
     try:
         analyze_chapters(run_id)
@@ -191,7 +191,7 @@ def analyze_edition_chapters(self, run_id: str) -> None:
 
 @shared_task(bind=True, acks_late=True, max_retries=None)
 def assess_translation(self, run_id: str) -> None:
-    from .translation_cefr import advance
+    from almonium_studio.translations.translation_cefr import advance
 
     if (delay := advance(run_id)) is not None:
         raise self.retry(countdown=delay)
@@ -214,28 +214,28 @@ def publish_assessed_translation(self, edition_id: str) -> None:
 
 @shared_task(acks_late=True)
 def queue_approved_gloss(note_id: str) -> None:
-    from almonium_studio.catalog.reader_translation import queue_for_approval
+    from almonium_studio.translations.reader_translation import queue_for_approval
 
     queue_for_approval(note_id)
 
 
 @shared_task(acks_late=True)
 def queue_published_cast(source_id: str, cast_hash: str) -> None:
-    from almonium_studio.catalog.reader_translation import queue_for_cast
+    from almonium_studio.translations.reader_translation import queue_for_cast
 
     queue_for_cast(source_id, cast_hash)
 
 
 @shared_task(acks_late=True)
 def translate_reader_notes(run_id: str) -> None:
-    from almonium_studio.catalog.reader_translation import translate
+    from almonium_studio.translations.reader_translation import translate
 
     translate(run_id)
 
 
 @shared_task(acks_late=True)
 def translate_edition_metadata(run_id: str) -> None:
-    from almonium_studio.catalog.metadata_translation import run_metadata_translation
+    from almonium_studio.translations.metadata_translation import run_metadata_translation
 
     run_metadata_translation(run_id)
 
@@ -248,7 +248,7 @@ def produce_edition(run_id: str) -> None:
     their own tasks, and this one only looks at where they are.
     """
 
-    from almonium_studio.catalog.production import TICK_SECONDS, advance
+    from almonium_studio.productions.production import TICK_SECONDS, advance
 
     if not advance(run_id):
         produce_edition.apply_async((run_id,), countdown=TICK_SECONDS)
@@ -258,8 +258,8 @@ def produce_edition(run_id: str) -> None:
 def translate_edition_on_plan(edition_id: str, tier: str) -> None:
     """Write a parallel translation with direct calls, then queue what follows it."""
 
-    from almonium_studio.catalog.ai_translation import run_translation_inline
-    from almonium_studio.catalog.translation_jobs import continue_after_translation
+    from almonium_studio.translations.ai_translation import run_translation_inline
+    from almonium_studio.translations.translation_jobs import continue_after_translation
 
     run_translation_inline(edition_id, tier=tier)
     continue_after_translation(edition_id)
@@ -269,24 +269,24 @@ def translate_edition_on_plan(edition_id: str, tier: str) -> None:
 def review_edition_translation(edition_id: str, chapters: list[int] | None = None) -> None:
     from django.conf import settings
 
-    from almonium_studio.catalog.translation_review import review_translation
+    from almonium_studio.translations.translation_review import review_translation
 
     review_translation(edition_id, chapters=chapters, workers=settings.TRANSLATION_REVIEW_WORKERS)
 
 
 @shared_task
 def run_spend_guard() -> None:
-    """Read the ledger for money paid twice and keep the report (catalog/spend_guard.py)."""
+    """Read the ledger for money paid twice and keep the report (spending/spend_guard.py)."""
 
-    from almonium_studio.catalog.spend_guard import record_report
+    from almonium_studio.spending.spend_guard import record_report
 
     record_report()
 
 
 @shared_task(acks_late=True)
 def adapt_book(run_id: str) -> None:
-    from almonium_studio.catalog.book_adaptation import run_book
-    from almonium_studio.catalog.heartbeat import heartbeat
+    from almonium_studio.jobs.heartbeat import heartbeat
+    from almonium_studio.levels.book_adaptation import run_book
 
     # a batch of windows on a plan can run for an hour between saves; the run says it lives
     with heartbeat(run_id):
@@ -295,7 +295,7 @@ def adapt_book(run_id: str) -> None:
 
 @shared_task(acks_late=True)
 def enrich_adapted_book(edition_id: str) -> None:
-    from almonium_studio.catalog.chapter_analysis import queue_analysis
+    from almonium_studio.difficulty.chapter_analysis import queue_analysis
 
     split_edition_sentences(edition_id)
     analyze_edition_lexicon(edition_id)
@@ -304,8 +304,8 @@ def enrich_adapted_book(edition_id: str) -> None:
 
 @shared_task(acks_late=True)
 def adapt_chapter_pilot(run_id: str) -> None:
-    from almonium_studio.catalog.adaptation import run_pilot
-    from almonium_studio.catalog.adaptation_floor import judge_standalone_pilot
+    from almonium_studio.levels.adaptation import run_pilot
+    from almonium_studio.levels.adaptation_floor import judge_standalone_pilot
 
     run_pilot(run_id)
     # A staff pilot is evidence only once it is judged blind and audited.
@@ -314,15 +314,15 @@ def adapt_chapter_pilot(run_id: str) -> None:
 
 @shared_task(acks_late=True)
 def modernisation_advice(run_id: str) -> None:
-    from almonium_studio.catalog.modernisation import run_advice
+    from almonium_studio.levels.modernisation import run_advice
 
     run_advice(run_id)
 
 
 @shared_task(acks_late=True)
 def run_floor_probe(run_id: str) -> None:
-    from almonium_studio.catalog.adaptation_floor import run_probe
-    from almonium_studio.catalog.heartbeat import heartbeat
+    from almonium_studio.jobs.heartbeat import heartbeat
+    from almonium_studio.levels.adaptation_floor import run_probe
 
     # a chapter written, judged and audited is several long calls; the probe says it lives,
     # so that silence means its worker stopped (production._left)
@@ -332,8 +332,8 @@ def run_floor_probe(run_id: str) -> None:
 
 @shared_task(acks_late=True)
 def audit_edition_fidelity(run_id: str) -> None:
-    from almonium_studio.catalog.fidelity_audit import run_edition_audit
-    from almonium_studio.catalog.heartbeat import heartbeat
+    from almonium_studio.jobs.heartbeat import heartbeat
+    from almonium_studio.levels.fidelity_audit import run_edition_audit
 
     # two auditors over one long chapter are silent for longer than production.STALL; a run
     # taken for dead was queued a second time beside the first and paid twice
@@ -343,14 +343,14 @@ def audit_edition_fidelity(run_id: str) -> None:
 
 @shared_task(acks_late=True)
 def reassess_applied_pilot(edition_id: str) -> None:
-    from almonium_studio.catalog.chapter_analysis import queue_analysis
+    from almonium_studio.difficulty.chapter_analysis import queue_analysis
 
     queue_analysis(edition_id)
 
 
 @shared_task(acks_late=True)
 def project_chapter_analysis(run_id: str) -> None:
-    from almonium_studio.catalog.chapter_projections import refresh_projections
+    from almonium_studio.difficulty.chapter_projections import refresh_projections
 
     refresh_projections(run_id)
 
@@ -492,7 +492,7 @@ def _finish_normalized_pipeline(edition: Edition) -> None:
     )
     edition.save(update_fields=["status", "updated_at"])
     if edition.status != Edition.Status.FAILED:
-        from almonium_studio.catalog.factory import continue_production
+        from almonium_studio.productions.factory import continue_production
 
         continue_production(edition)
 
@@ -531,7 +531,7 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
 
     from django.core.files import File
 
-    from almonium_studio.catalog.source_download import (
+    from almonium_studio.sources.source_download import (
         DownloadRefused,
         DownloadUnavailable,
         download,
@@ -648,7 +648,7 @@ def _queue_book_pipeline(edition_id: str, *, live: bool) -> None:
 def _unreadable(path: Path, edition: Edition, download_url: str) -> str | None:
     """Why a fetched file cannot be a book, or None; the catalogue is told to rank it down."""
 
-    from almonium_studio.catalog.source_shape import report_shape, unreadable_file
+    from almonium_studio.sources.source_shape import report_shape, unreadable_file
 
     reason = unreadable_file(path, title=edition.title, language=edition.language)
     if reason:
@@ -715,7 +715,7 @@ def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> No
 def process_normalized_edition(self, edition_id: str) -> None:
     """Split sentences and apply cheap QA gates."""
 
-    from almonium_studio.catalog import source_check
+    from almonium_studio.sources import source_check
 
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     edition.status = Edition.Status.PROCESSING
@@ -811,11 +811,11 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
     if edition.status not in publishable:
         return "Only ready editions can be published."
     if edition.reader_supplements is None:
-        from almonium_studio.catalog.adaptation_quality import adaptation_blocker
+        from almonium_studio.levels.adaptation_quality import adaptation_blocker
 
         if blocker := adaptation_blocker(edition):
             return blocker
-    from almonium_studio.catalog.translation_gate import translation_blocker
+    from almonium_studio.translations.translation_gate import translation_blocker
 
     if blocker := translation_blocker(edition):
         return blocker
@@ -853,12 +853,12 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
     ).exists():
         return "Current sentence splitting must succeed before publication."
     if edition.is_parallel_translation:
-        from almonium_studio.catalog.metadata_translation import title_page_current
+        from almonium_studio.translations.metadata_translation import title_page_current
 
         if not title_page_current(edition):
             return "Translate the title, author and blurb from the source before publication."
     if edition.source_edition_id:
-        from almonium_studio.catalog.parallel_content import inherited_pairs
+        from almonium_studio.alignment.parallel_content import inherited_pairs
 
         if not inherited_pairs(edition, edition.source_edition):
             return "Inherited source block groups must be complete before publication."
@@ -934,7 +934,7 @@ def queue_cover_choice(edition: Edition) -> None:
     the file itself. Queuing must never fail the publication it follows.
     """
 
-    from almonium_studio.catalog import covers
+    from almonium_studio.extras import covers
 
     if edition.work.owner_id is not None:
         return
@@ -953,7 +953,7 @@ def choose_work_cover(work_slug: str) -> None:
     again. A held call leaves the work pending for the next publication or choose_covers.
     """
 
-    from almonium_studio.catalog import covers
+    from almonium_studio.extras import covers
 
     try:
         if work_slug not in covers.pending():
@@ -969,8 +969,8 @@ def choose_work_cover(work_slug: str) -> None:
 def resolve_passage(self, key):
     from django.db import OperationalError
 
-    from almonium_studio.catalog.passage_resolution import advance
-    from almonium_studio.catalog.sense_candidates import DictionaryAway
+    from almonium_studio.dictionary.passage_resolution import advance
+    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     try:
         delay = advance(key)
@@ -983,7 +983,7 @@ def resolve_passage(self, key):
 
 @shared_task(acks_late=True)
 def recheck_book_gaps():
-    from almonium_studio.catalog.book_gap_rechecks import run
+    from almonium_studio.dictionary.book_gap_rechecks import run
 
     run()
 
@@ -992,8 +992,8 @@ def recheck_book_gaps():
 def resolve_book_chapter(self, run_id):
     from django.db import OperationalError
 
-    from almonium_studio.catalog.book_senses import advance
-    from almonium_studio.catalog.sense_candidates import DictionaryAway
+    from almonium_studio.dictionary.book_senses import advance
+    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     try:
         delay = advance(run_id)
@@ -1013,7 +1013,7 @@ def resolve_book_chapter(self, run_id):
 def build_book_examples(edition_id: str) -> int:
     """Choose the edition's candidate example sentences: free rules, no model call."""
 
-    from almonium_studio.catalog import book_examples
+    from almonium_studio.dictionary import book_examples
 
     edition = Edition.objects.select_related("work").get(id=edition_id)
     return book_examples.build(edition)
@@ -1154,9 +1154,9 @@ def promote_edition(run_id: str, *, publish: bool = False) -> None:
 
 @shared_task
 def sync_peers_now() -> list[str]:
-    """One sync pass over every peer, as the dashboard's button asks (catalog/sync.py)."""
+    """One sync pass over every peer, as the dashboard's button asks (publishing/sync.py)."""
 
-    from almonium_studio.catalog.sync import sync_all
+    from almonium_studio.publishing.sync import sync_all
 
     return [f"{run.peer}: {run.status}" for run in sync_all()]
 
@@ -1165,7 +1165,7 @@ def sync_peers_now() -> list[str]:
 def publish_ready_editions() -> dict:
     """Queue publication for every ready/stale public edition in the background."""
 
-    from almonium_studio.catalog.release_state import (
+    from almonium_studio.publishing.release_state import (
         editions_to_publish,
         queue_bulk_publications,
     )
@@ -1178,7 +1178,7 @@ def publish_ready_editions() -> dict:
 def pull_from_target(target_name: str, slugs: list[str]) -> dict:
     """Pull edition bundles from a promotion target and import them here in the background."""
 
-    from almonium_studio.catalog.promotion import (
+    from almonium_studio.publishing.promotion import (
         import_bundle,
         source_compatibility_problem,
     )
@@ -1350,7 +1350,7 @@ def split_edition_sentences(edition_id: str) -> None:
     # The sentences are final: align this edition with its original (or, for an original,
     # every edition made from it). Its own queue and worker; never a reason to fail here.
     try:
-        from almonium_studio.catalog.sentence_alignment_queue import queue_for
+        from almonium_studio.alignment.sentence_alignment_queue import queue_for
 
         queue_for(edition)
     except Exception:
@@ -1362,7 +1362,7 @@ def analyze_edition_lexicon(edition_id: str) -> None:
     """Persist non-blocking lexical artifacts for any normalized edition."""
 
     edition = Edition.objects.get(id=edition_id)
-    from almonium_studio.catalog.public_vocabulary import lexical_input_hash
+    from almonium_studio.dictionary.public_vocabulary import lexical_input_hash
 
     # Its spelling is counted here because this step follows every change of text; it needs
     # no lemmatizer, and a fault in it must not cost the edition its word counts.
@@ -1530,8 +1530,8 @@ def check_source_text(self, run_id: str) -> None:
     that is used up or paused is asked again later.
     """
 
-    from almonium_studio.catalog import source_check
-    from almonium_studio.catalog.text_cleanup import busy
+    from almonium_studio.sources import source_check
+    from almonium_studio.sources.text_cleanup import busy
 
     run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
     if run.status == PipelineRun.Status.SUCCEEDED:
@@ -1720,7 +1720,7 @@ def refresh_edition_after_revision(edition_id: str) -> None:
     # highlights are keyed by text and were retired with the other artifacts.
     # Re-queue the pairs that had them; the job is local, so nothing is paid,
     # and unchanged blocks come back from cache.
-    from almonium_studio.catalog.parallel_status import refresh_sentence_alignment
+    from almonium_studio.alignment.parallel_status import refresh_sentence_alignment
 
     try:
         refresh_sentence_alignment(edition)
@@ -2087,7 +2087,7 @@ def align_edition_to_source(edition_id: str) -> None:
 def prepare_ai_alignment(edition_id: str) -> str:
     """Refresh hierarchical candidates and submit autonomous AI review."""
 
-    from almonium_studio.catalog.ai_alignment import submit_alignment_batch
+    from almonium_studio.alignment.ai_alignment import submit_alignment_batch
 
     align_edition_to_source.run(edition_id)
     ai_run = submit_alignment_batch(edition_id, tier="primary")
@@ -2102,7 +2102,7 @@ def _follow_alignment(ai_run) -> None:
     service is polled until it is.
     """
 
-    from almonium_studio.catalog.ai_alignment import submit_alignment_batch
+    from almonium_studio.alignment.ai_alignment import submit_alignment_batch
 
     if ai_run.status == AIRun.Status.SUBMITTED:
         if (ai_run.request_payload or {}).get("execution", "batch") == "batch":
@@ -2124,7 +2124,7 @@ def _follow_alignment(ai_run) -> None:
 @shared_task(bind=True, acks_late=True, max_retries=1500)
 def poll_ai_alignment_batch(self, ai_run_id: str) -> None:
     from almonium_studio.ai import gateway
-    from almonium_studio.catalog.ai_alignment import complete_alignment_batch
+    from almonium_studio.alignment.ai_alignment import complete_alignment_batch
     from almonium_studio.catalog.models import AIRun
 
     ai_run = AIRun.objects.select_related("model_configuration").get(id=ai_run_id)
@@ -2162,7 +2162,7 @@ def prepare_translation(edition_id: str, *, tier: str = "quality") -> str:
     """Submit the Batch translation that fills a parallel edition."""
 
     from almonium_studio.ai import gateway
-    from almonium_studio.catalog.ai_translation import submit_translation_batch, tier_seat
+    from almonium_studio.translations.ai_translation import submit_translation_batch, tier_seat
 
     if not gateway.batches(tier_seat(tier)):
         # a plan has no Batch service: the same requests, made one by one
@@ -2178,7 +2178,7 @@ def prepare_translation(edition_id: str, *, tier: str = "quality") -> str:
 @shared_task(bind=True, acks_late=True, max_retries=1500)
 def poll_translation_batch(self, ai_run_id: str) -> None:
     from almonium_studio.ai import gateway
-    from almonium_studio.catalog.ai_translation import complete_translation_batch
+    from almonium_studio.translations.ai_translation import complete_translation_batch
 
     ai_run = AIRun.objects.select_related("model_configuration").get(id=ai_run_id)
     if ai_run.status in {AIRun.Status.SUCCEEDED, AIRun.Status.FAILED}:
@@ -2221,7 +2221,7 @@ def poll_translation_batch(self, ai_run_id: str) -> None:
 def translate_edition_inline(edition_id: str, tier: str = "quality") -> str:
     """Translate with direct Responses calls instead of the Batch API."""
 
-    from almonium_studio.catalog.ai_translation import run_translation_inline
+    from almonium_studio.translations.ai_translation import run_translation_inline
 
     try:
         ai_run = run_translation_inline(edition_id, tier=tier)

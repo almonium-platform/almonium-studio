@@ -14,10 +14,10 @@ from django.core.management.base import BaseCommand
 
 from almonium_studio import ingest_processor_version
 from almonium_studio.catalog.models import SourceShape
-from almonium_studio.catalog.source_download import HOSTS, download
-from almonium_studio.catalog.source_shape import judge, measure, report_shape
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.ingest.tei import ingest_tei
+from almonium_studio.sources.source_download import HOSTS, download
+from almonium_studio.sources.source_shape import judge, measure, report_shape
 
 GUTENBERG_SEARCH = (
     "https://www.gutenberg.org/ebooks/search/?query=l.{language}&sort_order=downloads"

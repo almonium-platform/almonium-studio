@@ -1,15 +1,15 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.ai.codex_provider import codex_meter
-from almonium_studio.catalog.ai_translation import (
+from almonium_studio.catalog.models import Edition
+from almonium_studio.translations.ai_translation import (
     ANTIGRAVITY_TIER,
     CODEX_TIER,
     SUBSCRIPTION_TIER,
     create_parallel_translation,
     run_translation_inline,
 )
-from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.translation_jobs import continue_after_translation
+from almonium_studio.translations.translation_jobs import continue_after_translation
 
 
 class Command(BaseCommand):

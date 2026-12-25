@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.paragraph_mend import mend
+from almonium_studio.sources.paragraph_mend import mend
 
 
 class Command(BaseCommand):

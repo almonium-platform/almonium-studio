@@ -276,7 +276,7 @@ def create_source_ingest(
     cannot be had.
 
     ``levels`` and ``languages`` name what to make of the text once it is on the shelf; the
-    factory (``catalog/factory.py``) starts that production when the shelf pipeline ends.
+    factory (``productions/factory.py``) starts that production when the shelf pipeline ends.
 
     The edition exists at once, without a file, so the product API can watch
     it; ``tasks.download_source_edition`` fetches the EPUB, attaches it and
@@ -522,8 +522,8 @@ def complete_review(
     if edition.status != Edition.Status.REVIEW:
         raise ValueError("Only editions awaiting review can be completed.")
 
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
-    from almonium_studio.catalog.translation_gate import translation_blocker
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
+    from almonium_studio.translations.translation_gate import translation_blocker
 
     quality = adaptation_quality(edition)
     if blocker := quality.get("adaptation_blocker") or translation_blocker(edition):
@@ -555,7 +555,7 @@ def complete_review(
         update_fields += ["cefr_level", "cefr_level_source"]
     edition.save(update_fields=update_fields)
     if quality.get("adaptation_target"):
-        from almonium_studio.catalog.adaptation_floor import refresh_adaptation_floor
+        from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
 
         refresh_adaptation_floor(edition.work)
     return decision
@@ -926,7 +926,7 @@ def _finish_text_revision(edition: Edition, changed_block_ids: set[uuid.UUID]) -
 
     transaction.on_commit(lambda: refresh_edition_after_revision.delay(str(edition.id)))
     if edition.is_parallel_translation:
-        from .translation_cefr import queue
+        from almonium_studio.translations.translation_cefr import queue
 
         transaction.on_commit(lambda: queue(edition.pk), robust=True)
     else:
@@ -1059,8 +1059,8 @@ def _after_fidelity_decision(
 
     if not finding.code.startswith("fidelity_"):
         return
-    from almonium_studio.catalog.adaptation_floor import refresh_adaptation_floor
-    from almonium_studio.catalog.fidelity_audit import (
+    from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
+    from almonium_studio.levels.fidelity_audit import (
         carry_audit_forward,
         relocate_fidelity_findings,
     )
@@ -1095,7 +1095,7 @@ def _requeue_analysis_after_commit(edition: Edition) -> None:
         return
 
     def refresh() -> None:
-        from almonium_studio.catalog.chapter_analysis import (
+        from almonium_studio.difficulty.chapter_analysis import (
             carry_analysis_forward,
             queue_analysis,
         )
@@ -1103,7 +1103,7 @@ def _requeue_analysis_after_commit(edition: Edition) -> None:
         # The judges keep their reading of a chapter over a phrase too; where they are the
         # analysis, the run queued below then reads only the chapters that changed by more.
         if settings.DIFFICULTY_JUDGES or edition.edition_type == Edition.EditionType.ADAPTATION:
-            from almonium_studio.catalog.adaptation_wording import carry_wording_forward
+            from almonium_studio.levels.adaptation_wording import carry_wording_forward
 
             carry_wording_forward(edition)
         try:
@@ -1195,8 +1195,8 @@ def apply_fidelity_findings(
             notes="Applied fidelity audit suggestions: " + "; ".join(reversed(notes)),
         )
     _finish_text_revision(edition, {block_id for block_id, group in by_block.items()})
-    from almonium_studio.catalog.adaptation_floor import refresh_adaptation_floor
-    from almonium_studio.catalog.fidelity_audit import (
+    from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
+    from almonium_studio.levels.fidelity_audit import (
         carry_audit_forward,
         relocate_fidelity_findings,
     )
@@ -1225,7 +1225,7 @@ def dismiss_fidelity_findings(
         finding.reviewed_by = reviewer
         finding.reviewed_at = reviewed_at
         finding.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
-    from almonium_studio.catalog.adaptation_floor import refresh_adaptation_floor
+    from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
 
     refresh_adaptation_floor(edition.work)
     return len(findings)
@@ -1396,7 +1396,7 @@ def resolve_review_warning(
     warning = edition.warnings.select_for_update().filter(id=warning_id).first()
     if warning is None:
         raise ValueError("This review item does not belong to the edition.")
-    from almonium_studio.catalog.adaptation_quality import (
+    from almonium_studio.levels.adaptation_quality import (
         DIFFICULTY_WARNING,
         adaptation_blocker,
     )
@@ -1418,7 +1418,7 @@ def resolve_review_warnings(*, edition: Edition, code: str, reviewer: AbstractBa
     reassessment, never by hand.
     """
 
-    from almonium_studio.catalog.adaptation_quality import (
+    from almonium_studio.levels.adaptation_quality import (
         DIFFICULTY_WARNING,
         adaptation_blocker,
     )

@@ -709,7 +709,7 @@ def test_a_corrected_title_reaches_the_levels_and_no_translation(
 ):
     sent = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion.queue_publications", lambda slugs: sent.append(slugs)
+        "almonium_studio.publishing.promotion.queue_publications", lambda slugs: sent.append(slugs)
     )
     work = Work.objects.create(slug="golem", title="The Golem", original_language="de")
     original = Edition.objects.create(work=work, slug="golem-de", title="The Golem", language="de")

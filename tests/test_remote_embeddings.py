@@ -14,10 +14,10 @@ import numpy as np
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog import estimates
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
-from almonium_studio.catalog.spend_guard import guard_report
 from almonium_studio.processing import remote_embeddings
+from almonium_studio.spending import estimates
+from almonium_studio.spending.spend_guard import guard_report
 
 
 class NotFoundError(Exception):
@@ -170,7 +170,7 @@ def _modal_run(edition, key, usd, *, status=PipelineRun.Status.SUCCEEDED):
 
 @pytest.mark.django_db
 def test_past_the_monthly_budget_a_run_embeds_free_on_the_cpu(settings):
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     settings.NLP_EMBEDDING_BACKEND = "modal"
     settings.MODAL_EMBEDDING_GPUS = ["L4", "A10"]
@@ -218,7 +218,7 @@ def test_modals_own_bill_is_the_spend_every_environment_shares(monkeypatch, sett
 
     from django.core.cache import cache
 
-    from almonium_studio.catalog import budgets, spending_report
+    from almonium_studio.spending import budgets, spending_report
 
     cache.clear()
     asked = []

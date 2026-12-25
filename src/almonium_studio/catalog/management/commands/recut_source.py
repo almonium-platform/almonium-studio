@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.recut import apply_recut, plan_recut
+from almonium_studio.sources.recut import apply_recut, plan_recut
 
 
 class Command(BaseCommand):

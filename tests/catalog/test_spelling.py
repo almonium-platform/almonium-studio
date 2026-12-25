@@ -7,7 +7,6 @@ from io import StringIO
 import pytest
 from django.core.management import call_command
 
-from almonium_studio.catalog.adaptation import queue_pilot, run_pilot
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -17,10 +16,11 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
-from almonium_studio.catalog.publication import publication_payload
-from almonium_studio.catalog.spelling import measure, published_spelling, recorded, written_in
 from almonium_studio.catalog.tasks import publication_input_hash, publication_stale
+from almonium_studio.levels.adaptation import queue_pilot, run_pilot
 from almonium_studio.processing import spelling
+from almonium_studio.publishing.publication import publication_payload
+from almonium_studio.spellings.spelling import measure, published_spelling, recorded, written_in
 
 pytestmark = pytest.mark.django_db
 
@@ -85,7 +85,7 @@ def test_a_text_counted_by_two_steps_at_once_is_counted_once(monkeypatch):
         looked.append(input_hash)
         return None if len(looked) == 1 else results.filter(input_hash=input_hash).first()
 
-    monkeypatch.setattr("almonium_studio.catalog.spelling._counted", counted)
+    monkeypatch.setattr("almonium_studio.spellings.spelling._counted", counted)
 
     assert measure(edition) == first
     assert len(looked) == 2
@@ -314,7 +314,7 @@ def test_an_original_we_respelled_says_so_and_is_published_again():
 
 
 def test_a_translation_into_english_is_american_and_a_carried_poem_is_left(monkeypatch):
-    from almonium_studio.catalog.ai_translation import (
+    from almonium_studio.translations.ai_translation import (
         complete_translation_batch,
         create_parallel_translation,
         submit_translation_batch,
@@ -433,7 +433,7 @@ def test_a_word_the_german_table_has_not_seen_is_named_in_the_note():
 def test_what_a_model_writes_in_german_is_put_into_todays_spelling_kept_blocks_too():
     from types import SimpleNamespace
 
-    from almonium_studio.catalog.spelling import respell_written
+    from almonium_studio.spellings.spelling import respell_written
 
     source = _edition("quelle-de-original", [OLD_GERMAN] * 3, language="de")
     blocks = [

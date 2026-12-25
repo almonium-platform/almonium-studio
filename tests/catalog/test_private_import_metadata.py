@@ -8,7 +8,6 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from ebooklib import epub
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog.import_events import send_private_import_event
 from almonium_studio.catalog.metadata import (
     PROMPT_NAME,
     confirm_metadata,
@@ -23,6 +22,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.tasks import process_source_edition
+from almonium_studio.sources.import_events import send_private_import_event
 
 pytestmark = pytest.mark.django_db
 
@@ -384,7 +384,7 @@ def test_import_event_carries_detected_metadata(monkeypatch) -> None:
         sent["body"] = json.loads(request.data)
         return FakeResponse()
 
-    monkeypatch.setattr("almonium_studio.catalog.import_events.urlopen", fake_urlopen)
+    monkeypatch.setattr("almonium_studio.sources.import_events.urlopen", fake_urlopen)
     edition = private_edition(title="Detected Title", author="Detected Author", language="de")
     edition.work.publication_year = 1912
     edition.work.metadata_provenance = {"title": "ai", "author": "source", "language": "source"}

@@ -3,8 +3,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.api.views import InternalBooksPermission
-from almonium_studio.catalog.demand_lists import generation_list
 from almonium_studio.catalog.discover_languages import DISCOVER_LANGUAGES
+from almonium_studio.productions.demand_lists import generation_list
 
 
 class DemandListView(APIView):

@@ -38,7 +38,7 @@ sent the same 40 MB again.
   numbered sentences, and the alignment of two texts is a short list of links such as
   `3 4;5` (sentences 3 and 4 match sentence 5), one file per document pair. Scores, where kept,
   sit beside it. Pairs between two translations are composed through a pivot, which this
-  repository already does through the original (`catalog/sentence_bridge.py`).
+  repository already does through the original (`alignment/sentence_bridge.py`).
 - **A read model**: the record the work produces, with its history and evidence, is kept for
   the people who run the system; what users read is a separate, compact, current copy, written
   when the record changes. Readers never pay for history, and history can be pruned or archived
@@ -54,7 +54,7 @@ server would have to reach the laptop, and production writes its own rows into t
 
 ## The design
 
-1. **Clean the history nothing reads.** `manage.py prune_artifacts` (`catalog/artifact_pruning.py`)
+1. **Clean the history nothing reads.** `manage.py prune_artifacts` (`storage/artifact_pruning.py`)
    deletes artifacts no reader, staff page, pipeline step or paid-answer cache reads again, by
    rules taken from the code that reads them. It keeps every model's reading where several
    models made one, every current result, the newest reading of a chapter readers fall back to,

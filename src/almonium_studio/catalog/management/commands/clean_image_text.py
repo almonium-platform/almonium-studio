@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.image_cleanup import clean_image_text
+from almonium_studio.sources.image_cleanup import clean_image_text
 
 
 class Command(BaseCommand):

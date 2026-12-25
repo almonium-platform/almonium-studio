@@ -8,11 +8,6 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog.ai_translation import (
-    complete_translation_batch,
-    create_parallel_translation,
-    submit_translation_batch,
-)
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -20,6 +15,11 @@ from almonium_studio.catalog.models import (
     Edition,
     QAWarning,
     Work,
+)
+from almonium_studio.translations.ai_translation import (
+    complete_translation_batch,
+    create_parallel_translation,
+    submit_translation_batch,
 )
 
 pytestmark = pytest.mark.django_db
@@ -155,7 +155,7 @@ def test_parallel_translation_inherits_canonical_block_groups(
     fake_provider(monkeypatch, sink)
     named: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.metadata_translation.queue_metadata_translation",
+        "almonium_studio.translations.metadata_translation.queue_metadata_translation",
         named.append,
     )
     ai_run = submit_translation_batch(str(edition.id), tier="quality")
@@ -207,7 +207,7 @@ def test_parallel_translation_inherits_canonical_block_groups(
         blocks["c1.p2"].attributes["translation"]["prompt_version"]
         == ai_run.prompt_template.version
     )
-    from almonium_studio.catalog.passage_provenance import passage_provenance
+    from almonium_studio.dictionary.passage_provenance import passage_provenance
 
     provenance = passage_provenance(list(blocks.values()))[(edition.id, "c1.p2")]
     assert provenance["generation_record_scope"] == "Passage-linked"
@@ -537,7 +537,7 @@ def test_failed_parallel_edition_is_retried_by_resubmitting_translation(
 
 
 def test_interrupted_direct_run_can_restart(monkeypatch) -> None:
-    from almonium_studio.catalog.ai_translation import _prepare_translation_run
+    from almonium_studio.translations.ai_translation import _prepare_translation_run
 
     source = canonical_edition()
     edition = create_parallel_translation(
@@ -572,7 +572,7 @@ def test_interrupted_direct_run_can_restart(monkeypatch) -> None:
 
 def test_subscription_tier_translates_through_the_given_provider_for_a_share_of_the_plan() -> None:
     from almonium_studio.ai.pricing import PLAN_SHARE_OF_LIST, list_cost
-    from almonium_studio.catalog.ai_translation import (
+    from almonium_studio.translations.ai_translation import (
         SUBSCRIPTION_TIER,
         run_translation_inline,
     )
@@ -629,7 +629,7 @@ def test_subscription_tier_translates_through_the_given_provider_for_a_share_of_
 
 def test_apostrophes_inside_words_are_stored_straight() -> None:
     from almonium_studio.ai.translation import straight_apostrophes
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     # a closing or an opening single quotation mark is not between two letters, and stays
     assert straight_apostrophes("м\u2019язів і п\u02bcять") == "м'язів і п'ять"
@@ -661,7 +661,7 @@ def test_apostrophes_inside_words_are_stored_straight() -> None:
 
 
 def test_a_chapter_that_comes_back_unusable_is_asked_for_once_more_by_itself() -> None:
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     edition = create_parallel_translation(
         source_edition=canonical_edition(),
@@ -691,7 +691,7 @@ def test_a_chapter_that_comes_back_unusable_is_asked_for_once_more_by_itself() -
 
 
 def test_a_translation_started_again_asks_only_for_the_chapters_it_does_not_have() -> None:
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     source = canonical_edition()
     second = Chapter.objects.create(edition=source, sequence=2, title="Chapter II")
@@ -761,8 +761,8 @@ def test_a_plan_that_refuses_part_way_makes_the_translation_wait_and_fails_no_ch
     written is kept and counted once, and the next start asks only for the rest."""
 
     from almonium_studio.ai.cli_calls import AllowanceUsedUp
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
-    from almonium_studio.catalog.production import REFUSALS
+    from almonium_studio.productions.production import REFUSALS
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     source = canonical_edition()
     for number in (2, 3):
@@ -828,7 +828,7 @@ def _two_chapters():
     """A source of two chapters, its Ukrainian translation, and a provider that says which
     chapter it was asked for and can be told to leave the second one empty."""
 
-    from almonium_studio.catalog.ai_translation import CODEX_TIER
+    from almonium_studio.translations.ai_translation import CODEX_TIER
 
     source = canonical_edition()
     second = Chapter.objects.create(edition=source, sequence=2, title="Chapter II")
@@ -872,7 +872,7 @@ def test_a_chapter_paid_for_is_found_again_after_the_source_was_touched_elsewher
     """A run is named by the whole source. One paragraph put right in chapter 2, and chapter 1
     moved to another number, make a new run; chapter 1 is the same request and is not asked."""
 
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     source, edition, Translator = _two_chapters()
     with pytest.raises(ValueError, match="1 chapter translation"):
@@ -906,7 +906,7 @@ def test_a_translation_carried_on_by_another_model_keeps_the_chapters_it_has(set
     """A chapter stands whichever model wrote it. Until 25 December 2026 a chapter was found
     by the model's name too, and another model began the book again."""
 
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
     _, edition, Translator = _two_chapters()
@@ -930,8 +930,8 @@ def test_a_translation_carried_on_by_another_model_keeps_the_chapters_it_has(set
 def test_a_translator_named_as_discarded_has_its_chapters_written_again(
     settings, monkeypatch
 ) -> None:
-    from almonium_studio.catalog import ai_translation
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations import ai_translation
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
     _, edition, Translator = _two_chapters()
@@ -951,8 +951,8 @@ def test_a_chapter_of_a_run_that_stopped_part_way_brings_its_tokens_along(monkey
     """A run whose worker died never counted what it had been paid for. Found again by a later
     run, its chapters are counted there, once."""
 
-    from almonium_studio.catalog import ai_translation
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations import ai_translation
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     source, edition, Translator = _two_chapters()
 
@@ -986,7 +986,7 @@ def test_a_chapter_of_a_run_that_stopped_part_way_brings_its_tokens_along(monkey
 
 
 def test_codex_tier_translates_with_the_codex_model_for_a_share_of_the_plan(settings) -> None:
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     settings.CODEX_TRANSLATION_MODEL = "gpt-6-sol"
     edition = create_parallel_translation(
@@ -1029,7 +1029,7 @@ def test_a_tier_given_another_model_leaves_the_earlier_runs_their_own(settings) 
     """The plan's row was given the tier's new model, and every translation written before
     read as written by it."""
 
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, _configuration
+    from almonium_studio.translations.ai_translation import CODEX_TIER, _configuration
 
     settings.CODEX_TRANSLATION_MODEL = "gpt-6.1-sol"
     november, _ = _configuration(CODEX_TIER)
@@ -1047,8 +1047,8 @@ def test_a_tier_given_another_model_leaves_the_earlier_runs_their_own(settings) 
 
 
 def test_plan_tiers_are_not_offered_by_the_admin() -> None:
-    from almonium_studio.catalog.ai_translation import PLAN_TIERS
-    from almonium_studio.catalog.translation_jobs import TRANSLATION_TIERS
+    from almonium_studio.translations.ai_translation import PLAN_TIERS
+    from almonium_studio.translations.translation_jobs import TRANSLATION_TIERS
 
     assert not set(PLAN_TIERS) & set(TRANSLATION_TIERS)
 
@@ -1058,8 +1058,8 @@ def test_a_plan_translation_calls_the_open_accounts_in_the_dashboards_order(monk
     16 November 2026 they went to a paused Codex account while the one expiring that day idled."""
 
     from almonium_studio.ai import codex_provider
-    from almonium_studio.catalog.ai_translation import CODEX_TIER, run_translation_inline
-    from almonium_studio.catalog.plan_pause import open_codex_accounts
+    from almonium_studio.spending.plan_pause import open_codex_accounts
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     built: list[dict] = []
 
@@ -1095,7 +1095,7 @@ def test_a_plan_translation_calls_the_open_accounts_in_the_dashboards_order(monk
 
 def test_the_quality_tier_runs_its_model_on_a_plan_where_one_serves_it(settings) -> None:
     from almonium_studio.ai.pricing import PLAN_SHARE_OF_LIST, list_cost
-    from almonium_studio.catalog.ai_translation import (
+    from almonium_studio.translations.ai_translation import (
         run_translation_inline,
         submit_translation_batch,
     )
@@ -1161,7 +1161,7 @@ def test_create_parallel_translation_waits_for_its_own_cefr_level() -> None:
 
 def test_the_antigravity_tier_translates_with_the_gemini_model_the_setting_names(settings) -> None:
     from almonium_studio.ai.seats import Seat
-    from almonium_studio.catalog.ai_translation import (
+    from almonium_studio.translations.ai_translation import (
         ANTIGRAVITY_TIER,
         run_translation_inline,
         tier_seat,

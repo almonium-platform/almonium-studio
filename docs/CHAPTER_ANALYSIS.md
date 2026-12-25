@@ -211,7 +211,7 @@ language before it is recorded. The same-language adaptation prompts followed
 on 2026-09-18; see `ADAPTATION_PILOT.md`, "Other languages".
 
 Points 2 and 3 are implemented (2026-09-17) as a run of their own rather than
-inside the translation job: `catalog/metadata_translation.py` names a parallel
+inside the translation job: `translations/metadata_translation.py` names a parallel
 translation (title, author and blurb, from the source's) and translates the
 source's current chapter descriptions, one small direct call per chapter, each
 keyed by what it translates and reused on retry. It is queued when a
@@ -294,7 +294,7 @@ offsets as dictionary senses and require no model request.
 
 ## Book summaries
 
-The hosted planner runs `catalog.book_summaries.dispatch_due` in
+The hosted planner runs `extras.book_summaries.dispatch_due` in
 `factory_tick` every 15 minutes. `BOOK_SUMMARIES_AUTO` is off by default
 and enabled only for the authoritative library. Each pass can queue one
 published public original. Finish a refused draft with repairs left first,

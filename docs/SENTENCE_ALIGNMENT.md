@@ -11,7 +11,7 @@ no paid API, no plan allowance.
    source's canonical block groups (`align_group`), so paragraph *i* of the German is
    paragraph *i* of the English. Nothing is inferred.
 2. **Sentences and clauses** inside each paragraph pair are matched by the offline job
-   (`catalog/offline_sentence_alignment.py`, `processing/sentence_correspondence.py`).
+   (`alignment/offline_sentence_alignment.py`, `processing/sentence_correspondence.py`).
    One run covers one edition pair; its result is one `sentence_alignment` artifact per
    paragraph pair, keyed by the pair's text hash and the processor version, so an
    unchanged paragraph is never embedded twice and a correction re-runs only what it
@@ -21,7 +21,7 @@ no paid API, no plan allowance.
    translations) have no job of their own. Their sentences are joined through the original
    from each one's alignment with it; see "Two editions made from one original" below.
 
-The pipeline **queues it by itself** (`catalog/sentence_alignment_queue.py`): when a
+The pipeline **queues it by itself** (`alignment/sentence_alignment_queue.py`): when a
 translation's or adaptation's sentences are split, its pair with the original is
 queued; when an original's sentences change, every edition made from it is. A pair of
 two editions made from the original is never queued: it is read through the original.
@@ -120,7 +120,7 @@ one phrase.
 
 Running the offline aligner again gives the same answer, so the stretches it leaves
 unconfirmed (8% of groups in v9, in 28% of paragraph pairs) need a different judge.
-`catalog/sentence_adjudication.py` shows a model each maximal run of unconfirmed groups
+`alignment/sentence_adjudication.py` shows a model each maximal run of unconfirmed groups
 in a paragraph pair, as numbered clauses, and takes back their grouping with a verdict
 per group. Confirmed groups are never sent and never change.
 
@@ -184,7 +184,7 @@ offers them together: the B1 text with French beside it. Until now that pair was
 by paragraph only, and 59% of the adapted text sits in paragraphs of more than 80 words
 (28% in paragraphs over 160). The same held for two translations read beside each other.
 
-**How.** `catalog/sentence_bridge.py` joins the two alignments the pair already has, each
+**How.** `alignment/sentence_bridge.py` joins the two alignments the pair already has, each
 with the original, on the original's clause spans: whatever of the adaptation and of the
 translation is tied to the same stretch of the original is one group. A group is as coarse
 as the coarser alignment where it lies, it is confirmed only when everything it was joined

@@ -7,13 +7,13 @@ import uuid
 import pytest
 from django.core.management import call_command
 
-from almonium_studio.catalog.ai_translation import (
+from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition
+from almonium_studio.translations.ai_translation import (
     CODEX_TIER,
     create_parallel_translation,
     run_translation_inline,
 )
-from almonium_studio.catalog.carried_translation import _respelled, carry, stored
-from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition
+from almonium_studio.translations.carried_translation import _respelled, carry, stored
 from tests.catalog.test_ai_translation import canonical_edition, output_line, translated
 
 pytestmark = pytest.mark.django_db
@@ -59,7 +59,7 @@ def _written_elsewhere(monkeypatch) -> tuple[Edition, Edition, dict]:
     """A book as the other Studio has it, its Ukrainian translation, and the answers of a
     run there that got every chapter back and never finished."""
 
-    from almonium_studio.catalog import ai_translation
+    from almonium_studio.translations import ai_translation
 
     source = canonical_edition()
     second = Chapter.objects.create(edition=source, sequence=2, title="Chapter II")
@@ -226,7 +226,8 @@ def test_only_a_few_letters_of_spelling_may_differ() -> None:
 
 
 def test_the_command_reads_here_and_files_and_starts_there(monkeypatch, tmp_path) -> None:
-    from almonium_studio.catalog import ai_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import ai_translation
 
     source = canonical_edition()
     edition = create_parallel_translation(

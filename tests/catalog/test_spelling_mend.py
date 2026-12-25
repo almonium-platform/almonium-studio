@@ -6,12 +6,8 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from almonium_studio.catalog.adaptation_quality import (
-    adaptation_blocker,
-    finished,
-    judged_as_it_stands,
-)
-from almonium_studio.catalog.chapter_analysis import analyze_chapters, queue_analysis
+from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -22,13 +18,17 @@ from almonium_studio.catalog.models import (
     ReviewDecision,
     TextQualityFinding,
 )
-from almonium_studio.catalog.offline_sentence_alignment import _digest, processor_version
-from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
-from almonium_studio.catalog.public_chapters import public_chapters
-from almonium_studio.catalog.publication import publication_payload
-from almonium_studio.catalog.spelling import measure, spelling_updated
-from almonium_studio.catalog.spelling_mend import held_to, mend, ours, plan, plan_undo
+from almonium_studio.difficulty.chapter_analysis import analyze_chapters, queue_analysis
+from almonium_studio.levels.adaptation_quality import (
+    adaptation_blocker,
+    finished,
+    judged_as_it_stands,
+)
 from almonium_studio.processing.sentence_correspondence import VERSION
+from almonium_studio.publishing.public_chapters import public_chapters
+from almonium_studio.publishing.publication import publication_payload
+from almonium_studio.spellings.spelling import measure, spelling_updated
+from almonium_studio.spellings.spelling_mend import held_to, mend, ours, plan, plan_undo
 from tests.catalog.test_panel_analysis import ByChapter, Judges, edition  # noqa: F401
 from tests.catalog.test_spelling import AMERICAN, BRITISH, _edition
 
@@ -148,7 +148,7 @@ def _book(edition, settings, monkeypatch, original, written, language=""):  # no
 
     for task in ("align_edition_sentences", "analyze_edition_lexicon"):
         monkeypatch.setattr(f"almonium_studio.catalog.tasks.{task}.delay", lambda _: None)
-    monkeypatch.setattr("almonium_studio.catalog.text_cleanup._follow_up", lambda *_: None)
+    monkeypatch.setattr("almonium_studio.sources.text_cleanup._follow_up", lambda *_: None)
     settings.DIFFICULTY_READINGS = 1
     edition.chapters.all().delete()
     level = Edition.objects.create(
@@ -654,7 +654,7 @@ def test_a_mend_that_would_cost_an_edition_its_standing_does_not_happen(book, mo
         # the level stands otherwise after the mend than before it
         return {"status": "published" if calls.count(one.slug) == 1 else "review"}
 
-    monkeypatch.setattr("almonium_studio.catalog.spelling_mend._standing", standing)
+    monkeypatch.setattr("almonium_studio.spellings.spelling_mend._standing", standing)
 
     with pytest.raises(ValueError, match="judged-en would lose its standing"):
         mend([level], apply=True)

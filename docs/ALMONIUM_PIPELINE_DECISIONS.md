@@ -482,7 +482,7 @@ ones it had.
   three rewrites. A chapter both judges read above the target, or one two
   levels above, still holds the book, and so do more disputed chapters than
   the allowance.
-- **The production** (`catalog/production.py`) is that pipeline for
+- **The production** (`productions/production.py`) is that pipeline for
   adaptations. It starts the same jobs a person started and asks the same
   gates; it adds no judgement of its own, only an order, limits on how often
   anything is tried, and the rule for corrections: one is written in when
@@ -636,7 +636,7 @@ Readers want books and Almonium ranks the wants; the writers and judges run on
 the owner's Codex and Claude plans, which are signed in on one host. A
 scheduler in the backend would have to ask its own processor to make the book,
 and that processor has no plan workers, so the loop is driven from the host
-instead (`catalog/factory.py`, a timer every fifteen minutes): it reads its
+instead (`productions/factory.py`, a timer every fifteen minutes): it reads its
 own plan meters, asks Almonium for the queue, reserves a row, fetches the free
 text, runs the production and promotes the result, pushing the progress back
 to Almonium as it goes. Almonium's part is three signed internal calls
@@ -691,7 +691,7 @@ this are over." The rules, with their numbers:
 - **A source's shape is checked before anything is spent on it.** Wrong splits
   show only at scale: 12 of 86 ingested originals had three body chapters or
   fewer, A Christmas Carol was two pieces of which one was 91% of the book, and
-  18 counted the Gutenberg preamble as a body chapter. `catalog/source_shape.py`
+  18 counted the Gutenberg preamble as a body chapter. `sources/source_shape.py`
   measures what ingest would store and judges it with fixed thresholds: a book
   of 60,000 characters or more in two body chapters or fewer; one body chapter
   over 40% of the body among more than three; contents, illustrations and
@@ -839,7 +839,7 @@ this are over." The rules, with their numbers:
   time a bad split is found under several finished levels.
 
 - **A better cut is applied without rewriting a word** (`manage.py recut_source
-  <slugs> [--apply]`, `catalog/recut.py`), decided by the owner on 2026-10-24:
+  <slugs> [--apply]`, `sources/recut.py`), decided by the owner on 2026-10-24:
   no level adaptation is paid for twice because its chapter boundaries moved.
   The stored file is parsed with the current rules, every stored paragraph is
   matched to the fresh cut by its text, the paragraphs move into the new
@@ -951,7 +951,7 @@ rule below names its constant or function.
 - **A paid partial write is not purged by hand** (`purge_edition(force=)`): an
   adaptation with no text whose windows were paid for is refused unless forced
   or removed for copyright; `reingest_source` forces.
-- **Long jobs keep their run alive** (`catalog/heartbeat.py`, around
+- **Long jobs keep their run alive** (`jobs/heartbeat.py`, around
   `adapt_book` and `audit_edition_fidelity`): a run touched every minute is
   not taken for dead at `STALL` and queued a second time beside itself.
   `_busy` counts a queued job as busy whatever its age; `_stalled` applies to
@@ -978,7 +978,7 @@ rule below names its constant or function.
   when queued directly. Both are bounded to re-cuts and metadata edits and
   wait for a quiet week.
 
-- **The spend guard** (`catalog/spend_guard.py`, `manage.py spend_guard
+- **The spend guard** (`spending/spend_guard.py`, `manage.py spend_guard
   --record`, the dashboard's "Spend guard" line and its "Run now" button, the
   host's `almonium-spend-guard.timer` at 06:30 daily). The ledger is read for
   the ways money has gone twice before: identical requests (same payload, same
@@ -999,7 +999,7 @@ rule below names its constant or function.
   again once a provider answers, exactly as for a used-up allowance.
 
 - **Accounts can be paused, and the pause is remembered**
-  (`catalog/plan_pause.py`, `PlanWorker`, `PlanAccountPause`, the meter
+  (`spending/plan_pause.py`, `PlanWorker`, `PlanAccountPause`, the meter
   panel's buttons). A worker registers the Codex and Claude accounts it works
   on when it starts; pausing an account tells every worker on it to stop
   taking plan jobs, and a worker that starts on a paused account stops itself,
@@ -1047,14 +1047,14 @@ rule below names its constant or function.
   Codex dollar, about a third of a $100 Claude week per Codex week. Both Claude
   accounts are on the $100 plan from November 2026 (`pricing.PLAN_WEEK_USD`). The
   `docs/LEXICON_PLAN_USAGE.md` keeps these numbers with the entry writers'.
-- **The Operations page shows the dictionary** (16 November 2026, `catalog/lexicon_status.py`,
+- **The Operations page shows the dictionary** (16 November 2026, `dictionary/lexicon_status.py`,
   `LEXICON_STATUS_FILE`). The Entries tab reads the JSON
   `lexicon/lexicon_status.py` writes on the owner's machine: entries per
   language and writer, model, effort, prompt and schema version, faults, queues left and
   words to mend. Nothing of it is in the database; a deployed processor has no file and
   says so.
 - **Entry writers are switched from the Operations page** (17 November 2026,
-  `catalog/lexicon_writers.py`, `LexiconWriter`, `almonium-lexicon-writers.timer` every
+  `dictionary/lexicon_writers.py`, `LexiconWriter`, `almonium-lexicon-writers.timer` every
   minute). The writers had run only as processes started by hand in a terminal or a chat,
   which died with the session that started them or with the laptop's sleep. A row per writer
   on the page now says what should run; the host timer makes systemd match it, so writers
@@ -1287,7 +1287,7 @@ The owner asked to stop all new work and finish what was left part way: 63 produ
 under way, most with languages held by the three-hour step limit (`STEP_TIMEOUT`) while 132 plan
 jobs queued behind eight worker slots, and several still to begin languages and levels nothing
 had touched. The dashboard's **Finish started work only** (`FactorySwitch.only_started`,
-`catalog/only_started.py`) makes that a setting rather than a one-off edit:
+`productions/only_started.py`) makes that a setting rather than a one-off edit:
 
 - No new book or production: the factory's tick says so and starts nothing, and
   `queue_production` raises unless it is given a held production's `carried` state.
@@ -1396,7 +1396,7 @@ The owner: "cut the english parts out of three-cornered hat". The file was a sch
 its editor's title page, preface, introduction, notes, Spanish-English vocabulary and footnotes, 12
 of 52 chapters, had been read, levelled and adapted as if Alarcón had written them.
 
-- `manage.py cut_chapters <original> 2-5 44-51 [--keep <block>] [--apply]` (`catalog/chapter_cut.py`)
+- `manage.py cut_chapters <original> 2-5 44-51 [--keep <block>] [--apply]` (`sources/chapter_cut.py`)
   takes the chapters out of the original and of every level made from it in one transaction. A level
   mirrors its original block for block, so the paragraphs that stay keep their text, their links and
   their readings, and no model is asked anything. `--keep` saves a block the splitter left in the
@@ -1433,7 +1433,7 @@ almost everywhere; introductions by others in *Pride and Prejudice* (Saintsbury,
 the end of 2038; publishers' lists; a digitiser's notes; Beuchot's footnotes in *Candide*. 25,800
 words in all, and as much again in every level and translation made from them.
 
-**The check at import** (`catalog/source_check.py`, stage `source_check`, migration 0086).
+**The check at import** (`sources/source_check.py`, stage `source_check`, migration 0086).
 
 - `SOURCE_CHECK_SEAT` (default `claude-code:claude-sonnet-5-6:low`) is asked once per text, on a
   plan only, with the outline: every chapter's title, length, opening and ending. Not the book.
@@ -1463,7 +1463,7 @@ note. German and Scandinavian "Hin- und Hergehen" is left alone.
 **The first letter of a chapter was a picture** in *Pride and Prejudice* and *Kidnapped*: we stored
 "ITHIN a short walk". The picture's own description is the letter; it goes back into the text.
 
-**Cleaning a finished book** (`catalog/text_cleanup.py`).
+**Cleaning a finished book** (`sources/text_cleanup.py`).
 
 - The original and everything made from it are cleaned in one transaction, block for block. Every
   paid result is filed under a hash of the text it was made for; each is filed again under the new
@@ -1510,7 +1510,7 @@ The owner decided: no switch for the reader; a text we take in is labelled and n
   American, 8 mixed (Bleak House 525 and 321, Poe's Tales 131 and 175, Tom Sawyer 27 and 70);
   levels 42 British, 2 American, 9 mixed; translations into English 22 British, 3 American, 19
   mixed, 2 too short to say.
-- **What we write.** `catalog/spelling.py::written_in`: a level takes its original's spelling,
+- **What we write.** `spellings/spelling.py::written_in`: a level takes its original's spelling,
   American where the original is mixed or says nothing; a translation into English is American.
   The model's answer is respelled as it is taken in, before a judge, an audit or a hash reads it,
   so the text that is judged is the text that is read. A paragraph handed back unchanged is the
@@ -1535,11 +1535,11 @@ theoretically be American but is actually British, so we should look for another
   author wrote in, as a BCP 47 tag, blank until a model was sure. It is asked about the author's
   own text, not about where the book came out first: Huckleberry Finn was published in London
   before New York and is American all the same.
-- **The question.** `catalog/original_variety.py`, prompt `original-variety` v1, the metadata
+- **The question.** `spellings/original_variety.py`, prompt `original-variety` v1, the metadata
   tier (`OPENAI_METADATA_MODEL`), asked once a work from its title, author, language and year,
   only of a public English original. It is its own call and not a new field of the metadata
   proposal: a new version of that prompt would describe every published book again.
-- **The rule.** `catalog/spelling.py::WRITES` maps a tag to the spelling it expects (`en-US`
+- **The rule.** `spellings/spelling.py::WRITES` maps a tag to the spelling it expects (`en-US`
   American; `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA`, `en-IN` British; `en-CA` neither).
   `check_source` opens the review item `spelling_source` (a warning) only when the label is the
   clear opposite. Mixed raises nothing: old American books mix on their own (Tom Sawyer 27
@@ -1575,7 +1575,7 @@ ready/published status". 37 texts of ours spelled both ways: 18 levels and 19 tr
   links went stale, and 77 analyses were queued.
 - **The path that works** is `text_cleanup.clean`, which a clean-up of the same day built for
   taking foreign text out of finished books. A respelling is a set of edits inside paragraphs
-  (`processing/spelling.py::edits`), so `catalog/spelling_mend.py` hands them to it. The same
+  (`processing/spelling.py::edits`), so `spellings/spelling_mend.py` hands them to it. The same
   level through it: status, level, sign-off, audit, publication and every sentence link as
   before; no job that asks a model; one free recount of the words and one publication queued.
   A second, separate implementation written for the experiment moved the same 157 sentence
@@ -1656,7 +1656,7 @@ inconsistent".
   was made from them: across the seven, 8 levels and 23 translations, $4.33 to $6.68 a book on
   the ledger where it was recorded. `mend_spelling --original` is the exception to "a text we
   take in is never respelled": by name, only for an original that is clearly one spelling where
-  its author wrote the other (`catalog/spelling.py::other_printing`), spelling only. Its
+  its author wrote the other (`spellings/spelling.py::other_printing`), spelling only. Its
   English levels follow it in the same pass, and a paragraph a level kept as the author wrote
   it changes exactly as the original's does. The result is today's spelling of that side, not
   the first edition letter for letter (said to the owner on 22 December: the table restores 88
@@ -1683,7 +1683,7 @@ rule / maybe let's rethink it / if mixed, let's do that variety (Am/Br) what aut
 wrote?" And on what a respelled original is: "i prefer improvement, not author's exact. i like
 polish/refinement. but we should probably disclose that somehow.."
 
-- **The rule** (`catalog/spelling.py::written_in` for new writing, `spelling_mend.held_to` for
+- **The rule** (`spellings/spelling.py::written_in` for new writing, `spelling_mend.held_to` for
   finished text). A level follows an original that is one spelling, as before. Where the
   original spells both ways, or is too short to say, the level is written in the English the
   book's author wrote: `WRITES[work.original_variety]`, the tag asked for on 22 December for the
@@ -1713,7 +1713,7 @@ polish/refinement. but we should probably disclose that somehow.."
   Gatsby and modernises 19 the 1925 edition itself spelled the British way). The owner prefers
   that to the exact text, on condition that the reader is told.
 - **Telling the reader** (`Edition.spelling_updated`, migration 0087; `spellingUpdated` in the
-  publication; `catalog/spelling.py::spelling_updated`). The mend of a printing sets the flag
+  publication; `spellings/spelling.py::spelling_updated`). The mend of a printing sets the flag
   on the original, and an undo of it clears it. Almonium is sent `spellingUpdated: true` for an
   original that is flagged and still one spelling, and nothing for any other book; the key is
   added to `publication_input_hash` only when true, so only those originals are published
@@ -1739,7 +1739,7 @@ polish/refinement. but we should probably disclose that somehow.."
 - **Two steps counted one text at once.** A mend counts an edition's spelling as soon as it
   has changed it, and so does the lexical job the change queued; with an idle worker both
   inserted the same count and the command died after the book was saved, twice in six books.
-  `catalog/spelling.py::measure` now takes the count that was kept first.
+  `spellings/spelling.py::measure` now takes the count that was kept first.
 - **Not covered.** The flag does not travel in a bundle. A spot fix to a level's wording is
   still stored as the model wrote it, so a stray spelling can come back until the next pass.
   Nothing compares a respelled original with a copy of the right edition.
@@ -1853,7 +1853,7 @@ for currently pending?").
   finished levels and translations are not touched. (The section of 23 December on words
   with the spelling says the line "rides with the next change to those prompts" because a new
   version would pay for the probes again. It would not: the verdict is kept.)
-- **The line is added to the request, not to the prompt** (`catalog/spelling.py::writer_note`,
+- **The line is added to the request, not to the prompt** (`spellings/spelling.py::writer_note`,
   `WRITER_NOTES`). It goes in where a reviewer's corrections go, after the saved prompt:
   `adaptation.queue_pilot` for a level's chapter, `ai_translation._prepare_translation_run` for
   a translation. No prompt version moved (level `PROMPT_VERSION = 7`, `B1_PROMPT_VERSION = 5`,
@@ -1886,7 +1886,7 @@ for currently pending?").
   asked once a work like an English one, `ASKED`), and nothing where there is no tag.
 - **A text of ours in the other Portuguese** is a review item (`spelling_written`). It is
   told to the reader as what it is (`pt-PT`), not as what it should be.
-- **Putting it right where it stands** (`catalog/variety_rewrite.py`, `manage.py
+- **Putting it right where it stands** (`spellings/variety_rewrite.py`, `manage.py
   rewrite_variety`). The owner had asked for "small chunks, super cheaply": the text is not
   translated again, a model edits it in stretches of `BATCH_CHARS = 10_000` characters, and the
   result goes through the clean-up, so no reading, audit or link is paid for again.
@@ -1950,7 +1950,7 @@ for currently pending?").
   has 15 such turns beside 23 Brazilian ones, and Os Maias, written in Portugal, has 54 of
   the Brazilian kind beside 29. A rewrite would have changed the author's sentences in a
   level that is to follow him, so nothing was rewritten and the count changed instead. In a
-  Portuguese level of a Portuguese book we took in (`catalog/spelling.py::_level_of`), as
+  Portuguese level of a Portuguese book we took in (`spellings/spelling.py::_level_of`), as
   many turns of a side as the author has in the same paragraph are his and are left out
   (`processing/spelling.py::_own`: the ones in his very words first, then one more for each
   turn of his that is left, so a level that puts his "estivesse a espiar" into "estava a
@@ -1958,7 +1958,7 @@ for currently pending?").
   so does `measure_spelling`'s line. The count's version moved, so every Portuguese text is
   counted again; a translation counts what it did.
 - **A level with too little of its own says its author's Portuguese**
-  (`catalog/spelling.py::follows`). What a level writes itself is seldom `MIN_EVIDENCE` = 15
+  (`spellings/spelling.py::follows`). What a level writes itself is seldom `MIN_EVIDENCE` = 15
   turns. Measured on production's five levels: Dom Casmurro B1 41 Brazilian and 1 European,
   Quincas Borba B1 59 and 0, Dom Casmurro B2 11 and 0, O Cortiço B2 8 and 0, Iracema B2 1
   and 0: of 121 turns the levels wrote themselves, one is European. Under 15, a level says
@@ -2172,7 +2172,7 @@ Publication of a new order waits for the level, title page and sentence split.
 A change to the original's level leaves the translation alone. A text edit
 invalidates the translated assessment. An editor's explicit book level stands.
 
-`catalog/translation_cefr.py` sends every body chapter to both
+`translations/translation_cefr.py` sends every body chapter to both
 `DIFFICULTY_JUDGES` with low effort by default. The judges see numbered
 passages in the target language and the reading-demand rubric. They return a
 level and short evidence. Each call covers up to twelve passages or 92,000
@@ -2360,7 +2360,7 @@ chapter again. Of the GPT editor's 10,330 readings 2,755 were of a chapter it ha
 USD 36.83 of its USD 121.00. In half of those readings 4% of the chapter's text or less had
 changed, in nine of ten 14% or less, and of all the text sent again 5.3% was new.
 
-**The rule** (`catalog/translation_review.py`):
+**The rule** (`translations/translation_review.py`):
 
 - A paragraph is its place, the original and the translation (`_pair_key`). Both editors have
   read it when a finished reading of each carried it as it stands now (`read_by_both`). A
@@ -2436,7 +2436,7 @@ seven blocks). Nothing stored changes by this; it is how the files would read if
 An earlier count here said 103 and six: it was taken before the last change to the reading of
 a line break inside a `<span>`, and Peter Schlemihl was not in it.
 
-**A novel that still comes out as verse is refused** (`catalog/source_shape.py`). Another
+**A novel that still comes out as verse is refused** (`sources/source_shape.py`). Another
 file can end every printed line with `<br>`, and then lines are what its markup says. The
 shape of the whole tells: `unreadable` says so when at least `VERSE_PROSE_WORD_SHARE = 0.30`
 of the body's words stand in verse, there are `VERSE_PROSE_MIN_LINES = 200` lines or more,
@@ -2457,7 +2457,7 @@ lines of print, and takes the next library's text (`tasks._unreadable`). A file 
 handed in is stored, and the review item `source_unreadable` (`UNREADABLE_WARNING`) holds the
 book in review until someone has looked; it is written for both shapes.
 
-**A stored book is recut where it stands** (`catalog/paragraph_mend.py`,
+**A stored book is recut where it stands** (`sources/paragraph_mend.py`,
 `manage.py mend_paragraphs`). Importing Os Maias again would have thrown away 159 translation
 calls, 564 review calls, 228 chapter readings and 535 sentence adjudications. The mend reads
 the stored file again with today's rules, in memory, and holds the stored blocks against it by
@@ -2715,7 +2715,7 @@ paragraphs of publisher's and transcriber's matter left Buddenbrooks, 55 The Gol
 Quincas Borba; the German was respelled; and Os Maias was recut from 6,538 blocks to 5,733
 (`paragraph_mend`). A restart would have paid for 558 chapters a second time.
 
-`catalog/carried_translation.py`, command `carry_translation`:
+`translations/carried_translation.py`, command `carry_translation`:
 
 - `stored(edition)` (`carry_translation FILE --read SLUG ...`, on the Studio whose ledger has
   the answers) writes every answered paragraph beside the text it was written from. Only runs
@@ -2820,7 +2820,7 @@ What was wrong with it:
   the dashboard said "not run yet" and "Run now" would have loaded 149,000 calls into a
   worker on the host that carries everything.
 
-What changed (`catalog/spend_guard.py`):
+What changed (`spending/spend_guard.py`):
 
 - The database hashes each payload and returns only the calls whose request was made more
   than once (`_asked_again`: `MD5` of the payload's text, a count over payload, model and
@@ -2850,7 +2850,7 @@ free (`tasks.queue_book_examples`). Which meaning each shows is asked by the sam
 which queues calls for the plan workers and keeps their answers on a later pass. The
 owner asked for it to be part of the pipeline rather than a command someone runs.
 
-Limits, all in `catalog/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,000, Claude 4,000
+Limits, all in `dictionary/book_examples.py`: `AUTO_WORDS_UNDER_WAY` (Codex 2,000, Claude 4,000
 words of a language in unanswered calls; the first release asked 200 words a pass and only
 once a language's calls were all answered), `AUTO_MIN_EDITIONS = 20`,
 `HELD_REST = 30 minutes` (6 hours in the first release), `ASK_GIVEN_UP = 6 hours`, `AUTO_FAILURES_AN_HOUR = 3` (calls given up for waiting are not
@@ -2896,7 +2896,7 @@ as well. `ask_places` stays 16 (7 GB): 20 were tried and taken back within the h
 What limits the speed after that is the host's four cores, not the plans: with everybody's
 jobs on it the load was 54, and a Claude call took 96 seconds, most of them waiting for a
 core to start on. So a Claude call asks about 30 words, not ten (`BATCH_OF` in
-`catalog/book_examples.py`): the same answers on 195 of 205 sentences in a trial of 30
+`dictionary/book_examples.py`): the same answers on 195 of 205 sentences in a trial of 30
 French words, no meaning changed for another, 63 seconds for one call where three took 87.
 More workers were not the answer.
 
@@ -3083,7 +3083,7 @@ asked again the same row was used again and ended "succeeded". On 24 December, a
 releases in three days, 66 such rows were left from the two days before; how many more had
 been lost and asked again could not be said, and no report added any of them up.
 
-What changed (`catalog/cut_off.py`):
+What changed (`jobs/cut_off.py`):
 
 - Every plan call is written down before its CLI starts and the note is removed when the CLI
   returns, with an answer or an error (`in_flight`, around `on_open_account` in the three
@@ -3205,7 +3205,7 @@ every paragraph of the chapter (`fidelity_audit.edition_plan`), and `_audit_wind
 all of them. Each of the up to `SETTLE_ROUNDS = 5` rounds of corrections bought whole chapters,
 and reading unchanged paragraphs a second time raised new findings by chance.
 
-**The rule** (`catalog/fidelity_audit.py`), the same as the translation review's:
+**The rule** (`levels/fidelity_audit.py`), the same as the translation review's:
 
 - A paragraph is its place, the source and the adapted text (`_pair_key`). The auditors have
   read it when a finished reading of each carried it as it stands now (`read_by_all`). A reading
@@ -3281,7 +3281,7 @@ paid twice. `estimates._judges_estimate` still prices a changed chapter whole.
 ### Reading level of a translation: one bad rating no longer parks the book
 
 Two judges rate a translation in batches of up to `MAX_SECTIONS = 12` passages /
-`MAX_BYTES = 92000` (`catalog/translation_cefr.py`, unchanged). One passage left out, named
+`MAX_BYTES = 92000` (`translations/translation_cefr.py`, unchanged). One passage left out, named
 twice or without evidence threw the whole batch away; the batch was asked again once, and a
 second bad answer failed the run. Both answers were stored, so every later attempt read them
 again, and the production held the translation with "Translation CEFR assessment failed", a

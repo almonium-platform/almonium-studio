@@ -9,8 +9,16 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from almonium_studio.ai.fidelity import PROMPT_NAME as AUDIT_PROMPT
-from almonium_studio.catalog.adaptation import queue_pilot, run_pilot
-from almonium_studio.catalog.adaptation_floor import (
+from almonium_studio.catalog.models import (
+    AIRun,
+    Chapter,
+    ContentBlock,
+    Edition,
+    PipelineRun,
+    Work,
+)
+from almonium_studio.levels.adaptation import queue_pilot, run_pilot
+from almonium_studio.levels.adaptation_floor import (
     PROBE_VERSION,
     judge_standalone_pilot,
     ladder,
@@ -21,21 +29,13 @@ from almonium_studio.catalog.adaptation_floor import (
     refresh_adaptation_floor,
     run_probe,
 )
-from almonium_studio.catalog.book_adaptation import queue_book, run_book
-from almonium_studio.catalog.fidelity_audit import (
+from almonium_studio.levels.book_adaptation import queue_book, run_book
+from almonium_studio.levels.fidelity_audit import (
     AUDIT_VERSION,
     audit_context,
     audit_pilot,
     queue_edition_audit,
     run_edition_audit,
-)
-from almonium_studio.catalog.models import (
-    AIRun,
-    Chapter,
-    ContentBlock,
-    Edition,
-    PipelineRun,
-    Work,
 )
 
 pytestmark = pytest.mark.django_db
@@ -216,7 +216,7 @@ def test_pilot_audit_verifies_quotes_caches_and_records_on_the_pilot(source):
 
 
 def test_one_garbled_sentence_does_not_close_a_level_but_meaning_lost_throughout_does():
-    from almonium_studio.catalog.adaptation_floor import _faithful
+    from almonium_studio.levels.adaptation_floor import _faithful
 
     def review(material, blocks):
         return {"counts": {"material": material, "minor": 0, "uncertain": 0}, "blocks": blocks}
@@ -291,7 +291,7 @@ def test_a_material_finding_one_auditor_raised_holds_only_if_the_other_confirms(
     assert audit_pilot(pilot.id, provider=auditors) == review
     assert len(auditors.calls) == 3
     # a probe audited this way says so
-    from almonium_studio.catalog.adaptation_floor import probe_spec
+    from almonium_studio.levels.adaptation_floor import probe_spec
 
     assert probe_spec("B2", "en")["audit_model"] == "claude-opus-5-5 + gpt-6.1-sol"
 
@@ -468,7 +468,7 @@ def test_the_book_takes_its_probes_chapters_when_another_model_writes_the_rest(s
 def test_an_adapter_named_as_discarded_has_its_chapters_written_again(
     source, settings, monkeypatch
 ):
-    from almonium_studio.catalog import adaptation
+    from almonium_studio.levels import adaptation
 
     _probed_by_the_earlier_adapter(source, settings)
     monkeypatch.setattr(adaptation, "DISCARDED_ADAPTERS", frozenset({"gpt-6-astra"}))
@@ -653,7 +653,7 @@ def test_a_revision_the_judges_read_no_easier_leaves_the_first_draft_standing(so
 
 
 def test_feedback_names_the_cited_words_and_passages_but_not_the_content_notes():
-    from almonium_studio.catalog.adaptation_floor import level_feedback
+    from almonium_studio.levels.adaptation_floor import level_feedback
 
     assessment = {
         "max_level": "B2",
@@ -869,9 +869,9 @@ def test_a_price_or_budget_change_does_not_repay_audited_windows(adaptation, mon
     run = queue_edition_audit(adaptation.id)
     run_edition_audit(run.id, provider=auditor)
     assert auditor.calls == 4
-    monkeypatch.setattr("almonium_studio.catalog.fidelity_audit.MAX_OUTPUT_TOKENS", 99_000)
+    monkeypatch.setattr("almonium_studio.levels.fidelity_audit.MAX_OUTPUT_TOKENS", 99_000)
     monkeypatch.setattr(
-        "almonium_studio.catalog.fidelity_audit.TRANSLATION_MODEL_PRICING",
+        "almonium_studio.levels.fidelity_audit.TRANSLATION_MODEL_PRICING",
         {"quality": {"input": "9", "cached_input": "9", "output": "9"}, "draft": {}},
     )
     again = queue_edition_audit(adaptation.id)
@@ -906,11 +906,11 @@ def passing_difficulty(monkeypatch):
 
     analysis_run = SimpleNamespace(id=uuid.uuid4())
     monkeypatch.setattr(
-        "almonium_studio.catalog.adaptation_floor.analysis_context",
+        "almonium_studio.levels.adaptation_floor.analysis_context",
         lambda edition: {"chapter_analysis_run": analysis_run, "book_difficulty": None},
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.adaptation_floor.adaptation_quality",
+        "almonium_studio.levels.adaptation_floor.adaptation_quality",
         lambda edition, analysis=None: {"adaptation_target": "B2", "adaptation_blocker": ""},
     )
     return analysis_run
@@ -919,8 +919,8 @@ def passing_difficulty(monkeypatch):
 def test_the_floor_is_recorded_only_from_editions_that_pass_both_gates(
     adaptation, passing_difficulty, monkeypatch
 ):
-    from almonium_studio.catalog.publication import publish_to_almonium
     from almonium_studio.catalog.services import dismiss_text_quality_finding
+    from almonium_studio.publishing.publication import publish_to_almonium
 
     work = adaptation.work
     refresh_adaptation_floor(work)
@@ -945,7 +945,7 @@ def test_the_floor_is_recorded_only_from_editions_that_pass_both_gates(
 
     sent = {}
     monkeypatch.setattr(
-        "almonium_studio.catalog.publication._signed_post",
+        "almonium_studio.publishing.publication._signed_post",
         lambda path, payload, failure: sent.update(payload) or {"bookId": "b"},
     )
     publish_to_almonium(adaptation)
@@ -971,7 +971,7 @@ def test_a_promoted_work_keeps_the_floor_it_arrived_with(adaptation, passing_dif
 
 
 def test_the_bundle_carries_the_floor():
-    from almonium_studio.catalog.promotion import BUNDLE_SCHEMA_VERSION, WORK_FIELDS
+    from almonium_studio.publishing.promotion import BUNDLE_SCHEMA_VERSION, WORK_FIELDS
 
     assert "adapts_to" in WORK_FIELDS and "adaptation_evidence" in WORK_FIELDS
     assert BUNDLE_SCHEMA_VERSION >= 4
@@ -1033,7 +1033,7 @@ def test_the_pages_offer_the_next_probe_and_the_audit(client, source):
 
 
 def test_a_probe_can_be_backfilled_from_pilots_judged_and_audited_by_scripts(source):
-    from almonium_studio.catalog.adaptation_floor import backfill_probe
+    from almonium_studio.levels.adaptation_floor import backfill_probe
 
     with pytest.raises(ValueError, match="No B1 pilot"):
         backfill_probe(source, "B1")
@@ -1041,7 +1041,7 @@ def test_a_probe_can_be_backfilled_from_pilots_judged_and_audited_by_scripts(sou
     pilots = [_pilot(source, "B1", chapter) for chapter in chapters[:2]]
     judge_standalone_pilot(pilots[0].id, judge=Judge("B2"), auditor=Auditor())
     # The second pilot was judged, and audited by a script that wrote its own ledger row.
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     assess_pilot(pilots[1].id, provider=Judge("B1"))
     with pytest.raises(ValueError, match="never audited"):
@@ -1064,8 +1064,8 @@ def test_a_probe_can_be_backfilled_from_pilots_judged_and_audited_by_scripts(sou
 
 
 def test_excerpts_mark_the_sentence_around_the_quote():
-    from almonium_studio.catalog.fidelity_audit import excerpt
     from almonium_studio.catalog.templatetags.catalog_extras import mark_excerpt
+    from almonium_studio.levels.fidelity_audit import excerpt
 
     text = "First sentence. Ere dawn, he departed. He was afraid! Last one."
     assert excerpt(text, "“he departed”") == ("Ere dawn, ", "he departed", ".")
@@ -1119,10 +1119,10 @@ def test_a_dismissal_can_be_reopened_and_an_unplaceable_finding_closed_by_hand(a
 
 
 def test_the_change_preview_shows_what_the_sentence_becomes():
-    from almonium_studio.catalog.fidelity_audit import change_preview
     from almonium_studio.catalog.templatetags.catalog_extras import (
         change_preview as tag,
     )
+    from almonium_studio.levels.fidelity_audit import change_preview
 
     text = "Before dawn, he left. He was afraid."
     segments, placed = change_preview(text, '"he left"', "he had already left")
@@ -1237,8 +1237,8 @@ def test_an_edition_audited_by_two_auditors_queues_what_they_raised_and_said(
     assert findings["c2.b1"].evidence["raised_by"] == ["claude-opus-5-5"]
     # nothing material is open, so the fidelity gate is not held
     assert audit.summary["review"]["counts"]["material"] == 0
-    from almonium_studio.catalog.fidelity_audit import fidelity_gate
     from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.levels.fidelity_audit import fidelity_gate
 
     assert audit_context(adaptation)["fidelity_audit_state"] == "current"
     assert fidelity_gate(adaptation)[0] is True
@@ -1306,7 +1306,7 @@ def _audited_then_corrected(adaptation, auditors):
 def test_after_one_paragraph_changes_each_auditor_is_sent_that_paragraph_alone(
     adaptation, two_auditors
 ):
-    from almonium_studio.catalog.fidelity_audit import CHANGED_ONLY_NOTE
+    from almonium_studio.levels.fidelity_audit import CHANGED_ONLY_NOTE
 
     both = [MATERIAL, AFRAID]
     auditors = ReadingAuditors({"claude-opus-5-5": both, "gpt-6.1-sol": both})
@@ -1427,7 +1427,7 @@ def test_the_auditors_next_versions_do_not_read_what_the_earlier_ones_read(
     they held, and none was found, because the auditors' names had changed three days before.
     """
 
-    from almonium_studio.catalog.fidelity_audit import fidelity_gate
+    from almonium_studio.levels.fidelity_audit import fidelity_gate
 
     auditors = ReadingAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": []})
     first = queue_edition_audit(adaptation.id)
@@ -1471,7 +1471,7 @@ def test_after_the_auditors_move_on_a_changed_paragraph_is_all_the_new_ones_read
 def test_an_auditor_named_as_discarded_is_read_again(
     adaptation, two_auditors, settings, monkeypatch
 ):
-    from almonium_studio.catalog import fidelity_audit
+    from almonium_studio.levels import fidelity_audit
 
     auditors = ReadingAuditors({"claude-opus-5-5": [], "gpt-6.1-sol": []})
     first = queue_edition_audit(adaptation.id)
@@ -1558,7 +1558,7 @@ def test_a_comparison_under_another_tier_still_reads_whole_chapters(adaptation):
 
 
 def test_a_correction_that_would_repeat_the_sentence_beside_it_is_not_ready_to_apply():
-    from almonium_studio.catalog.fidelity_audit import repeats_text
+    from almonium_studio.levels.fidelity_audit import repeats_text
 
     # the auditor quoted the second sentence and wrote a correction that takes in the first
     text = (
@@ -1626,7 +1626,7 @@ def test_a_correction_that_would_repeat_the_sentence_beside_it_is_not_ready_to_a
     ],
 )
 def test_a_correction_that_would_read_as_broken_where_it_goes_is_not_ready(text, quote, fix):
-    from almonium_studio.catalog.fidelity_audit import misfits, replacement_span
+    from almonium_studio.levels.fidelity_audit import misfits, replacement_span
 
     start = text.index(quote)
     assert misfits(text, *replacement_span(text, start, start + len(quote), fix))
@@ -1649,7 +1649,7 @@ def test_a_correction_that_would_read_as_broken_where_it_goes_is_not_ready(text,
     ],
 )
 def test_a_correction_that_fits_where_it_goes_is_ready(text, quote, fix):
-    from almonium_studio.catalog.fidelity_audit import misfits, replacement_span
+    from almonium_studio.levels.fidelity_audit import misfits, replacement_span
 
     start = text.index(quote)
     assert not misfits(text, *replacement_span(text, start, start + len(quote), fix))
@@ -1683,7 +1683,7 @@ def test_such_a_correction_is_queued_for_a_hand_edit_not_for_one_click(adaptatio
 
 
 def _analysed(adaptation, level):
-    from almonium_studio.catalog.chapter_analysis import analyze_chapters, queue_analysis
+    from almonium_studio.difficulty.chapter_analysis import analyze_chapters, queue_analysis
 
     analysis = queue_analysis(str(adaptation.id))
     analyze_chapters(str(analysis.id), provider=Judge(level))
@@ -1693,8 +1693,8 @@ def _analysed(adaptation, level):
 def test_the_judges_wording_level_is_the_adaptations_where_they_read_the_current_text(
     adaptation,
 ):
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
-    from almonium_studio.catalog.adaptation_wording import check_edition, wording_levels
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_wording import check_edition, wording_levels
 
     # the library's chapter analysis reads every chapter above the B2 target
     _analysed(adaptation, "C1")
@@ -1722,7 +1722,7 @@ def test_the_judges_wording_level_is_the_adaptations_where_they_read_the_current
 def test_a_chapter_read_above_the_target_is_revised_and_applied_only_at_the_target(
     adaptation, monkeypatch
 ):
-    from almonium_studio.catalog.adaptation_wording import (
+    from almonium_studio.levels.adaptation_wording import (
         check_chapter,
         revise_chapter,
     )
@@ -1801,8 +1801,8 @@ def test_the_difficulty_review_item_clears_when_the_judges_read_every_chapter_at
 ):
     from django.core.management import call_command
 
-    from almonium_studio.catalog.adaptation_quality import DIFFICULTY_WARNING
-    from almonium_studio.catalog.adaptation_wording import check_edition
+    from almonium_studio.levels.adaptation_quality import DIFFICULTY_WARNING
+    from almonium_studio.levels.adaptation_wording import check_edition
 
     # the library's chapter analysis reads the book above its target and opens the item
     _analysed(adaptation, "C1")
@@ -1818,7 +1818,7 @@ def test_the_difficulty_review_item_clears_when_the_judges_read_every_chapter_at
 
 
 def test_only_the_paragraphs_the_judges_cited_are_rewritten(adaptation):
-    from almonium_studio.catalog.adaptation_wording import check_chapter, spot_fix_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter, spot_fix_chapter
 
     chapter = adaptation.chapters.get(sequence=1)
     check_chapter(adaptation, chapter, provider=CitingJudge("C1"))
@@ -1851,7 +1851,7 @@ def test_only_the_paragraphs_the_judges_cited_are_rewritten(adaptation):
 
 
 def test_a_rewrite_that_lost_most_of_the_paragraph_is_not_written_in(adaptation):
-    from almonium_studio.catalog.adaptation_wording import check_chapter, spot_fix_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter, spot_fix_chapter
 
     chapter = adaptation.chapters.get(sequence=1)
     check_chapter(adaptation, chapter, provider=CitingJudge("C1"))
@@ -1863,7 +1863,7 @@ def test_a_rewrite_that_lost_most_of_the_paragraph_is_not_written_in(adaptation)
 
 
 def test_a_chapter_the_judges_read_at_the_target_has_nothing_to_mend(adaptation):
-    from almonium_studio.catalog.adaptation_wording import check_chapter, spot_fix_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter, spot_fix_chapter
 
     chapter = adaptation.chapters.get(sequence=1)
     check_chapter(adaptation, chapter, provider=CitingJudge("B2"))
@@ -1876,12 +1876,12 @@ def test_a_chapter_the_judges_read_at_the_target_has_nothing_to_mend(adaptation)
 def test_a_corrected_phrase_keeps_the_judges_reading_and_a_rewritten_chapter_does_not(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.adaptation_wording import (
+    from almonium_studio.catalog.services import revise_block_text
+    from almonium_studio.levels.adaptation_wording import (
         carry_wording_forward,
         check_edition,
         wording_levels,
     )
-    from almonium_studio.catalog.services import revise_block_text
 
     reviewer = get_user_model().objects.create_user("phrase-editor", is_staff=True)
     # a real chapter is pages long; one corrected phrase is a sliver of it
@@ -1956,7 +1956,7 @@ def test_a_corrected_phrase_keeps_the_judges_reading_and_a_rewritten_chapter_doe
 
 
 def test_a_reading_that_failed_starts_again_after_another_chapter_changed(adaptation):
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     first = adaptation.chapters.get(sequence=1)
 
@@ -1975,12 +1975,12 @@ def test_a_reading_that_failed_starts_again_after_another_chapter_changed(adapta
 
 
 def test_only_the_windows_read_above_the_target_are_mended(adaptation):
-    from almonium_studio.catalog.adaptation_wording import (
+    from almonium_studio.difficulty.chapter_analysis import chapter_blocks
+    from almonium_studio.levels.adaptation_wording import (
         WORDING_VERSION,
         citations,
         text_hash,
     )
-    from almonium_studio.catalog.chapter_analysis import chapter_blocks
 
     chapter = adaptation.chapters.get(sequence=1)
 
@@ -2015,12 +2015,12 @@ def test_only_the_windows_read_above_the_target_are_mended(adaptation):
 def test_a_phrase_level_fix_carries_the_difficulty_verdict_forward(
     adaptation, django_capture_on_commit_callbacks
 ):
-    from almonium_studio.catalog.chapter_analysis import (
+    from almonium_studio.catalog.services import apply_fidelity_findings, revise_block_text
+    from almonium_studio.difficulty.chapter_analysis import (
         analysis_context,
         analyze_chapters,
         queue_analysis,
     )
-    from almonium_studio.catalog.services import apply_fidelity_findings, revise_block_text
 
     reviewer = get_user_model().objects.create_user("editor", is_staff=True)
     # A real chapter is paragraphs long; one corrected phrase is a sliver of it.
@@ -2089,7 +2089,7 @@ def test_a_phrase_level_fix_carries_the_difficulty_verdict_forward(
 
 
 def test_both_sides_show_the_sentences_that_hold_any_quoted_words():
-    from almonium_studio.catalog.fidelity_audit import side_excerpt
+    from almonium_studio.levels.fidelity_audit import side_excerpt
 
     source = (
         "Earlier words. You cannot contest the benefit I shall confer "
@@ -2117,7 +2117,7 @@ def test_both_sides_show_the_sentences_that_hold_any_quoted_words():
 
 
 def test_a_correction_written_for_the_whole_clause_replaces_the_whole_clause():
-    from almonium_studio.catalog.fidelity_audit import replacement_span, usable_suggestion
+    from almonium_studio.levels.fidelity_audit import replacement_span, usable_suggestion
 
     def applied(text, quote, fix):
         start = text.index(quote)
@@ -2267,7 +2267,7 @@ def test_a_level_a_production_dropped_stays_not_reached_on_the_ladder(source):
 def test_a_paragraph_is_rewritten_with_the_auditors_wording_beside_the_finding(adaptation):
     from types import SimpleNamespace
 
-    from almonium_studio.catalog.adaptation_wording import repair_chapter
+    from almonium_studio.levels.adaptation_wording import repair_chapter
 
     fixer = SpotFixer("Before dawn, he had already gone.")
     findings = [
@@ -2291,7 +2291,7 @@ def test_a_paragraph_is_rewritten_with_the_auditors_wording_beside_the_finding(a
 def test_a_rewrite_of_a_short_paragraph_may_stay_as_long_as_the_paragraph_was(adaptation):
     from types import SimpleNamespace
 
-    from almonium_studio.catalog.adaptation_wording import repair_chapter
+    from almonium_studio.levels.adaptation_wording import repair_chapter
 
     chapter = adaptation.chapters.get(sequence=1)
     # an explained word makes a line of twenty-two letters twice as long as the original's
@@ -2314,7 +2314,7 @@ def test_a_rewrite_of_a_short_paragraph_may_stay_as_long_as_the_paragraph_was(ad
 def test_a_translated_paragraph_both_editors_fault_is_rewritten_for_its_meaning(adaptation):
     from types import SimpleNamespace
 
-    from almonium_studio.catalog.adaptation_wording import repair_translation_chapter
+    from almonium_studio.levels.adaptation_wording import repair_translation_chapter
 
     chapter = adaptation.chapters.get(sequence=1)
     fixer = SpotFixer("Before dawn, he had already gone.")

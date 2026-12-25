@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.adaptation_floor import backfill_probe
 from almonium_studio.catalog.models import Edition
+from almonium_studio.levels.adaptation_floor import backfill_probe
 
 
 class Command(BaseCommand):

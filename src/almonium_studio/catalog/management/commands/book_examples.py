@@ -8,7 +8,6 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Count
 
 from almonium_studio.ai.seats import parse_seat
-from almonium_studio.catalog import book_examples
 from almonium_studio.catalog.models import (
     BookExample,
     ExampleAsk,
@@ -16,6 +15,7 @@ from almonium_studio.catalog.models import (
     ExampleCandidate,
     ExampleWord,
 )
+from almonium_studio.dictionary import book_examples
 from almonium_studio.languages import normalize_language_code
 from almonium_studio.processing.example_sentences import RULES
 

@@ -48,7 +48,7 @@ The laptop, staging and production each hold the published library, and each is 
 the laptop is where books are made and it can die with its disk, production is where readers
 open books as they arrive. There is no single source of truth. Every 15 minutes each
 environment compares its published library with its peers' and takes over what the other did
-since they last agreed (`catalog/sync.py`, `manage.py sync_peers`).
+since they last agreed (`publishing/sync.py`, `manage.py sync_peers`).
 
 ## Publishing what is ready
 
@@ -82,7 +82,7 @@ The listing also hashes the shared work metadata, including corrections made by 
 A successful transfer confirms the fingerprints of the content that actually landed.
 
 The notes are written by the database itself (`EditionChange`, triggers from migration 0066,
-`catalog/change_notes.py`): any insert, update or delete on the edition or on a table its
+`publishing/change_notes.py`): any insert, update or delete on the edition or on a table its
 fingerprint covers records the edition's id, bulk updates and deletes included. A pass reads
 the notes, computes those editions again and deletes the notes it read; a change landing
 meanwhile keeps its note for the next pass. Until 4 December 2026 a change was read from the

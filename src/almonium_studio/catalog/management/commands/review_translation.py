@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.ai.codex_provider import codex_meter
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.translation_review import review_translation
+from almonium_studio.translations.translation_review import review_translation
 
 
 class Command(BaseCommand):

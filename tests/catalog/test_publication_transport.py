@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from almonium_studio.catalog import publication
+from almonium_studio.publishing import publication
 
 
 @pytest.fixture(autouse=True)

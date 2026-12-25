@@ -39,7 +39,7 @@ def test_pilot_inputs_and_publication_shape(lang, headword, pronunciation, tmp_p
 
 def test_dictionary_languages_match_through_publication():
     import ingest_v4
-    from almonium_studio.catalog import lexicon_writers
+    from almonium_studio.dictionary import lexicon_writers
 
     targets = prompting.TARGET_LANGUAGES
     assert set(targets) == set("en de fr es it pt uk ru pl nl".split())

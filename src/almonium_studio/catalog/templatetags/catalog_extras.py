@@ -33,7 +33,7 @@ def mark_excerpt(text, quote):
     from django.utils.html import escape
     from django.utils.safestring import mark_safe
 
-    from almonium_studio.catalog.fidelity_audit import excerpt
+    from almonium_studio.levels.fidelity_audit import excerpt
 
     before, span, after = excerpt(text or "", quote or "")
     if not span:
@@ -48,7 +48,7 @@ def side_excerpt(text, quote, counterpart=""):
     from django.utils.html import escape
     from django.utils.safestring import mark_safe
 
-    from almonium_studio.catalog.fidelity_audit import side_excerpt as excerpt_side
+    from almonium_studio.levels.fidelity_audit import side_excerpt as excerpt_side
 
     return mark_safe(
         "".join(
@@ -65,7 +65,7 @@ def change_preview(text, quote, suggestion):
     from django.utils.html import escape
     from django.utils.safestring import mark_safe
 
-    from almonium_studio.catalog.fidelity_audit import change_preview as preview
+    from almonium_studio.levels.fidelity_audit import change_preview as preview
 
     segments, _placed = preview(text or "", quote or "", suggestion or "")
     html = []
@@ -100,7 +100,7 @@ def live_work(edition):
     activity endpoint and swaps that element in place when the work moves.
     """
 
-    from almonium_studio.catalog.activity import work_activity
+    from almonium_studio.jobs.activity import work_activity
 
     return _live(
         reverse("catalog:edition-activity", args=[edition.id]),
@@ -112,7 +112,7 @@ def live_work(edition):
 def live_catalogue(visibility):
     """Attributes that make a catalogue list follow the jobs of its visibility."""
 
-    from almonium_studio.catalog.activity import catalogue_activity
+    from almonium_studio.jobs.activity import catalogue_activity
 
     url = reverse("catalog:catalogue-activity")
     return _live(f"{url}?visibility={visibility}", catalogue_activity(visibility)["fingerprint"])
@@ -122,7 +122,7 @@ def live_catalogue(visibility):
 def live_removed():
     """Attributes that make the removal record follow withdrawals and purges."""
 
-    from almonium_studio.catalog.activity import removed_activity
+    from almonium_studio.jobs.activity import removed_activity
 
     return _live(reverse("catalog:removed-activity"), removed_activity()["fingerprint"])
 
@@ -182,7 +182,7 @@ def at(mapping, key):
 def series_slot(provider):
     """A provider's fixed colour slot on the Spending charts."""
 
-    from almonium_studio.catalog.spending_report import SERIES
+    from almonium_studio.spending.spending_report import SERIES
 
     return SERIES.index(provider) + 1 if provider in SERIES else 0
 
@@ -191,7 +191,7 @@ def series_slot(provider):
 def usd(value):
     """Dollars as the AI spend panel prints them."""
 
-    from almonium_studio.catalog.spend import format_usd
+    from almonium_studio.spending.spend import format_usd
 
     return format_usd(value)
 
@@ -201,7 +201,7 @@ def display_title(value, edition=None):
     """A source title shouted in capitals, cased for display: title case in English, sentence
     case elsewhere with the book's proper names kept; Roman numerals stay."""
 
-    from almonium_studio.catalog.titles import display_title as cased
+    from almonium_studio.sources.titles import display_title as cased
 
     return cased(value, edition)
 
@@ -210,8 +210,8 @@ def display_title(value, edition=None):
 def short_title(value, edition=None):
     """A displayed title up to its first full stop, as a chapter select shows it."""
 
-    from almonium_studio.catalog.titles import display_title as cased
-    from almonium_studio.catalog.titles import short_title as short
+    from almonium_studio.sources.titles import display_title as cased
+    from almonium_studio.sources.titles import short_title as short
 
     return short(cased(value, edition))
 
@@ -228,6 +228,6 @@ def short_hash(value):
 def writer_list_meter(entries, writer):
     """The meter of the list an entry writer is given, from the dictionary's status."""
 
-    from almonium_studio.catalog.lexicon_status import list_meter
+    from almonium_studio.dictionary.lexicon_status import list_meter
 
     return list_meter(entries, writer.language, writer.word_list)

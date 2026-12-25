@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog.ai_alignment import (
+from almonium_studio.alignment.ai_alignment import (
     complete_alignment_batch,
     submit_alignment_batch,
 )

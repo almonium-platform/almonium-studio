@@ -5,6 +5,16 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+from almonium_studio.alignment.offline_sentence_alignment import (
+    queue_alignment,
+    run_alignment,
+)
+from almonium_studio.alignment.parallel_content import inherited_payload
+from almonium_studio.alignment.parallel_status import (
+    companion_rows,
+    pair_status,
+    refresh_sentence_alignment,
+)
 from almonium_studio.catalog import services
 from almonium_studio.catalog.models import (
     Chapter,
@@ -12,16 +22,6 @@ from almonium_studio.catalog.models import (
     Edition,
     PipelineRun,
     Work,
-)
-from almonium_studio.catalog.offline_sentence_alignment import (
-    queue_alignment,
-    run_alignment,
-)
-from almonium_studio.catalog.parallel_content import inherited_payload
-from almonium_studio.catalog.parallel_status import (
-    companion_rows,
-    pair_status,
-    refresh_sentence_alignment,
 )
 from almonium_studio.catalog.tasks import refresh_edition_after_revision
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.promotion import (
+from almonium_studio.publishing.promotion import (
     PromotionError,
     import_bundle,
     promotion_target,
@@ -19,7 +19,7 @@ from almonium_studio.catalog.promotion import (
     queue_publications,
     source_compatibility_problem,
 )
-from almonium_studio.catalog.promotion_client import PromotionClient
+from almonium_studio.publishing.promotion_client import PromotionClient
 
 
 class Command(BaseCommand):

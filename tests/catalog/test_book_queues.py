@@ -4,9 +4,9 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
-from almonium_studio.catalog.book_queues import Goal, unfinished_sources
 from almonium_studio.catalog.models import Edition, PipelineRun, PreparedBookQueue, Work
-from almonium_studio.catalog.production import VERSION
+from almonium_studio.productions.book_queues import Goal, unfinished_sources
+from almonium_studio.productions.production import VERSION
 
 pytestmark = pytest.mark.django_db
 

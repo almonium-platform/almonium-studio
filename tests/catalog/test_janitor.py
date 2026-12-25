@@ -3,8 +3,8 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog.janitor import close_abandoned_runs, plans_paused
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
+from almonium_studio.jobs.janitor import close_abandoned_runs, plans_paused
 
 pytestmark = pytest.mark.django_db
 
@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 def plans_taken(monkeypatch):
     """The plans queue has its workers, unless a test says otherwise."""
 
-    monkeypatch.setattr("almonium_studio.catalog.janitor.plans_paused", lambda: False)
+    monkeypatch.setattr("almonium_studio.jobs.janitor.plans_paused", lambda: False)
 
 
 def run(edition, stage, status, hours_ago):
@@ -71,7 +71,7 @@ def test_an_offline_sentence_alignment_a_restart_killed_is_closed_and_can_be_que
 def test_nothing_is_closed_while_the_plans_queue_is_paused(monkeypatch):
     # 24 October 2026: both Codex meters were empty, the workers were told to stop taking plan
     # steps, and two hours later a sweep failed the thirty-nine books waiting for the reset
-    monkeypatch.setattr("almonium_studio.catalog.janitor.plans_paused", lambda: True)
+    monkeypatch.setattr("almonium_studio.jobs.janitor.plans_paused", lambda: True)
     work = Work.objects.create(slug="w", title="A book", author="Author")
     edition = Edition.objects.create(work=work, slug="w-en", language="en")
     waiting = run(edition, PipelineRun.Stage.ADAPT, "running", 5)

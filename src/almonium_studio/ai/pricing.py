@@ -98,7 +98,7 @@ PLAN_SHARE_OF_LIST = {
 }
 
 
-# An account whose name starts so is an API key the owner added (catalog/api_keys.py): its
+# An account whose name starts so is an API key the owner added (spending/api_keys.py): its
 # calls are billed at list price, not drawn from a plan's allowance.
 KEY_ACCOUNT_PREFIX = "key-"
 

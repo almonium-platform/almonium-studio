@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib import admin
 
-from almonium_studio.catalog.alignment_evidence import payload_for
+from almonium_studio.alignment.alignment_evidence import payload_for
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentGroupReview,

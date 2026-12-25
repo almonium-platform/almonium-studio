@@ -8,7 +8,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.public_vocabulary import lexical_input_hash
+from almonium_studio.dictionary.public_vocabulary import lexical_input_hash
 from almonium_studio.processing.lexical import (
     LEXICAL_PROCESSOR_VERSION,
     LEXICAL_SCHEMA_VERSION,

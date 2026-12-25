@@ -20,7 +20,6 @@ from almonium_studio.ai.cli_calls import (
     recorded_error,
 )
 from almonium_studio.ai.openai_provider import OpenAIBatchProvider
-from almonium_studio.catalog import budgets, production
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -30,6 +29,8 @@ from almonium_studio.catalog.models import (
     ProviderBudget,
     Work,
 )
+from almonium_studio.productions import production
+from almonium_studio.spending import budgets
 
 pytestmark = pytest.mark.django_db
 

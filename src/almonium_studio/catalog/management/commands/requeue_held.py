@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.production import requeue_held
+from almonium_studio.productions.production import requeue_held
 
 
 class Command(BaseCommand):

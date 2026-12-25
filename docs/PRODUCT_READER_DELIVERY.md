@@ -131,8 +131,8 @@ Firebase bearer authentication must remain separate from Angular session cookies
 
 Useful starting points:
 
-- Processor: `catalog/pilot_application.py`, `catalog/parallel_content.py`,
-  `catalog/publication.py`, `docs/PARALLEL_READING_NEXT.md`.
+- Processor: `levels/pilot_application.py`, `alignment/parallel_content.py`,
+  `publishing/publication.py`, `docs/PARALLEL_READING_NEXT.md`.
 - Backend: `docs/PROCESSOR_READER_CONTRACT.md`, `learning/book/controller/BookController`,
   `learning/book/controller/open/BookOpenController`.
 - Angular: `docs/PROCESSOR_READER.md`, `e2e/processor-parallel.spec.ts`.

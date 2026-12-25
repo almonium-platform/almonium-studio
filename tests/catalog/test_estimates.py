@@ -3,8 +3,6 @@ from decimal import Decimal
 
 import pytest
 
-from almonium_studio.catalog import estimates
-from almonium_studio.catalog.chapter_analysis import analysis_spec, snapshot
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -14,6 +12,8 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.difficulty.chapter_analysis import analysis_spec, snapshot
+from almonium_studio.spending import estimates
 
 pytestmark = pytest.mark.django_db
 

@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.chapter_cut import cut_chapters
 from almonium_studio.catalog.models import Edition
+from almonium_studio.sources.chapter_cut import cut_chapters
 
 
 def _numbers(value):

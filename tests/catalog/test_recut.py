@@ -7,9 +7,9 @@ from django.core.files.base import ContentFile
 from ebooklib import epub
 
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
-from almonium_studio.catalog.recut import apply_recut, plan_recut
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.ingest.epub import ingest_epub
+from almonium_studio.sources.recut import apply_recut, plan_recut
 
 pytestmark = pytest.mark.django_db
 
@@ -135,7 +135,7 @@ def test_a_book_already_cut_this_way_is_left_alone(tmp_path, settings):
 def test_a_long_run_of_new_text_does_not_leave_later_paragraphs_unmatched(tmp_path, settings):
     # Pride and Prejudice's illustrated edition: a list of sixty plates the old reader skipped,
     # then the whole novel; a lookahead of eighty fresh paragraphs lost all but 31 of 2,256
-    from almonium_studio.catalog.recut import _match
+    from almonium_studio.sources.recut import _match
 
     source, _ = _stored_as_one_chapter(tmp_path, settings)
     artifact = ingest_epub(_epub(tmp_path), edition_slug="pride-en", work_slug="pride")

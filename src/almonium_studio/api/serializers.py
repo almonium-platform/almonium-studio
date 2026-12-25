@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from rest_framework import serializers
 
-from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -12,13 +11,14 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import create_source_edition
-from almonium_studio.catalog.source_download import (
+from almonium_studio.ingest.source import SUPPORTED_SOURCE_EXTENSIONS
+from almonium_studio.languages import LANGUAGE_CHOICES
+from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
+from almonium_studio.sources.source_download import (
     DownloadRefused,
     check_download_url,
     check_page_url,
 )
-from almonium_studio.ingest.source import SUPPORTED_SOURCE_EXTENSIONS
-from almonium_studio.languages import LANGUAGE_CHOICES
 
 
 class WorkSerializer(serializers.ModelSerializer):

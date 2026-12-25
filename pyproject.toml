@@ -12,7 +12,7 @@ license = { text = "Proprietary" }
 authors = [{ name = "Almonium" }]
 dependencies = [
   "beautifulsoup4>=4.12,<5",
-  # Encrypts the API keys the owner adds on the dashboard (catalog/api_keys.py).
+  # Encrypts the API keys the owner adds on the dashboard (spending/api_keys.py).
   "cryptography>=44",
   # Held below 5.7 with kombu: from 5.7.0 kombu asks RabbitMQ 4 for a fixed limit per
   # consumer, so a job waiting for its retry time takes the worker's one place and
@@ -51,7 +51,7 @@ lexicon = [
 ]
 worker = [
   "openai>=2.8,<3",
-  # catalog/covers.py lays cover candidates out on contact sheets for the judge.
+  # extras/covers.py lays cover candidates out on contact sheets for the judge.
   "pillow>=11,<13",
   # NLP_EMBEDDING_BACKEND=modal: the client that calls modal_apps/embeddings.py.
   "modal>=1.6,<2",

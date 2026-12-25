@@ -5,7 +5,6 @@ from uuid import uuid4
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog import book_enrichment, book_gap_rechecks, book_senses
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -14,6 +13,7 @@ from almonium_studio.catalog.models import (
     LexiconGap,
     Work,
 )
+from almonium_studio.dictionary import book_enrichment, book_gap_rechecks, book_senses
 from almonium_studio.languages import LANGUAGE_CODES
 
 

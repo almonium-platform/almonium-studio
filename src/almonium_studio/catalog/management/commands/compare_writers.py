@@ -36,11 +36,11 @@ from almonium_studio.ai.translation import (
     ChapterTranslation,
     render_source_block,
 )
-from almonium_studio.catalog.adaptation_wording import text_hash
-from almonium_studio.catalog.ai_translation import language_name
-from almonium_studio.catalog.chapter_projections import LEVELS
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.pilot_difficulty import judge_specs, judge_text
+from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.levels.adaptation_wording import text_hash
+from almonium_studio.levels.pilot_difficulty import judge_specs, judge_text
+from almonium_studio.translations.ai_translation import language_name
 
 ROOT = Path(settings.BASE_DIR) / "calibration" / "compare"
 LABELS = "ABCDEFGH"

@@ -149,7 +149,7 @@ class CodexProvider:
     ) -> None:
         self.binary = binary or settings.CODEX_BINARY
         # Which accounts a call may use, asked afresh for every call: the owner pauses one on
-        # the dashboard and the next call goes to the next (catalog/plan_pause.py).
+        # the dashboard and the next call goes to the next (spending/plan_pause.py).
         self.accounts = accounts
         self.clock = clock
         self.timeout_seconds = timeout_seconds or settings.CODEX_TIMEOUT_SECONDS
@@ -165,8 +165,8 @@ class CodexProvider:
         comes directly from the account usage endpoint (``codex_meter``).
         """
 
-        from almonium_studio.catalog import budgets
-        from almonium_studio.catalog.cut_off import in_flight
+        from almonium_studio.jobs.cut_off import in_flight
+        from almonium_studio.spending import budgets
 
         budgets.check("codex")  # the owner's monthly cap, before any account is asked
         with in_flight("codex", body):
@@ -182,7 +182,7 @@ class CodexProvider:
         text_format = (body.get("text") or {}).get("format") or {}
         schema = text_format.get("schema")
         # The Responses API's own two shapes of answer: held to a schema, or ``{"type": "text"}``
-        # for prose, which a caller from outside (catalog/outside_calls.py) may ask for.
+        # for prose, which a caller from outside (spending/outside_calls.py) may ask for.
         prose = text_format.get("type") == "text"
         if not schema and not prose:
             raise ValueError("Codex requests need a JSON schema for the output")

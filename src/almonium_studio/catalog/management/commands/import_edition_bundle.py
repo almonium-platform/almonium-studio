@@ -6,7 +6,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.promotion import (
+from almonium_studio.publishing.promotion import (
     PromotionError,
     import_bundle,
     queue_publications,

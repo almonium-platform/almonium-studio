@@ -13,10 +13,10 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.adaptation_wording import reads_wording, text_hash
-from almonium_studio.catalog.chapter_projections import LEVELS
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.pilot_difficulty import judge_specs, judge_text
+from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.levels.adaptation_wording import reads_wording, text_hash
+from almonium_studio.levels.pilot_difficulty import judge_specs, judge_text
 
 FILE = Path(settings.BASE_DIR) / "calibration" / "level_passages.json"
 VERSION = "level-calibration-v1"

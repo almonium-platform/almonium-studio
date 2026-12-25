@@ -10,8 +10,8 @@ import pytest
 from django.core.management import call_command
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, CallFailed
-from almonium_studio.catalog import budgets, outside_calls
 from almonium_studio.catalog.models import AIRun, ProviderBudget
+from almonium_studio.spending import budgets, outside_calls
 
 pytestmark = pytest.mark.django_db(transaction=True)
 

@@ -31,7 +31,7 @@ def no_budget_check_without_a_database(request, monkeypatch):
         request.fixturenames
     ):
         return
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     monkeypatch.setattr(budgets, "check", lambda *args, **kwargs: None)
 

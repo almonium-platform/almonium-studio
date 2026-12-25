@@ -184,8 +184,8 @@ class AntigravityProvider:
         self.workdir = _workdir()
 
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
-        from almonium_studio.catalog import budgets
-        from almonium_studio.catalog.cut_off import in_flight
+        from almonium_studio.jobs.cut_off import in_flight
+        from almonium_studio.spending import budgets
 
         budgets.check("antigravity")  # the owner's monthly cap, before the plan is asked
         with in_flight("antigravity", body):

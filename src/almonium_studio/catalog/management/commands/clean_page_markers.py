@@ -3,7 +3,7 @@ from collections import Counter
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.page_cleanup import apply_page_cleanup, plan_page_cleanup
+from almonium_studio.sources.page_cleanup import apply_page_cleanup, plan_page_cleanup
 
 
 class Command(BaseCommand):

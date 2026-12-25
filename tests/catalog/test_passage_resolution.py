@@ -3,8 +3,9 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import book_enrichment, book_gap_rechecks, passage_resolution, tasks
+from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import LexiconGap, PassageResolution
+from almonium_studio.dictionary import book_enrichment, book_gap_rechecks, passage_resolution
 
 
 @pytest.mark.django_db

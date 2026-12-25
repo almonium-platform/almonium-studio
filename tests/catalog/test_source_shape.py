@@ -1,6 +1,6 @@
 import pytest
 
-from almonium_studio.catalog.source_shape import judge, paragraph_shape, unreadable, verse_shape
+from almonium_studio.sources.source_shape import judge, paragraph_shape, unreadable, verse_shape
 
 
 def metrics(**overrides):
@@ -81,7 +81,7 @@ def test_a_book_with_no_body_chapter_is_suspect():
 
 
 def test_a_shape_report_is_signed_to_almonium_and_never_fails_without_it(monkeypatch):
-    from almonium_studio.catalog import source_shape
+    from almonium_studio.sources import source_shape
 
     monkeypatch.delenv("ALMONIUM_API_URL", raising=False)
     assert (
@@ -92,7 +92,7 @@ def test_a_shape_report_is_signed_to_almonium_and_never_fails_without_it(monkeyp
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "secret")
     posted = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.publication._signed_post",
+        "almonium_studio.publishing.publication._signed_post",
         lambda path, payload, failure: posted.append((path, payload)),
     )
     assert (
@@ -235,8 +235,8 @@ def test_a_file_handed_in_that_cannot_be_read_waits_for_someone(tmp_path):
     # a download refuses such a file and takes the next library's; one handed in is stored,
     # and nothing is made from it until someone has looked
     from almonium_studio.catalog.models import Edition, QAWarning, Work
-    from almonium_studio.catalog.source_shape import UNREADABLE_WARNING, record_shape
     from almonium_studio.ingest.epub import ingest_epub
+    from almonium_studio.sources.source_shape import UNREADABLE_WARNING, record_shape
     from tests.test_epub import _book
 
     printed = "<br/>".join(PRINT)

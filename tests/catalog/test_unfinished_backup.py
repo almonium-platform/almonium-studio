@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog import sync
 from almonium_studio.catalog.models import (
     Edition,
     EditionChange,
@@ -13,6 +12,7 @@ from almonium_studio.catalog.models import (
     SyncPeerEdition,
     Work,
 )
+from almonium_studio.publishing import sync
 
 
 @pytest.mark.django_db

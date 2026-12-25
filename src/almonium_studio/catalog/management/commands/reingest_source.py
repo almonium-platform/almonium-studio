@@ -2,8 +2,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.reingest import CannotReingest, reset_for_reingest
 from almonium_studio.catalog.tasks import process_book_pipeline
+from almonium_studio.sources.reingest import CannotReingest, reset_for_reingest
 
 
 class Command(BaseCommand):

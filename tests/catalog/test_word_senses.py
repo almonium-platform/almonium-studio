@@ -4,9 +4,10 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import book_senses, tasks
-from almonium_studio.catalog import passage_resolution as passages
+from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import LexiconGap, PassageResolution
+from almonium_studio.dictionary import book_senses
+from almonium_studio.dictionary import passage_resolution as passages
 from almonium_studio.processing import word_senses
 
 TEXT = "🙂 She turned the offer down."

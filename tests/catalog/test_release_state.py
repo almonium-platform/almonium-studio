@@ -15,8 +15,8 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.release_state import listing_release_state, release_rows
 from almonium_studio.catalog.tasks import publication_input_hash
+from almonium_studio.publishing.release_state import listing_release_state, release_rows
 
 pytestmark = pytest.mark.django_db
 
@@ -150,7 +150,7 @@ def test_promotion_target_falls_behind_when_the_chain_changes(published, monkeyp
 def test_configured_targets_and_pending_or_failed_promotions_are_listed(published, monkeypatch):
     original, adapted = published
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion.promotion_targets",
+        "almonium_studio.publishing.promotion.promotion_targets",
         lambda: [type("T", (), {"name": "production"})()],
     )
     promote(adapted, "staging", status="failed", when=timezone.now())
@@ -168,7 +168,7 @@ def test_configured_targets_and_pending_or_failed_promotions_are_listed(publishe
 def test_tokens_wait_for_approval_unless_something_already_went_out(published, monkeypatch):
     original, adapted = published
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion.promotion_targets",
+        "almonium_studio.publishing.promotion.promotion_targets",
         lambda: [type("T", (), {"name": "staging"})()],
     )
     Edition.objects.filter(pk=adapted.pk).update(status="review")
@@ -334,7 +334,7 @@ def test_the_catalogue_catches_a_target_up_on_everything_it_is_behind_on(
 def test_promotion_sync_promotes_all_with_publish_and_checks_or_pulls_remote_changes(
     client, published, monkeypatch
 ):
-    from almonium_studio.catalog.promotion import BUNDLE_SCHEMA_VERSION, catalog_migration
+    from almonium_studio.publishing.promotion import BUNDLE_SCHEMA_VERSION, catalog_migration
 
     original, adapted = published
     monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TARGETS", "staging=https://staging.example")
@@ -384,7 +384,7 @@ def test_promotion_sync_promotes_all_with_publish_and_checks_or_pulls_remote_cha
         ],
     }
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion_client.PromotionClient.exports",
+        "almonium_studio.publishing.promotion_client.PromotionClient.exports",
         lambda self: listing,
     )
     response = client.post(
@@ -411,13 +411,13 @@ def test_promotion_sync_promotes_all_with_publish_and_checks_or_pulls_remote_cha
 def test_check_target_sync_does_not_flag_a_source_just_pushed_via_its_adaptation(
     published, monkeypatch
 ):
-    from almonium_studio.catalog.promotion import (
+    from almonium_studio.publishing.promotion import (
         BUNDLE_SCHEMA_VERSION,
         catalog_migration,
         export_listing,
         promotion_target,
     )
-    from almonium_studio.catalog.release_state import check_target_sync
+    from almonium_studio.publishing.release_state import check_target_sync
 
     original, adapted = published
     monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TARGETS", "staging=https://staging.example")
@@ -447,7 +447,7 @@ def test_check_target_sync_does_not_flag_a_source_just_pushed_via_its_adaptation
         ],
     }
     monkeypatch.setattr(
-        "almonium_studio.catalog.promotion_client.PromotionClient.exports",
+        "almonium_studio.publishing.promotion_client.PromotionClient.exports",
         lambda self: remote,
     )
     result = check_target_sync(promotion_target("staging"))
@@ -458,7 +458,7 @@ def test_check_target_sync_does_not_flag_a_source_just_pushed_via_its_adaptation
 def test_publish_ready_queues_ready_editions_sources_first_and_skips_blocked(
     client, published, monkeypatch
 ):
-    from almonium_studio.catalog.release_state import editions_to_publish
+    from almonium_studio.publishing.release_state import editions_to_publish
 
     original, adapted = published
     Edition.objects.filter(pk__in=[original.pk, adapted.pk]).update(

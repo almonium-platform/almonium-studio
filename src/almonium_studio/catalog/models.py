@@ -34,8 +34,8 @@ class Work(TimestampedModel):
     original_language = models.CharField(max_length=35, choices=LANGUAGE_CHOICES)
     publication_year = models.PositiveSmallIntegerField(null=True, blank=True)
     # The regional form of the language the author wrote in, as a BCP 47 tag (en-US, en-GB);
-    # blank until a model was sure of it (catalog/original_variety.py). It says what an
-    # English original should be spelled like (catalog/spelling.py). It does not travel in
+    # blank until a model was sure of it (spellings/original_variety.py). It says what an
+    # English original should be spelled like (spellings/spelling.py). It does not travel in
     # bundles: it is asked where the book is.
     original_variety = models.CharField(max_length=12, blank=True, default="", db_default="")
     cover_url = models.URLField(max_length=1000, blank=True)
@@ -210,7 +210,7 @@ class Edition(TimestampedModel):
     # leaves it alone. This environment's own; it does not travel.
     keep_unpublished = models.BooleanField(default=False)
     # An original we respelled where it stood: a printing from the other side of the ocean
-    # put back into the English its author wrote (catalog/spelling_mend.py). Almonium is told,
+    # put back into the English its author wrote (spellings/spelling_mend.py). Almonium is told,
     # and tells the reader, because the text is then no printing's letter for letter. Set and
     # cleared by the mend; this environment's own, it does not travel in a bundle. Nullable
     # like the two below: a column that is not would rebuild the table on SQLite, which the
@@ -707,7 +707,7 @@ class PipelineRun(TimestampedModel):
                 self.Stage.BOOK_SUMMARY,
             )
         ):
-            from almonium_studio.catalog.reader_copy import begin_work
+            from almonium_studio.publishing.reader_copy import begin_work
 
             begin_work(self.edition)
         return super().save(*args, **kwargs)
@@ -1105,7 +1105,7 @@ class ReviewDecision(TimestampedModel):
 
 
 class CoverDecision(TimestampedModel):
-    """What was decided about a work's cover, as Almonium was told (catalog/covers.py).
+    """What was decided about a work's cover, as Almonium was told (extras/covers.py).
 
     The decision is made once, where the judge's plan is signed in, and paid for once. It is
     kept here so the sync can carry it to the deployed studio, which tells its own API and the
@@ -1158,7 +1158,7 @@ class EditionTombstone(TimestampedModel):
         blank=True,
     )
     purged_at = models.DateTimeField(default=timezone.now)
-    # The removal as the environments that sync see it (catalog/sync.py). ``removed_at`` is
+    # The removal as the environments that sync see it (publishing/sync.py). ``removed_at`` is
     # when the first environment removed the book, carried from copy to copy so the hold is
     # counted once; ``removed_on`` names that environment, blank when it was this one.
     # ``spread`` false keeps the other copies: the removal stays here and goes no further,
@@ -1268,7 +1268,7 @@ class AIRun(TimestampedModel):
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
     # When the worker making this call was last alive on it, where the call never returned
-    # (``catalog/cut_off.py``). The status is left as it was: the steps read it.
+    # (``jobs/cut_off.py``). The status is left as it was: the steps read it.
     cut_off_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
@@ -1306,7 +1306,7 @@ class AIRun(TimestampedModel):
                 and self.pipeline_run.reads_its_edition
             )
         ):
-            from almonium_studio.catalog.reader_copy import begin_work
+            from almonium_studio.publishing.reader_copy import begin_work
 
             begin_work(self.edition)
         return super().save(*args, **kwargs)
@@ -1342,7 +1342,7 @@ class AlignmentJudgment(TimestampedModel):
 
     Bought once and found again by ``identity``: a hash of the adjudication version, the
     model, the two languages and the stretch's own clauses, never of a block, an edition or
-    a run (catalog/sentence_adjudication.py). ``groups`` holds clause indexes only, no book
+    a run (alignment/sentence_adjudication.py). ``groups`` holds clause indexes only, no book
     text; it is null while no usable answer has been given, and ``attempts`` counts the
     times the stretch was asked, so a stretch the model cannot answer is not asked forever.
     Part of the AI ledger: it stays in the environment that paid for it, and the artifacts
@@ -1421,7 +1421,7 @@ class SourceShape(TimestampedModel):
 
     One row per (download URL, file digest): the shake-down writes it for books it only
     looks at, and an ingest may write it for the book it stores, so the catalogue knows a
-    source was checked and what was found (``catalog/source_shape.py``).
+    source was checked and what was found (``sources/source_shape.py``).
     """
 
     class Verdict(models.TextChoices):
@@ -1454,7 +1454,7 @@ class SourceShape(TimestampedModel):
 
 
 class ProviderBudget(TimestampedModel):
-    """The owner's monthly cap on one provider's spend (``catalog/budgets.py``).
+    """The owner's monthly cap on one provider's spend (``spending/budgets.py``).
 
     No row is no cap, except Modal's, which defaults to MODAL_MONTHLY_BUDGET_USD; a row with
     no amount lifts it.
@@ -1468,7 +1468,7 @@ class ProviderBudget(TimestampedModel):
 
 
 class SpendGuardReport(TimestampedModel):
-    """One run of the spend guard (``catalog/spend_guard.py``): where money went twice.
+    """One run of the spend guard (``spending/spend_guard.py``): where money went twice.
 
     The host's daily timer, the dashboard's button and ``manage.py spend_guard --record``
     all leave one of these; the dashboard shows the newest.
@@ -1509,7 +1509,7 @@ class SpendGuardReport(TimestampedModel):
 
 
 class PlanCall(models.Model):
-    """One call to a plan's CLI, for as long as it is being made (``catalog/cut_off.py``).
+    """One call to a plan's CLI, for as long as it is being made (``jobs/cut_off.py``).
 
     Written before the CLI starts and removed when it returns. A row still here after the
     longest a call can take is a call that was cut off with its worker; it is dated and kept,
@@ -1537,7 +1537,7 @@ class PlanWorker(TimestampedModel):
     """A host worker that takes plan jobs, and the two accounts it works on.
 
     Registered by the worker itself when it starts (``config/celery.py``), so the pages know
-    which worker to stop when an account is paused (``catalog/plan_pause.py``).
+    which worker to stop when an account is paused (``spending/plan_pause.py``).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -1633,7 +1633,7 @@ class ApiKeyAccount(TimestampedModel):
     It stands in the same list as the plan accounts the CLIs are signed in to (``account`` is
     its name there, always ``key-…``), is paused, ordered and limited the same way, and is
     billed per call at list price instead of drawing on a weekly allowance. The key itself is
-    kept encrypted (``catalog/api_keys.py``) and is never shown again; ``last4`` is what the
+    kept encrypted (``spending/api_keys.py``) and is never shown again; ``last4`` is what the
     page prints. ``month_usd`` is what its calls cost this ``month``, counted here because
     the provider keeps no meter a CLI could read.
     """
@@ -1721,7 +1721,7 @@ class FactorySwitch(TimestampedModel):
     changed_by = models.CharField(max_length=150, blank=True)
     ticked_at = models.DateTimeField(null=True, blank=True)
     tick_note = models.CharField(max_length=300, blank=True)
-    # Only work already started is finished (catalog/only_started.py): no new book, production,
+    # Only work already started is finished (productions/only_started.py): no new book, production,
     # level or language is begun, whoever asks, while it is on; held work is still taken up.
     only_started = models.BooleanField(default=False)
     only_started_by = models.CharField(max_length=150, blank=True)
@@ -1737,7 +1737,7 @@ class LexiconWriter(TimestampedModel):
     ``lexicon/claude_code_writer.py``, on one Claude account, for one language,
     from one headword list. A timer on the host (``manage.py lexicon_writers --reconcile``)
     runs each writer that is on as a systemd user service and stops each one that is off,
-    and writes back what the service is doing (catalog/lexicon_writers.py).
+    and writes back what the service is doing (dictionary/lexicon_writers.py).
     """
 
     account = models.CharField(max_length=100)
@@ -1863,7 +1863,7 @@ class EditionFingerprint(models.Model):
 class EditionChange(models.Model):
     """A note that something in an edition's fingerprint changed, written by the database.
 
-    Database triggers (migration 0066, ``catalog/change_notes.py``) add one for every insert,
+    Database triggers (migration 0066, ``publishing/change_notes.py``) add one for every insert,
     update or delete on the edition and on every table its fingerprint covers
     (``promotion.EDITION_TABLES``), bulk updates and deletes included. Until 4 December 2026 a
     change was read from the newest ``updated_at``, which a delete or a bulk update never

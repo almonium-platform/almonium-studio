@@ -40,7 +40,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, language=None, edition=None, dry_run=False, **options) -> None:
-        from almonium_studio.catalog.sentence_alignment_queue import pairs_for, queue_pair
+        from almonium_studio.alignment.sentence_alignment_queue import pairs_for, queue_pair
 
         editions = Edition.objects.order_by("language", "slug")
         if language:

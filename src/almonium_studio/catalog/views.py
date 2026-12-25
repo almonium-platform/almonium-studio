@@ -19,32 +19,12 @@ from django.views.decorators.http import require_POST
 
 from almonium_studio import __version__
 from almonium_studio.ai import gateway
-from almonium_studio.catalog import backups, difficulty_notes
-from almonium_studio.catalog.adaptation import (
-    PILOT_VERSIONS,
-    pilot_context,
-    queue_pilot,
-)
-from almonium_studio.catalog.adaptation import (
-    TARGET_LEVEL as ADAPTATION_TARGET_LEVEL,
-)
-from almonium_studio.catalog.ai_alignment import tier_seat as alignment_seat
-from almonium_studio.catalog.ai_translation import (
-    create_parallel_translation,
-    last_translation_mode,
-    last_translation_tier,
-)
-from almonium_studio.catalog.ai_translation import tier_seat as translation_seat
-from almonium_studio.catalog.alignment_overview import alignment_overview
+from almonium_studio.alignment.ai_alignment import tier_seat as alignment_seat
+from almonium_studio.alignment.alignment_overview import alignment_overview
 from almonium_studio.catalog.catalogue import (
     catalogue_groups,
     catalogue_page,
     import_rows,
-)
-from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
-from almonium_studio.catalog.chapter_projections import (
-    queue_projection_refresh,
-    set_chapter_role,
 )
 from almonium_studio.catalog.forms import (
     EditionMetadataForm,
@@ -77,21 +57,6 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.plan_meters import (
-    PlanMeter,
-    archived_plan_meters,
-    key_providers,
-    plan_meters,
-    plan_routing,
-)
-from almonium_studio.catalog.promotion import (
-    promotion_blocker,
-    promotion_chain,
-    promotion_target,
-    promotion_targets,
-)
-from almonium_studio.catalog.publication import vocabulary_profile
-from almonium_studio.catalog.purge import purge_edition, removal_blocker
 from almonium_studio.catalog.review_items import review_items
 from almonium_studio.catalog.services import (
     BULK_DETACHED_INITIAL_MIN_CONFIDENCE,
@@ -109,7 +74,6 @@ from almonium_studio.catalog.services import (
     revise_block_text,
     translate_coverage_gap,
 )
-from almonium_studio.catalog.spend_guard import latest_report, summary_line
 from almonium_studio.catalog.tasks import (
     align_edition_to_source,
     analyze_edition_lexicon,
@@ -128,6 +92,43 @@ from almonium_studio.catalog.tasks import (
     unpublish_blocker,
     withdraw_edition,
 )
+from almonium_studio.difficulty import difficulty_notes
+from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
+from almonium_studio.difficulty.chapter_projections import (
+    queue_projection_refresh,
+    set_chapter_role,
+)
+from almonium_studio.levels.adaptation import (
+    PILOT_VERSIONS,
+    pilot_context,
+    queue_pilot,
+)
+from almonium_studio.levels.adaptation import (
+    TARGET_LEVEL as ADAPTATION_TARGET_LEVEL,
+)
+from almonium_studio.publishing.promotion import (
+    promotion_blocker,
+    promotion_chain,
+    promotion_target,
+    promotion_targets,
+)
+from almonium_studio.publishing.publication import vocabulary_profile
+from almonium_studio.spending.plan_meters import (
+    PlanMeter,
+    archived_plan_meters,
+    key_providers,
+    plan_meters,
+    plan_routing,
+)
+from almonium_studio.spending.spend_guard import latest_report, summary_line
+from almonium_studio.storage import backups
+from almonium_studio.storage.purge import purge_edition, removal_blocker
+from almonium_studio.translations.ai_translation import (
+    create_parallel_translation,
+    last_translation_mode,
+    last_translation_tier,
+)
+from almonium_studio.translations.ai_translation import tier_seat as translation_seat
 
 
 @staff_member_required
@@ -159,7 +160,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 def _promotion_sync_context(request: HttpRequest) -> dict:
     """Local ready count, per-target promotion counts, and any remote check in session."""
 
-    from almonium_studio.catalog.release_state import promotion_sync_summary
+    from almonium_studio.publishing.release_state import promotion_sync_summary
 
     remote_checks = request.session.get("promotion_sync") or {}
     targets = promotion_sync_summary(remote_checks)
@@ -191,10 +192,10 @@ def _promotion_sync_context(request: HttpRequest) -> dict:
 
 
 def _peer_sync_context() -> dict:
-    """The sync between environments, for the dashboard's panel (catalog/sync.py)."""
+    """The sync between environments, for the dashboard's panel (publishing/sync.py)."""
 
-    from almonium_studio.catalog import sync
-    from almonium_studio.catalog.release_state import publish_switch
+    from almonium_studio.publishing import sync
+    from almonium_studio.publishing.release_state import publish_switch
 
     return {
         "peers": sync.status(),
@@ -208,9 +209,9 @@ def _peer_sync_context() -> dict:
 def _entries_context() -> dict:
     """The dictionary's entry writers and what they have written, for the dashboard's panel."""
 
-    from almonium_studio.catalog import lexicon_writers
-    from almonium_studio.catalog.lexicon_status import lexicon_status
     from almonium_studio.catalog.models import LexiconWriter
+    from almonium_studio.dictionary import lexicon_writers
+    from almonium_studio.dictionary.lexicon_status import lexicon_status
 
     writers = list(LexiconWriter.objects.all())
     on = sum(writer.running for writer in writers)
@@ -226,8 +227,8 @@ def _entries_context() -> dict:
 def _factory_context() -> dict:
     """The factory's switch, where this host has one, and every book under way."""
 
-    from almonium_studio.catalog import factory
-    from almonium_studio.catalog.production import held
+    from almonium_studio.productions import factory
+    from almonium_studio.productions.production import held
 
     queue = factory.queue()
     return {
@@ -243,7 +244,7 @@ def _factory_context() -> dict:
 def _budgets_context() -> dict:
     """Each provider's month against its cap, for the dashboard's spending panel."""
 
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     lines = budgets.overview()
     return {
@@ -277,7 +278,7 @@ def removed_books(request: HttpRequest) -> HttpResponse:
     that never completed is visible.
     """
 
-    from almonium_studio.catalog.sync import held_removals as sync_held_removals
+    from almonium_studio.publishing.sync import held_removals as sync_held_removals
 
     tombstones = (
         EditionTombstone.objects.select_related("purged_by")
@@ -383,7 +384,7 @@ def queue_metadata_detection(request: HttpRequest, edition_id: str) -> HttpRespo
 @staff_member_required
 @require_POST
 def queue_book_adaptation(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.book_adaptation import queue_book
+    from almonium_studio.levels.book_adaptation import queue_book
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -405,7 +406,7 @@ def queue_book_adaptation(request: HttpRequest, edition_id: str) -> HttpResponse
 @staff_member_required
 @require_POST
 def queue_floor_probe(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.adaptation_floor import queue_probe
+    from almonium_studio.levels.adaptation_floor import queue_probe
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -425,7 +426,7 @@ def queue_floor_probe(request: HttpRequest, edition_id: str) -> HttpResponse:
 @staff_member_required
 @require_POST
 def queue_production_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.production import queue_production
+    from almonium_studio.productions.production import queue_production
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     if not request.POST.get("confirm"):
@@ -456,7 +457,7 @@ def queue_production_view(request: HttpRequest, edition_id: str) -> HttpResponse
 @staff_member_required
 @require_POST
 def queue_fidelity_audit(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.fidelity_audit import queue_edition_audit
+    from almonium_studio.levels.fidelity_audit import queue_edition_audit
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -553,7 +554,7 @@ def queue_adaptation_pilot(request: HttpRequest, edition_id: str) -> HttpRespons
 @staff_member_required
 @require_POST
 def queue_modernisation_advice_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.modernisation import queue_advice
+    from almonium_studio.levels.modernisation import queue_advice
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -568,7 +569,7 @@ def queue_modernisation_advice_view(request: HttpRequest, edition_id: str) -> Ht
 @staff_member_required
 @require_POST
 def queue_modernisation_pilot_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.modernisation import recommended_now
+    from almonium_studio.levels.modernisation import recommended_now
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -591,8 +592,8 @@ def queue_modernisation_pilot_view(request: HttpRequest, edition_id: str) -> Htt
 @staff_member_required
 @require_POST
 def queue_modernisation_book_view(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.book_adaptation import queue_book
-    from almonium_studio.catalog.modernisation import ready_to_generate
+    from almonium_studio.levels.book_adaptation import queue_book
+    from almonium_studio.levels.modernisation import ready_to_generate
 
     edition = get_object_or_404(Edition, pk=edition_id, work__visibility=Work.Visibility.PUBLIC)
     try:
@@ -618,7 +619,7 @@ def adaptation_pilot(request: HttpRequest, edition_id: str, run_id: str) -> Http
         processor_version__in=PILOT_VERSIONS,
         stage=PipelineRun.Stage.ADAPT,
     )
-    from almonium_studio.catalog.pilot_application import chapter_revision
+    from almonium_studio.levels.pilot_application import chapter_revision
 
     context = pilot_context(run)
     choices = []
@@ -632,7 +633,7 @@ def adaptation_pilot(request: HttpRequest, edition_id: str, run_id: str) -> Http
                 withdrawal_requested_at__isnull=True,
             ):
                 chapter = edition.chapters.filter(sequence=source_chapter.sequence).first()
-                from almonium_studio.catalog.adaptation_quality import adaptation_target
+                from almonium_studio.levels.adaptation_quality import adaptation_target
 
                 if chapter and adaptation_target(edition) == run.summary.get("target_level"):
                     choices.append(
@@ -645,7 +646,7 @@ def adaptation_pilot(request: HttpRequest, edition_id: str, run_id: str) -> Http
 @staff_member_required
 @require_POST
 def apply_adaptation_pilot(request: HttpRequest, edition_id: str, run_id: str) -> HttpResponse:
-    from almonium_studio.catalog.pilot_application import apply_pilot
+    from almonium_studio.levels.pilot_application import apply_pilot
 
     get_object_or_404(
         PipelineRun,
@@ -683,7 +684,7 @@ def apply_adaptation_pilot(request: HttpRequest, edition_id: str, run_id: str) -
 def queue_metadata_translation_view(request: HttpRequest, edition_id: str) -> HttpResponse:
     """Name and describe a parallel translation from its source, in its own language."""
 
-    from almonium_studio.catalog.metadata_translation import queue_metadata_translation
+    from almonium_studio.translations.metadata_translation import queue_metadata_translation
 
     edition = get_object_or_404(Edition.objects.select_related("work"), id=edition_id)
     try:
@@ -787,13 +788,12 @@ def _metadata_state(edition: Edition) -> str:
 def _render_edition_detail(
     request: HttpRequest, edition: Edition, *, metadata_form: EditionMetadataForm | None = None
 ) -> HttpResponse:
-    from almonium_studio.catalog.adaptation_floor import ladder_context
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
-    from almonium_studio.catalog.fidelity_audit import audit_context
-    from almonium_studio.catalog.glosses import current as current_gloss
-    from almonium_studio.catalog.modernisation import ready_to_generate, recommended_now
-
-    from . import translation_cefr
+    from almonium_studio.extras.glosses import current as current_gloss
+    from almonium_studio.levels.adaptation_floor import ladder_context
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.fidelity_audit import audit_context
+    from almonium_studio.levels.modernisation import ready_to_generate, recommended_now
+    from almonium_studio.translations import translation_cefr
 
     assessment = analysis_context(edition)
     assessment.update(adaptation_quality(edition, assessment))
@@ -802,13 +802,13 @@ def _render_edition_detail(
             assessment.update(audit_context(edition))
         else:
             assessment.update(ladder_context(edition, assessment))
-            from almonium_studio.catalog.production import production_context
+            from almonium_studio.productions.production import production_context
 
             assessment.update(production_context(edition))
             if edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION:
                 # A reviewed translation shows its findings in the same panel.
                 assessment.update(audit_context(edition))
-    from almonium_studio.catalog.difficulty_panel import cited_block_ids, difficulty_panel
+    from almonium_studio.difficulty.difficulty_panel import cited_block_ids, difficulty_panel
 
     cited = cited_block_ids(assessment)
     blocks = dict(
@@ -859,13 +859,13 @@ def _render_edition_detail(
         else Edition.objects.none()
     )
     open_review_items = review_items(edition)
-    from almonium_studio.catalog.parallel_status import companion_rows
+    from almonium_studio.alignment.parallel_status import companion_rows
 
     parallel_companions = companion_rows(edition) if edition.blocks.exists() else []
-    from almonium_studio.catalog.spend import edition_spend, work_spend
+    from almonium_studio.spending.spend import edition_spend, work_spend
 
     spend = {"edition": edition_spend(edition), "work": work_spend(edition.work)}
-    from almonium_studio.catalog.release_state import release_rows
+    from almonium_studio.publishing.release_state import release_rows
 
     release = release_rows(edition)
     current_glosses = [
@@ -873,7 +873,7 @@ def _render_edition_detail(
     ]
     from almonium_studio.catalog.catalogue import SHORT_ROLE_LABELS
     from almonium_studio.catalog.edition_page import next_step, review_groups, work_tree
-    from almonium_studio.catalog.estimates import EditionEstimates
+    from almonium_studio.spending.estimates import EditionEstimates
 
     context = {
         "edition": edition,
@@ -1140,7 +1140,7 @@ def _parallel_rows(
 def _recent_revisions(revisions, limit: int = 10) -> list:
     """The latest text corrections, each with the word-level diff its panel prints."""
 
-    from almonium_studio.catalog.adaptation import change_diff
+    from almonium_studio.levels.adaptation import change_diff
 
     rows = list(revisions.select_related("editor")[:limit])
     for revision in rows:
@@ -1155,7 +1155,7 @@ def _mark_word_changes(rows: list[dict], edition: Edition, parallel_edition: Edi
     (the edition derived from the other) shows insertions, its source deletions.
     """
 
-    from almonium_studio.catalog.adaptation import word_diff
+    from almonium_studio.levels.adaptation import word_diff
 
     this_is_source = parallel_edition.source_edition_id == edition.id
     for row in rows:
@@ -1192,7 +1192,7 @@ def _changed_word_share(segments: list[dict]) -> float:
 
 def _level_label(edition: Edition | None) -> str:
     """The assessed level, else an adaptation's target marked as one; blank while pending."""
-    from almonium_studio.catalog.adaptation_quality import adaptation_target
+    from almonium_studio.levels.adaptation_quality import adaptation_target
 
     if edition is None:
         return ""
@@ -1298,7 +1298,7 @@ def edition_reader(request: HttpRequest, edition_id: str) -> HttpResponse:
     show_diff = diff_available and request.GET.get("diff", "0" if adapted else "1") != "0"
     if show_diff:
         _mark_word_changes(rows, edition, parallel_edition)
-    from almonium_studio.catalog.passage_provenance import passage_provenance
+    from almonium_studio.dictionary.passage_provenance import passage_provenance
 
     visible_blocks = [
         b for row in rows for b in ([row["block"]] if row["block"] else []) + row["counterparts"]
@@ -1617,7 +1617,7 @@ def _inferred_alignment_edition(edition_id: str) -> Edition:
 
 @staff_member_required
 def alignment_review(request: HttpRequest, edition_id: str) -> HttpResponse:
-    from almonium_studio.catalog.estimates import alignment_review as alignment_estimate
+    from almonium_studio.spending.estimates import alignment_review as alignment_estimate
 
     edition = _inferred_alignment_edition(edition_id)
     source_edition = edition.inferred_alignment_source
@@ -2131,7 +2131,7 @@ def promote_edition_view(request: HttpRequest, edition_id: str) -> HttpResponse:
 def plan_account_pause_view(request: HttpRequest) -> HttpResponse:
     """Take a plan account out of the pipeline, or put it back; or all of them at once."""
 
-    from almonium_studio.catalog import plan_pause
+    from almonium_studio.spending import plan_pause
 
     action = request.POST.get("action", "")
     provider = request.POST.get("provider", "")
@@ -2205,8 +2205,8 @@ def plan_account_pause_view(request: HttpRequest) -> HttpResponse:
 def lexicon_writer_view(request: HttpRequest) -> HttpResponse:
     """Add an entry writer, start or pause one, or remove it; the host acts within a minute."""
 
-    from almonium_studio.catalog import lexicon_writers
     from almonium_studio.catalog.models import LexiconWriter
+    from almonium_studio.dictionary import lexicon_writers
 
     action = request.POST.get("action", "")
     by = str(request.user)
@@ -2253,7 +2253,7 @@ def lexicon_writer_view(request: HttpRequest) -> HttpResponse:
 def lexicon_publish_view(request: HttpRequest) -> HttpResponse:
     """Queue an ingest + publish pass of dictionary entries to local, staging, or prod."""
 
-    from almonium_studio.catalog import lexicon_writers
+    from almonium_studio.dictionary import lexicon_writers
 
     back = (
         f"{reverse('catalog:dashboard')}#entries"
@@ -2282,13 +2282,13 @@ def lexicon_publish_view(request: HttpRequest) -> HttpResponse:
 def sync_action_view(request: HttpRequest) -> HttpResponse:
     """The sync's buttons: a pass now, a person's answer to a conflict, keeping the copies."""
 
-    from almonium_studio.catalog import sync
     from almonium_studio.catalog.tasks import sync_peers_now
+    from almonium_studio.publishing import sync
 
     action = request.POST.get("action", "")
     back = request.POST.get("back") or "dashboard"
     if action in ("auto-publish-on", "auto-publish-off"):
-        from almonium_studio.catalog.release_state import set_auto_publish
+        from almonium_studio.publishing.release_state import set_auto_publish
 
         on = action == "auto-publish-on"
         set_auto_publish(on, by=request.user.get_username())
@@ -2342,8 +2342,8 @@ def sync_action_view(request: HttpRequest) -> HttpResponse:
 def factory_switch_view(request: HttpRequest) -> HttpResponse:
     """Let the factory start new books, or stop it starting them; or every book at once."""
 
-    from almonium_studio.catalog import factory
-    from almonium_studio.catalog.production import pause_book, requeue_held, resume_book
+    from almonium_studio.productions import factory
+    from almonium_studio.productions.production import pause_book, requeue_held, resume_book
 
     action = request.POST.get("action", "")
     if action == "start":
@@ -2367,7 +2367,7 @@ def factory_switch_view(request: HttpRequest) -> HttpResponse:
             resume_book(row["edition"].id)
         messages.info(request, "Every book under way goes on from where it stood.")
     elif action in ("only-started", "everything"):
-        from almonium_studio.catalog.only_started import set_only_started
+        from almonium_studio.productions.only_started import set_only_started
 
         on = action == "only-started"
         set_only_started(on, by=str(request.user))
@@ -2395,7 +2395,7 @@ def factory_switch_view(request: HttpRequest) -> HttpResponse:
 def book_pause_view(request: HttpRequest, edition_id) -> HttpResponse:
     """Stop a book's production starting anything new, or let it go on."""
 
-    from almonium_studio.catalog.production import pause_book, resume_book
+    from almonium_studio.productions.production import pause_book, resume_book
 
     edition = get_object_or_404(Edition, id=edition_id)
     action = request.POST.get("action", "")
@@ -2421,7 +2421,7 @@ def plan_routing_view(request: HttpRequest) -> HttpResponse:
     """Choose how a plan's calls pick an account (in order, balanced, side by side), or which
     goes first."""
 
-    from almonium_studio.catalog import plan_pause
+    from almonium_studio.spending import plan_pause
 
     provider = request.POST.get("provider", "")
     action = request.POST.get("action", "")
@@ -2471,7 +2471,7 @@ def plan_routing_view(request: HttpRequest) -> HttpResponse:
 def plan_api_key_view(request: HttpRequest) -> HttpResponse:
     """Add an API key as an account of its provider, change its monthly budget, or remove it."""
 
-    from almonium_studio.catalog import api_keys
+    from almonium_studio.spending import api_keys
 
     action = request.POST.get("action", "")
     provider = request.POST.get("provider", "")
@@ -2547,7 +2547,7 @@ def run_spend_guard_view(request: HttpRequest) -> HttpResponse:
 def spending_view(request: HttpRequest) -> HttpResponse:
     """What each provider cost by day, week or month, what it went on, and the caps."""
 
-    from almonium_studio.catalog.spending_report import report
+    from almonium_studio.spending.spending_report import report
 
     context = report(request.GET.get("by", "day"))
     context["charts"] = [
@@ -2574,7 +2574,7 @@ def set_budgets_view(request: HttpRequest) -> HttpResponse:
 
     from decimal import Decimal, InvalidOperation
 
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     back = (
         reverse("catalog:spending") + "#caps"
@@ -2605,7 +2605,7 @@ def set_budgets_view(request: HttpRequest) -> HttpResponse:
 def promote_behind_view(request: HttpRequest) -> HttpResponse:
     """Catch one target up on every edition it is behind on, from the catalogue."""
 
-    from almonium_studio.catalog.release_state import (
+    from almonium_studio.publishing.release_state import (
         editions_behind,
         queue_promotions_behind,
     )
@@ -2633,12 +2633,12 @@ def promote_behind_view(request: HttpRequest) -> HttpResponse:
 def promotion_sync_view(request: HttpRequest) -> HttpResponse:
     """Promote all ready editions to a target, check for remote changes, or pull them."""
 
-    from almonium_studio.catalog.release_state import (
+    from almonium_studio.catalog.tasks import pull_from_target
+    from almonium_studio.publishing.release_state import (
         check_target_sync,
         editions_to_promote,
         queue_promotions,
     )
-    from almonium_studio.catalog.tasks import pull_from_target
 
     action = request.POST.get("action", "")
     target = promotion_target(request.POST.get("target"))
@@ -2841,10 +2841,10 @@ def retry_failed_edition(request: HttpRequest, edition_id: str) -> HttpResponse:
             processor_version__in=("b1-book-v1", "b2-book-v1", "modernisation-book-v1")
         ).exists()
     ):
-        from almonium_studio.catalog.book_adaptation import queue_book
+        from almonium_studio.levels.book_adaptation import queue_book
 
         try:
-            from almonium_studio.catalog.adaptation_quality import adaptation_target
+            from almonium_studio.levels.adaptation_quality import adaptation_target
 
             run = queue_book(edition.source_edition_id, target_level=adaptation_target(edition))
         except ValueError as error:

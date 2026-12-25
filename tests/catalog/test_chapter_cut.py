@@ -6,10 +6,8 @@ import pytest
 from django.core.management import CommandError, call_command
 from django.db import transaction
 
-from almonium_studio.catalog import promotion
-from almonium_studio.catalog.adaptation_quality import adaptation_blocker, judged_as_it_stands
-from almonium_studio.catalog.chapter_analysis import analyze_chapters, queue_analysis
-from almonium_studio.catalog.chapter_cut import cut_chapters
+from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -19,10 +17,12 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     TextQualityFinding,
 )
-from almonium_studio.catalog.offline_sentence_alignment import _digest, processor_version
-from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
-from almonium_studio.catalog.public_chapters import public_chapters
+from almonium_studio.difficulty.chapter_analysis import analyze_chapters, queue_analysis
+from almonium_studio.levels.adaptation_quality import adaptation_blocker, judged_as_it_stands
 from almonium_studio.processing.sentence_correspondence import VERSION
+from almonium_studio.publishing import promotion
+from almonium_studio.publishing.public_chapters import public_chapters
+from almonium_studio.sources.chapter_cut import cut_chapters
 from tests.catalog.test_panel_analysis import ByChapter, Judges, edition  # noqa: F401
 
 pytestmark = pytest.mark.django_db

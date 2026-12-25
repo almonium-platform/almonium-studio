@@ -12,14 +12,14 @@ from django.urls import reverse
 from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.ai.pricing import PLAN_SHARE_OF_LIST, plan_priced
-from almonium_studio.catalog import api_keys, plan_pause
 from almonium_studio.catalog.models import (
     ApiKeyAccount,
     PlanAccountPause,
     PlanMeterReading,
     PlanRouting,
 )
-from almonium_studio.catalog.plan_meters import plan_meters, plan_routing
+from almonium_studio.spending import api_keys, plan_pause
+from almonium_studio.spending.plan_meters import plan_meters, plan_routing
 
 pytestmark = pytest.mark.django_db
 

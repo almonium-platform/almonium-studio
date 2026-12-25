@@ -15,7 +15,7 @@
 #        ./plan-service install-lexicon     the timer that runs the dictionary's entry writers as
 #                                           the Operations page sets them (lexicon_writers.py)
 #        ./plan-service install-sync        the timer that keeps the published library in step
-#                                           with SYNC_PEERS every 15 minutes (catalog/sync.py)
+#                                           with SYNC_PEERS every 15 minutes (publishing/sync.py)
 #        ./plan-service install-backup      the daily backup of unfinished books and sources
 #                                           to B2 (laptop-backup)
 #
@@ -97,7 +97,7 @@ WorkingDirectory=$repo
 Environment=PATH=$PATH
 ExecStart=$repo/plan-manage factory_tick
 UNIT
-    # once a day the ledger is read for money paid twice (catalog/spend_guard.py); the
+    # once a day the ledger is read for money paid twice (spending/spend_guard.py); the
     # dashboard shows the newest report
     cat > "$config/systemd/user/almonium-spend-guard.service" <<UNIT
 [Unit]

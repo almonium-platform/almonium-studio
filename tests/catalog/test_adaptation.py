@@ -5,14 +5,6 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog.adaptation import (
-    PROMPT_NAME,
-    change_diff,
-    pilot_context,
-    queue_pilot,
-    run_pilot,
-    word_diff,
-)
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -21,7 +13,15 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.catalog.purge import purge_edition
+from almonium_studio.levels.adaptation import (
+    PROMPT_NAME,
+    change_diff,
+    pilot_context,
+    queue_pilot,
+    run_pilot,
+    word_diff,
+)
+from almonium_studio.storage.purge import purge_edition
 
 pytestmark = pytest.mark.django_db
 
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def application(chapter, monkeypatch):
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.pilot_difficulty import judge_specs
+    from almonium_studio.levels.pilot_difficulty import judge_specs
 
     monkeypatch.setattr(
         "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay", lambda _: None
@@ -80,7 +80,7 @@ def application(chapter, monkeypatch):
 
 
 def test_apply_whole_pilot_preserves_identity_audit_and_review_gate(application):
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     run, target, chapter = application
     ids = list(chapter.blocks.values_list("id", "align_group"))
@@ -117,8 +117,8 @@ def test_a_pilot_the_judges_earlier_versions_assessed_can_be_applied(application
     """An assessment stands when the judge's model moves to its next version."""
 
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
-    from almonium_studio.catalog.pilot_difficulty import judge_specs
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_difficulty import judge_specs
 
     run, target, chapter = application
     PipelineRun.objects.filter(processor_version="pilot-difficulty-v1").delete()
@@ -149,8 +149,8 @@ def test_a_pilot_the_judges_earlier_versions_assessed_can_be_applied(application
 
 
 def test_applied_pilot_review_item_points_at_the_replaced_chapter(application, client):
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
     from almonium_studio.catalog.review_items import review_items
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     run, target, chapter = application
     apply_pilot(
@@ -219,7 +219,7 @@ def test_legacy_review_item_recovers_the_pilot_from_its_message(application):
 
     # once a production looks after the book, the card says what it is doing instead
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.production import VERSION
+    from almonium_studio.productions.production import VERSION
 
     production = PipelineRun.objects.create(
         edition=target.source_edition,
@@ -259,7 +259,7 @@ def test_legacy_review_item_recovers_the_pilot_from_its_message(application):
 )
 def test_apply_pilot_rejects_unsafe_targets_atomically(application, problem):
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     run, target, chapter = application
     expected = chapter_revision(chapter)
@@ -301,7 +301,7 @@ def test_apply_pilot_rejects_unsafe_targets_atomically(application, problem):
 
 
 def test_apply_pilot_staff_post(application, client):
-    from almonium_studio.catalog.pilot_application import chapter_revision
+    from almonium_studio.levels.pilot_application import chapter_revision
 
     run, target, chapter = application
     url = reverse("catalog:apply-adaptation-pilot", args=[run.edition_id, run.id])
@@ -318,7 +318,7 @@ def test_apply_pilot_staff_post(application, client):
 
 @pytest.mark.parametrize("target_level", ["B1", "B2"])
 def test_pilot_blind_assessment_is_cached_and_displayed(chapter, target_level):
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False, target_level=target_level)
     run_pilot(run.id, provider=Provider())
@@ -422,8 +422,8 @@ class PanelJudge:
 def test_judges_who_disagree_read_three_times_and_the_strictest_middle_reading_decides(
     chapter, settings
 ):
-    from almonium_studio.catalog.adaptation_floor import probe_spec
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.adaptation_floor import probe_spec
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False, target_level="B1")
     run_pilot(run.id, provider=Provider())
@@ -462,7 +462,7 @@ def test_judges_who_disagree_read_three_times_and_the_strictest_middle_reading_d
 
 
 def test_judges_whose_first_readings_agree_read_once(chapter, settings):
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False, target_level="B1")
     run_pilot(run.id, provider=Provider())
@@ -484,7 +484,7 @@ def test_judges_whose_first_readings_agree_read_once(chapter, settings):
 def test_a_judge_is_not_failed_for_prose_no_reader_sees_and_is_asked_again_when_rejected(
     chapter,
 ):
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False)
     run_pilot(run.id, provider=Provider())
@@ -517,8 +517,8 @@ def test_a_judge_is_not_failed_for_prose_no_reader_sees_and_is_asked_again_when_
 def _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge):
     """A pilot of the chapter read by both judges, and the adaptation it was written into."""
 
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
     settings.DIFFICULTY_READINGS = 3
@@ -566,7 +566,7 @@ def test_a_chapter_written_from_a_pilot_is_not_read_again_by_the_judges_who_read
 ):
     """The pilot is judged on the source edition and the chapter on the adaptation: one text."""
 
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     judge = PanelJudge(["B1", "B1"])
     target, written = _chapter_written_from_a_pilot(chapter, settings, monkeypatch, judge)
@@ -583,7 +583,7 @@ def test_a_pilots_reading_in_another_language_is_not_what_the_chapters_readers_a
 ):
     """A pilot's judge is not held to the book's language; a chapter's is, for its readers."""
 
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     spanish = (
         "Un viajero considera el camino antes del amanecer y piensa en todo lo que ha dejado "
@@ -612,7 +612,7 @@ def test_a_pilots_reading_in_another_language_is_not_what_the_chapters_readers_a
 
 def test_a_pilots_judge_is_asked_about_the_wording_alone(chapter):
     from almonium_studio.ai.chapter_analysis import SYSTEM_PROMPT
-    from almonium_studio.catalog.pilot_difficulty import assess_pilot
+    from almonium_studio.levels.pilot_difficulty import assess_pilot
 
     run = queue_pilot(chapter.edition_id, chapter.id, dispatch=False)
     run_pilot(run.id, provider=Provider())
@@ -633,7 +633,7 @@ def test_a_pilots_judge_is_asked_about_the_wording_alone(chapter):
 
 
 def test_a_pilot_is_applied_only_when_every_judge_put_it_at_the_target(application, settings):
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     run, target, chapter = application
     # the fixture's assessment is the chapter-analysis model's; this panel never judged the pilot
@@ -753,8 +753,8 @@ def test_pilot_preserves_original_and_reuses_success(chapter):
 
 def test_a_plan_seat_writes_the_pilot_without_an_api_key(chapter, settings):
     from almonium_studio.ai.pricing import list_cost
-    from almonium_studio.catalog.adaptation_floor import probe_spec
-    from almonium_studio.catalog.book_adaptation import generation_spec
+    from almonium_studio.levels.adaptation_floor import probe_spec
+    from almonium_studio.levels.book_adaptation import generation_spec
 
     api_run = queue_pilot(chapter.edition_id, chapter.id, target_level="B1")
     settings.ADAPTATION_GENERATOR = "codex:gpt-6-astra"
@@ -794,8 +794,8 @@ def test_a_seat_can_name_the_effort(chapter, settings):
 
 
 def test_the_api_seat_keeps_the_specs_past_runs_were_saved_with(chapter):
-    from almonium_studio.catalog.adaptation_floor import probe_spec
-    from almonium_studio.catalog.book_adaptation import generation_spec
+    from almonium_studio.levels.adaptation_floor import probe_spec
+    from almonium_studio.levels.book_adaptation import generation_spec
 
     assert "generation_provider" not in probe_spec("B1", "en")
     assert probe_spec("B1", "en")["generation_model"] == "test-model"
@@ -1090,7 +1090,7 @@ def test_staff_can_queue_b1_from_pilot_form(chapter, client, monkeypatch):
 
 
 def test_b1_pilot_cannot_replace_b2_chapter(application):
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     old, target, chapter = application
     b1 = queue_pilot(old.edition_id, old.summary["chapter_id"], target_level="B1", dispatch=False)
@@ -1108,7 +1108,7 @@ def test_b1_pilot_cannot_replace_b2_chapter(application):
 
 def test_b1_application_requires_b1_assessment_and_preserves_provenance(application):
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
 
     old, target, chapter = application
     b1 = queue_pilot(old.edition_id, old.summary["chapter_id"], target_level="B1", dispatch=False)

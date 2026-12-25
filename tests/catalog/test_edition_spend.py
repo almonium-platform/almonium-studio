@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from almonium_studio.catalog.models import AIRun, Edition, EditionTombstone
-from almonium_studio.catalog.spend import (
+from almonium_studio.spending.spend import (
     edition_spend,
     format_usd,
     spend_by_work,

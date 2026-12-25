@@ -5,10 +5,10 @@ import pytest
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
-from almonium_studio.catalog import outside_calls
-from almonium_studio.catalog import translation_cefr as cefr
 from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, PipelineRun, Work
-from almonium_studio.catalog.public_chapters import public_chapters
+from almonium_studio.publishing.public_chapters import public_chapters
+from almonium_studio.spending import outside_calls
+from almonium_studio.translations import translation_cefr as cefr
 
 pytestmark = pytest.mark.django_db
 
@@ -180,7 +180,7 @@ def test_one_bad_rating_costs_its_passage_and_not_the_others():
 
 
 def test_production_waits_for_fidelity_and_uses_the_corrected_text(target, monkeypatch):
-    from almonium_studio.catalog import production
+    from almonium_studio.productions import production
 
     production_run = PipelineRun.objects.create(
         edition=target.source_edition,
@@ -202,7 +202,7 @@ def test_production_waits_for_fidelity_and_uses_the_corrected_text(target, monke
     )
     assert cefr.queue(target.pk) is None
     target.blocks.filter(block_id="p1").update(text="Après correction.")
-    monkeypatch.setattr("almonium_studio.catalog.fidelity_audit.open_findings", lambda _: [])
+    monkeypatch.setattr("almonium_studio.levels.fidelity_audit.open_findings", lambda _: [])
     assert production._corrections(production_run, production_run.summary, "fr")[0] == "wait"
     run = target.pipeline_runs.get(processor_version=cefr.VERSION)
     read(target)
@@ -358,7 +358,7 @@ def test_a_broken_call_is_asked_again_after_a_wait_and_three_fail_the_run(target
 def test_production_starts_a_failed_assessment_again_and_holds_it_by_circumstance(
     target, monkeypatch
 ):
-    from almonium_studio.catalog import production
+    from almonium_studio.productions import production
 
     state = {
         "editions": {"fr": str(target.pk)},
@@ -381,7 +381,7 @@ def test_production_starts_a_failed_assessment_again_and_holds_it_by_circumstanc
         status="running",
         summary=state,
     )
-    monkeypatch.setattr("almonium_studio.catalog.fidelity_audit.open_findings", lambda _: [])
+    monkeypatch.setattr("almonium_studio.levels.fidelity_audit.open_findings", lambda _: [])
     assert production._corrections(production_run, state, "fr")[0] == "wait"
     run = target.pipeline_runs.get(processor_version=cefr.VERSION)
 

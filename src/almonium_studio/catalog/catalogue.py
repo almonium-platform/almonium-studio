@@ -23,10 +23,10 @@ from pathlib import Path
 from django.db.models import Count, Max, Q
 from django.utils import timezone
 
-from almonium_studio.catalog.chapter_projections import LEVELS
 from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, Work
-from almonium_studio.catalog.release_state import PromotionToken
+from almonium_studio.difficulty.chapter_projections import LEVELS
 from almonium_studio.languages import LANGUAGES
+from almonium_studio.publishing.release_state import PromotionToken
 
 # A written level that did not come down to its target (``production._drop``). The text is kept
 # and never published, and nothing waits for a person, so its row is not one to review.
@@ -146,7 +146,7 @@ class EditionRow:
     def production_label(self) -> str:
         """Where the production judging this adaptation stands, for the row."""
 
-        from almonium_studio.catalog.production import production_step
+        from almonium_studio.productions.production import production_step
 
         return f"Production · {production_step(self.production, self.edition.id)}"
 
@@ -326,7 +326,7 @@ class WorkGroup:
     def floor_below(self) -> str | None:
         """The level under the floor, or None at the lowest level made or without a floor."""
 
-        from almonium_studio.catalog.adaptation_floor import PROBE_LEVELS
+        from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
 
         # no level is made under the lowest the pipeline adapts to (B1)
         lowest = min(PROBE_LEVELS, key=LEVELS.index)
@@ -462,7 +462,7 @@ def _active_runs(visibility: str) -> dict:
 def _productions(visibility: str) -> dict:
     """The live production judging each adaptation, keyed by the adaptation's id as text."""
 
-    from almonium_studio.catalog.production import ACTIVE, VERSION
+    from almonium_studio.productions.production import ACTIVE, VERSION
 
     judging: dict = {}
     live = PipelineRun.objects.filter(
@@ -516,7 +516,7 @@ def _row(
 def catalogue_groups(visibility: str) -> list[WorkGroup]:
     """Every work of the given visibility with its editions as rows."""
 
-    from almonium_studio.catalog.release_state import listing_release_state
+    from almonium_studio.publishing.release_state import listing_release_state
 
     runs = _active_runs(visibility)
     productions = _productions(visibility)
@@ -541,7 +541,7 @@ def catalogue_groups(visibility: str) -> list[WorkGroup]:
         row.promotions = state.tokens
         row.failed_stage = failed_stages.get(edition.id, "")
         if edition.edition_type == Edition.EditionType.ADAPTATION and not edition.cefr_level:
-            from almonium_studio.catalog.adaptation_quality import adaptation_target
+            from almonium_studio.levels.adaptation_quality import adaptation_target
 
             row.target_level = adaptation_target(edition)
         row.kept = _kept(edition)
@@ -550,7 +550,7 @@ def catalogue_groups(visibility: str) -> list[WorkGroup]:
         group.last_activity = max(
             [moment for moment in [group.last_activity, *moments] if moment is not None]
         )
-    from almonium_studio.catalog.spend import format_usd, spend_totals_by_work
+    from almonium_studio.spending.spend import format_usd, spend_totals_by_work
 
     spend = spend_totals_by_work([group.work for group in groups.values()])
     for group in groups.values():
@@ -576,7 +576,7 @@ def _kept(edition: Edition) -> bool:
     missed = {level for level, row in levels.items() if row.get("state") == "not_reached"}
     if not missed:
         return False
-    from almonium_studio.catalog.adaptation_quality import adaptation_target
+    from almonium_studio.levels.adaptation_quality import adaptation_target
 
     return adaptation_target(edition) in missed
 
@@ -751,7 +751,7 @@ def catalogue_page(params, groups: list[WorkGroup]) -> CataloguePage:
     on an empty page.
     """
 
-    from almonium_studio.catalog.promotion import promotion_targets
+    from almonium_studio.publishing.promotion import promotion_targets
 
     targets = [target.name for target in promotion_targets()]
     search = (params.get("q") or "").strip()

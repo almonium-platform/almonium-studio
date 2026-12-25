@@ -9,8 +9,8 @@ from django.test import Client
 from django.urls import reverse
 from django.utils.html import escape
 
-from almonium_studio.catalog import estimates
-from almonium_studio.catalog.glosses import (
+from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, GlossNote, Work
+from almonium_studio.extras.glosses import (
     add_manual,
     chapter_snapshot,
     public_notes,
@@ -19,7 +19,7 @@ from almonium_studio.catalog.glosses import (
     review,
     run_chapter,
 )
-from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, GlossNote, Work
+from almonium_studio.spending import estimates
 
 pytestmark = pytest.mark.django_db
 
@@ -315,7 +315,7 @@ def test_page_prices_what_is_left_and_offers_to_regenerate(passage):
 def test_estimate_labels_confirm_only_above_the_threshold():
     from decimal import Decimal
 
-    from almonium_studio.catalog.estimates import Estimate, unavailable
+    from almonium_studio.spending.estimates import Estimate, unavailable
 
     small = Estimate(Decimal("0.1432"), "note", "Generate 2 chapters")
     assert small.label == "~$0.14" and small.confirm == ""
@@ -332,7 +332,7 @@ def test_cost_tags_render_the_suffix_tooltip_and_question():
 
     from django.template import Context, Template
 
-    from almonium_studio.catalog.estimates import Estimate
+    from almonium_studio.spending.estimates import Estimate
 
     html = Template(
         "{% load catalog_extras %}<button{% cost_attrs e %}>Go{% cost e %}</button>"
@@ -379,7 +379,7 @@ def test_a_plan_seat_writes_the_notes_and_is_costed_as_a_share_of_the_plan(passa
 
 
 def test_new_gloss_prompt_does_not_rebill_finished_chapters(passage, monkeypatch):
-    from almonium_studio.catalog import gloss_views, glosses
+    from almonium_studio.extras import gloss_views, glosses
 
     edition, chapter, _ = passage
     run = queue_chapter(chapter.id, dispatch=False)

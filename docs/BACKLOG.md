@@ -180,7 +180,7 @@ is one Batch job with no alignment step.
   parallel editions".
 - [x] Translate chapter descriptions and the title page for a parallel
   translation as the metadata-translation run (2026-09-17,
-  `catalog/metadata_translation.py`); the rubric is never run on a machine
+  `translations/metadata_translation.py`); the rubric is never run on a machine
   translation. Themes, setting and content flags are not translated: no
   reader surface shows them yet.
 - [x] Keep serving each chapter's latest complete description and level while

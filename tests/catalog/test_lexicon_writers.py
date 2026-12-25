@@ -8,8 +8,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog import lexicon_writers
 from almonium_studio.catalog.models import LexiconWriter
+from almonium_studio.dictionary import lexicon_writers
 
 
 @pytest.fixture(autouse=True)

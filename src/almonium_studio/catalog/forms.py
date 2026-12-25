@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from django import forms
 
-from almonium_studio.catalog.ai_translation import REGISTER_CHOICES
 from almonium_studio.catalog.models import Edition, EditionTombstone, Work
 from almonium_studio.catalog.services import create_source_edition
 from almonium_studio.ingest.source import SUPPORTED_SOURCE_EXTENSIONS
 from almonium_studio.languages import LANGUAGE_CHOICES
+from almonium_studio.translations.ai_translation import REGISTER_CHOICES
 
 DETECT_CHOICE = ("", "Detect from the file")
 CEFR_PENDING_CHOICE = ("", "Estimate later")
@@ -172,8 +172,8 @@ class EditionMetadataForm(forms.Form):
 
     @classmethod
     def for_edition(cls, edition: Edition, data=None) -> EditionMetadataForm:
-        from almonium_studio.catalog.adaptation_quality import adaptation_target
         from almonium_studio.catalog.metadata import _edition_owns_work
+        from almonium_studio.levels.adaptation_quality import adaptation_target
 
         work = edition.work
         owns_work = _edition_owns_work(edition)

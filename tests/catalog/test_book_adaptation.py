@@ -5,8 +5,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog.book_adaptation import book_plan, queue_book, run_book
 from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
+from almonium_studio.levels.book_adaptation import book_plan, queue_book, run_book
 
 pytestmark = pytest.mark.django_db
 
@@ -142,7 +142,7 @@ def test_failure_never_creates_partial_book_and_retry_reuses_completed_chunks(so
 
 
 def test_windowing_preserves_all_blocks_and_empty_chapters(source, monkeypatch):
-    monkeypatch.setattr("almonium_studio.catalog.book_adaptation.MAX_CHARS", 25)
+    monkeypatch.setattr("almonium_studio.levels.book_adaptation.MAX_CHARS", 25)
     chapter = source.chapters.first()
     ContentBlock.objects.create(
         edition=source,
@@ -244,7 +244,7 @@ def test_adaptation_panel_is_collapsible_and_absent_from_the_generated_edition(c
 
 
 def test_b1_and_b2_are_siblings_with_distinct_generation_identities(source):
-    from almonium_studio.catalog.adaptation_quality import adaptation_target
+    from almonium_studio.levels.adaptation_quality import adaptation_target
 
     b1 = queue_book(source.id, target_level="B1")
     b2 = queue_book(source.id, target_level="B2")

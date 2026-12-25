@@ -7,8 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from almonium_studio.catalog import production
-from almonium_studio.catalog.ai_translation import PROMPT_NAME
+from almonium_studio.alignment.sentence_adjudication import PURPOSE
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -19,17 +18,18 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.production import (
+from almonium_studio.catalog.services import complete_review
+from almonium_studio.catalog.tasks import publication_blocker, publish_assessed_translation
+from almonium_studio.productions import production
+from almonium_studio.productions.production import (
     VERSION,
     check_translation,
     check_translations,
     queue_production,
 )
-from almonium_studio.catalog.sentence_adjudication import PURPOSE
-from almonium_studio.catalog.services import complete_review
-from almonium_studio.catalog.tasks import publication_blocker, publish_assessed_translation
-from almonium_studio.catalog.translation_gate import translation_blocker
-from almonium_studio.catalog.translation_jobs import continue_after_translation
+from almonium_studio.translations.ai_translation import PROMPT_NAME
+from almonium_studio.translations.translation_gate import translation_blocker
+from almonium_studio.translations.translation_jobs import continue_after_translation
 
 pytestmark = pytest.mark.django_db
 CATALOG = "almonium_studio.catalog"

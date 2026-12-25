@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand
 
+from almonium_studio.alignment.sentence_alignment_queue import made_from, queue_pair
 from almonium_studio.catalog.models import Edition, Work
-from almonium_studio.catalog.sentence_alignment_queue import made_from, queue_pair
 
 
 class Command(BaseCommand):
@@ -24,7 +24,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, work=None, dry_run=False, **options) -> None:
-        from almonium_studio.catalog.parallel_status import pair_status
+        from almonium_studio.alignment.parallel_status import pair_status
 
         originals = Edition.objects.filter(
             work__visibility=Work.Visibility.PUBLIC,

@@ -6,11 +6,6 @@ import uuid
 
 import pytest
 
-from almonium_studio.catalog.chapter_projections import (
-    BOOK_VERSION,
-    DIFFICULTY_VERSION,
-    _book_projection,
-)
 from almonium_studio.catalog.front_matter import Story, chapter_roles, prose_words, remark
 from almonium_studio.catalog.models import (
     AIRun,
@@ -22,6 +17,11 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.services import persist_artifact
+from almonium_studio.difficulty.chapter_projections import (
+    BOOK_VERSION,
+    DIFFICULTY_VERSION,
+    _book_projection,
+)
 from almonium_studio.models import (
     BlockType,
     BookArtifact,

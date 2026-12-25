@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 
+from almonium_studio.alignment.sentence_alignment import generate_sentence_preview
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.sentence_alignment import generate_sentence_preview
 
 
 class Command(BaseCommand):

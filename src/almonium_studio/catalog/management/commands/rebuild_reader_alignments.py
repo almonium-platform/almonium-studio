@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.reader_alignment import refresh_published
+from almonium_studio.alignment.reader_alignment import refresh_published
 
 
 class Command(BaseCommand):

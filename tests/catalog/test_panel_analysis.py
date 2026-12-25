@@ -6,18 +6,18 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog.chapter_analysis import (
-    analysis_context,
-    analyze_chapters,
-    edition_spec,
-    queue_analysis,
-)
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
     Edition,
     PipelineRun,
     Work,
+)
+from almonium_studio.difficulty.chapter_analysis import (
+    analysis_context,
+    analyze_chapters,
+    edition_spec,
+    queue_analysis,
 )
 
 pytestmark = pytest.mark.django_db
@@ -135,7 +135,7 @@ def test_the_judges_read_an_original_once_each_by_the_whole_rubric_and_theirs_is
 def test_the_judges_read_an_adaptation_for_its_wording_and_are_not_asked_twice(
     edition,
 ):
-    from almonium_studio.catalog.adaptation_wording import check_edition
+    from almonium_studio.levels.adaptation_wording import check_edition
 
     edition.edition_type = Edition.EditionType.ADAPTATION
     edition.save()
@@ -171,7 +171,7 @@ def test_without_judges_the_single_model_is_the_analysis(edition, settings):
 
 
 def test_a_reading_left_running_by_a_worker_that_died_is_taken_up_again(edition):
-    from almonium_studio.catalog.adaptation_wording import judge_verdicts
+    from almonium_studio.levels.adaptation_wording import judge_verdicts
 
     chapter = edition.chapters.get(sequence=1)
 
@@ -201,7 +201,7 @@ def test_a_reading_left_running_by_a_worker_that_died_is_taken_up_again(edition)
 
 
 def test_the_estimate_counts_every_judge_and_every_reading_of_what_is_unread(edition):
-    from almonium_studio.catalog.estimates import chapter_analysis
+    from almonium_studio.spending.estimates import chapter_analysis
 
     before = chapter_analysis(edition)
     assert before.usd > 0 and "2 chapters for claude-opus-5-5 + gpt-6.1-sol" in before.note
@@ -243,7 +243,7 @@ class ByChapter(Judges):
 
 
 def test_one_chapter_in_ten_may_read_a_level_higher_when_the_judges_disagree(edition, settings):
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 10)
@@ -261,7 +261,7 @@ def test_one_chapter_in_ten_may_read_a_level_higher_when_the_judges_disagree(edi
 def test_one_chapter_both_judges_read_above_the_target_is_above_but_within_the_allowance(
     edition, settings
 ):
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 10)
@@ -277,7 +277,7 @@ def test_one_chapter_both_judges_read_above_the_target_is_above_but_within_the_a
 
 
 def test_a_new_judge_does_not_hold_back_a_published_text_that_did_not_change(edition, settings):
-    from almonium_studio.catalog.adaptation_quality import adaptation_blocker
+    from almonium_studio.levels.adaptation_quality import adaptation_blocker
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 3)
@@ -300,8 +300,8 @@ def test_a_new_judge_does_not_hold_back_a_published_text_that_did_not_change(edi
 
 
 def test_a_new_judge_does_not_hold_back_a_signed_off_text_that_did_not_change(edition, settings):
-    from almonium_studio.catalog.adaptation_quality import adaptation_blocker
     from almonium_studio.catalog.models import EditionArtifact, ReviewDecision
+    from almonium_studio.levels.adaptation_quality import adaptation_blocker
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 3)
@@ -340,7 +340,7 @@ def test_a_new_judge_does_not_hold_back_a_signed_off_text_that_did_not_change(ed
 
 
 def test_more_chapters_above_the_target_than_the_allowance_hold_the_book(edition, settings):
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 10)
@@ -355,7 +355,7 @@ def test_more_chapters_above_the_target_than_the_allowance_hold_the_book(edition
 
 
 def test_more_disputed_chapters_than_the_allowance_all_hold_the_book(edition, settings):
-    from almonium_studio.catalog.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
 
     settings.DIFFICULTY_READINGS = 1
     _adaptation_of(edition, 10)
@@ -382,7 +382,7 @@ def test_a_cancelled_analysis_is_not_started_again_by_its_old_message(edition):
 
 
 def test_a_chapter_the_judges_disagree_about_is_read_three_times_by_each(edition, settings):
-    from almonium_studio.catalog.adaptation_wording import check_chapter, wording_judges
+    from almonium_studio.levels.adaptation_wording import check_chapter, wording_judges
 
     _adaptation_of(edition, 2)
     judges = ByChapter({"claude-opus-5-5": set(), "gpt-6.1-sol": {2}})
@@ -407,7 +407,7 @@ def test_a_chapter_the_judges_disagree_about_is_read_three_times_by_each(edition
 def test_a_price_change_does_not_make_the_judges_read_again(edition, monkeypatch):
     """The price table changed five times in October 2026; each time every chapter was re-read."""
 
-    from almonium_studio.catalog import pilot_difficulty
+    from almonium_studio.levels import pilot_difficulty
 
     judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
@@ -461,7 +461,7 @@ def test_the_judges_next_versions_do_not_read_what_the_earlier_ones_read(
 
 
 def test_after_the_judges_move_on_a_changed_paragraph_is_all_the_new_ones_read(edition, settings):
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     chapter = _long_chapter(edition)
     earlier = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
@@ -481,7 +481,7 @@ def test_after_the_judges_move_on_a_changed_paragraph_is_all_the_new_ones_read(e
 
 
 def test_a_model_named_as_discarded_is_read_again_and_only_that_one(edition, settings, monkeypatch):
-    from almonium_studio.catalog import pilot_difficulty
+    from almonium_studio.levels import pilot_difficulty
 
     earlier = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=earlier)
@@ -501,7 +501,7 @@ def test_a_model_named_as_discarded_is_read_again_and_only_that_one(edition, set
 
 
 def test_another_way_of_asking_is_another_question_whoever_answers(edition, settings):
-    from almonium_studio.catalog.pilot_difficulty import judge_specs, stands_for
+    from almonium_studio.levels.pilot_difficulty import judge_specs, stands_for
 
     claude, gpt = judge_specs("en", wording=False)
     settings.DIFFICULTY_JUDGES = NEWER
@@ -516,7 +516,7 @@ def test_another_way_of_asking_is_another_question_whoever_answers(edition, sett
 
 
 def _marks(edition) -> list:
-    from almonium_studio.catalog.public_chapters import chapter_rows
+    from almonium_studio.publishing.public_chapters import chapter_rows
 
     edition.refresh_from_db()
     return [(row["analysisStatus"], row["cefrEstimate"]) for row in chapter_rows(edition)]
@@ -533,7 +533,7 @@ def _something_else_about_the_book_changes(edition):
 
 
 def test_a_chapter_is_out_of_date_only_when_its_own_words_change(edition):
-    from almonium_studio.catalog.adaptation_quality import judged_as_it_stands
+    from almonium_studio.levels.adaptation_quality import judged_as_it_stands
 
     judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
@@ -555,8 +555,8 @@ def test_a_chapter_is_out_of_date_only_when_its_own_words_change(edition):
 
 @pytest.mark.parametrize("answers_here", [True, False])
 def test_a_level_stored_before_its_words_were_kept_is_told_them(edition, answers_here):
-    from almonium_studio.catalog.chapter_projections import fill_words
     from almonium_studio.catalog.models import AIRun
+    from almonium_studio.difficulty.chapter_projections import fill_words
 
     judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
@@ -586,7 +586,7 @@ def test_a_level_stored_before_its_words_were_kept_is_told_them(edition, answers
 def test_readings_kept_under_the_old_price_bearing_identity_still_stand(edition):
     """What the judges read before prices left the identity is not read again after it."""
 
-    from almonium_studio.catalog.chapter_analysis import _hash, spec_identity
+    from almonium_studio.difficulty.chapter_analysis import _hash, spec_identity
 
     judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
     first = queue_analysis(str(edition.id))
@@ -599,7 +599,7 @@ def test_readings_kept_under_the_old_price_bearing_identity_still_stand(edition)
         spec = summary["spec"]
         blocks = None
         key, _, _ = run.idempotency_key.rpartition(":")
-        from almonium_studio.catalog.chapter_analysis import chapter_blocks
+        from almonium_studio.difficulty.chapter_analysis import chapter_blocks
 
         chapter = edition.chapters.get(pk=summary["chapter_id"])
         blocks = chapter_blocks(chapter)
@@ -625,7 +625,7 @@ def test_a_stale_books_contents_read_its_text_once(edition):
     from django.db import connection
     from django.test.utils import CaptureQueriesContext
 
-    from almonium_studio.catalog.public_chapters import chapter_rows
+    from almonium_studio.publishing.public_chapters import chapter_rows
 
     judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "B2"})
     analyze_chapters(str(queue_analysis(str(edition.id)).id), provider=judges)
@@ -647,7 +647,7 @@ def _under_the_stricter_note(monkeypatch):
     """GPT reads as it did before it had a note of its own."""
 
     from almonium_studio.ai.chapter_analysis import WORDING_NOTE
-    from almonium_studio.catalog import pilot_difficulty
+    from almonium_studio.levels import pilot_difficulty
 
     with_note = pilot_difficulty._with_note
     monkeypatch.setattr(
@@ -658,7 +658,7 @@ def _under_the_stricter_note(monkeypatch):
 
 
 def test_gpt_reads_an_adaptation_with_a_note_of_its_own(edition):
-    from almonium_studio.catalog.pilot_difficulty import judge_specs, stricter_wording
+    from almonium_studio.levels.pilot_difficulty import judge_specs, stricter_wording
 
     for language, versions in (("en", [5, 7]), ("de", [6, 8])):
         claude, gpt = judge_specs(language)
@@ -677,7 +677,7 @@ def test_gpt_reads_an_adaptation_with_a_note_of_its_own(edition):
 def test_gpts_new_note_asks_only_for_the_chapters_its_old_one_put_above_the_target(
     edition, monkeypatch
 ):
-    from almonium_studio.catalog.adaptation_wording import (
+    from almonium_studio.levels.adaptation_wording import (
         carry_wording_forward,
         check_edition,
         wording_judges,
@@ -787,7 +787,7 @@ def test_after_one_paragraph_changes_each_judge_reads_only_the_window_it_is_in(
 ):
     """A corrected paragraph had both judges read every window of its chapter again."""
 
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     chapter = _long_chapter(edition)
     judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": gpt})
@@ -810,8 +810,8 @@ def test_after_one_paragraph_changes_each_judge_reads_only_the_window_it_is_in(
 def test_a_price_change_does_not_make_the_judges_read_an_unchanged_window_again(
     edition, monkeypatch
 ):
-    from almonium_studio.catalog import pilot_difficulty
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels import pilot_difficulty
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     chapter = _long_chapter(edition)
     judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
@@ -838,9 +838,9 @@ def _file_as_before(chapter):
     the two more by a run that asks for three, in order.
     """
 
-    from almonium_studio.catalog.adaptation_wording import text_hash
-    from almonium_studio.catalog.chapter_analysis import _hash, chapter_blocks, spec_identity
     from almonium_studio.catalog.models import AIRun
+    from almonium_studio.difficulty.chapter_analysis import _hash, chapter_blocks, spec_identity
+    from almonium_studio.levels.adaptation_wording import text_hash
 
     blocks = chapter_blocks(chapter)
     seed = text_hash(blocks)
@@ -864,7 +864,7 @@ def _file_as_before(chapter):
 def test_readings_filed_under_the_whole_chapter_stand_when_another_window_changes(edition):
     """Every reading made before 24 December 2026 is filed that way, and none is paid twice."""
 
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     chapter = _long_chapter(edition)
     # the judges differ, so each window has a first, a second and a third reading by each
@@ -890,7 +890,7 @@ def test_readings_filed_under_the_whole_chapter_stand_when_another_window_change
 def test_a_reading_that_broke_off_before_the_windows_had_names_of_their_own_is_taken_up(edition):
     """A reading in hand when the release went out finds its windows under their old names."""
 
-    from almonium_studio.catalog.adaptation_wording import check_chapter
+    from almonium_studio.levels.adaptation_wording import check_chapter
 
     chapter = _long_chapter(edition)
     judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B2"})

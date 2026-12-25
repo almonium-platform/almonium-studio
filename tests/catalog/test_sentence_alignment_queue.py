@@ -5,8 +5,8 @@ import pytest
 from django.conf import settings
 from django.core.management import call_command
 
+from almonium_studio.alignment.sentence_alignment_queue import queue_for
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun
-from almonium_studio.catalog.sentence_alignment_queue import queue_for
 from tests.catalog.test_sentence_alignment import pair  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -88,7 +88,7 @@ def test_finished_sentence_splitting_queues_the_edition_and_a_queuing_error_does
             side_effect=lambda text, language: text.split(" "),
         ),
         patch(
-            "almonium_studio.catalog.sentence_alignment_queue.queue_for",
+            "almonium_studio.alignment.sentence_alignment_queue.queue_for",
             side_effect=RuntimeError("broker away"),
         ) as queued,
     ):

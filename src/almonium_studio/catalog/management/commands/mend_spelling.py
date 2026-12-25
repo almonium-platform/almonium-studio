@@ -3,9 +3,9 @@ from collections import defaultdict
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.spelling import NAMES
-from almonium_studio.catalog.spelling_mend import mend, original_of, ours
 from almonium_studio.processing import spelling
+from almonium_studio.spellings.spelling import NAMES
+from almonium_studio.spellings.spelling_mend import mend, original_of, ours
 
 
 class Command(BaseCommand):

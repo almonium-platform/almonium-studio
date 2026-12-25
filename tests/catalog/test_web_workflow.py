@@ -14,7 +14,6 @@ from rest_framework.test import APIClient
 
 from almonium_studio.catalog.admin import EditionAdminForm, WorkAdminForm
 from almonium_studio.catalog.forms import EditionUploadForm
-from almonium_studio.catalog.glosses import add_manual, review
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentGroupReview,
@@ -44,6 +43,7 @@ from almonium_studio.catalog.tasks import (
     refresh_edition_after_revision,
     split_edition_sentences,
 )
+from almonium_studio.extras.glosses import add_manual, review
 from almonium_studio.models import (
     BlockType,
     BookArtifact,
@@ -1378,7 +1378,7 @@ def test_publication_requires_source_release_before_queueing(client, monkeypatch
     monkeypatch.setattr("almonium_studio.catalog.views.publish_edition.delay", queued.append)
     assert publication_blocker(target) == "Both editors have to read this translation first."
     monkeypatch.setattr(
-        "almonium_studio.catalog.translation_gate.read_since_written", lambda edition: True
+        "almonium_studio.translations.translation_gate.read_since_written", lambda edition: True
     )
     assert publication_blocker(target) == f"Publish the source edition first: {source.slug}."
     response = client.post(reverse("catalog:publish-edition", args=[target.id]), follow=True)
@@ -2429,7 +2429,7 @@ def test_failed_publication_hand_off_is_shown_in_the_processing_history(
 
 
 def test_a_publication_almonium_refuses_shows_its_reason_as_written(client, monkeypatch) -> None:
-    from almonium_studio.catalog.publication import PublicationRefused
+    from almonium_studio.publishing.publication import PublicationRefused
 
     staff = get_user_model().objects.create_user(username="refused", is_staff=True)
     work = Work.objects.create(
@@ -2525,7 +2525,7 @@ def test_parallel_reader_marks_a_mostly_rewritten_row_without_highlights(client)
 def test_titles_are_sentence_cased_outside_english_and_keep_the_books_names() -> None:
     from types import SimpleNamespace
 
-    from almonium_studio.catalog.titles import display_title, proper_names, short_title
+    from almonium_studio.sources.titles import display_title, proper_names, short_title
 
     text = [
         "Ми прийшли до Пондічеррі-Лодж. Там стояв Шерлок Голмс, і Голмс мовчав.",

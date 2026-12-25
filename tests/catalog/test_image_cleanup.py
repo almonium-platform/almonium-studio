@@ -2,12 +2,12 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import chapter_analysis, chapter_projections
-from almonium_studio.catalog.image_cleanup import REASON, _sentence_hash, clean_image_text
+from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import AIRun, ContentBlock, EditionArtifact, PipelineRun
-from almonium_studio.catalog.offline_sentence_alignment import _digest, processor_version
-from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.difficulty import chapter_analysis, chapter_projections
 from almonium_studio.processing.sentence_correspondence import VERSION
+from almonium_studio.sources.image_cleanup import REASON, _sentence_hash, clean_image_text
 from tests.catalog.test_sentence_alignment import pair  # noqa: F401
 
 pytestmark = pytest.mark.django_db

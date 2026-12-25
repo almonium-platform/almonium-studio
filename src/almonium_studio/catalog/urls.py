@@ -1,23 +1,19 @@
 from django.urls import path
 
-from almonium_studio.catalog import (
-    book_queue_views,
-    character_cast_views,
-    demand_list_views,
-    gloss_views,
-    views,
+from almonium_studio.alignment.sentence_preview_views import (
+    queue_sentence_alignment,
+    sentence_preview,
 )
-from almonium_studio.catalog.activity import (
+from almonium_studio.catalog import views
+from almonium_studio.extras import character_cast_views, gloss_views
+from almonium_studio.jobs.activity import (
     catalogue_activity_view,
     edition_activity,
     removed_activity_view,
 )
-from almonium_studio.catalog.demand import demand_view
-from almonium_studio.catalog.operations import operations_activity_view, operations_view
-from almonium_studio.catalog.sentence_preview_views import (
-    queue_sentence_alignment,
-    sentence_preview,
-)
+from almonium_studio.jobs.operations import operations_activity_view, operations_view
+from almonium_studio.productions import book_queue_views, demand_list_views
+from almonium_studio.productions.demand import demand_view
 
 app_name = "catalog"
 

@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.book_summaries import dispatch_due
+from almonium_studio.extras.book_summaries import dispatch_due
 
 
 class Command(BaseCommand):

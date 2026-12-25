@@ -5,7 +5,7 @@
     ./plan-manage adjudicate_sentence_alignment --work <slug> --workers 4
 
 Every aligned edition pair is read for its unconfirmed stretches; each stretch is bought
-once (catalog/sentence_adjudication.py), so running this again asks only what is new and
+once (alignment/sentence_adjudication.py), so running this again asks only what is new and
 writes whatever is already paid for. ``--sample`` spreads a fixed number of paragraphs
 over the pairs, for a first look at what the model makes of them; ``--apply-only`` asks
 nothing. A refused allowance stops the pass where it is.
@@ -14,7 +14,7 @@ nothing. A refused allowance stops the pass where it is.
 
 ``--joined`` reads the pairs that have no alignment of their own instead: two editions made
 from the same original, in different languages, whose groups are joined through it
-(catalog/sentence_bridge.py). Nothing queues that reading by itself.
+(alignment/sentence_bridge.py). Nothing queues that reading by itself.
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from almonium_studio.ai import gateway
-from almonium_studio.catalog import sentence_adjudication as adjudication
+from almonium_studio.alignment import sentence_adjudication as adjudication
+from almonium_studio.alignment.offline_sentence_alignment import processor_version
+from almonium_studio.alignment.sentence_alignment_queue import made_from
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
-from almonium_studio.catalog.offline_sentence_alignment import processor_version
-from almonium_studio.catalog.sentence_alignment_queue import made_from
 
 # The joined pairs a library pass reads: those a reader has, or will have once reviewed.
 JOINED_STATUSES = (Edition.Status.READY, Edition.Status.PUBLISHED, Edition.Status.REVIEW)

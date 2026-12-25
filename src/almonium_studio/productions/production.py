@@ -1,0 +1,1996 @@
+"""A book's adaptations and translations made from start to verdict with nobody reading them.
+
+One production takes a source edition and the levels asked for, highest first, and carries each
+through the steps a person used to start by hand: the source's levels, the probe, the book, the
+judges' reading, the mending of chapters read above the target, the fidelity audit, the
+corrections both auditors stand behind (written in, or the paragraph rewritten where one does
+not fit the text), the audit again on what those changed, and a verdict. A level that passes
+both gates is signed off and, if asked, promoted; a level that does not is held with the
+reasons, and the levels below it are not attempted.
+
+The languages asked for do not depend on the levels and are made beside them, on a track of
+their own that moves on every tick the levels' track does: each is translated, read by the
+two editors, corrected where both stand behind a correction, its paragraph rewritten once
+where no replacement could correct a serious finding both stand behind (and read again), and
+signed off unless such a finding is still left.
+
+Nothing here decides quality. Each step asks the same gate a person's click would have met,
+and the production only knows what to start next, how long to wait, and when to stop trying:
+a failed step is started once more, a chapter is mended once by paragraph and once whole,
+corrections are applied and re-read twice at most, and a step nobody finishes in three hours
+holds the book instead of waiting for ever.
+
+Before any of it, Almonium is asked whether the work may be prepared at all: editions are
+made in Ukraine and hosted in Germany, and a work under copyright in either holds every
+target before anything is spent. An unknown verdict, or a check that could not be made, goes
+ahead with the reason logged; Almonium checks the publication itself again.
+
+The production is a run on the source edition that a short task moves forward and then asks
+to be called again (``tasks.produce_edition``): it holds no worker while the long jobs it
+started run on theirs, and it picks up where it was after a restart.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import uuid
+from contextlib import contextmanager
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Max, Q
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from almonium_studio.ai.cli_calls import (
+    ALLOWANCE_USED_UP,
+    BUDGET_REACHED,
+    NETWORK_DOWN,
+    AllowanceUsedUp,
+    NetworkDown,
+)
+from almonium_studio.catalog.models import (
+    AIRun,
+    BookPause,
+    Edition,
+    PipelineRun,
+    ProductionTick,
+    QAWarning,
+    TextQualityFinding,
+)
+from almonium_studio.difficulty.chapter_analysis import ReadingBusy
+from almonium_studio.levels.fidelity_audit import backed
+from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started
+
+logger = logging.getLogger(__name__)
+
+VERSION = "production-v1"
+TICK_SECONDS = 30
+# How long a step may go without a sign of work on it before the book is held. It was the
+# time a step may take, start to end ("a whole book is written in about half an hour and
+# audited in a quarter"): the editors' reading of The Golem was held at three hours on
+# 30 November 2026 while they were reading, and a held translation is asked about again a
+# day later. Since 24 December 2026 a step that is still being worked on is waited for.
+STEP_TIMEOUT = timedelta(hours=3)
+# However busy it looks, a step is not waited for longer than this: a job that keeps saying
+# it lives and finishes nothing is stuck.
+STEP_LONGEST = timedelta(hours=24)
+# A step whose job waits in the queue for a worker gets this long instead: with thirty books
+# under way the workers are the bottleneck, not the step (16 November 2026).
+QUEUED_TIMEOUT = timedelta(hours=12)
+# How long a book waits after a plan refused one of its jobs before the job is started again.
+REFUSAL_RETRY = timedelta(minutes=30)
+# The words a refused job's error starts with: its message, or its type where only that was kept.
+# The owner's monthly cap on a provider (spending/budgets.py) holds like a plan's wall.
+REFUSALS = (
+    ALLOWANCE_USED_UP,
+    BUDGET_REACHED,
+    NETWORK_DOWN,
+    "AllowanceUsedUp",
+    "BudgetReached",
+    "NetworkDown",
+)
+# How often one thing is started before the book is held: the first time and once more.
+STARTS = 2
+# How often a step that broke (raised an error of its own) is run again before the book is
+# held, counted in a row: a step that answers once has nothing counted against it any more.
+BROKEN = STARTS + 1
+# What such a hold says; one of the holds a person's "start held" takes up again.
+BROKEN_HOLD = "kept breaking"
+# How often one thing is started again after its worker stopped under it, before the book is
+# held. A worker that is killed, by a release or by the host, says nothing about the book, so
+# these starts are counted apart from STARTS: on 24 December 2026 twelve releases in ninety
+# minutes used up both starts of the reading of Os Maias. Ten is far more than any day of
+# releases cuts one job off, and still an end for a job that kills its own worker.
+INTERRUPTIONS = 10
+# The words of a job that ended because its worker stopped: closed by the janitor, or taken up
+# again while the dead worker's reading of a chapter still counted as running.
+INTERRUPTED_WORDS = ("Left behind", "already running")
+# How often corrections are applied and the changed chapters audited again. Each round
+# costs a re-read of the chapters the corrections touched, and the auditors usually find
+# something new there: The Sign of Four's B1 was held with two agreed, placeable corrections
+# left after two rounds. A round that applies nothing ends it earlier.
+SETTLE_ROUNDS = 5
+# How long a tick's claim on its production holds without being renewed, and how often the
+# tick renews it: a worker that dies leaves the production to the next tick after this long.
+TICK_CLAIM = timedelta(minutes=5)
+TICK_RENEW_SECONDS = 60
+# A job nobody has touched for this long was left behind by a worker that died. It is not
+# waited for: the step starts it again where it can, and other steps stop counting it.
+STALL = timedelta(minutes=30)
+
+ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
+# how many translations the timer has checked at the same time, and how long after a stop that
+# was not the book's fault one is asked again
+CHECKS_AT_ONCE = 3
+CHECK_RETRY = timedelta(days=1)
+# a translation in one of these is written, and is either checked or has to be
+CHECKED_STATUSES = (Edition.Status.REVIEW, Edition.Status.READY, Edition.Status.PUBLISHED)
+FINISHED = (
+    PipelineRun.Status.SUCCEEDED,
+    PipelineRun.Status.FAILED,
+    PipelineRun.Status.CANCELLED,
+)
+
+
+class Held(Exception):
+    """The level cannot go further without a person; the reasons say why."""
+
+    def __init__(self, *reasons: str) -> None:
+        super().__init__("; ".join(reasons))
+        self.reasons = [reason for reason in reasons if reason]
+
+
+def queue_production(
+    source_id,
+    levels: list[str],
+    *,
+    languages: list[str] | None = None,
+    register: str = "",
+    sign_off: bool = True,
+    promote_to: str = "",
+    publish: bool = False,
+    carried: dict | None = None,
+    origin: str = "",
+    editions: dict | None = None,
+) -> PipelineRun:
+    """Start a production from a source edition, or return the one under way.
+
+    ``levels`` are the adaptations to make and ``languages`` the translations, in the
+    ``register`` named or the first one the catalogue knows. ``carried`` is the state of a
+    held production of the same source: what it already rewrote, repaired and settled is
+    not paid for again. ``origin`` says who started it when that is not a person or a
+    want (``"live"``: a book a reader opened as it arrived). ``editions`` names the edition
+    of a level or a language that is written already. The source is only read, whatever is
+    made from it, so a reading copy of it will do.
+    """
+
+    from almonium_studio.catalog.tasks import produce_edition
+    from almonium_studio.difficulty.chapter_projections import LEVELS
+    from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
+
+    if any(level not in PROBE_LEVELS for level in levels):
+        raise ValueError(f"Choose the levels to produce from {', '.join(PROBE_LEVELS)}.")
+    levels = sorted(dict.fromkeys(levels), key=LEVELS.index, reverse=True)
+    languages = list(
+        dict.fromkeys(code.strip().lower() for code in languages or [] if code.strip())
+    )
+    if not levels and not languages:
+        raise ValueError("Name at least one level or one language to produce.")
+    register = register or Edition.LiteraryRegister.values[0]
+    if register not in Edition.LiteraryRegister.values:
+        raise ValueError(f"Unknown register: {register}")
+    with transaction.atomic():
+        source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+        if source.edition_type == Edition.EditionType.ADAPTATION:
+            raise ValueError("Produce from the original edition, not from an adaptation.")
+        if source.language in languages:
+            raise ValueError("A translation is into another language than the source's.")
+        active = source.pipeline_runs.filter(processor_version=VERSION, status__in=ACTIVE).first()
+        if active is not None:
+            return active
+        if carried is None and only_started():
+            raise ValueError(
+                "Only work already started is being finished (the dashboard's setting); "
+                "no new production is started until it is turned off."
+            )
+        run = PipelineRun.objects.create(
+            edition=source,
+            stage=PipelineRun.Stage.ADAPT,
+            processor_version=VERSION,
+            input_hash="",
+            idempotency_key=f"{source.id}:production:{uuid.uuid4().hex}",
+            summary={
+                "levels": levels,
+                "languages": languages,
+                "register": register,
+                "tracks": _fresh_tracks(levels, languages),
+                "sign_off": sign_off,
+                "promote_to": promote_to,
+                "publish": publish,
+                "origin": origin,
+                "editions": dict(editions or {}),
+                "starts": {},
+                # how often a held production of this book was started again
+                "resumed": int((carried or {}).get("resumed", 0)) + (carried is not None),
+                "mended": dict((carried or {}).get("mended") or {}),
+                "repaired": dict((carried or {}).get("repaired") or {}),
+                "polished": dict((carried or {}).get("polished") or {}),
+                "settled": dict((carried or {}).get("settled") or {}),
+                "outcomes": {},
+                "log": [],
+            },
+        )
+        transaction.on_commit(lambda: produce_edition.delay(str(run.id)))
+    return run
+
+
+def check_translation(edition_id) -> PipelineRun | None:
+    """Send a written translation through its editors and corrections, whoever ordered it.
+
+    There are several ways to write one (a production, the product's order, the edition's
+    page, a command), and this is where they meet. ``None`` where there is nothing to do: the
+    translation has passed, a production has it already, or its source's production is under
+    way, in which case the next pass of ``check_translations`` takes it.
+    """
+
+    from almonium_studio.publishing.reader_copy import needs_working_copy
+    from almonium_studio.translations.translation_gate import last_reading, translation_blocker
+
+    edition = Edition.objects.select_related("source_edition").get(pk=edition_id)
+    source = edition.source_edition
+    if source is None or not edition.blocks.exists():
+        return None
+    if edition.status not in CHECKED_STATUSES:
+        return None
+    if edition.status != Edition.Status.REVIEW and not translation_blocker(edition):
+        return None
+    if needs_working_copy(edition):
+        return None
+    productions = source.pipeline_runs.filter(processor_version=VERSION)
+    if productions.filter(status__in=ACTIVE).exists():
+        return None
+    tried = productions.filter(**{f"summary__editions__{edition.language}": str(edition.pk)})
+    reading = last_reading(edition)
+    if reading is not None:
+        tried = tried.filter(finished_at__gte=reading.created_at)
+    if any(_answered(run, edition.language) for run in tried):
+        return None
+    # what is written is work already started, so it is finished while nothing new is begun
+    return queue_production(
+        source.pk,
+        [],
+        languages=[edition.language],
+        register=edition.literary_register,
+        carried={},
+        origin="translation",
+        editions={edition.language: str(edition.pk)},
+    )
+
+
+def _answered(run: PipelineRun, language: str) -> bool:
+    """Whether this production already said what there is to say about its translation.
+
+    One held for the book itself would be held again for the same price. One that a used-up
+    plan or a dead worker stopped said nothing, so it is asked again, a day later.
+    """
+
+    outcome = (run.summary.get("outcomes") or {}).get(language) or {}
+    reasons = " ".join(outcome.get("reasons") or [])
+    # a step that kept breaking is taken up by a person's "start held" only: the timer would
+    # run a fault in the code again every day
+    said_nothing = [cause for cause in CIRCUMSTANTIAL_HOLDS if cause != BROKEN_HOLD]
+    if outcome and not any(cause in reasons for cause in said_nothing):
+        return True
+    return run.finished_at is not None and run.finished_at > timezone.now() - CHECK_RETRY
+
+
+def check_translations() -> list[PipelineRun]:
+    """Look for translations that are written and have not passed, and check them.
+
+    The timer's pass, so that nothing waits for somebody to press a button. What readers have
+    already goes first, and only ``CHECKS_AT_ONCE`` are under way together: a reading is paid
+    from the plans everything else uses. A published one with a serious finding that no
+    production is putting right is logged as an error, which the monitoring sends out.
+
+    Only where the library is kept. A host that takes its books from another Studio
+    (``FACTORY_LIVE_FROM``: the owner's laptop) holds old copies of the same translations, and
+    would pay for the same readings a second time.
+    """
+
+    if not settings.FACTORY_ENABLED or settings.FACTORY_LIVE_FROM:
+        return []
+
+    from almonium_studio.translations.translation_gate import SERIOUS
+    from almonium_studio.translations.translation_review import REVIEW_VERSION
+
+    read = set(
+        PipelineRun.objects.filter(
+            processor_version=REVIEW_VERSION, status=PipelineRun.Status.SUCCEEDED
+        ).values_list("edition_id", flat=True)
+    )
+    serious = {
+        edition
+        for edition, evidence in TextQualityFinding.objects.filter(
+            code=SERIOUS,
+            status=TextQualityFinding.Status.OPEN,
+            edition__edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        ).values_list("edition_id", "evidence")
+        if backed(evidence)
+    }
+    waiting = (
+        Edition.objects.filter(
+            edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+            source_edition__isnull=False,
+            status__in=CHECKED_STATUSES,
+            keep_unpublished=False,
+            withdrawal_requested_at=None,
+        )
+        .filter(Q(status=Edition.Status.REVIEW) | ~Q(pk__in=read - serious))
+        .select_related("source_edition")
+        .order_by("created_at")
+    )
+    published = Edition.Status.PUBLISHED
+    ours = PipelineRun.objects.filter(processor_version=VERSION, status__in=ACTIVE)
+    room = CHECKS_AT_ONCE - ours.filter(summary__origin="translation").count()
+    started = []
+    for edition in sorted(
+        waiting, key=lambda one: (one.status != published, one.pk not in serious)
+    ):
+        if len(started) >= room:
+            break
+        if run := check_translation(edition.pk):
+            started.append(run)
+    under_way = set(ours.values_list("edition_id", flat=True))
+    stuck = [
+        edition.slug
+        for edition in waiting
+        if edition.status == published
+        and edition.pk in serious
+        and edition.source_edition_id not in under_way
+        and room > len(started)
+    ]
+    if stuck:
+        logger.error(
+            "Published with a serious finding both editors stand behind: %s", ", ".join(stuck)
+        )
+    return started
+
+
+# What holds a book without saying anything about the book: a step that broke too often, a
+# plan whose allowance ran out, a worker that died under it. These are started again.
+# "Nothing finished" is a step that outlasted STEP_TIMEOUT: a slow job, not a verdict on the book;
+# what it made in the meantime is adopted when the production is started again.
+CIRCUMSTANTIAL_HOLDS = (
+    "was started",
+    BROKEN_HOLD,
+    ALLOWANCE_USED_UP,
+    BUDGET_REACHED,
+    NETWORK_DOWN,
+    "Left behind",
+    "Nothing finished",
+)
+# A step that broke BROKEN times running is in the list: what it tripped on (a row another job
+# was changing, a database that was away) is seldom the book, and a person's "start held"
+# gives it its starts again. The timer does not: a fault in the code would be run for ever.
+# The holds the meter's timer lifts by itself once a provider answers again.
+PROVIDER_HOLDS = (ALLOWANCE_USED_UP, BUDGET_REACHED, NETWORK_DOWN)
+# The hold of a production whose own worker stopped: the janitor closed it. The same timer
+# starts it again, up to INTERRUPTIONS times (``resumed`` in its state), and only one closed
+# within RESUMED_WITHIN: the timer runs every quarter of an hour, so an older one was left by a
+# person or from before this rule (five books from 3 December 2026), and starting those again
+# would spend on work nobody ordered today.
+INTERRUPTION_HOLDS = ("Left behind",)
+RESUMED_WITHIN = timedelta(hours=12)
+
+
+def held(
+    *,
+    allowance_only: bool = False,
+    interrupted_only: bool = False,
+    older_than: timedelta = timedelta(minutes=30),
+    not_held_for: tuple[str, ...] = (),
+) -> list[PipelineRun]:
+    """The newest production of each source that a circumstance holds and nothing has restarted.
+
+    A hold names its cause in the run's error. With ``allowance_only`` only the ones a plan's
+    used-up allowance held, with ``interrupted_only`` only the ones left behind by a worker
+    that stopped; ``older_than`` keeps a book from being started twice in one bad
+    hour, and a hold whose error holds any of ``not_held_for`` is left for later. The sources
+    whose newest production is finished well or under way are left alone, and so is a book
+    the owner paused: it is started again when resumed.
+    """
+
+    if allowance_only:
+        causes = PROVIDER_HOLDS
+    elif interrupted_only:
+        causes = INTERRUPTION_HOLDS
+    else:
+        causes = CIRCUMSTANTIAL_HOLDS
+    cutoff = timezone.now() - older_than
+    paused = paused_books()
+    newest_by_source: dict = {}
+    for run in PipelineRun.objects.filter(processor_version=VERSION).order_by("-created_at"):
+        newest_by_source.setdefault(run.edition_id, run)
+    waiting = []
+    for run in newest_by_source.values():
+        if run.status != PipelineRun.Status.FAILED or run.finished_at is None:
+            continue
+        if run.finished_at > cutoff or not any(cause in (run.error or "") for cause in causes):
+            continue
+        if any(reason in (run.error or "") for reason in not_held_for):
+            continue
+        if interrupted_only and run.finished_at < timezone.now() - RESUMED_WITHIN:
+            continue
+        if run.edition_id in paused:
+            continue
+        waiting.append(run)
+    return waiting
+
+
+def requeue_held(
+    *,
+    allowance_only: bool = False,
+    interrupted_only: bool = False,
+    older_than: timedelta = timedelta(minutes=30),
+    not_held_for: tuple[str, ...] = (),
+):
+    """Start again the productions that were held by circumstance, not by the book (``held``).
+
+    With ``allowance_only`` only the ones a plan's used-up allowance held are started, which
+    the meter's timer does once an account answers again. With ``interrupted_only`` only the
+    ones left behind by a worker that stopped, which the same timer does without being asked;
+    one started again that way INTERRUPTIONS times is left for a person, and said so in the
+    log. Returns the runs.
+    """
+
+    started = []
+    for run in held(
+        allowance_only=allowance_only,
+        interrupted_only=interrupted_only,
+        older_than=older_than,
+        not_held_for=not_held_for,
+    ):
+        state = run.summary
+        if interrupted_only and int(state.get("resumed", 0)) >= INTERRUPTIONS:
+            logger.error(
+                "The production of %s was left behind and started again %s times; it is "
+                "left for a person now.",
+                run.edition.slug,
+                state.get("resumed"),
+            )
+            continue
+        # a translation that is written is named, as the production that checked it named it
+        # (``check_translation``), so it is checked and not written again
+        written = {
+            language: edition
+            for language, edition in (state.get("editions") or {}).items()
+            if language in state.get("languages", [])
+            and Edition.objects.filter(pk=edition, blocks__isnull=False).exists()
+        }
+        try:
+            started.append(
+                queue_production(
+                    run.edition_id,
+                    state.get("levels", []),
+                    languages=state.get("languages", []),
+                    register=state.get("register", ""),
+                    sign_off=state.get("sign_off", True),
+                    promote_to=state.get("promote_to", ""),
+                    publish=state.get("publish", False),
+                    carried=state,
+                    origin=state.get("origin", ""),
+                    editions=written,
+                )
+            )
+        except ValueError as refused:
+            # One book that cannot be started is that book's matter. Until 24 December 2026
+            # it stopped the pass: of thirteen books held by circumstance on production,
+            # eight had a reading copy for a source, which was refused then, and the first of
+            # them kept every book after it held, the timer's own restarts among them.
+            logger.error(
+                "The held production of %s could not be started again: %s",
+                run.edition.slug,
+                refused,
+            )
+    return started
+
+
+def _fresh_tracks(levels: list[str], languages: list[str]) -> dict:
+    """The two cursors a production walks: the levels down the ladder, and the languages."""
+
+    now = timezone.now().isoformat()
+    tracks = {}
+    if levels:
+        tracks["levels"] = {"targets": levels, "index": 0, "step": "source", "since": now}
+    if languages:
+        tracks["languages"] = {"targets": languages, "index": 0, "step": "translate", "since": now}
+    return tracks
+
+
+def _tracks(state: dict) -> dict:
+    """The production's cursors; a run started with one cursor over both lists gets two."""
+
+    if "tracks" not in state:
+        tracks = _fresh_tracks(state["levels"], state.get("languages", []))
+        done = state.get("index", 0)
+        for name, track in tracks.items():
+            offset = 0 if name == "levels" else len(state["levels"])
+            track["index"] = min(max(0, done - offset), len(track["targets"]))
+            if track["index"] < len(track["targets"]) and done >= offset:
+                track["step"] = state.get("step", track["step"])
+                track["since"] = state.get("since", track["since"])
+        state["tracks"] = tracks
+    return state["tracks"]
+
+
+def unfinished_outputs(state: dict) -> set[str]:
+    """Editions already named by a production whose track still has work on them."""
+    editions = state.get("editions") or {}
+    if not editions:
+        return set()
+    return {
+        editions[target]
+        for track in _tracks(state).values()
+        for target in track["targets"][track["index"] :]
+        if target in editions
+    }
+
+
+def advance(run_id) -> bool:
+    """Move a production as far as it can go without waiting; say whether it is finished."""
+
+    with _one_tick(run_id) as ours:
+        if not ours:
+            # another worker is ticking this production now: a redelivered or doubled tick
+            # would read the same state and start the same paid steps beside it
+            return False
+        if _stands_still(run_id):
+            return False
+        # a track that only waited is not asked again in the same call: its step would start
+        # the same job once more, and count the start against the book
+        moved = None
+        for _ in range(2 * len(STEPS)):
+            finished, moved = _advance_once(run_id, moved)
+            if finished or not moved:
+                return finished
+    return False
+
+
+def pause_book(edition_id, *, note: str = "") -> None:
+    """Stop a book: its production starts nothing new until it is resumed."""
+
+    BookPause.objects.update_or_create(edition_id=edition_id, defaults={"note": note[:200]})
+
+
+def resume_book(edition_id) -> None:
+    """Let a paused book go on; its next tick moves it from where it stood."""
+
+    BookPause.objects.filter(edition_id=edition_id).delete()
+
+
+def paused_books() -> set:
+    return set(BookPause.objects.values_list("edition_id", flat=True))
+
+
+def _stands_still(run_id) -> bool:
+    """Whether the production's book is paused; while it is, a tick only marks the time.
+
+    The tick goes on being called, so a resumed book needs nothing to start it again, and it
+    saves the run, so the janitor does not take a paused production for an abandoned one.
+    """
+
+    run = PipelineRun.objects.get(pk=run_id)
+    if run.status in FINISHED or not BookPause.objects.filter(edition_id=run.edition_id).exists():
+        return False
+    state = run.summary
+    if "paused_at" not in state:
+        state["paused_at"] = timezone.now().isoformat()
+        _log(state, "book", "pause", "Paused; nothing new is started until it is resumed.")
+    run.summary = state
+    run.save(update_fields=["summary", "updated_at"])
+    return True
+
+
+def _resumed(state: dict) -> None:
+    """Take the time a book stood paused off every step's clock, so none times out for it."""
+
+    paused_at = state.pop("paused_at", None)
+    if paused_at is None:
+        return
+    stood = timezone.now() - parse_datetime(paused_at)
+    for track in _tracks(state).values():
+        track["since"] = (parse_datetime(track["since"]) + stood).isoformat()
+    minutes = int(stood.total_seconds() // 60)
+    _log(state, "book", "pause", f"Resumed after {minutes} minute(s) paused.")
+
+
+@contextmanager
+def _one_tick(run_id):
+    """Claim the production for the length of one tick; yields whether the claim is ours.
+
+    The claim is a row that ends by itself (``ProductionTick``), renewed every minute while the
+    tick works: a tick that mends a chapter runs for minutes. A worker that dies leaves its
+    claim for ``TICK_CLAIM`` at most, and the next tick takes it over.
+    """
+
+    token = uuid.uuid4()
+    if not _claim_tick(run_id, token):
+        yield False
+        return
+    done = threading.Event()
+
+    def renew():
+        try:
+            while not done.wait(TICK_RENEW_SECONDS):
+                ProductionTick.objects.filter(run_id=run_id, token=token).update(
+                    expires_at=timezone.now() + TICK_CLAIM
+                )
+        finally:
+            # the thread opened its own database connection
+            connection.close()
+
+    thread = threading.Thread(target=renew, daemon=True)
+    thread.start()
+    try:
+        yield True
+    finally:
+        done.set()
+        thread.join()
+        ProductionTick.objects.filter(run_id=run_id, token=token).delete()
+
+
+def _claim_tick(run_id, token) -> bool:
+    """Take the production's claim where nobody holds one that has not ended.
+
+    Each statement stands alone, so it holds through a pooler that gives every statement
+    another server connection: a claim that ended is taken over by one update, and where
+    there is no row the first to write it has it.
+    """
+
+    until = timezone.now() + TICK_CLAIM
+    if ProductionTick.objects.filter(run_id=run_id, expires_at__lte=timezone.now()).update(
+        token=token, expires_at=until
+    ):
+        return True
+    try:
+        with transaction.atomic():
+            ProductionTick.objects.create(run_id=run_id, token=token, expires_at=until)
+    except IntegrityError:
+        # someone holds it; a production that is gone is said to be gone, as before
+        if not PipelineRun.objects.filter(pk=run_id).exists():
+            raise PipelineRun.DoesNotExist(f"No production {run_id}.") from None
+        return False
+    return True
+
+
+def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]:
+    """One step of each track (of the tracks named in ``only``, when given).
+
+    Whether the production is finished, and the tracks that moved to another step.
+    """
+
+    run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
+    if run.processor_version != VERSION:
+        raise ValueError("Not a production run.")
+    if run.status in FINISHED:
+        return True, False
+    state = run.summary
+    _resumed(state)
+    if run.status == PipelineRun.Status.QUEUED:
+        run.status = PipelineRun.Status.RUNNING
+        run.started_at = timezone.now()
+        _read_meters(state, "started")
+    if "rights" not in state and not _may_be_prepared(run, state):
+        _finish(run, state)
+        run.summary = state
+        run.save()
+        return True, set()
+    moved = set()
+    finishing = only_started()
+    for name, track in _tracks(state).items():
+        if track["index"] >= len(track["targets"]) or (only is not None and name not in only):
+            continue
+        target = track["targets"][track["index"]]
+        step = track["step"]
+        if finishing and _not_begun(run, state, name, target, step):
+            _apply(state, track, target, step, ("unstarted",))
+            moved.add(name)
+            continue
+        try:
+            if waiting := _refusal(run, state, target):
+                # the plan's wait is not the step's: its clock starts when the plan answers
+                track["since"] = timezone.now().isoformat()
+                move = ("wait", waiting)
+            else:
+                move = STEPS[step](run, state, target)
+                # the step answered: what broke before is behind it (``BROKEN``)
+                state["starts"].pop(f"error:{target}:{step}", None)
+            if move[0] == "wait" and not waiting:
+                limit = QUEUED_TIMEOUT if _waits_for_a_worker(run, state, target) else STEP_TIMEOUT
+                waited = timezone.now() - parse_datetime(track["since"])
+                if waited > limit:
+                    # looked up only once the step is over its time: one query a tick
+                    worked = _last_work(run, state, target)
+                    quiet = timezone.now() - worked if worked else waited
+                    if waited > STEP_LONGEST:
+                        raise Held(f"Nothing finished '{step}' in {STEP_LONGEST}: {move[1]}")
+                    if quiet > limit:
+                        raise Held(f"Nothing finished '{step}' in {limit}: {move[1]}")
+        except Held as held:
+            move = ("hold", held.reasons)
+        except (AllowanceUsedUp, NetworkDown) as error:
+            # a call the step made itself was refused: the plan's wall, not the step's fault,
+            # so it waits like a refused job, uncounted and with its clock stopped
+            track["since"] = timezone.now().isoformat()
+            state.setdefault("inline_refusals", {})[target] = {
+                "at": timezone.now().isoformat(),
+                "said": str(error)[:300],
+            }
+            retry_at = timezone.localtime(timezone.now() + REFUSAL_RETRY)
+            move = ("wait", f"{str(error)[:300]} Trying again at {retry_at:%H:%M}.")
+        except ReadingBusy:
+            # a judge's reading of a chapter the step asked for counts as running: another
+            # worker makes it, or one died making it and it is free again within
+            # pilot_difficulty.ABANDONED. Nothing broke, so nothing is counted
+            move = ("wait", "A judge's reading of a chapter is running elsewhere; trying again")
+        except Exception as error:
+            # A step that breaks is run again on the next call, BROKEN times; one that breaks
+            # once more without having answered in between holds the book with what it said.
+            # Until 24 December 2026 the breaks were counted over the whole production and
+            # never taken back, so three unrelated ones, days apart in a step that runs once
+            # per chapter, held the level, and nothing started it again.
+            said = f"{type(error).__name__}: {str(error)[:300]}"
+            try:
+                _started(state, f"error:{target}:{step}", BROKEN)
+                move = ("wait", f"{said}; trying again")
+            except Held:
+                move = ("hold", [f"'{step}' {BROKEN_HOLD}: {said}"])
+        _apply(state, track, target, step, move)
+        if move[0] != "wait":
+            moved.add(name)
+    finished = all(track["index"] >= len(track["targets"]) for track in _tracks(state).values())
+    if finished:
+        _finish(run, state)
+    run.summary = state
+    run.save()
+    return finished, moved
+
+
+def _apply(state: dict, track: dict, target: str, step: str, move: tuple) -> None:
+    """Move one track's cursor by what its step said."""
+
+    kind = move[0]
+    if kind == "wait":
+        _log(state, target, step, move[1], repeat=False)
+        return
+    if kind == "goto":
+        _log(state, target, step, move[2])
+        track["step"] = move[1]
+        track["since"] = timezone.now().isoformat()
+        return
+    if kind == "ready":
+        state["outcomes"][target] = {"outcome": "ready", "note": move[1]}
+        _log(state, target, step, f"READY: {move[1]}")
+        following = track["index"] + 1
+    elif kind == "unstarted":
+        # the dashboard's setting: only work already started is finished, and nothing has
+        # begun this one; it is neither made nor a verdict on the book
+        state["outcomes"][target] = {
+            "outcome": NOT_STARTED,
+            "reasons": ["Only work already started is being finished."],
+        }
+        _log(state, target, step, "NOT STARTED: only work already started is being finished.")
+        following = track["index"] + 1
+    elif kind == "skip":
+        state["outcomes"][target] = {"outcome": "not needed", "note": move[1]}
+        _log(state, target, step, f"NOT NEEDED: {move[1]}")
+        following = track["index"] + 1
+    elif kind == "dropped":
+        # a verdict, not a failure: the book does not come down to this level, and the levels
+        # below it are further still
+        state["outcomes"][target] = {"outcome": "not reached", "reasons": [move[1]]}
+        _log(state, target, step, f"NOT REACHED: {move[1]}")
+        following = track["index"] + 1
+        if target in state["levels"]:
+            for below in track["targets"][track["index"] + 1 :]:
+                state["outcomes"][below] = {
+                    "outcome": "not reached",
+                    "reasons": [f"{target}, the level above, was not reached."],
+                }
+            following = len(track["targets"])
+    else:
+        reasons = move[1]
+        state["outcomes"][target] = {"outcome": "held", "reasons": reasons}
+        _log(state, target, step, "HELD: " + "; ".join(reasons))
+        following = track["index"] + 1
+        if target in state["levels"]:
+            # the ladder is descended a rung at a time; the translations do not hang on it
+            for skipped in track["targets"][track["index"] + 1 :]:
+                state["outcomes"][skipped] = {
+                    "outcome": "not attempted",
+                    "reasons": [f"{target}, the level above, was held."],
+                }
+            following = len(track["targets"])
+    track["index"] = following
+    if following < len(track["targets"]):
+        track["step"] = _first_step(state, track["targets"][following])
+        track["since"] = timezone.now().isoformat()
+
+
+def _finish(run: PipelineRun, state: dict) -> None:
+    unfinished = [
+        f"{target} {outcome['outcome']}: {' '.join(outcome.get('reasons', []))}"
+        for target, outcome in state["outcomes"].items()
+        if outcome["outcome"] not in ("ready", "not needed", "not reached", NOT_STARTED)
+    ]
+    # a held book is a verdict, and it is shown where a failed job is: it needs a person
+    run.status = PipelineRun.Status.FAILED if unfinished else PipelineRun.Status.SUCCEEDED
+    run.error = "; ".join(unfinished)
+    run.progress = 100
+    run.finished_at = timezone.now()
+    _read_meters(state, "finished")
+
+
+def _read_meters(state: dict, label: str) -> None:
+    """Keep both plans' meters with the production, where plans are what it runs on.
+
+    A plan's price per list-price dollar is measured from meter readings around work of known
+    list cost (``ai/pricing.py``). The Claude meter is the account's: the readings measure
+    this production only if no other Claude Code session worked meanwhile.
+    """
+
+    if not settings.CELERY_TASK_ROUTES:
+        return
+    from almonium_studio.ai.claude_code_provider import claude_config_dir, claude_meter
+    from almonium_studio.ai.codex_provider import codex_home, codex_meter
+    from almonium_studio.spending.plan_pause import archived_accounts
+
+    archived = archived_accounts()
+    codex_accounts = {}
+    for home in settings.CODEX_HOMES or [None]:
+        name = codex_home(home).name
+        if ("codex", name) in archived:
+            continue
+        codex = codex_meter(home=home)
+        codex_accounts[name] = codex["used_percent"] if codex else None
+    claude_accounts = {
+        claude_config_dir(config_dir).name: claude_meter(config_dir=config_dir)
+        for config_dir in settings.CLAUDE_CONFIG_DIRS or [None]
+        if ("claude-code", claude_config_dir(config_dir).name) not in archived
+    }
+    state.setdefault("meters", []).append(
+        {
+            "at": timezone.now().isoformat(),
+            "label": label,
+            # the first account of each plan, as the readings made with one account have it
+            "codex_week_percent": next(iter(codex_accounts.values()), None),
+            "claude": next(iter(claude_accounts.values()), None),
+            "codex_accounts": codex_accounts,
+            "claude_accounts": claude_accounts,
+        }
+    )
+
+
+def _may_be_prepared(run: PipelineRun, state: dict) -> bool:
+    """Ask Almonium once, before either track spends; a protected work holds every target."""
+
+    first = _targets(state)[0]
+    move = _rights(run, state, first)
+    if move[0] == "goto":
+        _log(state, first, "rights", move[2])
+        return True
+    state["outcomes"][first] = {"outcome": "held", "reasons": move[1]}
+    _log(state, first, "rights", "HELD: " + "; ".join(move[1]))
+    for track in _tracks(state).values():
+        for target in track["targets"]:
+            if target != first:
+                state["outcomes"][target] = {
+                    "outcome": "not attempted",
+                    "reasons": [f"{first} was held: the book is not prepared."],
+                }
+        track["index"] = len(track["targets"])
+    return False
+
+
+def _first_step(state: dict, target: str) -> str:
+    return "probe" if target in state["levels"] else "translate"
+
+
+def _not_begun(run: PipelineRun, state: dict, track: str, target: str, step: str) -> bool:
+    """Whether ``target`` is about to be begun for the first time (``only_started``).
+
+    Only a track at its first step can be: the source's analysis, which serves the levels, is
+    begun once it has been started; the probe and the translation, once any production of the
+    source has started or finished them or made their edition.
+    """
+
+    if step == "source":
+        return "source analysis" not in state["starts"] and not begun(
+            run, state, target, is_level=True
+        )
+    if step != _first_step(state, target):
+        return False
+    return not begun(run, state, target, is_level=track == "levels")
+
+
+def _targets(state: dict) -> list[str]:
+    """What a production makes, in order: the levels down the ladder, then the languages."""
+
+    return [*state["levels"], *state.get("languages", [])]
+
+
+def _log(state: dict, level: str, step: str, note: str, *, repeat: bool = True) -> None:
+    entry = {"at": timezone.now().isoformat(), "level": level, "step": step, "note": note}
+    last = state["log"][-1] if state["log"] else None
+    if not repeat and last and (last["level"], last["step"], last["note"]) == (level, step, note):
+        return
+    state["log"].append(entry)
+
+
+def _started(
+    state: dict,
+    key: str,
+    limit: int = STARTS,
+    last: str | None = None,
+    *,
+    interrupted: bool = False,
+) -> None:
+    """Count a start of ``key``; hold the book rather than start it more than ``limit`` times.
+
+    ``last`` is why the start before this one did not finish, where the caller knows.
+    ``interrupted`` says the start before this one was cut off by a worker that stopped
+    (``_interrupted``): this start is then counted apart, up to INTERRUPTIONS, and takes
+    nothing from the book's ``limit``.
+    """
+
+    if interrupted:
+        cut = state.setdefault("interruptions", {})
+        again = cut.get(key, 0)
+        if again >= INTERRUPTIONS:
+            raise Held(
+                f"'{key}' was started again {again} times after its worker stopped, "
+                "and did not finish."
+            )
+        cut[key] = again + 1
+        _log(state, "book", key.split()[0], f"'{key}' is started again: its worker stopped.")
+        return
+    count = state["starts"].get(key, 0)
+    if count >= limit:
+        # the last note logged for this step is the reason it did not finish, when there is one:
+        # "No chapter fits the pilot limits" held two Portuguese books as "did not finish".
+        step = key.split()[0]
+        reason = last or next(
+            (
+                entry["note"]
+                for entry in reversed(state["log"])
+                if entry["step"] == step and "trying again" in entry["note"]
+            ),
+            None,
+        )
+        suffix = f" Last: {reason.removesuffix('; trying again')}" if reason else ""
+        raise Held(f"'{key}' was started {count} times and did not finish.{suffix}")
+    state["starts"][key] = count + 1
+
+
+def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
+    """Why the target waits for a plan or the network instead of going on, or None.
+
+    A job of the book refused for a used-up allowance, for every account of a plan paused, or
+    for a network that could not be reached says nothing about the book. The target waits
+    ``REFUSAL_RETRY`` and the step is then started again; the refused attempt is not counted
+    against the step's starts, and the step's clock does not run while it waits. Holding the
+    book instead left it for a person: on 24 October 2026 thirty-nine books, and on
+    16 November 2026 forty-five translations whose reviewer found both Claude accounts full.
+
+    A refusal is a job (a PipelineRun) or a model call (an AIRun: a translation's chapter, a
+    reviewer's window) of the source or the target's edition that failed with a refusal's
+    words since the production started.
+    """
+
+    if inline := state.get("inline_refusals", {}).get(target):
+        retry_at = parse_datetime(inline["at"]) + REFUSAL_RETRY
+        if timezone.now() < retry_at:
+            return f"{inline['said']} Trying again at {timezone.localtime(retry_at):%H:%M}."
+        del state["inline_refusals"][target]
+    editions = [run.edition_id]
+    if target_edition := state.get("editions", {}).get(target):
+        editions.append(target_edition)
+    # when the job failed, not when its row was made: a probe or a book run is reused across
+    # productions and keeps the date of the first
+    since = Q(finished_at__gte=run.created_at) | Q(
+        finished_at__isnull=True, updated_at__gte=run.created_at
+    )
+    worded = Q()
+    for words in REFUSALS:
+        worded |= Q(error__contains=words)
+    candidates = [
+        *PipelineRun.objects.filter(
+            since, worded, edition_id__in=editions, status=PipelineRun.Status.FAILED
+        )
+        .exclude(processor_version=VERSION)
+        .order_by("-updated_at")[:1],
+        *AIRun.objects.filter(
+            since, worded, edition_id__in=editions, status=AIRun.Status.FAILED
+        ).order_by("-updated_at")[:1],
+    ]
+    if not candidates:
+        return None
+    refused = max(candidates, key=lambda row: row.updated_at)
+    # a call that is tried again keeps its row, so the time it failed tells two refusals apart
+    key = f"{type(refused).__name__}:{refused.pk}:{refused.updated_at.isoformat()}"
+    seen = state.setdefault("refusals", {})
+    if key not in seen:
+        seen[key] = timezone.now().isoformat()
+        _refund(state, target)
+    retry_at = parse_datetime(seen[key]) + REFUSAL_RETRY
+    if timezone.now() >= retry_at:
+        return None
+    return (
+        f"{_refused_by(refused)} Trying again at "
+        f"{timezone.localtime(retry_at):%H:%M}; nothing is counted against the book."
+    )
+
+
+def _refused_by(refused) -> str:
+    """What the refusal said, named the way the dashboard shows it."""
+
+    from almonium_studio.ai import claude_code_provider, codex_provider
+
+    error = refused.error
+    marker = next((words for words in REFUSALS if words in error), "")
+    said = error[error.index(marker) :].split(" — ")[0].split('"')[0][:220] if marker else ""
+    job = getattr(refused, "stage", "") or "model call"
+    for plan, words in (
+        ("Claude", claude_code_provider.EVERY_ACCOUNT_PAUSED),
+        ("Codex", codex_provider.EVERY_ACCOUNT_PAUSED),
+    ):
+        if words in error:
+            return f"No {plan} account is open, said the '{job}' job: {said}"
+    if marker in (NETWORK_DOWN, "NetworkDown"):
+        return f"The provider could not be reached, said the '{job}' job: {said}"
+    return f"The plan's allowance is used up, said the '{job}' job: {said}"
+
+
+def _refund(state: dict, target: str) -> None:
+    """Take back the start a refused attempt of the target's steps counted."""
+
+    for key, count in state["starts"].items():
+        names = key.split(":") if key.startswith("error:") else key.split()
+        if target in names[1:] and count > 0:
+            state["starts"][key] = count - 1
+
+
+def _waits_for_a_worker(run: PipelineRun, state: dict, target: str) -> bool:
+    """Whether a job of the target is queued and no worker has taken it yet.
+
+    Many books under way share a few workers, so a job can wait for one longer than a step
+    may take; that wait says nothing about the step.
+    """
+
+    editions = [run.edition_id]
+    if target_edition := state.get("editions", {}).get(target):
+        editions.append(target_edition)
+    return (
+        PipelineRun.objects.filter(edition_id__in=editions, status=PipelineRun.Status.QUEUED)
+        .exclude(processor_version=VERSION)
+        .exists()
+        or AIRun.objects.filter(edition_id__in=editions, status=AIRun.Status.QUEUED).exists()
+    )
+
+
+def _last_work(run: PipelineRun, state: dict, target: str):
+    """When something was last got done for the target, or None.
+
+    Every answer a model gives is a row, and a translation's run is saved with each chapter,
+    so the newest change among the model calls of the target's edition is the last thing
+    that got done. A job's own run is not asked: the long ones save it every minute to say
+    that they live, which a stuck job does as well. The target's edition is looked at where
+    it has one; before that its jobs are the source's.
+    """
+
+    edition = state.get("editions", {}).get(target) or run.edition_id
+    return AIRun.objects.filter(edition_id=edition).aggregate(newest=Max("updated_at"))["newest"]
+
+
+def _edition(state: dict, level: str) -> Edition:
+    return Edition.objects.select_related("work", "source_edition").get(pk=state["editions"][level])
+
+
+def _busy(edition: Edition) -> str:
+    """The edition's own jobs still queued or running, named, or an empty string."""
+
+    # a queued job waits in the broker however long the queue is; only a running one goes quiet
+    names = (
+        edition.pipeline_runs.filter(
+            Q(status=PipelineRun.Status.QUEUED)
+            | Q(status=PipelineRun.Status.RUNNING, updated_at__gte=timezone.now() - STALL)
+        )
+        .exclude(processor_version=VERSION)
+        .values_list("stage", flat=True)
+    )
+    return ", ".join(sorted(set(names)))
+
+
+def _written(source: Edition, level: str) -> Edition | None:
+    """The newest adaptation of ``source`` at ``level`` whose text stands, or None.
+
+    A write that finished leaves the edition in review, ready or published; one that is still
+    going, or that failed, has no text worth adopting.
+    """
+
+    from almonium_studio.levels.adaptation_quality import adaptation_target
+
+    standing = (
+        source.work.editions.filter(
+            edition_type=Edition.EditionType.ADAPTATION,
+            source_edition=source,
+            withdrawal_requested_at__isnull=True,
+            status__in=(Edition.Status.REVIEW, Edition.Status.READY, Edition.Status.PUBLISHED),
+        )
+        .exclude(literary_register=Edition.LiteraryRegister.LIGHTLY_MODERNISED)
+        .order_by("-created_at")
+    )
+    return next((e for e in standing if adaptation_target(e) == level and e.blocks.exists()), None)
+
+
+def _stalled(job: PipelineRun | None, after: timedelta = STALL) -> bool:
+    return (
+        job is not None
+        and job.status == PipelineRun.Status.RUNNING
+        and job.updated_at < timezone.now() - after
+    )
+
+
+def _left(job: PipelineRun | None) -> bool:
+    """Close a probe or a level's writing that its worker left, so the step starts it again.
+
+    These two are taken up only when they are queued or failed: one still marked running is
+    returned as it is (``queue_probe``, ``queue_book``), and the message a dead worker gives
+    back finds it running and does nothing. Until 24 December 2026 the level waited for the
+    janitor to close it, two hours and more (``janitor.abandoned_after``). Both jobs touch
+    their row every minute while they live (``heartbeat``), so one silent for STALL has no
+    worker. It is closed with the janitor's words, and only if nothing touched it meanwhile.
+    """
+
+    if not _stalled(job):
+        return False
+    now = timezone.now()
+    closed = PipelineRun.objects.filter(
+        pk=job.pk, status=PipelineRun.Status.RUNNING, updated_at=job.updated_at
+    ).update(
+        status=PipelineRun.Status.FAILED,
+        error=(
+            f"Left behind: nothing worked on this job for over {int(STALL.total_seconds() // 60)}"
+            " minutes, most likely because its worker was restarted. Start it again."
+        ),
+        finished_at=now,
+        updated_at=now,
+    )
+    job.refresh_from_db()
+    return bool(closed)
+
+
+def _interrupted(job: PipelineRun | None, after: timedelta = STALL) -> bool:
+    """Whether a job ended, or fell silent, because its worker stopped under it."""
+
+    if job is None:
+        return False
+    return _stalled(job, after) or (
+        job.status == PipelineRun.Status.FAILED
+        and any(words in (job.error or "") for words in INTERRUPTED_WORDS)
+    )
+
+
+# Steps. Each returns ("wait", why), ("goto", step, what happened), ("ready", note),
+# ("skip", why the target is not needed) or raises Held. The rights check comes before
+# them all, once for the production, and answers ("stop", reasons) to hold every target.
+
+
+def _rights(run: PipelineRun, state: dict, level: str) -> tuple:
+    """Ask Almonium whether the work may be prepared, before anything is spent on it.
+
+    Editions are made in Ukraine and hosted in Germany, so a work under copyright in
+    either is not prepared at all. An unknown verdict, usually a missing death year, goes
+    ahead with its explanation logged; so does a check that could not be made, since
+    Almonium checks the publication itself again and refuses a protected work there.
+    """
+
+    from almonium_studio.publishing.publication import RIGHTS_UNCHECKED, check_rights
+
+    verdict = check_rights(run.edition)
+    state["rights"] = {**verdict.as_dict(), "at": timezone.now().isoformat()}
+    explanation = verdict.explanation or "no explanation given"
+    if verdict.status == "PROTECTED":
+        return ("stop", [f"Not prepared: {explanation}"])
+    if verdict.status == RIGHTS_UNCHECKED:
+        note = f"Rights not checked, going ahead (publication is checked again): {explanation}"
+    elif verdict.status == "UNKNOWN":
+        note = f"Rights unknown, going ahead: {explanation}"
+    else:
+        note = f"Rights: free in {', '.join(verdict.countries) or 'UA, DE'}. {explanation}"
+    return ("goto", "source", note)
+
+
+def _source(run: PipelineRun, state: dict, level: str) -> tuple:
+    """The source needs to be the author's text alone, and then its own level.
+
+    What is not the author's would be levelled, translated and paid for with the book.
+    """
+
+    from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
+    from almonium_studio.levels.book_adaptation import STANDS_ALONE
+    from almonium_studio.publishing.reader_copy import needs_working_copy, published_level
+    from almonium_studio.sources import source_check
+
+    source = run.edition
+    if not source.supports_parallel_reading:
+        # said here, before a probe is bought: the book could not be written from it
+        raise Held(STANDS_ALONE)
+    if source_check.applies(source):
+        check = source_check.latest(source)
+        if check is None or check.status == PipelineRun.Status.FAILED or _stalled(check):
+            _started(state, "source check", interrupted=_interrupted(check))
+            source_check.queue_check(source)
+            return ("wait", "The source is being checked for text that is not the author's.")
+        if check.status in ACTIVE:
+            return ("wait", "The source is being checked for text that is not the author's.")
+        if question := source_check.open_question(source):
+            raise Held(question)
+    if needs_working_copy(source):
+        # a reading copy is read as it was published: it brings the book's level, and nothing
+        # on this host could read it again
+        if published_level(source):
+            return (
+                "goto",
+                _first_step(state, level),
+                "The source is a reading copy; it has the level it was published with.",
+            )
+        raise Held("The source is a reading copy that came without its level.")
+    context = analysis_context(source)
+    reading = context.get("projection_state")
+    if reading == "complete":
+        return ("goto", _first_step(state, level), "The source's chapters have their levels.")
+    # the reading shows as partly done while the judges work; what says they are working is
+    # the run itself
+    analysis = context.get("chapter_analysis_run")
+    if analysis is not None and analysis.status in ACTIVE and not _stalled(analysis):
+        return ("wait", "The source's chapters are being read.")
+    _started(state, "source analysis", interrupted=_interrupted(analysis))
+    queue_analysis(str(source.id))
+    return ("wait", "The source's chapters are being read.")
+
+
+def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
+    from almonium_studio.levels.adaptation_floor import PROBE_VERSION, ladder, queue_probe
+
+    source = run.edition
+    row = next((r for r in ladder(source) if r["level"] == level), None)
+    if row is None:
+        # the ladder starts below the book's own level: nothing to make, and no rung is missed
+        return ("skip", f"The book itself reads at {level} or below it.")
+    if row["state"] in ("reached", "generated"):
+        edition = (
+            source.work.editions.filter(
+                edition_type=Edition.EditionType.ADAPTATION, source_edition=source
+            )
+            .exclude(literary_register=Edition.LiteraryRegister.LIGHTLY_MODERNISED)
+            .order_by("-created_at")
+        )
+        from almonium_studio.levels.adaptation_quality import adaptation_target
+
+        found = next((e for e in edition if adaptation_target(e) == level), None)
+        if found is None:
+            raise Held(f"The {level} edition the ladder speaks of could not be found.")
+        state["editions"][level] = str(found.id)
+        return ("goto", "levels", f"A {level} edition exists already: {found.slug}.")
+    if row["state"] not in ("not_reached", "probe_failed") and (written := _written(source, level)):
+        # a book is written once: a production killed before its verdict leaves the edition
+        # standing, and the next one judges that edition instead of paying for another
+        state["editions"][level] = str(written.id)
+        return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
+    if row["state"] == "probe_passed":
+        return ("goto", "write", "The probe passed.")
+    probe = (
+        source.pipeline_runs.filter(processor_version=PROBE_VERSION, summary__target_level=level)
+        .order_by("-created_at")
+        .first()
+    )
+    # a probe whose worker stopped is taken up again, not waited for (``_left``)
+    left = row["state"] == "probing" and _left(probe)
+    if row["state"] == "probing" and not left:
+        return ("wait", "The probe is running.")
+    if row["state"] == "not_reached":
+        return ("dropped", f"{level} was tried before and not reached: {row['note']}")
+    if row["state"] == "probe_failed":
+        return ("dropped", f"The {level} probe failed: {row['note']}")
+    if not left and not row["can_probe"]:
+        raise Held(f"{level} cannot be probed: {row['note']}")
+    # one a stopped worker left says nothing about the book: it was counted as a start until
+    # 24 December 2026, and two releases during a probe held the level as "started 2 times"
+    _started(state, f"probe {level}", interrupted=_interrupted(probe))
+    with transaction.atomic():
+        queue_probe(source.id, level)
+    return ("wait", "The probe is running.")
+
+
+def _write(run: PipelineRun, state: dict, level: str) -> tuple:
+    from almonium_studio.levels.book_adaptation import queue_book
+
+    books = state.setdefault("books", {})
+    book = PipelineRun.objects.filter(pk=books.get(level)).first() if books.get(level) else None
+    if book is None and (written := _written(run.edition, level)):
+        state["editions"][level] = str(written.id)
+        return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
+    # a writing whose worker stopped is taken up again, not waited for (``_left``)
+    _left(book)
+    if book is None or book.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
+        _started(state, f"book {level}", interrupted=_interrupted(book))
+        with transaction.atomic():
+            book = queue_book(run.edition_id, target_level=level)
+        books[level] = str(book.id)
+        state["editions"][level] = str(book.edition_id)
+    if book.status == PipelineRun.Status.SUCCEEDED:
+        return ("goto", "levels", f"The {level} edition is written: {book.edition.slug}.")
+    return ("wait", f"The {level} edition is being written ({book.progress}%).")
+
+
+def _levels(run: PipelineRun, state: dict, level: str) -> tuple:
+    """The judges' reading of the edition as it stands, once its other jobs are done."""
+
+    from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
+    from almonium_studio.publishing.reader_copy import needs_working_copy
+
+    edition = _edition(state, level)
+    if needs_working_copy(edition):
+        # a level kept here only for its readers: it was judged and published where it was
+        # made, and nothing here reads or mends it. Until 24 December 2026 the judges were
+        # sent to it, the reading copy refused them, and the levels below were not attempted
+        # (The Memoirs of Sherlock Holmes: B2 held three times, B1 never begun).
+        if edition.status == Edition.Status.PUBLISHED:
+            return ("skip", f"{edition.slug} is published and is served as it is.")
+        raise Held(f"{edition.slug} is a reading copy that was never published.")
+    if busy := _busy(edition):
+        return ("wait", f"The edition's own jobs are running: {busy}.")
+    context = analysis_context(edition)
+    if context.get("projection_state") == "complete":
+        return ("goto", "mend", "Every chapter has the judges' reading.")
+    _started(
+        state,
+        f"levels {level} after {_changes(state, level)} changes",
+        STARTS + 1,
+        interrupted=_interrupted(context.get("chapter_analysis_run")),
+    )
+    queue_analysis(str(edition.id))
+    return ("wait", "The judges are reading the edition.")
+
+
+def _changes(state: dict, level: str) -> int:
+    """How often this level's text was changed here; a reading is counted per text."""
+
+    mended = sum(len(steps) for steps in state["mended"].get(level, {}).values())
+    return mended + state["settled"].get(level, 0)
+
+
+def _mend(run: PipelineRun, state: dict, level: str) -> tuple:
+    """A chapter read above the target: its cited paragraphs once, the whole chapter once."""
+
+    from almonium_studio.levels.adaptation_quality import adaptation_quality
+    from almonium_studio.levels.adaptation_wording import (
+        check_chapter,
+        revise_chapter,
+        spot_fix_chapter,
+    )
+
+    edition = _edition(state, level)
+    quality = adaptation_quality(edition)
+    above = quality.get("adaptation_above_chapters") or []
+    if not above:
+        if quality.get("adaptation_blocker"):
+            raise Held(quality["adaptation_blocker"])
+        split = quality.get("adaptation_split_chapters") or []
+        note = "Every chapter holds the level."
+        if split:
+            note = (
+                f"The level holds; the judges disagree about chapter(s) {_list(split)}, "
+                "within the allowance."
+            )
+        return ("goto", "audit", note)
+    mended = state["mended"].setdefault(level, {})
+    unrewritable = []
+    for sequence in above:
+        done = mended.setdefault(str(sequence), [])
+        chapter = edition.chapters.get(sequence=sequence)
+        # A try is counted once the adapter has answered. One that broke on the way (a
+        # timeout, a refused plan, a worker lost) is made again; it must never be the reason
+        # a written book is dropped.
+        if "paragraphs" not in done:
+            spot = spot_fix_chapter(edition, chapter)
+            done.append("paragraphs")
+            if spot["changed"]:
+                return (
+                    "goto",
+                    "levels",
+                    f"Chapter {sequence}: {spot['changed']} cited paragraph(s) rewritten.",
+                )
+        if "chapter" not in done:
+            outcome = revise_chapter(edition, chapter, check_chapter(edition, chapter))
+            if outcome["applied"]:
+                done.append("chapter")
+                return ("goto", "levels", f"Chapter {sequence}: rewritten whole and applied.")
+            if "pilot_id" not in outcome:
+                # too long for one pilot: the whole-chapter try cannot be made; whether the
+                # book still holds its level is the allowance's to say, below
+                done.append("chapter")
+                unrewritable.append((sequence, outcome["reason"]))
+                continue
+            if outcome["reason"].startswith("generation"):
+                # the revision never came back; the step is tried again, not the book given up
+                raise RuntimeError(
+                    f"Chapter {sequence}: the revision pilot ended as '{outcome['reason']}'."
+                )
+            done.append("chapter")
+    # the adapter has had both its tries at every chapter above the target
+    tolerated = quality.get("adaptation_tolerated_chapters") or []
+    if sorted(tolerated) == sorted(above):
+        return (
+            "goto",
+            "audit",
+            f"Chapter(s) {_list(above)} read one level above {level} after the cited "
+            "paragraphs and the whole chapter were each rewritten once; within the "
+            "allowance, each is shown to the reader at its own level.",
+        )
+    if unrewritable:
+        # nobody rewrote these whole, so nobody decided the book cannot come down: a person
+        # splits the chapter or accepts it, and the written book stands meanwhile
+        reasons = "; ".join(f"chapter {seq}: {why}" for seq, why in unrewritable)
+        raise Held(f"Chapter(s) cannot be rewritten whole and read above {level}: {reasons}")
+    return _drop(
+        run,
+        state,
+        level,
+        edition,
+        f"Chapter(s) {_list(above)} still read above {level} after the cited paragraphs and "
+        "the whole chapter were each rewritten once.",
+    )
+
+
+def _drop(run: PipelineRun, state: dict, level: str, edition: Edition, reason: str) -> tuple:
+    """The book does not come down to ``level``: its edition is kept and never published, and
+    the ladder remembers.
+
+    The text was paid for, so it is never purged here: a later rule, judge or rewrite may
+    bring it down, and it is then judged as it stands instead of written again (``_written``).
+    Until 25 December 2026 the edition was purged, and seven written B1 levels were lost. The
+    record on the source keeps the level from being tried again by itself and the edition out
+    of the review list (``catalogue.EditionRow.kept``): it does not wait for a person.
+    """
+
+    from almonium_studio.levels.adaptation_floor import (
+        record_unreached,
+        refresh_adaptation_floor,
+    )
+
+    record_unreached(run.edition, level, reason, production=run)
+    # this production is done with it; the edition itself stays in review, unpublished
+    state["editions"].pop(level, None)
+    refresh_adaptation_floor(run.edition.work)
+    return ("dropped", f"{reason} The text is kept, unpublished: {edition.slug}.")
+
+
+def _list(numbers: list) -> str:
+    return ", ".join(str(number) for number in numbers)
+
+
+def _audit(run: PipelineRun, state: dict, level: str) -> tuple:
+    from almonium_studio.levels.fidelity_audit import audit_context, queue_edition_audit
+
+    edition = _edition(state, level)
+    if busy := _busy(edition):
+        return ("wait", f"The edition's own jobs are running: {busy}.")
+    context = audit_context(edition)
+    audit = context["fidelity_audit_state"]
+    if audit == "current":
+        return ("goto", "settle", "Both auditors have read the edition as it stands.")
+    if audit in ACTIVE and not _stalled(context.get("fidelity_audit_run")):
+        return ("wait", "The auditors are reading the edition.")
+    _started(
+        state,
+        f"audit {level} after {_changes(state, level)} changes",
+        interrupted=_interrupted(context.get("fidelity_audit_run")),
+    )
+    queue_edition_audit(edition.id)
+    return ("wait", "The auditors are reading the edition.")
+
+
+def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
+    """Write in the corrections more than one model stands behind; the audit reads them next.
+
+    The audit is not carried over its own words here. A correction can be right and still
+    land wrong, and with nobody reading the book the auditors are the ones to notice: the
+    paragraphs a correction changed are read again, and only those. What the auditors found
+    in the paragraphs beside them stands as it was (``fidelity_audit._keep_findings``).
+
+    A finding both auditors stand behind that names no replacement, whose words cannot be
+    found as one piece, or whose correction would break the sentence it goes into, is given to
+    the adapter to rewrite the paragraph for its meaning; the audit reads that again too. A
+    paragraph is rewritten once for its minor findings and once for its serious ones, so one
+    that a minor finding sent to the adapter can still be put right if that went wrong; and
+    minor findings alone never use the last round.
+    """
+
+    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.levels.adaptation_wording import repair_chapter
+    from almonium_studio.levels.fidelity_audit import SEVERITIES, open_findings
+
+    edition = _edition(state, level)
+    rounds = state["settled"].get(level, 0)
+    findings = list(open_findings(edition))
+    ready = [
+        finding.id
+        for finding in findings
+        if finding.can_apply and finding.suggested_text and backed(finding.evidence)
+    ]
+    if rounds >= SETTLE_ROUNDS:
+        left = f"; {len(ready)} agreed correction(s) left" if ready else ""
+        return ("goto", "verdict", f"The {rounds} rounds of corrections are used up{left}.")
+    if ready:
+        applied = apply_fidelity_findings(
+            edition=edition,
+            reviewer=None,
+            severities=list(SEVERITIES),
+            only=set(ready),
+            carry=False,
+        )
+        state["settled"][level] = rounds + 1
+        return (
+            "goto",
+            "levels",
+            f"{applied} correction(s) both models stand behind were written in; the changed "
+            "chapters go back to the judges and the auditors.",
+        )
+    repaired = state.setdefault("repaired", {}).setdefault(level, [])
+    polished = state.setdefault("polished", {}).setdefault(level, [])
+    agreed = [
+        finding
+        for finding in findings
+        if backed(finding.evidence) and finding.stable_block_id not in repaired
+    ]
+    stuck = [finding for finding in agreed if finding.code == "fidelity_material"]
+    if stuck or rounds + 1 < SETTLE_ROUNDS:
+        stuck += [
+            finding
+            for finding in agreed
+            if finding.code == "fidelity_minor"
+            and finding.block is not None
+            and finding.stable_block_id not in polished
+        ]
+    if not stuck:
+        return ("goto", "verdict", "No corrections left to apply.")
+    by_chapter: dict = {}
+    for finding in stuck:
+        by_chapter.setdefault(finding.block.chapter_id, []).append(finding)
+    changed = 0
+    for chapter_id, chapter_findings in by_chapter.items():
+        chapter = edition.chapters.get(pk=chapter_id)
+        outcome = repair_chapter(edition, chapter, chapter_findings)
+        changed += outcome["changed"]
+        serious = {f.stable_block_id for f in chapter_findings if f.code == "fidelity_material"}
+        repaired.extend(sorted(serious))
+        polished.extend(sorted({f.stable_block_id for f in chapter_findings} - serious))
+    if not changed:
+        return (
+            "goto",
+            "verdict",
+            "The adapter could not rewrite the paragraphs the findings name.",
+        )
+    state["settled"][level] = rounds + 1
+    return (
+        "goto",
+        "levels",
+        f"{changed} paragraph(s) rewritten for their meaning, as both auditors asked; they go "
+        "back to the judges and the auditors.",
+    )
+
+
+def _verdict(run: PipelineRun, state: dict, level: str) -> tuple:
+    from almonium_studio.levels.adaptation_floor import edition_gates
+
+    edition = _edition(state, level)
+    gates = edition_gates(edition)
+    if not gates["reached"]:
+        reasons = [gates["difficulty_note"]]
+        if not gates["fidelity_ok"]:
+            reasons.append(
+                f"Fidelity: the audit is {gates['fidelity_state']} with "
+                f"{gates['fidelity_open_findings']} material finding(s) open that could not "
+                "be corrected automatically."
+            )
+        raise Held(*reasons)
+    note = "Both gates passed."
+    if state["sign_off"]:
+        _sign_off(edition, run)
+        note = "Both gates passed; signed off without a person."
+    if state["promote_to"]:
+        return ("goto", "promote", note)
+    return ("ready", note)
+
+
+@transaction.atomic
+def _sign_off(edition: Edition, run: PipelineRun) -> None:
+    """Close the review as the gates stand. No person is recorded, because none read it."""
+
+    from almonium_studio.catalog.services import complete_review
+
+    edition = Edition.objects.select_for_update().get(pk=edition.id)
+    open_items = edition.warnings.exclude(severity=QAWarning.Severity.INFO).filter(resolved_at=None)
+    # the edition's own review items ask a person to look; here the gates answered
+    other = sorted(
+        set(
+            open_items.exclude(code__startswith="adaptation_")
+            .exclude(code__startswith="translation_")
+            .values_list("code", flat=True)
+        )
+    )
+    if other:
+        raise Held(f"Review items of another kind are open: {', '.join(other)}.")
+    open_items.update(resolved_at=timezone.now(), resolved_by=None, updated_at=timezone.now())
+    if edition.status == Edition.Status.REVIEW:
+        complete_review(
+            edition=edition,
+            reviewer=None,
+            notes=(
+                f"Signed off by the automatic production {run.id}: every check it runs "
+                "passed. No person reviewed this edition."
+            ),
+        )
+    if edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION:
+        from almonium_studio.catalog.tasks import publish_assessed_translation
+
+        # one that was ordered goes out, and one readers have already is brought up to date
+        transaction.on_commit(lambda: publish_assessed_translation.delay(str(edition.id)))
+
+
+def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
+    from almonium_studio import __version__
+    from almonium_studio.catalog.tasks import promote_edition
+    from almonium_studio.publishing.promotion import promotion_blocker, promotion_target
+
+    edition = _edition(state, level)
+    promotions = state.setdefault("promotions", {})
+    if level not in promotions:
+        target = promotion_target(state["promote_to"])
+        if target is None:
+            raise Held(f"No promotion target named {state['promote_to']!r} is configured here.")
+        if blocked := promotion_blocker(edition):
+            raise Held(blocked)
+        publish = bool(state["publish"])
+        promotion = PipelineRun.objects.create(
+            edition=edition,
+            stage=PipelineRun.Stage.PROMOTE,
+            processor_version=__version__,
+            input_hash="",
+            idempotency_key=f"{edition.id}:promote:{target.name}:{uuid.uuid4().hex}",
+            summary={"target": target.name, "target_url": target.base_url, "publish": publish},
+        )
+        promotions[level] = str(promotion.id)
+        transaction.on_commit(lambda: promote_edition.delay(str(promotion.id), publish=publish))
+        return ("wait", f"Promotion to {target.name} is queued.")
+    promotion = PipelineRun.objects.get(pk=promotions[level])
+    if promotion.status == PipelineRun.Status.SUCCEEDED:
+        return ("ready", f"Both gates passed; promoted to {state['promote_to']}.")
+    if promotion.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
+        raise Held(f"Promotion to {state['promote_to']} failed: {promotion.error}")
+    return ("wait", f"Promotion to {state['promote_to']} is running.")
+
+
+def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
+    """A parallel translation into ``language``: the one that exists, or a new one."""
+
+    from almonium_studio.catalog.tasks import translate_edition_on_plan
+    from almonium_studio.translations.ai_translation import (
+        DIRECT_RUN_STALL,
+        create_parallel_translation,
+    )
+
+    source = run.edition
+    if language not in state["editions"]:
+        existing = (
+            source.work.editions.filter(
+                source_edition=source,
+                language=language,
+                edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+                literary_register=state["register"],
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if existing is not None and existing.blocks.exists():
+            state["editions"][language] = str(existing.id)
+            return ("goto", "review", f"A translation exists already: {existing.slug}.")
+        edition = existing or create_parallel_translation(
+            source_edition=source,
+            target_language=language,
+            register=state["register"],
+            tier=settings.PRODUCTION_TRANSLATION_TIER,
+        )
+        state["editions"][language] = str(edition.id)
+    edition = _edition(state, language)
+    if edition.blocks.exists() and edition.status in (
+        Edition.Status.REVIEW,
+        Edition.Status.READY,
+        Edition.Status.PUBLISHED,
+    ):
+        return ("goto", "review", f"The translation is written: {edition.slug}.")
+    writing = edition.ai_runs.order_by("-created_at").first()
+    # the run is its own judge of when a worker left it (DIRECT_RUN_STALL): a task sent before
+    # that returns at once, and each one sent counted as a start (see ``_review``)
+    fresh = writing is not None and writing.updated_at > timezone.now() - DIRECT_RUN_STALL
+    if writing is not None and writing.status in ("queued", "submitted") and fresh:
+        return ("wait", "The translation is being written.")
+    _started(
+        state,
+        f"translation {language}",
+        last=_refused_chapters(writing),
+        # a call in flight that nobody has touched since: its worker stopped. One still
+        # queued may only be waiting for a worker, and is counted as before
+        interrupted=writing is not None and writing.status == "submitted",
+    )
+    tier = settings.PRODUCTION_TRANSLATION_TIER
+    transaction.on_commit(lambda: translate_edition_on_plan.delay(str(edition.id), tier))
+    return ("wait", "The translation is being written.")
+
+
+def _refused_chapters(writing) -> str | None:
+    """Which chapters the checks refused in a translation's last attempt, and why, or None.
+
+    One refused chapter refuses the whole translation, and "was started 2 times and did not
+    finish" said nothing of it: Buddenbrooks was held seven times in November 2026 on one
+    list of spellings that nobody was told about.
+    """
+
+    refused = ((writing.response_payload or {}) if writing else {}).get("invalid_outputs") or {}
+    if not refused:
+        return None
+    named = [
+        f"{chapter.replace('-', ' ')}: {reason}".rstrip(".")
+        for chapter, reason in list(refused.items())[:3]
+    ]
+    more = f" and {len(refused) - 3} more" if len(refused) > 3 else ""
+    return f"the checks refused {'; '.join(named)}{more}"[:600]
+
+
+def _review(run: PipelineRun, state: dict, language: str) -> tuple:
+    """The two editors' reading of the translation, or of the chapters rewritten since."""
+
+    from almonium_studio.catalog.tasks import review_edition_translation
+    from almonium_studio.translations.translation_gate import read_since_written
+    from almonium_studio.translations.translation_review import (
+        REVIEW_STALL,
+        REVIEW_VERSION,
+        review_plan,
+    )
+
+    edition = _edition(state, language)
+    if busy := _busy(edition):
+        return ("wait", f"The edition's own jobs are running: {busy}.")
+    # a translation both have read is not read again as a whole to put a few findings right:
+    # their findings stand, and only the chapters rewritten for one go back to them
+    chapters = None
+    if read_since_written(edition):
+        rewritten = state.get("repaired", {}).get(language, [])
+        chapters = sorted(
+            set(
+                edition.chapters.filter(blocks__block_id__in=rewritten).values_list(
+                    "sequence", flat=True
+                )
+            )
+        )
+        if not chapters:
+            return ("goto", "corrections", "Both editors have read the translation.")
+    review = (
+        edition.pipeline_runs.filter(
+            processor_version=REVIEW_VERSION, input_hash=review_plan(edition, chapters)["hash"]
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    if review is not None and review.status == PipelineRun.Status.SUCCEEDED:
+        return ("goto", "corrections", "Both editors have read the translation.")
+    # The reading is its own judge of when a worker left it (REVIEW_STALL), and a task sent
+    # before that does nothing. This step called it left after STALL, a quarter of an hour
+    # sooner, and sent a task every half minute until then: each one counted as a start, so
+    # a reading whose worker a release had stopped was held as "started 2 times" a minute
+    # later, and since 24 December 2026 as "started again 10 times" five minutes later.
+    if review is not None and review.status in ACTIVE and not _stalled(review, REVIEW_STALL):
+        return ("wait", "The editors are reading the translation.")
+    # a reading is counted per text, as a level's is: the first reading and each reading of
+    # rewritten chapters have their own starts. They shared two until 24 December 2026, so a
+    # first reading that needed both left none for the chapters rewritten after it.
+    reading = f"review {language}"
+    if chapters is not None:
+        reading += f" after {len(rewritten)} rewritten"
+    _started(state, reading, interrupted=_interrupted(review, REVIEW_STALL))
+    transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
+    return ("wait", "The editors are reading the translation.")
+
+
+def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
+    """Write in what both editors stand behind, then say whether anything serious is left.
+
+    The editors report only serious findings, so what is left open and backed by both is a
+    defect nobody could correct by replacing its span: its paragraph is rewritten for its
+    meaning once and read again, and what is still left holds the translation. A finding one
+    editor raised and the other refused is left for a person and holds nothing.
+    """
+
+    from almonium_studio.catalog.services import apply_fidelity_findings
+    from almonium_studio.levels.fidelity_audit import SEVERITIES, open_findings
+    from almonium_studio.translations.translation_review import REVIEW_VERSION
+
+    edition = _edition(state, language)
+    # what was settled is one review's findings, named by that review: a held production
+    # started again carries the mark, and a later reading (the text changed, so the editors
+    # read it again) has findings of its own to write in. A bare 1 is the older mark, which
+    # named no review and kept a new reading's corrections from ever being written in.
+    review = (
+        edition.pipeline_runs.filter(
+            processor_version=REVIEW_VERSION, status=PipelineRun.Status.SUCCEEDED
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    mark = str(review.id) if review is not None else "no review"
+    if state["settled"].get(language) != mark:
+        state["settled"][language] = mark
+        ready = [
+            finding.id
+            for finding in open_findings(edition)
+            if finding.can_apply and finding.suggested_text and backed(finding.evidence)
+        ]
+        if ready:
+            applied = apply_fidelity_findings(
+                edition=edition,
+                reviewer=None,
+                severities=list(SEVERITIES),
+                only=set(ready),
+                carry=False,
+            )
+            return ("goto", "corrections", f"{applied} agreed correction(s) were written in.")
+    left = [
+        finding
+        for finding in open_findings(edition)
+        if finding.code == "fidelity_material" and backed(finding.evidence)
+    ]
+    # what no replacement could put right has its paragraph rewritten for its meaning, once per
+    # paragraph (carried across restarts), and the editors read it again; what they still both
+    # stand behind after that holds the translation
+    repaired = state.setdefault("repaired", {}).setdefault(language, [])
+    stuck = [
+        finding
+        for finding in left
+        if getattr(finding.block, "chapter_id", None) and finding.stable_block_id not in repaired
+    ]
+    if stuck:
+        from almonium_studio.levels.adaptation_wording import repair_translation_chapter
+
+        by_chapter: dict = {}
+        for finding in stuck:
+            by_chapter.setdefault(finding.block.chapter_id, []).append(finding)
+        changed = 0
+        for chapter_id, chapter_findings in by_chapter.items():
+            chapter = edition.chapters.get(pk=chapter_id)
+            changed += repair_translation_chapter(edition, chapter, chapter_findings)["changed"]
+            repaired.extend(sorted({finding.stable_block_id for finding in chapter_findings}))
+        # read again even where nothing was rewritten: a paragraph put right earlier keeps its
+        # finding until the editors see it, and only they can say that it is right now
+        return (
+            "goto",
+            "review",
+            f"{changed} paragraph(s) rewritten for their meaning, as both editors asked; "
+            f"the editors read the chapters of {len(stuck)} finding(s) again.",
+        )
+    if left:
+        raise Held(
+            f"{len(left)} serious finding(s) both editors stand behind could not be corrected "
+            "by replacing the words they quote."
+        )
+    from almonium_studio.translations.translation_cefr import queue
+
+    assessment = queue(edition.pk, reviewed=True)
+    if assessment and assessment.status == PipelineRun.Status.FAILED:
+        # a judge's call that broke, or an answer that left a passage without a rating, says
+        # nothing about the translation. The assessment is started again and goes on from the
+        # ratings it has; one that still does not finish holds the book as a step that was
+        # started too often, which is a hold by circumstance and is started again later
+        _started(state, f"assess {language}", last=assessment.error)
+        assessment = queue(edition.pk, reviewed=True, restart=True)
+    if assessment and assessment.status != PipelineRun.Status.SUCCEEDED:
+        return ("wait", "Assessing the corrected translation's reading level.")
+    note = "Nothing serious that both editors stand behind is left."
+    if state["sign_off"]:
+        _sign_off(edition, run)
+        note += " Signed off without a person."
+    if state["promote_to"]:
+        return ("goto", "promote", note)
+    return ("ready", note)
+
+
+STEPS = {
+    "source": _source,
+    "probe": _probe,
+    "write": _write,
+    "levels": _levels,
+    "mend": _mend,
+    "audit": _audit,
+    "settle": _settle,
+    "verdict": _verdict,
+    "promote": _promote,
+    "translate": _translate,
+    "review": _review,
+    "corrections": _corrections,
+}
+
+
+RIGHTS_LABELS = {
+    "FREE": "free",
+    "PROTECTED": "under copyright",
+    "UNKNOWN": "unknown",
+    "UNCHECKED": "not checked",
+}
+
+
+def production_step(run: PipelineRun, edition_id) -> str:
+    """What a production is doing about the edition it named, in a few words."""
+
+    state = run.summary
+    level = next(
+        (k for k, v in (state.get("editions") or {}).items() if v == str(edition_id)), None
+    )
+    if BookPause.objects.filter(edition_id=run.edition_id).exists():
+        return "paused"
+    if run.status == PipelineRun.Status.QUEUED:
+        return "waiting for a worker"
+    for track in _tracks(state).values():
+        if level in track["targets"]:
+            if track["index"] >= len(track["targets"]):
+                return "finishing"
+            current = track["targets"][track["index"]]
+            if current == level:
+                return f"{track['step']} ({level})"
+            return f"behind {current}"
+    return "under way"
+
+
+def current_steps(run: PipelineRun) -> str:
+    """The step each unfinished track of a production is at, as "write (B2), translate (uk)"."""
+
+    return ", ".join(
+        f"{track['step']} ({track['targets'][track['index']]})"
+        for track in _tracks(run.summary).values()
+        if track["index"] < len(track["targets"])
+    )
+
+
+def production_context(edition: Edition) -> dict:
+    """The latest production of a source edition, for its page."""
+
+    run = edition.pipeline_runs.filter(processor_version=VERSION).order_by("-created_at").first()
+    if run is None:
+        return {"production": None}
+    state = run.summary
+    return {
+        "production": {
+            "run": run,
+            "active": run.status in ACTIVE,
+            "paused": BookPause.objects.filter(edition_id=edition.id).exists(),
+            "levels": _targets(state),
+            "step": current_steps(run),
+            "outcomes": state["outcomes"],
+            "rights": state.get("rights"),
+            "rights_label": RIGHTS_LABELS.get((state.get("rights") or {}).get("status"), ""),
+            "log": state["log"][-12:],
+        }
+    }

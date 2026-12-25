@@ -1,8 +1,8 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.book_queues import Goal, members, prepare
 from almonium_studio.catalog.book_references import external_references
 from almonium_studio.catalog.models import PreparedBookQueue
+from almonium_studio.productions.book_queues import Goal, members, prepare
 
 
 class Command(BaseCommand):

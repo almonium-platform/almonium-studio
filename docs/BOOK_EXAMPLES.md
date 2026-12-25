@@ -43,7 +43,7 @@ A sentence is dropped for a word when:
 
 The build reads only the story: chapters marked as body (`Chapter.analysis_role`), and in
 them paragraphs, dialogue, letters and block quotations (`PROSE` in
-`catalog/book_examples.py`). Front and back matter, headings, verse, notes and captions
+`dictionary/book_examples.py`). Front and back matter, headings, verse, notes and captions
 are left out (in the trial a dedication showed up as an example for "kind").
 
 ### 2. A shortlist of 15, chosen for variety
@@ -310,7 +310,7 @@ Only headwords the dictionary has an entry for become candidates. `BookExample` 
 every answer, also "no meaning fits" and "cannot tell", so that a sentence is asked about
 once; only `placed` rows are ever shown.
 
-The constants, all in `catalog/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"` (the default of `--seat`),
+The constants, all in `dictionary/book_examples.py`: `SEAT = "codex:gpt-6.2-sol:low"` (the default of `--seat`),
 `SHORTLIST = 15`, `BATCH = 10` words a call (30 on Claude, `BATCH_OF`), `ROUNDS = 3`, `FLOOR = 0.6`,
 `TRANSLATED = 0.85`, `PER_MEANING = 12` (the most the public route returns for one
 meaning; the product shows three). A shortlist ranks a sentence by its free score times
@@ -377,7 +377,7 @@ for a model:
 2. for each language it queues the next round for the commonest open words that no call
    still under way asks about, ten words a call, up to `AUTO_WORDS_UNDER_WAY`.
 
-| Constant (`catalog/book_examples.py`) | Value | What it limits |
+| Constant (`dictionary/book_examples.py`) | Value | What it limits |
 |---|---|---|
 | `AUTO_WORDS_UNDER_WAY` | Codex 2,000, Claude 4,000 (1,500 each until the laptop answered too: two Codex accounts then took 36 calls a minute and Claude 20 calls of 30 words, and both queues ran empty between passes) | words of one language in calls not yet answered, on each plan. Every pass tops the queue up to it and leaves alone the words under way, so the workers are never idle between passes. Each is more than its plan answers in 15 minutes (Codex about 270 calls of ten words, Claude about 400 with the workers to itself) |
 | `AUTO_MIN_EDITIONS` | 20 | a language with fewer editions is not asked about yet: one sentence a book, so a thin shelf spends a word's three rounds on a poor choice (Italian has 2, Portuguese 13) |

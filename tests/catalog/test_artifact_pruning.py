@@ -2,12 +2,8 @@ import uuid
 
 import pytest
 
-from almonium_studio.catalog import artifact_pruning
-from almonium_studio.catalog.chapter_projections import (
-    BOOK_VERSION,
-    DIFFICULTY_VERSION,
-    SUMMARY_VERSION,
-)
+from almonium_studio.alignment.offline_sentence_alignment import processor_version
+from almonium_studio.alignment.parallel_content import pair_hash
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -17,8 +13,12 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.offline_sentence_alignment import processor_version
-from almonium_studio.catalog.parallel_content import pair_hash
+from almonium_studio.difficulty.chapter_projections import (
+    BOOK_VERSION,
+    DIFFICULTY_VERSION,
+    SUMMARY_VERSION,
+)
+from almonium_studio.storage import artifact_pruning
 
 pytestmark = pytest.mark.django_db
 
@@ -276,9 +276,9 @@ def test_prune_deletes_exactly_the_plan(book):
 
 
 def test_alignment_evidence_packs_keep_live_payloads_and_drop_removed_members(book):
-    from almonium_studio.catalog import alignment_evidence
+    from almonium_studio.alignment import alignment_evidence
+    from almonium_studio.alignment.parallel_content import served_alignments
     from almonium_studio.catalog.models import AlignmentEvidencePack
-    from almonium_studio.catalog.parallel_content import served_alignments
 
     original, translation, blocks = book
     version = processor_version()

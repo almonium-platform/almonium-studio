@@ -2,8 +2,8 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.promotion import PromotionError
-from almonium_studio.catalog.working_copy import import_working_copy
+from almonium_studio.publishing.promotion import PromotionError
+from almonium_studio.publishing.working_copy import import_working_copy
 
 
 class Command(BaseCommand):

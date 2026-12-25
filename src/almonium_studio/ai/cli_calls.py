@@ -75,7 +75,7 @@ class AllowanceUsedUp(CallFailed):
 
 
 class BudgetReached(AllowanceUsedUp):
-    """The owner's monthly cap on a provider is spent (``catalog/budgets.py``).
+    """The owner's monthly cap on a provider is spent (``spending/budgets.py``).
 
     An ``AllowanceUsedUp``, so every job records it in full and every production waits on it
     uncounted, as on a plan's wall; its message starts with ``BUDGET_REACHED`` instead.
@@ -87,7 +87,7 @@ class BudgetReached(AllowanceUsedUp):
 
 
 class KeyRefused(AllowanceUsedUp):
-    """An API key the provider refused, for credit or for the key itself (catalog/api_keys.py).
+    """An API key the provider refused, for credit or for the key itself (spending/api_keys.py).
 
     An ``AllowanceUsedUp``, so the call goes to the next account and, with none, the book
     waits; unlike a plan's passing refusal it is not asked a second time.

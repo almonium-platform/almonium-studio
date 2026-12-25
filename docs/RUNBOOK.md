@@ -233,7 +233,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   before that it took 13 GB and was not safe to start by hand. It also says what the day
   paid for answers that were refused (red from `REFUSED_ALARM_USD`, $1): the newest report's
   `refused` names the kind of work. And it counts the calls that were cut off with
-  their worker, which cost the plan and left no answer (`catalog/cut_off.py`; red from
+  their worker, which cost the plan and left no answer (`jobs/cut_off.py`; red from
   `CUT_OFF_ALARM_CALLS`, 10 in the day): `./plan-manage spend_guard` prints them day by day
   for a week with what they had sent, and `cut_off_work` in the report names the work that
   was lost and has not been asked again. A call counts as cut off 75 minutes after it
@@ -261,7 +261,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
 - **Looking at many books without keeping them.** `manage.py shake_down
   --languages en,fr --per-language 20` downloads Gutenberg's most read books
   per language, cuts each as ingest would, judges the shape
-  (`catalog/source_shape.py`) and records the verdict in `SourceShape`; the
+  (`sources/source_shape.py`) and records the verdict in `SourceShape`; the
   file is deleted and no edition or AI call is made. `--ids 46,2650` looks at
   named books, `--urls` at EPUB addresses on any library host (Standard Ebooks
   addresses end in `?source=download`); `--again` measures recorded ones once
@@ -281,7 +281,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   last reading of each as "Plans this week", marked stale when the timer
   has not run for an hour.
 
-- **The factory** (`catalog/factory.py`) is a second timer `install` puts on
+- **The factory** (`productions/factory.py`) is a second timer `install` puts on
   the host, every fifteen minutes: `manage.py factory_tick`. A tick tells
   Almonium how every book under way is getting on (the signed internal
   surface, `ALMONIUM_API_URL` + `ALMONIUM_STUDIO_PUBLISHER_SECRET`), and if
@@ -321,7 +321,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   already running finishes and is adopted on Resume, and the time paused
   does not count against a step's timeout. The plan-account pause in the
   meters popover is the other lever: it stops the workers, not the books.
-- **Finish started work only** (`catalog/only_started.py`, the `only_started` field of
+- **Finish started work only** (`productions/only_started.py`, the `only_started` field of
   `FactorySwitch`, the button in the same panel; since 1 December 2026): while it is on,
   nothing new is begun. The factory starts no book, `queue_production` refuses a production
   from nothing (by hand, `produce`, the factory, a book a reader opened), and a production
@@ -539,7 +539,7 @@ two-hour limit). Nothing repeats a paid request automatically, on purpose.
 What is automatic is the closing: a worker that starts marks failed every job
 of a kind one process works from start to end (metadata translation, chapter
 analysis, adaptation, glosses, sentences, lexical, source QA) that nothing has
-touched for two hours, saying it was left behind (`catalog/janitor.py`;
+touched for two hours, saying it was left behind (`jobs/janitor.py`;
 `manage.py close_abandoned_runs` does it on demand, `--dry-run` lists them).
 A closed job is started again the usual way, and every paid result it had
 saved is reused. Jobs that wait on a Batch at the provider or on a promotion
@@ -800,7 +800,7 @@ that asks of a reader. It runs for every new or corrected text, translations and
   leaves alone what is current):
 
   ```bash
-  python manage.py shell -c "from almonium_studio.catalog.models import Edition as E; from almonium_studio.catalog.promotion import queue_publications as q; print(len(q(list(E.objects.filter(status='published').values_list('slug', flat=True)))))"
+  python manage.py shell -c "from almonium_studio.catalog.models import Edition as E; from almonium_studio.publishing.promotion import queue_publications as q; print(len(q(list(E.objects.filter(status='published').values_list('slug', flat=True)))))"
   ```
 
 ## Spelling (22 December 2026)
@@ -818,9 +818,9 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
 - **A British printing of an American book is a review item** (`spelling_source`, a warning), and
   so is the reverse. At import one small question is asked of each public English original, once
   a work: which regional form of the language did the author write in
-  (`catalog/original_variety.py`, prompt `original-variety` v1, the metadata tier, a fraction of
+  (`spellings/original_variety.py`, prompt `original-variety` v1, the metadata tier, a fraction of
   a cent). The answer is a tag on the work (`Work.original_variety`: `en-US`, `en-GB`, ... or
-  blank when the model was not sure). `catalog/spelling.py::WRITES` says which spelling each tag
+  blank when the model was not sure). `spellings/spelling.py::WRITES` says which spelling each tag
   expects: American for `en-US`, British for `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA` and
   `en-IN`, nothing for `en-CA`. The item is raised only when the text is clearly spelled the other
   way; a mixed text or one too short to say raises nothing.
@@ -835,11 +835,11 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
   - The tag does not travel in a bundle. A copy moved by hand has none until the command runs
     there.
 - A text Studio writes is held to one spelling as the model's answer is taken in
-  (`catalog/spelling.py::respell_written`, called for a level's chapter in `run_pilot` and for a
+  (`spellings/spelling.py::respell_written`, called for a level's chapter in `run_pilot` and for a
   translated chapter in `_materialize_chapter`). Which spelling is `written_in`: a level follows
   an original that is one spelling; where the original spells both ways or is too short to say,
   it takes the English the book's author wrote (`Work.original_variety` read through
-  `catalog/spelling.py::WRITES`: `en-US` American; `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA`,
+  `spellings/spelling.py::WRITES`: `en-US` American; `en-GB`, `en-IE`, `en-AU`, `en-NZ`, `en-ZA`,
   `en-IN` British), and American where that is not known (a Canadian book, a work nobody was
   asked about); a translation into English is American. Until 23 December 2026 every level of
   a mixed original was American. A paragraph the
@@ -893,7 +893,7 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
   again, which the command does.
   - The reader is told. The mend sets `Edition.spelling_updated` on the original (migration
     0087), the publication carries `spellingUpdated: true` for it and for no other book
-    (`catalog/spelling.py::spelling_updated`: an original, flagged, still one spelling), and
+    (`spellings/spelling.py::spelling_updated`: an original, flagged, still one spelling), and
     the web and mobile book pages say under the spelling label "Spelling updated to modern
     American. No words were changed." The flag is part of the publication key only when
     it is true, so no other book is published again. It does not travel in a bundle.
@@ -989,7 +989,7 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     German ones alone.
 - **Every writer is told which form of the language to write** (23 December 2026). One line is
   added to the request of a level's chapter (`adaptation.queue_pilot`) and of a translation
-  (`ai_translation._prepare_translation_run`) as it is sent: `catalog/spelling.py::writer_note`,
+  (`ai_translation._prepare_translation_run`) as it is sent: `spellings/spelling.py::writer_note`,
   from `WRITER_NOTES`, by what `written_in` answers for the book. "Write British English, in
   spelling and in words: colour, centre, towards.", and the like for American English, today's
   German, Brazilian and European Portuguese; nothing for a language nothing is decided for. The
@@ -1012,7 +1012,7 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     A text is told apart by how it says that something is going on, with the verb estar only:
     "está fazendo" counts as Brazilian, "está a fazer" as European ("continuou a andar" is said
     in both). The same two bars decide (`MIN_EVIDENCE = 15`, `CLEAR_SHARE = 0.90`).
-  - **Only what we wrote is counted** (`catalog/spelling.py::counted_at_all`). A novel of the
+  - **Only what we wrote is counted** (`spellings/spelling.py::counted_at_all`). A novel of the
     nineteenth century says "está a fazer" in Brazil too, so an original is not counted and
     tells Almonium what its author wrote, where the work has a tag. A translation somebody else
     made says nothing. A level or a translation of ours says `pt-BR` or `pt-PT` where it is
@@ -1021,18 +1021,18 @@ or `de-1901` (the last bullets of this section). Other languages say nothing.
     the turns its author has in the same paragraph are left out (`processing/spelling.py::_own`);
     `measure_spelling` prints how many (`the author's own, not counted: 0 and 8`). A level
     with fewer than `MIN_EVIDENCE` = 15 turns of its own says its author's Portuguese, as its
-    original does (`catalog/spelling.py::follows`; the line reads `too little of its own to
+    original does (`spellings/spelling.py::follows`; the line reads `too little of its own to
     say, so its author's pt-BR`), unless more than a tenth of what it wrote goes the other
     way: then it says nothing. Before `rewrite_variety` is asked for a level, read its
     turns of the other side beside the author's paragraphs of the same number: in O Cortiço
     B2 all eight were Azevedo's.
   - Ask the Portuguese originals that have no tag, and tell Almonium:
     `python manage.py ask_original_variety` (it asks English and Portuguese originals,
-    `catalog/spelling.py::ASKED`; one small question a work, as the `plans` container's own
+    `spellings/spelling.py::ASKED`; one small question a work, as the `plans` container's own
     user), then `python manage.py measure_spelling --language pt`, which counts the texts we
     wrote and publishes every Portuguese edition whose label is new.
   - **A text of ours in the other Portuguese is a review item** (`spelling_written`,
-    `catalog/spelling.py::WRITTEN_CODE`, a warning): it reads clearly as the Portuguese it was
+    `spellings/spelling.py::WRITTEN_CODE`, a warning): it reads clearly as the Portuguese it was
     not to be written in. Like any item of another kind it holds an unattended sign-off. It
     goes by itself when the text is counted again and is what it should be. Put the text
     right where it stands:

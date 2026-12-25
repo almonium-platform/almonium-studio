@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog.character_mentions import CharacterMentions
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, EditionArtifact, Work
+from almonium_studio.extras.character_mentions import CharacterMentions
 
 
 def card_row(chapter, name, *aliases):

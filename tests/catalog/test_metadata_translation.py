@@ -10,23 +10,6 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
-from almonium_studio.catalog import metadata_translation
-from almonium_studio.catalog.chapter_analysis import (
-    _hash,
-    analysis_spec,
-    current_chapter_hashes,
-)
-from almonium_studio.catalog.chapter_projections import (
-    DIFFICULTY_VERSION,
-    SUMMARY_VERSION,
-)
-from almonium_studio.catalog.metadata_translation import (
-    queue_for_translations_of,
-    queue_metadata_translation,
-    retry_missing_summaries,
-    run_metadata_translation,
-    title_page_current,
-)
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -36,9 +19,26 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.public_chapters import chapter_rows, public_chapters
 from almonium_studio.catalog.services import revise_block_text
 from almonium_studio.catalog.tasks import publication_blocker
+from almonium_studio.difficulty.chapter_analysis import (
+    _hash,
+    analysis_spec,
+    current_chapter_hashes,
+)
+from almonium_studio.difficulty.chapter_projections import (
+    DIFFICULTY_VERSION,
+    SUMMARY_VERSION,
+)
+from almonium_studio.publishing.public_chapters import chapter_rows, public_chapters
+from almonium_studio.translations import metadata_translation
+from almonium_studio.translations.metadata_translation import (
+    queue_for_translations_of,
+    queue_metadata_translation,
+    retry_missing_summaries,
+    run_metadata_translation,
+    title_page_current,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -238,7 +238,7 @@ def test_the_run_names_the_edition_and_translates_its_contents(source, ukrainian
     analysed(source, 1, ["Walton writes home from the far north."])
     analysed(source, 2, ["The expedition waits.", "A stranger is sighted."], level="B2")
     monkeypatch.setattr(
-        "almonium_studio.catalog.translation_gate.read_since_written", lambda edition: True
+        "almonium_studio.translations.translation_gate.read_since_written", lambda edition: True
     )
     assert not title_page_current(ukrainian)
     PipelineRun.objects.create(
@@ -419,7 +419,9 @@ def test_a_translated_description_is_served_only_for_the_summary_it_came_from(so
 def test_a_failed_title_page_flags_the_edition_and_asks_for_no_chapter(
     source, ukrainian, monkeypatch
 ):
-    monkeypatch.setattr("almonium_studio.catalog.metadata_translation.time.sleep", lambda _: None)
+    monkeypatch.setattr(
+        "almonium_studio.translations.metadata_translation.time.sleep", lambda _: None
+    )
     analysed(source, 1, ["Walton writes home."])
     analysed(source, 2, ["The expedition waits."])
     run = queue_metadata_translation(str(ukrainian.id))
@@ -601,7 +603,9 @@ def test_the_language_check_is_told_the_language_the_text_came_from(source, ukra
 
 
 def test_a_transient_provider_error_is_retried_within_the_call(source, ukrainian, monkeypatch):
-    monkeypatch.setattr("almonium_studio.catalog.metadata_translation.time.sleep", lambda _: None)
+    monkeypatch.setattr(
+        "almonium_studio.translations.metadata_translation.time.sleep", lambda _: None
+    )
     analysed(source, 1, ["Walton writes home."])
     run = queue_metadata_translation(str(ukrainian.id))
     provider = Provider(flaky_calls=2)
@@ -689,11 +693,11 @@ def test_the_metadata_form_edits_a_derived_editions_own_blurb(client, source, uk
 def test_the_public_api_and_publication_carry_the_editions_own_blurb(
     client, source, ukrainian, monkeypatch
 ):
-    from almonium_studio.catalog.publication import publish_to_almonium
+    from almonium_studio.publishing.publication import publish_to_almonium
 
     sent = {}
     monkeypatch.setattr(
-        "almonium_studio.catalog.publication._signed_post",
+        "almonium_studio.publishing.publication._signed_post",
         lambda path, payload, failure: sent.update(payload) or {"bookId": "b"},
     )
     publish_to_almonium(ukrainian)
@@ -747,7 +751,7 @@ class ReaderProvider:
 @pytest.fixture
 def reader_material(source, ukrainian, settings):
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
-    from almonium_studio.catalog import glosses
+    from almonium_studio.extras import glosses
 
     source.blocks.filter(block_id="c1.p1").update(text="Walton came from Geneva by coach.")
     source.blocks.filter(block_id="c2.p1").update(text="Walton met Victor.")
@@ -801,8 +805,10 @@ def reader_material(source, ukrainian, settings):
 def test_reader_notes_are_queued_even_when_metadata_is_current(
     client, source, ukrainian, reader_material
 ):
-    from almonium_studio.catalog import character_cast, estimates, reader_translation
     from almonium_studio.catalog.models import BlockAlignment
+    from almonium_studio.extras import character_cast
+    from almonium_studio.spending import estimates
+    from almonium_studio.translations import reader_translation
 
     stage = PipelineRun.Stage.TRANSLATE_READER
     run = queue_metadata_translation(ukrainian.pk, dispatch=False)
@@ -864,7 +870,8 @@ def test_reader_notes_are_queued_even_when_metadata_is_current(
 
 
 def test_unaligned_and_ambiguous_glosses_do_not_travel(source, ukrainian, reader_material):
-    from almonium_studio.catalog import glosses, reader_translation
+    from almonium_studio.extras import glosses
+    from almonium_studio.translations import reader_translation
 
     reader_material[0].delete()
     block = ukrainian.blocks.get(block_id="c1.p1")
@@ -884,7 +891,8 @@ def test_unaligned_and_ambiguous_glosses_do_not_travel(source, ukrainian, reader
 
 
 def test_editorial_priority_and_stale_passages(ukrainian, reader_material):
-    from almonium_studio.catalog import character_cast, glosses, reader_translation
+    from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.translations import reader_translation
 
     queue_metadata_translation(ukrainian.pk, dispatch=False)
     run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
@@ -905,7 +913,7 @@ def test_editorial_priority_and_stale_passages(ukrainian, reader_material):
 
 
 def test_note_job_rechecks_approvals_before_publishing(source, ukrainian, reader_material):
-    from almonium_studio.catalog import reader_translation
+    from almonium_studio.translations import reader_translation
 
     class Changed(ReaderProvider):
         def respond(self, body):
@@ -920,7 +928,8 @@ def test_note_job_rechecks_approvals_before_publishing(source, ukrainian, reader
 
 
 def test_fidelity_fixes_only_remove_affected_reader_aids(ukrainian, reader_material):
-    from almonium_studio.catalog import character_cast, glosses, reader_translation
+    from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.translations import reader_translation
 
     queue_metadata_translation(ukrainian.pk, dispatch=False)
     run = ukrainian.pipeline_runs.get(stage=PipelineRun.Stage.TRANSLATE_READER)
@@ -956,13 +965,10 @@ def test_plan_translation_button_needs_no_api_key(settings, client, ukrainian):
 
 
 def test_reader_copy_can_add_notes_without_replacing_its_supplements(ukrainian, reader_material):
-    from almonium_studio.catalog import (
-        character_cast,
-        estimates,
-        glosses,
-        reader_copy,
-        reader_translation,
-    )
+    from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.publishing import reader_copy
+    from almonium_studio.spending import estimates
+    from almonium_studio.translations import reader_translation
 
     supplements = {"provisional_level": True, "chapters": [], "book_senses": {"kept": []}}
     ukrainian.reader_supplements = supplements
@@ -986,7 +992,8 @@ def test_reader_copy_can_add_notes_without_replacing_its_supplements(ukrainian, 
 
 
 def test_reader_copy_keeps_its_own_cast(ukrainian, reader_material):
-    from almonium_studio.catalog import character_cast, reader_translation
+    from almonium_studio.extras import character_cast
+    from almonium_studio.translations import reader_translation
 
     cast = [{"updates": [{"chapter": 1, "name": "Волтон", "aliases": [], "reminder": "Моряк."}]}]
     ukrainian.reader_supplements = {"character_cast": cast}
@@ -995,7 +1002,7 @@ def test_reader_copy_keeps_its_own_cast(ukrainian, reader_material):
 
 
 def test_plan_price_includes_cli_instructions(settings, ukrainian, reader_material):
-    from almonium_studio.catalog import estimates
+    from almonium_studio.spending import estimates
 
     settings.AI_PLANS = "codex"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
@@ -1004,7 +1011,8 @@ def test_plan_price_includes_cli_instructions(settings, ukrainian, reader_materi
 
 
 def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, reader_material):
-    from almonium_studio.catalog import character_cast, glosses, reader_translation
+    from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.translations import reader_translation
 
     source.glosses.update(scope="")
     provider = ReaderProvider()
@@ -1029,7 +1037,8 @@ def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, r
 def test_approval_queues_only_changed_reusable_notes_after_commit(
     reader_material, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import glosses, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import glosses
 
     queued = []
     monkeypatch.setattr(
@@ -1057,7 +1066,9 @@ def test_approval_queues_only_changed_reusable_notes_after_commit(
 def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
     source, ukrainian, reader_material, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import character_cast, glosses, reader_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import character_cast, glosses
+    from almonium_studio.translations import reader_translation
 
     stage = PipelineRun.Stage.TRANSLATE_READER
     provider = ReaderProvider()
@@ -1095,7 +1106,8 @@ def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(
 
 
 def test_approval_skips_ineligible_editions_and_revocations(source, ukrainian, reader_material):
-    from almonium_studio.catalog import glosses, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import glosses
 
     note = reader_material[1]["Geneva"]
     ukrainian.edition_type = Edition.EditionType.HUMAN_TRANSLATION
@@ -1131,7 +1143,9 @@ def test_gloss_review_prices_only_approvals_that_can_trigger_translation(
 def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batches(
     source, ukrainian, reader_material
 ):
-    from almonium_studio.catalog import glosses, reader_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import glosses
+    from almonium_studio.translations import reader_translation
 
     other = Edition.objects.get(pk=ukrainian.pk)
     other.pk = uuid.uuid4()
@@ -1153,7 +1167,9 @@ def test_approval_updates_all_generated_editions_and_reuses_identical_paid_batch
 
 
 def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_material):
-    from almonium_studio.catalog import glosses, reader_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import glosses
+    from almonium_studio.translations import reader_translation
 
     tasks.queue_approved_gloss(str(reader_material[1]["Geneva"].pk))
     first = ukrainian.pipeline_runs.get()
@@ -1171,8 +1187,10 @@ def test_rejection_while_queued_preserves_the_other_approval(ukrainian, reader_m
 def test_cast_approval_prices_and_translates_only_changed_reminders(
     source, ukrainian, reader_material, client, django_capture_on_commit_callbacks, monkeypatch
 ):
-    from almonium_studio.catalog import character_cast as cast
-    from almonium_studio.catalog import glosses, reader_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import character_cast as cast
+    from almonium_studio.extras import glosses
+    from almonium_studio.translations import reader_translation
 
     provider = ReaderProvider()
     queue_metadata_translation(ukrainian.pk, dispatch=False)
@@ -1224,8 +1242,9 @@ def test_cast_approval_prices_and_translates_only_changed_reminders(
 def test_cast_jobs_ignore_replaced_releases_and_protect_a_local_cast(
     source, ukrainian, reader_material
 ):
-    from almonium_studio.catalog import character_cast as cast
-    from almonium_studio.catalog import reader_translation, tasks
+    from almonium_studio.catalog import tasks
+    from almonium_studio.extras import character_cast as cast
+    from almonium_studio.translations import reader_translation
 
     key = cast.digest(cast.released_rows(source))
     tasks.queue_published_cast(str(source.pk), "outdated")
@@ -1251,7 +1270,7 @@ def test_cast_jobs_ignore_replaced_releases_and_protect_a_local_cast(
 def test_cast_price_does_not_fetch_each_target_paragraph_separately(
     source, ukrainian, reader_material, django_assert_max_num_queries
 ):
-    from almonium_studio.catalog import estimates
+    from almonium_studio.spending import estimates
 
     chapter = ukrainian.chapters.get(sequence=1)
     for i in range(2, 22):
@@ -1268,7 +1287,7 @@ def test_cast_price_does_not_fetch_each_target_paragraph_separately(
 
 
 def test_translated_grade_is_visible_while_descriptions_are_pending(source, ukrainian):
-    from almonium_studio.catalog.translation_cefr import VERSION
+    from almonium_studio.translations.translation_cefr import VERSION
 
     analysed(source, 1, ["Walton writes home."])
     EditionArtifact.objects.create(

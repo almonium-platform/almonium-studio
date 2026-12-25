@@ -4,15 +4,15 @@ from unittest.mock import patch
 import pytest
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
-from almonium_studio.catalog import sentence_adjudication as adjudication
+from almonium_studio.alignment import sentence_adjudication as adjudication
+from almonium_studio.alignment.offline_sentence_alignment import processor_version
+from almonium_studio.alignment.parallel_content import inherited_payload, pair_hash
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentJudgment,
     EditionArtifact,
     PipelineRun,
 )
-from almonium_studio.catalog.offline_sentence_alignment import processor_version
-from almonium_studio.catalog.parallel_content import inherited_payload, pair_hash
 from tests.catalog.test_sentence_alignment import pair  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -142,7 +142,7 @@ def test_a_judgment_is_found_by_its_clauses_under_a_later_offline_version(aligne
     primary, secondary = aligned.edition, aligned.edition.derived_editions.get()
     # the artifact made from the earlier offline version no longer stands in for anything
     monkeypatch.setattr(
-        "almonium_studio.catalog.offline_sentence_alignment.processor_version",
+        "almonium_studio.alignment.offline_sentence_alignment.processor_version",
         lambda model=None: later,
     )
     block = inherited_payload(primary, secondary)["blocks"][0]

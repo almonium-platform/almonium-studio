@@ -5,10 +5,9 @@ from uuid import uuid4
 
 import pytest
 
-from almonium_studio.catalog import book_senses, promotion
-from almonium_studio.catalog.adaptation_quality import judged_as_it_stands
-from almonium_studio.catalog.adaptation_wording import wording_judges
-from almonium_studio.catalog.metadata_translation import title_page_hash, translated_summaries
+from almonium_studio.alignment.offline_sentence_alignment import _digest, processor_version
+from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.alignment.parallel_status import pair_status
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -18,14 +17,16 @@ from almonium_studio.catalog.models import (
     GlossNote,
     PipelineRun,
 )
-from almonium_studio.catalog.offline_sentence_alignment import _digest, processor_version
-from almonium_studio.catalog.parallel_content import inherited_pairs, pair_hash
-from almonium_studio.catalog.parallel_status import pair_status
-from almonium_studio.catalog.public_chapters import chapter_rows, public_chapters
-from almonium_studio.catalog.text_cleanup import Cleaning, Passage, clean
-from almonium_studio.catalog.translation_review import REVIEW_VERSION, review_plan
+from almonium_studio.dictionary import book_senses
+from almonium_studio.levels.adaptation_quality import judged_as_it_stands
+from almonium_studio.levels.adaptation_wording import wording_judges
 from almonium_studio.processing.sentence_correspondence import VERSION
 from almonium_studio.processing.text_edits import Edit
+from almonium_studio.publishing import promotion
+from almonium_studio.publishing.public_chapters import chapter_rows, public_chapters
+from almonium_studio.sources.text_cleanup import Cleaning, Passage, clean
+from almonium_studio.translations.metadata_translation import title_page_hash, translated_summaries
+from almonium_studio.translations.translation_review import REVIEW_VERSION, review_plan
 from tests.catalog.test_chapter_cut import MODEL, book  # noqa: F401
 from tests.catalog.test_panel_analysis import edition  # noqa: F401
 
@@ -37,7 +38,7 @@ def sentences_without_the_language_library(monkeypatch):
     """The build that checks a release has no spaCy; a new paragraph is cut at its full stops."""
 
     monkeypatch.setattr(
-        "almonium_studio.catalog.page_cleanup.split_sentences",
+        "almonium_studio.sources.page_cleanup.split_sentences",
         lambda text, language: [
             part.strip() for part in re.findall(r"[^.!?]+[.!?]*", text) if part.strip()
         ],
@@ -119,7 +120,7 @@ def family(book, settings):  # noqa: F811
         summary={"title_page_hash": title_page_hash(translation)},
     )
     own = {chapter.sequence: chapter for chapter in translation.chapters.all()}
-    from almonium_studio.catalog.adaptation import digest
+    from almonium_studio.levels.adaptation import digest
 
     for row in chapter_rows(original):
         EditionArtifact.objects.create(
@@ -138,7 +139,7 @@ def family(book, settings):  # noqa: F811
                 "descriptions": [f"Розділ {row['sequence']}."],
             },
         )
-    from almonium_studio.catalog import metadata_translation
+    from almonium_studio.translations import metadata_translation
 
     translation.artifacts.filter(kind="chapter_summary_translation").update(
         processor_version=metadata_translation.VERSION
@@ -192,7 +193,7 @@ def test_a_foreign_paragraph_and_a_foreign_chapter_leave_the_translation_too(fam
 
 
 def test_a_mark_inside_a_sentence_goes_and_its_readings_links_and_glosses_stay(family, settings):
-    from almonium_studio.catalog.glosses import text_hash
+    from almonium_studio.extras.glosses import text_hash
 
     settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
 
@@ -285,7 +286,7 @@ def test_a_light_copy_is_cleaned_with_what_it_carries(family):
 def test_a_clean_up_that_would_cost_a_reader_something_is_refused(family, monkeypatch):
     original, level, translation = family
     monkeypatch.setattr(
-        "almonium_studio.catalog.text_cleanup._Edition._carry_readings", lambda *_: None
+        "almonium_studio.sources.text_cleanup._Edition._carry_readings", lambda *_: None
     )
     # a chapter whose own words change and whose level is not carried is out of date
     with pytest.raises(ValueError, match="chapter 1 would read"):
@@ -307,7 +308,7 @@ def test_a_book_at_work_or_all_foreign_is_left_alone(family):
 
 
 def test_marks_go_from_every_edition_and_the_letter_in_the_picture_comes_back(family):  # noqa: F811
-    from almonium_studio.catalog.source_marks import marks
+    from almonium_studio.sources.source_marks import marks
 
     original, level, translation = family
     story = original.chapters.get(blocks__text="Ere, de cuándo sucedió la cosa.")
@@ -364,7 +365,7 @@ def test_a_paragraph_the_file_lacks_goes_into_every_edition_and_the_editors_read
     read, linked = [], []
     monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
     monkeypatch.setattr(
-        "almonium_studio.catalog.text_cleanup._link_again", lambda source: linked.append(source.pk)
+        "almonium_studio.sources.text_cleanup._link_again", lambda source: linked.append(source.pk)
     )
     monkeypatch.setattr("celery.canvas._chain.apply_async", lambda self: None)
     before = {one.pk: _described(one) for one in family}
@@ -498,7 +499,7 @@ def test_a_song_goes_in_as_a_song_and_a_light_copy_gets_its_words_too(
     Edition.objects.filter(pk=translation.pk).update(reader_supplements=supplements)
     read = []
     monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
-    monkeypatch.setattr("almonium_studio.catalog.text_cleanup._link_again", lambda source: None)
+    monkeypatch.setattr("almonium_studio.sources.text_cleanup._link_again", lambda source: None)
     monkeypatch.setattr("celery.canvas._chain.apply_async", lambda self: None)
     standing = judged_as_it_stands(level)
     song = (
@@ -586,10 +587,11 @@ def test_a_new_passage_needs_its_words_in_every_edition(family):
 
 @pytest.mark.parametrize("light", [False, True])
 def test_a_preface_opens_a_chapter_before_the_first_in_every_edition(family, light, monkeypatch):
-    from almonium_studio.catalog import tasks, translation_cefr
+    from almonium_studio.catalog import tasks
+    from almonium_studio.translations import translation_cefr
 
     original, level, translation = family
-    monkeypatch.setattr("almonium_studio.catalog.text_cleanup._link_again", lambda source: None)
+    monkeypatch.setattr("almonium_studio.sources.text_cleanup._link_again", lambda source: None)
     read = []
     monkeypatch.setattr(tasks.review_edition_translation, "delay", lambda *a: read.append(a))
     rows = translation_cefr.chapters(translation)

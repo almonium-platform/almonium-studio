@@ -1208,7 +1208,7 @@ def test_a_page_number_between_two_lines_does_not_end_the_paragraph(tmp_path) ->
 def test_a_novel_that_still_comes_out_as_verse_is_called_unreadable(tmp_path) -> None:
     # a transcription that ends every printed line with <br>: the markup says lines, so lines
     # they are, and the shape of the whole says they are not a poet's
-    from almonium_studio.catalog.source_shape import measure, unreadable
+    from almonium_studio.sources.source_shape import measure, unreadable
 
     printed = (
         "A casa que os Maias vieram habitar em Lisboa, no<br/>"

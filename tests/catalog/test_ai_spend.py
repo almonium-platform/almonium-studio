@@ -14,7 +14,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.catalog.spend import ai_spend
+from almonium_studio.spending.spend import ai_spend
 
 pytestmark = pytest.mark.django_db
 

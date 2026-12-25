@@ -2,7 +2,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.api.views import InternalBooksPermission
-from almonium_studio.catalog.passage_resolution import cached, submit
+from almonium_studio.dictionary.passage_resolution import cached, submit
 from almonium_studio.languages import LANGUAGE_CODES
 
 

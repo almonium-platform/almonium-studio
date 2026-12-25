@@ -9,10 +9,10 @@ from decimal import Decimal
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog import cut_off
-from almonium_studio.catalog.cut_off import cut_off_report, in_flight, longest_call, mark_cut_off
 from almonium_studio.catalog.models import AIRun, ModelConfiguration, PlanCall, PromptTemplate
-from almonium_studio.catalog.spend_guard import record_report, summary_line
+from almonium_studio.jobs import cut_off
+from almonium_studio.jobs.cut_off import cut_off_report, in_flight, longest_call, mark_cut_off
+from almonium_studio.spending.spend_guard import record_report, summary_line
 
 pytestmark = pytest.mark.django_db
 

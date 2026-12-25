@@ -283,7 +283,7 @@ a pilot receives the requested band.
 Explicit paid worker operation for an already completed standalone pilot:
 
 ```python
-from almonium_studio.catalog.pilot_difficulty import assess_pilot
+from almonium_studio.levels.pilot_difficulty import assess_pilot
 assessment = assess_pilot(pilot_id)
 ```
 
@@ -474,7 +474,7 @@ judge run and fidelity audit before it is more than a candidate.
 Decision 13 is now machinery rather than a note. Nothing below sets a level by
 hand; every state on the card is read from runs in the ledger.
 
-**Fidelity audit** (`catalog/fidelity_audit.py`, processor
+**Fidelity audit** (`levels/fidelity_audit.py`, processor
 `fidelity-audit-v1`). The literary-editor prompt from the evidence scripts is
 the saved `literary-fidelity-editor` v1 row, byte for byte. A pilot audit
 reads the sample beside the snapshot it was generated from; an edition audit
@@ -507,7 +507,7 @@ worker task runs the blind difficulty judge and the fidelity audit after the
 pilot, so the pilot page always shows both. Full-book chunks are not judged
 individually; the edition's chapter analysis and edition audit cover them.
 
-**Floor probes** (`catalog/adaptation_floor.py`, processor `floor-probe-v1`).
+**Floor probes** (`levels/adaptation_floor.py`, processor `floor-probe-v1`).
 A probe at a level generates pilots on the first, middle and last substantive
 chapters that fit the pilot limits, judges each blind and audits each. It
 passes when every chapter's highest judged window is at or below the target

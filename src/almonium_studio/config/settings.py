@@ -95,7 +95,7 @@ if LEXICON_DATABASE_URL:
 
 # The dictionary service itself, for a studio without a login to that database: the owner's
 # laptop asks the live dictionary here, with a key that cannot publish. Set, it is asked
-# instead of the database (catalog/sense_candidates.py).
+# instead of the database (dictionary/sense_candidates.py).
 LEXICON_URL = os.getenv("LEXICON_URL", "").rstrip("/")
 LEXICON_SECRET = os.getenv("LEXICON_SECRET", "")
 
@@ -225,13 +225,13 @@ SENTENCE_ALIGNMENT_QUEUE = os.getenv("SENTENCE_ALIGNMENT_QUEUE", "alignment")
 LIVE_QUEUE = "live"
 SENTENCE_ALIGNMENT_MODEL = os.getenv("SENTENCE_ALIGNMENT_MODEL", "sentence-transformers/LaBSE")
 # The model that reads the stretches the offline aligner left unconfirmed
-# (catalog/sentence_adjudication.py): a model alone, so it runs on a plan where AI_PLANS has
+# (alignment/sentence_adjudication.py): a model alone, so it runs on a plan where AI_PLANS has
 # one that serves it. Where a plan does, every pair is adjudicated when its offline alignment
 # succeeds; with no plan nothing is queued (the adjudicate_sentence_alignment command still runs).
 SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-sonnet-5-6")
 
 # The model that says once per imported book where the author's own text starts and ends
-# (catalog/source_check.py), as the gateway writes a seat. Asked on a plan only: where AI_PLANS
+# (sources/source_check.py), as the gateway writes a seat. Asked on a plan only: where AI_PLANS
 # has none that serves it, nothing is asked. Empty turns the check off.
 SOURCE_CHECK_SEAT = os.getenv("SOURCE_CHECK_SEAT", "claude-code:claude-sonnet-5-6:low")
 
@@ -248,7 +248,7 @@ MODAL_EMBEDDING_GPUS = [
     gpu.strip() for gpu in os.getenv("MODAL_EMBEDDING_GPUS", "L4,A10,L40S").split(",") if gpu
 ]
 # Modal runs only inside the free monthly credits ($30 on Starter): past this recorded spend
-# in a calendar month a run embeds on the worker's CPU instead (catalog/budgets.py; a cap
+# in a calendar month a run embeds on the worker's CPU instead (spending/budgets.py; a cap
 # set on the dashboard replaces this default).
 MODAL_MONTHLY_BUDGET_USD = float(os.getenv("MODAL_MONTHLY_BUDGET_USD", "25"))
 # The Starter plan's free credits a month: what Modal's spend is shown against. Nothing past
@@ -275,7 +275,7 @@ OPENAI_TRANSLATION_DRAFT_MODEL = os.getenv("OPENAI_TRANSLATION_DRAFT_MODEL", "gp
 # plans) or openai (the metered API). See ai/seats.py. The seats: ADAPTATION_GENERATOR,
 # GLOSS_WRITER, DIFFICULTY_JUDGES, FIDELITY_AUDITORS, TRANSLATION_REVIEWERS. Each also takes a
 # model alone, which runs where AI_PLANS says. Translating is still ordered by tier, because
-# the product's API orders it that way (catalog/ai_translation.py), and the OPENAI_*_MODEL
+# the product's API orders it that way (translations/ai_translation.py), and the OPENAI_*_MODEL
 # settings name the model of each tier and of each step with no seat; despite their names
 # they run on a plan where AI_PLANS has one that serves them.
 #
@@ -290,7 +290,7 @@ TRANSLATION_REVIEWERS = (
 )
 # Windows of a translation its two editors read at a time, when a production has it reviewed.
 TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
-# How a production translates: a tier of catalog/ai_translation.py. "codex" uses
+# How a production translates: a tier of translations/ai_translation.py. "codex" uses
 # CODEX_TRANSLATION_MODEL on the owner's Codex plan; "subscription" is the
 # Claude Code plan; "quality" is the paid API, for an environment with no plan.
 PRODUCTION_TRANSLATION_TIER = os.getenv("PRODUCTION_TRANSLATION_TIER", "codex")
@@ -465,7 +465,7 @@ CLAUDE_CODE_TIMEOUT_SECONDS = float(os.getenv("CLAUDE_CODE_TIMEOUT_SECONDS", "18
 CLAUDE_CODE_WORKERS = int(os.getenv("CLAUDE_CODE_WORKERS", "4"))
 # The Codex CLI on the owner's ChatGPT plan, for the same owner-machine jobs. Name the binary
 # explicitly when an old one is first on the path: 0.114 cannot refresh the login.
-# Who looks at a work's cover candidates (catalog/covers.py): a seat that can be shown images,
+# Who looks at a work's cover candidates (extras/covers.py): a seat that can be shown images,
 # so a claude-code one. Asked when a public edition is published, and by choose_covers.
 COVER_JUDGE = os.getenv("COVER_JUDGE", "claude-code:claude-sonnet-5-6:low")
 
@@ -488,11 +488,11 @@ ANTIGRAVITY_WORKERS = int(os.getenv("ANTIGRAVITY_WORKERS", "4"))
 CODEX_HOMES = [home.strip() for home in os.getenv("CODEX_HOMES", "").split(",") if home.strip()]
 
 # The factory: the host's timer starts the next wanted book while the plan accounts have room
-# (catalog/factory.py). Off unless this host makes the books; the dashboard then starts it.
+# (productions/factory.py). Off unless this host makes the books; the dashboard then starts it.
 FACTORY_ENABLED = env_bool("FACTORY_ENABLED", False)
 # Only the authoritative catalogue buys book summaries, never the laptop's replica.
 BOOK_SUMMARIES_AUTO = env_bool("BOOK_SUMMARIES_AUTO", False)
-# Book sentences as dictionary examples (catalog/book_examples.py): whether the 15-minute pass
+# Book sentences as dictionary examples (dictionary/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.
 BOOK_EXAMPLES_AUTO = env_bool("BOOK_EXAMPLES_AUTO", False)
@@ -508,7 +508,7 @@ BOOK_EXAMPLES_SEATS = [
 # page's Entries tab.
 LEXICON_STATUS_FILE = os.getenv("LEXICON_STATUS_FILE", "")
 # The checkout of this repository whose entry writers the host runs (lexicon/, started by
-# catalog/lexicon_writers.py). The scripts lived in the backend repository until 4 December 2026.
+# dictionary/lexicon_writers.py). The scripts lived in the backend repository until 4 December 2026.
 LEXICON_CHECKOUT_DIR = os.getenv("LEXICON_CHECKOUT_DIR", str(BASE_DIR))
 # Optional ElevenLabs key for reading its monthly TTS character meter on the dashboard;
 # when empty, plan_meter checks <LEXICON_CHECKOUT_DIR>/.env on the owner's host.
@@ -524,7 +524,7 @@ FACTORY_LEVELS = [
     for level in os.getenv("FACTORY_LEVELS", "B2,B1").split(",")
     if level.strip()
 ]
-# Sync between environments (catalog/sync.py, docs/SYNC.md): the promotion targets this one
+# Sync between environments (publishing/sync.py, docs/SYNC.md): the promotion targets this one
 # keeps its published library in step with. Empty: no sync. A laptop pulls from its peers and
 # pushes to them (SYNC_PUSH), since nothing can reach it; a deployed environment only pulls,
 # and its peers pull from it.

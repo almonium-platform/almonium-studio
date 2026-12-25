@@ -4,12 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
-from almonium_studio.catalog.parallel_content import inherited_pairs, inherited_payload
-from almonium_studio.catalog.sentence_alignment import (
+from almonium_studio.alignment.parallel_content import inherited_pairs, inherited_payload
+from almonium_studio.alignment.sentence_alignment import (
     generate_sentence_preview,
     validate_mapping,
 )
+from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
 
 pytestmark = pytest.mark.django_db
 
@@ -176,7 +176,7 @@ def test_paid_preview_cached_and_invalidated(monkeypatch, pair):
 
 
 def test_each_sentence_group_is_one_row_and_weak_ones_are_marked():
-    from almonium_studio.catalog.sentence_rows import block_rows, chapter_rows
+    from almonium_studio.alignment.sentence_rows import block_rows, chapter_rows
 
     block = {
         "primary_block_id": "c9.p2",
@@ -214,8 +214,8 @@ def test_each_sentence_group_is_one_row_and_weak_ones_are_marked():
 def test_public_companions_require_actual_groups_or_an_explicit_pair(
     client, pair, django_assert_max_num_queries
 ):
+    from almonium_studio.alignment.reader_alignment import rebuild_pair
     from almonium_studio.catalog.models import BlockAlignment
-    from almonium_studio.catalog.reader_alignment import rebuild_pair
 
     original, adapted = pair
     url = "/api/v1/public/editions/aligned-editions/"

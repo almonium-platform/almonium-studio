@@ -392,11 +392,11 @@ def confirm_metadata(
         if language_changed:
             edition.artifacts.filter(is_current=True).update(is_current=False)
         elif clear_cefr_level:
-            from almonium_studio.catalog.chapter_analysis import analysis_context
-            from almonium_studio.catalog.chapter_projections import apply_analysis_level
+            from almonium_studio.difficulty.chapter_analysis import analysis_context
+            from almonium_studio.difficulty.chapter_projections import apply_analysis_level
 
             if edition.is_parallel_translation:
-                from .translation_cefr import current
+                from almonium_studio.translations.translation_cefr import current
 
                 if assessment := current(edition):
                     apply_analysis_level(edition, assessment.payload)
@@ -414,7 +414,7 @@ def name_levels(edition: Edition) -> list[str]:
     translation has its own title. The published ones are sent to Almonium again.
     """
 
-    from almonium_studio.catalog.promotion import queue_publications
+    from almonium_studio.publishing.promotion import queue_publications
 
     if edition.source_edition_id or not edition.title:
         return []

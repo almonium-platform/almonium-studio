@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from almonium_studio.catalog import covers, tasks
+from almonium_studio.catalog import tasks
+from almonium_studio.extras import covers
 
 FRONTISPIECE = {
     "title": "File:Frontispiece 1831.jpg",
@@ -154,7 +155,7 @@ def test_nothing_good_anywhere_is_recorded_as_such(monkeypatch):
 
 
 def test_the_decision_is_told_to_the_mirrors_as_well(monkeypatch):
-    from almonium_studio.catalog import publication
+    from almonium_studio.publishing import publication
 
     almonium = Almonium([TITLE_PAGE], fitting=[])
     monkeypatch.setattr(covers, "almonium", almonium)

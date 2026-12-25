@@ -15,7 +15,7 @@ import sys
 
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.lexicon_writers import (
+from almonium_studio.dictionary.lexicon_writers import (
     desired,
     list_grew,
     publishes_wanted,

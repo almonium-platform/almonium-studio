@@ -2,13 +2,13 @@
 
 import pytest
 
-from almonium_studio.catalog.chapter_analysis import (
+from almonium_studio.difficulty.chapter_analysis import (
     _json,
     _verify_citations,
     fitted_blocks,
     window_parts,
 )
-from almonium_studio.catalog.pilot_difficulty import windows_of
+from almonium_studio.levels.pilot_difficulty import windows_of
 
 WINDOW = 600
 

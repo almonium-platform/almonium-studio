@@ -3,19 +3,14 @@ import logging
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from almonium_studio.catalog import (
-    book_examples,
-    book_gap_rechecks,
-    book_senses,
-    book_summaries,
-    metadata_translation,
-    translation_cefr,
-)
-from almonium_studio.catalog.factory import tick
-from almonium_studio.catalog.outside_calls import recover_due
-from almonium_studio.catalog.production import check_translations
-from almonium_studio.catalog.spend_guard import record_if_due
 from almonium_studio.catalog.tasks import recheck_book_gaps
+from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
+from almonium_studio.extras import book_summaries
+from almonium_studio.productions.factory import tick
+from almonium_studio.productions.production import check_translations
+from almonium_studio.spending.outside_calls import recover_due
+from almonium_studio.spending.spend_guard import record_if_due
+from almonium_studio.translations import metadata_translation, translation_cefr
 
 logger = logging.getLogger(__name__)
 

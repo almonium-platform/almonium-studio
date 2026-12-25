@@ -10,8 +10,6 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
-from almonium_studio.catalog import book_summaries as books
-from almonium_studio.catalog.chapter_analysis import current_chapter_hashes
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -21,6 +19,8 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
+from almonium_studio.difficulty.chapter_analysis import current_chapter_hashes
+from almonium_studio.extras import book_summaries as books
 
 pytestmark = pytest.mark.django_db
 
@@ -213,7 +213,7 @@ def test_only_authoritative_library_and_no_derivatives(edition, settings):
 
 def test_plan_only_excludes_metered_keys_even_if_they_are_open():
     with patch(
-        "almonium_studio.catalog.plan_pause.open_claude_accounts",
+        "almonium_studio.spending.plan_pause.open_claude_accounts",
         return_value=[Path("key-a"), Path("other"), Path("subscription")],
     ):
         provider = gateway.provider(
@@ -241,7 +241,7 @@ def test_reader_copy_gets_evidence_without_mutating_supplements(edition):
 
 
 def test_plan_reserve_and_stale_readings(settings):
-    from almonium_studio.catalog.plan_meters import PlanMeter
+    from almonium_studio.spending.plan_meters import PlanMeter
 
     settings.FACTORY_RESERVE_PERCENT = 15
     now = timezone.now()

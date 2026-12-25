@@ -1,0 +1,241 @@
+"""Live adaptation gates: editorial labels cannot override current text assessments."""
+
+from almonium_studio.catalog.models import Chapter, Edition, PipelineRun, ReviewDecision
+from almonium_studio.difficulty.chapter_projections import LEVELS
+
+DIFFICULTY_WARNING = "adaptation_difficulty_gate"
+
+# The share of an adaptation's substantive chapters that may sit one level above its target
+# when the judges disagree about them. A ceiling every chapter must pass, taken from the
+# stricter of two judges, holds a sound book on one wavering reading: among thirty chapters
+# one judge calling one of them a level higher is the expected case, not a finding. A book's
+# level is what nearly all of it reads at, as an original's is the level three quarters of its
+# chapters reach. A chapter both judges read above the target, or one read two levels above,
+# still holds the book.
+SPLIT_CHAPTER_SHARE = 0.10
+# The share of the substantive chapters that may read one level above the target for both
+# judges, once the adapter has had its two tries at each of them (productions/production.py). A
+# book is its level when four chapters in five hold it; the chapters that do not are shown to
+# the reader at their own level, which every chapter carries anyway. A chapter two levels
+# above, or a larger share, still holds the book: on 24 October 2026 Dubliners' B1 was held
+# on one chapter of sixteen while Arsène Lupin's read B2 in eight of nine.
+ABOVE_CHAPTER_SHARE = 0.20
+
+
+def adaptation_target(edition) -> str | None:
+    """The single CEFR level an adaptation was generated for, if it has one."""
+    if edition.edition_type != Edition.EditionType.ADAPTATION:
+        return None
+    targets = _targets(edition)
+    if len(targets) == 1 and targets.issubset(LEVELS):
+        return next(iter(targets))
+    return None
+
+
+def _targets(edition) -> set:
+    targets = {
+        value
+        for value in edition.pipeline_runs.filter(
+            stage=PipelineRun.Stage.ADAPT,
+            processor_version__in=("b1-book-v1", "b2-book-v1", "modernisation-book-v1"),
+        ).values_list("summary__target_level", flat=True)
+        if value
+    }
+    targets.update(
+        value
+        for value in edition.blocks.values_list("attributes__adaptation__target_level", flat=True)
+        if value
+    )
+    return targets
+
+
+def adaptation_quality(edition, analysis=None):
+    if edition.edition_type != Edition.EditionType.ADAPTATION:
+        return {}
+    targets = _targets(edition)
+    if not targets:
+        # Independently imported adaptations do not yet have a generation target.
+        return {"adaptation_target": None}
+    if len(targets) != 1 or not targets.issubset(LEVELS):
+        return {"adaptation_blocker": "Adaptation target metadata is inconsistent; review it."}
+    target = next(iter(targets))
+    if analysis is None:
+        from almonium_studio.difficulty.chapter_analysis import analysis_context
+
+        analysis = analysis_context(edition)
+    result = {"adaptation_target": target, "adaptation_blocker": ""}
+    if analysis.get("projection_state") != "complete":
+        if finished(edition) and judged_as_it_stands(edition):
+            # A finished level stays finished: a new judge does not hold back a text that is
+            # word for word what the judges before it read and passed.
+            return result
+        result["adaptation_blocker"] = (
+            f"Target {target}: complete, current difficulty estimates are required before "
+            "review completion or publication."
+        )
+        return result
+    above = []
+    below = []
+    split = []
+    far = []  # two levels or more above the target: no allowance covers these
+    if not analysis.get("chapter_projections"):
+        result["adaptation_blocker"] = "Every adaptation chapter needs a current estimate."
+        return result
+    # Where the pilot's judges have read a chapter's current text for its wording, their
+    # level is the adaptation's; the library's chapter analysis decides the rest.
+    from almonium_studio.levels.adaptation_wording import wording_judges
+
+    wording = wording_judges(edition)
+    for row in analysis.get("chapter_projections", []):
+        row["wording_judges"] = wording.get(str(row["chapter"].id), [])
+        row["wording_level"] = (
+            max((level for _, level in row["wording_judges"]), key=LEVELS.index)
+            if row["wording_judges"]
+            else None
+        )
+        level = row["wording_level"] or row["difficulty"].get("max_level")
+        if level not in LEVELS or not row["difficulty"].get("complete"):
+            result["adaptation_blocker"] = "Every adaptation chapter needs a current estimate."
+            return result
+        row["above_adaptation_target"] = LEVELS.index(level) > LEVELS.index(target)
+        # Front and back matter is adapted as far as it goes and may sit above the target:
+        # an author's introduction is an essay, and must not close a level for the story.
+        if row["above_adaptation_target"] and row["chapter"].analysis_role == "body":
+            levels = [LEVELS.index(read) for _, read in row["wording_judges"]]
+            disputed = (
+                len(levels) > 1
+                and min(levels) <= LEVELS.index(target)
+                and max(levels) == LEVELS.index(target) + 1
+            )
+            (split if disputed else above).append(row["chapter"].sequence)
+            if LEVELS.index(level) >= LEVELS.index(target) + 2:
+                far.append(row["chapter"].sequence)
+        if LEVELS.index(row["difficulty"]["cefr_estimate"]) < LEVELS.index(target):
+            below.append(row["chapter"].sequence)
+    body = sum(
+        row["chapter"].analysis_role == "body" for row in analysis.get("chapter_projections", [])
+    )
+    if len(split) > int(body * SPLIT_CHAPTER_SHARE):
+        # more disputed chapters than a book may carry: all of them hold it
+        above, split = sorted(above + split), []
+    result["adaptation_above_chapters"] = above
+    result["adaptation_below_chapters"] = below
+    # read a level above the target by one judge and at it by another; within the allowance
+    result["adaptation_split_chapters"] = split
+    # read one level above by both judges, few enough to be labelled rather than to hold
+    tolerated = [] if far or len(above) > int(body * ABOVE_CHAPTER_SHARE) else list(above)
+    result["adaptation_tolerated_chapters"] = tolerated
+    if above and not tolerated:
+        result["adaptation_blocker"] = (
+            f"Target {target} not achieved: {len(above)} chapter(s) contain above-target "
+            f"estimates ({', '.join(map(str, above))}). Review the cited passages and revise "
+            "the text or assessment. Changing the editorial label does not clear this gate."
+        )
+    return result
+
+
+def finished(edition) -> bool:
+    """Whether this level is published, or was signed off after its last reading.
+
+    A review is completed only while this gate is open (``services.complete_review``), so a
+    sign-off later than the last reading says that reading passed. One made before a later
+    reading says nothing about it. A reading that a clean-up filed under the new text is the
+    reading it was carried from: nobody read anything, and the sign-off stands.
+    """
+    from almonium_studio.difficulty.chapter_projections import CARRIED, DIFFICULTY_VERSION, KINDS
+
+    if edition.status == Edition.Status.PUBLISHED:
+        return True
+    if edition.status != Edition.Status.READY:
+        return False
+    signed = (
+        edition.review_decisions.filter(decision=ReviewDecision.Decision.COMPLETE)
+        .order_by("-created_at")
+        .values_list("created_at", flat=True)
+        .first()
+    )
+    return (
+        signed is not None
+        and not edition.artifacts.filter(
+            kind=KINDS[0],
+            chapter__isnull=False,
+            processor_version=DIFFICULTY_VERSION,
+            payload__complete=True,
+            created_at__gt=signed,
+        )
+        .exclude(payload__has_any_keys=CARRIED)
+        .exists()
+    )
+
+
+def judged_as_it_stands(edition) -> bool:
+    """Whether every chapter's latest complete difficulty was read from its present words.
+
+    A chapter around the story that nobody has read holds nothing back: no level is held to it.
+    Each chapter is asked about its own words (``made_from_these_words``), not about the
+    book's fingerprint or the chapter's number, which move without a word of it changing.
+    """
+    from almonium_studio.difficulty.chapter_analysis import chapter_blocks, chapter_hash
+    from almonium_studio.difficulty.chapter_projections import (
+        DIFFICULTY_VERSION,
+        KINDS,
+        made_from_these_words,
+        words_hash,
+    )
+
+    read = {}
+    for chapter_id, digest, words in (
+        edition.artifacts.filter(
+            kind=KINDS[0],
+            chapter__isnull=False,
+            processor_version=DIFFICULTY_VERSION,
+            payload__complete=True,
+        )
+        .order_by("created_at")
+        .values_list("chapter_id", "payload__chapter_hash", "payload__words_hash")
+    ):
+        read[chapter_id] = {"chapter_hash": digest, "words_hash": words}
+    present = {
+        chapter.id: (chapter_hash(edition, chapter, blocks), words_hash(blocks))
+        for chapter in edition.chapters.prefetch_related("blocks")
+        if (blocks := chapter_blocks(chapter))
+        and (chapter.id in read or chapter.analysis_role == Chapter.AnalysisRole.BODY)
+    }
+    return bool(present) and all(
+        key in read and made_from_these_words(read[key], *now) for key, now in present.items()
+    )
+
+
+def adaptation_blocker(edition):
+    return adaptation_quality(edition).get("adaptation_blocker", "")
+
+
+def sync_difficulty_warning(edition, run):
+    """Called with the edition locked after current worker projections are saved."""
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import QAWarning
+
+    quality = adaptation_quality(edition)
+    blocker = quality.get("adaptation_blocker")
+    if blocker:
+        QAWarning.objects.update_or_create(
+            edition=edition,
+            code=DIFFICULTY_WARNING,
+            defaults={
+                "severity": QAWarning.Severity.WARNING,
+                "message": blocker,
+                "source_ref": f"chapter-analysis:{run.id}",
+                "resolved_at": None,
+                "resolved_by": None,
+            },
+        )
+    elif quality.get("adaptation_target"):
+        edition.warnings.filter(code=DIFFICULTY_WARNING, resolved_at=None).update(
+            resolved_at=timezone.now(),
+            resolved_by=None,
+        )
+    if quality.get("adaptation_target"):
+        from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
+
+        refresh_adaptation_floor(edition.work)

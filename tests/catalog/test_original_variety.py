@@ -3,7 +3,6 @@ import json
 import pytest
 from django.core.management import call_command
 
-from almonium_studio.catalog import original_variety
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -13,7 +12,8 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.review_items import review_items
-from almonium_studio.catalog.spelling import (
+from almonium_studio.spellings import original_variety
+from almonium_studio.spellings.spelling import (
     SOURCE_CODE,
     check_source,
     learn_variety,

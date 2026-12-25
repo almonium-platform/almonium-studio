@@ -13,12 +13,12 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
-from almonium_studio.catalog.only_started import only_started, set_only_started
-from almonium_studio.catalog.production import VERSION, advance, backed, queue_production
-from almonium_studio.catalog.publication import RIGHTS_UNCHECKED, RightsVerdict
+from almonium_studio.productions.only_started import only_started, set_only_started
+from almonium_studio.productions.production import VERSION, advance, backed, queue_production
+from almonium_studio.publishing.publication import RIGHTS_UNCHECKED, RightsVerdict
 
 pytestmark = pytest.mark.django_db
-CATALOG = "almonium_studio.catalog"
+STUDIO = "almonium_studio"
 
 
 class World:
@@ -63,12 +63,12 @@ def world(monkeypatch):
     world.analysis[str(source.id)] = "complete"
 
     def patch(name, value):
-        monkeypatch.setattr(f"{CATALOG}.{name}", value)
+        monkeypatch.setattr(f"{STUDIO}.{name}", value)
 
-    patch("tasks.produce_edition.delay", lambda run_id: world.calls.append("tick"))
-    patch("publication.check_rights", lambda edition: world.rights)
+    patch("catalog.tasks.produce_edition.delay", lambda run_id: world.calls.append("tick"))
+    patch("publishing.publication.check_rights", lambda edition: world.rights)
     patch(
-        "chapter_analysis.analysis_context",
+        "difficulty.chapter_analysis.analysis_context",
         lambda edition: {
             "projection_state": world.analysis.get(str(edition.id), "pending"),
             "chapter_analysis_run": world.analysis_runs.get(str(edition.id)),
@@ -79,9 +79,9 @@ def world(monkeypatch):
         world.calls.append("analysis")
         world.analysis[str(edition_id)] = "complete"
 
-    patch("chapter_analysis.queue_analysis", queue_analysis)
+    patch("difficulty.chapter_analysis.queue_analysis", queue_analysis)
     patch(
-        "adaptation_floor.ladder",
+        "levels.adaptation_floor.ladder",
         lambda edition: [
             {"level": level, "state": state, "can_probe": state == "untried", "note": "it says"}
             for level, state in world.ladder.items()
@@ -92,7 +92,7 @@ def world(monkeypatch):
         world.calls.append(f"probe {level}")
         world.ladder[level] = "probe_passed"
 
-    patch("adaptation_floor.queue_probe", queue_probe)
+    patch("levels.adaptation_floor.queue_probe", queue_probe)
 
     def queue_book(source_id, *, target_level):
         world.calls.append(f"book {target_level}")
@@ -106,7 +106,7 @@ def world(monkeypatch):
             status=PipelineRun.Status.SUCCEEDED,
         )
 
-    patch("book_adaptation.queue_book", queue_book)
+    patch("levels.book_adaptation.queue_book", queue_book)
 
     def quality(edition, analysis=None):
         above = world.above.pop(0) if world.above else []
@@ -118,17 +118,17 @@ def world(monkeypatch):
             "adaptation_tolerated_chapters": tolerated,
         }
 
-    patch("adaptation_quality.adaptation_quality", quality)
+    patch("levels.adaptation_quality.adaptation_quality", quality)
     patch(
-        "adaptation_floor.record_unreached",
+        "levels.adaptation_floor.record_unreached",
         lambda source, level, reason, production=None: world.dropped.append((level, reason)),
     )
-    patch("adaptation_floor.refresh_adaptation_floor", lambda work: work)
+    patch("levels.adaptation_floor.refresh_adaptation_floor", lambda work: work)
     patch(
-        "purge.purge_edition",
+        "storage.purge.purge_edition",
         lambda edition, **kwargs: world.calls.append(f"purge {edition.slug}") or edition.delete(),
     )
-    patch("adaptation_quality.adaptation_target", lambda edition: "B2")
+    patch("levels.adaptation_quality.adaptation_target", lambda edition: "B2")
 
     def changed(edition, what):
         # a change of text leaves the judges' reading of the edition out of date
@@ -136,20 +136,20 @@ def world(monkeypatch):
         world.analysis[str(edition.id)] = "stale"
 
     patch(
-        "adaptation_wording.spot_fix_chapter",
+        "levels.adaptation_wording.spot_fix_chapter",
         lambda edition, chapter: (
             changed(edition, f"paragraphs {chapter.sequence}") or {"changed": 1, "skipped": []}
         ),
     )
     patch(
-        "adaptation_wording.revise_chapter",
+        "levels.adaptation_wording.revise_chapter",
         lambda edition, chapter, verdict: (
             changed(edition, f"chapter {chapter.sequence}") or {"applied": True}
         ),
     )
-    patch("adaptation_wording.check_chapter", lambda edition, chapter: {"max_level": "C1"})
+    patch("levels.adaptation_wording.check_chapter", lambda edition, chapter: {"max_level": "C1"})
     patch(
-        "fidelity_audit.audit_context",
+        "levels.fidelity_audit.audit_context",
         lambda edition: {
             "fidelity_audit_state": world.audit,
             "fidelity_audit_run": SimpleNamespace(
@@ -162,8 +162,8 @@ def world(monkeypatch):
         world.calls.append("audit")
         world.audit = "current"
 
-    patch("fidelity_audit.queue_edition_audit", queue_audit)
-    patch("fidelity_audit.open_findings", lambda edition: list(world.findings))
+    patch("levels.fidelity_audit.queue_edition_audit", queue_audit)
+    patch("levels.fidelity_audit.open_findings", lambda edition: list(world.findings))
 
     def repair(edition, chapter, findings):
         changed(edition, f"repair {chapter.sequence} {[f.id for f in findings]}")
@@ -171,7 +171,7 @@ def world(monkeypatch):
         world.audit = "stale"
         return {"changed": len(findings), "skipped": []}
 
-    patch("adaptation_wording.repair_chapter", repair)
+    patch("levels.adaptation_wording.repair_chapter", repair)
 
     def apply(*, edition, reviewer, severities, only, carry):
         changed(edition, f"apply {len(only)} carry={carry} by={reviewer}")
@@ -179,9 +179,9 @@ def world(monkeypatch):
         world.audit = "stale"
         return len(only)
 
-    patch("services.apply_fidelity_findings", apply)
+    patch("catalog.services.apply_fidelity_findings", apply)
     patch(
-        "adaptation_floor.edition_gates",
+        "levels.adaptation_floor.edition_gates",
         lambda edition: {
             "reached": world.reached,
             "difficulty_note": "",
@@ -190,7 +190,7 @@ def world(monkeypatch):
             "fidelity_open_findings": 0 if world.reached else 2,
         },
     )
-    patch("adaptation_floor.refresh_adaptation_floor", lambda work: work)
+    patch("levels.adaptation_floor.refresh_adaptation_floor", lambda work: work)
     return world
 
 
@@ -607,7 +607,7 @@ def test_a_step_whose_job_waits_for_a_worker_is_given_longer(world):
 
 def test_a_call_a_step_makes_itself_and_the_plan_refuses_makes_the_book_wait(world, monkeypatch):
     from almonium_studio.ai.cli_calls import AllowanceUsedUp
-    from almonium_studio.catalog import production
+    from almonium_studio.productions import production
 
     calls = []
 
@@ -636,7 +636,7 @@ def test_a_call_a_step_makes_itself_and_the_plan_refuses_makes_the_book_wait(wor
 
 
 def test_a_paused_book_starts_nothing_and_goes_on_from_where_it_stood(world):
-    from almonium_studio.catalog.production import pause_book, resume_book
+    from almonium_studio.productions.production import pause_book, resume_book
 
     world.ladder["B2"] = "probing"
     run = queue_production(world.source.id, ["B2"])
@@ -667,7 +667,7 @@ def test_a_paused_book_starts_nothing_and_goes_on_from_where_it_stood(world):
 
 
 def test_a_paused_book_held_by_circumstance_is_not_started_again(world):
-    from almonium_studio.catalog.production import pause_book, requeue_held
+    from almonium_studio.productions.production import pause_book, requeue_held
 
     run = queue_production(world.source.id, ["B2"])
     PipelineRun.objects.filter(pk=run.pk).update(
@@ -684,7 +684,7 @@ def test_a_step_that_keeps_breaking_holds_the_book_with_what_it_said(world, monk
     def broken(edition):
         raise RuntimeError("the judges are away")
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_floor.ladder", broken)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_floor.ladder", broken)
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -695,7 +695,7 @@ def test_a_step_that_keeps_breaking_holds_the_book_with_what_it_said(world, monk
 def test_a_step_that_broke_and_then_answered_has_nothing_counted_against_it(world, monkeypatch):
     """Breaks are counted in a row: three of them days apart do not hold a level."""
 
-    from almonium_studio.catalog import adaptation_floor
+    from almonium_studio.levels import adaptation_floor
 
     working = adaptation_floor.ladder
     breaks = iter([True, True, True, False] * 3)
@@ -705,7 +705,7 @@ def test_a_step_that_broke_and_then_answered_has_nothing_counted_against_it(worl
             raise RuntimeError("the judges are away")
         return working(edition)
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_floor.ladder", now_and_then)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_floor.ladder", now_and_then)
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -714,7 +714,7 @@ def test_a_step_that_broke_and_then_answered_has_nothing_counted_against_it(worl
 
 
 def test_a_book_held_on_a_step_that_kept_breaking_is_started_again_when_asked(world):
-    from almonium_studio.catalog.production import BROKEN_HOLD, VERSION, requeue_held
+    from almonium_studio.productions.production import BROKEN_HOLD, VERSION, requeue_held
 
     PipelineRun.objects.create(
         edition=world.source,
@@ -734,7 +734,7 @@ def test_a_book_held_on_a_step_that_kept_breaking_is_started_again_when_asked(wo
 
 
 def test_a_translation_whose_check_kept_breaking_is_not_checked_again_by_the_timer(world):
-    from almonium_studio.catalog.production import BROKEN_HOLD, VERSION, _answered
+    from almonium_studio.productions.production import BROKEN_HOLD, VERSION, _answered
 
     def checked(reason):
         return PipelineRun(
@@ -750,7 +750,7 @@ def test_a_translation_whose_check_kept_breaking_is_not_checked_again_by_the_tim
 def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(world, caplog):
     """One book that could not be started stopped the pass at itself."""
 
-    from almonium_studio.catalog.production import VERSION, requeue_held
+    from almonium_studio.productions.production import VERSION, requeue_held
 
     def held(slug, summary, light=False):
         work = Work.objects.create(slug=f"held-{slug}", title=slug, author="Author")
@@ -1045,9 +1045,10 @@ def translating(world, monkeypatch):
             status=Edition.Status.PROCESSING,
         )
 
-    monkeypatch.setattr(f"{CATALOG}.ai_translation.create_parallel_translation", create)
+    monkeypatch.setattr(f"{STUDIO}.translations.ai_translation.create_parallel_translation", create)
     monkeypatch.setattr(
-        f"{CATALOG}.translation_review.review_plan", lambda edition, chapters=None: {"hash": "h"}
+        f"{STUDIO}.translations.translation_review.review_plan",
+        lambda edition, chapters=None: {"hash": "h"},
     )
 
     def written(language):
@@ -1204,7 +1205,7 @@ def _unplaceable_translation_finding(world, monkeypatch, *, fixes, changed=1):
             world.findings = []
         return {"changed": changed, "skipped": []}
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_wording.repair_translation_chapter", repair)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_wording.repair_translation_chapter", repair)
     run = queue_production(world.source.id, [], languages=["uk"])
     advance(run.id)
     edition = world.written("uk")
@@ -1240,7 +1241,7 @@ def test_a_reading_of_rewritten_chapters_has_its_own_starts(translating, monkeyp
 
     world = translating
     monkeypatch.setattr(
-        f"{CATALOG}.translation_review.review_plan",
+        f"{STUDIO}.translations.translation_review.review_plan",
         lambda edition, chapters=None: {"hash": "again" if chapters else "h"},
     )
     run = _unplaceable_translation_finding(world, monkeypatch, fixes=True)
@@ -1417,7 +1418,7 @@ def test_a_paragraph_rewritten_for_a_detail_can_still_be_rewritten_for_its_meani
 
 @pytest.mark.parametrize(("serious", "repairs"), [(False, []), (True, ["repair 1 [2, 1]"])])
 def test_minor_findings_alone_do_not_use_the_last_round(world, serious, repairs):
-    from almonium_studio.catalog.production import SETTLE_ROUNDS
+    from almonium_studio.productions.production import SETTLE_ROUNDS
 
     settled_with(
         world,
@@ -1448,7 +1449,7 @@ def test_a_translation_is_made_beside_the_levels_not_after_them(translating):
 
 
 def test_productions_held_by_circumstance_are_started_again_and_the_rest_left_alone(world):
-    from almonium_studio.catalog.production import VERSION, requeue_held
+    from almonium_studio.productions.production import VERSION, requeue_held
 
     def held(slug, error, minutes_ago=90):
         work = Work.objects.create(slug=f"held-{slug}", title=slug, author="Author")
@@ -1530,7 +1531,7 @@ def test_a_rewrite_that_breaks_is_not_a_try_and_never_drops_the_book(world, monk
         world.analysis[str(edition.id)] = "stale"
         return {"changed": 1, "skipped": []}
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_wording.spot_fix_chapter", spot_fix)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_wording.spot_fix_chapter", spot_fix)
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -1558,7 +1559,7 @@ def test_a_revision_that_never_came_back_is_not_the_adapters_answer(world, monke
             world.analysis[str(edition.id)] = "stale"
         return outcome
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_wording.revise_chapter", revise)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_wording.revise_chapter", revise)
 
     run = run_to_the_end(queue_production(world.source.id, ["B2"]))
 
@@ -1573,7 +1574,7 @@ def test_a_chapter_too_long_to_rewrite_whole_holds_the_book_instead_of_dropping_
     world.ladder["B2"] = "probe_passed"
     world.above = [[2]] * 6
     monkeypatch.setattr(
-        f"{CATALOG}.adaptation_wording.revise_chapter",
+        f"{STUDIO}.levels.adaptation_wording.revise_chapter",
         lambda edition, chapter, verdict: {"applied": False, "reason": "too many blocks"},
     )
 
@@ -1592,7 +1593,7 @@ def test_a_chapter_too_long_to_rewrite_whole_is_still_labelled_within_the_allowa
     world.above = [[2], [2], [2]]
     world.tolerated = [[], [2], [2]]
     monkeypatch.setattr(
-        f"{CATALOG}.adaptation_wording.revise_chapter",
+        f"{STUDIO}.levels.adaptation_wording.revise_chapter",
         lambda edition, chapter, verdict: {"applied": False, "reason": "too many blocks"},
     )
 
@@ -1605,7 +1606,7 @@ def test_a_chapter_too_long_to_rewrite_whole_is_still_labelled_within_the_allowa
 
 
 def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
-    from almonium_studio.catalog.production import VERSION, requeue_held
+    from almonium_studio.productions.production import VERSION, requeue_held
 
     held = PipelineRun.objects.create(
         edition=world.source,
@@ -1641,7 +1642,7 @@ def test_the_dashboard_counts_the_held_books_and_its_button_starts_them_again(wo
     from django.contrib.auth import get_user_model
     from django.urls import reverse
 
-    from almonium_studio.catalog.production import VERSION, held
+    from almonium_studio.productions.production import VERSION, held
 
     work = Work.objects.create(slug="held-button", title="Held", author="Author")
     source = Edition.objects.create(work=work, slug="held-button-en", language="en")
@@ -1668,7 +1669,7 @@ def test_the_dashboard_counts_the_held_books_and_its_button_starts_them_again(wo
     assert "held book again" not in client.get(reverse("catalog:dashboard")).content.decode()
 
 
-# Finish only what is started (catalog/only_started.py): nothing new is begun, what is begun is
+# Finish only what is started (productions/only_started.py): nothing new is begun, what is begun is
 # finished.
 
 
@@ -1738,7 +1739,7 @@ def test_the_level_below_one_finished_is_not_begun(world):
 
 
 def test_finishing_only_the_factory_starts_no_book_and_says_why(settings):
-    from almonium_studio.catalog import factory
+    from almonium_studio.productions import factory
 
     settings.FACTORY_ENABLED = True
     factory.set_running(True)
@@ -1769,7 +1770,7 @@ def test_one_tick_moves_a_production_at_a_time_and_a_dead_workers_claim_ends(wor
     import uuid
 
     from almonium_studio.catalog.models import ProductionTick
-    from almonium_studio.catalog.production import TICK_CLAIM, _one_tick
+    from almonium_studio.productions.production import TICK_CLAIM, _one_tick
 
     run = queue_production(world.source.id, ["B2"])
     with _one_tick(run.id) as ours:
@@ -1797,7 +1798,7 @@ def test_one_tick_moves_a_production_at_a_time_and_a_dead_workers_claim_ends(wor
 def test_a_job_cut_off_by_a_worker_that_stopped_is_started_again_without_using_a_start(
     world, monkeypatch
 ):
-    from almonium_studio.catalog.production import INTERRUPTIONS
+    from almonium_studio.productions.production import INTERRUPTIONS
 
     source = str(world.source.id)
     world.analysis[source] = "partial"
@@ -1806,7 +1807,7 @@ def test_a_job_cut_off_by_a_worker_that_stopped_is_started_again_without_using_a
         status="running", updated_at=timezone.now() - timedelta(hours=1), error=""
     )
     monkeypatch.setattr(
-        f"{CATALOG}.chapter_analysis.queue_analysis",
+        f"{STUDIO}.difficulty.chapter_analysis.queue_analysis",
         lambda edition_id: world.calls.append("analysis"),
     )
     run = queue_production(world.source.id, ["B2"])
@@ -1836,7 +1837,7 @@ def test_a_job_that_failed_by_itself_still_uses_a_start(world, monkeypatch):
         status="failed", updated_at=timezone.now(), error="Chapter 9 window 2/2: refused."
     )
     monkeypatch.setattr(
-        f"{CATALOG}.chapter_analysis.queue_analysis",
+        f"{STUDIO}.difficulty.chapter_analysis.queue_analysis",
         lambda edition_id: world.calls.append("analysis"),
     )
 
@@ -1848,7 +1849,7 @@ def test_a_job_that_failed_by_itself_still_uses_a_start(world, monkeypatch):
 
 
 def test_a_judges_reading_running_elsewhere_is_waited_for_and_counts_nothing(world, monkeypatch):
-    from almonium_studio.catalog.chapter_analysis import ReadingBusy
+    from almonium_studio.difficulty.chapter_analysis import ReadingBusy
 
     busy = [True] * 5
 
@@ -1857,7 +1858,7 @@ def test_a_judges_reading_running_elsewhere_is_waited_for_and_counts_nothing(wor
             raise ReadingBusy("Assessment already running; inspect its ledger before retrying.")
         return [{"level": "B2", "state": "untried", "can_probe": True, "note": ""}]
 
-    monkeypatch.setattr(f"{CATALOG}.adaptation_floor.ladder", ladder)
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_floor.ladder", ladder)
     run = queue_production(world.source.id, ["B2"])
 
     for _ in range(5):
@@ -1869,7 +1870,7 @@ def test_a_judges_reading_running_elsewhere_is_waited_for_and_counts_nothing(wor
 
 
 def test_a_production_left_behind_goes_on_by_itself_a_few_times_and_an_old_one_does_not(world):
-    from almonium_studio.catalog.production import INTERRUPTIONS, VERSION, requeue_held
+    from almonium_studio.productions.production import INTERRUPTIONS, VERSION, requeue_held
 
     def left(slug, *, hours_ago=1.0, resumed=0, error="Left behind: nothing worked on this job."):
         work = Work.objects.create(slug=f"left-{slug}", title=slug, author="Author")

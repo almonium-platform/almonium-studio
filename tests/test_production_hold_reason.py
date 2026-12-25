@@ -1,6 +1,6 @@
 import pytest
 
-from almonium_studio.catalog.production import STARTS, Held, _log, _started
+from almonium_studio.productions.production import STARTS, Held, _log, _started
 
 
 def test_a_hold_after_repeated_starts_names_the_error_that_stopped_the_step():
@@ -28,7 +28,7 @@ def test_a_hold_without_a_logged_error_keeps_the_plain_message():
 
 def _book(slug):
     from almonium_studio.catalog.models import Edition, PipelineRun, Work
-    from almonium_studio.catalog.production import VERSION
+    from almonium_studio.productions.production import VERSION
 
     work = Work.objects.create(slug=slug, title="A book", author="Author")
     source = Edition.objects.create(work=work, slug=f"{slug}-en", language="en")
@@ -72,7 +72,7 @@ def test_a_job_refused_for_a_used_up_allowance_makes_the_book_wait_not_hold():
     from django.utils import timezone
 
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.production import _refusal
+    from almonium_studio.productions.production import _refusal
 
     source, production = _book("w")
     PipelineRun.objects.filter(pk=production.pk).update(
@@ -114,7 +114,7 @@ def test_a_refused_book_tries_again_once_the_wait_is_over():
 
     from django.utils import timezone
 
-    from almonium_studio.catalog.production import REFUSAL_RETRY, _refusal
+    from almonium_studio.productions.production import REFUSAL_RETRY, _refusal
 
     source, production = _book("w1")
     _job(source, "Allowance used up: You've hit your 5-hour limit")
@@ -131,7 +131,7 @@ def test_a_refused_book_tries_again_once_the_wait_is_over():
 def test_a_reviewer_refused_by_type_name_alone_is_a_refusal_too():
     """The translation review recorded only "AllowanceUsedUp" until 16 November 2026."""
 
-    from almonium_studio.catalog.production import _refusal
+    from almonium_studio.productions.production import _refusal
 
     source, production = _book("w4")
     _job(source, "AllowanceUsedUp", stage="translate", version="translation-review-v3")
@@ -151,7 +151,7 @@ def test_a_translation_chapter_refused_by_the_plan_makes_the_language_wait():
         ModelConfiguration,
         PromptTemplate,
     )
-    from almonium_studio.catalog.production import _refusal
+    from almonium_studio.productions.production import _refusal
 
     source, production = _book("w5")
     translation = Edition.objects.create(work=source.work, slug="w5-fr", language="fr")
@@ -186,7 +186,7 @@ def test_a_translation_chapter_refused_by_the_plan_makes_the_language_wait():
 @pytest.mark.django_db
 def test_a_job_that_could_not_reach_its_provider_makes_the_book_wait():
     from almonium_studio.ai.cli_calls import NETWORK_DOWN
-    from almonium_studio.catalog.production import _refusal
+    from almonium_studio.productions.production import _refusal
 
     source, production = _book("w2")
     _job(
@@ -204,7 +204,7 @@ def test_a_job_that_could_not_reach_its_provider_makes_the_book_wait():
 def test_a_book_whose_every_claude_account_is_paused_waits_for_one():
     from almonium_studio.ai.claude_code_provider import EVERY_ACCOUNT_PAUSED
     from almonium_studio.ai.cli_calls import AllowanceUsedUp
-    from almonium_studio.catalog.production import _refusal
+    from almonium_studio.productions.production import _refusal
 
     source, production = _book("w3")
     _job(
@@ -225,7 +225,7 @@ def test_an_older_allowance_hold_is_still_lifted_by_the_meters_timer():
     from django.utils import timezone
 
     from almonium_studio.catalog.models import PipelineRun
-    from almonium_studio.catalog.production import requeue_held
+    from almonium_studio.productions.production import requeue_held
 
     source, production = _book("w6")
     PipelineRun.objects.filter(pk=production.pk).update(

@@ -14,8 +14,8 @@ django.setup()
 
 from django.db import connection, transaction  # noqa: E402
 
-from almonium_studio.catalog import sync  # noqa: E402
-from almonium_studio.catalog.book_queues import Goal, unfinished_sources  # noqa: E402
+from almonium_studio.publishing import sync  # noqa: E402
+from almonium_studio.productions.book_queues import Goal, unfinished_sources  # noqa: E402
 from almonium_studio.catalog.models import (  # noqa: E402
     AIRun,
     Edition,

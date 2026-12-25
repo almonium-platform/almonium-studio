@@ -3,20 +3,20 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from almonium_studio.catalog.adaptation_quality import (
+from almonium_studio.catalog.models import Edition, PipelineRun
+from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
+from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.levels.adaptation_quality import (
     adaptation_target,
     sync_difficulty_warning,
 )
-from almonium_studio.catalog.adaptation_wording import (
+from almonium_studio.levels.adaptation_wording import (
     carry_wording_forward,
     check_chapter,
     check_edition,
     revise_chapter,
     spot_fix_chapter,
 )
-from almonium_studio.catalog.chapter_analysis import analysis_context, queue_analysis
-from almonium_studio.catalog.chapter_projections import LEVELS
-from almonium_studio.catalog.models import Edition, PipelineRun
 
 
 class Command(BaseCommand):

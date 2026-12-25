@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog import covers
+from almonium_studio.extras import covers
 
 
 class Command(BaseCommand):

@@ -2,7 +2,7 @@
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.alignment_evidence import pack_pending, unpack
+from almonium_studio.alignment.alignment_evidence import pack_pending, unpack
 
 
 class Command(BaseCommand):

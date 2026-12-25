@@ -11,7 +11,6 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
-from almonium_studio.catalog import spending_report
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -20,6 +19,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.spending import spending_report
 
 pytestmark = pytest.mark.django_db
 

@@ -32,7 +32,7 @@ def said(result: dict, stderr: str = ""):
 
 @pytest.fixture(autouse=True)
 def no_cap(monkeypatch):
-    from almonium_studio.catalog import budgets
+    from almonium_studio.spending import budgets
 
     monkeypatch.setattr(budgets, "check", lambda provider: None)
     monkeypatch.setattr("almonium_studio.ai.cli_calls._resting_until", {})

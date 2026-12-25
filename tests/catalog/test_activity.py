@@ -4,11 +4,6 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog.activity import (
-    catalogue_activity,
-    removed_activity,
-    work_activity,
-)
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -17,6 +12,11 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     PromptTemplate,
     Work,
+)
+from almonium_studio.jobs.activity import (
+    catalogue_activity,
+    removed_activity,
+    work_activity,
 )
 
 pytestmark = pytest.mark.django_db

@@ -5,10 +5,10 @@ from zipfile import ZipFile
 import pytest
 from django.core.files.base import ContentFile
 
-from almonium_studio.catalog.image_cleanup import _sentence_hash
+from almonium_studio.alignment.offline_sentence_alignment import queue_alignment
 from almonium_studio.catalog.models import AIRun, PipelineRun
-from almonium_studio.catalog.offline_sentence_alignment import queue_alignment
-from almonium_studio.catalog.page_cleanup import apply_page_cleanup, plan_page_cleanup
+from almonium_studio.sources.image_cleanup import _sentence_hash
+from almonium_studio.sources.page_cleanup import apply_page_cleanup, plan_page_cleanup
 from tests.catalog.test_sentence_alignment import pair  # noqa: F401
 
 pytestmark = pytest.mark.django_db
@@ -47,7 +47,7 @@ def test_cleanup_requires_source_markup_and_archives_old_spans(pair, settings, t
     assert len(edits) == 2
     assert original.blocks.get().text == "She said [1] [pg 79]goodbye."
     with patch(
-        "almonium_studio.catalog.page_cleanup.split_sentences",
+        "almonium_studio.sources.page_cleanup.split_sentences",
         side_effect=lambda text, language: [text],
     ):
         stats = apply_page_cleanup(edits)

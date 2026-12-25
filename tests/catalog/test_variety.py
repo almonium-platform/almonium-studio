@@ -9,9 +9,6 @@ import pytest
 from django.core.management import call_command
 
 from almonium_studio.ai.adaptation import pilot_prompt
-from almonium_studio.catalog import variety_rewrite
-from almonium_studio.catalog.adaptation import digest, queue_pilot, run_pilot
-from almonium_studio.catalog.book_adaptation import generation_spec
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -19,9 +16,14 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
-from almonium_studio.catalog.publication import publication_payload
 from almonium_studio.catalog.review_items import review_items
-from almonium_studio.catalog.spelling import (
+from almonium_studio.levels.adaptation import digest, queue_pilot, run_pilot
+from almonium_studio.levels.book_adaptation import generation_spec
+from almonium_studio.processing import spelling
+from almonium_studio.processing.text_edits import applied
+from almonium_studio.publishing.publication import publication_payload
+from almonium_studio.spellings import variety_rewrite
+from almonium_studio.spellings.spelling import (
     WRITTEN_CODE,
     learn_variety,
     measure,
@@ -29,9 +31,7 @@ from almonium_studio.catalog.spelling import (
     writer_note,
     written_in,
 )
-from almonium_studio.catalog.variety_rewrite import edits, refused, rewrite, stretches
-from almonium_studio.processing import spelling
-from almonium_studio.processing.text_edits import applied
+from almonium_studio.spellings.variety_rewrite import edits, refused, rewrite, stretches
 from tests.catalog.test_original_variety import answers, original
 from tests.catalog.test_panel_analysis import edition  # noqa: F401
 from tests.catalog.test_spelling import AMERICAN, BRITISH, Writer, _edition
@@ -112,7 +112,7 @@ def test_a_chapter_paid_for_before_the_line_is_not_bought_again(settings, monkey
     chapter = source.chapters.get()
     # as it was asked for before any writer was told
     with monkeypatch.context() as before:
-        before.setattr("almonium_studio.catalog.adaptation.writer_note", lambda *_: "")
+        before.setattr("almonium_studio.levels.adaptation.writer_note", lambda *_: "")
         first = queue_pilot(source.id, chapter.id, dispatch=False)
     run_pilot(first.id, provider=Writer({"b1": "The grey room was a favourite."}))
     paid = first.ai_runs.get()
@@ -127,7 +127,7 @@ def test_a_chapter_paid_for_before_the_line_is_not_bought_again(settings, monkey
 
 
 def test_a_translator_is_told_and_its_run_is_the_one_it_was(monkeypatch):
-    from almonium_studio.catalog.ai_translation import (
+    from almonium_studio.translations.ai_translation import (
         create_parallel_translation,
         submit_translation_batch,
     )
@@ -145,7 +145,7 @@ def test_a_translator_is_told_and_its_run_is_the_one_it_was(monkeypatch):
     sink: dict = {}
     fake_provider(monkeypatch, sink)
     with monkeypatch.context() as before:
-        before.setattr("almonium_studio.catalog.ai_translation.writer_note", lambda *_: "")
+        before.setattr("almonium_studio.translations.ai_translation.writer_note", lambda *_: "")
         untold = submit_translation_batch(str(translation.id), tier="quality")
     assert "FORM OF THE LANGUAGE" not in sink["requests"][0]["body"]["instructions"]
     AIRun.objects.filter(pk=untold.pk).update(status=AIRun.Status.FAILED)

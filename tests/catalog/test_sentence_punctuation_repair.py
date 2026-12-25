@@ -68,7 +68,7 @@ def test_the_repair_queues_a_pair_once_when_both_editions_change(pair):  # noqa:
     for edition in pair:
         edition.blocks.update(text=text, sentences=spans(text, ["«", "Hello.", "»"]))
 
-    with patch("almonium_studio.catalog.sentence_alignment_queue.queue_pair") as queue:
+    with patch("almonium_studio.alignment.sentence_alignment_queue.queue_pair") as queue:
         call_command("repair_sentence_punctuation", stdout=StringIO())
 
     queue.assert_called_once_with(*pair)

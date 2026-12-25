@@ -4,7 +4,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog import demand
+from almonium_studio.productions import demand
 
 pytestmark = pytest.mark.django_db
 
@@ -112,8 +112,8 @@ def test_empty_and_unavailable(admin_client, api):
 
 
 def test_staff_approval_is_a_list_only(admin_client, api, monkeypatch, client):
-    from almonium_studio.catalog import demand_lists
     from almonium_studio.catalog.models import DemandHeadword, LexiconWriter
+    from almonium_studio.productions import demand_lists
 
     check = Mock(return_value=Mock(json=lambda: []))
     monkeypatch.setattr(demand_lists.requests, "get", check)
@@ -146,8 +146,8 @@ def test_staff_approval_is_a_list_only(admin_client, api, monkeypatch, client):
 
 
 def test_approval_checks_miss_and_current_status(admin_client, api, monkeypatch):
-    from almonium_studio.catalog import demand_lists
     from almonium_studio.catalog.models import DemandHeadword
+    from almonium_studio.productions import demand_lists
 
     check = Mock(
         return_value=Mock(json=lambda: [{"headword": "shoe", "availability": "SERVED_BY_LEXICON"}])
@@ -166,7 +166,7 @@ def test_approval_checks_miss_and_current_status(admin_client, api, monkeypatch)
 
 
 def test_demand_list_deduplicates_canonically_per_language(monkeypatch):
-    from almonium_studio.catalog import demand_lists
+    from almonium_studio.productions import demand_lists
 
     monkeypatch.setattr(demand_lists, "_check_index", Mock())
     for language, query, word, added in [

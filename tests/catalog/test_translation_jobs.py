@@ -14,8 +14,6 @@ from almonium_studio.ai.translation import (
     TRANSLATION_SYSTEM_PROMPT,
     TRANSLATION_USER_TEMPLATE,
 )
-from almonium_studio.catalog import translation_jobs
-from almonium_studio.catalog.ai_translation import PROMPT_NAME, TRANSLATION_MODEL_PRICING
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -26,8 +24,10 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.catalog.publication import publish_to_almonium
-from almonium_studio.catalog.translation_jobs import (
+from almonium_studio.publishing.publication import publish_to_almonium
+from almonium_studio.translations import translation_jobs
+from almonium_studio.translations.ai_translation import PROMPT_NAME, TRANSLATION_MODEL_PRICING
+from almonium_studio.translations.translation_jobs import (
     JobConflict,
     cancel_translation,
     continue_after_translation,
@@ -444,7 +444,7 @@ def test_an_ordered_translation_is_split_and_checked_before_it_goes_out(monkeypa
         lambda edition_id: log.append(("split", edition_id)),
     )
     monkeypatch.setattr(
-        "almonium_studio.catalog.production.check_translation",
+        "almonium_studio.productions.production.check_translation",
         lambda edition_id: log.append(("check", edition_id)),
     )
     edition = started_job(status=Edition.Status.REVIEW)
@@ -619,7 +619,7 @@ def test_the_publication_payload_names_the_edition_and_the_job_that_asked_for_it
         sent["payload"] = payload
         return {"bookId": str(uuid.uuid4())}
 
-    monkeypatch.setattr("almonium_studio.catalog.publication._signed_post", fake_signed_post)
+    monkeypatch.setattr("almonium_studio.publishing.publication._signed_post", fake_signed_post)
 
     publish_to_almonium(edition)
 

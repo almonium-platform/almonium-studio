@@ -8,7 +8,6 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from almonium_studio.catalog import factory
 from almonium_studio.catalog.models import (
     Edition,
     PipelineRun,
@@ -16,9 +15,10 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
-from almonium_studio.catalog.production import VERSION as PRODUCTION_VERSION
-from almonium_studio.catalog.promotion import PromotionTarget
-from almonium_studio.catalog.publication import PublicationError
+from almonium_studio.productions import factory
+from almonium_studio.productions.production import VERSION as PRODUCTION_VERSION
+from almonium_studio.publishing.promotion import PromotionTarget
+from almonium_studio.publishing.publication import PublicationError
 
 pytestmark = pytest.mark.django_db
 
@@ -115,7 +115,7 @@ def test_the_factory_is_paused_until_first_started(settings):
 
 
 def test_the_queue_lists_every_book_under_way_with_its_pause(almonium):
-    from almonium_studio.catalog.production import pause_book
+    from almonium_studio.productions.production import pause_book
 
     meters()
     factory.tick()
@@ -460,7 +460,7 @@ def test_a_rated_book_and_an_unreadable_one_are_not_pulled(almonium, monkeypatch
 
 
 def test_readers_that_cannot_be_asked_do_not_stop_the_wanted_queue(almonium, monkeypatch):
-    from almonium_studio.catalog.promotion import PromotionError
+    from almonium_studio.publishing.promotion import PromotionError
 
     meters()
     _, readers = opened_book(monkeypatch)
@@ -477,7 +477,7 @@ def test_readers_that_cannot_be_asked_do_not_stop_the_wanted_queue(almonium, mon
 
 
 def test_opened_books_are_looked_for_in_each_environment_named(almonium, monkeypatch, settings):
-    from almonium_studio.catalog.promotion import PromotionError
+    from almonium_studio.publishing.promotion import PromotionError
 
     meters()
     settings.FACTORY_LIVE_FROM = ["prod", "missing", "staging"]
@@ -556,7 +556,7 @@ def test_a_book_opened_in_this_environment_is_made_where_it_is(almonium, monkeyp
 
 
 def test_the_judged_level_of_an_opened_book_is_published_without_a_person():
-    from almonium_studio.catalog.release_state import rated_since_arrival
+    from almonium_studio.publishing.release_state import rated_since_arrival
 
     edition = own_opened_book()
     sent = PipelineRun.objects.create(

@@ -274,8 +274,8 @@ def right_roles(edition: Edition) -> dict[int, str]:
 def _said(edition: Edition) -> dict:
     """What an edition's level rests on, reckoned from its chapters' stored readings."""
 
-    from almonium_studio.catalog.adaptation_quality import adaptation_blocker, adaptation_quality
-    from almonium_studio.catalog.chapter_projections import stored_readings
+    from almonium_studio.difficulty.chapter_projections import stored_readings
+    from almonium_studio.levels.adaptation_quality import adaptation_blocker, adaptation_quality
 
     edition = Edition.objects.select_related("work", "source_edition").get(pk=edition.pk)
     said = {"status": edition.status, "level": edition.cefr_level}
@@ -301,7 +301,7 @@ def remark(edition: Edition, *, apply: bool = False) -> dict[int, tuple[str, str
     takes it back.
     """
 
-    from almonium_studio.catalog.text_cleanup import Cleaning, clean, lineage
+    from almonium_studio.sources.text_cleanup import Cleaning, clean, lineage
 
     if edition.edition_type != Edition.EditionType.ORIGINAL:
         raise ValueError(f"{edition.slug} is not an original; its source's chapters say it.")

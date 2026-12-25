@@ -2,8 +2,8 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog.chapter_projections import fill_words
 from almonium_studio.catalog.models import Edition
+from almonium_studio.difficulty.chapter_projections import fill_words
 
 
 class Command(BaseCommand):

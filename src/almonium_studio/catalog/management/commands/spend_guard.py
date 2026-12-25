@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.spend_guard import guard_report, record_report
+from almonium_studio.spending.spend_guard import guard_report, record_report
 
 
 class Command(BaseCommand):

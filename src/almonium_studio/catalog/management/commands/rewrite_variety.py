@@ -4,8 +4,8 @@ from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.spelling import NAMES, measure
-from almonium_studio.catalog.variety_rewrite import label, rewrite
+from almonium_studio.spellings.spelling import NAMES, measure
+from almonium_studio.spellings.variety_rewrite import label, rewrite
 
 
 class Command(BaseCommand):

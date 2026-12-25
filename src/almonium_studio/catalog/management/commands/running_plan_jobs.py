@@ -9,8 +9,8 @@ from __future__ import annotations
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from almonium_studio.catalog.janitor import WORKED_BY_ONE_PROCESS, abandoned_after
 from almonium_studio.catalog.models import PipelineRun
+from almonium_studio.jobs.janitor import WORKED_BY_ONE_PROCESS, abandoned_after
 
 
 class Command(BaseCommand):
@@ -18,7 +18,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         silent_after = timezone.now() - abandoned_after()
-        from almonium_studio.catalog.production import VERSION
+        from almonium_studio.productions.production import VERSION
 
         # a production is a ticker, not a call in flight: between ticks a restart costs it
         # nothing, and while the queue is paused it is "running" with nobody working on it

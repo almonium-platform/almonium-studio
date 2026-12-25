@@ -3,7 +3,7 @@ import sys
 
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog import outside_calls
+from almonium_studio.spending import outside_calls
 
 HELD = 75  # EX_TEMPFAIL: nothing was paid; ask again later
 

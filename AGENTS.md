@@ -118,7 +118,7 @@ Cross-service integration uses an explicit HTTP or messaging contract.
   the library, in production's Studio. The AI run ledger and publication
   state stay in the environment that produced them. A column added to a
   promoted model does not travel until it is named in
-  `catalog/promotion.py`, and a manifest change bumps the bundle schema
+  `publishing/promotion.py`, and a manifest change bumps the bundle schema
   version.
 
 ## Local development and deployed data
@@ -173,7 +173,7 @@ seams between them were not.
 - The scripts in `lexicon/` (the dictionary's writers and review loop) ask a
   model through the same gateway by `./plan-manage ask`: one
   JSON request on standard input, one JSON answer on standard output
-  (`catalog/outside_calls.py`; the contract is the command's help). It is
+  (`spending/outside_calls.py`; the contract is the command's help). It is
   cached by content, capped, paused and recorded like any step here. Do not
   add a second way to call a plan's CLI from another repository.
 - Every paid call passes `catalog/budgets.check(provider)` first (the
@@ -207,7 +207,7 @@ seams between them were not.
   there exercises spaCy, `wordfreq`, or `simplemma`; a test that fakes the NLP
   stack proves the surrounding logic, never the stack itself.
 - Every button that spends money on a model shows its price as a
-  "· ~$x" suffix from `catalog/estimates.py` (tooltip for the basis, a
+  "· ~$x" suffix from `spending/estimates.py` (tooltip for the basis, a
   confirmation above $1, "· AI" when no estimate exists). Price only the work
   still to do, reuse the stage's own window plan and price table, and never put
   a price on a free or offline action.

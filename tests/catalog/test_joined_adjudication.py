@@ -9,10 +9,10 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
-from almonium_studio.catalog import sentence_adjudication as adjudication
-from almonium_studio.catalog import sentence_bridge
+from almonium_studio.alignment import sentence_adjudication as adjudication
+from almonium_studio.alignment import sentence_bridge
+from almonium_studio.alignment.parallel_content import inherited_payload, pair_hash
 from almonium_studio.catalog.models import AIRun, AlignmentJudgment, EditionArtifact
-from almonium_studio.catalog.parallel_content import inherited_payload, pair_hash
 from tests.catalog.test_sentence_adjudication import Fake
 from tests.catalog.test_sentence_bridge import align, tree  # noqa: F401
 

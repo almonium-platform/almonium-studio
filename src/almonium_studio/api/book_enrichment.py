@@ -2,7 +2,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.api.views import InternalBooksPermission
-from almonium_studio.catalog import book_enrichment
+from almonium_studio.dictionary import book_enrichment
 
 
 class BookEnrichmentView(APIView):

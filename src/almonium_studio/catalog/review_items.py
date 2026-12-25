@@ -103,7 +103,7 @@ def _production_guidance(edition: Edition) -> str | None:
     person is asked to read only a book no production is looking after.
     """
 
-    from almonium_studio.catalog.production import VERSION
+    from almonium_studio.productions.production import VERSION
 
     if not edition.source_edition_id:
         return None

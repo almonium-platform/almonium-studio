@@ -1,10 +1,10 @@
-"""Delete stored results nothing shows or reuses (catalog/artifact_pruning.py)."""
+"""Delete stored results nothing shows or reuses (storage/artifact_pruning.py)."""
 
 from django.core.management.base import BaseCommand
 from django.db import connection
 
-from almonium_studio.catalog import artifact_pruning
-from almonium_studio.catalog.alignment_evidence import prune_packs
+from almonium_studio.alignment.alignment_evidence import prune_packs
+from almonium_studio.storage import artifact_pruning
 
 
 class Command(BaseCommand):

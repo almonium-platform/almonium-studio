@@ -4,14 +4,14 @@ import json
 
 import pytest
 
-from almonium_studio.catalog.ai_translation import (
+from almonium_studio.catalog.models import PipelineRun, TextQualityFinding
+from almonium_studio.levels.fidelity_audit import audit_context
+from almonium_studio.translations.ai_translation import (
     SUBSCRIPTION_TIER,
     create_parallel_translation,
     run_translation_inline,
 )
-from almonium_studio.catalog.fidelity_audit import audit_context
-from almonium_studio.catalog.models import PipelineRun, TextQualityFinding
-from almonium_studio.catalog.translation_review import merge, review_translation
+from almonium_studio.translations.translation_review import merge, review_translation
 from tests.catalog.test_ai_translation import canonical_edition, output_line, translated
 
 pytestmark = pytest.mark.django_db
@@ -325,7 +325,7 @@ def test_a_call_that_failed_after_the_model_answered_is_in_the_ledger():
 
 
 def test_the_two_editors_are_named_as_seats_and_must_be_from_different_vendors(settings):
-    from almonium_studio.catalog.translation_review import reviewers
+    from almonium_studio.translations.translation_review import reviewers
 
     settings.TRANSLATION_REVIEWERS = "claude-code:claude-opus-5-5,codex:gpt-6-astra"
     assert [(r["name"], r["model"]) for r in reviewers()] == [
@@ -354,7 +354,7 @@ def read_blocks(reviewer, call=-1):
 
 def test_a_chapter_read_before_sends_the_editors_only_the_paragraphs_that_changed():
     from almonium_studio.catalog.models import AIRun
-    from almonium_studio.catalog.translation_review import CHANGED_ONLY_NOTE
+    from almonium_studio.translations.translation_review import CHANGED_ONLY_NOTE
 
     edition = translated_edition()
     opus, outside = FakeReviewer([]), FakeReviewer([])
@@ -468,7 +468,7 @@ def test_a_review_cut_off_before_the_editors_moved_on_is_finished_from_what_was_
 
 
 def test_an_editor_named_as_discarded_is_read_again(settings, monkeypatch):
-    from almonium_studio.catalog import translation_review
+    from almonium_studio.translations import translation_review
 
     settings.TRANSLATION_REVIEWERS = EARLIER
     edition = translated_edition()
@@ -525,9 +525,9 @@ def test_a_review_of_some_chapters_leaves_the_findings_of_the_others_open():
 
 
 def test_the_translator_is_the_model_of_the_translation_not_of_the_summaries_after_it() -> None:
-    from almonium_studio.catalog.ai_translation import PROMPT_NAME, create_parallel_translation
     from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
-    from almonium_studio.catalog.translation_review import _translated_by
+    from almonium_studio.translations.ai_translation import PROMPT_NAME, create_parallel_translation
+    from almonium_studio.translations.translation_review import _translated_by
 
     edition = create_parallel_translation(
         source_edition=canonical_edition(),

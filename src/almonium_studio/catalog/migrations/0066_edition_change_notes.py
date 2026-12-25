@@ -6,7 +6,7 @@ quarter of them were stale when this landed (4 December 2026).
 
 from django.db import migrations, models
 
-from almonium_studio.catalog import change_notes
+from almonium_studio.publishing import change_notes
 
 
 def install(apps, schema_editor):

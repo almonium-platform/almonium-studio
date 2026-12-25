@@ -6,7 +6,9 @@ from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
 from almonium_studio.catalog.models import ContentBlock, Edition
-from almonium_studio.catalog.spelling import (
+from almonium_studio.catalog.tasks import _announce_word_counts
+from almonium_studio.processing import spelling
+from almonium_studio.spellings.spelling import (
     count,
     counted_at_all,
     counts,
@@ -14,8 +16,6 @@ from almonium_studio.catalog.spelling import (
     measure,
     published_spelling,
 )
-from almonium_studio.catalog.tasks import _announce_word_counts
-from almonium_studio.processing import spelling
 
 
 class Command(BaseCommand):

@@ -9,7 +9,7 @@ from django.test import Client
 from django.urls import reverse
 
 from almonium_studio.catalog.models import PlanMeterReading
-from almonium_studio.catalog.plan_meters import plan_meters
+from almonium_studio.spending.plan_meters import plan_meters
 
 pytestmark = pytest.mark.django_db
 
@@ -139,7 +139,7 @@ def test_each_account_shows_who_it_is_when_it_resets_and_when_it_renews(client):
 def test_the_renewal_date_rolls_forward_a_month_at_a_time():
     from datetime import date
 
-    from almonium_studio.catalog.plan_meters import PlanMeter
+    from almonium_studio.spending.plan_meters import PlanMeter
 
     bought = PlanMeter("claude-code", ".claude-2", 0, datetime.now(UTC), None, None)
     assert bought.renews_next is None
@@ -300,7 +300,7 @@ def test_elevenlabs_shows_on_dashboard_as_readonly_monthly_meter_and_skips_routi
 
     from almonium_studio.ai import elevenlabs_meter as elevenlabs_mod
     from almonium_studio.catalog.models import PlanAccount, PlanWorker
-    from almonium_studio.catalog.plan_meters import plan_routing
+    from almonium_studio.spending.plan_meters import plan_routing
 
     settings.AI_PLANS = ""
     settings.CODEX_HOMES = []

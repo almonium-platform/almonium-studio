@@ -10,7 +10,7 @@ import re
 
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.book_examples import open_editions, story_blocks
+from almonium_studio.dictionary.book_examples import open_editions, story_blocks
 
 WORD = re.compile(r"[^\W\d_]+(?:-[^\W\d_]+)*")
 # what may stand between the end of a sentence and the first word of the next

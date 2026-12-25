@@ -8,7 +8,7 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition, PipelineRun
-from almonium_studio.catalog.production import queue_production
+from almonium_studio.productions.production import queue_production
 
 
 class Command(BaseCommand):

@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand
 
 from almonium_studio.catalog.models import AIRun, Edition, Work
-from almonium_studio.catalog.spelling import (
+from almonium_studio.spellings.spelling import (
     ASKED,
     SOURCE_CODE,
     check_source,

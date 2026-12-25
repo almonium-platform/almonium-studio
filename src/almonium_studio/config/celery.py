@@ -10,7 +10,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "almonium_studio.config.settings
 app = Celery("almonium_studio")
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
-app.conf.imports = ("almonium_studio.catalog.sentence_alignment",)
+app.conf.imports = ("almonium_studio.alignment.sentence_alignment",)
 
 
 def prefer_this_worker(queues, priority: int) -> None:
@@ -45,7 +45,7 @@ def _take_jobs_first_where_asked(sender=None, instance=None, **_) -> None:
 
 @worker_ready.connect
 def _close_what_the_last_worker_left(sender=None, **_) -> None:
-    """A plans worker that starts closes the jobs a stopped one left behind (catalog/janitor.py).
+    """A plans worker that starts closes the jobs a stopped one left behind (jobs/janitor.py).
 
     Only a worker that takes from the plans queue sweeps: the jobs the sweep closes run
     there, and a container worker rebuilt after a code change knows nothing about them.
@@ -56,12 +56,12 @@ def _close_what_the_last_worker_left(sender=None, **_) -> None:
     try:
         from django.conf import settings
 
-        from almonium_studio.catalog.janitor import close_abandoned_runs
+        from almonium_studio.jobs.janitor import close_abandoned_runs
 
         taken = getattr(getattr(sender, "task_consumer", None), "queues", None) or []
         if not any(getattr(queue, "name", None) == settings.PLAN_QUEUE for queue in taken):
             return
-        from almonium_studio.catalog.plan_pause import stop_if_paused
+        from almonium_studio.spending.plan_pause import stop_if_paused
 
         # the worker says which accounts it works on; a paused account keeps it standing still
         stop_if_paused(sender, getattr(sender, "hostname", "") or "")

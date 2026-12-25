@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from almonium_studio.catalog import book_senses as jobs
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, Work
+from almonium_studio.dictionary import book_senses as jobs
 from almonium_studio.languages import LANGUAGE_CODES
 from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing.sense_instructions import GUIDANCE, instructions
@@ -119,8 +119,8 @@ def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
     assert artifact.payload["blocks"]["p"][0]["parts"] == [[0, 5], [11, 14]]
     from uuid import uuid4
 
-    from almonium_studio.catalog import book_enrichment
     from almonium_studio.catalog.models import LexiconGap
+    from almonium_studio.dictionary import book_enrichment
 
     assert jobs.queue_edition(edition) == 0
     assert LexiconGap.objects.count() == 2
@@ -145,7 +145,7 @@ def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
             {"start": 11, "end": 14, "senseId": chosen},
         ]
     }
-    from almonium_studio.catalog.reader_copy import supplements
+    from almonium_studio.publishing.reader_copy import supplements
 
     expected = jobs.reader_spans(edition)
     edition.reader_supplements = supplements(edition)
@@ -275,7 +275,7 @@ def test_a_studio_told_where_the_dictionary_is_asks_it_and_not_a_database(settin
 def test_a_dictionary_that_is_away_is_waited_out_and_a_refusal_is_not(settings, monkeypatch):
     import requests
 
-    from almonium_studio.catalog.sense_candidates import DictionaryAway
+    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     settings.LEXICON_URL = "https://lexicon.example.test/v1"
     settings.LEXICON_SECRET = "asker"
@@ -308,7 +308,7 @@ def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
     from celery.exceptions import Retry
 
     from almonium_studio.catalog import tasks
-    from almonium_studio.catalog.sense_candidates import DictionaryAway
+    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     def away(run_id):
         raise DictionaryAway("The dictionary answered 502.")

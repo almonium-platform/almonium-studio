@@ -22,8 +22,8 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
-from almonium_studio.catalog.purge import purge_edition
-from almonium_studio.catalog.spend import ai_spend
+from almonium_studio.spending.spend import ai_spend
+from almonium_studio.storage.purge import purge_edition
 
 SECRET = "test-shared-secret"
 
@@ -324,7 +324,7 @@ def test_the_withdrawal_request_is_signed_like_a_publication(monkeypatch) -> Non
     import hmac
     import json
 
-    from almonium_studio.catalog import publication
+    from almonium_studio.publishing import publication
 
     monkeypatch.setenv("ALMONIUM_API_URL", "https://api.example.test")
     monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", SECRET)

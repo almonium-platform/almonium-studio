@@ -14,8 +14,6 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog import promotion
-from almonium_studio.catalog.glosses import add_manual, public_notes, review
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
     BlockAlignment,
@@ -32,7 +30,10 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
-from almonium_studio.catalog.promotion import (
+from almonium_studio.catalog.tasks import promote_edition
+from almonium_studio.extras.glosses import add_manual, public_notes, review
+from almonium_studio.publishing import promotion
+from almonium_studio.publishing.promotion import (
     BUNDLE_SCHEMA_VERSION,
     MANIFEST_NAME,
     PromotionError,
@@ -45,8 +46,7 @@ from almonium_studio.catalog.promotion import (
     promotion_blocker,
     promotion_chain,
 )
-from almonium_studio.catalog.promotion_client import TOKEN_HEADER
-from almonium_studio.catalog.tasks import promote_edition
+from almonium_studio.publishing.promotion_client import TOKEN_HEADER
 
 ACCEPTED = "accepted-secret-of-this-environment"
 AUTH = {"HTTP_" + TOKEN_HEADER.upper().replace("-", "_"): ACCEPTED}
@@ -883,7 +883,7 @@ def test_the_task_records_what_the_target_answered_when_it_refuses(fake_client, 
 def test_the_client_names_the_target_and_the_reason_when_the_wire_fails(monkeypatch):
     from urllib.error import HTTPError, URLError
 
-    from almonium_studio.catalog import promotion_client
+    from almonium_studio.publishing import promotion_client
 
     target = PromotionTarget(name="staging", base_url="https://staging.example.test/", token="t")
     client = promotion_client.PromotionClient(target)
@@ -919,7 +919,7 @@ def test_the_client_names_the_target_and_the_reason_when_the_wire_fails(monkeypa
 
 
 def test_the_client_posts_the_bundle_as_multipart_with_the_publish_flag(monkeypatch):
-    from almonium_studio.catalog import promotion_client
+    from almonium_studio.publishing import promotion_client
 
     target = PromotionTarget(name="staging", base_url="https://staging.example.test", token="t")
     seen = {}
@@ -971,7 +971,7 @@ def test_a_task_for_a_target_this_environment_no_longer_knows_fails_plainly(fake
 
 
 def test_targets_come_from_the_environment_and_need_their_token(monkeypatch):
-    from almonium_studio.catalog.promotion import promotion_target, promotion_targets
+    from almonium_studio.publishing.promotion import promotion_target, promotion_targets
 
     monkeypatch.setenv(
         "ALMONIUM_STUDIO_PROMOTION_TARGETS",
@@ -1213,7 +1213,7 @@ def test_the_export_endpoint_serves_a_bundle_that_lands_or_says_why_not():
 def test_the_client_lists_and_pulls_exports_and_relays_a_refusal(monkeypatch):
     from urllib.error import HTTPError
 
-    from almonium_studio.catalog import promotion_client
+    from almonium_studio.publishing import promotion_client
 
     target = PromotionTarget(name="staging", base_url="https://staging.example.test", token="t")
     seen: list[dict] = []
@@ -1385,7 +1385,7 @@ def test_pulling_refuses_before_fetching_when_the_ask_cannot_be_met(fake_puller,
 
 
 def test_packing_alignment_evidence_keeps_wire_payload_and_replacement_clears_pack():
-    from almonium_studio.catalog.alignment_evidence import pack_pending
+    from almonium_studio.alignment.alignment_evidence import pack_pending
 
     edition = build_edition(slug="book-en")
     artifact = EditionArtifact.objects.create(

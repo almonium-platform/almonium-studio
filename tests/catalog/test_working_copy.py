@@ -4,7 +4,6 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
-from almonium_studio.catalog import promotion, reader_copy, sync
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentJudgment,
@@ -15,10 +14,11 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     ReviewDecision,
 )
-from almonium_studio.catalog.public_chapters import public_chapters
-from almonium_studio.catalog.spend import edition_spend
 from almonium_studio.catalog.tasks import publication_blocker
-from almonium_studio.catalog.working_copy import export_working_copy, import_working_copy
+from almonium_studio.publishing import promotion, reader_copy, sync
+from almonium_studio.publishing.public_chapters import public_chapters
+from almonium_studio.publishing.working_copy import export_working_copy, import_working_copy
+from almonium_studio.spending.spend import edition_spend
 from tests.catalog.test_promotion import build_edition, manifest_of, wipe
 
 pytestmark = pytest.mark.django_db
@@ -199,7 +199,7 @@ def test_active_work_is_held_only_for_the_explicit_handoff(tmp_path):
 
 
 def test_reader_vocabulary_keeps_the_selected_words_without_its_pipeline_run(settings):
-    from almonium_studio.catalog.public_vocabulary import lexical_input_hash, public_vocabulary
+    from almonium_studio.dictionary.public_vocabulary import lexical_input_hash, public_vocabulary
     from almonium_studio.processing.lexical import LEXICAL_PROCESSOR_VERSION, LEXICAL_SCHEMA_VERSION
 
     settings.NLP_SPACY_MODELS = {"en": "en_core_web_sm"}

@@ -9,9 +9,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog import plan_pause
 from almonium_studio.catalog.models import PlanAccountPause, PlanMeterReading, PlanWorker
-from almonium_studio.catalog.plan_meters import plan_meters
+from almonium_studio.spending import plan_pause
+from almonium_studio.spending.plan_meters import plan_meters
 
 pytestmark = pytest.mark.django_db
 
@@ -365,7 +365,7 @@ def test_archiving_an_account_hides_it_stops_routing_and_allows_restore(
     client, control, workers, settings
 ):
     from almonium_studio.catalog.models import PlanAccount
-    from almonium_studio.catalog.plan_meters import archived_plan_meters, plan_routing
+    from almonium_studio.spending.plan_meters import archived_plan_meters, plan_routing
 
     settings.CLAUDE_CONFIG_DIRS = ["/home/ok/.claude", "/home/ok/.claude-2"]
     PlanMeterReading.objects.create(provider="claude-code", account=".claude", week_percent=18)

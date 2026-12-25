@@ -23,7 +23,7 @@ from almonium_studio.catalog.models import (
     SpendGuardReport,
     Work,
 )
-from almonium_studio.catalog.spend_guard import (
+from almonium_studio.spending.spend_guard import (
     guard_report,
     latest_report,
     record_if_due,

@@ -1,9 +1,9 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from almonium_studio.catalog import source_check
 from almonium_studio.catalog.models import Edition
-from almonium_studio.catalog.source_marks import marks
-from almonium_studio.catalog.text_cleanup import Cleaning, clean
+from almonium_studio.sources import source_check
+from almonium_studio.sources.source_marks import marks
+from almonium_studio.sources.text_cleanup import Cleaning, clean
 
 
 class Command(BaseCommand):

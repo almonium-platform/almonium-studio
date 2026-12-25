@@ -5,9 +5,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog import character_cast as cast
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, EditionArtifact, Work
-from almonium_studio.catalog.reader_copy import supplements
+from almonium_studio.extras import character_cast as cast
+from almonium_studio.publishing.reader_copy import supplements
 
 pytestmark = pytest.mark.django_db
 

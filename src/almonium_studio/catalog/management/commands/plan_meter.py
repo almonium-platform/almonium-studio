@@ -11,7 +11,7 @@ from almonium_studio.ai.claude_code_provider import (
 from almonium_studio.ai.codex_provider import codex_home, codex_meter
 from almonium_studio.ai.pricing import PLAN_WEEK_USD, plan_week_usd
 from almonium_studio.catalog.models import PlanAccount, PlanMeterReading
-from almonium_studio.catalog.plan_pause import (
+from almonium_studio.spending.plan_pause import (
     archived_accounts,
     pause_on_limit,
     seed_priorities,
@@ -90,7 +90,7 @@ class Command(BaseCommand):
                     defaults={"plan_label": meter["plan_type"] or ""},
                 )
         if record:
-            from almonium_studio.catalog import api_keys
+            from almonium_studio.spending import api_keys
 
             kept = api_keys.record_meters()
             if kept:
@@ -231,11 +231,11 @@ class Command(BaseCommand):
         if record and answering:
             # a Codex account answers: the books its used-up allowance held can go on
             from almonium_studio.ai import claude_code_provider, codex_provider
-            from almonium_studio.catalog.plan_pause import (
+            from almonium_studio.productions.production import requeue_held
+            from almonium_studio.spending.plan_pause import (
                 open_claude_accounts,
                 open_codex_accounts,
             )
-            from almonium_studio.catalog.production import requeue_held
 
             # a book held because no account of a plan was open waits until one is again
             waiting = tuple(
@@ -251,12 +251,12 @@ class Command(BaseCommand):
         if record:
             # a production the janitor closed because its own worker stopped says nothing
             # about the book: it goes on from where it stood, without anyone asking
-            from almonium_studio.catalog.production import requeue_held
+            from almonium_studio.productions.production import requeue_held
 
             for run in requeue_held(interrupted_only=True):
                 self.stdout.write(f"{run.edition.slug}: started again after its worker stopped")
             # calls that never returned are dated while the day they were lost is still known
-            from almonium_studio.catalog.cut_off import mark_cut_off
+            from almonium_studio.jobs.cut_off import mark_cut_off
 
             if lost := mark_cut_off():
                 self.stdout.write(f"{lost} plan call(s) cut off with their worker")

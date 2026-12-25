@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.janitor import abandoned_runs, close_abandoned_runs
+from almonium_studio.jobs.janitor import abandoned_runs, close_abandoned_runs
 
 
 class Command(BaseCommand):

@@ -5,7 +5,6 @@ import json
 import pytest
 from celery.exceptions import Retry
 
-from almonium_studio.catalog import source_check
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -14,6 +13,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.catalog.tasks import _edition_content_hash, check_source_text
+from almonium_studio.sources import source_check
 
 pytestmark = pytest.mark.django_db
 
@@ -85,7 +85,7 @@ def _said(monkeypatch, said):
         asked.append(request)
         return said
 
-    monkeypatch.setattr("almonium_studio.catalog.outside_calls.ask", ask)
+    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask", ask)
     return asked
 
 
@@ -193,7 +193,7 @@ def test_a_plan_that_is_used_up_is_asked_again_later(source, monkeypatch):
 def test_it_waits_for_the_books_other_jobs_and_not_for_the_production_waiting_for_it(
     source, monkeypatch
 ):
-    from almonium_studio.catalog.production import VERSION as PRODUCTION
+    from almonium_studio.productions.production import VERSION as PRODUCTION
 
     asked = _said(monkeypatch, _completed(_answer(_item("c0.p1"))))
     run = source_check.queue_check(source)
@@ -225,7 +225,7 @@ def test_a_private_upload_and_a_level_are_not_asked_about(source, settings):
 
 
 def test_a_production_waits_for_the_check_and_is_held_by_what_it_doubts(source, monkeypatch):
-    from almonium_studio.catalog.production import Held, _source
+    from almonium_studio.productions.production import Held, _source
 
     production = PipelineRun(edition=source)
     state = {"starts": {}, "log": []}

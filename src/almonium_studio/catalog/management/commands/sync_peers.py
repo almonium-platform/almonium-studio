@@ -1,4 +1,4 @@
-"""Keep the published library in step with the peers in SYNC_PEERS (catalog/sync.py).
+"""Keep the published library in step with the peers in SYNC_PEERS (publishing/sync.py).
 
 ./plan-manage sync_peers --dry-run       what one pass would do, moving nothing
 ./plan-manage sync_peers                 one pass over every peer
@@ -11,7 +11,7 @@ import time
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from almonium_studio.catalog.sync import fingerprints, library, sync_all, sync_with
+from almonium_studio.publishing.sync import fingerprints, library, sync_all, sync_with
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ class Command(BaseCommand):
         while True:
             self._pass(options)
             if not options["peer"] and not options["dry_run"]:
-                from almonium_studio.catalog.reader_alignment import refresh_published
+                from almonium_studio.alignment.reader_alignment import refresh_published
 
                 try:
                     refreshed = refresh_published(budget_seconds=20)
@@ -56,7 +56,7 @@ class Command(BaseCommand):
     def _pass(self, options):
         if not options["peer"] and not settings.SYNC_PEERS:
             if not options["dry_run"]:
-                from almonium_studio.catalog.release_state import (
+                from almonium_studio.publishing.release_state import (
                     publish_ready_automatically,
                     resplit_unsplit,
                 )

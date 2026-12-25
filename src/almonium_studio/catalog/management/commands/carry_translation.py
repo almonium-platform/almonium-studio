@@ -5,8 +5,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from almonium_studio.catalog.carried_translation import carry, stored
 from almonium_studio.catalog.models import Edition
+from almonium_studio.translations.carried_translation import carry, stored
 
 
 class Command(BaseCommand):

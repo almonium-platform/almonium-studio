@@ -15,7 +15,6 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
-from almonium_studio.catalog.publication import publication_payload, vocabulary_profile
 from almonium_studio.catalog.tasks import (
     analyze_edition_lexicon,
     process_normalized_edition,
@@ -25,6 +24,7 @@ from almonium_studio.catalog.tasks import (
 )
 from almonium_studio.processing.lexical import LexicalModelUnavailable, WordTally
 from almonium_studio.processing.word_counts import count_words
+from almonium_studio.publishing.publication import publication_payload, vocabulary_profile
 
 pytestmark = pytest.mark.django_db
 

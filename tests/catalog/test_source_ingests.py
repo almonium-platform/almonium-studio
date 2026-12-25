@@ -13,9 +13,10 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from almonium_studio.catalog import source_download, tasks
+from almonium_studio.catalog import tasks
 from almonium_studio.catalog.models import Edition, SourceDownload, Work
-from almonium_studio.catalog.source_download import (
+from almonium_studio.sources import source_download
+from almonium_studio.sources.source_download import (
     MAX_BYTES,
     USER_AGENT,
     DownloadRefused,
@@ -689,7 +690,7 @@ def test_a_text_with_no_paragraphs_gives_way_to_the_next(
     edition = create(fallbacks=[FALLBACK])
     reported = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.source_shape.report_shape",
+        "almonium_studio.sources.source_shape.report_shape",
         lambda url, verdict: reported.append((url, verdict)),
     )
     fake_web(
@@ -714,7 +715,7 @@ def test_a_text_with_no_paragraphs_and_no_other_fails_with_the_reason(
 ) -> None:
     edition = create()
     monkeypatch.setattr(
-        "almonium_studio.catalog.source_shape.report_shape", lambda url, verdict: None
+        "almonium_studio.sources.source_shape.report_shape", lambda url, verdict: None
     )
     fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(_wrapped_epub(tmp_path))})
 
@@ -822,7 +823,7 @@ def test_a_text_nobody_waited_for_still_needs_its_level(monkeypatch, queued) -> 
 
 
 def test_almonium_is_told_the_level_is_provisional_until_one_is_judged(monkeypatch, queued) -> None:
-    from almonium_studio.catalog import publication
+    from almonium_studio.publishing import publication
 
     edition = arrived()
     posted: list[dict] = []

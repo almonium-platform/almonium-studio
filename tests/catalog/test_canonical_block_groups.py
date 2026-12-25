@@ -8,8 +8,8 @@ from importlib import import_module
 import pytest
 from django.apps import apps
 
+from almonium_studio.alignment.parallel_content import inherited_pairs
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
-from almonium_studio.catalog.parallel_content import inherited_pairs
 from almonium_studio.catalog.services import persist_artifact
 from almonium_studio.models import (
     BlockType,
