@@ -1,12 +1,12 @@
 """Reader-safe chapter metadata. No provider calls or staff-only evidence."""
 
-from almonium_studio.catalog.models import Edition
 from almonium_studio.difficulty.chapter_analysis import (
     analysis_context,
     current_chapter_hashes,
     current_chapter_words,
 )
 from almonium_studio.difficulty.chapter_projections import made_from_these_words, shown_level
+from almonium_studio.levels.adaptation_quality import adaptation_target
 
 
 def retained_projections(edition) -> dict[str, tuple[dict, dict]]:
@@ -62,8 +62,9 @@ def chapter_rows(edition) -> list[dict]:
     context = analysis_context(edition)
     projections = {row["chapter"].id: row for row in context.get("chapter_projections", [])}
     state = context.get("projection_state", "pending")
-    # a level's chapter is shown at the lower judge's level, an original's at the stricter's
-    adaptation = edition.edition_type == Edition.EditionType.ADAPTATION
+    # a level's chapter is shown as near the level it was written for as the judges' readings
+    # come; an original's, at the stricter judge's
+    target = adaptation_target(edition)
     retained = hashes = words = None
     chapters = []
     for chapter in edition.chapters.order_by("sequence"):
@@ -94,7 +95,7 @@ def chapter_rows(edition) -> list[dict]:
                 "sequence": chapter.sequence,
                 "title": chapter.title,
                 "analysisStatus": status,
-                "cefrEstimate": shown_level(difficulty, adaptation=adaptation)
+                "cefrEstimate": shown_level(difficulty, target=target)
                 if difficulty.get("complete")
                 else None,
                 "descriptions": [

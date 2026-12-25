@@ -153,25 +153,39 @@ def _tokens(data: dict) -> int:
     return sum(len(re.findall(r"\S+", block["text"])) for block in data["blocks"])
 
 
-def shown_level(difficulty: dict, *, adaptation: bool) -> str | None:
+def toward(target: str, low: str, high: str) -> str:
+    """The level from ``low`` to ``high`` that is nearest ``target``; ``target`` when between."""
+
+    place = min(max(LEVELS.index(target), LEVELS.index(low)), LEVELS.index(high))
+    return LEVELS[place]
+
+
+def shown_level(difficulty: dict, *, target: str | None) -> str | None:
     """The level a reader is shown on a chapter, from its stored analysis.
 
-    An original's is the analysis's own (``cefr_estimate``: the level three quarters of the
-    chapter's words reach, in the stricter judge's reading). An adaptation's is the lower
-    judge's since 25 December 2026: that level, and no higher than the lowest level any
-    judge read the whole chapter at (``judges``). One judge at the target is enough for a
-    chapter to hold it (``pilot_difficulty.holds``), and a chapter that holds B1 is not shown
-    as B2 for the other judge's reading. Nothing stored changes: the analysis keeps the
-    stricter reading, its evidence and its description. Counted on production that day, as
-    served: of the 4,114 chapters of the 148 published levels, 143 were shown above their
-    book's level and 13 still are; 306 are shown below it, where 52 were.
+    An original's (no ``target``) is the analysis's own (``cefr_estimate``: the level three
+    quarters of the chapter's words reach, in the stricter judge's reading). A chapter of a
+    level written for ``target`` is shown at that level wherever the judges' readings reach
+    it, and otherwise as near it as they come: between the stored level and the lowest
+    level any judge read the whole chapter at (``judges``), the one nearest the target.
+    One judge at the target is enough for a chapter to hold it (``pilot_difficulty.holds``),
+    so a chapter of a B1 book read B1 and B2 is shown as B1; a chapter of a B2 book read
+    B1 and B2 is shown as B2, as it was. A level is never shown higher than it was stored.
+    Nothing stored changes: the analysis keeps the stricter reading, its evidence and its
+    description.
+
+    Since 25 December 2026. Counted on production that day, as served: of the 4,114
+    chapters of the 148 published levels, 143 were shown above their book's level and 13
+    still are, each read above it by every judge; 52 are shown below it, as before. For
+    two hours that evening the lowest reading was shown as it was, and 306 were below.
     """
 
     level = difficulty.get("cefr_estimate")
-    if not adaptation or level not in LEVELS:
+    if target not in LEVELS or level not in LEVELS:
         return level
     read = [judge.get("level") for judge in difficulty.get("judges") or []]
-    return min([level, *(found for found in read if found in LEVELS)], key=LEVELS.index)
+    lowest = min([level, *(found for found in read if found in LEVELS)], key=LEVELS.index)
+    return toward(target, lowest, level)
 
 
 def build_payloads(

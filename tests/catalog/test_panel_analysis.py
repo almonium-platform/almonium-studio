@@ -307,7 +307,8 @@ def test_a_chapter_one_judge_reads_at_the_target_holds_it(edition, settings):
     assert quality["adaptation_blocker"] == ""
     assert quality["adaptation_split_chapters"] == [10]
     assert quality["adaptation_above_chapters"] == []
-    # the page shows the lower judge's level, and so does the reader's list of chapters
+    # the page shows the level the book was written for, which one judge read the chapter
+    # at, and so does the reader's list of chapters
     row = difficulty_panel({**analysis, **quality})["rows"][-1]
     assert (row["level"], row["above"], row["within_target"]) == ("B1", False, True)
     from almonium_studio.publishing.public_chapters import chapter_rows
@@ -411,6 +412,38 @@ def test_more_chapters_above_the_target_than_the_allowance_hold_the_book(edition
     assert quality["adaptation_above_chapters"] == [8, 9, 10]
     assert quality["adaptation_tolerated_chapters"] == []
     assert "Target B1 not achieved" in quality["adaptation_blocker"]
+
+
+@pytest.mark.parametrize(
+    "target, stored, judges, shown",
+    [
+        # one judge at the book's level: the chapter is shown there
+        ("B1", "B2", ["B1", "B2"], "B1"),
+        # a chapter of a B2 book one judge reads lower is still a chapter of a B2 book
+        ("B2", "B2", ["B1", "B2"], "B2"),
+        ("B1", "B1", ["A2", "B1"], "B1"),
+        # every judge above the level: the nearer reading
+        ("B1", "C1", ["B2", "C1"], "B2"),
+        # every judge below it: as stored, never raised
+        ("B1", "A2", ["A2", "A2"], "A2"),
+        ("B2", "B1", ["B1", "B2"], "B1"),
+        # an analysis that names no judges has one reading
+        ("B1", "B2", [], "B2"),
+        # an original has no target and is shown as stored
+        (None, "C1", ["B2", "C1"], "C1"),
+    ],
+)
+def test_a_chapter_is_shown_as_near_its_books_level_as_the_readings_come(
+    target, stored, judges, shown
+):
+    from almonium_studio.difficulty.chapter_projections import shown_level
+
+    difficulty = {
+        "cefr_estimate": stored,
+        "judges": [{"model": "judge", "level": level} for level in judges],
+    }
+
+    assert shown_level(difficulty, target=target) == shown
 
 
 def test_however_many_chapters_one_judge_alone_reads_above_the_target_the_book_holds_it(

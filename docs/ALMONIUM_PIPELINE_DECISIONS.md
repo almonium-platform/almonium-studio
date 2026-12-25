@@ -4938,24 +4938,31 @@ What does not change:
 
 - **The level kept with a text is still the stricter judge's** (`max_level` in a panel's
   assessment, a chapter's stored level, evidence and description). What is *shown* on a
-  chapter of a level is the lower judge's, by the owner's word the same evening ("show the
-  lower level instead of stricter"): `chapter_projections.shown_level` gives the stored
-  level, and no higher than the lowest level any judge read the whole chapter at. It is
-  worked out when the chapters are served (`public_chapters.chapter_rows`, the field
-  `cefrEstimate`) and on the Studio's page (`held_level`), so no stored analysis is
-  rewritten and nothing is read or translated again. An original's chapters are shown as
-  before, at the stricter judge's level: an original's own level is drawn from them.
-  Counted on production after the release, as served (`chapter_rows` with and without the
-  rule, which also covers books whose analysis is found through `retained_projections`; a
-  count before the release had missed those and said 170 chapters): of the 4,114 chapters
-  of the 148 published levels, 389 changed in 88 books, none upward. 143 were shown above
-  their book's level and 13 still are. 306 are now shown *below* their book's level, where
-  52 were: 205 chapters of B2 books went from B2 to B1 (37 of the 46 chapters of
-  *Adventures of Huckleberry Finn* B2) and 47 chapters of B1 books from B1 to A2. Two
-  opening pieces went down two levels, B2 to A2 (*Germinal* B2 and *The Shadow-Line* B2,
-  chapter 0). In the 16 levels in review, 93 of 605 chapters changed, and those shown
-  above went from 100 to 10. Every other field of every chapter row was identical before
-  and after in all 147 levels compared.
+  chapter of a level moves toward the level the book was written for
+  (`chapter_projections.shown_level`, `toward`): the target wherever the judges' readings
+  reach it, and otherwise the reading nearest it, taken between the stored level and the
+  lowest level any judge read the whole chapter at. A chapter of a B1 book read B1 and B2
+  is shown as B1; a chapter of a B2 book read B1 and B2 is shown as B2, as it always was;
+  a chapter every judge reads above the level is shown at the lower of their readings.
+  It is never shown higher than it is stored. It is worked out when the chapters are
+  served (`public_chapters.chapter_rows`, the field `cefrEstimate`) and on the Studio's
+  page (`difficulty_panel._gate_level`), so no stored analysis is rewritten and nothing is
+  read or translated again. An original's chapters are shown as before, at the stricter
+  judge's level: an original's own level is drawn from them.
+
+  The owner's words, in order, the same evening: "show the lower level instead of
+  stricter", and two hours later, seeing what that did, "just make it gravitate towards
+  the target level". The first was released as the lowest reading shown as it was (studio
+  `2c5f543`): of the 4,114 chapters of the 148 published levels 389 changed, and 306 were
+  then shown *below* their book's level where 52 had been (205 chapters of B2 books as
+  B1, 37 of the 46 of *Adventures of Huckleberry Finn* B2; 47 chapters of B1 books as A2).
+  A count made before that release had read `analysis_context` and missed the books whose
+  analysis is found through `retained_projections`; it said 170. Count what is shown with
+  `chapter_rows`. Under the rule as it stands, counted the same way before its release:
+  143 chapters were shown above their book's level and 13 still are, each read above it by
+  every judge; 52 are shown below it, the same 52 as before any of this; 130 published
+  chapters differ from what was stored (119 of B1 books from B2 to B1, 11 of B2 books
+  from C1 to B2), and 90 of the 605 chapters of the 16 levels in review.
 - How often the judges read (`DIFFICULTY_READINGS`, three times each only where their first
   readings differ), what each is told (`WORDING_NOTE`, `FREQUENCY_NOTE`), and fidelity: a
   level still needs a clean meaning check.

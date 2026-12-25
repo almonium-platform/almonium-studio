@@ -185,8 +185,8 @@ def holds(assessment: dict, target: str) -> bool:
     held and the other did not, the two were one level apart in every one.
 
     The level kept with a text (``max_level``) is still the stricter judge's: this decides
-    whether the text passes. What a reader is shown on a chapter of a level is the lower
-    judge's (``chapter_projections.shown_level``).
+    whether the text passes. What a reader is shown on a chapter of a level is its target
+    where the readings reach it (``chapter_projections.shown_level``).
     """
 
     return LEVELS.index(lowest_reading(assessment)) <= LEVELS.index(target)

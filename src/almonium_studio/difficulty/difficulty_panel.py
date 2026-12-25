@@ -1,21 +1,27 @@
 """What the edition page's reading-difficulty panel shows, derived from the assessment.
 
 For an adaptation with a target, each chapter's level is the one the gate reads
-(the lowest of the level judges' readings of its wording where they have one,
-otherwise the chapter analysis's highest window), so the verdict, the chapter chips and the
-gate callout all count the same thing. Windows and their evidence always come
-from the chapter analysis, and the panel says so.
+(the target where the level judges' readings of its wording reach it, else the
+reading nearest it; without judges the chapter analysis's highest window), so
+the verdict, the chapter chips and the gate callout all count the same thing.
+Windows and their evidence always come from the chapter analysis, and the panel
+says so.
 """
 
-from almonium_studio.difficulty.chapter_projections import LEVELS, percentile
+from almonium_studio.difficulty.chapter_projections import LEVELS, percentile, toward
 
 LEVEL_INDEX = {level: index for index, level in enumerate(LEVELS)}
 SHOWN_EVIDENCE = 2
 
 
-def _gate_level(row: dict) -> str | None:
-    # the lowest level any judge read the chapter at: one judge at the target is enough
-    return row.get("held_level") or row.get("wording_level") or row["difficulty"].get("max_level")
+def _gate_level(row: dict, target: str) -> str | None:
+    """The target where the judges' readings reach it, else the reading nearest it."""
+
+    highest = row.get("wording_level") or row["difficulty"].get("max_level")
+    lowest = row.get("held_level") or highest
+    if not {target, lowest, highest} <= LEVEL_INDEX.keys():
+        return highest
+    return toward(target, lowest, highest)
 
 
 def cited_block_ids(assessment: dict) -> set[str]:
@@ -47,7 +53,7 @@ def difficulty_panel(assessment: dict, blocks: dict | None = None) -> dict:
     rows = []
     for row in assessment.get("chapter_projections", []):
         difficulty = row["difficulty"]
-        level = _gate_level(row) if target else difficulty.get("cefr_estimate")
+        level = _gate_level(row, target) if target else difficulty.get("cefr_estimate")
         level = level if level in LEVEL_INDEX else None
         sections = {s["window"]: s for s in (row.get("summary") or {}).get("sections", [])}
         windows = []

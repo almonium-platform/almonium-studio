@@ -34,11 +34,13 @@ keeps only what is open. Cross-repository work names its repository.
   level counts as above only when every judge reads it above, and the tenth of a book the
   judges could disagree about (`SPLIT_CHAPTER_SHARE`) is removed. The level trial, the
   production's rewriting, a chapter written again whole and the readings carried over a
-  small edit all ask the same. The level shown on a chapter of a level is the lower
-  judge's too (`chapter_projections.shown_level`, worked out when the chapters are served;
-  the stored analysis is not rewritten). In the 148 published levels 389 chapters changed,
-  none upward: 143 were shown above their book's level and 13 still are, and 306 are now
-  shown below it, where 52 were. An original's chapters are shown as before.
+  small edit all ask the same. The level shown on a chapter of a level moves toward the
+  level the book was written for: the target where the judges' readings reach it, else
+  the reading nearest it (`chapter_projections.shown_level`, worked out when the chapters
+  are served; the stored analysis is not rewritten). In the 148 published levels 143
+  chapters were shown above their book's level and 13 still are; the 52 shown below it are
+  the ones that were. For two hours the lowest reading was shown as it was, which put 306
+  chapters below their book's level. An original's chapters are shown as before.
   Counted on production first: *Sense and Sensibility* B1 was given up with 39 of 50
   chapters B1 for both judges and 11 for one; 17 of 39 closed level trials were closed on
   chapters one judge read at the target. Nothing reopens by itself.
