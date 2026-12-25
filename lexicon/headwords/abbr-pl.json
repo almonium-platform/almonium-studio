@@ -1,0 +1,492 @@
+[
+ {
+  "headword": "np.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "r.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "m.in.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ok.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "itd.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "itp.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "tzw.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "tys.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "mln",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "mld",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ul.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "godz.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "dr",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "prof.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "nr",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "tzn.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "tj.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ds.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "św.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ks.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "im.",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "UE",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "USA",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "RP",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "PRL",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ONZ",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ZUS",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "VAT",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "PIT",
+  "zipf": 5.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NFZ",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "SMS",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "PESEL",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NIP",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "pt.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "proc.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "wg",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "pkt",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ww.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "br.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "w.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "p.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "al.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "pl.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "os.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "woj.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "mgr",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "inż.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "hab.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "gen.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "płk",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "kpt.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "mjr",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "por.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "red.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "bp",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "abp",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "kard.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "s.",
+  "zipf": 4.5,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "art.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ust.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "poz.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ur.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "zm.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "śp.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "n.e.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "p.n.e.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "jw.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "cd.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "cdn.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "PS",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "m.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "lok.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "PKB",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "AIDS",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "DVD",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "TV",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "GPS",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "WHO",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "ZSRR",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "RFN",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NRD",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "AK",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "IPN",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NIK",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "MSZ",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "MON",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "NBP",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "GUS",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "SA",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "sp. z o.o.",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "BHP",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "SOR",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "AGD",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ },
+ {
+  "headword": "RTV",
+  "zipf": 4.0,
+  "set": "abbr-pl"
+ }
+]

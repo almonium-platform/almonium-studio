@@ -1,0 +1,457 @@
+[
+ {
+  "headword": "vb.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "ABD",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Dr.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Prof.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TBMM",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AB",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "T.C.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "vs.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Doç.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Av.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "No.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "BM",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "NATO",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Mah.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Cad.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Sok.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TÜİK",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "KDV",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "SGK",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MEB",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TSK",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MİT",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AVM",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "YÖK",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "ÖSYM",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "KKTC",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MÖ",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MS",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TV",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Alb.",
+  "zipf": 5.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Hz.",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "YSK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AYM",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AİHM",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MGK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "KHK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TCK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TCMB",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "IMF",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AFAD",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "ÖTV",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MTV",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "KPSS",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "YKS",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "LGS",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AŞ",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Ltd.",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Şti.",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "STK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "KOBİ",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TOKİ",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TÜBİTAK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "TDK",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "İHA",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "SİHA",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "SMS",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "PDF",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "DVD",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "CD",
+  "zipf": 4.5,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "USB",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "GPS",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "IBAN",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "PIN",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "ATM",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "UNESCO",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "UNICEF",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "DSÖ",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "NASA",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "OECD",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "CIA",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "FBI",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "SSCB",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "BAE",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "AIDS",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "HIV",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "MR",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "LPG",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Apt.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Blv.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Tel.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "s.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "bk.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "yy.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Yrd.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Müh.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Öğr. Gör.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Arş. Gör.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Org.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Yzb.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ },
+ {
+  "headword": "Bşk.",
+  "zipf": 4.0,
+  "set": "abbr-tr"
+ }
+]

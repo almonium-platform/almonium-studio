@@ -1,0 +1,447 @@
+[
+ {
+  "headword": "enz.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "bijv.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "tv",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "EU",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "VS",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "o.a.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "d.w.z.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "etc.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "dr.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "nr.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "m.b.t.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "i.v.m.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "a.u.b.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "bv.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "btw",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "NAVO",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "VN",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "WK",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "EK",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "OM",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "dhr.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "mevr.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "mw.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "prof.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "mr.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ca.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "i.p.v.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "t.o.v.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "n.a.v.",
+  "zipf": 5.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "t.a.v.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "m.a.w.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "z.s.m.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "incl.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "excl.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "blz.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "p.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "max.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "min.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "evt.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "d.m.v.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "m.n.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "e.d.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "n.v.t.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "zgn.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "jl.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "a.s.",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "nv",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ov",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "pc",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "cd",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "AI",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "vwo",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "havo",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "vmbo",
+  "zipf": 4.5,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "mbo",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "hbo",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "AOW",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "WW",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ic",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ggz",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "cao",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "cv",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "bbp",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "mkb",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ict",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "pdf",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "gps",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "usb",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "apk",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "ehbo",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "VK",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "IMF",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "hiv",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "PS",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "t.b.v.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "o.b.v.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "a.d.h.v.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "i.s.m.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "t.g.v.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "m.u.v.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "m.i.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "o.i.d.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "t.z.t.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "resp.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "vnl.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "d.d.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ },
+ {
+  "headword": "art.",
+  "zipf": 4.0,
+  "set": "abbr-nl"
+ }
+]

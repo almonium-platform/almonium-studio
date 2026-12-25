@@ -1,0 +1,507 @@
+[
+ {
+  "headword": "г.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "т. е.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "и т. д.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "РФ",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "США",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "и др.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "и т. п.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "гг.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "тыс.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "млн",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "млрд",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СССР",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МВД",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "т. к.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ул.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "д.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "см.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "им.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "в.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "вв.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЕС",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ООН",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "НАТО",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СМИ",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ФСБ",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МИД",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МЧС",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ДТП",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ООО",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "тел.",
+  "zipf": 5.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "стр.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "с.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "кв.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ч.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "напр.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "в т. ч.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "т. н.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ст.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "п.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ГИБДД",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВОЗ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВВП",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЦБ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "НДС",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ИП",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "АО",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЕГЭ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЖКХ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СВО",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "БПЛА",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ПВО",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СНГ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ТВ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ТЦ",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ФИО",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ИНН",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СНИЛС",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "обл.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "р-н",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "просп.",
+  "zipf": 4.5,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "пер.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "пл.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "наб.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "корп.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "н. э.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "до н. э.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "P. S.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВИЧ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "СПИД",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ДНК",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ИИ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "АЭС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МВФ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЦРУ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ФБР",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "КГБ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "РСФСР",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "КНР",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "КНДР",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ФРГ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ОАЭ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ОБСЕ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЮНЕСКО",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВТО",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МОК",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЧП",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЧС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ПДД",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "АЗС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "РАН",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ЗАГС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "УЗИ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "МРТ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ОРВИ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ГЭС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВВС",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "ВМФ",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "и. о.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "г-н",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "г-жа",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ },
+ {
+  "headword": "проф.",
+  "zipf": 4.0,
+  "set": "abbr-ru"
+ }
+]

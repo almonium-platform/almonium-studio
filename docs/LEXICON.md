@@ -2004,6 +2004,42 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   words by now and stay so: *OK*, German *WLAN* (said *We-Lan*, neither letters nor a word), Italian *sms*,
   *tac*, *doc*, Portuguese *vip*, written in small letters.
 
+## Abbreviations in the other six languages (25 December 2026)
+
+The owner: "do abbreviations for the other six languages too". Russian, Ukrainian, Polish, Dutch, Swedish and
+Turkish, made the way the first six were ("Prompt v4.26 and v4.27" above), under prompt v4.30.
+
+- **The lists** (`headwords/abbr-<lang>.json`, 576 headwords: ru 101, uk 110, pl 98, nl 89, sv 87, tr 91): what
+  Opus 5.6 and GPT Astra 6.3 each named without seeing the other, in Opus's way of writing it (Turkish *AŞ* in
+  GPT's, which is the Turkish Language Association's). Opus stopped at 17 and 19 for Ukrainian at medium effort and
+  gave 148 at high. Our books were not counted this time. Russian and Polish had no abbreviation in any form: their
+  lists were cut from words alone. Left out: Dutch *t/m* and Swedish *c/o* (a slash cannot be a file's name) and
+  Dutch *wc*, *dvd*, *sms*, which had entries. One Ukrainian refusal of the same name (*смт*) was taken out so that
+  the entry is written.
+- **Written**: 575 entries and one refusal (*гг.*, the plural of *г.*, which lists it as a form), 654 lexemes of
+  kind abbreviation (ru 120, uk 130, pl 111, nl 102, sv 96, tr 95): 340 read as the full words, 239 by their
+  letters, 75 as a word. All pass `note_pass.healthy`. Polish *lok.* came out as the noun *lok* and was written
+  again, rightly. No ordinary word of the same letters had to be taken out: v4.29's sentence held. Four
+  lexemes are words beside an abbreviation or instead of one, as the writer judged (*id* the fish and *id* the
+  diligence under Swedish *id*, Swedish *hiv*, Dutch *havo*).
+- **Read a second time** by GPT, blind: the reading the same for 641 of 654, the full expression for 632 (the
+  other 22 one thing said two ways, as before). Of the 12 other readings four were settled by a dictionary and
+  changed in their files: Russian *ОРВИ* by its letters (ru.wiktionary [oɛrˈvʲi]), Ukrainian *АЕС* as a word
+  (en.wiktionary [ɐˈɛs]), Polish *PS* by its letters (pl.wiktionary), Dutch *hiv* as a word (nl.wiktionary: /hɪf/
+  first). Russian *ООН* stands (a word, as ru.wiktionary has it). Eight had no pronunciation in a source that
+  could be read that day and stand as written, each with the other reading in its note where the writer gave
+  one: Russian *АО* (автономный округ), Ukrainian *США*, *ЗМІ*, *смт*, *ТБ*, Turkish *TV*, *AİHM*, Polish *sp. z
+  o.o.* (GPT not sure).
+- **The older Dutch entries** *wc*, *dvd*, *sms* (in `review-family-20261223`) are kind `abbreviation` now, read
+  by their letters, with `short_for`; GPT's blind reading gave the same for all three.
+- **A tap in a book.** *и т. д.*, *и др.*, *в т. ч.*, *до н. э.*, *та ін.*, *і т. д.* begin with a word that has
+  no point, so the readers' wider abbreviation (*т. д.*) was not the entry's name. Both readers now offer the
+  writings a tapped word may be part of, the widest first, and open the first the dictionary knows (web
+  dcf9b11b, mobile 4c85170).
+- **Not done.** An abbreviation of one part whose letters are also a word opens the word alone: *в.* (век) the
+  preposition *в*, Polish *w.*, English *No.*, German *Art.*. The reader sends the word without its point, and
+  with the point *She said no.* would open *No.*.
+
 ## Prompt v4.28: Swedish and Turkish (25 December 2026)
 
 The owner was about to have Swedish and Turkish written, and neither language was in any table of the writer: no

@@ -1,0 +1,437 @@
+[
+ {
+  "headword": "t.ex.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "kl.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "bl.a.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "m.m.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "dvs.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "USA",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "EU",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "ca",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "s.k.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "osv.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "etc.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "p.g.a.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "fr.o.m.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "t.o.m.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "nr",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "tel.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "VM",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "EM",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "vd",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "AI",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "tv",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "FN",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "Nato",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "f.d.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "m.fl.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "resp.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "inkl.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "exkl.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "ev.",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "PS",
+  "zipf": 5.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "s.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "st.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "AB",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "OS",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "SM",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "sms",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "id",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "pdf",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "bnp",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "hbtq",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "BB",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "f.Kr.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "e.Kr.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "jan.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "feb.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "aug.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "okt.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "nov.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "dec.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "mån.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "tis.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "ons.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "tors.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "fre.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "lör.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "sön.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "o.d.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "e.d.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "f.ö.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "m.a.o.",
+  "zipf": 4.5,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "forts.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "jfr",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "enl.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "ang.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "avd.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "kap.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "dr",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "S:t",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "S:ta",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "v.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "tr.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "red.",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "DNA",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "hiv",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "adhd",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "dvd",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "cd",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "pc",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "IT",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "wc",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "gps",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "usb",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "HD",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "JO",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "SMHI",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "WHO",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ },
+ {
+  "headword": "UD",
+  "zipf": 4.0,
+  "set": "abbr-sv"
+ }
+]
