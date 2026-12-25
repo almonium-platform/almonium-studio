@@ -2585,6 +2585,37 @@ A trial of ten words under v4.31 was written to a scratch folder before the vers
 hoppas, hos, ofta; Turkish gibi, korkmak, zor; Russian пахнуть, Ukrainian радість, Dutch macht); its result
 is in the commit message.
 
+### The declension of the Ukrainian nouns that named none (25 December 2026)
+
+The prompt asks a Ukrainian noun for its відміна and nine in ten had it; 1,832 noun lexemes did not, most of
+them neuters in -ння, -ття and -ство, feminines in -ія and plain masculines the writer left out. The class
+follows from what the entry already says, so a free rule reads it (`ingest_v4.declension_by_forms`, counted
+as `declensions_read_from_forms`), and `in_place.py --langs uk` wrote it into the files. No prompt changed.
+
+| Class | Read from |
+| --- | --- |
+| 1 | a feminine, masculine or common noun in -а or -я whose genitive singular ends in -и, -і or -ї (мрія: мрії; колега: колеги) |
+| 2 | a masculine noun in a consonant or -о with a genitive in -а, -я, -у or -ю; a neuter in -о, -е or -є with one in -а or -я; a neuter in -я whose genitive is unchanged (знання: знання) |
+| 3 | a feminine noun in a consonant with a genitive in -і or -и (ніч: ночі; радість: радості, радости), and мати |
+| 4 | a neuter in -а or -я whose genitive grows -ати, -яти or -ені (теля: теляти; ім'я: імені) |
+
+The genitive singular must be listed and must fit: it tells знання from теля, a noun that declines from one
+that does not (метро: метро), and a noun from an adjective used as one (черговий: чергового; набережна:
+набережної), which is none of the four and is left. A noun marked `invariable`, a noun with no singular
+(`number: Plur` not softened by `mainly`, `often` or `sometimes`), a phrase and an abbreviation get none. A
+class the entry names is never changed.
+
+- **Measured first** on the 10,872 nouns that named a class: the rule speaks on 10,548 and gives the entry's
+  own value in all 10,548; it is silent on 324 (adjectival nouns, phrases, abbreviations, nouns with no
+  singular). No existing value is disputed.
+- **Blind check:** GPT 6.3 Astra, one call, 111 nouns the rule would write (every kind of case, with the
+  definition and without the rule's answer): 111 of 111 the same class.
+- **Written:** 1,408 declensions in 1,386 files: class 2 1,196 (857 neuter, 339 masculine), class 1 211,
+  class 3 1; 859 in `review-family-20261223`, 549 in `cc-claude-opus-5-5-v4`. A second run changes nothing.
+- **Left, 424:** 161 phrases and abbreviations, 136 nouns that do not decline, 112 with no singular, 10 with
+  no genitive singular listed, 2 with no gender, 2 with a genitive in -ого (мій, свій), 1 written with a
+  capital (Господь).
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

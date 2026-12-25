@@ -406,6 +406,38 @@ def test_a_polish_noun_whose_accusative_plural_is_its_genitive_plural_is_a_noun_
     assert read(mixed) == (0, "Anim")  # its senses say their own
 
 
+def test_a_ukrainian_noun_gets_the_declension_its_gender_ending_and_genitive_show():
+    genitive = lambda text: {"form": text, "features": {"Case": "Gen", "Number": "Sing"}}
+    noun = lambda lemma, gender, *genitives, **more: {"lemma": lemma, "pos": "NOUN", "grammar": {"gender": gender, **more},
+                                                       "forms": [genitive(g) for g in genitives], "senses": [{}]}
+    read = lambda lexeme, lang="uk": (ingest_v4.declension_by_forms(lang, lexeme), lexeme["grammar"].get("declension"))
+    assert read(noun("комунікація", "Fem", "комунікації")) == (1, "1")
+    assert read(noun("зброя", "Fem", "зброї")) == (1, "1")  # -ої here is the stem and -ї, not an adjective's ending
+    assert read(noun("колега", "Com", "колеги")) == (1, "1")
+    assert read(noun("заробіток", "Masc", "заробітку")) == (1, "2")
+    assert read(noun("батько", "Masc", "батька")) == (1, "2")
+    assert read(noun("знання", "Neut", "знання")) == (1, "2")
+    assert read(noun("вільнодумство", "Neut", "вільнодумства")) == (1, "2")
+    assert read(noun("радість", "Fem", "радості", "радости")) == (1, "3")
+    assert read(noun("мати", "Fem")) == (1, "3")
+    assert read(noun("теля", "Neut", "теляти")) == (1, "4")
+    assert read(noun("ім'я", "Neut", "імені", "ім'я")) == (1, "4")
+    assert read(noun("чвара", "Fem", "чвари", number="Plur", mainly=["number"])) == (1, "1")  # mostly plural, with a singular
+    # what the rule leaves: no genitive to read, an adjective used as a noun, a noun that does not decline or has no
+    # singular, a phrase, an abbreviation, a class the entry names, another language
+    assert read(noun("знання", "Neut")) == (0, None)
+    assert read(noun("черговий", "Masc", "чергового")) == (0, None)
+    assert read(noun("набережна", "Fem", "набережної")) == (0, None)
+    assert read(noun("майбутнє", "Neut", "майбутнього")) == (0, None)
+    assert read(noun("мачо", "Masc", "мачо", invariable=True)) == (0, None)
+    assert read(noun("метро", "Neut", "метро")) == (0, None)  # the genitive does not change: it does not decline
+    assert read(noun("окуляри", "Masc", number="Plur")) == (0, None)
+    assert read(noun("зубна щітка", "Fem", "зубної щітки")) == (0, None)
+    assert read({**noun("США", "Masc"), "kind": "abbreviation"}) == (0, None)
+    assert read(noun("ніч", "Fem", "ночі", declension="1")) == (0, "1")  # what the entry says stands, right or wrong
+    assert read(noun("ночь", "Fem", "ночи"), "ru") == (0, None)
+
+
 def test_a_transcription_gets_the_dot_it_lacks_before_a_stress_mark():
     assert ingest_v4.dotted("/əˈlaʊ/") == "/ə.ˈlaʊ/"
     assert ingest_v4.dotted("/ˌɪn.təˈɹɛs.tɪd/") == "/ˌɪn.tə.ˈɹɛs.tɪd/"
