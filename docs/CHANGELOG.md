@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A book takes the chapters its passed probe wrote whichever model wrote them
+  (`book_adaptation.probe_chapters`, `adaptation.DISCARDED_ADAPTERS = frozenset()`), and a
+  pilot the judges' earlier versions assessed can be applied (`pilot_application`); pipeline
+  decisions, "The rest of the places that named the model", which also records the places
+  read and found right (a level's windows, glosses, a translation's title page) and the ones
+  left (a failed probe, a mended paragraph, modernisation advice). Twelve passed probes on
+  production were waiting to have their checked chapters written again.
 - A translated chapter stands when another model carries the translation on
   (`ai_translation._chapter_request` without the model, `DISCARDED_TRANSLATORS = frozenset()`;
   pipeline decisions, "A translated chapter stands when another model carries the translation

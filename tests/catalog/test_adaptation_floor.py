@@ -436,6 +436,52 @@ def test_the_book_takes_the_chapters_its_probe_wrote_and_writes_only_the_rest(so
     assert edition.blocks.count() == source.blocks.count()
 
 
+def _probed_by_the_earlier_adapter(source, settings):
+    """A probe passes under one adapter, and the seat holds its next version by the time the
+    book is written, as on production after gpt-6-astra gave way to gpt-6.2-astra."""
+
+    settings.AI_PLANS = "codex"
+    settings.ADAPTATION_GENERATOR = "codex:gpt-6-astra"
+    probe = queue_probe(source.id, "B2")
+    run_probe(probe.id, provider=Generator(), judge=Judge("B2"), auditor=Auditor([]))
+    probe.refresh_from_db()
+    assert probe.summary["verdict"] == "passed"
+    settings.ADAPTATION_GENERATOR = "codex:gpt-6.2-astra"
+    return sorted(result["chapter_id"] for result in probe.summary["results"])
+
+
+def test_the_book_takes_its_probes_chapters_when_another_model_writes_the_rest(source, settings):
+    """Twelve passed probes on production were waiting, on 25 December 2026, to have their
+    judged and audited chapters written again because the adapter had a new name."""
+
+    probed = _probed_by_the_earlier_adapter(source, settings)
+    writer = Generator()
+
+    book = queue_book(source.id)
+    run_book(book.id, provider=writer)
+
+    book.refresh_from_db()
+    assert book.status == "succeeded" and book.summary["from_probe"] == probed
+    assert writer.calls == source.chapters.count() - 3
+
+
+def test_an_adapter_named_as_discarded_has_its_chapters_written_again(
+    source, settings, monkeypatch
+):
+    from almonium_studio.catalog import adaptation
+
+    _probed_by_the_earlier_adapter(source, settings)
+    monkeypatch.setattr(adaptation, "DISCARDED_ADAPTERS", frozenset({"gpt-6-astra"}))
+    writer = Generator()
+
+    book = queue_book(source.id)
+    run_book(book.id, provider=writer)
+
+    book.refresh_from_db()
+    assert book.status == "succeeded" and not book.summary.get("from_probe")
+    assert writer.calls == source.chapters.count()
+
+
 def _longer(source, chapters=8):
     """The book with more chapters, so that a probe has two more to read."""
 

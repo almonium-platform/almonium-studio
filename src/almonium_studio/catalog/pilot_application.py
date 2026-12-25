@@ -87,17 +87,22 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
         raise ValueError("The target chapter changed. Reload and review it before applying.")
     if digest(source_snapshot(chapter, target_level=target_level)) != run.summary["source_hash"]:
         raise ValueError("The source chapter changed. Generate a current pilot.")
-    from almonium_studio.catalog.pilot_difficulty import judge_specs
+    from almonium_studio.catalog.pilot_difficulty import judge_specs, stands_for
 
-    # Every judge configured now must have assessed this pilot; the strictest one decides.
-    levels = []
-    for spec in judge_specs(source.language):
-        assessment = source.pipeline_runs.filter(
+    # Every judge configured now must have assessed this pilot, itself or its earlier version
+    # (``stands_for``); the strictest one decides.
+    assessed = list(
+        source.pipeline_runs.filter(
             processor_version="pilot-difficulty-v1",
             status="succeeded",
             summary__pilot_id=str(run.id),
-            summary__spec=spec,
-        ).first()
+        )
+    )
+    levels = []
+    for spec in judge_specs(source.language):
+        assessment = next(
+            (found for found in assessed if stands_for(found.summary.get("spec"), spec)), None
+        )
         levels.append(
             assessment.summary.get("assessment", {}).get("max_level") if assessment else None
         )

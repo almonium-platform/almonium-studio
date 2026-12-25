@@ -454,6 +454,13 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   another audit. To have one model's audits made again, put its name in
   `fidelity_audit.DISCARDED_AUDIT_MODELS` (empty) in a commit that says why in the pipeline
   decisions.
+- **A new adapter model writes only what is not written.** Changing the model in
+  `ADAPTATION_GENERATOR` keeps the windows of a level that did not finish
+  (`adaptation._paid_answer`) and the chapters its passed probe wrote
+  (`book_adaptation.probe_chapters`, since 25 December 2026). A level whose probe failed is
+  probed again by the new model. To have one model's texts written again, put its name in
+  `adaptation.DISCARDED_ADAPTERS` (empty) in a commit that says why in the pipeline
+  decisions.
 - **A chapter is out of date only when its own words change**
   (`chapter_projections.made_from_these_words`, since 25 December 2026). A corrected
   paragraph elsewhere in the book, a new chapter number or a new title leaves a chapter's

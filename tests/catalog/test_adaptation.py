@@ -113,6 +113,41 @@ def test_apply_whole_pilot_preserves_identity_audit_and_review_gate(application)
     )
 
 
+def test_a_pilot_the_judges_earlier_versions_assessed_can_be_applied(application, settings):
+    """An assessment stands when the judge's model moves to its next version."""
+
+    from almonium_studio.catalog.models import PipelineRun
+    from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
+    from almonium_studio.catalog.pilot_difficulty import judge_specs
+
+    run, target, chapter = application
+    PipelineRun.objects.filter(processor_version="pilot-difficulty-v1").delete()
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-5,codex:gpt-6.1-sol"
+    for index, spec in enumerate(judge_specs("en")):
+        PipelineRun.objects.create(
+            edition=run.edition,
+            stage="adapt",
+            processor_version="pilot-difficulty-v1",
+            input_hash=f"earlier-{index}",
+            idempotency_key=f"earlier-pilot-assessment-{index}",
+            status="succeeded",
+            summary={"pilot_id": str(run.id), "spec": spec, "assessment": {"max_level": "B2"}},
+        )
+
+    settings.DIFFICULTY_JUDGES = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol"
+
+    assert (
+        apply_pilot(
+            pilot_id=run.id,
+            target_id=target.id,
+            expected_revision=chapter_revision(chapter),
+            editor=None,
+            notes="Reviewed for fidelity.",
+        )
+        == 1
+    )
+
+
 def test_applied_pilot_review_item_points_at_the_replaced_chapter(application, client):
     from almonium_studio.catalog.pilot_application import apply_pilot, chapter_revision
     from almonium_studio.catalog.review_items import review_items

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import ChapterAdaptation, pilot_prompt
+from almonium_studio.catalog import adaptation
 from almonium_studio.catalog.adaptation import (
     MAX_BLOCKS,
     MAX_CHARS,
@@ -218,8 +219,20 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
     return run
 
 
+# A chapter a passed probe wrote stands when the adapter is another model by the time the
+# book is written: it is the text the judges and auditors passed. Who wrote, as against what
+# was asked for:
+WRITER = ("generation_model", "generation_provider", "generation_effort")
+
+
 def _generation(spec: dict) -> dict:
-    return {k: v for k, v in spec.items() if k == "target_level" or k.startswith("generation_")}
+    """What a probe's adapter was asked for: the level, the processor and the prompt."""
+
+    return {
+        k: v
+        for k, v in spec.items()
+        if k == "target_level" or (k.startswith("generation_") and k not in WRITER)
+    }
 
 
 def probe_chapters(source, target_level) -> dict[str, dict]:
@@ -227,8 +240,10 @@ def probe_chapters(source, target_level) -> dict[str, dict]:
 
     A probe writes three chapters, has them judged and audited, and passes; writing those
     chapters a second time for the book pays for a text that may read differently from the
-    one that was checked. A chapter is taken only from the latest passed probe under today's
-    configuration, and only while its source text is what the probe adapted.
+    one that was checked. A chapter is taken only from the latest passed probe asked with
+    today's prompt, whichever model wrote it (until 25 December 2026 only today's model's:
+    twelve passed probes on production were waiting to be written again), and only while its
+    source text is what the probe adapted.
     """
 
     from almonium_studio.catalog.adaptation_floor import PROBE_VERSION, probe_spec
@@ -243,10 +258,13 @@ def probe_chapters(source, target_level) -> dict[str, dict]:
         .order_by("-created_at")
         .first()
     )
-    # what the probe wrote depends on the adapter and its prompt, not on who judged or audited
-    # it: a new judge prompt or auditor seat does not make three written chapters worthless
-    if probe is None or _generation(probe.summary["spec"]) != _generation(
-        probe_spec(target_level, source.language)
+    # what the probe wrote depends on the adapter's prompt, not on who judged or audited it: a
+    # new judge prompt or auditor seat does not make three written chapters worthless
+    if (
+        probe is None
+        or _generation(probe.summary["spec"])
+        != _generation(probe_spec(target_level, source.language))
+        or probe.summary["spec"].get("generation_model") in adaptation.DISCARDED_ADAPTERS
     ):
         return {}
     written = {}

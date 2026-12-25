@@ -332,16 +332,25 @@ def _answers(ai, source: dict) -> bool:
     return True
 
 
+# A text an adapter wrote stands when the adapter is another model by now: it is found by the
+# text, the level and the prompt, never by who wrote it. A model whose texts are not to be
+# taken again is named here, and only then are they written again.
+DISCARDED_ADAPTERS: frozenset[str] = frozenset()
+
+
 def _paid_answer(source_edition, identity: str, source: dict, processor_version: str):
     """A paid answer to the same text at the same level under this source, or None.
 
-    Looked for among the source's own pilots and probes and every adaptation made from it.
-    Answers recorded before the text identity was kept are compared by their text.
+    Looked for among the source's own pilots and probes and every adaptation made from it,
+    whichever model wrote it (``DISCARDED_ADAPTERS`` apart). Answers recorded before the text
+    identity was kept are compared by their text.
     """
 
     family = Q(edition=source_edition) | Q(edition__source_edition=source_edition)
-    paid = AIRun.objects.filter(family, status=AIRun.Status.SUCCEEDED).filter(
-        request_payload__processor_version=processor_version
+    paid = (
+        AIRun.objects.filter(family, status=AIRun.Status.SUCCEEDED)
+        .filter(request_payload__processor_version=processor_version)
+        .exclude(model_configuration__model__in=DISCARDED_ADAPTERS)
     )
     for ai in paid.filter(request_payload__text_hash=identity).order_by("-created_at")[:3]:
         if _answers(ai, source):

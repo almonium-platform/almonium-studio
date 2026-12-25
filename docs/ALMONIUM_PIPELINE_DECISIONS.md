@@ -1848,7 +1848,8 @@ for currently pending?").
 - **What a new prompt version costs.** A level half made stops ("Generation configuration
   changed", `book_adaptation.run_book`) and starts again; a passed probe keeps its verdict
   (`adaptation_floor.ladder`) and its three chapters are written again
-  (`book_adaptation.probe_chapters` takes them only when the probe's generation is today's);
+  (`book_adaptation.probe_chapters` takes them only when the probe was asked with today's
+  prompt; until 25 December 2026 also only when today's model wrote them);
   finished levels and translations are not touched. (The section of 23 December on words
   with the spelling says the line "rides with the next change to those prompts" because a new
   version would pay for the probes again. It would not: the verdict is kept.)
@@ -3628,7 +3629,8 @@ next version"), glosses (`glosses.input_hash`), a level's chapters
 (`adaptation_wording`, `SPOT_FIX_VERSION` identity), modernisation advice, and the title page
 and contents of a translation (`metadata_translation`). A finished book is not asked for
 these again by itself; what is at risk is work under way when a seat changes, and a finished
-book the next time it is worked on.
+book the next time it is worked on. The rest of the list was read and counted the same day:
+see "The rest of the places that named the model".
 
 **What it means for the reading copies.** Reading every chapter of the 88 originals and 34
 levels again was priced at about $490 at list price ($28 as the plans' share) from the ledger
@@ -3831,3 +3833,48 @@ whose chapters are written again.
 **What it does not carry.** The seven unfinished runs on production were filed with the
 model in their chapters' fingerprints and are not found by the new ones. Their translations
 are finished, so nothing is done for them.
+
+## The rest of the places that named the model (25 December 2026)
+
+The list left open by "A judge's answer stands when its model moves to the next version",
+each read in the code and counted on production the same day.
+
+**Changed.**
+
+- **The chapters a passed probe wrote** (`book_adaptation.probe_chapters`). A book takes the
+  three to five chapters its probe wrote, judged and audited, and writes only the rest; it
+  took them only when the probe's adapter was today's model. Twelve passed probes with no
+  level written yet were made by gpt-6-astra with the prompt still in use, and would have
+  had those chapters written again by gpt-6.2-astra, unjudged and unaudited. The comparison
+  is now of what was asked for (the level, the processor, the prompt's version and text) and
+  not of who wrote (`WRITER`: the model, the provider, the effort).
+- **A pilot's assessment when a staff member applies the pilot**
+  (`pilot_application.apply_pilot`). It asked for an assessment under each of today's judges'
+  whole specs, so a pilot the earlier versions had assessed could not be applied. It asks
+  `pilot_difficulty.stands_for` now.
+- **Discarding is by name** here too: `adaptation.DISCARDED_ADAPTERS = frozenset()`, read by
+  `probe_chapters` and by `_paid_answer`.
+
+**Read, already right, nothing changed.**
+
+- **A level's windows.** The book's run is named with the model, but each window's answer is
+  found by the text, the level and the prompt (`adaptation.text_identity`, `_paid_answer`),
+  whoever wrote it. Counted: five levels that did not finish hold about 16,000 written
+  paragraphs, all by today's adapter but 190 of *Os Maias* B2, and all are found.
+- **Glosses.** A finished chapter is found by its source, and "changing the writer [...] does
+  not make the editor's finished chapter billable again" (`glosses.queue_chapter`).
+- **The title page and contents of a translation.** The plan's key holds no model
+  (`metadata_translation._plan_hash`).
+
+**Read and left as they are.**
+
+- **A failed probe.** A level whose probe failed reads as untried again when the adapter,
+  the judges, the auditors or a prompt changes (`adaptation_floor.ladder`, `probe_current`),
+  and is probed again. That is new work by a new writer, not an answer bought twice, and it
+  is how the closed B1 levels were tried again on 24 December. When only the judges or the
+  auditors changed, the second probe finds the same pilots, the judges' answers and the
+  audit (all three stand now) and costs nothing.
+- **A mended paragraph** (`adaptation_wording`, `SPOT_FIX_VERSION`): 1,402 finished on
+  production, each written into its level when it finished. Its key matters only for a
+  mend interrupted across a change of model: one call.
+- **Modernisation advice**: one run on production, ever.
