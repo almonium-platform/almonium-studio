@@ -2151,8 +2151,55 @@ unchanged. Swedish and Turkish have none yet: there are no written entries to pi
   have none to name); the rule turns 2,400 of the 3,134 that said `Anim` into `Hum` and leaves the animals
   (526 show an animal's plural) and the nouns that list no accusative plural.
 
-Not done yet, each needing a pass of its own: the Dutch diminutive of the nouns already written, and the model
-pass that reads the six new fields out of the notes of the four languages.
+Not done yet, needing a pass of its own: the model pass that reads the six new fields out of the notes of the
+four languages.
+
+### The diminutive of the Dutch nouns already written (25 December 2026)
+
+`diminutive_pass.py` gives the Dutch nouns written before v4.29 the form that prompt asks a writer for: the
+diminutive among the forms, with `Degree: Dim` (huisje of huis; bloempje and bloemetje of bloem). The source is
+Wiktionary, whose Dutch nouns each name theirs: `diminutive_pass.py build` reads the extract `lemma_index.py`
+reads and keeps `wiktionary/nl.diminutives.tsv` (44,956 nouns, 20,073 with a diminutive; one line for every
+entry of a spelling, with its gender), and `diminutive_pass.py apply [--dry-run]` writes the form into the files.
+It asks nothing of a model and a second run changes nothing. It is a pass over the files, not a rule of ingest:
+an entry written from v4.29 on has the form from its writer.
+
+Only a diminutive in -je that Wiktionary gives without a label is taken (not manneke, not a form it marks as
+regional, informal or rare); where it names two, both are written in its order and without a frequency. Of the
+20,901 nouns, **11,284 were given one** (93 of them two), in 11,248 files. The others were left:
+
+| nouns | why |
+| ---: | --- |
+| 3,741 | Wiktionary names no diminutive for the noun |
+| 3,269 | the entry calls it a substance in every sense (`countability: Mass`, not softened by `mainly`); Wiktionary names a diminutive for many of these (vitaliteitje, beenmergje) and it is not a form of the word the entry describes |
+| 1,075 | it is a diminutive itself (a `diminutive_of` relation, or Wiktionary says so) |
+| 835 | Wiktionary has no noun of that spelling |
+| 207 | a noun in -ing whose diminutive in Wiktionary is not the one its stress gives (below) |
+| 148 | the entry has two nouns of the spelling with the same gender, so nothing says which one Wiktionary describes |
+| 141 | Wiktionary has several nouns of the spelling and gender and they differ (bar: barretje for the café, none for the unit) |
+| 105 | Wiktionary gives the noun the other gender (de for het) |
+| 94 | it has no singular |
+| 2 | the entry lists the spelling as another form already |
+
+Two nouns of one spelling are told apart by de and het where they can be: pad is paadje as het pad, the path,
+and padje as de pad, the toad.
+
+**The blind check.** GPT Astra 6.3 was asked for the diminutive of 150 of the nouns without seeing Wiktionary's:
+145 the same, 3 where one side names a second accepted form, 2 different, both nouns in -ing (berekening,
+formulering). Wiktionary builds the diminutive of such a noun by a rule that does not know its stress, and the
+ending depends on it: -kje directly after a stressed syllable (woninkje, verrassinkje), -etje after an
+unstressed one (wandelingetje, berekeningetje). So a noun in -ing gets its diminutive only where Wiktionary's
+form is the one the entry's own transcriptions give (`by_stress`), and a syllable counts as unstressed only
+where its vowel is /ə/: a full vowel without a mark may carry a second stress the transcription leaves out
+(uitbreiding and verantwoording, which a first, looser reading got wrong). Two more samples of 150 after that:
+of the nouns in -ing that are still written, 148 of 148 as GPT gives them; of the other nouns, 144 the same and
+6 with a second accepted form on one side, none different.
+
+Open, and not this pass's to decide: the same reading called the diminutive of about one noun in five formable
+but hardly ever used (machtje, lentetje, farmacoloogje; one in three of the nouns in -ing). Wiktionary lists
+those like the rest and so do the entries now. Nothing free says which ones are rare, and a form's `frequency`
+compares two forms for one place, not a form with the language: marking them would take a key and a model pass
+of two readers.
 
 ## The identifiers are in the entry's file (25 December 2026)
 
