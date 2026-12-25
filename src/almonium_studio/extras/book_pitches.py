@@ -42,6 +42,7 @@ VERSION = "book-pitch-v1"
 # The interface is English only. Another interface language is another pitch a work.
 LANGUAGE = "en"
 MAX_REPAIRS = 2
+MORE_ROUNDS = 2
 REFUSAL = "Pitch refused: "
 STAGE = PipelineRun.Stage.BOOK_PITCH
 KIND = EditionArtifact.Kind.BOOK_PITCH
@@ -199,6 +200,40 @@ def dispatch_all_due():
     return started
 
 
+def again(work_slug):
+    """Give one refused pitch ``MORE_ROUNDS`` more corrections; its work, or None.
+
+    Its drafts and verdicts are found again by their content, so only the further rounds are
+    paid for. A work with no refused pitch, or one the catalogue has since changed, starts
+    nothing.
+    """
+
+    from almonium_studio.extras.tasks import write_book_pitch
+
+    for e in books():
+        if e.work.slug != work_slug:
+            continue
+        with transaction.atomic():
+            run = (
+                PipelineRun.objects.select_for_update()
+                .filter(
+                    stage=STAGE,
+                    idempotency_key=f"{e.work_id}:{VERSION}:{key(e.work)}",
+                    status=STATUS.FAILED,
+                    error__startswith=REFUSAL,
+                )
+                .first()
+            )
+            if not run:
+                return None
+            run.summary["more_rounds"] = run.summary.get("more_rounds", 0) + MORE_ROUNDS
+            run.status, run.error = STATUS.QUEUED, ""
+            run.save(update_fields=["status", "error", "summary", "updated_at"])
+            transaction.on_commit(lambda key=str(run.id): write_book_pitch.delay(key))
+        return work_slug
+    return None
+
+
 class Held(Exception):
     pass
 
@@ -259,7 +294,7 @@ def write(run, book):
                 return draft
             said = verdict.feedback
         feedback.append(said)
-        if len(feedback) > MAX_REPAIRS or not said:
+        if len(feedback) > MAX_REPAIRS + run.summary.get("more_rounds", 0) or not said:
             raise ValueError(REFUSAL + said)
         corrected = ask(
             run,

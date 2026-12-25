@@ -12,6 +12,8 @@ keeps only what is open. Cross-repository work names its repository.
   second model looks every claim up on the web, a rejected one is corrected twice at most,
   and only an approved one is sent to Almonium (`PUT /internal/books/pitches`). Six are
   written side by side (`book_pitches.AT_ONCE`); the dashboard's "Queues" shows what waits.
+- A refused pitch is given two more corrections by name: `repair_book_pitch <work-slug> ...`
+  (`book_pitches.again`, `MORE_ROUNDS = 2`). What it had is read from the answers kept.
 - A claude-code seat may search the web (`:search`, until now Codex only): the CLI is given
   the WebSearch tool and leave to use it (`ai/claude_code_provider.py`). The pitch checker
   uses it when the Codex plan does not answer.

@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.utils import timezone
 
 from almonium_studio.ai import book_pitch as copy
@@ -162,6 +163,37 @@ def test_a_pitch_never_passed_is_refused_and_no_reader_sees_it(sent):
     assert pitches.dispatch_all_due() == []
     Work.objects.filter(pk=edition.work_id).update(publication_year=1861)
     assert pitches.dispatch_all_due() == ["havelaar"]
+
+
+def test_a_refused_pitch_is_given_more_corrections_by_name_and_pays_only_for_those(sent):
+    edition = book()
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [
+            draft(),
+            verdict(False, "Wrong year."),
+            draft(hook="A second try."),
+            verdict(False, "Still wrong."),
+            draft(hook="A third try."),
+            verdict(False, "And again."),
+        ]
+        run = run_of(edition)
+        pitches.generate(run.id)
+    with pytest.raises(CommandError):
+        call_command("repair_book_pitch", "no-such-book")
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [draft(hook="A fourth try."), verdict()]
+        call_command("repair_book_pitch", "havelaar")
+        run.refresh_from_db()
+        assert (run.status, run.error) == ("queued", "")
+        pitches.generate(run.id)
+        # the three drafts and three verdicts it had are read, not bought again
+        assert provider.return_value.respond.call_count == 2
+    run.refresh_from_db()
+    assert (run.status, run.summary["repairs"]) == ("succeeded", 3)
+    assert sent[0][1]["hook"] == "A fourth try."
+    # an approved pitch is not taken up again
+    with pytest.raises(CommandError):
+        call_command("repair_book_pitch", "havelaar")
 
 
 def test_a_line_too_long_for_a_card_goes_back_without_paying_the_checker(sent):

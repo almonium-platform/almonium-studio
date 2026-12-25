@@ -48,7 +48,11 @@ The code is `extras/book_pitches.py`, the prompts and the shapes
 A work ends with an approved pitch or with a refusal that says why
 (`PipelineRun` of stage `book_pitch`, status `failed`, error `Pitch refused:
 ...`). A refused work shows its description, as before; nothing waits for a
-person. It is tried again only when the key moves.
+person. It is tried again when the key moves, or by name:
+`python manage.py repair_book_pitch <work-slug> [<work-slug> ...]` gives a
+refused pitch two more corrections (`book_pitches.MORE_ROUNDS`). The drafts and
+verdicts it had are read from the answers kept, so only the further rounds are
+paid for.
 
 ## What is paid once
 

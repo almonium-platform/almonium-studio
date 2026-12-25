@@ -15,8 +15,10 @@ run = PipelineRun.objects.filter(stage="book_pitch", edition__work__slug="max-ha
 run.status, run.error, run.summary  # the checker's findings and sources are in summary["checked"]
 ```
 
-A refused pitch (`failed`, "Pitch refused: ...") is written again only when the work's title,
-author, language or year changes, or the prompt version does. To send every approved pitch
+A refused pitch (`failed`, "Pitch refused: ...") is written again when the work's title,
+author, language or year changes, or the prompt version does. To give refused ones two more
+corrections (`book_pitches.MORE_ROUNDS = 2`; only the further rounds are paid for), in the web
+container: `python manage.py repair_book_pitch <work-slug> [<work-slug> ...]`. To send every approved pitch
 to Almonium again: `python manage.py announce_library --main` (it pays nothing).
 
 ## Production book summary diagnostics
