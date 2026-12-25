@@ -35,6 +35,7 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
+from collections.abc import Iterable
 from contextlib import contextmanager
 from datetime import timedelta
 
@@ -44,13 +45,7 @@ from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from almonium_studio.ai.cli_calls import (
-    ALLOWANCE_USED_UP,
-    BUDGET_REACHED,
-    NETWORK_DOWN,
-    AllowanceUsedUp,
-    NetworkDown,
-)
+from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
 from almonium_studio.catalog.models import (
     AIRun,
     BookPause,
@@ -61,6 +56,8 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
 )
 from almonium_studio.difficulty.chapter_analysis import ReadingBusy
+from almonium_studio.jobs import causes
+from almonium_studio.jobs.causes import Cause, causes_of
 from almonium_studio.levels.fidelity_audit import backed
 from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started
 
@@ -82,32 +79,30 @@ STEP_LONGEST = timedelta(hours=24)
 QUEUED_TIMEOUT = timedelta(hours=12)
 # How long a book waits after a plan refused one of its jobs before the job is started again.
 REFUSAL_RETRY = timedelta(minutes=30)
-# The words a refused job's error starts with: its message, or its type where only that was kept.
-# The owner's monthly cap on a provider (spending/budgets.py) holds like a plan's wall.
-REFUSALS = (
-    ALLOWANCE_USED_UP,
-    BUDGET_REACHED,
-    NETWORK_DOWN,
-    "AllowanceUsedUp",
-    "BudgetReached",
-    "NetworkDown",
-)
+# What a refused job's error names (``jobs/causes.py`` knows the words). The owner's monthly
+# cap on a provider (spending/budgets.py) holds like a plan's wall.
+REFUSALS = causes.REFUSALS
 # How often one thing is started before the book is held: the first time and once more.
 STARTS = 2
 # How often a step that broke (raised an error of its own) is run again before the book is
 # held, counted in a row: a step that answers once has nothing counted against it any more.
 BROKEN = STARTS + 1
-# What such a hold says; one of the holds a person's "start held" takes up again.
+# What such a hold says to a person. Its cause is ``Cause.BROKEN``, one of the holds a person's
+# "start held" takes up again.
 BROKEN_HOLD = "kept breaking"
+# What a step that broke and is run again says in the log, last; ``_started`` finds the reason
+# a step did not finish by it.
+TRYING_AGAIN = "; trying again"
 # How often one thing is started again after its worker stopped under it, before the book is
 # held. A worker that is killed, by a release or by the host, says nothing about the book, so
 # these starts are counted apart from STARTS: on 24 December 2026 twelve releases in ninety
 # minutes used up both starts of the reading of Os Maias. Ten is far more than any day of
 # releases cuts one job off, and still an end for a job that kills its own worker.
 INTERRUPTIONS = 10
-# The words of a job that ended because its worker stopped: closed by the janitor, or taken up
-# again while the dead worker's reading of a chapter still counted as running.
-INTERRUPTED_WORDS = ("Left behind", "already running")
+# What the error of a job that ended because its worker stopped names: it was closed by the
+# janitor, or taken up again while the dead worker's reading of a chapter still counted as
+# running.
+INTERRUPTED = frozenset({Cause.LEFT_BEHIND, Cause.BUSY})
 # How often corrections are applied and the changed chapters audited again. Each round
 # costs a re-read of the chapters the corrections touched, and the auditors usually find
 # something new there: The Sign of Four's B1 was held with two agreed, placeable corrections
@@ -136,11 +131,17 @@ FINISHED = (
 
 
 class Held(Exception):
-    """The level cannot go further without a person; the reasons say why."""
+    """The level cannot go further without a person; the reasons say why.
 
-    def __init__(self, *reasons: str) -> None:
+    The reasons are sentences for a person. ``causes`` names the circumstances behind the
+    hold (``jobs/causes.py``), and is empty when the hold is a verdict on the book: what
+    starts the book again reads the causes and never the sentences.
+    """
+
+    def __init__(self, *reasons: str, causes: Iterable[Cause] = ()) -> None:
         super().__init__("; ".join(reasons))
         self.reasons = [reason for reason in reasons if reason]
+        self.causes = frozenset(causes)
 
 
 def queue_production(
@@ -278,11 +279,10 @@ def _answered(run: PipelineRun, language: str) -> bool:
     """
 
     outcome = (run.summary.get("outcomes") or {}).get(language) or {}
-    reasons = " ".join(outcome.get("reasons") or [])
     # a step that kept breaking is taken up by a person's "start held" only: the timer would
     # run a fault in the code again every day
-    said_nothing = [cause for cause in CIRCUMSTANTIAL_HOLDS if cause != BROKEN_HOLD]
-    if outcome and not any(cause in reasons for cause in said_nothing):
+    said_nothing = CIRCUMSTANTIAL_HOLDS - {Cause.BROKEN}
+    if outcome and not causes.known(outcome.get("causes")) & said_nothing:
         return True
     return run.finished_at is not None and run.finished_at > timezone.now() - CHECK_RETRY
 
@@ -361,29 +361,61 @@ def check_translations() -> list[PipelineRun]:
 
 # What holds a book without saying anything about the book: a step that broke too often, a
 # plan whose allowance ran out, a worker that died under it. These are started again.
-# "Nothing finished" is a step that outlasted STEP_TIMEOUT: a slow job, not a verdict on the book;
+# ``TIMED_OUT`` is a step that outlasted STEP_TIMEOUT: a slow job, not a verdict on the book;
 # what it made in the meantime is adopted when the production is started again.
-CIRCUMSTANTIAL_HOLDS = (
-    "was started",
-    BROKEN_HOLD,
-    ALLOWANCE_USED_UP,
-    BUDGET_REACHED,
-    NETWORK_DOWN,
-    "Left behind",
-    "Nothing finished",
+CIRCUMSTANTIAL_HOLDS = frozenset(
+    {
+        Cause.RESTARTED,
+        Cause.BROKEN,
+        Cause.ALLOWANCE,
+        Cause.BUDGET,
+        Cause.NETWORK,
+        Cause.LEFT_BEHIND,
+        Cause.TIMED_OUT,
+    }
 )
 # A step that broke BROKEN times running is in the list: what it tripped on (a row another job
 # was changing, a database that was away) is seldom the book, and a person's "start held"
 # gives it its starts again. The timer does not: a fault in the code would be run for ever.
 # The holds the meter's timer lifts by itself once a provider answers again.
-PROVIDER_HOLDS = (ALLOWANCE_USED_UP, BUDGET_REACHED, NETWORK_DOWN)
+PROVIDER_HOLDS = frozenset(causes.REFUSALS)
 # The hold of a production whose own worker stopped: the janitor closed it. The same timer
 # starts it again, up to INTERRUPTIONS times (``resumed`` in its state), and only one closed
 # within RESUMED_WITHIN: the timer runs every quarter of an hour, so an older one was left by a
 # person or from before this rule (five books from 3 December 2026), and starting those again
 # would spend on work nobody ordered today.
-INTERRUPTION_HOLDS = ("Left behind",)
+INTERRUPTION_HOLDS = frozenset({Cause.LEFT_BEHIND})
 RESUMED_WITHIN = timedelta(hours=12)
+# The words a hold was known by before holds recorded their causes (25 December 2026). They
+# are read in one place, for a production that was under way that day: a target it held
+# before has no causes, and its next tick names them (``_name_earlier_holds``). Migration
+# 0096 did the same for the productions that had finished. Both go once no production begun
+# before that release is under way.
+_EARLIER_WORDS = {
+    Cause.RESTARTED: "was started",
+    Cause.BROKEN: BROKEN_HOLD,
+    Cause.ALLOWANCE: "Allowance used up",
+    Cause.BUDGET: "Budget reached",
+    Cause.NETWORK: "Network unreachable",
+    Cause.LEFT_BEHIND: "Left behind",
+    Cause.TIMED_OUT: "Nothing finished",
+    Cause.CLAUDE_CLOSED: "every Claude account is paused",
+    Cause.CODEX_CLOSED: "every Codex account is paused",
+}
+
+
+def held_for(run: PipelineRun) -> frozenset[Cause]:
+    """The circumstances that hold a production, as it recorded them.
+
+    One that came to its own end summed up the causes of its held targets (``_finish``). One
+    that was closed as a job, by the janitor when its own worker stopped, has only the job's
+    error, which names its cause like any job's.
+    """
+
+    state = run.summary or {}
+    if "held_for" in state:
+        return causes.known(state["held_for"])
+    return causes_of(run.error)
 
 
 def held(
@@ -391,24 +423,25 @@ def held(
     allowance_only: bool = False,
     interrupted_only: bool = False,
     older_than: timedelta = timedelta(minutes=30),
-    not_held_for: tuple[str, ...] = (),
+    not_held_for: Iterable[Cause] = (),
 ) -> list[PipelineRun]:
     """The newest production of each source that a circumstance holds and nothing has restarted.
 
-    A hold names its cause in the run's error. With ``allowance_only`` only the ones a plan's
+    A hold records its causes (``held_for``). With ``allowance_only`` only the ones a plan's
     used-up allowance held, with ``interrupted_only`` only the ones left behind by a worker
     that stopped; ``older_than`` keeps a book from being started twice in one bad
-    hour, and a hold whose error holds any of ``not_held_for`` is left for later. The sources
+    hour, and a hold with any cause of ``not_held_for`` is left for later. The sources
     whose newest production is finished well or under way are left alone, and so is a book
     the owner paused: it is started again when resumed.
     """
 
     if allowance_only:
-        causes = PROVIDER_HOLDS
+        wanted = PROVIDER_HOLDS
     elif interrupted_only:
-        causes = INTERRUPTION_HOLDS
+        wanted = INTERRUPTION_HOLDS
     else:
-        causes = CIRCUMSTANTIAL_HOLDS
+        wanted = CIRCUMSTANTIAL_HOLDS
+    left_for_later = frozenset(not_held_for)
     cutoff = timezone.now() - older_than
     paused = paused_books()
     newest_by_source: dict = {}
@@ -418,9 +451,10 @@ def held(
     for run in newest_by_source.values():
         if run.status != PipelineRun.Status.FAILED or run.finished_at is None:
             continue
-        if run.finished_at > cutoff or not any(cause in (run.error or "") for cause in causes):
+        why = held_for(run)
+        if run.finished_at > cutoff or not why & wanted:
             continue
-        if any(reason in (run.error or "") for reason in not_held_for):
+        if why & left_for_later:
             continue
         if interrupted_only and run.finished_at < timezone.now() - RESUMED_WITHIN:
             continue
@@ -435,7 +469,7 @@ def requeue_held(
     allowance_only: bool = False,
     interrupted_only: bool = False,
     older_than: timedelta = timedelta(minutes=30),
-    not_held_for: tuple[str, ...] = (),
+    not_held_for: Iterable[Cause] = (),
 ):
     """Start again the productions that were held by circumstance, not by the book (``held``).
 
@@ -607,6 +641,17 @@ def _resumed(state: dict) -> None:
     _log(state, "book", "pause", f"Resumed after {minutes} minute(s) paused.")
 
 
+def _name_earlier_holds(state: dict) -> None:
+    """Give the targets a production held before holds recorded causes their causes."""
+
+    for outcome in (state.get("outcomes") or {}).values():
+        if outcome.get("outcome") == "held" and "causes" not in outcome:
+            said = " ".join(outcome.get("reasons") or [])
+            outcome["causes"] = sorted(
+                cause for cause, words in _EARLIER_WORDS.items() if words in said
+            )
+
+
 @contextmanager
 def _one_tick(run_id):
     """Claim the production for the length of one tick; yields whether the claim is ours.
@@ -679,6 +724,7 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
         return True, False
     state = run.summary
     _resumed(state)
+    _name_earlier_holds(state)
     if run.status == PipelineRun.Status.QUEUED:
         run.status = PipelineRun.Status.RUNNING
         run.started_at = timezone.now()
@@ -716,11 +762,17 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                     worked = _last_work(run, state, target)
                     quiet = timezone.now() - worked if worked else waited
                     if waited > STEP_LONGEST:
-                        raise Held(f"Nothing finished '{step}' in {STEP_LONGEST}: {move[1]}")
+                        raise Held(
+                            f"Nothing finished '{step}' in {STEP_LONGEST}: {move[1]}",
+                            causes={Cause.TIMED_OUT},
+                        )
                     if quiet > limit:
-                        raise Held(f"Nothing finished '{step}' in {limit}: {move[1]}")
+                        raise Held(
+                            f"Nothing finished '{step}' in {limit}: {move[1]}",
+                            causes={Cause.TIMED_OUT},
+                        )
         except Held as held:
-            move = ("hold", held.reasons)
+            move = ("hold", held.reasons, held.causes)
         except (AllowanceUsedUp, NetworkDown) as error:
             # a call the step made itself was refused: the plan's wall, not the step's fault,
             # so it waits like a refused job, uncounted and with its clock stopped
@@ -735,7 +787,7 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             # a judge's reading of a chapter the step asked for counts as running: another
             # worker makes it, or one died making it and it is free again within
             # pilot_difficulty.ABANDONED. Nothing broke, so nothing is counted
-            move = ("wait", "A judge's reading of a chapter is running elsewhere; trying again")
+            move = ("wait", f"A judge's reading of a chapter is running elsewhere{TRYING_AGAIN}")
         except Exception as error:
             # A step that breaks is run again on the next call, BROKEN times; one that breaks
             # once more without having answered in between holds the book with what it said.
@@ -745,9 +797,9 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             said = f"{type(error).__name__}: {str(error)[:300]}"
             try:
                 _started(state, f"error:{target}:{step}", BROKEN)
-                move = ("wait", f"{said}; trying again")
+                move = ("wait", f"{said}{TRYING_AGAIN}")
             except Held:
-                move = ("hold", [f"'{step}' {BROKEN_HOLD}: {said}"])
+                move = ("hold", [f"'{step}' {BROKEN_HOLD}: {said}"], {Cause.BROKEN})
         _apply(state, track, target, step, move)
         if move[0] != "wait":
             moved.add(name)
@@ -803,7 +855,11 @@ def _apply(state: dict, track: dict, target: str, step: str, move: tuple) -> Non
             following = len(track["targets"])
     else:
         reasons = move[1]
-        state["outcomes"][target] = {"outcome": "held", "reasons": reasons}
+        state["outcomes"][target] = {
+            "outcome": "held",
+            "reasons": reasons,
+            "causes": sorted(move[2]),
+        }
         _log(state, target, step, "HELD: " + "; ".join(reasons))
         following = track["index"] + 1
         if target in state["levels"]:
@@ -829,6 +885,15 @@ def _finish(run: PipelineRun, state: dict) -> None:
     # a held book is a verdict, and it is shown where a failed job is: it needs a person
     run.status = PipelineRun.Status.FAILED if unfinished else PipelineRun.Status.SUCCEEDED
     run.error = "; ".join(unfinished)
+    # why it is held, for whatever starts held books again; the sentences above are for a person
+    state["held_for"] = sorted(
+        {
+            cause
+            for outcome in state["outcomes"].values()
+            if outcome["outcome"] == "held"
+            for cause in outcome.get("causes", [])
+        }
+    )
     run.progress = 100
     run.finished_at = timezone.now()
     _read_meters(state, "finished")
@@ -882,7 +947,8 @@ def _may_be_prepared(run: PipelineRun, state: dict) -> bool:
     if move[0] == "goto":
         _log(state, first, "rights", move[2])
         return True
-    state["outcomes"][first] = {"outcome": "held", "reasons": move[1]}
+    # a verdict on the book: no circumstance is behind it
+    state["outcomes"][first] = {"outcome": "held", "reasons": move[1], "causes": []}
     _log(state, first, "rights", "HELD: " + "; ".join(move[1]))
     for track in _tracks(state).values():
         for target in track["targets"]:
@@ -937,10 +1003,13 @@ def _started(
     last: str | None = None,
     *,
     interrupted: bool = False,
+    last_causes: Iterable[Cause] = (),
 ) -> None:
     """Count a start of ``key``; hold the book rather than start it more than ``limit`` times.
 
-    ``last`` is why the start before this one did not finish, where the caller knows.
+    ``last`` is why the start before this one did not finish, where the caller knows, and
+    ``last_causes`` the circumstances that error named when it was a job's: a book held after
+    a plan refused its last start is started again with the others the plan held.
     ``interrupted`` says the start before this one was cut off by a worker that stopped
     (``_interrupted``): this start is then counted apart, up to INTERRUPTIONS, and takes
     nothing from the book's ``limit``.
@@ -952,7 +1021,8 @@ def _started(
         if again >= INTERRUPTIONS:
             raise Held(
                 f"'{key}' was started again {again} times after its worker stopped, "
-                "and did not finish."
+                "and did not finish.",
+                causes={Cause.RESTARTED},
             )
         cut[key] = again + 1
         _log(state, "book", key.split()[0], f"'{key}' is started again: its worker stopped.")
@@ -966,12 +1036,15 @@ def _started(
             (
                 entry["note"]
                 for entry in reversed(state["log"])
-                if entry["step"] == step and "trying again" in entry["note"]
+                if entry["step"] == step and TRYING_AGAIN in entry["note"]
             ),
             None,
         )
-        suffix = f" Last: {reason.removesuffix('; trying again')}" if reason else ""
-        raise Held(f"'{key}' was started {count} times and did not finish.{suffix}")
+        suffix = f" Last: {reason.removesuffix(TRYING_AGAIN)}" if reason else ""
+        raise Held(
+            f"'{key}' was started {count} times and did not finish.{suffix}",
+            causes={Cause.RESTARTED, *last_causes},
+        )
     state["starts"][key] = count + 1
 
 
@@ -1003,9 +1076,7 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
     since = Q(finished_at__gte=run.created_at) | Q(
         finished_at__isnull=True, updated_at__gte=run.created_at
     )
-    worded = Q()
-    for words in REFUSALS:
-        worded |= Q(error__contains=words)
+    worded = causes.failed_for(*REFUSALS)
     candidates = [
         *PipelineRun.objects.filter(
             since, worded, edition_id__in=editions, status=PipelineRun.Status.FAILED
@@ -1037,19 +1108,16 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
 def _refused_by(refused) -> str:
     """What the refusal said, named the way the dashboard shows it."""
 
-    from almonium_studio.ai import claude_code_provider, codex_provider
-
     error = refused.error
-    marker = next((words for words in REFUSALS if words in error), "")
+    named = causes_of(error)
+    # where the refusal's own words begin: a job may say which chapter before them
+    marker = next((text for text in causes.words(*REFUSALS) if text in error), "")
     said = error[error.index(marker) :].split(" — ")[0].split('"')[0][:220] if marker else ""
     job = getattr(refused, "stage", "") or "model call"
-    for plan, words in (
-        ("Claude", claude_code_provider.EVERY_ACCOUNT_PAUSED),
-        ("Codex", codex_provider.EVERY_ACCOUNT_PAUSED),
-    ):
-        if words in error:
+    for plan, closed in (("Claude", Cause.CLAUDE_CLOSED), ("Codex", Cause.CODEX_CLOSED)):
+        if closed in named:
             return f"No {plan} account is open, said the '{job}' job: {said}"
-    if marker in (NETWORK_DOWN, "NetworkDown"):
+    if marker in causes.words(Cause.NETWORK):
         return f"The provider could not be reached, said the '{job}' job: {said}"
     return f"The plan's allowance is used up, said the '{job}' job: {said}"
 
@@ -1162,10 +1230,7 @@ def _left(job: PipelineRun | None) -> bool:
         pk=job.pk, status=PipelineRun.Status.RUNNING, updated_at=job.updated_at
     ).update(
         status=PipelineRun.Status.FAILED,
-        error=(
-            f"Left behind: nothing worked on this job for over {int(STALL.total_seconds() // 60)}"
-            " minutes, most likely because its worker was restarted. Start it again."
-        ),
+        error=causes.left_behind(f"{int(STALL.total_seconds() // 60)} minutes"),
         finished_at=now,
         updated_at=now,
     )
@@ -1179,8 +1244,7 @@ def _interrupted(job: PipelineRun | None, after: timedelta = STALL) -> bool:
     if job is None:
         return False
     return _stalled(job, after) or (
-        job.status == PipelineRun.Status.FAILED
-        and any(words in (job.error or "") for words in INTERRUPTED_WORDS)
+        job.status == PipelineRun.Status.FAILED and bool(causes_of(job.error) & INTERRUPTED)
     )
 
 
@@ -1682,7 +1746,11 @@ def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
     if promotion.status == PipelineRun.Status.SUCCEEDED:
         return ("ready", f"Both gates passed; promoted to {state['promote_to']}.")
     if promotion.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
-        raise Held(f"Promotion to {state['promote_to']} failed: {promotion.error}")
+        # the promotion is a job: one its worker left, or a plan refused, holds for that
+        raise Held(
+            f"Promotion to {state['promote_to']} failed: {promotion.error}",
+            causes=causes_of(promotion.error),
+        )
     return ("wait", f"Promotion to {state['promote_to']} is running.")
 
 
@@ -1905,7 +1973,12 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
         # nothing about the translation. The assessment is started again and goes on from the
         # ratings it has; one that still does not finish holds the book as a step that was
         # started too often, which is a hold by circumstance and is started again later
-        _started(state, f"assess {language}", last=assessment.error)
+        _started(
+            state,
+            f"assess {language}",
+            last=assessment.error,
+            last_causes=causes_of(assessment.error),
+        )
         assessment = queue(edition.pk, reviewed=True, restart=True)
     if assessment and assessment.status != PipelineRun.Status.SUCCEEDED:
         return ("wait", "Assessing the corrected translation's reading level.")

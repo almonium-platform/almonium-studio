@@ -168,6 +168,11 @@ seams between them were not.
   add any new one with a test.
 - Never purge text that was paid for unless the owner asks or a copyright
   claim requires it; a dropped level is a verdict, a broken call is not.
+- What happens after work stops (wait, start again, leave for a person) is
+  decided by a cause, never by words found in a sentence. A new circumstance
+  is a `Cause` in `jobs/causes.py`; a production's hold names it
+  (`Held(..., causes=...)`), and a job's error is read only through
+  `causes_of` and `failed_for` there.
 - Every model call gets its caller from `ai/gateway.py` (`route` a setting to
   a seat, then `provider(seat)`); nothing outside `ai/` builds a provider, and
   `tests/test_gateway.py` fails if something does. A setting naming a bare

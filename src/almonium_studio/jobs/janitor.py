@@ -24,6 +24,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun
+from almonium_studio.jobs.causes import left_behind
 
 logger = logging.getLogger(__name__)
 
@@ -104,10 +105,7 @@ def close_abandoned_runs(after: timedelta = ABANDONED_AFTER, *, paused: bool | N
     hours = int(after.total_seconds() // 3600)
     return abandoned_runs(after).update(
         status=PipelineRun.Status.FAILED,
-        error=(
-            f"Left behind: nothing worked on this job for over {hours} hours, most likely "
-            "because its worker was restarted. Start it again."
-        ),
+        error=left_behind(f"{hours} hours"),
         finished_at=timezone.now(),
         updated_at=timezone.now(),
     )

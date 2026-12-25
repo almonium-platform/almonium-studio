@@ -248,7 +248,8 @@ def test_a_protected_work_is_held_before_anything_is_spent_on_it(world):
     assert run.status == "failed"
     assert run.summary["rights"]["status"] == "PROTECTED"
     assert run.summary["outcomes"] == {
-        "B2": {"outcome": "held", "reasons": [f"Not prepared: {reason}"]},
+        # a verdict on the book: no circumstance holds it, so nothing starts it again
+        "B2": {"outcome": "held", "reasons": [f"Not prepared: {reason}"], "causes": []},
         "B1": {"outcome": "not attempted", "reasons": ["B2 was held: the book is not prepared."]},
         "uk": {"outcome": "not attempted", "reasons": ["B2 was held: the book is not prepared."]},
     }
@@ -475,6 +476,8 @@ def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world
     assert advance(run.id)
     run.refresh_from_db()
     assert run.status == "failed" and "Nothing finished 'probe'" in run.error
+    assert run.summary["outcomes"]["B2"]["causes"] == ["timed_out"]
+    assert run.summary["held_for"] == ["timed_out"]
 
 
 def _answer_filed(world, minutes_ago: int):
@@ -672,12 +675,38 @@ def test_a_paused_book_held_by_circumstance_is_not_started_again(world):
     run = queue_production(world.source.id, ["B2"])
     PipelineRun.objects.filter(pk=run.pk).update(
         status=PipelineRun.Status.FAILED,
-        error="B2 held: Left behind",
+        error="Left behind: nothing worked on this job for over 2 hours.",
         finished_at=timezone.now() - timedelta(hours=1),
     )
     pause_book(world.source.id)
 
     assert requeue_held() == []
+
+
+def test_a_production_under_way_at_the_release_sums_up_the_hold_it_made_before(world):
+    """A target held before holds recorded causes is named at the next tick, so the finished
+    production says why it is held and is found by what starts held books again."""
+
+    from almonium_studio.productions.production import held
+
+    run = queue_production(world.source.id, ["B2"], languages=["uk"])
+    state = run.summary
+    # as the release found it: the translation held, by its sentence alone, the level under way
+    state["rights"] = {"status": "FREE"}
+    state["outcomes"]["uk"] = {
+        "outcome": "held",
+        "reasons": ["'review uk' was started 2 times and did not finish."],
+    }
+    state["tracks"]["languages"]["index"] = 1
+    PipelineRun.objects.filter(pk=run.pk).update(summary=state, status="running")
+
+    run = run_to_the_end(run)
+
+    assert run.summary["outcomes"]["B2"]["outcome"] == "ready"
+    assert run.summary["outcomes"]["uk"]["causes"] == ["restarted"]
+    assert run.status == "failed" and run.summary["held_for"] == ["restarted"]
+    PipelineRun.objects.filter(pk=run.pk).update(finished_at=timezone.now() - timedelta(hours=1))
+    assert held() == [run]
 
 
 def test_a_step_that_keeps_breaking_holds_the_book_with_what_it_said(world, monkeypatch):
@@ -690,6 +719,7 @@ def test_a_step_that_keeps_breaking_holds_the_book_with_what_it_said(world, monk
 
     assert run.status == "failed" and "the judges are away" in run.error
     assert sum("trying again" in entry["note"] for entry in run.summary["log"]) == 1
+    assert run.summary["held_for"] == ["broken"]
 
 
 def test_a_step_that_broke_and_then_answered_has_nothing_counted_against_it(world, monkeypatch):
@@ -725,7 +755,13 @@ def test_a_book_held_on_a_step_that_kept_breaking_is_started_again_when_asked(wo
         idempotency_key="broken:production",
         error=f"B2 held: 'settle' {BROKEN_HOLD}: OperationalError: the database was away",
         finished_at=timezone.now() - timedelta(hours=2),
-        summary={"levels": ["B2"], "languages": [], "register": "", "sign_off": True},
+        summary={
+            "levels": ["B2"],
+            "languages": [],
+            "register": "",
+            "sign_off": True,
+            "held_for": ["broken"],
+        },
     )
 
     assert requeue_held(allowance_only=True) == [] and requeue_held(interrupted_only=True) == []
@@ -736,15 +772,19 @@ def test_a_book_held_on_a_step_that_kept_breaking_is_started_again_when_asked(wo
 def test_a_translation_whose_check_kept_breaking_is_not_checked_again_by_the_timer(world):
     from almonium_studio.productions.production import BROKEN_HOLD, VERSION, _answered
 
-    def checked(reason):
+    def checked(reason, cause):
+        outcome = {"outcome": "held", "reasons": [reason], "causes": [cause]}
         return PipelineRun(
             processor_version=VERSION,
             finished_at=timezone.now() - timedelta(days=3),
-            summary={"outcomes": {"uk": {"outcome": "held", "reasons": [reason]}}},
+            summary={"outcomes": {"uk": outcome}},
         )
 
-    assert _answered(checked(f"'corrections' {BROKEN_HOLD}: KeyError: 'fix'"), "uk")
-    assert not _answered(checked("'review uk' was started 2 times and did not finish."), "uk")
+    assert _answered(checked(f"'corrections' {BROKEN_HOLD}: KeyError: 'fix'", "broken"), "uk")
+    stopped = "'review uk' was started 2 times and did not finish."
+    assert not _answered(checked(stopped, "restarted"), "uk")
+    # the cause decides, whatever the sentence says
+    assert _answered(checked(stopped, "broken"), "uk")
 
 
 def test_a_held_book_that_cannot_be_started_again_does_not_keep_the_others_held(world, caplog):
@@ -1127,6 +1167,7 @@ def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reaso
 
     assert run.status == "failed"
     assert "'translation uk' was started 2 times and did not finish" in run.error
+    assert run.summary["held_for"] == ["restarted"]
     assert "chapter 97: Block c97.p39 was copied in the source language" in run.error
 
 
@@ -1451,9 +1492,13 @@ def test_a_translation_is_made_beside_the_levels_not_after_them(translating):
 def test_productions_held_by_circumstance_are_started_again_and_the_rest_left_alone(world):
     from almonium_studio.productions.production import VERSION, requeue_held
 
-    def held(slug, error, minutes_ago=90):
+    def held(slug, error, causes, minutes_ago=90):
         work = Work.objects.create(slug=f"held-{slug}", title=slug, author="Author")
         source = Edition.objects.create(work=work, slug=f"held-{slug}-en", language="en")
+        state = {"levels": ["B2", "B1"], "languages": [], "register": "", "sign_off": True}
+        if causes is not None:
+            # a production that came to its own end says why it is held
+            state["held_for"] = causes
         return PipelineRun.objects.create(
             edition=source,
             stage=PipelineRun.Stage.ADAPT,
@@ -1463,14 +1508,17 @@ def test_productions_held_by_circumstance_are_started_again_and_the_rest_left_al
             idempotency_key=f"{slug}:production",
             error=error,
             finished_at=timezone.now() - timedelta(minutes=minutes_ago),
-            summary={"levels": ["B2", "B1"], "languages": [], "register": "", "sign_off": True},
+            summary=state,
         )
 
-    held("counter", "B2 held: 'book B2' was started 2 times and did not finish.")
-    allowance = held("allowance", "B2 held: Allowance used up: Codex returned no answer.")
-    held("left", "Left behind: nothing worked on this job for over 2 hours.")
-    fresh = held("fresh", "B2 held: Allowance used up: just now.", minutes_ago=5)
-    book = held("book", "B1 held: Chapter(s) 2 still read above B1 after the rewrites.")
+    counter = "B2 held: 'book B2' was started 2 times and did not finish."
+    held("counter", counter, ["restarted"])
+    allowance = held("allowance", "B2 held: The plan answered nothing.", ["allowance"])
+    # one the janitor closed has only its error, as any job has
+    held("left", "Left behind: nothing worked on this job for over 2 hours.", None)
+    fresh = held("fresh", "B2 held: The plan answered nothing.", ["allowance"], minutes_ago=5)
+    # a verdict on the book, though its sentence quotes the words of a circumstance
+    book = held("book", "B1 held: the note said 'Allowance used up' and 'was started'.", [])
 
     only_allowance = requeue_held(allowance_only=True)
     assert [run.edition for run in only_allowance] == [allowance.edition]
@@ -1618,6 +1666,7 @@ def test_a_production_started_again_keeps_what_the_held_one_rewrote(world):
         error="B2 held: Nothing finished 'audit' in 3:00:00: The auditors are reading.",
         finished_at=timezone.now() - timedelta(hours=2),
         summary={
+            "held_for": ["timed_out"],
             "levels": ["B2"],
             "languages": [],
             "register": "",
@@ -1655,7 +1704,13 @@ def test_the_dashboard_counts_the_held_books_and_its_button_starts_them_again(wo
         idempotency_key="button:production",
         error="B2 held: Allowance used up: Codex returned no answer.",
         finished_at=timezone.now() - timedelta(minutes=90),
-        summary={"levels": ["B2"], "languages": [], "register": "", "sign_off": True},
+        summary={
+            "levels": ["B2"],
+            "languages": [],
+            "register": "",
+            "sign_off": True,
+            "held_for": ["allowance"],
+        },
     )
     assert [run.edition for run in held()] == [source]
     client.force_login(get_user_model().objects.create_user("staff", password="x", is_staff=True))
@@ -1828,6 +1883,8 @@ def test_a_job_cut_off_by_a_worker_that_stopped_is_started_again_without_using_a
     run = run_to_the_end(run)
     assert run.status == "failed"
     assert f"was started again {INTERRUPTIONS} times after its worker stopped" in run.error
+    # left for a person's "start held", not for the timer that starts interrupted books again
+    assert run.summary["held_for"] == ["restarted"]
 
 
 def test_a_job_that_failed_by_itself_still_uses_a_start(world, monkeypatch):
@@ -1870,11 +1927,15 @@ def test_a_judges_reading_running_elsewhere_is_waited_for_and_counts_nothing(wor
 
 
 def test_a_production_left_behind_goes_on_by_itself_a_few_times_and_an_old_one_does_not(world):
+    from almonium_studio.jobs.causes import left_behind
     from almonium_studio.productions.production import INTERRUPTIONS, VERSION, requeue_held
 
-    def left(slug, *, hours_ago=1.0, resumed=0, error="Left behind: nothing worked on this job."):
+    def left(slug, *, hours_ago=1.0, resumed=0, error="", held_for=None):
         work = Work.objects.create(slug=f"left-{slug}", title=slug, author="Author")
         source = Edition.objects.create(work=work, slug=f"left-{slug}-en", language="en")
+        state = {"levels": ["B2"], "languages": [], "resumed": resumed}
+        if held_for is not None:
+            state["held_for"] = held_for
         return PipelineRun.objects.create(
             edition=source,
             stage=PipelineRun.Stage.ADAPT,
@@ -1882,15 +1943,20 @@ def test_a_production_left_behind_goes_on_by_itself_a_few_times_and_an_old_one_d
             status=PipelineRun.Status.FAILED,
             input_hash="",
             idempotency_key=f"{slug}:production",
-            error=error,
+            # the janitor's words, as it writes them
+            error=error or left_behind("2 hours"),
             finished_at=timezone.now() - timedelta(hours=hours_ago),
-            summary={"levels": ["B2"], "languages": [], "resumed": resumed},
+            summary=state,
         )
 
     left("today")
     left("weeks", hours_ago=24 * 21)
     left("often", resumed=INTERRUPTIONS)
-    left("counter", error="B2 held: 'book B2' was started 2 times and did not finish.")
+    left(
+        "counter",
+        error="B2 held: 'book B2' was started 2 times and did not finish.",
+        held_for=["restarted"],
+    )
 
     started = requeue_held(interrupted_only=True)
 

@@ -308,7 +308,7 @@ def _run_children(children, provider, workers: int) -> None:
 
 
 # What the adapter says when it loses or reorders block ids over a long window.
-BLOCK_ID_ERROR = "Adaptation must preserve all source block IDs"
+BLOCK_ID_ERROR = adaptation.BLOCK_ID_ERROR
 # What a window's run says when the plan CLI was killed at its timeout: the type of the error,
 # which is all a run keeps of one that is not about the text (``cli_calls.NoAnswerInTime``).
 NO_ANSWER_IN_TIME = "NoAnswerInTime"

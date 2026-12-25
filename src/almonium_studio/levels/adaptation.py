@@ -377,11 +377,14 @@ def _paid_answer(source_edition, identity: str, source: dict, processor_version:
 # must say is known, so the rest of a window of up to a hundred paragraphs is not thrown away
 # for it. An answer that touched more has not kept to its task, and is refused as before.
 RESTORED_PROTECTED = 3
+# What a window's run says first when the adapter lost or reordered block ids. A book asks such
+# a window again over its halves, and knows it by these words (``book_adaptation.SPLIT_ERRORS``).
+BLOCK_ID_ERROR = "Adaptation must preserve all source block IDs"
 
 
 def validate_result(result, source):
     if [b.block_id for b in result.blocks] != [b["block_id"] for b in source["blocks"]]:
-        raise ValueError("Adaptation must preserve all source block IDs and their order.")
+        raise ValueError(f"{BLOCK_ID_ERROR} and their order.")
     warnings = list(result.review_notes)
     restored = 0
     for block, original in zip(result.blocks, source["blocks"], strict=True):

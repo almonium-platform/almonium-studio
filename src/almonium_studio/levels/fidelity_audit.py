@@ -54,6 +54,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
+from almonium_studio.jobs.causes import ALREADY_RUNNING
 from almonium_studio.levels.adaptation import (
     PILOT_VERSIONS,
     digest,
@@ -711,7 +712,7 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
     if not PipelineRun.objects.filter(
         pk=run.id, status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.FAILED]
     ).update(status=PipelineRun.Status.RUNNING, started_at=timezone.now(), error=""):
-        raise ValueError("Fidelity audit already running; inspect its ledger before retrying.")
+        raise ValueError(f"Fidelity audit {ALREADY_RUNNING}; inspect its ledger before retrying.")
     try:
         reads = []
         for auditor in specs:

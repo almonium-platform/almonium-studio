@@ -21,6 +21,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs.causes import ALREADY_RUNNING
 from almonium_studio.levels.adaptation import record_response
 
 VERSION = "sentence-pair-v2"
@@ -178,7 +179,7 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
                 status=AIRun.Status.SUBMITTED
             )
             if not claimed:
-                raise ValueError("Sentence alignment already running or awaiting recovery")
+                raise ValueError(f"Sentence alignment {ALREADY_RUNNING} or awaiting recovery")
         try:
             # a retry stays on the provider its run began on, so its spending is on one ledger
             caller = gateway.provider(

@@ -761,7 +761,7 @@ def test_a_plan_that_refuses_part_way_makes_the_translation_wait_and_fails_no_ch
     written is kept and counted once, and the next start asks only for the rest."""
 
     from almonium_studio.ai.cli_calls import AllowanceUsedUp
-    from almonium_studio.productions.production import REFUSALS
+    from almonium_studio.jobs.causes import Cause, causes_of
     from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
     source = canonical_edition()
@@ -808,7 +808,9 @@ def test_a_plan_that_refuses_part_way_makes_the_translation_wait_and_fails_no_ch
     # the plan was not asked again after it refused, and the refused chapter not a second time
     assert full.asked == [1, 2]
     run = AIRun.objects.get(edition=edition)
-    assert run.status == "failed" and any(run.error.startswith(words) for words in REFUSALS)
+    # the run says so in its first words, and a production reads the plan's refusal there
+    assert run.status == "failed" and run.error.startswith("Allowance used up")
+    assert causes_of(run.error) == {Cause.ALLOWANCE}
     assert "invalid_outputs" not in run.response_payload
     assert list(run.response_payload["direct_lines"]) == ["chapter-1"]
     assert run.output_tokens == 1100

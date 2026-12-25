@@ -230,7 +230,7 @@ class Command(BaseCommand):
                     )
         if record and answering:
             # a Codex account answers: the books its used-up allowance held can go on
-            from almonium_studio.ai import claude_code_provider, codex_provider
+            from almonium_studio.jobs.causes import Cause
             from almonium_studio.productions.production import requeue_held
             from almonium_studio.spending.plan_pause import (
                 open_claude_accounts,
@@ -239,10 +239,10 @@ class Command(BaseCommand):
 
             # a book held because no account of a plan was open waits until one is again
             waiting = tuple(
-                words
-                for words, open_now in (
-                    (claude_code_provider.EVERY_ACCOUNT_PAUSED, open_claude_accounts()),
-                    (codex_provider.EVERY_ACCOUNT_PAUSED, open_codex_accounts()),
+                closed
+                for closed, open_now in (
+                    (Cause.CLAUDE_CLOSED, open_claude_accounts()),
+                    (Cause.CODEX_CLOSED, open_codex_accounts()),
                 )
                 if not open_now
             )

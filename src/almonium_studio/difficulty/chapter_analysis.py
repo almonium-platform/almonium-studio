@@ -55,6 +55,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs.causes import ALREADY_RUNNING
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
 LEASE_DURATION = timedelta(minutes=10)
@@ -464,7 +465,7 @@ def _claim(run_id: str) -> tuple[PipelineRun, str] | None:
             run.status == PipelineRun.Status.RUNNING
             and run.updated_at > timezone.now() - LEASE_DURATION
         ):
-            raise AnalysisBusy("Chapter analysis is already running.")
+            raise AnalysisBusy(f"Chapter analysis is {ALREADY_RUNNING}.")
         token = uuid.uuid4().hex
         run.status = PipelineRun.Status.RUNNING
         run.started_at = timezone.now()

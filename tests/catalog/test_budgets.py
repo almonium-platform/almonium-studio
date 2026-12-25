@@ -29,6 +29,7 @@ from almonium_studio.catalog.models import (
     ProviderBudget,
     Work,
 )
+from almonium_studio.jobs.causes import Cause, causes_of
 from almonium_studio.productions import production
 from almonium_studio.spending import budgets
 
@@ -114,9 +115,11 @@ def test_a_spent_cap_refuses_with_a_reason_that_holds_and_does_not_fail(ledger):
     assert str(error).startswith(f"{BUDGET_REACHED}: OpenAI API has cost $2.00 of its $2.00")
     assert "Raise the cap on the dashboard" in str(error)
     assert recorded_error(error) == str(error)
-    assert BUDGET_REACHED in production.REFUSALS
-    assert BUDGET_REACHED in production.PROVIDER_HOLDS
-    assert BUDGET_REACHED in production.CIRCUMSTANTIAL_HOLDS
+    # a job that recorded it names the cap as its cause, and the cap holds like a plan's wall
+    assert causes_of(recorded_error(error)) == {Cause.BUDGET}
+    assert Cause.BUDGET in production.REFUSALS
+    assert Cause.BUDGET in production.PROVIDER_HOLDS
+    assert Cause.BUDGET in production.CIRCUMSTANTIAL_HOLDS
     # raising it lets the next call through
     budgets.set_caps({"openai": Decimal("5")})
     budgets.check("openai")

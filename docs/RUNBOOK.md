@@ -593,11 +593,22 @@ a lost lock no longer stops a book"):
   the work's original" (`book_adaptation.STANDS_ALONE`) is a level ordered
   from an edition that stands by itself (a translation taken in on its own).
   No level can be written from it and starting it again changes nothing.
-- A hold that reads "'<step>' kept breaking: <error>" (`production.BROKEN_HOLD`)
-  is a step that raised an error four times running (`production.BROKEN = 3`
-  retries). Read the error: when it was the database or another job's row,
-  "start held" takes the book up again; when it is a fault in the code, fix
-  that first. No timer starts such a hold again.
+- A hold that reads "'<step>' kept breaking: <error>" (`production.BROKEN_HOLD`,
+  cause `broken`) is a step that raised an error four times running
+  (`production.BROKEN = 3` retries). Read the error: when it was the database
+  or another job's row, "start held" takes the book up again; when it is a
+  fault in the code, fix that first. No timer starts such a hold again.
+- What starts a held book again reads the hold's causes, never its sentence
+  (`jobs/causes.py`, since 25 December 2026). They are in the production's
+  state: `summary["held_for"]`, and per target `summary["outcomes"][target]["causes"]`.
+  `allowance`, `budget` and `network` are lifted by the meter's timer once a
+  provider answers (not while `claude_closed` or `codex_closed` is among them
+  and that plan has no open account); `left_behind` by the same timer, up to
+  `INTERRUPTIONS = 10` times and within `RESUMED_WITHIN` (12 hours);
+  `restarted`, `timed_out` and `broken` by "start held" or
+  `manage.py requeue_held`. An empty list is a verdict on the book and nothing
+  starts it again. A production the janitor closed has no `held_for`; its
+  error begins "Left behind", which names `left_behind`.
 - A probe that shows five chapters read two more because one of its three
   read one level above the target (`adaptation_floor.EXTRA_SAMPLE`); it passes
   with one chapter in five a level above, as a finished book may.

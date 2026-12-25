@@ -405,7 +405,7 @@ def test_production_starts_a_failed_assessment_again_and_holds_it_by_circumstanc
         production._corrections(production_run, state, "fr")
     assert "The CLI broke." in str(held.value)
     # a hold the timer lifts: the translation is asked about again, not left for a person
-    assert any(cause in str(held.value) for cause in production.CIRCUMSTANTIAL_HOLDS)
+    assert held.value.causes & production.CIRCUMSTANTIAL_HOLDS
     assert target.pipeline_runs.count() == 1
 
 

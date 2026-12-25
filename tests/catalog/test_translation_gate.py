@@ -121,7 +121,9 @@ def finding(edition, *, both=True, code="fidelity_material"):
     )
 
 
-def held_production(edition, *, finished, reason="1 serious finding(s) could not be corrected"):
+def held_production(
+    edition, *, finished, reason="1 serious finding(s) could not be corrected", causes=()
+):
     return PipelineRun.objects.create(
         edition=edition.source_edition,
         stage=PipelineRun.Stage.ADAPT,
@@ -132,7 +134,9 @@ def held_production(edition, *, finished, reason="1 serious finding(s) could not
         finished_at=finished,
         summary={
             "editions": {edition.language: str(edition.pk)},
-            "outcomes": {edition.language: {"outcome": "held", "reasons": [reason]}},
+            "outcomes": {
+                edition.language: {"outcome": "held", "reasons": [reason], "causes": list(causes)}
+            },
         },
     )
 
@@ -260,7 +264,9 @@ def test_a_translation_a_production_held_is_asked_again_only_after_a_new_reading
 def test_a_check_a_used_up_plan_stopped_is_made_again_a_day_later(source):
     edition = translation(source)
     stopped = "'review uk' was started 2 times and did not finish."
-    run = held_production(edition, finished=timezone.now() - timedelta(hours=2), reason=stopped)
+    run = held_production(
+        edition, finished=timezone.now() - timedelta(hours=2), reason=stopped, causes=["restarted"]
+    )
     assert check_translation(edition.pk) is None
 
     PipelineRun.objects.filter(pk=run.pk).update(finished_at=timezone.now() - timedelta(days=2))

@@ -232,5 +232,6 @@ def test_an_older_allowance_hold_is_still_lifted_by_the_meters_timer():
         status="failed",
         error="B2 held: The plan's allowance is used up, said the 'adapt' job: Allowance used up",
         finished_at=timezone.now() - timedelta(hours=1),
+        summary={**production.summary, "held_for": ["allowance"]},
     )
     assert [run.edition for run in requeue_held(allowance_only=True)] == [source]

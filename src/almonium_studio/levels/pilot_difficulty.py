@@ -40,6 +40,7 @@ from almonium_studio.difficulty.chapter_analysis import (
     window_parts,
 )
 from almonium_studio.difficulty.chapter_projections import LEVELS, percentile
+from almonium_studio.jobs.causes import ALREADY_RUNNING
 from almonium_studio.levels.adaptation import PILOT_VERSIONS
 
 # A reading is marked as alive every minute while its judge works (``_kept_alive``), so one
@@ -432,7 +433,7 @@ def judge_text(
         error="",
         input_hash=plan["hash"],
     ):
-        raise ReadingBusy("Assessment already running; inspect its ledger before retrying.")
+        raise ReadingBusy(f"Assessment {ALREADY_RUNNING}; inspect its ledger before retrying.")
     run.refresh_from_db()
     try:
         with _kept_alive(run):
