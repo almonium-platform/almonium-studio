@@ -881,9 +881,22 @@ rules (`ingest/`), and look in the log for `chapters have no name`, which a new 
 when a file's chapters came in bare.
 
 A book whose import found no chapter at all, though its text says "Erstes Kapitel" in a paragraph,
-is not touched by any of this: it is cut at those paragraphs as it is served
-(`publishing/served_chapters.py`; *Effi Briest*, *Der Tod in Venedig*). To see which editions are
-served so and in how many chapters:
+is cut at those paragraphs for good, in every edition, without a paragraph changing:
+
+```bash
+python manage.py recut_at_chapter_lines effi-briest-de-original          # rehearsal, taken back
+python manage.py recut_at_chapter_lines effi-briest-de-original --apply
+```
+
+The rehearsal prints what stands (sentence links, reviews, the level's verdict) and what would
+be asked again with its list price: the chapters' levels and descriptions, the translations'
+levels, and later the guide by its timer. Run it in the aligner container, since Effi Briest
+takes over a minute and more memory than the web container has, and not during a release,
+which ends the command (it is one transaction, so nothing is half done). It refuses a work with
+a job under way. Pipeline decisions, "A book stored in pieces is cut at its chapters for good".
+
+Until such a book is cut it is served in its chapters anyway (`publishing/served_chapters.py`).
+To see which editions are served so and in how many chapters (none, once they are cut):
 
 ```python
 from almonium_studio.catalog.models import Edition

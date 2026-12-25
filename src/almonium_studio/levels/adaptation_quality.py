@@ -50,6 +50,44 @@ def _targets(edition) -> set:
 
 
 def adaptation_quality(edition, analysis=None):
+    result = _quality(edition, analysis)
+    if (
+        result.get("adaptation_blocker")
+        and result.get("adaptation_target")
+        and finished(edition)
+        and passed_before_its_chapters_moved(edition)
+    ):
+        # The chapters it is cut into are other stretches of the same words. Their levels are
+        # shown to the reader as any chapter's are; the level of the book is not asked again.
+        result["adaptation_blocker"] = ""
+        result["adaptation_passed_before_recut"] = True
+    return result
+
+
+def passed_before_its_chapters_moved(edition) -> bool:
+    """Whether the level held its target when its chapters were cut anew, and reads the same.
+
+    ``sources/chapter_lines.py`` cuts a book stored in pieces at its real chapters and moves
+    no word. The judges passed these words; a chapter's level made afterwards is a new
+    reading of a text nobody changed, and a paid verdict is not thrown away for it. One
+    changed paragraph ends this: the book's fingerprint is its paragraphs in order.
+    """
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
+
+    cut = (
+        edition.pipeline_runs.filter(
+            stage=PipelineRun.Stage.INGEST,
+            status=PipelineRun.Status.SUCCEEDED,
+            summary__recut="chapter-lines",
+        )
+        .order_by("-created_at")
+        .values_list("summary__level_passed", "summary__content")
+        .first()
+    )
+    return bool(cut and cut[0] and cut[1] == _edition_content_hash(edition))
+
+
+def _quality(edition, analysis=None):
     if edition.edition_type != Edition.EditionType.ADAPTATION:
         return {}
     targets = _targets(edition)

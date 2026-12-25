@@ -4741,3 +4741,47 @@ Nothing is written and no model is asked. The descriptions are of stretches of t
 contract with the product says, so one may speak of the pages just before its chapter. A
 `found_title` given to any stored chapter of such a book ends the cut, because the stored
 chapters then count as the book's own.
+
+**A book stored in pieces is cut at its chapters for good, by paragraph (25 December 2026).**
+The owner refused the cut made while serving on principle: the book stayed stored in the old
+pieces with a layer over them. The section above was also wrong about the price of a real cut.
+It took the cost from `recut_source`, which deletes the chapters and loses what hangs on them.
+Counted in the code, almost everything paid for a book is filed by paragraph, or by the book's
+words in order, and stands when only the place a chapter begins moves:
+
+| What | Filed by | Under a cut by paragraph |
+|---|---|---|
+| the text of a level or a translation, its sentences, findings | the paragraph (`block_id`, shared by every edition) | untouched; `updated_at` too |
+| sentence links | the two paragraphs they join (`pair_hash`); the chapter is a label | the label is moved |
+| sentence splitting, source check, pairing of two editions | block ids and words in order (`_edition_content_hash`) | untouched |
+| meaning check of a level, review of a translation | each answer names its paragraphs; a finished check is found by a key over the chapters | the key is moved (`_carry_checks`), nothing is read again |
+| whether a level holds its target | the judges' reading of its words | stands while no paragraph changes (below) |
+| a chapter's level and description, their translations, a translation's level by chapter, the guide's recaps, the word lists | the chapter | made again |
+
+`sources/chapter_lines.py` (`manage.py recut_at_chapter_lines <original> [--apply]`) does the
+cut for a book the rule above finds: in the original and every edition made from it the
+chapters become rows, each named by its own line, with the ids they were handed out under, and
+every paragraph is put into its chapter in order. It refuses a work with a job queued or
+running, a light copy, and a book with chapters of its own. Without `--apply` everything is
+done inside a transaction and taken back, and it says what would be asked again and the list
+price. It stops by itself if the book's words or their order changed, a sentence link would be
+lost, an edition's status moved, a finished check no longer stands, or a book could no longer
+be published. The pieces, with what was said of each, are kept in the import run it records
+(`summary.recut = "chapter-lines"`).
+
+A level that held its target before the cut holds it after: `adaptation_quality` does not hold
+a finished level back for the levels of its new chapters while its paragraphs are the ones
+the run recorded (`passed_before_its_chapters_moved`). The judges passed those words; reading
+them again in other stretches would put a paid verdict to the vote a second time. The chapters
+are read again for what a reader is shown, and one changed paragraph ends the allowance, after
+which the level is judged like any other.
+
+On apply it queues, and nothing else: the chapter analysis of the original and of each level
+(`queue_analysis`, which hands the descriptions to the translations when done), the level of
+each translation (`translation_cefr.queue`; the one filed under the pieces' numbers is set
+aside at once, or it would be shown on other chapters), and the local word lists. The guide's
+timer makes the guide again, since its key holds the chapters' numbers. Rehearsed on
+production: *Der Tod in Venedig* 5 editions, 45 pieces into 25 chapters, 1,148 sentence links
+kept, $0.26 at list price; *Effi Briest* 6 editions, 174 pieces into 216 chapters, 11,387
+links kept, $1.22; in both every page and chapter list was identical before and after, both
+B2 levels stayed passed, and no review or meaning check was lost.
