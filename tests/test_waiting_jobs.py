@@ -155,6 +155,7 @@ def test_waits_that_cannot_be_sent_do_not_cost_the_productions_their_ticks(monke
     monkeypatch.setattr(production_clock, "send_due", broken)
     monkeypatch.setattr(production_clock, "send_ticks", lambda: rounds.append("ticks") or 4)
     monkeypatch.setattr(production_clock, "look", lambda: 0)
+    monkeypatch.setattr(production_clock, "look_at_queues", lambda: 0)
     monkeypatch.setattr(production_clock.time, "sleep", sleep)
     monkeypatch.setattr(production_clock.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(production_clock.connections, "close_all", lambda: rounds.append("closed"))

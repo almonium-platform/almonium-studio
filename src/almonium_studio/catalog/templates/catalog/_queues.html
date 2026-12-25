@@ -1,0 +1,30 @@
+{# Everything that waits, as last counted (jobs/queues.py). The inside of the dashboard's "Queues" panel; the page asks for it alone every few seconds. #}
+<summary class="book-queue-head">
+  <strong>Queues · {{ queues.waiting }} waiting</strong>
+  <span class="book-queue-tick">{% for row in queues.backlogs %}{{ row.name }}: {{ row.waiting }} waiting, {{ row.under_way }} under way · {% endfor %}{% for row in queues.sent %}{% if row.waiting %}{{ row.name }} {{ row.waiting }} · {% endif %}{% endfor %}{{ queues.later }} job{{ queues.later|pluralize }} set to run again later</span>
+</summary>
+{% for row in queues.backlogs %}
+<div class="book-queue-row server-row">
+  <strong>{{ row.name }}</strong>
+  <span class="server-load">{{ row.waiting }} waiting · {{ row.under_way }} under way</span>
+  <span class="book-queue-step">{% if row.at_once %}up to {{ row.at_once }} at once{% endif %}</span>
+  <span>counted {{ row.seen_at|timesince }} ago</span>
+</div>
+{% endfor %}
+{% for row in queues.sent %}
+<div class="book-queue-row server-row">
+  <strong>{{ row.name }}</strong>
+  <span class="server-load">{{ row.waiting }} sent and not yet taken</span>
+  <span class="book-queue-step">the queue the workers take from</span>
+  <span>{% if row.old %}counted {{ row.seen_at|timesince }} ago{% endif %}</span>
+</div>
+{% endfor %}
+{% for row in queues.steps %}
+<div class="book-queue-row server-row">
+  <strong>{{ row.name }}</strong>
+  <span class="server-load">{{ row.running }} running · {{ row.queued }} queued</span>
+  <span class="book-queue-step">{% if row.silent %}{{ row.silent }} marked running and untouched for over an hour{% endif %}</span>
+  <span>a step of a book</span>
+</div>
+{% endfor %}
+<p class="book-queue-empty">Three things can wait. Work that a pass of its own starts a few at a time (the book summaries) waits in no queue, so the pass counts it. A queue holds the jobs sent to the workers and not yet taken; when one is long and the servers are not busy, the plans' accounts are the limit. A step of a book counts the runs queued and running now. A job set to run again later is waiting for its time (the plan was used up, or the book's other jobs were still at work).</p>

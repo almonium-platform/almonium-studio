@@ -478,7 +478,10 @@ def test_only_actionable_refusals_get_priority_over_newer_books(edition):
     assert books.dispatch_due() == other.slug
 
 
-def test_three_are_written_side_by_side_and_a_finished_one_starts_the_next(edition):
+def test_several_are_written_side_by_side_and_a_finished_one_starts_the_next(edition, monkeypatch):
+    from almonium_studio.catalog.models import QueueSeen
+
+    monkeypatch.setattr(books, "AT_ONCE", 3)
     others = []
     for number in range(3):
         other = Edition.objects.create(
@@ -493,8 +496,10 @@ def test_three_are_written_side_by_side_and_a_finished_one_starts_the_next(editi
         others.append(other)
 
     assert books.dispatch_all_due() == [edition.slug, "zz-0-en", "zz-1-en"]
-    # three are under way: the fourth waits, on the quarter hour too
+    # three are under way: the fourth waits, on the quarter hour too, and the dashboard is told
     assert books.dispatch_all_due() == [] and not others[2].pipeline_runs.exists()
+    waits = QueueSeen.objects.get(name=books.BACKLOG)
+    assert (waits.waiting, waits.under_way, waits.at_once) == (1, 3, 3)
 
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [answer(guide()), approve()]
@@ -503,6 +508,8 @@ def test_three_are_written_side_by_side_and_a_finished_one_starts_the_next(editi
     assert edition.pipeline_runs.get().status == "succeeded"
     # the place it left is taken at once
     assert others[2].pipeline_runs.get().status == "queued"
+    waits.refresh_from_db()
+    assert (waits.waiting, waits.under_way) == (0, 3)
 
 
 def test_operator_repairs_on_one_account_and_reuses_review_across_link_changes(edition):

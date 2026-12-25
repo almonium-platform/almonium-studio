@@ -52,6 +52,7 @@ from almonium_studio.catalog.models.runs import (
     PipelineRun,
     ProductionTick,
     PromptTemplate,
+    QueueSeen,
     WaitingJob,
     WorkersSeen,
 )
@@ -124,6 +125,7 @@ __all__ = [
     "PreparedBookQueue",
     "ProductionTick",
     "PromptTemplate",
+    "QueueSeen",
     "ProviderBudget",
     "PublishSwitch",
     "QAWarning",

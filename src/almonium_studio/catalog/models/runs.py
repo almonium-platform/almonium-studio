@@ -443,6 +443,25 @@ class WorkersSeen(models.Model):
         return f"{len(self.workers)} worker(s) at {self.seen_at:%H:%M:%S}"
 
 
+class QueueSeen(models.Model):
+    """How much waits in one place, as last counted; a row for each place.
+
+    A queue the workers take jobs from (``queue:plans``), counted by the clock, or work that a
+    pass of its own starts a few at a time (``Book summaries``), counted by that pass
+    (``jobs/queues.py``). The dashboard reads the rows. It is not promoted.
+    """
+
+    name = models.CharField(max_length=80, primary_key=True)
+    waiting = models.PositiveIntegerField(default=0)
+    under_way = models.PositiveIntegerField(default=0)
+    # how many such jobs are started side by side, where a pass decides it
+    at_once = models.PositiveIntegerField(null=True, blank=True)
+    seen_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.name}: {self.waiting} waiting at {self.seen_at:%H:%M:%S}"
+
+
 class WaitingJob(models.Model):
     """A job that asked to be run again later, and when.
 

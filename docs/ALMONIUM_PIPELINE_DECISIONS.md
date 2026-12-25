@@ -4295,8 +4295,8 @@ a guide about to be replaced is not translated twice.
 the chapters it had at approval. Like the original's, it stays up while its successor is
 written.
 
-**Order of work.** Three summary jobs run side by side (`book_summaries.AT_ONCE`; one until
-25 December 2026 evening). Translations of approved guides come before the next original, so
+**Order of work.** Up to twelve summary jobs run side by side (`book_summaries.AT_ONCE`; one
+until 25 December 2026 evening, three for an hour after). Translations of approved guides come before the next original, so
 a book is finished in its languages first. A finished job, an original's as much as a
 translation's, starts the next at once instead of at the quarter hour; a job held because
 the plan has no room starts nothing, and the quarter-hour pass tries again.
@@ -4306,6 +4306,22 @@ an original was started only by the quarter-hour pass, so the plan stood idle tw
 in fifteen. 149 of 194 published originals had no summary for their present words (147 never
 tried), while one Claude account had used 3% of its week and the other 67%. The servers do
 not limit this job: it is a conversation with Claude. What limits it is the plan.
+
+*Why twelve, an hour later:* with three at once the servers stood at 9% and 45% busy and the
+book-job queue was empty, and the owner asked for the summaries to take all there is. Three
+jobs had filled 8% of one account's five-hour window in 45 minutes, so about six fill an
+account and twelve are more than the two accounts carry: the plan decides, not the number.
+An account whose window or week is full is passed over, and a job the plan refuses is held
+for the quarter-hour pass. One pass now starts all the free places in a single reading of
+the books (it took eight seconds a job before) and writes down how many it left waiting, which
+the dashboard shows ("Queues"). The levels and translations draw on the same Claude windows.
+
+**What waits is shown (25 December 2026).** The owner had not known the summaries had a queue.
+The dashboard's "Queues" panel shows three things (`jobs/queues.py`, `QueueSeen`): each queue
+the workers take from, read from the queue by the clock; the runs queued and running by step
+of a book, with those marked running that nothing has touched for an hour; and work that a
+pass of its own starts a few at a time, which is in no queue and so is counted by the pass
+(`record_backlog`). Work of that last kind must report itself, or it waits unseen.
 
 **No share of a plan's week is kept back (25 December 2026).** `FACTORY_RESERVE_PERCENT` was
 15 since the factory was built (section 16): the factory started no book, and from 24

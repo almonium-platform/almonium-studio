@@ -53,6 +53,7 @@ from almonium_studio.catalog.review_decisions import (
 from almonium_studio.catalog.review_items import review_items
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import set_chapter_role
+from almonium_studio.jobs.queues import queues
 from almonium_studio.jobs.servers import servers
 from almonium_studio.levels.adaptation import PILOT_VERSIONS
 from almonium_studio.levels.adaptation import TARGET_LEVEL as ADAPTATION_TARGET_LEVEL
@@ -107,6 +108,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             "factory": _factory_context(),
             "alignment": alignment_overview(),
             "seen": servers(),
+            "queues": queues(),
             "sync": _promotion_sync_context(request),
             "peer_sync": _peer_sync_context(),
             "backups": backups.status(),
@@ -120,6 +122,13 @@ def servers_now(request: HttpRequest) -> HttpResponse:
     """The servers' part of the dashboard alone; the page asks for it every few seconds."""
 
     return render(request, "catalog/_servers.html", {"seen": servers()})
+
+
+@staff_member_required
+def queues_now(request: HttpRequest) -> HttpResponse:
+    """The queues' part of the dashboard alone; the page asks for it every few seconds."""
+
+    return render(request, "catalog/_queues.html", {"queues": queues()})
 
 
 def _promotion_sync_context(request: HttpRequest) -> dict:

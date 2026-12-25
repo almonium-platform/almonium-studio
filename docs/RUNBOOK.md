@@ -6,10 +6,10 @@ unless it says so.
 
 ## Production book summary diagnostics
 
-Three summaries are written side by side on the Claude plan (`book_summaries.AT_ONCE`), and
-a finished one starts the next; the quarter-hour pass only fills empty places and starts
-again after the plan had no room. To see how many books wait, count the published originals
-whose key (`book_summaries.keys`) has no current `book_summary` artifact. To have one book
+Up to twelve summaries are written side by side on the Claude plan (`book_summaries.AT_ONCE`),
+and a finished one fills the free places; the quarter-hour pass does the same and starts
+again after the plan had no room. How many books wait is on the dashboard ("Queues", the row
+"Book summaries"), counted by each pass. To have one book
 written before its turn, queue its run the way `dispatch_due` does (a run keyed
 `<edition>:<version>:<key>`, status `queued`, then `generate_book_summary.delay`).
 
@@ -1294,6 +1294,29 @@ without reloading the page.
   productions' ticks come from the same container, so they stand still too.
 - No worker of a kind in a server's row: that container is not running there.
 - By hand: `./plan-manage shell -c "from almonium_studio.jobs.servers import look, servers; look(); print(servers())"`.
+
+### The queues on the dashboard (25 December 2026)
+
+The "Queues" panel under "Servers" shows everything that waits, in three kinds of row
+(`jobs/queues.py`, rows in `QueueSeen`, migration `0104`); it asks for its own part again
+every ten seconds.
+
+- **Work that takes its own turn** ("Book summaries: 128 waiting · 12 under way · up to 12 at
+  once"): started a few at a time by a pass of its own, so what waits is in no queue. The
+  pass writes the numbers down each time it runs (`record_backlog`); "counted … ago" says
+  when. A new kind of such work must call `record_backlog`, or it waits unseen as the
+  summaries did.
+- **A queue the workers take from** ("Book jobs: 0 sent and not yet taken"): the clock reads
+  each queue's length from the queue itself every ten seconds (`look_at_queues`). Long with
+  idle servers means the plans' accounts are the limit; long with busy servers means the
+  workers are (they open places by themselves, "How many jobs run at once").
+- **A step of a book** ("Level adaptation: 19 running · 2 queued"): the runs queued and
+  running now, read as the page is made. "Marked running and untouched for over an hour"
+  (`SILENT_AFTER`) is a run whose worker is gone or that is stuck; find it with
+  `PipelineRun.objects.filter(status="running", updated_at__lt=...)`.
+- The head also counts the jobs set to run again later (`WaitingJob`: the plan was used up,
+  or the book's other jobs were still at work).
+- By hand: `./plan-manage shell -c "from almonium_studio.jobs.queues import look_at_queues, queues; look_at_queues(); print(queues())"`.
 
 ## Question workers on another machine (24 December 2026)
 

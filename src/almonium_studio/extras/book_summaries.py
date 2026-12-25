@@ -61,11 +61,16 @@ BATCH = 32
 # A running job touches its run every minute (`heartbeat`), so one silent this long is dead:
 # its worker went with a release. Two hours of waiting stopped every summary on 25 December.
 LEASE = timedelta(minutes=10)
-# How many summaries are written side by side. Until 25 December 2026 it was one, and an
-# original was started only by the quarter-hour pass: a job takes three minutes, so the plan
-# stood idle twelve minutes in fifteen and 149 of 194 originals waited while Claude had
-# used 3% of its week.
-AT_ONCE = 3
+# How many summaries are written side by side. The servers do not limit this job (it is a
+# conversation with Claude, and the workers open places while jobs wait); the plan does: three
+# at once filled 8% of one account's five-hour window in 45 minutes (25 December 2026). So the
+# number is set above what two accounts carry, and the plan says when it is enough: an
+# account whose window or week is full is not used, and a job it refuses is held for the
+# quarter-hour pass. Until that day it was one, started on the quarter hour, and 149 of 194
+# originals waited.
+AT_ONCE = 12
+# The name the dashboard's queues know the summaries by (jobs/queues.py).
+BACKLOG = "Book summaries"
 # Kept beside the page: the edition's chapters on the day the guide was approved.
 CHAPTERS = "editionChapters"
 ROUNDS = "rounds"
@@ -361,13 +366,7 @@ def rounds(run):
 
 def dispatch_all_due():
     """Start summaries until ``AT_ONCE`` are being written; the books started."""
-    started = []
-    for _ in range(AT_ONCE):
-        slug = dispatch_due()
-        if not slug:
-            break
-        started.append(slug)
-    return started
+    return _start(AT_ONCE)
 
 
 def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
@@ -377,6 +376,14 @@ def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
     an original or a translation; with ``more_rounds`` a draft whose repairs are spent
     gets ``MAX_REPAIRS`` more, on top of every answer already paid for.
     """
+    started = _start(
+        1, edition_slug=edition_slug, repair_account=repair_account, more_rounds=more_rounds
+    )
+    return started[0] if started else None
+
+
+def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
+    """Start up to ``most`` jobs in one reading of the books, and say what is left waiting."""
     from almonium_studio.extras.tasks import generate_book_summary
 
     if (
@@ -385,12 +392,14 @@ def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
         or bool(edition_slug) != bool(repair_account)
         or not available_accounts(repair_account)
     ):
-        return None
+        return []
     now = timezone.now()
     runs = PipelineRun.objects.filter(stage=STAGE)
     active = runs.filter(status__in=[STATUS.RUNNING, STATUS.QUEUED])
-    if active.filter(updated_at__gt=now - LEASE).count() >= (1 if edition_slug else AT_ONCE):
-        return None
+    under_way = active.filter(updated_at__gt=now - LEASE).count()
+    free = min(most, (1 if edition_slug else AT_ONCE) - under_way)
+    if free <= 0:
+        return []
     if edition_slug:
         refused = runs.filter(
             Q(error__startswith=REFUSAL) | Q(summary__feedback__0__isnull=False)
@@ -425,6 +434,7 @@ def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
     # Finish drafts already reviewed before starting another book.
     pending = {run.edition_id for run in previous.values() if needs_repair(run)}
     editions.sort(key=lambda e: e.id not in pending)
+    started, waiting = [], 0
     for e in editions:
         if e.id not in stamped:
             continue
@@ -435,6 +445,15 @@ def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
             (prior.status == STATUS.FAILED and not needs_repair(prior))
             or (prior.status == STATUS.SUCCEEDED and (e.id, key) in released)
         ):
+            continue
+        if len(started) == free:
+            # no place for it in this pass: it waits, and is counted
+            written_now = (
+                prior
+                and prior.status in (STATUS.RUNNING, STATUS.QUEUED)
+                and prior.updated_at > now - LEASE
+            )
+            waiting += not written_now
             continue
         with transaction.atomic():
             run, created = runs.select_for_update().get_or_create(
@@ -460,8 +479,14 @@ def dispatch_due(*, edition_slug=None, repair_account=None, more_rounds=False):
                 run.summary.pop("repairAccount", None)
             run.save(update_fields=["status", "summary", "updated_at"])
             transaction.on_commit(lambda key=str(run.id): generate_book_summary.delay(key))
-            return e.slug
-    return None
+            started.append(e.slug)
+    if not edition_slug:
+        from almonium_studio.jobs.queues import record_backlog
+
+        record_backlog(
+            BACKLOG, waiting=waiting, under_way=under_way + len(started), at_once=AT_ONCE
+        )
+    return started
 
 
 class Held(Exception):

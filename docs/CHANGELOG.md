@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- The dashboard shows everything that waits ("Queues", under "Servers"): the jobs sent to
+  each queue and not yet taken, the runs queued and running by step of a book (and those
+  marked running that nothing has touched for an hour), and the book summaries waiting for
+  their turn (`jobs/queues.py`, `QueueSeen`, migration `0104`).
+- Up to twelve book summaries are written side by side (`book_summaries.AT_ONCE`, three
+  before): the Claude plan is the limit, not the number. One pass starts every free place
+  in a single reading of the books.
 - The dashboard shows every server's workers, live ("Servers"): each server's processor and
   free memory, and for each kind of job the jobs in hand and the places open, asked for
   again every ten seconds. Every worker answers a question over the queue (`places`,

@@ -145,6 +145,7 @@ urlpatterns = [
     ),
     path("", views.dashboard, name="dashboard"),
     path("servers/", views.servers_now, name="servers"),
+    path("queues/", views.queues_now, name="queues"),
     path("activity/", catalogue_activity_view, name="catalogue-activity"),
     path("activity/removed/", removed_activity_view, name="removed-activity"),
     path("editions/<uuid:edition_id>/activity/", edition_activity, name="edition-activity"),
