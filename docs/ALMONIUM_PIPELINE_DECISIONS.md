@@ -4929,10 +4929,17 @@ What does not change:
   `cefrEstimate`) and on the Studio's page (`held_level`), so no stored analysis is
   rewritten and nothing is read or translated again. An original's chapters are shown as
   before, at the stricter judge's level: an original's own level is drawn from them.
-  Counted on production first: of 1,640 chapters of levels, 92 were shown above their
-  book's level and 3 still are (each read above it by both judges); 170 change, each by one
-  level down, and 81 are now shown *below* their book's level, 76 of them B1 in a B2 book (37 of
-  the 46 chapters of *Adventures of Huckleberry Finn* B2).
+  Counted on production after the release, as served (`chapter_rows` with and without the
+  rule, which also covers books whose analysis is found through `retained_projections`; a
+  count before the release had missed those and said 170 chapters): of the 4,114 chapters
+  of the 148 published levels, 389 changed in 88 books, none upward. 143 were shown above
+  their book's level and 13 still are. 306 are now shown *below* their book's level, where
+  52 were: 205 chapters of B2 books went from B2 to B1 (37 of the 46 chapters of
+  *Adventures of Huckleberry Finn* B2) and 47 chapters of B1 books from B1 to A2. Two
+  opening pieces went down two levels, B2 to A2 (*Germinal* B2 and *The Shadow-Line* B2,
+  chapter 0). In the 16 levels in review, 93 of 605 chapters changed, and those shown
+  above went from 100 to 10. Every other field of every chapter row was identical before
+  and after in all 147 levels compared.
 - How often the judges read (`DIFFICULTY_READINGS`, three times each only where their first
   readings differ), what each is told (`WORDING_NOTE`, `FREQUENCY_NOTE`), and fidelity: a
   level still needs a clean meaning check.

@@ -162,9 +162,9 @@ def shown_level(difficulty: dict, *, adaptation: bool) -> str | None:
     judge read the whole chapter at (``judges``). One judge at the target is enough for a
     chapter to hold it (``pilot_difficulty.holds``), and a chapter that holds B1 is not shown
     as B2 for the other judge's reading. Nothing stored changes: the analysis keeps the
-    stricter reading, its evidence and its description. Counted on production that day, of
-    1,640 chapters of levels 92 were shown above their book's level and 3 still are, each
-    read above it by both judges; 81 are shown below it, 76 of them B1 in a B2 book.
+    stricter reading, its evidence and its description. Counted on production that day, as
+    served: of the 4,114 chapters of the 148 published levels, 143 were shown above their
+    book's level and 13 still are; 306 are shown below it, where 52 were.
     """
 
     level = difficulty.get("cefr_estimate")
