@@ -470,6 +470,24 @@ def test_a_price_change_does_not_make_the_judges_read_again(edition, monkeypatch
     assert analysis_context(edition)["projection_state"] == "complete"
 
 
+def test_a_reading_ordered_before_a_price_change_is_filed_when_it_ends(edition, monkeypatch):
+    """The plans' shares changed on 25 December 2026 with two books' readings under way: they
+    ended well, were never filed, and the books were held as never read."""
+
+    from almonium_studio.levels import pilot_difficulty
+
+    run = queue_analysis(str(edition.id))
+    monkeypatch.setattr(
+        pilot_difficulty,
+        "seat_prices",
+        lambda provider, model: {"input": "99", "cached_input": "9", "output": "999"},
+    )
+    judges = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    analyze_chapters(str(run.id), provider=judges)
+
+    assert analysis_context(edition)["projection_state"] == "complete"
+
+
 NEWER = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol"
 
 

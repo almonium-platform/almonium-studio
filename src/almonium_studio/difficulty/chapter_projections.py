@@ -486,8 +486,9 @@ def refresh_projections(run_id: str, *, token: str | None = None) -> None:
         ]
         persist(KINDS[0], book)
         # A late old-model completion may add history, but must not displace
-        # projections from the currently configured analysis model.
-        if spec == edition_spec(edition):
+        # projections from the currently configured analysis model. A price is no part of who
+        # read: a reading ordered before the prices changed is filed like any other.
+        if spec_identity(spec) == spec_identity(edition_spec(edition)):
             edition.artifacts.filter(kind__in=KINDS, is_current=True).exclude(
                 id__in=retained
             ).update(is_current=False)

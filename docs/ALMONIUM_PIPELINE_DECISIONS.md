@@ -4606,7 +4606,11 @@ call, and the totals an audit, a probe or a pilot wrote down for its page. Calls
 are billed at list price and were left. Workers still finishing their jobs on the code before
 the release go on writing at the old shares for a few hours. A share changed again needs such a
 migration too. No reading is bought again for it: prices are no part of what a reading is
-found by (`chapter_analysis.spec_identity`, `fidelity_audit._identity`).
+found by (`chapter_analysis.spec_identity`, `fidelity_audit._identity`). One place still
+compared them: a reading of a book's chapters ordered before the release and ended after it was
+kept and not filed (`refresh_projections`), and the B1 of *The Memoirs of Sherlock Holmes* and
+of *Vingt mille lieues sous les mers* were held as unread within ten minutes. It compares the
+identity now.
 
 Not measured yet: Google's plan since the end of December, and the Claude account whose plan
 changed on 25 December.
