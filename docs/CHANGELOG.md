@@ -6,6 +6,16 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A production's ticks are sent by a clock and no longer by the tick before
+  (`productions/clock.py`, `manage.py production_clock`, the `clock` container; pipeline
+  decisions, "A clock sends the ticks"). The release of 08:43 UTC stopped all sixteen
+  productions for an hour and forty minutes: the earlier plans workers, told to finish
+  their jobs, held every production's next tick as a delayed message and neither ran it nor
+  gave it back. The ticks were sent by hand at 10:25. Now a process of its own sends each
+  production under way one tick every thirty seconds, from the database; a tick no worker
+  took within a minute is thrown away, and the quarter-hour pass logs an error and sends the
+  ticks itself when productions were not looked at for ten minutes. Infra: the `clock`
+  service of the studio's Compose file.
 - A level closed by a failed probe stays closed when the writer, a judge, an auditor or a
   prompt changes (`adaptation_floor.ladder`; pipeline decisions, "A failed probe closes its
   level until a person tries it again"). It read as untried until now, and the next

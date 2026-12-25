@@ -57,6 +57,9 @@ the usual reserve.
   `pyproject.toml`: `docker compose up -d --build web worker`. Environment-only
   changes: `docker compose up -d web worker`. `docker compose logs -f web
   worker` when something looks stale; hard-reload the browser for static files.
+- The `clock` service sends the productions their ticks (`manage.py
+  production_clock`). It has an image of its own: after a change to
+  `productions/clock.py` or the command, `docker compose up -d --build clock`.
 - **Do not rebuild while a paid job is running.** Replacing the worker
   container kills its task; tasks are acknowledged on receipt, so the broker
   does not redeliver, and the run stays "running" (next section). The edition
@@ -553,6 +556,11 @@ a lost lock no longer stops a book"):
   jobs. `docker ps` on the server shows them as
   `almonium_studio_plans_prod_r<time>`: the newest takes jobs, the others are
   finishing and remove themselves. Do not remove one by hand.
+  A finishing worker keeps the delayed messages it holds until it exits. A
+  production's ticks are not among them since 25 December 2026 (the clock
+  sends them); a job that waits by asking to be run again later
+  (`check_source_text`, a sentence adjudication) can be, and comes back when
+  that worker exits.
 - A judge's reading of a chapter left by a dead worker is free again after
   five minutes (`pilot_difficulty.ABANDONED`); a whole reading of a book after
   ten (`chapter_analysis.LEASE_DURATION`). The job's message comes back by
@@ -641,6 +649,18 @@ a lost lock no longer stops a book"):
   `catalog_productiontick`. A row there is a tick's claim; it ends five
   minutes after its `expires_at` was last set (`production.TICK_CLAIM`), and a
   row older than that is taken over by the next tick. Nothing needs deleting.
+- No production moves, and the log has "production(s) were not looked at for
+  over 10 minutes": the clock is down. Since 25 December 2026 the ticks are
+  sent by the `clock` container (`manage.py production_clock`, every
+  `production.TICK_SECONDS`), which reads the productions under way from the
+  database; no tick asks for the next one. `docker ps | grep clock` and its
+  log say what is wrong; `python manage.py production_clock --once` in the web
+  container sends one round by hand. While the clock is down the quarter-hour
+  pass (`factory_tick`) sends the ticks, so the books move every 15 minutes
+  and not every 30 seconds. If the clock runs and nothing moves, no plans
+  worker is taking the ticks: look at the newest
+  `almonium_studio_plans_prod_r<time>` container. On the laptop the clock is
+  the Compose service `clock`.
 
 For anything else:
 

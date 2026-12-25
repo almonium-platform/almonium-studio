@@ -6,6 +6,7 @@ from django.utils import timezone
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
 from almonium_studio.dictionary.tasks import recheck_book_gaps
 from almonium_studio.extras import book_summaries
+from almonium_studio.productions import clock
 from almonium_studio.productions.factory import tick
 from almonium_studio.productions.production import check_translations
 from almonium_studio.spending.outside_calls import recover_due
@@ -22,6 +23,7 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        self._productions_standing_still()
         recover_due()
         book_senses.recover_due()
         translation_cefr.dispatch_due()
@@ -61,3 +63,27 @@ class Command(BaseCommand):
                 self.stdout.write(f"spend guard recorded as {report.id}")
         except Exception:
             logger.exception("The spend guard could not read the ledger")
+
+    def _productions_standing_still(self):
+        """Say so when productions are not being ticked, and tick them from here.
+
+        The clock sends the ticks (``manage.py production_clock``). When it is down, this
+        pass keeps the productions moving at its own pace and logs the error every time.
+        """
+
+        try:
+            still = clock.standing_still()
+            if not still:
+                return
+            minutes = int(clock.STANDING_STILL.total_seconds() // 60)
+            logger.error(
+                "%d production(s) were not looked at for over %d minutes (%s): the clock "
+                "that sends their ticks is down (manage.py production_clock), or no plans "
+                "worker takes them. Sent every production a tick from the factory pass.",
+                len(still),
+                minutes,
+                ", ".join(run.edition.slug for run in still),
+            )
+            clock.send_ticks()
+        except Exception:
+            logger.exception("Could not check whether the productions are being ticked")

@@ -167,6 +167,18 @@ services:
       model-cache-init:
         condition: service_completed_successfully
 
+  # The clock of the productions: every thirty seconds it reads which books are in
+  # production and sends each a tick (productions/clock.py). The plan workers on the host
+  # run the ticks; nothing here calls a model.
+  clock:
+    restart: unless-stopped  # comes back with the laptop (owner, 2 December 2026)
+    build: .
+    environment: *app-environment
+    command: python manage.py production_clock
+    depends_on:
+      web:
+        condition: service_healthy
+
   # Offline sentence alignment only (SENTENCE_ALIGNMENT_QUEUE): minutes per book, so it
   # never holds the worker above. One process by default; with embeddings on Modal the
   # matching is single-core Python, so ALIGNER_CONCURRENCY=2 roughly halves a backfill.

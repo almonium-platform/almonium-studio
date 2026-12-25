@@ -88,6 +88,8 @@ Rules of thumb:
   enough.
 - Only Celery task code — `docker compose up -d --build worker` is enough, but
   rebuilding both is always safe.
+- The production clock (`productions/clock.py`, the `production_clock` command) —
+  it runs in the `clock` service: `docker compose up -d --build clock`.
 - `.env` or compose environment values — no rebuild needed, just
   `docker compose up -d web worker` to recreate the containers with the new
   environment.

@@ -7,13 +7,14 @@ from celery import shared_task
 
 @shared_task(name="almonium_studio.catalog.tasks.produce_edition", acks_late=True)
 def produce_edition(run_id: str) -> None:
-    """Move a production one step and ask to be called again until it is finished.
+    """Move a production as far as it goes without waiting: one tick.
 
     Each call is short unless it mends a chapter: the long jobs a production starts run as
-    their own tasks, and this one only looks at where they are.
+    their own tasks, and this one only looks at where they are. It does not ask to be called
+    again. The clock sends the next tick (``productions/clock.py``), so a production does
+    not depend on a message one worker holds.
     """
 
-    from almonium_studio.productions.production import TICK_SECONDS, advance
+    from almonium_studio.productions.production import advance
 
-    if not advance(run_id):
-        produce_edition.apply_async((run_id,), countdown=TICK_SECONDS)
+    advance(run_id)

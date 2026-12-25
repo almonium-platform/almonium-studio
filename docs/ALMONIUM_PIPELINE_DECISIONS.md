@@ -4045,3 +4045,60 @@ Tests: `test_a_person_can_have_todays_writer_write_a_closed_level_afresh`,
 `test_writing_afresh_stays_on_offer_after_a_probe_that_took_the_earlier_writers_chapters`,
 `test_a_chapter_todays_writer_wrote_already_is_not_written_afresh`,
 `test_the_page_offers_to_write_a_closed_level_afresh_and_names_the_writer`.
+
+## A clock sends the ticks (25 December 2026)
+
+**What happened.** A production is moved by a tick: a job of a second or two
+(`tasks.produce_edition`) that looks at where the production's long jobs are and starts the
+next. A tick that found the production unfinished asked for the next tick itself, as a
+message to be run thirty seconds later. Celery keeps such a delayed message in the worker
+that received it until it is due. A release tells the earlier plans workers to stop: each
+takes nothing new, finishes the jobs it has, for up to six hours, and exits. A worker in
+that state neither runs the delayed messages it holds nor gives them back; RabbitMQ hands
+them to another worker only when it exits. After the release of 08:43 UTC on 25 December
+the `plans` queue showed nothing waiting and 31 messages held by the two earlier workers,
+and all sixteen productions stood still until their ticks were sent by hand at 10:25. Left
+alone they would have waited for the janitor to close them as left behind after two hours
+and for the quarter-hour pass to start them again, a counted start each.
+
+**What was wrong with the shape.** The next look at a production existed in one place: a
+message in one worker's memory. That gave three faults, of which the release was the
+loudest.
+
+- A worker that holds the message and does not run it stops the production (the release).
+- A tick that fails before it asks for the next one ends the chain; nothing calls the
+  production again until the janitor does.
+- Anything that sends one more tick, a restart by hand or a message delivered twice, starts
+  a second chain that never ends. The claim (`production._one_tick`) kept the two from
+  working at once, so it cost nothing but was never cleaned up either.
+
+**What it is now.** No tick asks for the next one. A process of its own
+(`manage.py production_clock`, the `clock` container on the server and on the laptop) reads
+from the database which productions are under way and sends each one tick, every
+`production.TICK_SECONDS` (30). The database is the only record of what has to be ticked.
+
+- A tick that is lost, held or failed costs thirty seconds: the next round sends another.
+- A tick carries an end (`clock.TICK_EXPIRES_SECONDS`, 60): one no worker took in that time
+  is thrown away where it waits, so a queue that stood for an hour does not come back as an
+  hour of ticks. Measured on the laptop's RabbitMQ: three ticks with a five-second end, sent
+  to a queue nobody read, were gone from it eight seconds later.
+- A tick that arrives twice finds the production claimed and does nothing, as before.
+- A production still starts with a tick of its own, so it does not wait for the round.
+- The ticks still run on the plans workers: a tick may mend a chapter, which calls a plan.
+
+**When the clock itself is down.** The quarter-hour pass (`factory_tick`) reads which
+productions no tick has looked at for ten minutes (`clock.standing_still`,
+`clock.STANDING_STILL`; a tick at work holds the claim and is not counted). If there are
+any it logs an error naming them and sends every production a tick itself, so the books go
+on at the pass's pace and the error is in the log every fifteen minutes ("Studio logging
+errors" in Grafana) until the clock is back.
+
+**Not done.** Three other jobs on the plans queue wait by asking to be run again later
+(`check_source_text`, `analyze_edition_chapters` after an error, the two sentence
+adjudications): one of those held by a stopping worker waits until that worker exits. None
+of them is the only thing that moves a book: a production takes a step up again after
+`production.STALL` (30 minutes), and the janitor closes what nobody touched for two hours.
+Having a stopping worker give its delayed messages back was looked at and left: Celery has
+no supported way to do it in a warm stop, and it would have fixed the first fault only.
+
+Tests: `tests/test_production_clock.py`.

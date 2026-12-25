@@ -25,9 +25,10 @@ made in Ukraine and hosted in Germany, and a work under copyright in either hold
 target before anything is spent. An unknown verdict, or a check that could not be made, goes
 ahead with the reason logged; Almonium checks the publication itself again.
 
-The production is a run on the source edition that a short task moves forward and then asks
-to be called again (``tasks.produce_edition``): it holds no worker while the long jobs it
-started run on theirs, and it picks up where it was after a restart.
+The production is a run on the source edition that a short task moves forward
+(``tasks.produce_edition``, a tick) each time the clock sends one (``clock.py``, every
+``TICK_SECONDS``): it holds no worker while the long jobs it started run on theirs, and it
+picks up where it was after a restart.
 """
 
 from __future__ import annotations
