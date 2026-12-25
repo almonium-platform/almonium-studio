@@ -13,23 +13,18 @@ list dollar uses up. Re-measure when a plan, a model or a prompt changes.
 | almonium Claude (`claude-almo`, `.claude-2`) | $200/month ($46.15 per allocated week) since 25 December 2026 | Monday 22:00 Kyiv before the upgrade; read it again | entry writers, book reviews first |
 | kuzanoleg Codex (`codex-home`, `.codex-2`) | Pro 100, $100/month ($23.08 per allocated week) | Read the weekly reset from the CLI | books |
 | familsubs Codex (`codex-family`, `.codex`) | Pro 100, $100/month ($23.08 per allocated week) again since 25 December 2026 | Read the weekly reset from the CLI | spare |
-| Google (`antigravity-cli`) | the $20 plan at a student's price, 200 UAH/month (about $4.46) since the end of December 2026 | Read it from the meter | dictionary entries |
+| Google (`antigravity-cli`) | the $20 plan at a discount since the end of December 2026 | Read it from the meter | dictionary entries |
 
 Billing history, from the invoices (checked 25 December 2026):
 
 - familsubs Claude: $200 a month since 30 August 2026, except November 2026 ($100);
   Verified Ultra since 1 December.
 - almonium Claude: $100 a month since 26 October 2026, lapsed 26 November to
-  2 December (Pro $20 from 2 December), back on $100 from 7 December, $200 from 25 December ($159.41 with the unused days taken off).
-- kuzanoleg Codex: Pro 100, paid on 10 October, 9 November and 16 December 2026.
+  2 December (Pro $20 from 2 December), back on $100 from 7 December, $200 from 25 December.
+- kuzanoleg Codex: Pro 100 since 10 October 2026.
 - familsubs Codex: Pro 100 from 4 October to 3 December 2026, Plus from 4 December,
   Pro 100 again from 25 December.
-- Google: one month of AI Ultra ($200) from 20 November 2026; the next charge was refunded.
-- API keys: OpenAI's was given for free, so what Studio lists as spent there was not paid.
-
-Paid in all, 30 August to 25 December 2026: $1,877.24 (Claude $699.64 familsubs, shared with
-other people, and $362.27 almonium; Codex $315.33 and $300; Google $200), and 200 UAH a month
-for Google since.
+- Google: AI Ultra for one month from 20 November 2026, the $20 plan at a discount since.
 
 The Studio keeps only each account's current price (`pricing.PLAN_WEEK_USD` and
 `ACCOUNT_PLAN_MONTH_USD`). Stored call costs are list price times the plan's share and

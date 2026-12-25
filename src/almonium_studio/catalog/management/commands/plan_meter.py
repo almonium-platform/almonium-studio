@@ -178,12 +178,12 @@ class Command(BaseCommand):
                         session_percent=gemini.get("session_percent"),
                         resets_at=gemini.get("week_resets_at"),
                         session_resets_at=gemini.get("session_resets_at"),
-                        plan_type="AI Pro (student)",
+                        plan_type="AI Pro",
                     )
                     PlanAccount.objects.get_or_create(
                         provider="antigravity",
                         account=ACCOUNT,
-                        defaults={"plan_label": "AI Pro (student)"},
+                        defaults={"plan_label": "AI Pro"},
                     )
         from almonium_studio.ai.elevenlabs_meter import (
             ACCOUNT as ELEVENLABS_ACCOUNT,
