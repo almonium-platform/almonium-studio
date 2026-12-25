@@ -234,6 +234,11 @@
   },
   "unsupported": {
     "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
-    "lexeme.grammar.read": "New in v4.26 (25 December 2026): no abbreviation is written yet, and the apps have no line for it."
+    "lexeme.grammar.read": "New in v4.26 (25 December 2026): no abbreviation is written yet, and the apps have no line for it.",
+    "features.Style": "New in v4.29 (25 December 2026): no written entry has it yet. Both apps have its label; the tour checks it once the pass over the notes has written the first.",
+    "lexeme.grammar.after_number": "New in v4.29 (25 December 2026): no written entry has it yet. Both apps have its label; the tour checks it once the pass over the notes has written the first.",
+    "lexeme.grammar.aspect_also": "New in v4.29 (25 December 2026): no written entry has it yet. Both apps have its label; the tour checks it once the pass over the notes has written the first.",
+    "lexeme.grammar.be_with": "New in v4.29 (25 December 2026): no written entry has it yet. Both apps have its label; the tour checks it once the pass over the notes has written the first.",
+    "sense.grammar.after_number": "New in v4.29 (25 December 2026): no written entry has it yet. Both apps have its label; the tour checks it once the pass over the notes has written the first."
   }
 }

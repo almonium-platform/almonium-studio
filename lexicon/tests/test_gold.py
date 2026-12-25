@@ -128,6 +128,11 @@ PINNED = {
     # reciprocal_of, reflexive_of), so the other languages' prompts change by those two passages. 25 December 2026
     ("en", "v4.28"): "a4414df8aa30", ("de", "v4.28"): "c9fefc9a95e8", ("fr", "v4.28"): "75d876ed750f", ("es", "v4.28"): "a92f826baeda", ("it", "v4.28"): "82069b0b86c5", ("pt", "v4.28"): "48c13806f902",
     ("ru", "v4.28"): "e6a4b8995a6d", ("uk", "v4.28"): "7ccb394cd5ba", ("pl", "v4.28"): "f0a5f6964d5d", ("nl", "v4.28"): "7d81186309d4", ("sv", "v4.28"): "49f588905222", ("tr", "v4.28"): "0a799cc25548",
+    # v4.29: Polish, Dutch and Ukrainian get full rules of their own (forms, notes, frames, spelling) and Polish and Dutch a
+    # closed list of sound symbols; the template gains six fields (Hum, Style, Degree=Dim, after_number, aspect_also,
+    # be_with) and the sentence that keeps "us" out of the entry of "US".
+    ("en", "v4.29"): "13e349ee1718", ("de", "v4.29"): "7fa44c638c32", ("fr", "v4.29"): "2650e9af811f", ("es", "v4.29"): "b0486b0df9c4", ("it", "v4.29"): "d384536a7934", ("pt", "v4.29"): "eb5ab1941de7",
+    ("ru", "v4.29"): "d1b415127b42", ("uk", "v4.29"): "0f660c427920", ("pl", "v4.29"): "d021f35d4e92", ("nl", "v4.29"): "c140df818cdd", ("sv", "v4.29"): "a4c9cda9d210", ("tr", "v4.29"): "e7c1def0490e",
 }
 ANSWER = """# Review
 
@@ -351,6 +356,17 @@ def test_a_text_changed_in_a_version_does_not_reach_the_older_ones():
     for lang, word in (("fr", "être"), ("it", "essere")):
         assert f"is conjugated with {word}" in prompting.system_prompt(lang, "v4.5")
         assert f"is conjugated with {word}" not in prompting.system_prompt(lang, "v4.4")
+
+
+def test_polish_and_dutch_have_a_closed_list_of_symbols_and_rules_of_their_own_from_v4_29():
+    for lang, variety, word in (("pl", "pl-PL", "t͡ɕ"), ("nl", "nl-NL", "œy")):
+        new, old = prompting.system_prompt_v4(lang, "v4.29"), prompting.system_prompt_v4(lang, "v4.28")
+        assert f"Use only these symbols:\n{variety}: consonants" in new and word in new.split("Use only these symbols:")[1].split("\n")[1]
+        assert "Use only these symbols" not in old and prompting.PRONUNCIATION_V4[lang] in old and prompting.PRONUNCIATION_V4[lang] not in new
+    assert "studenci" in prompting.system_prompt_v4("pl", "v4.29") and "studenci" not in prompting.system_prompt_v4("pl", "v4.28")
+    assert "Degree=Dim (huisje" in prompting.system_prompt_v4("nl", "v4.29") and "be_with Direction" in prompting.system_prompt_v4("nl", "v4.29")
+    assert "conjugation 1 where the 3pl ends in -уть" in prompting.system_prompt_v4("uk", "v4.29")
+    assert "us beside US" in prompting.system_prompt_v4("en", "v4.29") and "us beside US" not in prompting.system_prompt_v4("en", "v4.28")
 
 
 def test_a_variety_keeps_its_old_sound_conventions_in_the_older_prompts():

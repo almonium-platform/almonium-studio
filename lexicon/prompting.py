@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.28")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.29")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -762,6 +762,77 @@ EXTRA_GRAMMAR_V4[("es", "v4.25")] = (
     "la and una do all the same (la a, la hache, la app, la alta costura). The key says it, so the note does not),")
 
 
+
+# ---- Prompt v4.29: Polish, Dutch and Ukrainian get the rules the six first languages have -------------------------
+# Until v4.28 Polish and Dutch were written from one line each. A language whose transcriptions have a closed list
+# of symbols from some version on (inventories/<variety>.json) no longer replaces the pronunciation section whole.
+LISTED_SINCE = {"nl": "v4.29", "pl": "v4.29"}
+
+ORTHOGRAPHY_V4[("pl", "v4.29")] = (
+    "Polish spelling changed on 1 January 2026, when the rules of the Rada Języka Polskiego came into force: the name of an "
+    "inhabitant of a town or a district is written with a capital letter (Warszawianin, before that warszawianin) and nie is "
+    "joined to every adjectival participle (nieczytający, niezrobiony). The lemma is the spelling in force today; the spelling of before 2026 is a pre-reform spelling, "
+    "listed beside it. ")
+ORTHOGRAPHY_V4[("nl", "v4.29")] = (
+    "Dutch is spelled by the Woordenlijst Nederlandse Taal (the Groene Boekje), the same for the Netherlands and Belgium: "
+    "pannenkoek and product are today's spellings, pannekoek (before 1995) and produkt are pre-reform spellings. A spelling "
+    "belongs to nl-NL or nl-BE only where the two countries write the word differently. ")
+
+FORMS_V4[("pl", "v4.29")] = (
+    "Nouns: the genitive singular (always: no rule tells a masculine stołu from chleba), the nominative plural and the genitive "
+    "plural, and any other form a learner would not expect from these: a locative or dative singular whose stem changes "
+    "(mieście, lesie, psu), a vocative used in address (panie, Boże). A noun for men gives the nominative plural it has for them "
+    "(studenci, Polacy, profesorowie). Verbs: the present of an imperfective or the future of a perfective (Tense=Fut) in the "
+    "1sg, 2sg and 3pl (piszę, piszesz, piszą), the past 3sg masculine and feminine, the past 3pl for men (Gender=Vir) where "
+    "its vowel differs from the singular's (miał, mieli; szedł, szli), and the imperative 2sg. Adjectives: the comparative, and "
+    "the nominative plural for men where a consonant changes (dobry, lepszy, dobrzy; wysoki, wyższy, wysocy). Adverbs: the "
+    "comparative when irregular (dobrze, lepiej). A plural form of an adjective, a pronoun, a numeral or a past tense that is "
+    "used of men and of groups that include a man has Gender=Vir (dobrzy, byli), and the plural used of everything else has "
+    "Gender=Nvir (dobre, były); neither carries a note that says so. A form of a pronoun used after a preposition has "
+    "PrepCase=Pre (niego), the one used without PrepCase=Npr (jego). A verb whose one set of forms serves both aspects has "
+    "aspect Both (aresztować).")
+FORMS_V4[("nl", "v4.29")] = (
+    "Nouns: the plural, and both plurals where two are in use, each with its frequency (appels, appelen), and the diminutive "
+    "with Degree=Dim (huisje, boompje, mannetje, koninkje, weggetje); a noun without one of the two has number or no such "
+    "form. Verbs: the past tense singular (Tense=Past, Number=Sing) and the past participle (VerbForm=Part) of every verb, weak "
+    "ones too (werkte, gewerkt; leefde, geleefd), the past tense plural where its vowel differs from the singular's (nam, "
+    "namen; was, waren), and a present form that is irregular (heeft, is, kan, wil, mag). A separable verb stays under its "
+    "joined infinitive, with separable true and separable_prefix, and gives its forms as they are written (opbellen: belde "
+    "op, opgebeld). Adjectives: the comparative and the superlative where they are irregular (goed, beter, best; veel, meer, "
+    "meest); the form in -e is built by rule and is not listed, and an adjective that has none is invariable (roze, plastic).")
+FORMS_V4[("uk", "v4.29")] = FORMS_V4[("uk", "v4.23")].replace(
+    "Verbs: the present or future 1sg",
+    "A noun for a person gives the vocative singular (Case=Voc: друже, мамо, пане). Verbs: the present or future 1sg")
+
+LANGUAGE_NOTES_V4[("pl", "v4.29")] = """
+A noun gives its gender, and a masculine noun its animacy: Hum for a man (student, lekarz, Polak), Anim for an animal and for a noun whose accusative singular is its genitive like an animal's (pies; papieros, pomidor), Inan for the rest (stół). A verb gives its aspect and lists its aspect partner as a relation (robić and zrobić, kupować and kupić); a prefixed verb with a meaning of its own is no partner of the plain verb (przepisać is not the partner of pisać). A verb gives its conjugation as Polish school grammar numbers it, by the 1sg and 2sg of the present: 1 for -ę, -esz (piszę, piszesz), 2 for -ę, -isz or -ysz (robię, robisz), 3 for -am, -asz (czytam, czytasz), 4 for -em, -esz (umiem, umiesz). A verb the dictionaries enter with się is a lemma of its own under that spelling, with reflexive true (bać się, śmiać się); where się only adds a use to a verb entered without it, that use is a sense of the verb with reflexive true and its reflexive_meaning (myć się Self, spotykać się Each, otwierać się Change). A verb said without a subject, in the third person singular, has valency Impers on the lexeme (świta, grzmi) or on the sense that is so used (chce mi się). A word used only as a predicate (trzeba, można, warto, wolno) has position Pred. A numeral gives num_type. Polish has no articles, so a definition may have as few as four words.
+"""
+LANGUAGE_NOTES_V4[("nl", "v4.29")] = """
+A noun gives its gender as the dictionaries do: Masc or Fem for a de-word (Com where they give only "de", and for a noun for a person of either sex), Neut for a het-word; a noun used with de and with het has the commoner one in gender and the other in gender_also (de/het aanrecht). A diminutive is a form of its noun, not a headword, unless it has a meaning the noun lacks (meisje, koekje, toetje, ijsje): then it is a lemma, neuter, with a diminutive_of relation where the noun exists. A noun of measure, time or money that stays singular after a number has after_number Sing (jaar, uur, kilo, euro, keer, man). A verb gives its conjugation (weak for werken, werkte, gewerkt; strong for lopen, liep, gelopen; mixed for bakken, bakte, gebakken; irregular for zijn, hebben, kunnen) and its auxiliary: have for hebben, be for zijn, both where senses differ, each sense then giving its own, and both with be_with Direction for a verb of movement (lopen, fietsen, rijden, zwemmen, vliegen). A separable verb is one lemma under its joined infinitive (opbellen, aankomen), and its frames show the verb joined; where a separable and an inseparable verb are spelled alike, they are two lexemes told apart by the stress in the transcription (vóórkomen, voorkómen). A verb the dictionaries enter with zich is a lemma under that spelling, with reflexive true (zich vergissen, zich schamen). A word made with er, daar, hier or waar and a preposition (ervan, daarmee, hierop, waarvoor) is a lemma, an adverb. A word or a sense of Belgium only has regions nl-BE (goesting, plezant, kot), one of the Netherlands only nl-NL (pinnen, patat); a difference of accent alone is no region.
+"""
+LANGUAGE_NOTES_V4[("uk", "v4.29")] = LANGUAGE_NOTES_V4["uk"].rstrip("\n") + (
+    " A verb in -ся is a lemma of its own, written under its own spelling, not a sense of the verb without it (вчитися is not "
+    "under вчити). A noun gives its declension and a verb its conjugation as Ukrainian school grammar numbers them: declension 1 "
+    "for a feminine or masculine noun in -а or -я (рука, земля, Микола), 2 for a masculine noun without an ending or in -о "
+    "and a neuter in -о, -е or -я (стіл, батько, село, море, життя), 3 for a feminine noun that ends in a consonant, and мати "
+    "(ніч, сіль), 4 for a neuter that adds -ат-, -ят- or -ен- (теля, ім'я); conjugation 1 where the 3pl ends in -уть or -ють "
+    "(пишуть, читають), 2 where it ends in -ать or -ять (кричать, роблять). A word used only as a predicate (треба, можна, "
+    "шкода) has position Pred. Ukrainian has no articles, so a definition may have as few as four words.\n")
+
+FRAME_PLACES_V4[("pl", "v4.29")] = (
+    'In Polish an open place is the indefinite pronoun in the case the word governs: ktoś, kogoś, komuś, kimś for a person and '
+    'coś, czegoś, czemuś, czymś for a thing (kogoś/coś where either may stand), gdzieś, dokądś, skądś for where, where to and '
+    'where from; an infinitive is "coś zrobić" ("coś robić" where only the imperfective fits), a clause "że ...", "żeby ..." or '
+    '"czy ...": "szukać kogoś/czegoś", "pomagać komuś w czymś", "czekać na kogoś/coś", "pozwolić komuś coś zrobić", '
+    '"wiedzieć, że ...".')
+FRAME_PLACES_V4[("nl", "v4.29")] = (
+    'In Dutch an open place is iemand for a person, iets for a thing (iemand/iets where either may stand), iemands for whose, '
+    'zich for the reflexive pronoun, ergens for a place; an infinitive is "iets doen" or, with te, "iets te doen", a clause '
+    '"dat ..." or "of ...". An object stands before the verb and a preposition with its place after it, as the dictionaries '
+    'cite them: "iemand helpen", "iemand iets geven", "wachten op iemand", "zich vergissen in iets", "proberen iets te doen", '
+    '"zeggen dat ...".')
+
+
 def fill_v4(table, lang, version):
     """A language's text from one of the tables above. A text that changed in some version stands beside the old one
     under (language, version), so that an older prompt still renders to the letter; the latest that applies is used."""
@@ -794,9 +865,10 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.28")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.29")
     schema_path = HERE / "entry.schema.v4.json"
-    inv = [] if lang in PRONUNCIATION_V4 else [sounds_v4(v, version) for v in VARIETIES[lang]]
+    whole = lang in PRONUNCIATION_V4 and not (lang in LISTED_SINCE and since_v4(version, LISTED_SINCE[lang]))
+    inv = [] if whole else [sounds_v4(v, version) for v in VARIETIES[lang]]
     domains = json.loads(schema_path.read_text())["$defs"]["labels"]["properties"]["domain"]["enum"]
     tpl = (HERE / "prompts" / "entry_writer" / f"{version}.md").read_text()
     fills = {"{language_name}": LANG_NAME[lang], "{orthography_rule}": fill_v4(ORTHOGRAPHY_V4, lang, version), "{regions}": ", ".join(REGIONS[lang]), "{ipa_varieties}": ", ".join(VARIETIES[lang]),
@@ -805,12 +877,12 @@ def system_prompt_v4(lang, version=None):
              "{language_notes}": fill_v4(LANGUAGE_NOTES_V4, lang, version), "{schema_example}": schema_example_v4(version),
              "{positional_rule}": POSITIONAL_V4.get(lang, ""), "{region_examples}": REGION_EXAMPLES_V4[lang],
              "{examples}": examples_v4(lang, version),
-             "{frame_places}": FRAME_PLACES_V4[lang], "{collocation_examples}": COLLOCATIONS_V4[lang],
+             "{frame_places}": fill_v4(FRAME_PLACES_V4, lang, version), "{collocation_examples}": COLLOCATIONS_V4[lang],
              "{un_regions}": "".join(" or with a UN area (" + ", ".join(f"{lang}-{code} {UN_REGIONS[code]}" for code in UN_AREAS_V4[lang]) + ")"
                                      for _ in [0] if lang in UN_AREAS_V4)}
     for k, v in fills.items():
         tpl = tpl.replace(k, v)
-    if lang in PRONUNCIATION_V4:
+    if whole:
         before, _, rest = tpl.partition("# Pronunciation\n\n")
         tpl = f"{before}# Pronunciation\n\n{PRONUNCIATION_V4[lang]}\n\n# Grammar and forms{rest.partition('# Grammar and forms')[2]}"
     for old, new in LIMITS_V4.get(lang, {}).items():

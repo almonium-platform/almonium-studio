@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import check_v4  # noqa: E402
 import ingest_v4  # noqa: E402
 from as_ingested import published, ruled  # noqa: E402
 import lemma_gate  # noqa: E402
@@ -304,6 +305,48 @@ def test_the_gate_knows_which_spellings_written_entries_cover(out, monkeypatch):
     lemma_gate.register("en", entry("tyre", lexeme("tyre", spellings=[{"text": "tyre"}, {"text": "tire"}])))
     lemma_gate.register("en", {"error": "not valid"})
     assert lemma_gate.covered("en", "tire") == [("tyre", "NOUN")]
+
+
+def test_a_symbol_outside_the_languages_list_is_rewritten_where_the_list_has_one_for_the_sound():
+    said = lambda lang, lemma, *ipas: [p["ipa"] for p in _settled(lang, lemma, [{"variety": v, "ipa": ipa} for v, ipa in ipas])["pronunciations"]]
+    assert said("pl", "uleczyć", ("pl-PL", "/u.ˈlɛt͡ʂɘt͡ɕ/"), ("pl-PL", "/nau̯t͡ʂɨ.ˈt͡ɕɛlskʲi/")) == ["/u.ˈlɛt͡ʂɨt͡ɕ/", "/nawt͡ʂɨ.ˈt͡ɕɛlskʲi/"]
+    # a rewrite that is right only for some words waits for the spelling to show it: nn is written, so nː is two n
+    assert said("pl", "nieodmiennie", ("pl-PL", "/ˌɲɛɔd.ˈmjɛnːɛ/")) == ["/ˌɲɛɔd.ˈmjɛnnɛ/"] and said("pl", "x", ("pl-PL", "/ˈanːa/")) == ["/ˈanːa/"]
+    # Dutch: the long vowels are a e o ø with their length mark, a diphthong has no mark under it, -tje and -dje are tj
+    assert said("nl", "rivaliteit", ("nl-NL", "/ˌrivali.ˈtɛi̯t/"), ("nl-NL", "/ˈfrœytfliχ/")) == ["/ˌrivaːli.ˈtɛit/", "/ˈfrœytflix/"]
+    assert said("nl", "handje", ("nl-NL", "/ˈɦɑncə/")) == ["/ˈɦɑntjə/"] and said("nl", "x", ("nl-NL", "/ˈɦɑncə/")) == ["/ˈɦɑncə/"]
+    assert said("nl", "beademing", ("nl-NL", "/bə.ˈʔaːdəmɪŋ/")) == ["/bə.ˈaːdəmɪŋ/"] and said("nl", "zonne-energie", ("nl-NL", "/ˈzɔnəʔeːnɛr.ˌʒi/")) == ["/ˈzɔnə.eːnɛr.ˌʒi/"]
+    # Belgium's w is the Netherlands' ʋ where nothing else differs; a word said differently there keeps its own
+    assert said("nl", "ovenwant", ("nl-NL", "/ˈoːvə(n).ˌʋɑnt/"), ("nl-BE", "/ˈoːvə(n).ˌβ̞ɑnt/")) == ["/ˈoːvə(n).ˌʋɑnt/"] * 2
+    assert said("nl", "weekend", ("nl-NL", "/ˈʋeːkɛnt/"), ("nl-BE", "/ˈwikɛnt/")) == ["/ˈʋeːkɛnt/", "/ˈwikɛnt/"]
+    assert said("uk", "королівство", ("uk-UA", "/kɔ.rɔ.ˈlʲiu̯.stʋɔ/"), ("uk-UA", "/a.na.lo.ˈɦit͡ʃ.nɪj/")) == ["/kɔ.rɔ.ˈlʲiʋ.stʋɔ/", "/a.na.lɔ.ˈɦitʃ.nɪj/"]
+    assert said("uk", "пауза", ("uk-UA", "/ˈpau̯.za/")) == ["/ˈpau̯.za/"]  # no в in the word: the sound is not ʋ
+    assert said("en", "go", ("en-GB", "/ˈɡəʊ/")) == ["/ˈɡəʊ/"] and said("pl", "czy", ("pl-PL", "/ˈt͡ʂɨ/")) == ["/ˈt͡ʂɨ/"]
+    for lang, variety, lemma, ipa in (("pl", "pl-PL", "w części", "/ˈfʈ͡ʂɛ̃ɕt͡ɕi/"), ("nl", "nl-NL", "hoogbouw", "/ˈɦoːɣbɔu̯/"), ("nl", "nl-BE", "hoogbouw", "/ˈɦoːɣbɔu̯/")):
+        assert check_v4.symbols(variety) and not check_v4.outside(said(lang, lemma, (variety, ipa))[0], check_v4.symbols(variety))  # in the list now
+
+
+def _settled(lang, lemma, pronunciations):
+    lexeme = {"lemma": lemma, "pos": "NOUN", "pronunciations": pronunciations, "senses": []}
+    ingest_v4.settle_sounds(lang, lexeme)
+    assert not ingest_v4.settle_sounds(lang, lexeme)  # a second run changes nothing
+    return lexeme
+
+
+def test_a_ukrainian_or_polish_verb_gets_the_conjugation_its_listed_forms_show():
+    cell = lambda form, person, number, tense="Pres": {"form": form, "features": {"Mood": "Ind", "Tense": tense, "Person": person, "Number": number, "VerbForm": "Fin"}}
+    verb = lambda lemma, *forms, **grammar: {"lemma": lemma, "pos": "VERB", "grammar": dict(grammar), "forms": list(forms)}
+    read = lambda lang, lexeme: (ingest_v4.conjugation_by_forms(lang, lexeme), lexeme["grammar"].get("conjugation"))
+    assert read("uk", verb("боятися", cell("бояться", "3", "Plur"))) == (1, "2") and read("uk", verb("писати", cell("пишуть", "3", "Plur"))) == (1, "1")
+    assert read("uk", verb("зробити", cell("зроблять", "3", "Plur", "Fut"))) == (1, "2")
+    assert read("uk", verb("їсти", cell("їдять", "3", "Plur"))) == (0, None)  # one of the old verbs of neither conjugation
+    assert read("uk", verb("писати", cell("пишуть", "3", "Plur"), conjugation="2")) == (0, "2")  # what the entry says stands
+    assert read("pl", verb("pisać", cell("piszę", "1", "Sing"), cell("piszesz", "2", "Sing"))) == (1, "1")
+    assert read("pl", verb("bać się", cell("boję się", "1", "Sing"), cell("boisz się", "2", "Sing"))) == (1, "2")
+    assert read("pl", verb("czytać", cell("czytam", "1", "Sing"), cell("czytasz", "2", "Sing"))) == (1, "3")
+    assert read("pl", verb("umieć", cell("umiem", "1", "Sing"), cell("umiesz", "2", "Sing"))) == (1, "4")
+    assert read("pl", verb("być", cell("jestem", "1", "Sing"), cell("jesteś", "2", "Sing"))) == (0, None)
+    assert read("pl", verb("pisać", cell("piszę", "1", "Sing"))) == (0, None) and read("ru", verb("писать", cell("пишут", "3", "Plur"))) == (0, None)
 
 
 def test_a_transcription_gets_the_dot_it_lacks_before_a_stress_mark():

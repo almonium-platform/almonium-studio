@@ -162,6 +162,7 @@
         "1",
         "2",
         "3",
+        "4",
         "strong",
         "weak",
         "mixed",
@@ -217,9 +218,11 @@
       },
       "animacy": {
        "enum": [
+        "Hum",
         "Anim",
         "Inan"
-       ]
+       ],
+       "description": "Hum for a Polish masculine noun for a man (student, lekarz), whose plural the language treats apart (studenci, ci dobrzy): rzeczownik męskoosobowy."
       },
       "invariable": {
        "type": "boolean"
@@ -784,6 +787,25 @@
         }
        },
        "description": "Who or what the word is said of: prestar, the subject is usually a thing, is [{role Subject, kinds [Thing], level mainly}]; pintão, said of fruit, is [{words [fruit]}]."
+      },
+      "after_number": {
+       "enum": [
+        "Sing"
+       ],
+       "description": "Sing for a noun of measure, time or money that stays in the singular after a number: Dutch twee jaar, tien euro, German fünf Euro."
+      },
+      "aspect_also": {
+       "enum": [
+        "Imp",
+        "Perf"
+       ],
+       "description": "The aspect a verb is sometimes also used in beside its \"aspect\", where its forms do not serve both alike: Russian обещать is aspect Imp, aspect_also Perf."
+      },
+      "be_with": {
+       "enum": [
+        "Direction"
+       ],
+       "description": "Direction for a verb of movement whose auxiliary is \"be\" when where it goes is said and \"have\" otherwise: Dutch ik heb gelopen, ik ben naar huis gelopen. Its auxiliary is both."
       }
      }
     },
@@ -1166,9 +1188,11 @@
      "properties": {
       "animacy": {
        "enum": [
+        "Hum",
         "Anim",
         "Inan"
-       ]
+       ],
+       "description": "Hum for a Polish masculine noun for a man (student, lekarz), whose plural the language treats apart (studenci, ci dobrzy): rzeczownik męskoosobowy."
       },
       "countability": {
        "enum": [
@@ -1648,6 +1672,12 @@
         }
        },
        "description": "Who or what the word is said of: prestar, the subject is usually a thing, is [{role Subject, kinds [Thing], level mainly}]; pintão, said of fruit, is [{words [fruit]}]."
+      },
+      "after_number": {
+       "enum": [
+        "Sing"
+       ],
+       "description": "Sing for a noun of measure, time or money that stays in the singular after a number: Dutch twee jaar, tien euro, German fünf Euro."
       }
      }
     },
@@ -1946,11 +1976,12 @@
     },
     "Degree": {
      "type": "string",
-     "pattern": "^(Pos|Cmp|Sup|Abs)(,(Pos|Cmp|Sup|Abs))*$"
+     "pattern": "^(Pos|Cmp|Sup|Abs|Dim)(,(Pos|Cmp|Sup|Abs|Dim))*$",
+     "description": "Dim on the diminutive of a Dutch noun (huisje of huis), listed among its forms: verkleinwoord."
     },
     "Animacy": {
      "type": "string",
-     "pattern": "^(Anim|Inan)(,(Anim|Inan))*$"
+     "pattern": "^(Hum|Anim|Inan)(,(Hum|Anim|Inan))*$"
     },
     "Polarity": {
      "type": "string",
@@ -2003,6 +2034,11 @@
      "type": "string",
      "pattern": "^(Pre|Post)$",
      "description": "Of a form a word takes by the side of its noun it stands on, in the values of the grammar's \"placement\": Pre for the form used directly before the noun (Spanish gran, buen, primer, algún, cualquier; Italian gran, buon, san; Portuguese grão, são), Post for one used only after it. Left out on a form used on either side."
+    },
+    "Style": {
+     "type": "string",
+     "pattern": "^(Coll|Form|Arch|Vrnc|Nstd)$",
+     "description": "The register of a form where it is not the word's own: Coll a colloquial form, Form a bookish or official one, Arch a dated one, Vrnc a dialect form, Nstd one the standard rejects (Polish se beside sobie is Coll, Russian ехай beside поезжай is Nstd): разг., книжн., устар., pot., przest., spreektaal."
     }
    }
   },

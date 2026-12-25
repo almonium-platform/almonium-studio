@@ -43,7 +43,7 @@ ARTICLES = {"nl": {"de", "het", "een"}, "pl": set(), "sv": {"en", "ett", "den", 
 ENGLISH = {"the", "of", "and", "that", "which", "who", "with", "from", "for", "is", "are", "or"}
 NEEDS_READING = {"uk", "it", "ru"}
 # How many words a definition may have. A language without articles says the same in fewer.
-DEFINITION_WORDS = {"ru": (4, 15), "uk": (4, 15), "tr": (3, 15)}
+DEFINITION_WORDS = {"ru": (4, 15), "uk": (4, 15), "pl": (4, 15), "tr": (3, 15)}
 EXAMPLE_WORDS = {"tr": (4, 14)}  # Turkish says in one word what many languages say in three
 # A language written without spaces counts characters: (definition, example), as prompting.LIMITS_V4 tells the writer.
 CHARACTERS = {"zh": ((8, 32), (8, 36)), "ja": ((10, 35), (12, 40))}
@@ -52,9 +52,11 @@ ACUTE = "́"
 FREE = ("lexeme of another lemma", "word written under two spellings", "reject that becomes an alias", "syllable dot missing before a stress mark",
         "pronominal sense without its auxiliary", "double consonant not written twice", "ll of Spain written ʎ",
         "word-level grammar a sense overrides", "stress mark in a form", "open place of a frame spelled another way",
-        "frame without an open place", "two patterns or phrases in one string", "stressed spelling with letters that are not the word's")
+        "frame without an open place", "two patterns or phrases in one string", "stressed spelling with letters that are not the word's",
+        "sound written with a symbol the list writes another way")
 SOUND_FAULTS = {"syllable dots added": "syllable dot missing before a stress mark", "double consonants rewritten": "double consonant not written twice",
-                "ll of Spain rewritten": "ll of Spain written ʎ"}
+                "ll of Spain rewritten": "ll of Spain written ʎ",
+                "symbols outside the list rewritten": "sound written with a symbol the list writes another way"}
 PAID = ("error or not JSON", "schema", "definition not in the language", "no stress reading", "variety outside the language")
 SETTLE = ("IPA outside the symbol list", "stress Wiktionary does not know", "pitch accent the table does not know",
           "transcription stressed on another syllable than the reading", "stressed spelling that is not the word's spelling",
@@ -218,7 +220,7 @@ def check(lang, entry, inventories, witness):
             inventory = inventories.get(p.get("variety"))
             # These pilots use broad IPA without a closed symbol inventory. For reading-only
             # profiles such as Japanese, an empty inventory still flags an unexpected IPA.
-            if inventory == [] and lang in {"nl", "pl", "ko"}:
+            if inventory == [] and lang == "ko":
                 continue
             if inventory is not None and (left := outside(p.get("ipa", ""), inventory)):
                 problems.append(("IPA outside the symbol list", f"{p['ipa']} has {left}"))

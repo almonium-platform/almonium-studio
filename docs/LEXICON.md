@@ -2045,6 +2045,70 @@ Every one of these names languages one by one; a language missing from any of th
    (`core_list.py --langs <lang> --healthy` makes one from the index and the frequency list).
 7. The clients' labels, if the language brings a value they have no word for (`entry-shape.ts` on web and mobile).
 
+## Prompt v4.29: Polish, Dutch and Ukrainian get rules of their own (25 December 2026)
+
+Polish and Dutch had been written since 23 December from one line of rules each (35,800 and 34,700 lexemes):
+no spelling rule, no notes on the language, no closed list of sound symbols, and no list of the marks their
+frames use for an open place (that last one was mended in `ingest_v4.SLOTS` the same day). Ukrainian had rules
+but named no conjugation. v4.29 gives the three what the first six languages have.
+
+- **Per language** (`prompting.py`, under `(lang, "v4.29")`): `ORTHOGRAPHY_V4` (Polish: the reform in force
+  since 1 January 2026; Dutch: the Woordenlijst), `FORMS_V4` (Polish: the genitive singular always, the plural
+  for men, the present 1sg, 2sg and 3pl; Dutch: the plural, the diminutive, the past and the participle of every
+  verb; Ukrainian: the vocative of a noun for a person), `LANGUAGE_NOTES_V4` (Polish: animacy of a masculine
+  noun, the four conjugations, verbs with się, impersonal verbs; Dutch: de and het, diminutives that are words of
+  their own, strong, weak and mixed verbs, hebben and zijn, separable verbs, zich, Belgium and the Netherlands;
+  Ukrainian: the four declensions, the two conjugations, verbs in -ся), `FRAME_PLACES_V4` (the marks
+  `ingest_v4.SLOTS` reads: ktoś, kogoś, komuś, kimś, coś, czegoś, czemuś, czymś, gdzieś, dokądś, skądś, "coś
+  zrobić"; iemand, iets, iemands, zich, ergens, "iets te doen").
+- **Sound symbols**: `inventories/pl-PL.json`, `nl-NL.json`, `nl-BE.json`, written from what the 105,000
+  transcriptions of the two languages use. `prompting.LISTED_SINCE` says from which version a language that had
+  a pronunciation section of its own (`PRONUNCIATION_V4`) is shown the list instead; `check_v4` now checks both
+  languages against it. A list's `also` holds what the audit accepts although the prompt does not offer it.
+- **Six fields**, each replacing a kind of note:
+
+| field | where | says | the notes it replaces |
+|---|---|---|---|
+| `animacy: Hum` | grammar, and the feature Animacy | a Polish masculine noun for a man | "rzeczownik męskoosobowy" |
+| `Style` (Coll, Form, Arch, Vrnc, Nstd) | a form's features | the form belongs to another register than the word | "разг.", "pot.", "przest.", "spreektaal" on a form: Russian about 150, Polish 100, Dutch 30 |
+| `Degree=Dim` | a form's features | the diminutive of a Dutch noun | until now only a relation between two entries (1,030) |
+| `after_number: Sing` | grammar | a noun of measure that stays singular after a number | Dutch about 25 |
+| `aspect_also` (Imp, Perf) | grammar | the aspect a verb is sometimes also used in | Russian 50, Ukrainian 20, Polish 10 |
+| `be_with: Direction` | grammar | a verb of movement that takes "be" when where it goes is said | Dutch about 70 |
+
+  and `conjugation` may be `4` (Polish -em, -esz). The dictionary service has them since its `58e95b1`.
+- **The sentence on abbreviations** asked for by the abbreviations work: a headword in capitals that is an
+  abbreviation gets the abbreviation's lexemes only ("us" is not written under "US").
+
+### What was done to the entries already written
+
+Rules of `ingest_v4.settle_lexeme`, so `in_place.py` writes them into the files and ingest does the same for an
+entry written later; a second run changes nothing.
+
+- **Symbols outside the list** (`LISTED_SOUNDS`, `listed_sounds`): a letter of another alphabet, a narrower
+  symbol than the dictionary writes, a mark it leaves out: Polish ɘ is ɨ, Dutch χ is x and h is ɦ, a Dutch
+  diphthong has no mark under it, a bare a, e, o or ø of Dutch is the long vowel (the short ones are ɑ ɛ ɔ ʏ),
+  Belgium's β̞ and w are ʋ where the Netherlands' transcription is otherwise the same, Ukrainian o is ɔ. A blind
+  second reading (GPT Astra 6.3) questioned nine of the rewrites; each of those waits for the spelling of the
+  word to show it (Dutch c is tj only in a word written with tj or dj, Ukrainian u̯ is ʋ only in a word written
+  with в) or was dropped and its symbol accepted as it stands. Measured on the written entries: Polish 185
+  transcriptions in 100 files, Dutch 4,946 in 2,472, Ukrainian 125 in 125; after it one transcription of the
+  three languages is outside its list (Dutch "hoornvlies").
+- **The conjugation of a Ukrainian or Polish verb** (`conjugation_by_forms`), read off the forms the entry
+  lists as school grammar reads it: Ukrainian by the 3pl, Polish by the 1sg and 2sg. Where a Ukrainian entry
+  already named one, the rule gives the same in 665 of 665; it fills about 3,270 Ukrainian and 4,560 Polish
+  verbs. The numbering of the Polish four was confirmed by the same blind reading.
+
+The reviewed example entries of the three languages are in `gold/` since the same day (five each, reviewed by
+GPT Astra 6.3) but no version shows them yet: they were reviewed against the rules of v4.28, and the Polish five
+lack the present forms and the conjugation v4.29 asks for. They are brought to v4.29's rules in `gold/own/` and
+added to `GOLD_SINCE` in the version after. One of them was changed before use, by the rule above: Belgium's
+/ˈɑntwoːrt/ is /ˈɑntʋoːrt/.
+
+Not done in this version, each needing a pass of its own: Polish `Hum` on the nouns already written (about
+10,400 Polish nouns name no animacy at all), the Dutch diminutive of the nouns already written, and the model
+pass that reads the six new fields out of the notes of the four languages.
+
 ## The identifiers are in the entry's file (25 December 2026)
 
 Until this day a lexeme's and a sense's identifier existed only in the clean entry ingest derives

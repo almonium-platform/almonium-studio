@@ -125,7 +125,32 @@ def italian_doubles(ipa):
     return re.sub(rf"([{ITALIAN_CONSONANTS}])(?=\1)", r"\1.", ipa)
 
 
-SOUND_FIXES = ("double consonants rewritten", "ll of Spain rewritten", "syllable dots added")
+SOUND_FIXES = ("double consonants rewritten", "ll of Spain rewritten", "symbols outside the list rewritten", "syllable dots added")
+# A sound written with a symbol the language's list does not have, where the list has one for the same sound: a
+# letter of another alphabet that looks the same, a narrower symbol than the dictionary writes, a mark it leaves out.
+# In order; a pattern is a regular expression. Nothing here chooses between two sounds.
+_PL_CONS = "pbtdkɡfvszʂʐɕʑxmnɲŋlrjw"
+# (what is written, what the list writes) and, for a rewrite that is right only for some words, what the spelling of
+# the word must show for it (a blind second reading, GPT Astra on 25 December 2026, named the ones that need it)
+LISTED_SOUNDS = {
+    "pl": ((r"ɘ", "ɨ"), (r"ʈ͡ʂ", "t͡ʂ"), (r"ɖ͡ʐ", "d͡ʐ"), (r"\u032a", ""), (r"р", "r"), (r"c", "kʲ"), (r"ɟ", "ɡʲ"),
+           (r"e", "ɛ"), (r"o", "ɔ"), (r"g", "ɡ"), (r"u\u032f", "w"), (r"i\u032f", "j"), (r"\u032f", ""),
+           (rf"([{_PL_CONS}])ː", r"\1\1", r"(\w)\1")),
+    "nl": ((r"g", "ɡ"), (r"е", "e"), (r"χ", "x"), (r"ɵ", "ʏ"), (r"ʊ", "u", r"oe"), (r"ᵊ", ""), (r"ɕ", "ʃ", r"ti[eo]"), (r"\u0361", ""), (r"β\u031e?", "ʋ"),
+           (r"h", "ɦ"), (r"ʌu", "ɑu"), (r"ɔu", "ɑu", r"ou|au"), (r"\u032f", ""), (r"c", "tj", r"[td]j"),
+           (r"(?<=[^/.ˈˌ\s])ʔ", "."), (r"ʔ", ""), (r"\u0329", ""),
+           # the short vowels have symbols of their own (ɑ ɛ ɔ ʏ): a, e, o, ø standing alone are the long ones
+           (r"([aeoø])(?![ːiuy\u0303])", r"\1ː")),
+    "uk": ((r"\u2060", ""), (r"ɑ", "a"), (r"g", "ɡ"), (r"\u0361", ""), (r"u\u032f", "ʋ", r"в"), (r"i\u032f", "j", r"й"), (r"o", "ɔ"), (r"ɐ", "a"),
+           (r"ɫ", "l"), (r"ʊ", "u"), (r"w", "ʋ", r"в"), (r"ɸ", "f", r"ф")),
+}
+
+
+def listed_sounds(lang, text, word=""):
+    for pattern, to, *shown in LISTED_SOUNDS.get(lang, ()):
+        if not shown or re.search(shown[0], word.lower()):
+            text = re.sub(pattern, to, text)
+    return text
 
 
 def settle_sounds(lang, lexeme):
@@ -137,7 +162,8 @@ def settle_sounds(lang, lexeme):
     def settle(variety, ipa):
         if not isinstance(ipa, str):
             return ipa
-        steps = ((lang == "it", italian_doubles), (variety == "es-ES", lambda text: text.replace("ʎ", "ʝ")), (True, dotted))
+        steps = ((lang == "it", italian_doubles), (variety == "es-ES", lambda text: text.replace("ʎ", "ʝ")),
+                 (lang in LISTED_SOUNDS, lambda text: listed_sounds(lang, text, lexeme.get("lemma") or "")), (True, dotted))
         for (applies, rule), name in zip(steps, SOUND_FIXES):
             if applies and rule(ipa) != ipa:
                 ipa, changed[name] = rule(ipa), changed[name] + 1
@@ -146,6 +172,11 @@ def settle_sounds(lang, lexeme):
     for spoken in lexeme.get("pronunciations") or []:
         if "ipa" in spoken:
             spoken["ipa"] = settle(spoken.get("variety"), spoken["ipa"])
+    if lang == "nl":  # Belgium's w is the same sound of the language as the Netherlands' ʋ: one symbol where that is all that differs
+        said = {p.get("variety"): p for p in lexeme.get("pronunciations") or [] if isinstance(p.get("ipa"), str)}
+        if set(said) == {"nl-NL", "nl-BE"} and "w" in said["nl-BE"]["ipa"] and said["nl-BE"]["ipa"].replace("w", "ʋ") == said["nl-NL"]["ipa"]:
+            said["nl-BE"]["ipa"] = said["nl-NL"]["ipa"]
+            changed[SOUND_FIXES[2]] += 1
     for form in lexeme.get("forms") or []:
         for variety, ipa in list((form.get("ipa") or {}).items()):
             form["ipa"][variety] = settle(variety, ipa)
@@ -855,6 +886,42 @@ def unread(lang, lemma, frame, also=()):
     return None
 
 
+# The conjugation a Ukrainian or a Polish verb belongs to is read off the forms its entry lists, as school grammar
+# does: Ukrainian by the ending of the 3pl (-уть, -ють: 1; -ать, -ять: 2), Polish by the 1sg and 2sg (-ę, -esz: 1;
+# -ę, -isz or -ysz: 2; -am, -asz: 3; -em, -esz: 4). The handful of old verbs school grammar counts in neither
+# Ukrainian conjugation (дати, їсти, -вісти, бути and their compounds) get none.
+UK_OUTSIDE = re.compile(r"(?:дати|їсти|вісти|бути)(?:ся)?$")
+PL_CONJUGATIONS = ((r"ę", r"esz", "1"), (r"ę", r"[iy]sz", "2"), (r"am", r"asz", "3"), (r"em", r"esz", "4"))
+
+
+def conjugation_by_forms(lang, lexeme):
+    """Give a Ukrainian or Polish verb the conjugation its listed forms show, where it has none. Says whether it did."""
+    grammar = lexeme.get("grammar") if isinstance(lexeme.get("grammar"), dict) else {}
+    if lang not in ("uk", "pl") or lexeme.get("pos") != "VERB" or grammar.get("conjugation"):
+        return 0
+
+    def cell(person, number):
+        found = {(f.get("form") or "").lower() for f in lexeme.get("forms") or [] if isinstance(f.get("features"), dict)
+                 and f["features"].get("Person") == person and f["features"].get("Number") == number
+                 and f["features"].get("Tense") in ("Pres", "Fut") and f["features"].get("Mood", "Ind") == "Ind"}
+        return found.pop() if len(found) == 1 else ""  # two forms for one place: which one counts is not a rule's to say
+
+    if lang == "uk":
+        they = cell("3", "Plur")
+        if UK_OUTSIDE.search((lexeme.get("lemma") or "").lower()) or " " in they:
+            return 0
+        found = "1" if re.search(r"[ую]ть(?:ся)?$", they) else "2" if re.search(r"[ая]ть(?:ся)?$", they) else None
+    else:
+        me, you = (re.sub(r"\s+się$", "", cell(person, "Sing")) for person in ("1", "2"))
+        found = next((n for first, second, n in PL_CONJUGATIONS if re.search(first + "$", me) and re.search(second + "$", you)), None)
+        if " " in me or " " in you:
+            found = None
+    if not found:
+        return 0
+    lexeme["grammar"] = {**grammar, "conjugation": found}
+    return 1
+
+
 BE_WHEN_PRONOMINAL = {"fr", "it"}  # être, essere: every pronominal use of a verb, without exception
 
 
@@ -948,6 +1015,7 @@ def _settle_once(lang, lexeme, phrases):
     for name, n in settle_sounds(lang, lexeme).items():
         done[name.replace(" ", "_").lower()] += n
     done["pronominal_auxiliaries_set"] += pronominal_auxiliary(lang, lexeme)
+    done["conjugations_read_from_forms"] += conjugation_by_forms(lang, lexeme)
     done["initials_set"] += bool(initial.settle(lang, lexeme))
     done["readings_coded"] += said_when.settle(lang, lexeme)
     done["forms_given_their_sound"] += form_sounds.settle(lang, lexeme)

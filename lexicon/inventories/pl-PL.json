@@ -1,0 +1,62 @@
+{
+ "variety": "pl-PL",
+ "note": "Hand-written on 2026-12-25 from the transcriptions of the 35,000 Polish entries written without a list, PHOIBLE and the usual dictionary practice (Jassem; Gussmann, The Phonology of Polish).",
+ "consonants": [
+  "p",
+  "b",
+  "t",
+  "d",
+  "k",
+  "ɡ",
+  "f",
+  "v",
+  "s",
+  "z",
+  "ʂ",
+  "ʐ",
+  "ɕ",
+  "ʑ",
+  "x",
+  "t͡s",
+  "d͡z",
+  "t͡ʂ",
+  "d͡ʐ",
+  "t͡ɕ",
+  "d͡ʑ",
+  "m",
+  "n",
+  "ɲ",
+  "ŋ",
+  "l",
+  "r",
+  "j",
+  "w"
+ ],
+ "vowels": [
+  "i",
+  "ɨ",
+  "u",
+  "ɛ",
+  "ɔ",
+  "a",
+  "ɛ̃",
+  "ɔ̃",
+  "ã"
+ ],
+ "diacritics": [
+  "ˈ",
+  "ˌ",
+  ".",
+  "ʲ",
+  "̃",
+  "‿"
+ ],
+ "also": [
+  "̩",
+  "y",
+  "ɣ",
+  "ɰ",
+  "ː"
+ ],
+ "conventions": "Standard Polish. An affricate is written with a tie bar (t͡s d͡z t͡ʂ d͡ʐ t͡ɕ d͡ʑ), so that czy /ˈt͡ʂɨ/ differs from trzy /ˈtʂɨ/. Written y is ɨ, e is ɛ, o is ɔ, ł is w, ń is ɲ, ch and h are x; ś ź ć dź are ɕ ʑ t͡ɕ d͡ʑ and sz ż rz cz dż are ʂ ʐ t͡ʂ d͡ʐ. k, g and ch before i are kʲ ɡʲ xʲ (kiedy /ˈkʲɛ.dɨ/); another consonant before i and a vowel is written with j (piasek /ˈpja.sɛk/, miasto /ˈmja.stɔ/). ę and ą are the nasal vowels ɛ̃ ɔ̃ before s z ś ź sz ż f w ch and at the end of a word, and ɛ or ɔ with m, n, ɲ or ŋ before a stop or an affricate (ręka /ˈrɛŋ.ka/, kąt /ˈkɔnt/, dąb /ˈdɔmp/, pięć /ˈpjɛɲt͡ɕ/). Final devoicing and the voicing of neighbours are written (chleb /ˈxlɛp/, wszyscy /ˈfʂɨ.st͡sɨ/). A doubled consonant is written twice (panna /ˈpan.na/), not with a length mark. Stress is marked on every word of two or more syllables: the last but one as a rule, and where the word is stressed elsewhere it is transcribed as said (matematyka /ma.tɛ.ˈma.tɨ.ka/, czterysta /ˈt͡ʂtɛ.rɨ.sta/). ‿ joins a preposition without a vowel to its word (w domu /ˈv‿dɔ.mu/). ã occurs in French loans only."
+}
