@@ -132,7 +132,7 @@ def apply_fidelity_findings(
     findings = [
         finding
         for finding in _fidelity_findings(edition, severities)
-        if finding.can_apply and finding.suggested_text and (only is None or finding.id in only)
+        if finding.writes_a_correction and (only is None or finding.id in only)
     ]
     if not findings:
         raise ValueError("There is no fidelity suggestion that can be applied as it stands.")
@@ -147,11 +147,12 @@ def apply_fidelity_findings(
     }
     reviewed_at = timezone.now()
     applied = 0
+    changed_blocks = set()
     for block_id, group in by_block.items():
         block = blocks[block_id]
         text = block.text
         cursor = len(text)
-        notes = []
+        notes, written = [], []
         for finding in group:  # highest offset first
             if finding.end_offset > cursor:
                 continue  # overlaps one already applied; stays open
@@ -162,13 +163,16 @@ def apply_fidelity_findings(
             )
             cursor = finding.start_offset
             notes.append(f"{finding.original_text!r} → {finding.suggested_text!r}")
+            written.append(finding)
+        if not notes or text.strip() == block.text:
+            continue  # the paragraph would read as it does: nothing is written, they stay open
+        for finding in written:
             finding.status = TextQualityFinding.Status.APPLIED
             finding.reviewed_by = reviewer
             finding.reviewed_at = reviewed_at
             finding.save(update_fields=["status", "reviewed_by", "reviewed_at", "updated_at"])
             applied += 1
-        if not notes:
-            continue
+        changed_blocks.add(block_id)
         _record_block_revision(
             edition=edition,
             block=block,
@@ -176,14 +180,16 @@ def apply_fidelity_findings(
             editor=reviewer,
             notes="Applied fidelity audit suggestions: " + "; ".join(reversed(notes)),
         )
-    _finish_text_revision(edition, {block_id for block_id, group in by_block.items()})
+    if not changed_blocks:
+        return 0
+    _finish_text_revision(edition, changed_blocks)
     from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
     from almonium_studio.levels.fidelity_audit import (
         carry_audit_forward,
         relocate_fidelity_findings,
     )
 
-    relocate_fidelity_findings(edition, list(by_block))
+    relocate_fidelity_findings(edition, list(changed_blocks))
     if carry:
         carry_audit_forward(
             edition, [f for group in by_block.values() for f in group if f.status == "applied"]

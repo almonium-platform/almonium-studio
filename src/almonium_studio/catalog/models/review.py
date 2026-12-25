@@ -122,6 +122,22 @@ class TextQualityFinding(TimestampedModel):
             and self.end_offset is not None
         )
 
+    @property
+    def writes_a_correction(self) -> bool:
+        """Whether the finding can be written into its block as it stands: its words are
+        placed and it names other words to put there.
+
+        A suggestion that repeats the words it was made about names no replacement. On
+        25 December 2026 one such finding among 1,464 held the B2 of Os Maias: writing it in
+        changed nothing, which a revision refuses, and the refusal took the correction beside
+        it along. It is treated as every finding without a replacement is.
+        """
+
+        suggested = (self.suggested_text or "").strip()
+        return (
+            self.can_apply and bool(suggested) and suggested != (self.original_text or "").strip()
+        )
+
     class Meta:
         ordering = ["status", "-confidence", "created_at"]
         constraints = [

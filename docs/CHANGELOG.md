@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- A fidelity correction that repeats the words it is about no longer holds a book: it is a
+  finding without a replacement (`TextQualityFinding.writes_a_correction`), and a step that
+  wrote nothing goes on to the rewriting. One such finding held the B2 of Os Maias as broken
+  ("The revised text is unchanged."); pipeline decisions, "A correction that repeats its own
+  words is no correction".
 - A paragraph that is a row of marks is a scene break (asterisks, dashes) or the author's
   dotted line (dots): `ingest/mark_rows.py`; pipeline decisions, "A row of marks is a scene
   break or a dotted line". A new import writes it as a break with no text. The 340 such

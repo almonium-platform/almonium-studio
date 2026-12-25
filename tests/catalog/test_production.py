@@ -199,6 +199,7 @@ def finding(pk, *, backed_by_both, can_apply=True, code="fidelity_material", blo
     return SimpleNamespace(
         id=pk,
         can_apply=can_apply,
+        writes_a_correction=can_apply,
         suggested_text="better" if can_apply else "",
         evidence=evidence,
         code=code,
@@ -1418,6 +1419,22 @@ def settled_with(world, findings, **carried):
     world.audit = "current"
     world.findings = findings(SimpleNamespace(chapter_id=chapter.id))
     return run_to_the_end(run)
+
+
+def test_corrections_that_change_nothing_do_not_hold_the_book_or_use_a_round(world, monkeypatch):
+    # Os Maias B2, 25 December 2026: an agreed correction that repeated the paragraph's own
+    # words broke the step three times and held the book. What changes nothing writes nothing,
+    # and the paragraph is then put right as a finding without a replacement is.
+    monkeypatch.setattr(
+        "almonium_studio.catalog.findings.apply_fidelity_findings",
+        lambda *, edition, reviewer, severities, only, carry: 0,
+    )
+
+    run = settled_with(world, lambda block: [finding(1, backed_by_both=True, block=block)])
+
+    assert run.status == "succeeded"
+    assert [call for call in world.calls if call.startswith("repair")] == ["repair 1 [1]"]
+    assert run.summary["settled"]["B2"] == 1 and run.summary["repaired"]["B2"] == ["c1.p1"]
 
 
 def test_a_minor_finding_both_stand_behind_that_cannot_be_written_in_is_rewritten_too(world):

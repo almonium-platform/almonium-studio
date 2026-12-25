@@ -4516,3 +4516,29 @@ today's windows; a window whose own reading is in the ledger is still found ther
 projections to weigh readings that are not the plan's windows, and was not built for four
 chapters. Test:
 `test_a_verdict_read_in_other_windows_than_the_chapter_has_today_does_not_fail_the_book`.
+
+## A correction that repeats its own words is no correction (25 December 2026)
+
+**What happened.** The B2 of Os Maias was held at 13:51 UTC after its third fidelity
+audit: "'settle' kept breaking: ValueError: The revised text is unchanged." Of its 1,464
+open findings two were corrections both auditors stood behind. One asked for "Estava
+vingado, e isso dava-lhe um prazer delicioso" to be replaced by the same words. Written
+in, it left its paragraph as it was; a revision refuses a text that is unchanged
+(`text_revisions._record_block_revision`); the refusal undid the whole step, the good
+correction beside it included, three times, and the book was held as broken.
+
+**The rule.** A finding writes a correction only when it names words other than those it
+is about (`TextQualityFinding.writes_a_correction`); every place that picks corrections to
+write in asks that (`findings.apply_fidelity_findings`, `production._settle`, the
+translation's corrections step, the counts on the audit's page). One that repeats its
+words is a finding without a replacement, and is treated as those are: both auditors
+behind it, its paragraph goes to the adapter to be rewritten for its meaning. A paragraph
+that several corrections together would leave reading as it does has nothing written and
+its findings stay open, and a step that wrote nothing uses no round and goes on to the
+rewriting. Only the part is refused; the book goes on.
+
+Tests: `test_a_suggestion_that_repeats_the_words_it_is_about_is_no_correction`
+(`tests/catalog/test_adaptation_floor.py`),
+`test_corrections_that_change_nothing_do_not_hold_the_book_or_use_a_round`
+(`tests/catalog/test_production.py`).
+

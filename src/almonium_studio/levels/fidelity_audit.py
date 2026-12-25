@@ -1883,13 +1883,13 @@ def _findings_context(edition: Edition, run: PipelineRun, context: dict) -> None
     ]
     context["fidelity_open_total"] = len(findings)
     context["fidelity_dismissed"] = dismissed
-    context["fidelity_manual"] = sum(not (f.can_apply and f.suggested_text) for f in findings)
+    context["fidelity_manual"] = sum(not f.writes_a_correction for f in findings)
     context["fidelity_counts"] = {
         severity: sum(f.code == FINDING_CODES[severity] for f in findings)
         for severity in SEVERITIES
     }
     context["fidelity_open_findings"] = context["fidelity_counts"]["material"]
-    context["fidelity_applicable"] = sum(f.can_apply and bool(f.suggested_text) for f in findings)
+    context["fidelity_applicable"] = sum(f.writes_a_correction for f in findings)
 
 
 def fidelity_gate(edition: Edition) -> tuple[bool, PipelineRun | None]:

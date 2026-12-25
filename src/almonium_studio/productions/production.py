@@ -1601,19 +1601,25 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
     ready = [
         finding.id
         for finding in findings
-        if finding.can_apply and finding.suggested_text and backed(finding.evidence)
+        if finding.writes_a_correction and backed(finding.evidence)
     ]
     if rounds >= SETTLE_ROUNDS:
         left = f"; {len(ready)} agreed correction(s) left" if ready else ""
         return ("goto", "verdict", f"The {rounds} rounds of corrections are used up{left}.")
-    if ready:
-        applied = apply_fidelity_findings(
+    # corrections that would leave their paragraph reading as it does write nothing; what
+    # they are about is then put right as a finding without a replacement is, below
+    applied = (
+        apply_fidelity_findings(
             edition=edition,
             reviewer=None,
             severities=list(SEVERITIES),
             only=set(ready),
             carry=False,
         )
+        if ready
+        else 0
+    )
+    if applied:
         state["settled"][level] = rounds + 1
         return (
             "goto",
@@ -1922,7 +1928,7 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
         ready = [
             finding.id
             for finding in open_findings(edition)
-            if finding.can_apply and finding.suggested_text and backed(finding.evidence)
+            if finding.writes_a_correction and backed(finding.evidence)
         ]
         if ready:
             applied = apply_fidelity_findings(

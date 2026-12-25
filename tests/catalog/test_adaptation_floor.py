@@ -962,6 +962,42 @@ def test_chosen_corrections_can_be_written_in_and_left_for_the_auditors_to_read_
     assert audit_context(adaptation)["fidelity_audit_state"] == "stale"
 
 
+def test_a_suggestion_that_repeats_the_words_it_is_about_is_no_correction(
+    adaptation, django_capture_on_commit_callbacks
+):
+    # Os Maias B2, 25 December 2026: "Estava vingado, e isso dava-lhe um prazer delicioso"
+    # was to be replaced by the same words. Writing it in changed nothing, a revision refuses
+    # that, and the refusal undid the correction beside it and held the book.
+    from almonium_studio.catalog.findings import apply_fidelity_findings
+
+    run = queue_edition_audit(adaptation.id)
+    same = {
+        **MATERIAL,
+        "block_id": "c1.b2",
+        "source_quote": "afraid",
+        "adapted_quote": "afraid",
+        "severity": "minor",
+        "suggested_correction": "afraid",
+    }
+    run_edition_audit(run.id, provider=Auditor([MATERIAL, same]))
+    repeated = adaptation.text_quality_findings.get(code="fidelity_minor")
+    assert repeated.can_apply and not repeated.writes_a_correction
+    context = audit_context(adaptation)
+    assert context["fidelity_applicable"] == 1 and context["fidelity_manual"] == 1
+
+    with django_capture_on_commit_callbacks(execute=True):
+        applied = apply_fidelity_findings(
+            edition=adaptation, reviewer=None, severities=["material", "minor"], carry=False
+        )
+
+    assert applied == 1
+    assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he had already left."
+    assert adaptation.blocks.get(block_id="c1.b2").text == "He was afraid."
+    assert adaptation.block_revisions.count() == 1
+    repeated.refresh_from_db()
+    assert repeated.status == "open"  # still a finding: the adapter rewrites its paragraph
+
+
 def test_fidelity_suggestions_are_applied_in_bulk_as_audited_revisions(
     adaptation, django_capture_on_commit_callbacks
 ):
