@@ -1666,6 +1666,17 @@ and Ukrainian (29,000 notes, 11,600 notes of forms, 41,800 `why`, 1,300 `context
   - A piece that was refused is asked again in a second round with what was wrong (`collect --after`).
   The pass asks only about what still reads as English, so it can be run again at any time, and it keeps
   nothing beside the entries.
+- **The first run** (24 and 25 December 2026): Claude Opus answered all 1,734 batches (about $120 at list
+  price, on the plan). GPT 6.3 Astra read 563 of them (German, French, Spanish) before the Codex account's week
+  ran out; of what it read it passed 23,278 pieces and faulted 1,649 (7%). The passed ones were written into
+  18,768 entry files on 25 December (`why` 8,936, notes 10,218, form notes 1,833, `said_of` 2,082, contexts
+  209). Refused at `apply`: 217 that drop a word the English cites, 57 longer than the schema allows, 21 that
+  still read as English, 11 with no answer, 1 a rule would read as something else; 5 files the dictionary's
+  check would keep out were left. The other 1,171 batches (46,453 places) are answered and wait for the second
+  model: `own_language.py check` continues where it stopped, then `apply`, then the second round.
+- **Claude Fable is not a second reader for this** (measured 25 December on 12 batches GPT had read, 480
+  pieces, $1.96 at list price): GPT faulted 49, Fable 3, and only 2 were the same. Some of GPT's faults are
+  taste, but it also caught a dropped preposition and a meaning made stronger, which Fable passed.
 - **A trial of 270 pieces** (30 in each language): the second model passed 250 and faulted 20, nearly all of
   them a `why` whose English translation had to become a description ("carpenter" narrowed to a maker of
   furniture; a capital city added). The guards refused two French notes for a space before the semicolon, which
@@ -1731,6 +1742,15 @@ the one read, 22 the second model read otherwise, 3 answers the schema does not 
 left different words of a note (78 forms), or what was left is half a sentence ("which stand in the genitive",
 6 forms), the feature is set and the note stays whole. A dry run of `in_place.py` over the three languages
 afterwards changes no file.
+
+`note_pass.py` did the same for the grammar notes of the Dutch, Polish, Russian and Ukrainian entries (work
+folder `~/.cache/almonium-note-pass-3`), with `--agreed-only`: 3,949 clauses in 3,440 entries are fields now
+(`reflexive_meaning` 1,123, `said_of` 790, `beside` 785, `aspect` 410, a sense's `animacy` 198, `parenthetical`
+160, `gender_also` 116, `reflexive` 94, `address` 91, and 23 smaller ones). Left as notes: 3,491 clauses that
+name no field, 249 the second model read otherwise, 209 a guard refused, 101 where the two models agreed on part
+and the clause stays beside the fields, 2 answers the keys do not allow. `in_place.py` then moved a field from
+the word to its senses in 142 of the files, and a second run changes nothing. The server published them at
+00:53 UTC on 25 December: 3,502 accepted, none rejected.
 
 ## Prompt v4.24: what a form stands before, a doubled consonant, a reformed spelling (25 December 2026)
 
