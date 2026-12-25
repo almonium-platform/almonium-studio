@@ -1863,14 +1863,17 @@ the outcome (`settled.json` in the work folder names each word and its source):
 |---|---|---|---|
 | forms (fr, it, es, pt) | 53 values | 53, and it names no other | nothing to settle |
 | el (es) | 103 nouns | 103, and the same 10 with neither | nothing to settle |
-| double (it) | 96 words | 91 | the five it does not name stay (*bra*, *ghi*, *go*, *ni*, *pro*: stressed words of one syllable, which all double); *mo* and *sciò*, which Opus named and Sonnet did not, are written; *ah* and *deh*, which only the third names, are not. 98 words now |
+| double (it) | 96 words | 91 | every one of the 168 words is looked up in Canepari's DiPI (dipionline.it), which marks a word that doubles (`ˈtre*`) and one that does not (`ˈklu°`): Double is what its modern or its traditional pronunciation says, not what it only allows. Of the five the third does not name, *go*, *ni* and *pro* (the nouns) double there and stay; *bra* and *ghi* are not in it and stay as stressed words of one syllable written with their vowel, like *go*, *gru* and *blu*. *sopra* the adverb is taken out (only the preposition doubles). Written: *mo* and *sciò* (Opus and GPT), and *bu*, *mou*, the interjection *ni* and *ove*, which DiPI marks and no two models named. Not written: *ah*, *deh* and the other interjections in h, and *clou*, *cru*, *flou*, *show*, *quai*, *biot*, which DiPI gives without doubling first. 104 words now |
 | reformed (fr) | 544 spellings | 528 | of the 16 it does not name, 15 are in the Renouvo list of the 1990 spellings, the 1990 report itself (*sénestre*) or marked in the French Wiktionary (*courbattu*) and stay; *rewriteur* is in none and is taken out. 86 spellings left out the night before are written: 64 the Renouvo list has as a headword (*féérie*, *relai*, *ballotage*, *lieudit*, *supporteur*, *iglou*), 12 the French Wiktionary marks (*extraconjugal*, *libéro*, *kébab*), and 10 that two models of the two makers name and the report's rule joins (*ultragauche*, *vidéoclub*, *sociopolitique*). 629 spellings now |
 
 A spelling only one model names and no source has is not written (50 French ones, *startup*, *pitbull*,
 *showroom* among them), nor is one two models name that neither list has and no rule of the report gives
 (*guetapens*, *halebas*, *kilowattheure*, *pourcent*, *chacha*). The sources are read, not kept: the Renouvo list
 (renouvo.org, "Mots concernés"), the report in the Journal officiel of 6 December 1990 as the Académie française
-publishes it, and the French Wiktionary's mark of a 1990 spelling. The list holds single words, so the 107
+publishes it, and the French Wiktionary's mark of a 1990 spelling. For Italian the rule alone is not enough: Treccani's
+Enciclopedia dell'Italiano (*raddoppiamento sintattico*) has every word stressed on its last syllable double,
+borrowed ones too, and DiPI records word by word that *clou*, *cru* and *show* do not, so the word's own entry
+in DiPI decides and the rule only where DiPI has none. The list holds single words, so the 107
 expressions written the night before (*boite de nuit*, *s'il vous plait*, *cent-mille*) rest on the three models,
 which all name them.
 
