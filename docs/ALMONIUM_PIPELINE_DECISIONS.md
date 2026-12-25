@@ -4015,3 +4015,33 @@ the rules now add (two more chapters when one of three read a level above,
 anew. Tests: `test_a_failed_probe_keeps_its_level_closed_when_the_models_or_prompts_change`,
 `test_a_person_can_try_a_closed_level_again_once_a_probe_is_asked_another_way`,
 `test_the_page_offers_a_closed_level_again_by_name`.
+
+**Written afresh by today's writer (the same day).** A second probe after a change of
+writer alone is therefore no trial of the new writer: it reads the earlier writer's chapters
+and says what the first one said. The owner: "maybe let's add an action to actually fully
+retry with a new model if we want to". The source's page shows "Write B1 afresh with
+<today's writer> and probe" on a level a failed probe closed, where another model than
+today's wrote a chapter that probe read (`can_write_afresh`, `_written_today`; who wrote an
+answer is followed through the answers it was taken from, `adaptation.written_by`), and
+`queue_probe(source_id, level, afresh=True)` does the same from a shell. It is offered
+whether the failed probe's settings are today's or not, so it stays on offer after a "Probe
+B1 again" that took the earlier writer's chapters. Nothing else passes `afresh`.
+
+- It is a probe of its own beside the others (the run's `summary["afresh"]`), and each of
+  its chapters is a pilot run of its own (`queue_pilot(afresh=True)`), so the earlier
+  writer's texts and the probes that read them stay as they were.
+- A chapter today's writer wrote already is taken and not written twice
+  (`_paid_answer(writer=...)`); only another model's is passed over. Once today's writer
+  has written what a failed probe read, the button is gone: the same texts would be found.
+- The judges and the auditor are not asked afresh. They read what is written now, and
+  their answer on a text stands whichever version of them gave it ("A judge's answer
+  stands when its model moves to the next version"). A level that failed on the judges'
+  reading of the same text is not opened by this.
+- It is paid in full: the page shows the price of a probe (`estimates.probe`).
+- A book written after such a probe passes takes the chapters that probe read: a paid
+  answer to the same text is looked for newest first.
+
+Tests: `test_a_person_can_have_todays_writer_write_a_closed_level_afresh`,
+`test_writing_afresh_stays_on_offer_after_a_probe_that_took_the_earlier_writers_chapters`,
+`test_a_chapter_todays_writer_wrote_already_is_not_written_afresh`,
+`test_the_page_offers_to_write_a_closed_level_afresh_and_names_the_writer`.

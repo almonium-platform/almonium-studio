@@ -102,10 +102,14 @@ def queue_pilot(
     dispatch=True,
     editorial_feedback="",
     settled=(),
+    afresh=False,
 ):
     """Queue the adaptation of a chapter, or of the paragraphs named, and return its run.
 
     A run that failed is asked again, and paid for again unless its answer still stands.
+    ``afresh`` is a person asking for today's writer's own text (``queue_probe``): an answer
+    another model wrote is not taken, one today's model wrote still is, and the run is one
+    of its own beside the run that took the earlier model's answer.
     ``settled`` names the first words of the failures the caller has another way round (a
     book asks a window the adapter mangled, or that got no answer in time, over its halves):
     a run that failed so is returned as it failed, and nothing is bought.
@@ -228,7 +232,15 @@ def queue_pilot(
     if note := writer_note(edition, edition.language):
         # which English, German or Portuguese to write: the book's, not the prompt's
         body["instructions"] += "\n" + note
-    input_hash = digest({"request": body, "processor": processor_version, "prompt": prompt.version})
+    input_hash = digest(
+        {
+            "request": body,
+            "processor": processor_version,
+            "prompt": prompt.version,
+            # only where asked for, so every run made before keeps the name it has
+            **({"afresh": True} if afresh else {}),
+        }
+    )
     run, created = PipelineRun.objects.get_or_create(
         idempotency_key=f"{owner.id}:adapt-pilot:{input_hash}",
         defaults={
@@ -245,6 +257,7 @@ def queue_pilot(
                 "source_edition_id": str(edition.id),
                 "block_ids": block_ids,
                 "editorial_feedback": editorial_feedback,
+                **({"afresh": True} if afresh else {}),
             },
         },
     )
@@ -262,7 +275,13 @@ def queue_pilot(
     )
     # the same text at the same level, answered already for another edition of this source
     # (a twin, a probe, a staff pilot): its answer is taken, and nothing is bought again
-    paid = None if reusable else _paid_answer(edition, identity, source, processor_version)
+    paid = (
+        None
+        if reusable
+        else _paid_answer(
+            edition, identity, source, processor_version, writer=model if afresh else None
+        )
+    )
     ai = (
         previous
         if reusable
@@ -338,12 +357,33 @@ def _answers(ai, source: dict) -> bool:
 DISCARDED_ADAPTERS: frozenset[str] = frozenset()
 
 
-def _paid_answer(source_edition, identity: str, source: dict, processor_version: str):
+def written_by(ai_id) -> str | None:
+    """The model that wrote an answer: the run's own, or the one whose answer it took."""
+
+    model = None
+    for _ in range(8):
+        row = (
+            AIRun.objects.filter(pk=ai_id)
+            .values_list("model_configuration__model", "request_payload__reused_from")
+            .first()
+        )
+        if row is None:
+            break
+        model, ai_id = row
+        if not ai_id:
+            break
+    return model
+
+
+def _paid_answer(
+    source_edition, identity: str, source: dict, processor_version: str, *, writer=None
+):
     """A paid answer to the same text at the same level under this source, or None.
 
     Looked for among the source's own pilots and probes and every adaptation made from it,
     whichever model wrote it (``DISCARDED_ADAPTERS`` apart). Answers recorded before the text
-    identity was kept are compared by their text.
+    identity was kept are compared by their text. ``writer`` names the one model whose
+    answers are taken, for a text a person asked to have written afresh (``queue_pilot``).
     """
 
     family = Q(edition=source_edition) | Q(edition__source_edition=source_edition)
@@ -352,7 +392,10 @@ def _paid_answer(source_edition, identity: str, source: dict, processor_version:
         .filter(request_payload__processor_version=processor_version)
         .exclude(model_configuration__model__in=DISCARDED_ADAPTERS)
     )
-    for ai in paid.filter(request_payload__text_hash=identity).order_by("-created_at")[:3]:
+    same_text = paid.filter(request_payload__text_hash=identity).order_by("-created_at")
+    for ai in same_text if writer else same_text[:3]:
+        if writer and written_by(ai.id) != writer:
+            continue
         if _answers(ai, source):
             return ai
     legacy = paid.filter(
@@ -367,7 +410,7 @@ def _paid_answer(source_edition, identity: str, source: dict, processor_version:
             prompt_version=ai.prompt_template.version,
             feedback=(run.summary.get("editorial_feedback", "") if run else ""),
         )
-        if same == identity and _answers(ai, source):
+        if same == identity and writer in (None, written_by(ai.id)) and _answers(ai, source):
             return ai
     return None
 

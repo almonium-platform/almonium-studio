@@ -621,7 +621,13 @@ a lost lock no longer stops a book"):
   shell, is the only thing that tries it again. The chapters the first probe
   wrote and their verdicts are found again unless the writer's prompt changed,
   so after a change of models alone a second probe pays only for what is new
-  (two more chapters when one of three read a level above, `EXTRA_SAMPLE`). A
+  (two more chapters when one of three read a level above, `EXTRA_SAMPLE`).
+  To try a new writer on a closed level, use "Write B1 afresh with <writer> and
+  probe" on the same rung, or `queue_probe(source_id, "B1", afresh=True)`: the
+  chapters another model wrote are passed over, today's writer writes them,
+  and the judges and the auditor read what it wrote. It costs a whole probe,
+  and it is offered until today's writer has written what the failed probe
+  read. A
   level closed by a probe asked as one is today has no button: delete that
   probe's run in a shell (`PipelineRun`, `processor_version =
   "floor-probe-v1"`, the source edition, its `summary.target_level`) and order

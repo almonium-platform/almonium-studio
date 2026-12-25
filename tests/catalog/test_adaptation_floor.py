@@ -743,6 +743,123 @@ def test_the_page_offers_a_closed_level_again_by_name(client, source, settings):
     assert source.pipeline_runs.filter(processor_version=PROBE_VERSION).count() == 2
 
 
+class Plainer(Generator):
+    """The next writer: the same chapters in other words."""
+
+    def respond(self, body):
+        response = super().respond(body)
+        text = response["output"][0]["content"][0]["text"]
+        response["output"][0]["content"][0]["text"] = text.replace(
+            "Before dawn, he left.", "Before dawn, he went away."
+        )
+        return response
+
+
+def _closed_under_the_earlier_writer(source, settings):
+    """A probe fails under one writer, and the seat holds its next version afterwards."""
+
+    settings.AI_PLANS = "codex"
+    settings.ADAPTATION_GENERATOR = "codex:gpt-6-astra"
+    run = queue_probe(source.id, "B2")
+    run_probe(run.id, provider=Generator(), judge=Judge("C1"), auditor=Auditor())
+    # today's writer wrote what the probe read: written afresh it would be the same text
+    assert not ladder(source)[0]["can_write_afresh"]
+    with pytest.raises(ValueError, match="B2:"):
+        queue_probe(source.id, "B2", afresh=True)
+    settings.ADAPTATION_GENERATOR = "codex:gpt-6.2-astra"
+    return run
+
+
+def test_a_person_can_have_todays_writer_write_a_closed_level_afresh(source, settings):
+    """A probe run again takes the chapters and the verdicts it finds, so after a change of
+    writer alone it says what the first one said. The owner, 25 December 2026: "maybe let's
+    add an action to actually fully retry with a new model if we want to"."""
+
+    run = _closed_under_the_earlier_writer(source, settings)
+    row = ladder(source)[0]
+    assert row["can_write_afresh"] and row["writer"] == "gpt-6.2-astra"
+
+    fresh = queue_probe(source.id, "B2", afresh=True)
+    writer, judge = Plainer(), Judge("B2")
+    run_probe(fresh.id, provider=writer, judge=judge, auditor=Auditor())
+
+    fresh.refresh_from_db()
+    assert fresh.id != run.id and fresh.summary["afresh"]
+    # every chapter is written by today's writer and read as it is written now
+    assert writer.calls == 3 and judge.calls
+    assert fresh.summary["verdict"] == "passed"
+    assert ladder(source)[0]["state"] == "probe_passed"
+    # the book takes the chapters the probe that passed read, not the earlier writer's
+    book = queue_book(source.id)
+    run_book(book.id, provider=Plainer())
+    texts = set(Edition.objects.get(pk=book.edition_id).blocks.values_list("text", flat=True))
+    assert "Before dawn, he went away." in texts and "Before dawn, he left." not in texts
+
+
+def test_writing_afresh_stays_on_offer_after_a_probe_that_took_the_earlier_writers_chapters(
+    source, settings
+):
+    _closed_under_the_earlier_writer(source, settings)
+    again = queue_probe(source.id, "B2", again=True)
+    writer = Generator()
+    run_probe(again.id, provider=writer, judge=Judge("C1"), auditor=Auditor())
+    row = ladder(source)[0]
+    assert writer.calls == 0 and row["probe_current"] and not row["can_retry"]
+    assert row["can_write_afresh"]
+
+    fresh = queue_probe(source.id, "B2", afresh=True)
+    writer = Plainer()
+    run_probe(fresh.id, provider=writer, judge=Judge("C1"), auditor=Auditor())
+
+    # written and, read too hard, revised once: paid in full, and the level stays closed
+    assert fresh.id != again.id and writer.calls == 6
+    row = ladder(source)[0]
+    assert row["state"] == "probe_failed"
+    # what today's writer wrote is not bought a second time
+    assert not row["can_write_afresh"] and not row["can_retry"]
+    with pytest.raises(ValueError, match="B2:"):
+        queue_probe(source.id, "B2", afresh=True)
+
+
+def test_a_chapter_todays_writer_wrote_already_is_not_written_afresh(source, settings, monkeypatch):
+    from almonium_studio.levels import adaptation
+
+    _closed_under_the_earlier_writer(source, settings)
+    fresh = queue_probe(source.id, "B2", afresh=True)
+    first = source.chapters.get(pk=fresh.summary["chapters"][0]["id"])
+    with monkeypatch.context() as patch:
+        # a pilot of the first chapter that today's writer wrote itself, in a run of its own
+        patch.setattr(adaptation, "DISCARDED_ADAPTERS", frozenset({"gpt-6-astra"}))
+        pilot = queue_pilot(source.id, first.id, target_level="B2", dispatch=False)
+        writer = Plainer()
+        run_pilot(pilot.id, provider=writer)
+        assert writer.calls == 1
+
+    writer = Plainer()
+    run_probe(fresh.id, provider=writer, judge=Judge("B2"), auditor=Auditor())
+
+    fresh.refresh_from_db()
+    assert writer.calls == 2 and fresh.summary["verdict"] == "passed"
+
+
+def test_the_page_offers_to_write_a_closed_level_afresh_and_names_the_writer(
+    client, source, settings
+):
+    client.force_login(get_user_model().objects.create_user("staff", is_staff=True))
+    _closed_under_the_earlier_writer(source, settings)
+    url = reverse("catalog:edition-detail", args=[source.id])
+
+    page = client.get(url).content.decode()
+
+    assert "Write B2 afresh with gpt-6.2-astra and probe" in page
+    client.post(
+        reverse("catalog:queue-floor-probe", args=[source.id]),
+        {"target_level": "B2", "afresh": "1"},
+    )
+    probe = source.pipeline_runs.filter(processor_version=PROBE_VERSION).latest("created_at")
+    assert probe.summary["afresh"] and probe.status == "queued"
+
+
 def test_an_erroring_probe_records_the_reason_and_can_be_retried(source):
     run = queue_probe(source.id, "B2")
 

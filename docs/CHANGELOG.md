@@ -13,6 +13,12 @@ keeps only what is open. Cross-repository work names its repository.
   again unasked. Trying again is by name: "Probe B1 again" on the source's page, or
   `queue_probe(..., again=True)`. On production 18 B1 levels read as untried that way and are
   closed again; none was about to be probed by itself.
+- A closed level can be written afresh by today's writer, by name: "Write B1 afresh with
+  <writer> and probe" on the source's page, or `queue_probe(..., afresh=True)` (pipeline
+  decisions, the same section). "Probe B1 again" takes the earlier writer's chapters and
+  their verdicts, so after a change of writer alone it tried nothing new. The new probe
+  passes over the chapters another model wrote, takes those today's writer wrote, and has
+  the judges and the auditor read what is written; it costs a whole probe.
 - Every handler that catches `Exception` was read for failures it could hide in paid or
   published work: 114 under `src/`, 26 in `lexicon/` (pipeline decisions, "The broad error
   handlers were read"). Three were changed. A measurement the database refused failed the

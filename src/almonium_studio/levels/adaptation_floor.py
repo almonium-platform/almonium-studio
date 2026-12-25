@@ -33,6 +33,7 @@ from almonium_studio.levels.adaptation import (
     queue_pilot,
     run_pilot,
     source_snapshot,
+    written_by,
 )
 from almonium_studio.levels.adaptation_quality import (
     ABOVE_CHAPTER_SHARE,
@@ -114,15 +115,23 @@ class GenerationFailed(ValueError):
     """The adapter did not produce a chapter; judging and auditing never started."""
 
 
-def judged_pilot(source, chapter, level: str, *, provider=None, judge=None, auditor=None) -> dict:
+def judged_pilot(
+    source, chapter, level: str, *, provider=None, judge=None, auditor=None, afresh=False
+) -> dict:
     """Adapt one chapter, judge it blind, revise it once if it reads too hard, and audit it.
 
     The audit is of the version that stands, so a chapter that was revised is audited once.
+    ``afresh`` has today's writer write it, where the text found is another model's.
     """
 
     def generate(feedback: str = ""):
         pilot = queue_pilot(
-            source.id, chapter.id, target_level=level, dispatch=False, editorial_feedback=feedback
+            source.id,
+            chapter.id,
+            target_level=level,
+            dispatch=False,
+            editorial_feedback=feedback,
+            afresh=afresh,
         )
         if pilot.status == PipelineRun.Status.QUEUED:
             try:
@@ -277,13 +286,22 @@ def _wavering(results: list[dict], level: str) -> bool:
 
 @transaction.atomic
 def queue_probe(
-    source_id, target_level: str, *, dispatch: bool = True, again: bool = False
+    source_id,
+    target_level: str,
+    *,
+    dispatch: bool = True,
+    again: bool = False,
+    afresh: bool = False,
 ) -> PipelineRun:
     """Queue the probe of a level nobody has tried, or return the one under way.
 
     ``again`` is a person asking for a level a failed probe closed, where that probe was
-    asked another way than a probe is today (``ASKED_OTHERWISE``). Nothing passes it by
-    itself: a production drops such a level as it drops any the probe refused.
+    asked another way than a probe is today (``ASKED_OTHERWISE``). It takes every chapter
+    and verdict already bought, so after a change of model alone it buys next to nothing
+    and says what the first one said. ``afresh`` is a person asking for the level to be
+    written by today's writer: a chapter another model wrote is not taken, and the judges
+    and the auditor read what is written now (``can_write_afresh``). Nothing passes either
+    by itself: a production drops such a level as it drops any the probe refused.
     """
 
     from almonium_studio.levels.book_adaptation import STANDS_ALONE
@@ -312,12 +330,18 @@ def queue_probe(
     row = next((r for r in rows if r["level"] == target_level), None)
     if row is None:
         raise ValueError(f"{target_level} is not below this book's level.")
-    if not (row["can_probe"] or (again and row["can_retry"])):
+    afresh = afresh and row["can_write_afresh"]
+    if not (row["can_probe"] or (again and row["can_retry"]) or afresh):
         raise ValueError(f"{target_level}: {row['note']}")
     spec = probe_spec(target_level, source.language)
     sample = probe_sample(source)
     input_hash = digest(
-        [spec, [digest(source_snapshot(c, target_level=target_level)) for c in sample]]
+        [
+            spec,
+            [digest(source_snapshot(c, target_level=target_level)) for c in sample],
+            # a probe of its own beside the one that took the earlier writer's chapters
+            *(["afresh"] if afresh else []),
+        ]
     )
     run, created = PipelineRun.objects.get_or_create(
         idempotency_key=f"{source.id}:floor-probe:{target_level.lower()}:{input_hash}",
@@ -329,6 +353,7 @@ def queue_probe(
             "summary": {
                 "target_level": target_level,
                 "spec": spec,
+                **({"afresh": True} if afresh else {}),
                 "chapters": [
                     {"id": str(c.id), "sequence": c.sequence, "title": c.title} for c in sample
                 ],
@@ -367,7 +392,13 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
             chapter = source.chapters.get(pk=entry["id"])
             try:
                 outcome = judged_pilot(
-                    source, chapter, level, provider=provider, judge=judge, auditor=auditor
+                    source,
+                    chapter,
+                    level,
+                    provider=provider,
+                    judge=judge,
+                    auditor=auditor,
+                    afresh=bool(run.summary.get("afresh")),
                 )
             except GenerationFailed as error:
                 raise ValueError(f"{title}: {error}") from error
@@ -609,6 +640,24 @@ def original_level(edition: Edition, analysis: dict | None = None) -> str | None
     return level if level in LEVELS else None
 
 
+def _written_today(probe: PipelineRun) -> bool:
+    """Whether today's writer wrote every chapter a probe read.
+
+    A probe takes a chapter already written whichever model wrote it, so the writer its
+    own settings name is not always who wrote what it read (``adaptation.written_by``).
+    """
+
+    pilots = [r.get("pilot_id") for r in probe.summary.get("results") or []]
+    if not pilots or not all(pilots):
+        return False
+    answers = [
+        run.summary.get("ai_run_id")
+        for run in PipelineRun.objects.filter(pk__in=pilots).only("summary")
+    ]
+    writer = generator_seat().model
+    return len(answers) == len(set(pilots)) and all(written_by(a) == writer for a in answers)
+
+
 def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
     """One row per rung below the original, top down, with the single next action."""
 
@@ -668,6 +717,9 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
             state, note = "untried", "Not tried."
         can_probe = open_rung and state in ("untried", "error")
         can_retry = open_rung and state == "probe_failed" and not probe_current
+        # the writer is another model than wrote what the failed probe read: a person may
+        # have today's write the level, which is paid for in full
+        can_write_afresh = open_rung and state == "probe_failed" and not _written_today(probe)
         if not open_rung and state in ("untried", "error"):
             note = "Reach the level above first."
         rows.append(
@@ -681,6 +733,8 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
                 "probe_current": probe_current,
                 "can_probe": can_probe,
                 "can_retry": can_retry,
+                "can_write_afresh": can_write_afresh,
+                "writer": generator_seat().model,
                 "can_generate": state == "probe_passed" and not editions,
             }
         )
