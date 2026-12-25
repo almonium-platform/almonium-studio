@@ -1,0 +1,134 @@
+[
+ {
+  "headword": "bil",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "bil",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "bil",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "äpple",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "äpple",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "äpple",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.senses.1.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.senses.2.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "skriva",
+  "path": "lexemes.0.senses.4.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.senses.1.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.senses.2.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "liten",
+  "path": "lexemes.0.senses.3.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "tycka om",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "tycka om",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "tycka om",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "tycka om",
+  "path": "lexemes.0.pronunciations.0.accent",
+  "value": null,
+  "why": "the reviewer added a word accent to the phrase and said to leave it out if the accent is a single word's; asked blind in the second round, it answered that the accent belongs to single words and a particle verb states none"
+ }
+]

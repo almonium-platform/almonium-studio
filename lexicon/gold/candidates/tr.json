@@ -1,0 +1,727 @@
+[
+ {
+  "kind": "pilot",
+  "zipf": 5.84,
+  "entry": {
+   "language": "tr",
+   "headword": "kitap",
+   "lexemes": [
+    {
+     "id": "518c6690-501f-51e7-8049-814995a30eae",
+     "homograph": 1,
+     "lemma": "kitap",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ci.ˈtap/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "kitabı",
+       "features": {
+        "Case": "Acc"
+       },
+       "ipa": {
+        "tr-TR": "/ci.ta.ˈbɯ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "08b43427-0afc-5ee4-8d88-dd0efc365a22",
+       "definition": "okunmak için bir araya getirilip ciltlenmiş basılı sayfaların bütünü",
+       "example": "Her gece yatmadan önce birkaç sayfa kitap okurum.",
+       "cefr": "A1",
+       "collocations": [
+        "kitap okumak",
+        "kitap yazmak",
+        "kitap çıkarmak",
+        "kitap bastırmak",
+        "kitap fuarı",
+        "kitap kapağı",
+        "ders kitabı",
+        "kitap kurdu"
+       ]
+      },
+      {
+       "id": "ab120084-e798-5b23-83f0-2c91ab626328",
+       "definition": "Tanrı'nın peygamberler aracılığıyla insanlara gönderdiğine inanılan sözlerin yazılı bütünü",
+       "example": "Bu davranışın kitapta yeri olmadığını söyleyip dua etti.",
+       "cefr": "B2",
+       "collocations": [
+        "kutsal kitap",
+        "kitaba el basmak"
+       ],
+       "labels": {
+        "domain": "religion"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 6.07,
+  "entry": {
+   "language": "tr",
+   "headword": "başlamak",
+   "lexemes": [
+    {
+     "id": "cb6a89e8-bdfc-55da-873d-6793688a96fb",
+     "homograph": 1,
+     "lemma": "başlamak",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Intr"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/baʃ.ɫa.ˈmak/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "başlar",
+       "features": {
+        "Tense": "Pres",
+        "Aspect": "Hab",
+        "Person": "3",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "tr-TR": "/baʃ.ˈɫaɾ/"
+       }
+      },
+      {
+       "form": "başlıyor",
+       "features": {
+        "Tense": "Pres",
+        "Aspect": "Prog",
+        "Person": "3",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "tr-TR": "/baʃ.ˈɫɯ.joɾ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "e0388b95-0fc7-53a2-ac80-2fda0bc6dcd8",
+       "definition": "bir işi yapmaya veya bir durumu yaşamaya geçmek",
+       "example": "Gelecek ay yeni bir işe başlıyorum.",
+       "cefr": "A1",
+       "frames": [
+        "bir şeye başlamak",
+        "bir şey yapmaya başlamak",
+        "bir şeyden başlamak",
+        "bir şeyle başlamak"
+       ],
+       "collocations": [
+        "işe başlamak",
+        "okula başlamak",
+        "söze başlamak",
+        "sigaraya başlamak",
+        "ağlamaya başlamak",
+        "yeniden başlamak",
+        "sıfırdan başlamak"
+       ],
+       "grammar": {
+        "object_case": "Dat"
+       },
+       "antonyms": [
+        {
+         "lemma": "bitirmek",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "6e040c04-2202-5637-a26d-f00760d22a36",
+       "definition": "ortaya çıkıp ilk aşamasına girmek",
+       "example": "Film saat sekizde başlayacak, geç kalmayalım.",
+       "cefr": "A1",
+       "frames": [
+        "bir şeyle başlamak"
+       ],
+       "collocations": [
+        "ders başlamak",
+        "maç başlamak",
+        "savaş başlamak",
+        "yağmur başlamak",
+        "yeni başlamak"
+       ],
+       "grammar": {
+        "said_of": [
+         {
+          "role": "Subject",
+          "kinds": [
+           "Thing"
+          ]
+         }
+        ]
+       },
+       "antonyms": [
+        {
+         "lemma": "bitmek",
+         "pos": "VERB"
+        }
+       ]
+      },
+      {
+       "id": "a1431f72-21fb-55d7-8c56-6d2b9c9c426d",
+       "definition": "ilk noktası veya sınırı belli bir yerde olmak",
+       "example": "Orman, köyün son evlerinden hemen sonra başlar.",
+       "cefr": "B1",
+       "frames": [
+        "bir yerden başlamak",
+        "bir yerde başlamak"
+       ],
+       "grammar": {
+        "said_of": [
+         {
+          "role": "Subject",
+          "kinds": [
+           "Place",
+           "Thing"
+          ]
+         }
+        ]
+       },
+       "antonyms": [
+        {
+         "lemma": "bitmek",
+         "pos": "VERB"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "baş",
+       "pos": "NOUN"
+      },
+      {
+       "type": "confusable",
+       "lemma": "başlatmak",
+       "pos": "VERB",
+       "why": "başlatmak belirtme durumu alır, bir şeyi harekete geçirmektir; başlamak yönelme durumu alır"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.54,
+  "entry": {
+   "language": "tr",
+   "headword": "kolay",
+   "lexemes": [
+    {
+     "lemma": "kolay",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "comparable": true
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ko.ˈɫaj/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "yapılması fazla emek ve çaba istemeyen",
+       "example": "Sınavdaki ilk soru çok kolaydı.",
+       "cefr": "A1",
+       "frames": [
+        "bir şey yapmak kolay",
+        "biri için kolay",
+        "birine kolay gelmek"
+       ],
+       "collocations": [
+        "kolay gelsin",
+        "kolay iş",
+        "kolay soru",
+        "kolay yol",
+        "kolay yöntem",
+        "kolay para",
+        "kolay hedef",
+        "kullanımı kolay"
+       ],
+       "antonyms": [
+        {
+         "lemma": "zor",
+         "pos": "ADJ"
+        },
+        {
+         "lemma": "güç",
+         "pos": "ADJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "lemma": "kolay",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ko.ˈɫaj/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "zorluk çekmeden, az çabayla",
+       "example": "Çocuklar yabancı dilleri daha kolay öğrenir.",
+       "cefr": "A2",
+       "collocations": [
+        "kolay öğrenmek",
+        "kolay anlaşılmak",
+        "kolay bulunmak",
+        "kolay unutulmak",
+        "kolay kırılmak"
+       ],
+       "antonyms": [
+        {
+         "lemma": "zor",
+         "pos": "ADV"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "lemma": "kolay",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "number": "Sing",
+      "note": "genellikle iyelik ekiyle kullanılır"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ko.ˈɫaj/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "bir işi az emekle yapmayı sağlayan yol",
+       "example": "Uzun uğraşlardan sonra bu işin kolayını buldum.",
+       "cefr": "B2",
+       "frames": [
+        "bir şeyin kolayını bulmak"
+       ],
+       "collocations": [
+        "kolayını bulmak",
+        "kolayına kaçmak",
+        "işin kolayı"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 6.1,
+  "entry": {
+   "language": "tr",
+   "headword": "göre",
+   "lexemes": [
+    {
+     "lemma": "göre",
+     "pos": "ADP",
+     "kind": "word",
+     "grammar": {
+      "object_case": "Dat"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ɟø.ˈɾe/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "birinin düşüncesi veya bir kaynağın verdiği bilgi temel alınırsa",
+       "example": "Bana göre bu film çok uzun.",
+       "cefr": "A2",
+       "frames": [
+        "birine göre",
+        "bir şeye göre"
+       ],
+       "collocations": [
+        "bana göre",
+        "habere göre",
+        "iddiaya göre",
+        "söylentiye göre",
+        "araştırmaya göre"
+       ]
+      },
+      {
+       "definition": "bir kurala, ölçüye veya duruma uygun olarak",
+       "example": "Kitapları konularına göre raflara dizdik.",
+       "cefr": "A2",
+       "frames": [
+        "bir şeye göre",
+        "birine göre"
+       ],
+       "collocations": [
+        "duruma göre",
+        "kurallara göre",
+        "yasaya göre",
+        "sıraya göre",
+        "isteğe göre",
+        "buna göre",
+        "ayağını yorganına göre uzatmak"
+       ]
+      },
+      {
+       "definition": "başka biriyle veya başka bir şeyle karşılaştırıldığında",
+       "example": "Bu kış geçen yıla göre daha soğuk geçiyor.",
+       "cefr": "B1",
+       "frames": [
+        "bir şeye göre",
+        "birine göre"
+       ],
+       "collocations": [
+        "geçen yıla göre",
+        "eskisine göre",
+        "yaşına göre",
+        "öncekine göre"
+       ]
+      },
+      {
+       "definition": "birine veya bir şeye uygun, elverişli",
+       "example": "Gece çalışmak hiç bana göre değil.",
+       "cefr": "B1",
+       "frames": [
+        "birine göre",
+        "bir şeye göre"
+       ],
+       "collocations": [
+        "tam bana göre",
+        "bana göre değil"
+       ]
+      },
+      {
+       "definition": "bilinen bir durumdan sonuç çıkarırken onu neden olarak belirtmek için kullanılır",
+       "example": "Herkes geldiğine göre toplantıya başlayabiliriz.",
+       "cefr": "B1",
+       "frames": [
+        "bir şey yaptığına göre"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "derived_from",
+       "lemma": "görmek",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 6.74,
+  "entry": {
+   "language": "tr",
+   "headword": "ben",
+   "lexemes": [
+    {
+     "id": "ee1e230e-a79e-56d2-a027-9ea5d0bf7ab1",
+     "homograph": 1,
+     "lemma": "ben",
+     "pos": "PRON",
+     "kind": "word",
+     "grammar": {
+      "note": "fiilin eki kişiyi gösterdiği için özne olarak çoğunlukla yalnız vurgu veya karşıtlık için söylenir"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ˈben/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "beni",
+       "features": {
+        "Case": "Acc",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/be.ˈni/"
+       }
+      },
+      {
+       "form": "bana",
+       "features": {
+        "Case": "Dat",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/ba.ˈna/"
+       }
+      },
+      {
+       "form": "benim",
+       "features": {
+        "Case": "Gen",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/be.ˈnim/"
+       }
+      },
+      {
+       "form": "bende",
+       "features": {
+        "Case": "Loc",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/ben.ˈde/"
+       }
+      },
+      {
+       "form": "benden",
+       "features": {
+        "Case": "Abl",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/ben.ˈden/"
+       }
+      },
+      {
+       "form": "benimle",
+       "features": {
+        "Case": "Ins",
+        "Number": "Sing",
+        "Person": "1"
+       },
+       "ipa": {
+        "tr-TR": "/be.ˈnim.le/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "2f9a92a4-0e4d-5c6d-b20a-9903275eb78c",
+       "definition": "konuşan veya yazan kişinin kendisini belirtmek için kullandığı söz",
+       "example": "Siz oturun, çayları ben getiririm.",
+       "cefr": "A1",
+       "collocations": [
+        "ben de",
+        "bana göre",
+        "bana kalırsa",
+        "benim için"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "32ac027a-c0a9-5a6f-b666-02d7a86c9523",
+     "homograph": 1,
+     "lemma": "ben",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ˈben/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "00757c7c-944e-50af-a8a6-54cf16992ff8",
+       "definition": "insan derisinde bulunan küçük, koyu renkli leke veya kabartı",
+       "example": "Kızın sol yanağında küçük bir ben var.",
+       "cefr": "B1",
+       "collocations": [
+        "et beni",
+        "ben aldırmak"
+       ]
+      },
+      {
+       "id": "871cb175-4f4c-5225-a01d-2caa7edde266",
+       "definition": "kişiyi başka varlıklardan ayıran, kendisi hakkındaki bilinci",
+       "example": "Şair bu dizelerde içindeki öteki beni arıyor.",
+       "cefr": "C1",
+       "collocations": [
+        "öteki ben"
+       ],
+       "labels": {
+        "domain": "philosophy"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.23,
+  "entry": {
+   "language": "tr",
+   "headword": "korkmak",
+   "lexemes": [
+    {
+     "id": "6addd7aa-a0f8-5316-a90c-204266fd7ce9",
+     "homograph": 1,
+     "lemma": "korkmak",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Intr",
+      "object_case": "Abl",
+      "mainly": [
+       "object_case"
+      ]
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/koɾk.ˈmak/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "korkar",
+       "features": {
+        "Tense": "Pres",
+        "Aspect": "Hab",
+        "Person": "3",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "tr-TR": "/koɾ.ˈkaɾ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "2f3f6922-5925-560b-a1c6-dfc01a64b303",
+       "definition": "tehlikeli görünen biri veya bir şey karşısında ürküntü duymak",
+       "example": "Kardeşim küçükken karanlıktan çok korkardı.",
+       "cefr": "A2",
+       "frames": [
+        "birinden/bir şeyden korkmak"
+       ],
+       "collocations": [
+        "çok korkmak",
+        "karanlıktan korkmak",
+        "ölümden korkmak",
+        "köpekten korkmak",
+        "deli gibi korkmak",
+        "gölgesinden korkmak"
+       ]
+      },
+      {
+       "id": "bbe45b93-7cbe-53ad-88d0-eb5ec831ce04",
+       "definition": "kötü bir şey olacağını düşünerek kaygılanmak",
+       "example": "Treni kaçıracağız diye korkuyorum.",
+       "cefr": "B1",
+       "frames": [
+        "... diye korkmak",
+        "bir şeyden korkmak",
+        "korkarım ki ..."
+       ]
+      },
+      {
+       "id": "f9ea518f-fd7b-5b49-bed6-74f23f71e950",
+       "definition": "kötü sonuçlarından çekinerek bir işi göze alamamak",
+       "example": "Düşüncelerini açıkça söylemeye korkuyor.",
+       "cefr": "B1",
+       "frames": [
+        "bir şey yapmaktan korkmak",
+        "bir şey yapmaya korkmak"
+       ],
+       "collocations": [
+        "hata yapmaktan korkmak",
+        "konuşmaya korkmak"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 4.82,
+  "entry": {
+   "language": "tr",
+   "headword": "hâlâ",
+   "lexemes": [
+    {
+     "id": "24b40834-d5cc-51e7-a139-c4e2e641558d",
+     "homograph": 1,
+     "lemma": "hâlâ",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ˈhaː.laː/"
+      }
+     ],
+     "senses": [
+      {
+       "id": "08fa87e3-7771-59e1-adb6-8230fdf757cb",
+       "definition": "bir durumun o ana kadar değişmeden sürdüğünü belirtmek için kullanılır",
+       "example": "Saat on oldu ama çocuklar hâlâ uyuyor.",
+       "cefr": "A2",
+       "collocations": [
+        "hâlâ devam etmek",
+        "hâlâ sürmek",
+        "hâlâ beklemek",
+        "hâlâ hatırlamak"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "hala",
+       "pos": "NOUN",
+       "why": "hala babanın kız kardeşidir; hâlâ ise bir durumun sürdüğünü anlatır ve düzeltme işaretiyle yazılır"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

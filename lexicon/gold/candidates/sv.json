@@ -1,0 +1,813 @@
+[
+ {
+  "kind": "pilot",
+  "zipf": 5.63,
+  "entry": {
+   "language": "sv",
+   "headword": "bil",
+   "lexemes": [
+    {
+     "id": "66504f42-9091-5089-bc22-e0040dc7ed41",
+     "homograph": 1,
+     "lemma": "bil",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Com",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈbiːl/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "bilen",
+       "features": {
+        "Number": "Sing",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈbiː.lɛn/"
+       }
+      },
+      {
+       "form": "bilar",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Ind"
+       },
+       "ipa": {
+        "sv-SE": "/ˈbiː.lar/"
+       }
+      },
+      {
+       "form": "bilarna",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈbiː.la.ɳa/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "d8c68066-7ee3-5eb1-bade-1e9b67d08c96",
+       "definition": "motordrivet fordon med fyra hjul för transport av personer eller varor på väg",
+       "example": "Vi tar bilen till stugan på fredag kväll.",
+       "cefr": "A1",
+       "collocations": [
+        "köra bil",
+        "åka bil",
+        "ta bilen",
+        "parkera bilen",
+        "starta bilen",
+        "tvätta bilen",
+        "hyra bil",
+        "begagnad bil",
+        "sätta sig i bilen"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "short_for",
+       "lemma": "automobil",
+       "pos": "NOUN"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.44,
+  "entry": {
+   "language": "sv",
+   "headword": "hus",
+   "lexemes": [
+    {
+     "id": "b01446ef-3e7a-59c3-9769-69c068035dc6",
+     "homograph": 1,
+     "lemma": "hus",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈhʉːs/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "huset",
+       "features": {
+        "Number": "Sing",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈhʉː.sɛt/"
+       }
+      },
+      {
+       "form": "hus",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Ind"
+       },
+       "ipa": {
+        "sv-SE": "/ˈhʉːs/"
+       }
+      },
+      {
+       "form": "husen",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈhʉː.sɛn/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "1d19946b-88f0-53d5-843d-d2cb9f5bb873",
+       "definition": "byggnad med väggar och tak där människor bor eller arbetar",
+       "example": "Vi bor i ett gammalt hus nära skogen.",
+       "cefr": "A1",
+       "collocations": [
+        "bygga hus",
+        "köpa hus",
+        "hyra ett hus",
+        "riva ett hus",
+        "renovera ett hus",
+        "bo i hus",
+        "fristående hus",
+        "hus till salu",
+        "gå från hus och hem"
+       ]
+      },
+      {
+       "id": "ee2f7c84-1953-57b9-998d-5ecb2247db98",
+       "definition": "restaurang, hotell eller annat företag sett som värd för sina gäster",
+       "example": "I kväll bjuder huset på kaffe efter maten.",
+       "cefr": "B2",
+       "grammar": {
+        "number": "Sing",
+        "used_in": [
+         {
+          "Definite": "Def"
+         }
+        ]
+       },
+       "collocations": [
+        "husets vin",
+        "husets specialitet",
+        "huset bjuder"
+       ]
+      },
+      {
+       "id": "2ac63bd2-c01e-5292-bc84-ed57ef8259c3",
+       "definition": "hårt hölje som skyddar ett djur eller delarna i en apparat",
+       "example": "Snigeln drog sig snabbt in i sitt hus.",
+       "cefr": "B2"
+      },
+      {
+       "id": "3b7c3fe2-6cce-5f0e-a610-2ef75cf86162",
+       "definition": "kunglig eller adlig släkt genom flera generationer",
+       "example": "Drottningen var den sista av sitt hus på tronen.",
+       "cefr": "C1",
+       "collocations": [
+        "det kungliga huset"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.85,
+  "entry": {
+   "language": "sv",
+   "headword": "skriva",
+   "lexemes": [
+    {
+     "id": "37554bec-ff1b-544f-a8b0-8a8908d6b15e",
+     "homograph": 1,
+     "lemma": "skriva",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "conjugation": "strong",
+      "valency": "Both"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈskriː.va/",
+       "accent": 2
+      }
+     ],
+     "forms": [
+      {
+       "form": "skriver",
+       "features": {
+        "Tense": "Pres"
+       },
+       "ipa": {
+        "sv-SE": "/ˈskriː.vɛr/"
+       }
+      },
+      {
+       "form": "skrev",
+       "features": {
+        "Tense": "Past"
+       },
+       "ipa": {
+        "sv-SE": "/ˈskreːv/"
+       }
+      },
+      {
+       "form": "skrivit",
+       "features": {
+        "VerbForm": "Sup"
+       },
+       "ipa": {
+        "sv-SE": "/ˈskriː.vɪt/"
+       }
+      },
+      {
+       "form": "skriv",
+       "features": {
+        "Mood": "Imp"
+       },
+       "ipa": {
+        "sv-SE": "/ˈskriːv/"
+       }
+      },
+      {
+       "form": "skriven",
+       "features": {
+        "VerbForm": "Part",
+        "Tense": "Past"
+       },
+       "ipa": {
+        "sv-SE": "/ˈskriː.vɛn/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "dc5a52cc-58c7-54d7-a96b-f11337080782",
+       "definition": "forma bokstäver, ord eller siffror för hand eller med tangenter",
+       "example": "Kan du skriva ditt namn och din adress här?",
+       "cefr": "A1",
+       "frames": [
+        "skriva ngt på ngt",
+        "skriva med ngt"
+       ],
+       "collocations": [
+        "skriva för hand",
+        "skriva på dator",
+        "läsa och skriva",
+        "lära sig skriva",
+        "skriva sitt namn",
+        "skriva på tavlan",
+        "skriva med stora bokstäver",
+        "skriva prov"
+       ]
+      },
+      {
+       "id": "96046f82-5711-539c-a770-2d34449ce58f",
+       "definition": "tänka ut och skapa en text eller ett stycke musik",
+       "example": "Min dröm är att skriva en roman om havet.",
+       "cefr": "A2",
+       "frames": [
+        "skriva ngt om ngn/ngt",
+        "skriva om ngn/ngt",
+        "skriva för ngn/ngt"
+       ],
+       "collocations": [
+        "skriva en bok",
+        "skriva dikter",
+        "skriva en artikel",
+        "skriva en uppsats",
+        "skriva musik",
+        "skriva en låt",
+        "skriva dagbok"
+       ]
+      },
+      {
+       "id": "a2564364-9bc2-5b87-a46e-af3b582e56c6",
+       "definition": "meddela eller berätta något i text i stället för i tal",
+       "example": "Hon skrev till mig att tåget var försenat.",
+       "cefr": "A2",
+       "frames": [
+        "skriva till ngn",
+        "skriva ngt till ngn",
+        "skriva att ..."
+       ],
+       "collocations": [
+        "skriva brev",
+        "skriva ett mejl",
+        "skriva ett meddelande"
+       ]
+      },
+      {
+       "id": "2b7029b2-0125-52bd-afda-6317a476621a",
+       "definition": "anmäla en viss adress som sin officiella bostad",
+       "example": "Du måste skriva dig på den nya adressen när du flyttar.",
+       "cefr": "B2",
+       "frames": [
+        "skriva sig på ngt",
+        "skriva sig hos ngn",
+        "vara skriven på ngt",
+        "vara skriven hos ngn"
+       ],
+       "grammar": {
+        "valency": "Refl",
+        "reflexive": true,
+        "reflexive_meaning": "Self"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.87,
+  "entry": {
+   "language": "sv",
+   "headword": "liten",
+   "lexemes": [
+    {
+     "id": "dec1c6d8-82cf-55c2-9125-f88a688ca38a",
+     "homograph": 1,
+     "lemma": "liten",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "irregular": true
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈliː.tɛn/",
+       "accent": 2
+      }
+     ],
+     "forms": [
+      {
+       "form": "litet",
+       "features": {
+        "Gender": "Neut"
+       },
+       "ipa": {
+        "sv-SE": "/ˈliː.tɛt/"
+       }
+      },
+      {
+       "form": "små",
+       "features": {
+        "Number": "Plur"
+       },
+       "ipa": {
+        "sv-SE": "/ˈsmoː/"
+       }
+      },
+      {
+       "form": "lilla",
+       "features": {
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈlɪ.la/"
+       }
+      },
+      {
+       "form": "mindre",
+       "features": {
+        "Degree": "Cmp"
+       },
+       "ipa": {
+        "sv-SE": "/ˈmɪn.drɛ/"
+       }
+      },
+      {
+       "form": "minst",
+       "features": {
+        "Degree": "Sup"
+       },
+       "ipa": {
+        "sv-SE": "/ˈmɪnst/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "9c1c5154-ac15-5c39-874f-be0e77a44912",
+       "definition": "under det vanliga i storlek, längd eller antal",
+       "example": "Vi bor i en liten lägenhet nära stationen.",
+       "cefr": "A1",
+       "frames": [
+        "för liten för ngn/ngt"
+       ],
+       "collocations": [
+        "liten stad",
+        "liten lägenhet",
+        "litet hus",
+        "liten grupp",
+        "liten bokstav",
+        "en liten bit",
+        "en liten stund",
+        "liten till växten"
+       ],
+       "antonyms": [
+        {
+         "lemma": "stor",
+         "pos": "ADJ"
+        }
+       ]
+      },
+      {
+       "id": "5660056c-17ed-506a-82fe-4e61ce1a40d4",
+       "definition": "mycket ung och långt ifrån vuxen",
+       "example": "När jag var liten ville jag bli brandman.",
+       "cefr": "A1",
+       "frames": [
+        "för liten för att + inf"
+       ],
+       "collocations": [
+        "små barn",
+        "liten flicka",
+        "liten pojke",
+        "när jag var liten"
+       ],
+       "grammar": {
+        "said_of": [
+         {
+          "kinds": [
+           "Person",
+           "Animal"
+          ]
+         }
+        ]
+       },
+       "antonyms": [
+        {
+         "lemma": "stor",
+         "pos": "ADJ"
+        }
+       ]
+      },
+      {
+       "id": "05e30c90-fdfe-5643-adee-ff8fcaa2ff61",
+       "definition": "utan större betydelse, styrka eller verkan",
+       "example": "Det finns bara en liten skillnad mellan de två förslagen.",
+       "cefr": "A2",
+       "collocations": [
+        "liten skillnad",
+        "litet problem",
+        "litet misstag",
+        "liten chans",
+        "liten risk",
+        "liten förändring"
+       ],
+       "antonyms": [
+        {
+         "lemma": "stor",
+         "pos": "ADJ"
+        }
+       ]
+      },
+      {
+       "id": "ba4d4ec2-4979-5dee-b1e2-a1f665a89295",
+       "definition": "kär för talaren eller värd ömhet och medlidande",
+       "example": "Kom hit, lilla vän, så ska jag trösta dig.",
+       "cefr": "B1",
+       "collocations": [
+        "lilla vän",
+        "lilla gumman",
+        "lille gubben",
+        "stackars liten"
+       ],
+       "grammar": {
+        "position": "Attr",
+        "used_in": [
+         {
+          "Definite": "Def"
+         }
+        ],
+        "mainly": [
+         "position",
+         "used_in"
+        ]
+       },
+       "labels": {
+        "attitude": [
+         "endearing"
+        ]
+       }
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "lite",
+       "pos": "ADV",
+       "why": "lite anger mängd eller grad (lite trött), liten beskriver storlek eller ålder (en liten bil)"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.62,
+  "entry": {
+   "language": "sv",
+   "headword": "hos",
+   "lexemes": [
+    {
+     "lemma": "hos",
+     "pos": "ADP",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈhʊs/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "i någons hem eller på platsen där någon tar emot besökare",
+       "example": "Vi åt middag hemma hos mina föräldrar i söndags.",
+       "cefr": "A1",
+       "frames": [
+        "hemma hos ngn",
+        "bo hos ngn",
+        "vara hos ngn",
+        "sova över hos ngn"
+       ],
+       "collocations": [
+        "hos doktorn",
+        "hos tandläkaren",
+        "hos frisören"
+       ]
+      },
+      {
+       "definition": "som en egenskap, en känsla eller ett drag som någon har",
+       "example": "Det jag gillar mest hos honom är hans humor.",
+       "cefr": "B1",
+       "frames": [
+        "ngt hos ngn/ngt",
+        "uppskatta ngt hos ngn",
+        "väcka ngt hos ngn"
+       ],
+       "collocations": [
+        "vanlig hos barn"
+       ]
+      },
+      {
+       "definition": "vid ett företag eller en myndighet, som anställd, kund eller sökande",
+       "example": "Hon har arbetat hos samma företag i tjugo år.",
+       "cefr": "A2",
+       "frames": [
+        "arbeta hos ngn/ngt",
+        "vara anställd hos ngn/ngt",
+        "ansöka om ngt hos ngt",
+        "beställa ngt hos ngn/ngt"
+       ],
+       "collocations": [
+        "hos polisen"
+       ]
+      },
+      {
+       "definition": "i någons omedelbara närhet, ofta som sällskap eller stöd",
+       "example": "Kan du stanna hos mig tills jag somnar?",
+       "cefr": "A2",
+       "frames": [
+        "stanna hos ngn",
+        "sitta hos ngn"
+       ]
+      },
+      {
+       "definition": "i de verk som en viss författare eller konstnär har skapat",
+       "example": "Samma tema finns hos flera av tidens stora författare.",
+       "cefr": "C1",
+       "frames": [
+        "läsa ngt hos ngn"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "till",
+       "pos": "ADP",
+       "why": "till anger rörelse mot en person (gå till läkaren), hos att man är där (vara hos läkaren)",
+       "senses": [
+        1
+       ]
+      },
+      {
+       "type": "confusable",
+       "lemma": "vid",
+       "pos": "ADP",
+       "why": "vid används mest om saker och platser (sitta vid bordet), hos mest om personer (sitta hos mormor)",
+       "senses": [
+        1,
+        4
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 0,
+  "entry": {
+   "language": "sv",
+   "headword": "tycka om",
+   "lexemes": [
+    {
+     "id": "adcde1b7-c41c-5e73-8b6d-d6e39003bb9f",
+     "homograph": 1,
+     "lemma": "tycka om",
+     "pos": "VERB",
+     "kind": "multiword",
+     "separable": true,
+     "components": [
+      {
+       "text": "tycka",
+       "lemma": "tycka",
+       "inflects": "head"
+      },
+      {
+       "text": "om",
+       "lemma": "om",
+       "inflects": "fixed"
+      }
+     ],
+     "grammar": {
+      "conjugation": "2",
+      "valency": "Tr"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˌtʏ.ka ˈɔm/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "tycker om",
+       "features": {
+        "Tense": "Pres"
+       },
+       "ipa": {
+        "sv-SE": "/ˌtʏ.kɛr ˈɔm/"
+       }
+      },
+      {
+       "form": "tyckte om",
+       "features": {
+        "Tense": "Past"
+       },
+       "ipa": {
+        "sv-SE": "/ˌtʏk.tɛ ˈɔm/"
+       }
+      },
+      {
+       "form": "tyckt om",
+       "features": {
+        "VerbForm": "Sup"
+       },
+       "ipa": {
+        "sv-SE": "/ˌtʏkt ˈɔm/"
+       }
+      },
+      {
+       "form": "tyck om",
+       "features": {
+        "Mood": "Imp"
+       },
+       "ipa": {
+        "sv-SE": "/ˌtʏk ˈɔm/"
+       }
+      },
+      {
+       "form": "omtyckt",
+       "features": {
+        "Tense": "Past",
+        "VerbForm": "Part"
+       },
+       "ipa": {
+        "sv-SE": "/ˈɔm.ˌtʏkt/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "ac1096c4-76a5-5dca-8f0c-71b25e909c8e",
+       "definition": "uppleva någon eller något som bra, trevligt eller behagligt",
+       "example": "Jag tycker om att läsa i sängen på kvällarna.",
+       "cefr": "A1",
+       "frames": [
+        "tycka om ngn/ngt",
+        "tycka om att + inf",
+        "tycka om att ..."
+       ],
+       "collocations": [
+        "tycka mycket om",
+        "tycka bättre om",
+        "tycka mest om",
+        "tycka om varandra",
+        "lära sig tycka om"
+       ],
+       "antonyms": [
+        {
+         "lemma": "ogilla",
+         "pos": "VERB"
+        }
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "tycka",
+       "pos": "VERB",
+       "why": "tycka med obetonat om betyder att ha en åsikt (Vad tycker du om filmen?); i tycka om är om betonat"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.56,
+  "entry": {
+   "language": "sv",
+   "headword": "ofta",
+   "lexemes": [
+    {
+     "lemma": "ofta",
+     "pos": "ADV",
+     "kind": "word",
+     "grammar": {
+      "comparable": true
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈɔf.ta/",
+       "accent": 2
+      }
+     ],
+     "senses": [
+      {
+       "definition": "många gånger, med korta mellanrum eller i många fall",
+       "example": "Vi äter ofta middag hos mina föräldrar på söndagar.",
+       "cefr": "A1",
+       "collocations": [
+        "hur ofta",
+        "ganska ofta",
+        "alltför ofta",
+        "inte så ofta",
+        "så ofta som möjligt",
+        "allt oftare",
+        "titt och ofta",
+        "ofta förekommande"
+       ],
+       "antonyms": [
+        {
+         "lemma": "sällan",
+         "pos": "ADV"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

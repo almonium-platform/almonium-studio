@@ -1,0 +1,401 @@
+[
+ {
+  "language": "tr",
+  "headword": "kitap",
+  "lexemes": [
+   {
+    "lemma": "kitap",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "countability": "Count"
+    },
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ci.ˈtap/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "kitabı",
+      "features": {
+       "Case": "Acc"
+      },
+      "ipa": {
+       "tr-TR": "/ci.ta.ˈbɯ/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "bir araya getirilmiş yazılı veya basılı sayfaların bütünü",
+      "example": "Raftan bir kitap alıp sayfalarını çevirdim.",
+      "cefr": "A1",
+      "collocations": [
+       "kitap açmak",
+       "kitap kapatmak",
+       "kitap satın almak",
+       "kitap ödünç almak",
+       "kitap kapağı",
+       "kitap ayracı",
+       "kitap rafı"
+      ]
+     },
+     {
+      "definition": "bir bütün olarak yayımlanan veya yayımlanmak üzere yazılan eser",
+      "example": "Bu yazarın son kitabı beş dile çevrildi.",
+      "cefr": "A1",
+      "collocations": [
+       "kitap okumak",
+       "kitap yazmak",
+       "kitap çıkarmak",
+       "kitap yayımlamak",
+       "kitap bastırmak",
+       "kitap çevirmek",
+       "ders kitabı",
+       "elektronik kitap",
+       "kitap kurdu"
+      ]
+     },
+     {
+      "definition": "bir dinin kutsal saydığı yazılı eser",
+      "example": "İnançlarına göre bu kitap Tanrı'nın sözlerini içeriyor.",
+      "cefr": "B2",
+      "collocations": [
+       "kutsal kitap",
+       "kitaba el basmak"
+      ],
+      "labels": {
+       "domain": "religion"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "tr",
+  "headword": "başlamak",
+  "lexemes": [
+   {
+    "lemma": "başlamak",
+    "pos": "VERB",
+    "kind": "word",
+    "grammar": {
+     "valency": "Intr"
+    },
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/baʃ.ɫa.ˈmak/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "başlar",
+      "features": {
+       "Tense": "Pres",
+       "Aspect": "Hab",
+       "Person": "3",
+       "Number": "Sing"
+      },
+      "ipa": {
+       "tr-TR": "/baʃ.ˈɫaɾ/"
+      }
+     },
+     {
+      "form": "başlıyor",
+      "features": {
+       "Tense": "Pres",
+       "Aspect": "Prog",
+       "Person": "3",
+       "Number": "Sing"
+      },
+      "ipa": {
+       "tr-TR": "/baʃ.ˈɫɯ.joɾ/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "bir işe girişmek veya bir şeyi yapar duruma gelmek",
+      "example": "Gelecek ay yeni bir işe başlıyorum.",
+      "cefr": "A1",
+      "frames": [
+       "bir şeye başlamak",
+       "bir şey yapmaya başlamak",
+       "bir şeyden başlamak",
+       "bir şeyle başlamak"
+      ],
+      "collocations": [
+       "işe başlamak",
+       "okula başlamak",
+       "söze başlamak",
+       "sigaraya başlamak",
+       "ağlamaya başlamak",
+       "yeniden başlamak",
+       "sıfırdan başlamak"
+      ],
+      "grammar": {
+       "object_case": "Dat"
+      },
+      "antonyms": [
+       {
+        "lemma": "bitirmek",
+        "pos": "VERB"
+       }
+      ]
+     },
+     {
+      "definition": "ortaya çıkmak veya etkisini göstermeye koyulmak",
+      "example": "Film saat sekizde başlayacak, geç kalmayalım.",
+      "cefr": "A1",
+      "frames": [
+       "bir şeyle başlamak"
+      ],
+      "collocations": [
+       "ders başlamak",
+       "maç başlamak",
+       "savaş başlamak",
+       "yağmur başlamak"
+      ],
+      "antonyms": [
+       {
+        "lemma": "bitmek",
+        "pos": "VERB"
+       }
+      ]
+     },
+     {
+      "definition": "ilk noktası veya alt sınırı belli bir yerde olmak",
+      "example": "Orman köyün hemen dışında başlıyor.",
+      "cefr": "B1",
+      "frames": [
+       "bir yerden başlamak",
+       "bir yerde başlamak",
+       "bir şeyden başlamak"
+      ],
+      "antonyms": [
+       {
+        "lemma": "bitmek",
+        "pos": "VERB"
+       }
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "derived_from",
+      "lemma": "baş",
+      "pos": "NOUN"
+     },
+     {
+      "type": "confusable",
+      "lemma": "başlatmak",
+      "pos": "VERB",
+      "why": "Bir işe başlanır, bir iş başlatılır."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "tr",
+  "headword": "kolay",
+  "lexemes": [
+   {
+    "lemma": "kolay",
+    "pos": "ADJ",
+    "kind": "word",
+    "grammar": {
+     "comparable": true
+    },
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ko.ˈɫaj/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "yapılması veya anlaşılması fazla çaba gerektirmeyen",
+      "example": "Sınavdaki ilk soru çok kolaydı.",
+      "cefr": "A1",
+      "frames": [
+       "bir şey yapmak kolay",
+       "biri için kolay"
+      ],
+      "collocations": [
+       "kolay gelsin",
+       "kolay gelmek",
+       "kolay iş",
+       "kolay soru",
+       "kolay yol",
+       "kolay yöntem",
+       "kolay para",
+       "kolay hedef",
+       "kullanımı kolay"
+      ],
+      "antonyms": [
+       {
+        "lemma": "zor",
+        "pos": "ADJ"
+       },
+       {
+        "lemma": "güç",
+        "pos": "ADJ"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "lemma": "kolay",
+    "pos": "ADV",
+    "kind": "word",
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ko.ˈɫaj/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "fazla güçlük olmadan",
+      "example": "Bu kumaş çok kolay yırtılıyor.",
+      "cefr": "A2",
+      "collocations": [
+       "kolay öğrenmek",
+       "kolay anlaşılmak",
+       "kolay bulunmak",
+       "kolay unutulmak",
+       "kolay kırılmak",
+       "kolay yırtılmak"
+      ],
+      "antonyms": [
+       {
+        "lemma": "zor",
+        "pos": "ADV"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "lemma": "kolay",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "beside": [
+      {
+       "side": "With",
+       "kinds": [
+        "Poss"
+       ],
+       "level": "mainly"
+      }
+     ]
+    },
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ko.ˈɫaj/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "bir işi az çabayla yapmanın yolu",
+      "example": "Uzun uğraşlardan sonra bu işin kolayını buldum.",
+      "cefr": "B2",
+      "frames": [
+       "bir şeyin kolayı"
+      ],
+      "collocations": [
+       "kolayını bulmak",
+       "kolayına kaçmak",
+       "işin kolayı",
+       "bir kolayı var"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "tr",
+  "headword": "hâlâ",
+  "lexemes": [
+   {
+    "lemma": "hâlâ",
+    "pos": "ADV",
+    "kind": "word",
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ˈhaː.laː/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "şimdiye veya söz konusu zamana kadar",
+      "example": "Saat on oldu ama çocuklar hâlâ uyuyor.",
+      "cefr": "A2",
+      "collocations": [
+       "hâlâ devam etmek",
+       "hâlâ sürmek",
+       "hâlâ beklemek",
+       "hâlâ hatırlamak"
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "confusable",
+      "lemma": "hala",
+      "pos": "NOUN",
+      "why": "Hala babanın kız kardeşidir. Hâlâ ise bir durumun sürdüğünü anlatır."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "tr",
+  "headword": "rağmen",
+  "lexemes": [
+   {
+    "lemma": "rağmen",
+    "pos": "ADP",
+    "kind": "word",
+    "grammar": {
+     "object_case": "Dat"
+    },
+    "pronunciations": [
+     {
+      "variety": "tr-TR",
+      "ipa": "/ˈɾaː.men/"
+     }
+    ],
+    "senses": [
+     {
+      "definition": "bir durumun beklenenin tersine sonuç verdiğini belirten söz",
+      "example": "Çok yorgun olmasına rağmen bize yemek hazırladı.",
+      "cefr": "B1",
+      "frames": [
+       "birine/bir şeye rağmen",
+       "bir şey yapmasına rağmen"
+      ],
+      "collocations": [
+       "buna rağmen",
+       "her şeye rağmen",
+       "bütün bunlara rağmen",
+       "tüm çabalara rağmen",
+       "tüm zorluklara rağmen"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

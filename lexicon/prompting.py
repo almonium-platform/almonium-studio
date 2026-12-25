@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4", "v4.31": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.30")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.31")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -574,6 +574,7 @@ def schema_example_v4(version):
 GOLD_SINCE = {"en": "v4.3", "de": "v4.4", "es": "v4.4", "fr": "v4.5", "it": "v4.6", "pt": "v4.6",
               "ru": "v4.7", "ja": "v4.7"}  # languages on trial: their prompts are not pinned until they are target languages
 GOLD_SINCE.update({"pl": "v4.30", "nl": "v4.30", "uk": "v4.30"})  # reviewed on 25 December 2026 and brought to v4.29's rules
+GOLD_SINCE.update({"sv": "v4.31", "tr": "v4.31"})  # reviewed the same evening, before the two languages' lists were written
 
 
 def since_v4(version, first):
@@ -834,6 +835,31 @@ FRAME_PLACES_V4[("nl", "v4.29")] = (
     '"zeggen dat ...".')
 
 
+# v4.31 (25 December 2026): what the trial entries of Swedish and Turkish got wrong more than once, as the reviewer of
+# their example entries found it. The rest of each text is v4.28's.
+_ALIKE_V4_31 = (
+    " A definition names what makes the thing what it is, and nothing that only most of them have: a car is not defined by "
+    "four wheels, a book not by being printed, an apple not by its colours. A function word has the few senses a "
+    "monolingual dictionary numbers, not one for each kind of thing it stands with. A frame is headed by the headword, "
+    "not by a verb that governs it ({frame_wrong}), and a verb that takes an object lists the plain frame with that object "
+    "first. A proverb or an idiom is not a collocation of the literal sense.")
+FORMS_V4[("sv", "v4.31")] = FORMS_V4["sv"].replace(
+    "A verb in -s gives the same forms (hoppas: hoppas, hoppades, hoppats).",
+    "A verb in -s gives the present, the preterite and the supine (hoppas: hoppas, hoppades, hoppats), and an imperative only "
+    "where one is commonly said (andas; not hoppas, finnas, trivas).")
+assert FORMS_V4[("sv", "v4.31")] != FORMS_V4["sv"]
+LANGUAGE_NOTES_V4[("sv", "v4.31")] = LANGUAGE_NOTES_V4["sv"].rstrip("\n") + (
+    " A noun that is an en word in one meaning and an ett word in another (en plan, a scheme; ett plan, a level or an "
+    "aircraft) is two lexemes, each with its own gender and forms. A particle verb gives no word accent, which belongs to "
+    "single words, and its collocations keep the verb and the particle together (\"tycka om att läsa\", not \"tycka mycket "
+    "om\")." + _ALIKE_V4_31.format(frame_wrong='hos: "hos ngn", not "bo hos ngn"') + "\n")
+LANGUAGE_NOTES_V4[("tr", "v4.31")] = LANGUAGE_NOTES_V4["tr"].rstrip("\n") + (
+    " A word mostly used with a possessive ending (kolayı in \"işin kolayı\", the noun kolay) says so in grammar with beside "
+    "[{\"side\": \"With\", \"kinds\": [\"Poss\"], \"level\": \"mainly\"}], and not in a note. A collocation of a verb with its "
+    "subject is the bare subject and the infinitive (\"yağmur başlamak\", \"film başlamak\"), not a nominalized clause "
+    "(\"yağmurun başlaması\")." + _ALIKE_V4_31.format(frame_wrong='kolay: not "birine kolay gelmek", which is a frame of gelmek') + "\n")
+
+
 def fill_v4(table, lang, version):
     """A language's text from one of the tables above. A text that changed in some version stands beside the old one
     under (language, version), so that an older prompt still renders to the letter; the latest that applies is used."""
@@ -866,7 +892,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.30")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.31")
     schema_path = HERE / "entry.schema.v4.json"
     whole = lang in PRONUNCIATION_V4 and not (lang in LISTED_SINCE and since_v4(version, LISTED_SINCE[lang]))
     inv = [] if whole else [sounds_v4(v, version) for v in VARIETIES[lang]]

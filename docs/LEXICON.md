@@ -2550,6 +2550,39 @@ abbreviation: four Russian notes written that afternoon ended "мн. ч", "ро�
 A second run of each step changes no file, and `in_place.py --langs ru,uk,pl --dry-run` has nothing to move.
 In `tests/discover/fields.json` the three keys name a written entry each (моросить, пересохнуть,
 відносність); they stay listed as not yet shown by a tour case.
+### Prompt v4.31: the three keys, and Swedish and Turkish get their example entries (25 December 2026)
+
+The template names the three keys above (`valency_also`, a form's `"frequency": "rarely"`, `Reformed=Yes`), so
+every language's prompt changes. Swedish and Turkish change in two more ways.
+
+**Example entries.** Five each, made as the others were (candidates from the written entries, a reviewer of
+the other model family, the corrected entries taken as they came, my own changes recorded under `gold/own/`
+and asked again blind): Swedish bil, äpple, skriva, liten, tycka om; Turkish kitap, başlamak, kolay, hâlâ,
+rağmen. The only word entries the two languages had were the 52 trial ones, so nine candidates were written
+for it (two are in the sets). GPT 6.3 Astra reviewed in four calls. Nothing passed as it was: hus, hos, göre,
+ben and korkmak were refused, the rest corrected. The Swedish set has no adverb: the reviewer added a
+youth-slang sense to ofta and called it the least sure of its entries, so ofta was left out.
+`gold_candidates.reviewed()` now reads this reviewer's layout too (a verdict in the heading, "### Corrected
+entry" under "## 1. bil"); the twelve older answers parse as before.
+
+**What the trial entries got wrong more than once**, now said in the two languages' notes
+(`LANGUAGE_NOTES_V4[("sv", "v4.31")]`, `[("tr", "v4.31")]`, and the Swedish forms rule):
+
+- a definition narrowed by what only most of the things have (a car by four wheels, a book by being printed);
+- a function word split into a sense for each kind of thing it stands with (hos 5, göre 5, de and gibi 7);
+- a frame headed by the governing verb ("bo hos ngn"), and the plain object frame missing (skriva);
+- proverbs and idioms among the literal sense's collocations;
+- Swedish: a noun that is en in one meaning and ett in another written as one lexeme; an accent on a particle
+  verb; an imperative on a verb in -s that has none in use;
+- Turkish: "mostly with a possessive ending" written as a note where `beside` says it; a verb's subject
+  collocation written as a nominalized clause (yağmurun başlaması for yağmur başlamak).
+
+The reviewer also said the prompt's accent example vatten is accent 2. It is accent 1 (Svensk ordbok), so the
+prompt stands.
+
+A trial of ten words under v4.31 was written to a scratch folder before the version was pushed (Swedish plan,
+hoppas, hos, ofta; Turkish gibi, korkmak, zor; Russian пахнуть, Ukrainian радість, Dutch macht); its result
+is in the commit message.
 
 ## The identifiers are in the entry's file (25 December 2026)
 

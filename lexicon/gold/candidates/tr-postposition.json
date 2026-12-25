@@ -1,0 +1,268 @@
+[
+ {
+  "kind": "pilot",
+  "zipf": 5.5,
+  "entry": {
+   "language": "tr",
+   "headword": "rağmen",
+   "lexemes": [
+    {
+     "lemma": "rağmen",
+     "pos": "ADP",
+     "kind": "word",
+     "grammar": {
+      "object_case": "Dat"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/ˈɾaː.men/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "engel olabilecek bir durumun sonucu değiştirmediğini anlatmak için kullanılır",
+       "example": "Çok yorgun olmasına rağmen bize yemek hazırladı.",
+       "cefr": "B1",
+       "frames": [
+        "birine/bir şeye rağmen",
+        "bir şey yapmasına rağmen"
+       ],
+       "collocations": [
+        "buna rağmen",
+        "her şeye rağmen",
+        "bütün bunlara rağmen",
+        "olmasına rağmen",
+        "tüm çabalara rağmen",
+        "tüm zorluklara rağmen"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 5.47,
+  "entry": {
+   "language": "tr",
+   "headword": "beri",
+   "lexemes": [
+    {
+     "lemma": "beri",
+     "pos": "ADP",
+     "kind": "word",
+     "grammar": {
+      "object_case": "Abl"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/be.ˈɾi/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "şimdiye kadar süren bir durumun başladığı zamanı veya süresini belirtmek için kullanılır",
+       "example": "Sabahtan beri hiçbir şey yemedim.",
+       "cefr": "A2",
+       "frames": [
+        "bir şeyden beri",
+        "bir şey yaptığından beri"
+       ],
+       "collocations": [
+        "o zamandan beri",
+        "o günden beri",
+        "ne zamandan beri",
+        "uzun zamandan beri",
+        "eskiden beri",
+        "dünden beri",
+        "sabahtan beri",
+        "yıllardan beri"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "confusable",
+       "lemma": "itibaren",
+       "pos": "ADP",
+       "why": "“itibaren” yalnızca başlangıcı gösterir, gelecek için de kullanılır; “beri” geçmişte başlayıp şimdiye kadar süren zamanı anlatır"
+      }
+     ]
+    },
+    {
+     "lemma": "beri",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "note": "genellikle iyelik ekiyle kullanılır"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/be.ˈɾi/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "bir şeyin konuşana daha yakın olan tarafı",
+       "example": "Köprünün berisinde küçük bir çay bahçesi var.",
+       "cefr": "C1",
+       "frames": [
+        "bir şeyin berisi",
+        "bir şeyin berisinde"
+       ],
+       "antonyms": [
+        {
+         "lemma": "öte",
+         "pos": "NOUN"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "lemma": "beri",
+     "pos": "ADJ",
+     "kind": "word",
+     "grammar": {
+      "position": "Attr",
+      "comparable": false
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/be.ˈɾi/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "iki yerden konuşana daha yakın olan",
+       "example": "Irmağın beri yakasında çadır kurduk.",
+       "cefr": "C1",
+       "collocations": [
+        "beri taraf",
+        "beri yan",
+        "beri yaka"
+       ],
+       "antonyms": [
+        {
+         "lemma": "öte",
+         "pos": "ADJ"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "lemma": "beri",
+     "pos": "ADV",
+     "kind": "word",
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/be.ˈɾi/"
+      }
+     ],
+     "senses": [
+      {
+       "definition": "konuşanın bulunduğu yere doğru",
+       "example": "Biraz beri gel de yüzünü göreyim.",
+       "cefr": "C1",
+       "collocations": [
+        "beri gelmek"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 4.81,
+  "entry": {
+   "language": "tr",
+   "headword": "yaptırmak",
+   "lexemes": [
+    {
+     "id": "bd7d04f9-eb1d-592b-8d1d-fde21fb74ea2",
+     "homograph": 1,
+     "lemma": "yaptırmak",
+     "pos": "VERB",
+     "kind": "word",
+     "grammar": {
+      "valency": "Tr"
+     },
+     "pronunciations": [
+      {
+       "variety": "tr-TR",
+       "ipa": "/jap.tɯɾ.ˈmak/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "yaptırır",
+       "features": {
+        "Tense": "Pres",
+        "Aspect": "Hab",
+        "Person": "3",
+        "Number": "Sing"
+       },
+       "ipa": {
+        "tr-TR": "/jap.tɯ.ˈɾɯɾ/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "0fb2b81a-bbbc-5ebc-b75d-b4480c14e304",
+       "definition": "bir işi başkasının yerine getirmesini sağlamak",
+       "example": "Öğretmen bize her gün yeni bir alıştırma yaptırıyor.",
+       "cefr": "B1",
+       "frames": [
+        "birine bir şey yaptırmak",
+        "birine bir şeyi yaptırmak"
+       ],
+       "collocations": [
+        "zorla yaptırmak",
+        "ödev yaptırmak",
+        "iş yaptırmak",
+        "egzersiz yaptırmak"
+       ]
+      },
+      {
+       "id": "a0024afe-ca61-5745-83da-611988b76686",
+       "definition": "bir hizmeti, işlemi veya ürünü para karşılığında bir uzmandan almak",
+       "example": "Yola çıkmadan önce arabanın bakımını yaptırmalısın.",
+       "cefr": "B1",
+       "frames": [
+        "bir şey yaptırmak",
+        "birine bir şey yaptırmak"
+       ],
+       "collocations": [
+        "kayıt yaptırmak",
+        "rezervasyon yaptırmak",
+        "sigorta yaptırmak",
+        "aşı yaptırmak",
+        "dövme yaptırmak",
+        "test yaptırmak",
+        "bakım yaptırmak",
+        "ev yaptırmak"
+       ]
+      }
+     ],
+     "relations": [
+      {
+       "type": "causative_of",
+       "lemma": "yapmak",
+       "pos": "VERB"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

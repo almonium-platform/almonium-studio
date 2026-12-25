@@ -136,6 +136,10 @@ PINNED = {
     # v4.30: Polish, Dutch and Ukrainian are shown their five reviewed example entries; the other nine prompts are v4.29's.
     ("en", "v4.30"): "13e349ee1718", ("de", "v4.30"): "7fa44c638c32", ("fr", "v4.30"): "2650e9af811f", ("es", "v4.30"): "b0486b0df9c4", ("it", "v4.30"): "d384536a7934", ("pt", "v4.30"): "eb5ab1941de7",
     ("ru", "v4.30"): "d1b415127b42", ("uk", "v4.30"): "293afe5b26a1", ("pl", "v4.30"): "f5c4130b2bdb", ("nl", "v4.30"): "1c2bd5edd948", ("sv", "v4.30"): "a4c9cda9d210", ("tr", "v4.30"): "e7c1def0490e",
+    # v4.31: the template names valency_also, a form's "frequency": "rarely" and Reformed=Yes, so every prompt changes; Swedish
+    # and Turkish are shown their five reviewed example entries and told what their trial entries got wrong more than once.
+    ("en", "v4.31"): "40b186e8b714", ("de", "v4.31"): "35abe425dd01", ("fr", "v4.31"): "eaed185c12b2", ("es", "v4.31"): "cc1745a861e7", ("it", "v4.31"): "043dd3b1e6f7", ("pt", "v4.31"): "a35c74dcb45b",
+    ("ru", "v4.31"): "ed3b2d736329", ("uk", "v4.31"): "0bbfe9727a85", ("pl", "v4.31"): "deee6c9f6d34", ("nl", "v4.31"): "a5b9a55cc98b", ("sv", "v4.31"): "985b1a6fe98b", ("tr", "v4.31"): "a8d4b4c55059",
 }
 ANSWER = """# Review
 
@@ -342,8 +346,10 @@ def test_a_language_is_shown_its_examples_from_the_version_that_introduced_them(
     assert "# Examples" not in prompting.system_prompt("fr", "v4.4") and '"headword": "hôpital"' in prompting.system_prompt("fr", "v4.5")
     assert "# Examples" not in prompting.system_prompt("it", "v4.5") and '"headword": "museo"' in prompting.system_prompt("it", "v4.6")
     assert "# Examples" not in prompting.system_prompt("pt", "v4.5") and '"headword": "computador"' in prompting.system_prompt("pt", "v4.6")
-    # Preserve the prompts used for the first batch until reviewed examples ship in a new version.
-    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == {"sv", "tr"}
+    assert "# Examples" not in prompting.system_prompt("sv", "v4.30") and '"headword": "tycka om"' in prompting.system_prompt("sv", "v4.31")
+    assert "# Examples" not in prompting.system_prompt("tr", "v4.30") and '"headword": "rağmen"' in prompting.system_prompt("tr", "v4.31")
+    # Every written language has reviewed examples since v4.31; a new one keeps its first prompts until its own ship.
+    assert set(prompting.TARGET_LANGUAGES) - set(prompting.GOLD_SINCE) == set()
     for lang in prompting.TARGET_LANGUAGES:
         if lang not in prompting.GOLD_SINCE:
             assert "# Examples" not in prompting.system_prompt(lang)

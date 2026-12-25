@@ -1,0 +1,190 @@
+[
+ {
+  "kind": "pilot",
+  "zipf": 4.39,
+  "entry": {
+   "language": "sv",
+   "headword": "äpple",
+   "lexemes": [
+    {
+     "id": "f8ddc124-2dc5-55d2-b405-9791689db469",
+     "homograph": 1,
+     "lemma": "äpple",
+     "pos": "NOUN",
+     "kind": "word",
+     "grammar": {
+      "gender": "Neut",
+      "countability": "Count"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈɛp.lɛ/",
+       "accent": 2
+      }
+     ],
+     "forms": [
+      {
+       "form": "äpplet",
+       "features": {
+        "Number": "Sing",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈɛp.lɛt/"
+       }
+      },
+      {
+       "form": "äpplen",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Ind"
+       },
+       "ipa": {
+        "sv-SE": "/ˈɛp.lɛn/"
+       }
+      },
+      {
+       "form": "äpplena",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈɛp.lɛ.na/"
+       }
+      }
+     ],
+     "senses": [
+      {
+       "id": "ea25c41e-7b72-5103-ac88-09dae8b85e28",
+       "definition": "rund, fast frukt med rött, grönt eller gult skal och små kärnor",
+       "example": "Jag brukar äta ett äpple till mellanmål.",
+       "cefr": "A1",
+       "collocations": [
+        "plocka äpplen",
+        "skala ett äpple",
+        "ett moget äpple",
+        "ett surt äpple",
+        "ett syrligt äpple",
+        "ett ruttet äpple",
+        "bita i det sura äpplet",
+        "äpplet faller inte långt från trädet"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "kind": "pilot",
+  "zipf": 4.21,
+  "entry": {
+   "language": "sv",
+   "headword": "mejl",
+   "lexemes": [
+    {
+     "id": "e90306e7-9f18-5957-838f-5765ce7fcf8e",
+     "homograph": 1,
+     "lemma": "mejl",
+     "pos": "NOUN",
+     "kind": "word",
+     "spellings": [
+      {
+       "text": "mejl"
+      },
+      {
+       "text": "mail"
+      }
+     ],
+     "grammar": {
+      "gender": "Neut"
+     },
+     "pronunciations": [
+      {
+       "variety": "sv-SE",
+       "ipa": "/ˈmɛjl/"
+      }
+     ],
+     "forms": [
+      {
+       "form": "mejlet",
+       "features": {
+        "Number": "Sing",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈmɛj.lɛt/"
+       }
+      },
+      {
+       "form": "mejl",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Ind"
+       },
+       "ipa": {
+        "sv-SE": "/ˈmɛjl/"
+       },
+       "senses": [
+        1
+       ]
+      },
+      {
+       "form": "mejlen",
+       "features": {
+        "Number": "Plur",
+        "Definite": "Def"
+       },
+       "ipa": {
+        "sv-SE": "/ˈmɛj.lɛn/"
+       },
+       "senses": [
+        1
+       ]
+      }
+     ],
+     "senses": [
+      {
+       "id": "9ed51d68-8783-5485-bf69-fa01f76a4885",
+       "definition": "brev som skrivs på dator eller telefon och skickas över internet",
+       "example": "Jag fick ett långt mejl från min syster i morse.",
+       "cefr": "A1",
+       "frames": [
+        "mejl till ngn",
+        "mejl från ngn",
+        "mejl om ngt"
+       ],
+       "collocations": [
+        "skicka ett mejl",
+        "få ett mejl",
+        "skriva ett mejl",
+        "svara på ett mejl",
+        "läsa mejl",
+        "kolla mejlen",
+        "vidarebefordra ett mejl"
+       ],
+       "grammar": {
+        "countability": "Count"
+       }
+      },
+      {
+       "id": "0eb39554-b5c4-5bfc-986f-950d20d67d40",
+       "definition": "system för att skicka och ta emot elektroniska brev",
+       "example": "Du kan kontakta oss via mejl eller telefon.",
+       "cefr": "A2",
+       "collocations": [
+        "via mejl",
+        "per mejl"
+       ],
+       "grammar": {
+        "countability": "Mass"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

@@ -228,9 +228,18 @@ def reviewed(text):
     for head, verdict in re.findall(rf"^\|\s*\d+\.?\s*\|?\s*\[?\**([^|*\]]+?)\**\]?(?:\([^)|]*\))?\s*\|\s*\**{VERDICT}\**\s*\|", text, re.M | re.I):
         table[head.strip()] = verdict.lower()
     found = {head: (verdict, None) for head, verdict in table.items()}
-    for head, body in re.findall(r"^#{2,3} \d+\. (.+?)\n(.*?)(?=^#{1,3} |\Z)", text, re.S | re.M):
-        head = head.split(" (")[0].strip()
-        verdict = re.search(rf"\*\*{VERDICT}\*\*", body, re.I)
+    for marks, head, body in re.findall(r"^(#{2,3}) \d+\. (.+?)\n(.*?)(?=^#{1,3} |\Z)", text, re.S | re.M):
+        # a reviewer who puts "### Review" and "### Corrected entry" under "## 1. bil": the section runs on to the
+        # next heading of its own depth, and a verdict written in the heading itself ("## 1. kitap — **use ...**") is read
+        if not re.search(r"```json\n", body):
+            rest = text[text.index(body, text.index(f"{marks} ") if body else 0) + len(body):] if body else ""
+            more = re.match(rf"((?:^#{{{len(marks) + 1},}} [^\n]*\n.*?)+?)(?=^#{{1,{len(marks)}}} |\Z)", rest, re.S | re.M)
+            body += more.group(1) if more else ""
+        said = re.search(rf"\*\*{VERDICT}\*\*", head, re.I)
+        body = (said.group(0) + "\n" if said else "") + body
+        head = re.split(r" \(| [—–-] ", head)[0].strip(" *")
+        # "**Verdict — use with corrections.**" is a verdict too, where no bold run is the verdict alone
+        verdict = re.search(rf"\*\*{VERDICT}\*\*", body, re.I) or re.search(rf"\*\*[^*\n]*?{VERDICT}[^*\n]*?\*\*", body, re.I)
         block = re.search(r"```json\n(.*?)\n```", body, re.S)
         if verdict or block or head in table:  # a numbered section that is neither is prose of the reviewer's own
             found[head] = (verdict.group(1).lower() if verdict else table.get(head), json.loads(block.group(1)) if block else None)

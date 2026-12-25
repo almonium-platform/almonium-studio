@@ -1,0 +1,97 @@
+[
+ {
+  "headword": "kitap",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "kitap",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "kitap",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "kitap",
+  "path": "lexemes.0.senses.1.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "kitap",
+  "path": "lexemes.0.senses.2.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.senses.1.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.senses.2.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "hâlâ",
+  "path": "lexemes.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "hâlâ",
+  "path": "lexemes.0.homograph",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "hâlâ",
+  "path": "lexemes.0.senses.0.id",
+  "value": null,
+  "why": "identifiers are set by ingest and a writer is not shown one to copy; the candidate came from a written file that carries them"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.senses.1.collocations",
+  "value": [
+   "ders başlamak",
+   "maç başlamak",
+   "savaş başlamak",
+   "yağmur başlamak"
+  ],
+  "why": "the reviewer put the subjects in a nominalized form (yağmurun başlaması) against the prompt's rule that a collocation is cited with the infinitive; asked blind in the second round, it named the bare subject with the infinitive as the form to print, which is what the writer had written; the writer's too general \"yeni başlamak\" stays out"
+ },
+ {
+  "headword": "başlamak",
+  "path": "lexemes.0.senses.2.collocations",
+  "value": null,
+  "why": "its one collocation, \"fiyatları yüz liradan başlamak\", carries an example amount; asked blind in the second round, the reviewer said a dictionary would not print it and that the frame \"bir şeyden başlamak\", which the sense has, says it"
+ }
+]

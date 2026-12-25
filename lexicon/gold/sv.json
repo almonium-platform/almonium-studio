@@ -1,0 +1,602 @@
+[
+ {
+  "language": "sv",
+  "headword": "bil",
+  "lexemes": [
+   {
+    "lemma": "bil",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "gender": "Com",
+     "countability": "Count"
+    },
+    "pronunciations": [
+     {
+      "variety": "sv-SE",
+      "ipa": "/ˈbiːl/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "bilen",
+      "features": {
+       "Number": "Sing",
+       "Definite": "Def"
+      },
+      "ipa": {
+       "sv-SE": "/ˈbiː.lɛn/"
+      }
+     },
+     {
+      "form": "bilar",
+      "features": {
+       "Number": "Plur",
+       "Definite": "Ind"
+      },
+      "ipa": {
+       "sv-SE": "/ˈbiː.lar/"
+      }
+     },
+     {
+      "form": "bilarna",
+      "features": {
+       "Number": "Plur",
+       "Definite": "Def"
+      },
+      "ipa": {
+       "sv-SE": "/ˈbiː.la.ɳa/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "fordon med motor och oftast fyra hjul, främst för att köra personer på väg",
+      "example": "Vi tar bilen till stugan på fredag kväll.",
+      "cefr": "A1",
+      "collocations": [
+       "köra bil",
+       "åka bil",
+       "ta bilen",
+       "parkera bilen",
+       "starta bilen",
+       "hyra bil",
+       "begagnad bil",
+       "sätta sig i bilen"
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "short_for",
+      "lemma": "automobil",
+      "pos": "NOUN"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "sv",
+  "headword": "äpple",
+  "lexemes": [
+   {
+    "lemma": "äpple",
+    "pos": "NOUN",
+    "kind": "word",
+    "grammar": {
+     "gender": "Neut",
+     "countability": "Count"
+    },
+    "pronunciations": [
+     {
+      "variety": "sv-SE",
+      "ipa": "/ˈɛp.lɛ/",
+      "accent": 2
+     }
+    ],
+    "forms": [
+     {
+      "form": "äpplet",
+      "features": {
+       "Number": "Sing",
+       "Definite": "Def"
+      },
+      "ipa": {
+       "sv-SE": "/ˈɛp.lɛt/"
+      }
+     },
+     {
+      "form": "äpplen",
+      "features": {
+       "Number": "Plur",
+       "Definite": "Ind"
+      },
+      "ipa": {
+       "sv-SE": "/ˈɛp.lɛn/"
+      }
+     },
+     {
+      "form": "äpplena",
+      "features": {
+       "Number": "Plur",
+       "Definite": "Def"
+      },
+      "ipa": {
+       "sv-SE": "/ˈɛp.lɛ.na/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "nästan rund frukt med tunt skal, fast fruktkött och små kärnor",
+      "example": "Jag brukar äta ett äpple till mellanmål.",
+      "cefr": "A1",
+      "collocations": [
+       "plocka äpplen",
+       "skala ett äpple",
+       "kärna ur ett äpple",
+       "ett moget äpple",
+       "ett surt äpple",
+       "ett syrligt äpple",
+       "ett ruttet äpple"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "sv",
+  "headword": "skriva",
+  "lexemes": [
+   {
+    "lemma": "skriva",
+    "pos": "VERB",
+    "kind": "word",
+    "grammar": {
+     "conjugation": "strong",
+     "valency": "Both"
+    },
+    "pronunciations": [
+     {
+      "variety": "sv-SE",
+      "ipa": "/ˈskriː.va/",
+      "accent": 2
+     }
+    ],
+    "forms": [
+     {
+      "form": "skriver",
+      "features": {
+       "Tense": "Pres"
+      },
+      "ipa": {
+       "sv-SE": "/ˈskriː.vɛr/"
+      }
+     },
+     {
+      "form": "skrev",
+      "features": {
+       "Tense": "Past"
+      },
+      "ipa": {
+       "sv-SE": "/ˈskreːv/"
+      }
+     },
+     {
+      "form": "skrivit",
+      "features": {
+       "VerbForm": "Sup"
+      },
+      "ipa": {
+       "sv-SE": "/ˈskriː.vɪt/"
+      }
+     },
+     {
+      "form": "skriv",
+      "features": {
+       "Mood": "Imp"
+      },
+      "ipa": {
+       "sv-SE": "/ˈskriːv/"
+      }
+     },
+     {
+      "form": "skriven",
+      "features": {
+       "VerbForm": "Part",
+       "Tense": "Past"
+      },
+      "ipa": {
+       "sv-SE": "/ˈskriː.vɛn/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "forma bokstäver, siffror eller andra tecken som går att läsa",
+      "example": "Kan du skriva ditt namn och din adress här?",
+      "cefr": "A1",
+      "frames": [
+       "skriva ngt",
+       "skriva ngt på ngt",
+       "skriva med ngt"
+      ],
+      "collocations": [
+       "skriva för hand",
+       "skriva på dator",
+       "läsa och skriva",
+       "lära sig skriva",
+       "skriva sitt namn",
+       "skriva på tavlan",
+       "skriva med stora bokstäver"
+      ]
+     },
+     {
+      "definition": "skapa en text eller sätta samman ett stycke musik",
+      "example": "Min dröm är att skriva en roman om havet.",
+      "cefr": "A2",
+      "frames": [
+       "skriva ngt",
+       "skriva ngt om ngn/ngt",
+       "skriva om ngn/ngt",
+       "skriva för ngn/ngt"
+      ],
+      "collocations": [
+       "skriva en bok",
+       "skriva en artikel",
+       "skriva en uppsats",
+       "skriva dikter",
+       "skriva dagbok",
+       "skriva musik",
+       "skriva en låt"
+      ]
+     },
+     {
+      "definition": "meddela eller berätta något för någon genom en text",
+      "example": "Hon skrev till mig att tåget var försenat.",
+      "cefr": "A2",
+      "frames": [
+       "skriva till ngn",
+       "skriva ngt till ngn",
+       "skriva att ...",
+       "skriva till ngn att ..."
+      ],
+      "collocations": [
+       "skriva brev",
+       "skriva ett mejl",
+       "skriva ett meddelande",
+       "skriva till varandra"
+      ]
+     },
+     {
+      "definition": "göra ett prov genom att lämna svar i text",
+      "example": "I morgon ska vi skriva prov i matematik.",
+      "cefr": "B1",
+      "grammar": {
+       "valency": "Tr"
+      },
+      "frames": [
+       "skriva ngt"
+      ],
+      "collocations": [
+       "skriva prov",
+       "skriva en tenta",
+       "skriva högskoleprovet"
+      ]
+     },
+     {
+      "definition": "anmäla en adress som den plats där man bor",
+      "example": "Jag skrev mig på den nya adressen i juni.",
+      "cefr": "B2",
+      "frames": [
+       "skriva sig på ngt",
+       "skriva sig hos ngn",
+       "skriva sig i ngt",
+       "vara skriven på ngt",
+       "vara skriven i ngt"
+      ],
+      "grammar": {
+       "valency": "Refl",
+       "reflexive": true,
+       "reflexive_meaning": "Self"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "sv",
+  "headword": "liten",
+  "lexemes": [
+   {
+    "lemma": "liten",
+    "pos": "ADJ",
+    "kind": "word",
+    "grammar": {
+     "irregular": true,
+     "comparable": true
+    },
+    "pronunciations": [
+     {
+      "variety": "sv-SE",
+      "ipa": "/ˈliː.tɛn/",
+      "accent": 2
+     }
+    ],
+    "forms": [
+     {
+      "form": "litet",
+      "features": {
+       "Gender": "Neut"
+      },
+      "ipa": {
+       "sv-SE": "/ˈliː.tɛt/"
+      }
+     },
+     {
+      "form": "små",
+      "features": {
+       "Number": "Plur"
+      },
+      "ipa": {
+       "sv-SE": "/ˈsmoː/"
+      }
+     },
+     {
+      "form": "lilla",
+      "features": {
+       "Definite": "Def"
+      },
+      "ipa": {
+       "sv-SE": "/ˈlɪ.la/"
+      }
+     },
+     {
+      "form": "mindre",
+      "features": {
+       "Degree": "Cmp"
+      },
+      "ipa": {
+       "sv-SE": "/ˈmɪn.drɛ/"
+      }
+     },
+     {
+      "form": "minst",
+      "features": {
+       "Degree": "Sup"
+      },
+      "ipa": {
+       "sv-SE": "/ˈmɪnst/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "begränsad i storlek, mängd eller längd jämfört med det vanliga",
+      "example": "Jackan är redan för liten för mig.",
+      "cefr": "A1",
+      "frames": [
+       "för liten för ngn/ngt"
+      ],
+      "collocations": [
+       "liten lägenhet",
+       "litet hus",
+       "liten grupp",
+       "en liten bit",
+       "en liten summa",
+       "en liten stund",
+       "liten till växten"
+      ],
+      "antonyms": [
+       {
+        "lemma": "stor",
+        "pos": "ADJ"
+       }
+      ]
+     },
+     {
+      "definition": "ung och ännu inte fullt vuxen",
+      "example": "Hon är för liten för att gå hem ensam.",
+      "cefr": "A1",
+      "frames": [
+       "för liten för att + inf"
+      ],
+      "collocations": [
+       "små barn",
+       "en liten flicka",
+       "en liten pojke",
+       "när jag var liten"
+      ],
+      "grammar": {
+       "said_of": [
+        {
+         "kinds": [
+          "Person",
+          "Animal"
+         ]
+        }
+       ]
+      },
+      "antonyms": [
+       {
+        "lemma": "stor",
+        "pos": "ADJ"
+       }
+      ]
+     },
+     {
+      "definition": "begränsad i fråga om betydelse, styrka eller grad",
+      "example": "Det finns bara en liten skillnad mellan de två förslagen.",
+      "cefr": "A2",
+      "collocations": [
+       "liten skillnad",
+       "litet problem",
+       "litet misstag",
+       "liten chans",
+       "liten risk",
+       "liten förändring"
+      ],
+      "antonyms": [
+       {
+        "lemma": "stor",
+        "pos": "ADJ"
+       }
+      ]
+     },
+     {
+      "definition": "kär och nära den som talar",
+      "example": "Kom hit, lilla vän, så ska jag trösta dig.",
+      "cefr": "B1",
+      "collocations": [
+       "lilla vän",
+       "min lilla älskling"
+      ],
+      "grammar": {
+       "position": "Attr",
+       "used_in": [
+        {
+         "Definite": "Def"
+        }
+       ],
+       "mainly": [
+        "position",
+        "used_in"
+       ]
+      },
+      "labels": {
+       "attitude": [
+        "endearing"
+       ]
+      }
+     }
+    ],
+    "relations": [
+     {
+      "type": "confusable",
+      "lemma": "lite",
+      "pos": "ADV",
+      "why": "lite anger mängd eller grad (lite vatten, lite trött), medan liten böjs efter substantivet (en liten bil, ett litet hus)"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "language": "sv",
+  "headword": "tycka om",
+  "lexemes": [
+   {
+    "lemma": "tycka om",
+    "pos": "VERB",
+    "kind": "multiword",
+    "separable": true,
+    "components": [
+     {
+      "text": "tycka",
+      "lemma": "tycka",
+      "inflects": "head"
+     },
+     {
+      "text": "om",
+      "lemma": "om",
+      "inflects": "fixed"
+     }
+    ],
+    "grammar": {
+     "conjugation": "2",
+     "valency": "Tr"
+    },
+    "pronunciations": [
+     {
+      "variety": "sv-SE",
+      "ipa": "/ˌtʏ.ka ˈɔm/"
+     }
+    ],
+    "forms": [
+     {
+      "form": "tycker om",
+      "features": {
+       "Tense": "Pres"
+      },
+      "ipa": {
+       "sv-SE": "/ˌtʏ.kɛr ˈɔm/"
+      }
+     },
+     {
+      "form": "tyckte om",
+      "features": {
+       "Tense": "Past"
+      },
+      "ipa": {
+       "sv-SE": "/ˌtʏk.tɛ ˈɔm/"
+      }
+     },
+     {
+      "form": "tyckt om",
+      "features": {
+       "VerbForm": "Sup"
+      },
+      "ipa": {
+       "sv-SE": "/ˌtʏkt ˈɔm/"
+      }
+     },
+     {
+      "form": "tyck om",
+      "features": {
+       "Mood": "Imp"
+      },
+      "ipa": {
+       "sv-SE": "/ˌtʏk ˈɔm/"
+      }
+     },
+     {
+      "form": "omtyckt",
+      "features": {
+       "VerbForm": "Part",
+       "Tense": "Past"
+      },
+      "ipa": {
+       "sv-SE": "/ˈɔm.ˌtʏkt/"
+      }
+     }
+    ],
+    "senses": [
+     {
+      "definition": "känna att någon eller något är trevligt eller behagligt",
+      "example": "Jag tycker om att läsa i sängen på kvällarna.",
+      "cefr": "A1",
+      "frames": [
+       "tycka om ngn/ngt",
+       "tycka om att + inf",
+       "tycka om att ...",
+       "tycka bättre om ngn/ngt än ngn/ngt"
+      ],
+      "collocations": [
+       "tycka om varandra",
+       "tycka om sig själv",
+       "tycka om att läsa",
+       "tycka om att laga mat"
+      ],
+      "antonyms": [
+       {
+        "lemma": "ogilla",
+        "pos": "VERB"
+       }
+      ]
+     }
+    ],
+    "relations": [
+     {
+      "type": "confusable",
+      "lemma": "tycka",
+      "pos": "VERB",
+      "why": "i tycka om är om betonat, medan om är obetonat när man frågar efter en åsikt (Vad tycker du om filmen?)"
+     }
+    ]
+   }
+  ]
+ }
+]
