@@ -1962,7 +1962,8 @@ three were found (*DVD*, *TV*, *Lkw*, written as ordinary words); *etc.*, *e.g.*
   (some 100 a language of 111 to 148 each gave), in Opus's way of writing it (in GPT's for Spanish, where it
   kept the small letters of *avda.* and *dpto.*), with the few our books add. Left out: an abbreviation an entry
   already writes as an ordinary word (20: *TV*, *DVD*, *OK*, *DNA*, *SMS*, *WLAN*, *HLM*; see "The older
-  entries" below), and four with a slash, which cannot be a file's name (*N/A*, *c/*, *s/n*, *c/o*).
+  entries" below), and four with a slash, which cannot be a file's name (*N/A*, *c/*, *s/n*, *c/o*; written
+  the same day, see "Abbreviations with a slash" below).
   Four German refusals of the same name (*UN*, *EM*, *UdSSR*, *ICE*) were taken out so that the entries are
   written. Written with `LEXICON_DIRECT=1 claude_code_writer.py --model claude-opus-5-6 --headwords abbr --no-gate`.
 - **Lookup** (the dictionary service, 8aba9f0). A tap on *usw.* in a book sends *usw*, one on *z.B.* sends *z.B*,
@@ -2013,8 +2014,8 @@ Turkish, made the way the first six were ("Prompt v4.26 and v4.27" above), under
   Opus 5.6 and GPT Astra 6.3 each named without seeing the other, in Opus's way of writing it (Turkish *AŞ* in
   GPT's, which is the Turkish Language Association's). Opus stopped at 17 and 19 for Ukrainian at medium effort and
   gave 148 at high. Our books were not counted this time. Russian and Polish had no abbreviation in any form: their
-  lists were cut from words alone. Left out: Dutch *t/m* and Swedish *c/o* (a slash cannot be a file's name) and
-  Dutch *wc*, *dvd*, *sms*, which had entries. One Ukrainian refusal of the same name (*смт*) was taken out so that
+  lists were cut from words alone. Left out: Dutch *t/m* and Swedish *c/o* (a slash cannot be a file's name;
+  written the same day, see "Abbreviations with a slash" below) and Dutch *wc*, *dvd*, *sms*, which had entries. One Ukrainian refusal of the same name (*смт*) was taken out so that
   the entry is written.
 - **Written**: 575 entries and one refusal (*гг.*, the plural of *г.*, which lists it as a form), 654 lexemes of
   kind abbreviation (ru 120, uk 130, pl 111, nl 102, sv 96, tr 95): 340 read as the full words, 239 by their
@@ -2036,9 +2037,44 @@ Turkish, made the way the first six were ("Prompt v4.26 and v4.27" above), under
   no point, so the readers' wider abbreviation (*т. д.*) was not the entry's name. Both readers now offer the
   writings a tapped word may be part of, the widest first, and open the first the dictionary knows (web
   dcf9b11b, mobile 4c85170).
-- **Not done.** An abbreviation of one part whose letters are also a word opens the word alone: *в.* (век) the
-  preposition *в*, Polish *w.*, English *No.*, German *Art.*. The reader sends the word without its point, and
-  with the point *She said no.* would open *No.*.
+- **One part, and also a word** (*в.* век and the preposition *в*, Polish *w.*, English *No.*, German *Art.*;
+  some forty across the twelve languages). The reader sent the word without its point, so the word opened alone,
+  and with the point *She said no.* would have opened *No.* The owner's answer: show both on one card. See the
+  next section.
+
+## Abbreviations with a slash, and a word with a point after it (25 December 2026)
+
+The owner, on the two things left open above: "a slash cannot be a file name - we can work around that", and for
+an abbreviation that is also a word, "maybe just show both on the card? word and abbrev".
+
+- **A slash in a headword.** The file is named with the slash written `%2F` (`N%2FA.json`, `c%2Fo.json`) and the
+  entry inside says its headword as it is written, which is the one the dictionary shows and finds
+  (`entry_file.py`: `stem`, `headword`). Ingest keys an entry by its file and reads the headword from the entry,
+  so no rule of it changed for this and the three writers and the status page are the only callers. Nothing that
+  makes an entry imports `entry_file.py`, so changing it derives nothing again.
+- **One rule did change.** The rule that turns a choice of words into one phrase each (*decision on/about sth*)
+  read the slash of the word itself the same way: *write N/A* became *write N* and *write A*, and the twelve
+  phrases it made of *б/у* kept the entry out. A lexeme's lemma and its spellings are no choice of words now
+  (`ingest_v4.split_frames`). The server's pass that was running held the old rule in memory and split the
+  phrases of the first entries it met in their files; those were put back from the writer's answers.
+- **Written**: fourteen, in eight lists: English *N/A*, *c/o*; Spanish *c/*, *s/n*; Dutch *t/m*, *p/a*; Swedish
+  *c/o*; Russian *б/у*, *ж/д*, *а/я*; Ukrainian *в/ч*, *а/с*; Italian *c/c*; Portuguese *s/n*. The six both
+  models had named, and eight one of them had, each a real abbreviation of everyday text. Fifteen lexemes, all
+  of kind abbreviation, all pass `note_pass.healthy`. GPT's blind reading gave the same full expression for all
+  fifteen and the same reading for fourteen; the adjective *ж/д* it would name by its letters, and both
+  Wiktionaries call *ж/д* a written shortening and give no way of saying it, so it stands as read in full.
+- **A tap in a book.** Both readers offer two more writings of a tapped word, after the wider ones: the letters
+  on both sides of a slash, or before one (*c/o*, *б/у*, *c/ Mayor*), and a word of up to five letters with the
+  point after it (*No.*, *Art.*, *в.*).
+- **The word and the abbreviation together.** For a text that is one word and a point, where the word alone
+  names an entry and an abbreviation is written exactly so, the dictionary service answers with the word's
+  lexemes first and the abbreviation after them (service d6cd1b8). An abbreviation in small letters also stands
+  for a text with a capital first (*fig.* for "Fig. 3"); one with a capital is not meant by small letters, so
+  *no.* before a full stop is the word alone, and so is any word that merely ends a sentence (*Hause.*). Where
+  the word alone names nothing (*Dr.*, *etc.*, *usw.*) nothing changed.
+- **Not done.** An unlisted abbreviation is still not written when a reader asks for it. A sentence that ends in
+  a word written exactly like an abbreviation (*Я дал это им.* and *им.* for имени) shows both; that is the
+  price of not guessing.
 
 ## Prompt v4.28: Swedish and Turkish (25 December 2026)
 
