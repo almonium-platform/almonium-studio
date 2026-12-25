@@ -4492,3 +4492,27 @@ the check of the new text. The owner: yes, Studio should wait for a running or o
   has no target. On the day of the change one level was ready and unpublished.
 - **Page numbers.** Every level and translation was compared with its original for bare numbers
   the original does not have: only *Hemsöborna* had page numbers, five in B2 and three in B1.
+## A verdict read in other windows does not fail the book (25 December 2026)
+
+Found when the reading-copy label came off 33 published levels (the owner: "do the 29
+originals and the levels that lose nothing"). Three of them could not be assessed: *Ein
+Hungerkünstler* B2, *The Age of Innocence* B2 and *Vingt mille lieues sous les mers* B2.
+Each run failed with "The judges read a chapter in other windows than its plan".
+
+**What happened.** A level's analysis is the judges' verdicts, chapter by chapter, laid on
+the analysis's plan window by window (`chapter_analysis._read_with_judges`,
+`window_results`). A verdict kept for a chapter over a small edit is found by the chapter
+and its words (`adaptation_wording._readings`), whatever windows it was read in. Four
+chapters in those three levels had such a verdict read in two windows (October and
+November 2026) and are one window today (18,585 to 23,418 bytes against
+`window_bytes` 24,000). Two readings cannot be laid on one window, so the run refused,
+and one chapter held the assessment of its whole book: 1, 12 and 41 chapters stayed out
+of date.
+
+**The rule.** A kept verdict stands only when it was read in as many windows as the text
+is cut into today (`judge_verdicts`). Otherwise that chapter alone is read again, in
+today's windows; a window whose own reading is in the ledger is still found there
+(`pilot_difficulty._stored`). Laying a verdict cut otherwise on the plan would need the
+projections to weigh readings that are not the plan's windows, and was not built for four
+chapters. Test:
+`test_a_verdict_read_in_other_windows_than_the_chapter_has_today_does_not_fail_the_book`.

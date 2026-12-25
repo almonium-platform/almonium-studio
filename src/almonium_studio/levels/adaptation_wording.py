@@ -53,6 +53,7 @@ from almonium_studio.levels.pilot_difficulty import (
     panel_verdict,
     stands_for,
     stricter_wording,
+    windows_of,
 )
 
 WORDING_VERSION = "adaptation-wording-v1"
@@ -86,7 +87,17 @@ def judge_verdicts(edition: Edition, chapter: Chapter, *, provider=None) -> list
     specs = judge_specs(edition.language, wording=wording)
     target = _target(edition)
     # readings carried over a small edit stand for this text; nobody reads it again
-    carried = _readings(edition).get((str(chapter.id), digest), [])
+    cut = {spec["window_bytes"]: len(windows_of(blocks, spec["window_bytes"])) for spec in specs}
+    carried = [
+        (asked, made, assessment)
+        for asked, made, assessment in _readings(edition).get((str(chapter.id), digest), [])
+        # A verdict read in other windows than the text is cut into today cannot be laid on
+        # the analysis's plan, window by window, and until 25 December 2026 one such chapter
+        # failed the whole analysis ("The judges read a chapter in other windows than its
+        # plan"): 4 chapters of 3 published levels on production, each read in two windows
+        # and cut into one today. That chapter alone is read again.
+        if len(assessment.get("windows") or []) == cut.get(asked.get("window_bytes"))
+    ]
     return panel_readings(
         lambda spec, count: judge_text(
             edition=edition,

@@ -17,6 +17,12 @@ keeps only what is open. Cross-repository work names its repository.
 - A level is published only after its meaning check has read it as it stands, and the
   publishing sweep asks for a check nobody asked for (`publishing/gate.py`,
   `publishing/release_state.py`; pipeline decisions, "A level waits for its meaning check").
+- A chapter whose stored verdict was read in other windows than it is cut into today no
+  longer fails its book's whole assessment (`adaptation_wording.judge_verdicts`). Three
+  published levels could not be assessed after their reading-copy label came off (*Ein
+  Hungerkünstler* B2, *The Age of Innocence* B2, *Vingt mille lieues* B2): four chapters
+  in all, each read in two windows in October or November and one window today. Such a
+  verdict does not stand, and that chapter alone is read again.
 - A translation's page, alone or beside another edition, shows the original's scene breaks,
   each after the paragraph it follows (`publishing/scene_breaks.py`; pipeline decisions, "A
   scene break is shown in every edition"). None is written into a translation, so no

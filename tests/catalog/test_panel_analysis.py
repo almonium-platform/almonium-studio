@@ -216,6 +216,48 @@ def test_the_estimate_counts_every_judge_and_every_reading_of_what_is_unread(edi
     assert after.usd == 0 and "reused" in after.note
 
 
+def test_a_verdict_read_in_other_windows_than_the_chapter_has_today_does_not_fail_the_book(
+    edition,
+):
+    """Three published levels could not be assessed on 25 December 2026: in each, the verdict
+    one chapter stood on had been read in two windows, and the chapter is one window today."""
+
+    from almonium_studio.levels.adaptation_wording import WORDING_VERSION, check_edition
+
+    edition.edition_type = Edition.EditionType.ADAPTATION
+    edition.save()
+    edition.blocks.update(attributes={"adaptation": {"target_level": "B1"}})
+    judges = Judges({"claude-opus-5-5": "B1", "gpt-6.1-sol": "B1"})
+    check_edition(edition, provider=judges)
+    first = edition.chapters.order_by("sequence").first()
+    for verdict in edition.pipeline_runs.filter(
+        processor_version=WORDING_VERSION, summary__chapter_id=str(first.id)
+    ):
+        assessment = verdict.summary["assessment"]
+        verdict.summary = {
+            **verdict.summary,
+            "assessment": {
+                **assessment,
+                "windows": assessment["windows"] * 2,
+                "ai_run_ids": assessment["ai_run_ids"] * 2,
+            },
+        }
+        # kept for this text by a small edit, as on production: found by the chapter and its
+        # words, not under the name a reading of these very windows has
+        verdict.idempotency_key += ":carried"
+        verdict.save(update_fields=["summary", "idempotency_key"])
+
+    run = queue_analysis(str(edition.id))
+    analyze_chapters(str(run.id), provider=judges)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded"
+    assert analysis_context(edition)["projection_state"] == "complete"
+    # that chapter alone is read in today's windows; the other chapter's verdicts stand
+    # (here its one window is found again under its own name, so nothing is bought)
+    assert len(judges.bodies) == 4
+
+
 def _adaptation_of(edition, chapters: int):
     edition.edition_type = Edition.EditionType.ADAPTATION
     edition.save()
