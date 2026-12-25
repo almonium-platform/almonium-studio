@@ -50,8 +50,9 @@ PLAN_WEEK_USD = {
     "codex": Decimal(100) * 12 / 52,
     # almonium's Claude (`.claude-2` / `claude-almo`): $200 since 25 December 2026, $100 before
     "claude-code": Decimal(200) * 12 / 52,
-    # Google AI Ultra, the 20x tier, from 20 November 2026
-    "antigravity": Decimal(200) * 12 / 52,
+    # Google: the $20 plan at a student's 200 UAH a month (44.82 UAH a dollar, National Bank of
+    # Ukraine, 28 December 2026). One month of AI Ultra, $200, from 20 November 2026
+    "antigravity": Decimal("4.46") * 12 / 52,
 }
 
 # Accounts whose plan differs from their provider's default above, as the invoices of
