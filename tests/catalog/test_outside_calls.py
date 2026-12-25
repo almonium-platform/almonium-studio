@@ -168,7 +168,7 @@ def test_a_codex_reader_may_answer_in_prose_and_search_the_web():
 @pytest.mark.parametrize(
     ("change", "why"),
     [
-        ({"seat": "antigravity:gemini-4-carbon:medium:search"}, "Only a codex seat searches"),
+        ({"seat": "antigravity:gemini-4-carbon:medium:search"}, "seat searches the web here"),
         ({"schema": None}, "answers in a JSON schema"),
         ({"purpose": ""}, "names its purpose"),
         ({"seat": "nobody:model"}, "effort is"),

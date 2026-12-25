@@ -16,8 +16,9 @@ class Command(BaseCommand):
     help = (
         "Answer one model request from outside this processor through the AI gateway "
         "(./plan-manage ask < request.json). The request is one JSON object on standard input: "
-        '{"seat": "antigravity:gemini-4-carbon:medium" (a seat or a bare model; a codex seat may '
-        'end in ":search"), "purpose": "lexicon_review_rule", "caller": "review_v4", '
+        '{"seat": "antigravity:gemini-4-carbon:medium" (a seat or a bare model; a codex or '
+        'claude-code seat may end in ":search"), "purpose": "lexicon_review_rule", '
+        '"caller": "review_v4", '
         '"instructions": "...", "input": "...", "schema": {...} (left out, a codex seat answers '
         'in prose), "salt": "" (to ask the same thing again on purpose), "prompt_cache": true (the '
         "instructions are the same for many requests: have a claude-code seat cache them), "

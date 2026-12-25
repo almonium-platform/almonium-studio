@@ -346,6 +346,11 @@ class ClaudeCodeProvider:
         # The prompt goes in on standard input: a chapter's worth of findings with their
         # blocks is longer than the operating system lets a single argument be.
         images = [str(Path(image)) for image in body.get("images") or []]
+        # ``tools: [{"type": "web_search"}]``, as the Responses API writes it and the Codex
+        # adapter reads it: the one tool besides reading a picture a call here may be given.
+        # The CLI asks leave for it, and nobody is there to give it, so it is allowed by name.
+        search = any(tool.get("type") == "web_search" for tool in body.get("tools") or [])
+        tools = [*(["Read"] if images else []), *(["WebSearch"] if search else [])]
         prompt = body["input"]
         if images:
             listed = "\n".join(images)
@@ -361,7 +366,8 @@ class ClaudeCodeProvider:
             "--effort",
             effort,
             "--tools",
-            "Read" if images else "",
+            ",".join(tools),
+            *(["--allowedTools", "WebSearch"] if search else []),
             *(
                 ["--add-dir", *sorted({str(Path(image).parent) for image in images})]
                 if images

@@ -100,6 +100,16 @@ def test_respond_runs_the_cli_without_tools_servers_or_project_context():
     assert list(provider.workdir.iterdir()) == []
 
 
+def test_a_request_that_may_search_gets_the_web_search_tool_and_leave_to_use_it():
+    provider, calls = provider_with(json.dumps(cli_result()))
+
+    provider.respond({**BODY, "tools": [{"type": "web_search"}]})
+
+    command, _ = calls[0]
+    assert command[command.index("--tools") + 1] == "WebSearch"
+    assert command[command.index("--allowedTools") + 1] == "WebSearch"
+
+
 def test_a_request_with_images_gets_the_read_tool_their_directories_and_nothing_else(tmp_path):
     first, second = tmp_path / "a" / "sheet.jpg", tmp_path / "b" / "plate.png"
     provider, calls = provider_with(json.dumps(cli_result()))

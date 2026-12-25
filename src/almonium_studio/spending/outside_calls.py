@@ -237,8 +237,8 @@ def ask(
         seat, search = _seat_and_search(request["seat"])
     except ValueError as error:
         raise Refused(str(error)) from error
-    if search and seat.provider != "codex":
-        raise Refused("Only a codex seat searches the web here")
+    if search and seat.provider not in ("codex", "claude-code"):
+        raise Refused("Only a codex or a claude-code seat searches the web here")
     if not request.get("schema") and seat.provider != "codex":
         raise Refused(f"A {seat.provider} seat answers in a JSON schema; the request has none")
     if reason := gateway.unavailable(seat):
