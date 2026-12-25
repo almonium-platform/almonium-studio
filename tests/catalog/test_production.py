@@ -2214,3 +2214,16 @@ def test_the_page_of_a_long_book_asks_for_the_yes_and_the_form_carries_it(
         call_command("produce", "long-pt", levels="B2")
     call_command("produce", "long-pt", levels="B2", long_book=True)
     assert source.pipeline_runs.get().summary["levels"] == ["B2"]
+
+
+def test_a_book_marked_no_more_spending_is_refused_until_the_mark_is_taken_off(world):
+    from almonium_studio.catalog import book_worth
+
+    book_worth.mark(world.source.work, score=1, note="An overnight batch", no_spending=True)
+
+    with pytest.raises(ValueError, match=r"no more spending.*An overnight batch"):
+        queue_production(world.source.id, ["B2"])
+    assert not world.source.pipeline_runs.exists()
+
+    book_worth.mark(world.source.work, no_spending=False)
+    assert queue_production(world.source.id, ["B2"]).summary["levels"] == ["B2"]

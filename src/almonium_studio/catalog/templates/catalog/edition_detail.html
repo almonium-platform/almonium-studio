@@ -298,6 +298,7 @@
     <details class="production-log"><summary>What it did ({{ production.log|length }} latest steps)</summary>{% for entry in production.log %}<p class="muted"><code>{{ entry.at|slice:"11:16" }}</code> {{ entry.level }} · {{ entry.step }} · {{ entry.note }}</p>{% endfor %}</details>
     {% endif %}
     {% if not production.active and chapter_analysis_enabled and edition.supports_parallel_reading %}
+    {% if edition.work.no_spending %}<p class="message warning">This book is marked <strong>no more spending</strong>{% if edition.work.shelf_note %} ({{ edition.work.shelf_note }}){% endif %}: a production is refused until the mark is taken off on <a href="{% url 'catalog:book-worth' %}#w{{ edition.work.pk }}">Why each book is here</a>.</p>{% endif %}
     <form method="post" action="{% url 'catalog:queue-production' edition.id %}" class="production-form">{% csrf_token %}
       <span>Make every step run by itself:</span>
       {% for rung in adaptation_ladder %}{% if rung.state != "reached" %}<label><input type="checkbox" name="levels" value="{{ rung.level }}" checked> {{ rung.level }}</label>{% endif %}{% endfor %}

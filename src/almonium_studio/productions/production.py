@@ -48,6 +48,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+from almonium_studio.catalog import book_worth
 from almonium_studio.catalog.models import (
     AIRun,
     BookPause,
@@ -179,6 +180,8 @@ def queue_production(
     of a level or a language that is written already. The source is only read, whatever is
     made from it, so a reading copy of it will do. ``long_book`` is the owner's yes for a
     source over ``LONG_BOOK_WORDS``, which is otherwise refused (``productions/long_books.py``).
+    A book the owner marked "no more spending" is refused whoever asks
+    (``catalog/book_worth.py``).
     """
 
     from almonium_studio.difficulty.chapter_projections import LEVELS
@@ -207,6 +210,8 @@ def queue_production(
             return active
         if carried is None and not long_book and long_books.is_long(source):
             raise ValueError(long_books.refusal(source))
+        if carried is None and book_worth.held(source):
+            raise ValueError(book_worth.refusal(source))
         if carried is None and only_started():
             raise ValueError(
                 "Only work already started is being finished (the dashboard's setting); "

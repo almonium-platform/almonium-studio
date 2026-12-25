@@ -706,3 +706,22 @@ def test_a_long_book_opened_elsewhere_is_not_pulled(almonium, monkeypatch, setti
 
     assert factory.tick()["started"] is None
     assert pulled == []
+
+
+def test_a_book_marked_no_more_spending_is_passed_over_and_the_next_one_is_made(
+    almonium, monkeypatch, settings
+):
+    meters()
+    settings.FACTORY_LIVE_FROM = []
+    settings.FACTORY_WANTED_QUEUE = False
+    monkeypatch.setattr(
+        "almonium_studio.productions.tasks.produce_edition.delay", lambda run_id: None
+    )
+    held = own_opened_book()
+    Work.objects.filter(pk=held.work_id).update(no_spending=True)
+
+    assert factory.tick()["started"] is None
+    assert not held.pipeline_runs.exists()
+
+    Work.objects.filter(pk=held.work_id).update(no_spending=False)
+    assert factory.tick()["started"] == held.slug

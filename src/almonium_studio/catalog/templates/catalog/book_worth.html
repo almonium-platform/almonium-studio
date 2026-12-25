@@ -1,0 +1,41 @@
+{% extends "catalog/base.html" %}
+{% block title %}Why each book is here · Almonium Studio{% endblock %}
+{% block content %}
+<p><a href="{% url 'catalog:dashboard' %}">Public books</a></p>
+<div class="page-heading"><div><h1>Why each book is here</h1><p>{{ rows|length }} book{{ rows|length|pluralize }} · {{ held }} marked "no more spending" · ${{ spent|floatformat:2 }} recorded as spent on them</p></div></div>
+<section class="panel">
+  <p class="muted">The score, from 1 to 5, is an estimate of what a book can bring in readers and search traffic; the second score is another model's, given without seeing the first. Neither stops anything. <strong>No more spending</strong> does: no level and no translation is started for the book by anyone, the factory included, until the mark is taken off here. Spent counts only the calls that carry a price; work done on a plan is not in it.</p>
+  <form method="get" action="">
+    <label>Sort <select name="sort">{% for key, label in sorts %}<option value="{{ key }}"{% if key == chosen.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Reason <select name="tag"><option value="">Any</option>{% for key, label in tags %}<option value="{{ key }}"{% if key == chosen.tag %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Language <select name="lang"><option value="">Any</option>{% for code in languages %}<option value="{{ code }}"{% if code == chosen.lang %} selected{% endif %}>{{ code }}</option>{% endfor %}</select></label>
+    <label>Show <select name="only"><option value="">All</option><option value="held"{% if chosen.only == "held" %} selected{% endif %}>No more spending</option><option value="unmarked"{% if chosen.only == "unmarked" %} selected{% endif %}>Not scored yet</option></select></label>
+    <button type="submit">Show</button>
+  </form>
+  <table class="book-worth">
+    <thead><tr><th>Score</th><th>Second</th><th>Book</th><th>Why it is here</th><th>Words</th><th>Made</th><th>Spent</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr id="w{{ row.work.pk }}"{% if row.work.no_spending %} class="is-held"{% endif %}>
+      <td><strong>{{ row.work.shelf_score|default:"–" }}</strong></td>
+      <td>{{ row.work.shelf_second_score|default:"–" }}</td>
+      <td><a href="{% url 'catalog:edition-detail' row.original.pk %}">{{ row.work.title }}</a><br><small>{{ row.work.author }} · {{ row.original.language }}{% if not row.published %} · not published{% endif %}</small></td>
+      <td>{% for key, label in row.tags %}<span class="chip">{{ label }}</span> {% endfor %}{% if row.work.shelf_note %}<br><small>{{ row.work.shelf_note }}</small>{% endif %}{% if row.work.no_spending %}<br><strong>No more spending</strong>{% endif %}</td>
+      <td>{{ row.words }}</td>
+      <td>{% if row.levels %}{{ row.levels|join:", " }}{% endif %}{% if row.translations %}{% if row.levels %} · {% endif %}{{ row.translations }} translation{{ row.translations|pluralize }}{% endif %}</td>
+      <td>${{ row.spent|floatformat:2 }}</td>
+      <td><details><summary>Change</summary>
+        <form method="post" action="{% url 'catalog:book-worth-mark' row.work.pk %}">{% csrf_token %}<input type="hidden" name="query" value="{{ query }}">
+          <p><label>Score <select name="score"><option value="">–</option>{% for score in scores %}<option value="{{ score }}"{% if score == row.work.shelf_score %} selected{% endif %}>{{ score }}</option>{% endfor %}</select></label>
+          <label><input type="checkbox" name="no_spending"{% if row.work.no_spending %} checked{% endif %}> no more spending</label></p>
+          <p>{% for key, label in tags %}<label><input type="checkbox" name="tags" value="{{ key }}"{% if key in row.work.shelf_tags %} checked{% endif %}> {{ label }}</label> {% endfor %}</p>
+          <p><input type="text" name="note" value="{{ row.work.shelf_note }}" maxlength="300" size="60" placeholder="One line: why it is here"></p>
+          <button type="submit">Save</button>
+        </form></details></td>
+    </tr>
+    {% empty %}<tr><td colspan="8">No book matches.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

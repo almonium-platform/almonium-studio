@@ -51,6 +51,15 @@ class Work(TimestampedModel):
     # probes that exist, never typed in; the evidence names the runs.
     adapts_to = models.CharField(max_length=2, null=True, blank=True, editable=False)
     adaptation_evidence = models.JSONField(default=dict, blank=True, editable=False)
+    # Why the book is on the shelf and what it is worth to us (catalog/book_worth.py): the
+    # reasons as tags, the owner's score from 1 to 5, a second reader's score beside it, and one
+    # line saying why. ``no_spending`` is the owner's no to any more paid work on the book: no
+    # production is started for it by anyone until it is turned off.
+    shelf_tags = models.JSONField(default=list, blank=True, db_default=[])
+    shelf_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    shelf_second_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    shelf_note = models.CharField(max_length=300, blank=True, default="", db_default="")
+    no_spending = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         ordering = ["author", "title"]

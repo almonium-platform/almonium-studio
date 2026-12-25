@@ -1475,6 +1475,27 @@ an edition that is not failed.
 - `manage.py preview_sentence_alignment` — queue a paid sentence alignment
   for one public-library chapter; does not publish.
 
+### Why each book is here, and the no to spending
+
+Open **Public catalogue → Why each book is here**. Every public book has a row: its score
+from 1 to 5 (what it can bring in readers and search traffic), a second score given by another
+model without seeing the first, the reasons it is on the shelf, one line saying why, its
+words, the levels and translations made from it, and the dollars recorded as spent (calls
+that carry a price only; plan work is not counted). Sort by score, spend or words; filter by
+reason, language, or the books not scored yet. **Change** on a row edits it.
+
+The scores stop nothing. **No more spending** does (`Work.no_spending`,
+`catalog/book_worth.py`): `queue_production` refuses the book whoever asks, by hand, by
+`produce` or from the factory, and the factory passes it over for the next book. A
+production already running is finished, and a held one started again is too. Take the mark
+off on the same page to make levels or translations for the book.
+
+From a shell, `manage.py book_worth list` prints every book with its figures as JSON, and
+`manage.py book_worth load marks.json` writes a list of
+`{slug, score, second, tags, note, hold}`; a key left out is left as it is, and a slug that
+names no public book stops the load before anything is written. The reasons are the keys of
+`book_worth.TAGS`.
+
 ### Prepared book queues
 
 Open **Public catalogue → Book queues** to save a named list for review. Choose

@@ -5,7 +5,7 @@ from almonium_studio.alignment.sentence_preview_views import (
     queue_sentence_alignment,
     sentence_preview,
 )
-from almonium_studio.catalog import reader_views, views
+from almonium_studio.catalog import book_worth_views, reader_views, views
 from almonium_studio.dictionary import views as dictionary_views
 from almonium_studio.difficulty import views as difficulty_views
 from almonium_studio.extras import character_cast_views, gloss_views
@@ -27,6 +27,8 @@ from almonium_studio.translations import views as translations_views
 app_name = "catalog"
 
 urlpatterns = [
+    path("book-worth/", book_worth_views.worth, name="book-worth"),
+    path("book-worth/<uuid:work_id>/mark/", book_worth_views.mark, name="book-worth-mark"),
     path("book-queues/", book_queue_views.queues, name="book-queues"),
     path("book-queues/search/", book_queue_views.search, name="book-queue-search"),
     path("book-queues/<int:pk>/", book_queue_views.detail, name="book-queue"),

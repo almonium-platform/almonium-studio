@@ -267,6 +267,8 @@ def _done(edition: Edition) -> bool:
     production = _production(edition)
     if production is None and long_books.is_long(edition):
         return True  # left on the shelf until the owner starts it (productions/long_books.py)
+    if production is None and edition.work.no_spending:
+        return True  # the owner's no to spending on it (catalog/book_worth.py)
     return production is not None and production.status not in ACTIVE
 
 
@@ -373,6 +375,8 @@ def _take_own_opened_book() -> Edition | None:
             language__in=LANGUAGE_CODES,
             word_count__lte=settings.LONG_BOOK_WORDS,
         )
+        # nor is a book the owner will spend no more on (catalog/book_worth.py)
+        .exclude(work__no_spending=True)
         .order_by("created_at")
         .first()
     )

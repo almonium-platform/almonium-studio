@@ -4978,3 +4978,26 @@ inside one file. Compared on production first, every original came out as it was
 
 `continues` is not part of what makes a publication stale. After a change to what every
 publication says, tell the API again with `manage.py announce_library --main`.
+
+## Why each book is here, and the owner's no to spending (25 December 2026)
+
+The shelf reached almost two hundred books and for most of them nobody could say why they
+were there. Levels and translations had been paid for on books that came with an overnight
+batch. The owner asked for the reason and a score on every book, and for the weak ones to be
+marked so that no more is spent on them.
+
+- **Marks on the work** (`Work.shelf_tags`, `shelf_score`, `shelf_second_score`,
+  `shelf_note`; migration `0103_book_worth`). The reasons are tags from `book_worth.TAGS`,
+  several to a book. The score is 1 to 5 and is the owner's to change; the second score is
+  another model's, given blind. Both are estimates, to be set against visits once there are
+  any, and neither stops anything.
+- **`Work.no_spending` stops spending.** `queue_production` refuses a book that carries it,
+  as it refuses a long book without the owner's yes, and there is no flag that overrides it:
+  the mark is taken off on the page. The factory leaves such a book where it is and takes
+  the next (`_take_own_opened_book`, `_finished`). Work under way is finished, and a
+  production that carries earlier work (`carried`) is started again, so nothing paid for is
+  left half done.
+- **What it does not cover.** The import of a text, its source check and its summary are not
+  productions and are not refused. The marks are not sent to Almonium and no reader sees
+  them.
+
