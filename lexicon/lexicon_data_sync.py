@@ -76,6 +76,10 @@ def entry_dirs():
     Gemini entries were neither backed up nor shared."""
     names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in ("repair", "enrichment")
                                                                or (d / SPOKEN_FOR).is_file())}
+    # A folder with no file in it is none: git carries no empty folder, so the other machine never has it. The
+    # laptop's empty out/cc-opus-v4 put its line into .gitignore on every sync and the host took it out again,
+    # 140 commits on 25 December 2026, each of which had the host's publish pass read every language.
+    names = {name for name in names if any(path.is_file() for path in (OUT / name).rglob("*"))}
     return sorted(names - set(OWN))
 
 

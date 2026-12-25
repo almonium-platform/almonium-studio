@@ -10,6 +10,8 @@ def test_a_folder_written_for_the_dictionary_on_another_plan_is_shared(tmp_path,
     monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
     for name in ("cc-claude-opus-5-5-v4", "review-writer-agy-neon-medium-healthy", "review-hard-agy-neon-medium", "logs"):
         (tmp_path / name).mkdir()
+        (tmp_path / name / "en").mkdir()
+        (tmp_path / name / "en" / "word.json").write_text("{}")
     (tmp_path / "review-writer-agy-neon-medium-healthy" / lexicon_data_sync.SPOKEN_FOR).write_text("")
 
     assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4", "review-writer-agy-neon-medium-healthy"]
@@ -19,8 +21,20 @@ def test_what_a_machine_keeps_for_itself_is_not_shared(tmp_path, monkeypatch):
     monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
     for name in ("ingest-state", "repair-state", "repair", "cc-claude-opus-5-5-v4", "lexicon-s4"):
         (tmp_path / name).mkdir()
+        (tmp_path / name / "one.json").write_text("{}")
 
     assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4", "repair"]
+
+
+def test_a_folder_with_no_file_in_it_is_not_listed_since_git_carries_none_to_the_other_machine(tmp_path, monkeypatch):
+    """The laptop's empty out/cc-opus-v4 had the two machines undo each other's .gitignore on every sync."""
+    monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
+    (tmp_path / "cc-opus-v4" / "en").mkdir(parents=True)
+    (tmp_path / "cc-opus-v4" / "de").mkdir()
+    (tmp_path / "cc-claude-opus-5-5-v4" / "en").mkdir(parents=True)
+    (tmp_path / "cc-claude-opus-5-5-v4" / "en" / "word.json").write_text("{}")
+
+    assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4"]
 
 
 def test_a_new_record_without_a_machine_is_given_this_one(tmp_path, monkeypatch):
