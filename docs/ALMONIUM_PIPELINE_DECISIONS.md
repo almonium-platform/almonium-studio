@@ -3882,3 +3882,95 @@ each read in the code and counted on production the same day.
   production, each written into its level when it finished. Its key matters only for a
   mend interrupted across a change of model: one call.
 - **Modernisation advice**: one run on production, ever.
+
+## Why work stopped is a code, not words in a sentence (25 December 2026)
+
+What starts a held book again was decided by looking for words inside the hold's sentence:
+"was started", "Nothing finished", "Left behind", "kept breaking", "Allowance used up". The
+lists sat in `productions/production.py`, the sentences were written in four other files, and
+two of the words were typed out in both places. A sentence reworded for a reader would have
+changed what the timers do, and a verdict on a book that happened to quote one of the words
+would have been started again as a circumstance.
+
+A circumstance is a `Cause` now (`jobs/causes.py`): `allowance`, `budget`, `network`,
+`claude_closed`, `codex_closed`, `left_behind`, `busy`, and a production's own `timed_out`,
+`restarted` and `broken`. Sentences are kept as they were, for the person reading the page.
+
+- **A production records the causes with each target it holds.** `Held(..., causes=...)`
+  carries them, `_apply` writes `outcomes[target]["causes"]`, and `_finish` writes their sum
+  as `held_for` in the production's state. A hold with no cause is a verdict on the book.
+  `held()`, `requeue_held()`, the meter's timer (`plan_meter`: `not_held_for` takes
+  `Cause.CLAUDE_CLOSED` and `Cause.CODEX_CLOSED`) and `_answered` read the causes
+  (`production.held_for`). The sets keep their names and members: `CIRCUMSTANTIAL_HOLDS`,
+  `PROVIDER_HOLDS`, `INTERRUPTION_HOLDS`, and `INTERRUPTED` (was `INTERRUPTED_WORDS`).
+- **A hold that quotes a job takes the job's cause.** A promotion that failed, and an
+  assessment started twice (`_started(last_causes=...)`), hold for what their job's error
+  names as well: a book whose last start a plan refused is started again with the others the
+  plan held, as it was when the words were searched for.
+- **A job keeps its cause in its error.** A `PipelineRun` and an `AIRun` have only `error`,
+  and more than a hundred places write one. A column beside it would have to be set in every one of them, and
+  the one that forgot would turn a refused allowance into a failure of the book. So the words
+  stay the carrier there, and `jobs/causes.py` is the one place that knows them: `causes_of`
+  for a reader, `failed_for` for a query, `left_behind()` and `ALREADY_RUNNING` for the
+  writers (the janitor, `production._left`, and the four jobs that say they are busy). A
+  production the janitor closed is such a job: it has no `held_for`, and its error names
+  `left_behind`.
+- **Two other pairs of typed-out words share one constant.** `adaptation.BLOCK_ID_ERROR` is
+  raised by `validate_result` and read by `book_adaptation.SPLIT_ERRORS`; `TRYING_AGAIN` is
+  what a broken step logs and what `_started` finds the last reason by.
+- **Finished productions were given their causes once** (migration `0096_hold_causes`), from
+  the words they were held with.
+- **A production under way at the release names its earlier holds at its next tick**
+  (`production._name_earlier_holds`, `_EARLIER_WORDS`). On production four of the twenty
+  that were running that day already held a target. Only a production's own ticks write its
+  state, so the migration left them alone; without this, such a production would have
+  finished with a hold nothing could start again. The migration and this function are the
+  two places that still know the old words, and both go once no production begun before the
+  release is under way.
+
+One thing differs from the day before. A job's error that kept only a type ("AllowanceUsedUp",
+not "Allowance used up: ...") and was quoted in a hold did not count as a plan's refusal for
+`requeue_held`; it does now, as it always did for `_refusal`.
+
+Checked before the release, reading only (`docs/evidence/holds-20261225/compare.py`): for
+each finished production, what the words said and what the causes say after the fill, for
+every question that is asked of them (held by circumstance, by a plan, by a stopped worker,
+by a closed plan, and whether a translation's check has answered). On the laptop's copy 1,146
+held productions and 3,000 target outcomes, on production 1,190 and 3,115. No difference.
+
+## The broad error handlers were read (25 December 2026)
+
+Every handler that catches `Exception` was read for one question: can it hide a failure in
+work that is paid for or published? There are 114 under `src/` and 26 in the `lexicon/`
+scripts (`docs/evidence/holds-20261225/handlers.py` lists them with what each does).
+
+Under `src/`, 49 raise again, 35 log an error and go on by design (queueing a follow-up job,
+a measurement, a report to the product), and the rest return a recorded failure, tell the
+person running a command, or guard a meter or the health check. One was wrong:
+
+- **A measurement inside the ingest's transaction** (`sources/tasks.process_source_edition`).
+  `record_shape` writes to the database inside the ingest's `transaction.atomic()`, behind
+  "a measurement must never fail an ingest". A statement the database refused left the
+  transaction unusable, so the next line failed the whole ingest with
+  `TransactionManagementError` and rolled back the book's text. It has a savepoint of its
+  own now. No other handler that goes on sits inside a transaction without one
+  (`atomic.py`, `atomic2.py`), and none records a failure where a rollback would undo it
+  (`atomic3.py`).
+
+In `lexicon/`, two things:
+
+- **A check that cannot load its program answered for the entry.** `note_pass.healthy`
+  answered "not sound" and `in_place.refused` "kept out" for any error. The passes that
+  rewrite entries in place write "unless the new entry is worse than the old one"; with a
+  file of the program missing both entries looked equally unsound and the new one was
+  written unchecked. Both let `repair_v4.PROGRAM_FAULTS` (`OSError`, `ImportError`,
+  `SyntaxError`) through now, as `repair_v4.faults` has since the scan of 22 December: the
+  note passes stop, and `in_place.run` counts the entry as left and writes nothing.
+- **A held gateway was known by the name of its class** (`repair_v4.mend`:
+  `type(broken).__name__ == "Wall"`). It is `isinstance(broken, review_v4.Wall)`.
+
+Read and left: the handlers that keep a paid answer whatever the check says
+(`repair_v4.stamp`, `into_file`), the ones that fail closed (`stands = False` in the three
+note passes, `removable`), and the per-batch and per-word handlers that say what failed and
+go on.
+

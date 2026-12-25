@@ -6,6 +6,21 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-25
 
+- Every handler that catches `Exception` was read for failures it could hide in paid or
+  published work: 114 under `src/`, 26 in `lexicon/` (pipeline decisions, "The broad error
+  handlers were read"). Three were changed. A measurement the database refused failed the
+  ingest it was meant never to fail (`sources/tasks.py`, a savepoint of its own). Two checks
+  the in-place passes ask (`note_pass.healthy`, `in_place.refused`) answered for the entry
+  when a file of the program would not load, so a changed entry was written unchecked; they
+  stop now (`repair_v4.PROGRAM_FAULTS`). The repair step knew a held gateway by the name of
+  its class; it asks for the class.
+- What starts a held book again reads a code and not the words of the hold's sentence
+  (`jobs/causes.py`, `Cause`; pipeline decisions, "Why work stopped is a code, not words in a
+  sentence"). A production records the causes with each target it holds
+  (`outcomes[target]["causes"]`, `held_for`), and the one module that knows a job's words
+  serves every reader and writer of them. Finished productions were given their causes by
+  migration `0096_hold_causes`. Read only, the words and the causes agree on every held
+  production and outcome: 1,146 and 3,000 on the laptop's copy, 1,190 and 3,115 on production.
 - The second Codex account (`codex-family`) is Pro 100 again since 07:37 UTC, after both
   accounts had used up their week; its week is counted at $100 a month in the meters
   (`pricing.ACCOUNT_PLAN_MONTH_USD`), where it was $20. A call's stored cost does not depend
