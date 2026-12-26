@@ -58,6 +58,7 @@ from almonium_studio.catalog.models.runs import (
 )
 from almonium_studio.catalog.models.spending import (
     ApiKeyAccount,
+    ChatUse,
     OutsideRequest,
     PlanAccount,
     PlanAccountPause,
@@ -93,6 +94,7 @@ __all__ = [
     "BookPause",
     "Chapter",
     "ChapterAlignment",
+    "ChatUse",
     "ContentBlock",
     "ContentBlockRevision",
     "CoverDecision",

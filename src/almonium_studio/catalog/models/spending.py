@@ -38,6 +38,44 @@ class PlanMeterReading(TimestampedModel):
         return f"{self.provider} {self.account}: {self.week_percent}% of the week"
 
 
+class ChatUse(TimestampedModel):
+    """One hour of the owner's own chats on a plan account, as a machine's session logs count it.
+
+    The ledger knows only the calls the Studio made. The owner's Claude Code and Codex
+    sessions draw on the same weekly allowance and leave their token counts in logs on the
+    machine they ran on; ``chat-use-for-production`` there adds them up and sends them
+    (``spending/chat_use.py``). Tokens are kept, not dollars: the page prices them.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    machine = models.CharField(max_length=80)
+    provider = models.CharField(max_length=20)
+    account = models.CharField(max_length=80, help_text="The directory that holds the login.")
+    hour = models.DateTimeField()
+    model = models.CharField(max_length=100)
+    replies = models.PositiveIntegerField(default=0)
+    # input not read from a cache and not written to one
+    input_tokens = models.PositiveBigIntegerField(default=0)
+    cached_input_tokens = models.PositiveBigIntegerField(default=0)
+    # input written to a cache: kept five minutes, and kept an hour (Claude prices them apart)
+    cache_write_tokens = models.PositiveBigIntegerField(default=0)
+    cache_write_hour_tokens = models.PositiveBigIntegerField(default=0)
+    output_tokens = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-hour"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["machine", "provider", "account", "hour", "model"],
+                name="chat_use_once_an_hour",
+            )
+        ]
+        indexes = [models.Index(fields=["hour"])]
+
+    def __str__(self) -> str:
+        return f"{self.provider} {self.account} {self.hour:%Y-%m-%d %H}h {self.model}"
+
+
 class ProviderBudget(TimestampedModel):
     """The owner's monthly cap on one provider's spend (``spending/budgets.py``).
 

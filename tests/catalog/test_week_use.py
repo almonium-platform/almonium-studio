@@ -1,0 +1,401 @@
+"""Where each plan account's week went: the meter's weeks, the ledger's jobs, the owner's chats."""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import io
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.urls import reverse
+
+from almonium_studio.catalog.models import (
+    AIRun,
+    ChatUse,
+    ModelConfiguration,
+    PlanMeterReading,
+    PromptTemplate,
+)
+from almonium_studio.spending import chat_use, week_use
+
+NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+MONDAY = datetime(2026, 12, 14, 20, 0, tzinfo=UTC)
+
+
+def reading(account, at, percent, resets, provider="claude-code", fable=None):
+    row = PlanMeterReading.objects.create(
+        provider=provider,
+        account=account,
+        week_percent=percent,
+        fable_week_percent=fable,
+        resets_at=resets,
+    )
+    PlanMeterReading.objects.filter(pk=row.pk).update(created_at=at)
+
+
+def call(
+    account, at, cost, purpose="lexicon_entry", provider="claude-code", model="claude-opus-5-6"
+):
+    configuration, _ = ModelConfiguration.objects.get_or_create(
+        name=f"{provider}-{purpose}-{model}",
+        defaults={"provider": provider, "model": model, "purpose": purpose},
+    )
+    prompt, _ = PromptTemplate.objects.get_or_create(
+        name="p", version=1, defaults={"purpose": "p", "system_prompt": "s", "user_template": "u"}
+    )
+    run = AIRun.objects.create(
+        model_configuration=configuration,
+        prompt_template=prompt,
+        idempotency_key=uuid.uuid4().hex,
+        estimated_cost_usd=Decimal(cost),
+        plan_account=account,
+    )
+    AIRun.objects.filter(pk=run.pk).update(created_at=at)
+
+
+def chat(account, hour, model="claude-fable-5-2", provider="claude-code", **tokens):
+    return {
+        "provider": provider,
+        "account": account,
+        "hour": hour.isoformat(),
+        "model": model,
+        "replies": 10,
+        **tokens,
+    }
+
+
+def test_a_week_starts_where_the_meter_falls_or_its_reset_moves():
+    week = timedelta(days=7)
+    readings = [
+        # under way when the readings begin: nobody saw its start
+        (MONDAY - timedelta(days=2), 42, None, MONDAY),
+        (MONDAY - timedelta(hours=1), 66, None, MONDAY),
+        (MONDAY + timedelta(minutes=13), 0, 0, MONDAY + week),
+        (MONDAY + timedelta(days=3), 100, 4, MONDAY + week),
+        # a point of wobble is not a new week
+        (MONDAY + timedelta(days=4), 99, 4, MONDAY + week),
+        # reset early: the percent fell and the reset time did not move
+        (MONDAY + timedelta(days=5, minutes=20), 2, 0, MONDAY + week),
+        (MONDAY + timedelta(days=6), 30, 9, MONDAY + week),
+        # the reset time moved while the percent stood near nothing
+        (MONDAY + week + timedelta(minutes=5), 0, 0, MONDAY + 2 * week),
+    ]
+    weeks = week_use.meter_weeks(readings)
+    assert [(w.start, w.end, w.percent, w.fable_percent) for w in weeks] == [
+        (MONDAY, MONDAY + timedelta(days=5), 100, 4),
+        (MONDAY + timedelta(days=5), MONDAY + week, 30, 9),
+        (MONDAY + week, None, 0, 0),
+    ]
+
+
+@pytest.mark.django_db
+def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
+    week = timedelta(days=7)
+    reading("claude-family", MONDAY + timedelta(minutes=5), 0, MONDAY + week)
+    reading("claude-family", MONDAY + timedelta(days=6), 100, MONDAY + week)
+    reading("claude-family", MONDAY + week + timedelta(minutes=5), 0, MONDAY + 2 * week)
+    reading("claude-family", MONDAY + week + timedelta(days=2), 40, MONDAY + 2 * week)
+    reading("claude-almo", MONDAY + timedelta(minutes=5), 0, MONDAY + week)
+    reading("claude-almo", MONDAY + timedelta(days=6), 12, MONDAY + week)
+    # an API key's month is not a plan's week
+    reading("key-openai", MONDAY + timedelta(days=1), 3, None, provider="openai")
+
+    # stored at the plan's share of the list price: 0.03 of a dollar is a dollar of tokens
+    call("claude-family", MONDAY + timedelta(days=1), "9.00")  # $300
+    call("claude-family", MONDAY + timedelta(days=2), "3.00", purpose="translation_cefr")  # $100
+    call("claude-family", MONDAY + week + timedelta(days=1), "1.50")  # next week
+    # the laptop's question worker names the same account by its folder there
+    call(".claude", MONDAY + timedelta(days=3), "3.00")  # $100, with the first
+    call("claude-almo", MONDAY + timedelta(days=1), "0.60", model="claude-opus-5-5")
+    call("", MONDAY + timedelta(days=1), "5.00")  # no account answered: nobody's week
+
+    chat_use.record(
+        {
+            "machine": "yoga",
+            "since": (MONDAY - week).isoformat(),
+            "rows": [
+                # 10M output tokens of Fable at $40 a million
+                chat(".claude", MONDAY + timedelta(days=4), output_tokens=10_000_000),
+                chat(".claude", MONDAY + timedelta(days=4), model="gpt-9-nova", output_tokens=5),
+                chat(".claude", MONDAY + week + timedelta(hours=3), output_tokens=1_000_000),
+            ],
+        }
+    )
+
+    accounts = {a["account"]: a for a in week_use.report(NOW)}
+    assert list(accounts) == ["claude-almo", "claude-family"]
+    assert accounts["claude-family"]["provider"] == "Claude"
+
+    this, last = accounts["claude-family"]["weeks"]
+    assert (last.start, last.end, last.percent) == (MONDAY, MONDAY + week, 100)
+    assert [(line.label, line.model, line.calls, line.usd, line.share) for line in last.lines] == [
+        ("Lexicon entry", "claude-opus-5-6", 2, Decimal(400), 44),
+        ("Chats on yoga", "claude-fable-5-2", 10, Decimal(400), 44),
+        ("Translation cefr", "claude-opus-5-6", 1, Decimal(100), 11),
+        ("Chats on yoga", "gpt-9-nova", 10, None, None),
+    ]
+    assert (last.jobs_usd, last.chats_usd, last.usd) == (Decimal(500), Decimal(400), Decimal(900))
+    assert (last.jobs_share, last.chats_share, last.usd_a_point) == (56, 44, Decimal(9))
+    assert last.unpriced
+
+    assert (this.end, this.percent, this.usd) == (None, 40, Decimal(90))
+    assert [line.label for line in this.lines] == ["Lexicon entry", "Chats on yoga"]
+
+    (almo,) = accounts["claude-almo"]["weeks"]
+    assert (almo.percent, almo.usd, almo.chats_share) == (12, Decimal(20), 0)
+
+
+@pytest.mark.django_db
+def test_a_machine_sending_again_replaces_its_hours_and_no_one_elses():
+    hour = MONDAY + timedelta(days=1)
+    first = {
+        "machine": "yoga",
+        "since": MONDAY.isoformat(),
+        "rows": [chat(".claude", hour, output_tokens=100), chat(".codex", hour, provider="codex")],
+    }
+    assert chat_use.record(first) == 2
+    chat_use.record({"machine": "desk", "since": MONDAY.isoformat(), "rows": first["rows"][:1]})
+    # an hour before `since` is kept as it was; the hours since are replaced
+    early = {**first, "since": (MONDAY - timedelta(days=1)).isoformat()}
+    early["rows"] = [chat(".claude", MONDAY - timedelta(hours=2), output_tokens=7)]
+    chat_use.record(early)
+    again = {**first, "rows": [chat(".claude", hour, output_tokens=250)]}
+    assert chat_use.record(again) == 1
+    assert chat_use.record(again) == 1
+    kept = {
+        (row.machine, row.account, row.hour): row.output_tokens for row in ChatUse.objects.all()
+    }
+    assert kept == {
+        ("yoga", ".claude", MONDAY - timedelta(hours=2)): 7,
+        ("yoga", ".claude", hour): 250,
+        ("desk", ".claude", hour): 100,
+    }
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"machine": ""},
+        {"since": "yesterday"},
+        {"since": "2026-12-14T20:00:00"},
+        {"rows": "none"},
+        {"rows": [{"provider": "openai"}]},
+        {"rows": [chat(".claude", MONDAY + timedelta(minutes=5))]},
+        {"rows": [chat(".claude", MONDAY - timedelta(hours=1))]},
+        {"rows": [chat(".claude", MONDAY, output_tokens=-1)]},
+        {"rows": [chat(".claude", MONDAY, output_tokens="many")]},
+        {"rows": [chat(".claude", MONDAY), chat(".claude", MONDAY)]},
+    ],
+)
+def test_a_sending_that_cannot_be_kept_changes_nothing(change):
+    good = {"machine": "yoga", "since": MONDAY.isoformat(), "rows": [chat(".claude", MONDAY)]}
+    chat_use.record(good)
+    with pytest.raises(chat_use.Refused):
+        chat_use.record({**good, **change})
+    assert ChatUse.objects.count() == 1
+
+
+def test_chats_are_priced_by_what_was_read_written_and_answered():
+    tokens = {
+        "input_tokens": 1_000_000,
+        "cached_input_tokens": 10_000_000,
+        "cache_write_tokens": 1_000_000,
+        "cache_write_hour_tokens": 1_000_000,
+        "output_tokens": 1_000_000,
+    }
+    # Opus 5.6: $4 input, $0.20 cached, $20 output; a cache write is 1.25 and 2 times input
+    assert chat_use.list_usd("claude-opus-5-6", **tokens) == Decimal("39")
+    assert chat_use.list_usd("claude-opus-5-6-20261201", **tokens) == Decimal("39")
+    assert chat_use.list_usd("gpt-6.3-astra", **tokens) is not None
+    assert chat_use.list_usd("gpt-9-nova", **tokens) is None
+
+
+@pytest.mark.django_db
+def test_the_command_keeps_what_a_machine_pipes_in(monkeypatch):
+    payload = {"machine": "yoga", "since": MONDAY.isoformat(), "rows": [chat(".claude", MONDAY)]}
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    out = io.StringIO()
+    call_command("record_chat_use", stdout=out)
+    assert "1 hours of chats kept for yoga" in out.getvalue()
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({**payload, "machine": ""})))
+    with pytest.raises(CommandError, match="Name the machine"):
+        call_command("record_chat_use")
+
+
+@pytest.mark.django_db
+def test_the_spending_page_shows_each_accounts_weeks(client):
+    client.force_login(
+        get_user_model().objects.create_user(username="staff", password="x", is_staff=True)
+    )
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    start = now - timedelta(days=3)
+    reading("claude-family", start, 0, start + timedelta(days=7))
+    reading("claude-family", now - timedelta(hours=1), 55, start + timedelta(days=7), fable=20)
+    call("claude-family", now - timedelta(days=1), "3.00")
+    page = client.get(reverse("catalog:spending")).content.decode()
+    assert "Where each account's week went" in page
+    assert "claude-family" in page and "<strong>55%</strong> of the week" in page
+    assert "Fable 20%" in page and "Lexicon entry" in page and "$100.00" in page
+    assert "jobs 100%, chats 0%" in page
+
+
+# The laptop's counter ------------------------------------------------------------------------
+
+
+def counter():
+    path = str(Path(__file__).resolve().parents[2] / "chat-use-for-production")
+    loader = importlib.machinery.SourceFileLoader("chat_use_for_production", path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def write(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+
+def reply(at, reply_id, model="claude-fable-5-2", session="s1", **usage):
+    return {
+        "type": "assistant",
+        "timestamp": at,
+        "sessionId": session,
+        "requestId": f"req-{reply_id}",
+        "message": {"id": reply_id, "model": model, "usage": usage},
+    }
+
+
+def owner(account, session="s1"):
+    return {"type": "session-owner", "accountUuid": account, "sessionId": session}
+
+
+def test_the_counter_tells_two_sign_ins_apart_in_one_log_folder(tmp_path):
+    home = tmp_path
+    # two sign-ins; the second one's logs are the first one's folder
+    (home / ".claude").mkdir()
+    (home / ".claude.json").write_text(json.dumps({"oauthAccount": {"accountUuid": "aaa-family"}}))
+    (home / ".claude-2").mkdir()
+    (home / ".claude-2" / ".claude.json").write_text(
+        json.dumps({"oauthAccount": {"accountUuid": "bbb-almo"}})
+    )
+    (home / ".claude-2" / "projects").symlink_to(home / ".claude" / "projects")
+    project = home / ".claude" / "projects" / "-home-me-book"
+    write(
+        project / "s1.jsonl",
+        [
+            owner("aaa-family"),
+            reply(
+                "2026-12-24T10:05:00.000Z",
+                "m1",
+                input_tokens=10,
+                cache_read_input_tokens=1000,
+                cache_creation_input_tokens=300,
+                cache_creation={"ephemeral_5m_input_tokens": 100, "ephemeral_1h_input_tokens": 200},
+                output_tokens=50,
+            ),
+            # written again as the reply streams: one reply
+            reply("2026-12-24T10:05:01.000Z", "m1", input_tokens=10, output_tokens=50),
+            # the chat goes on under the other sign-in
+            owner("bbb-almo"),
+            reply("2026-12-24T10:40:00.000Z", "m2", input_tokens=5, output_tokens=7),
+            reply("2026-12-24T11:10:00.000Z", "m3", model="<synthetic>", output_tokens=9),
+            {"type": "user", "timestamp": "2026-12-24T11:11:00.000Z", "message": {"usage": {}}},
+        ],
+    )
+    # a helper's log has no owner line of its own: it ran on its session's account
+    write(
+        project / "s2" / "subagents" / "agent-1.jsonl",
+        [reply("2026-12-24T10:50:00.000Z", "m4", session="s2", output_tokens=11)],
+    )
+    write(project / "s2.jsonl", [owner("cccother", session="s2")])
+    # too old to count
+    write(project / "s3.jsonl", [owner("aaa-family"), reply("2026-11-01T10:00:00.000Z", "m0")])
+
+    rows = counter().count(home, datetime(2026, 12, 20, tzinfo=UTC))
+    assert rows == [
+        {
+            "provider": "claude-code",
+            "account": ".claude",
+            "hour": "2026-12-24T10:00:00+00:00",
+            "model": "claude-fable-5-2",
+            "replies": 1,
+            "input_tokens": 10,
+            "cached_input_tokens": 1000,
+            "cache_write_tokens": 100,
+            "cache_write_hour_tokens": 200,
+            "output_tokens": 50,
+        },
+        {
+            "provider": "claude-code",
+            "account": ".claude-2",
+            "hour": "2026-12-24T10:00:00+00:00",
+            "model": "claude-fable-5-2",
+            "replies": 1,
+            "input_tokens": 5,
+            "cached_input_tokens": 0,
+            "cache_write_tokens": 0,
+            "cache_write_hour_tokens": 0,
+            "output_tokens": 7,
+        },
+        {
+            "provider": "claude-code",
+            "account": "account-cother",
+            "hour": "2026-12-24T10:00:00+00:00",
+            "model": "claude-fable-5-2",
+            "replies": 1,
+            "input_tokens": 0,
+            "cached_input_tokens": 0,
+            "cache_write_tokens": 0,
+            "cache_write_hour_tokens": 0,
+            "output_tokens": 11,
+        },
+    ]
+
+
+def test_the_counter_takes_a_codex_reply_as_what_the_running_total_grew_by(tmp_path):
+    def total(at, read, cached, written):
+        usage = {"input_tokens": read, "cached_input_tokens": cached, "output_tokens": written}
+        return {
+            "type": "event_msg",
+            "timestamp": at,
+            "payload": {"type": "token_count", "info": {"total_token_usage": usage}},
+        }
+
+    write(
+        tmp_path / ".codex-2" / "sessions" / "2026" / "12" / "24" / "rollout-2026-12-24-a.jsonl",
+        [
+            {"type": "turn_context", "payload": {"model": "gpt-6.3-astra"}},
+            total("2026-12-24T09:10:00.000Z", 1000, 600, 40),
+            # the same total, written again with the meter
+            total("2026-12-24T09:10:05.000Z", 1000, 600, 40),
+            {"type": "event_msg", "payload": {"type": "token_count", "info": None}},
+            total("2026-12-24T09:50:00.000Z", 3000, 2500, 100),
+            {"type": "turn_context", "payload": {"model": "gpt-6.2-sol"}},
+            total("2026-12-24T10:20:00.000Z", 3500, 2500, 130),
+        ],
+    )
+    rows = counter().count(tmp_path, datetime(2026, 12, 20, tzinfo=UTC))
+    assert [
+        (
+            row["account"],
+            row["hour"][11:13],
+            row["model"],
+            row["replies"],
+            row["input_tokens"],
+            row["cached_input_tokens"],
+            row["output_tokens"],
+        )
+        for row in rows
+    ] == [
+        (".codex-2", "09", "gpt-6.3-astra", 2, 500, 2500, 100),
+        (".codex-2", "10", "gpt-6.2-sol", 1, 500, 0, 30),
+    ]

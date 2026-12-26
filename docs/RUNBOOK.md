@@ -1436,6 +1436,47 @@ for the product API. A purge keeps the ledger rows on the tombstone. Batch
 mode has been off since the provider's file-access regression of 2026-08-30;
 every job runs direct at full price.
 
+## Where a plan's week went (26 December 2026)
+
+A plan's meter says how much of a week is used, not on what. Spending → "Where each
+account's week went" puts two things under each account's meter weeks, both at API prices:
+the Studio's jobs, from the ledger (every call keeps the account that answered), and the
+owner's own chats, as the laptop counts them. A week reads "100% of the week, $1,361, jobs
+48%, chats 52%", and opened it lists each job and model with its share
+(`spending/week_use.py`).
+
+- **A week is the meter's own**, not a calendar week: it starts where the readings show the
+  meter starting again (its reset time moved by more than a day, or the percent fell by more
+  than `week_use.FALL`, 15 points). Plans are reset at irregular times and sometimes early,
+  so one account can show two short "weeks" in one calendar week. Calls and chats are
+  counted by the hour, so a week's edge is exact to the hour. The last `WEEKS_SHOWN` (4)
+  weeks of the last `SPAN_DAYS` (35) days are shown; a week already under way at the oldest
+  reading is left out.
+- **The chats** are Claude Code and Codex sessions on the owner's machine. Their logs hold
+  the tokens of every reply; `./chat-use-for-production` there adds them up by hour, account
+  and model and pipes the sums over SSH to `manage.py record_chat_use` in production's web
+  container (`ChatUse`, migration `0108`; tokens are kept and the page prices them,
+  `spending/chat_use.py`). Each run sends every hour of the last 40 days and replaces what
+  that machine sent before, so a run missed or made twice changes nothing.
+  `./chat-use-for-production --print` counts and sends nothing.
+- **Which account a chat ran on** is written in the Claude log itself: a `session-owner`
+  line with the account's id stands before each reply, so two sign-ins that share one log
+  folder (the laptop's two chat profiles do) are told apart, and a chat that changes account
+  is split. A Codex session ran on the account its folder is signed in to. The laptop names
+  an account by its folder (`.claude-2`, `.codex`); `week_use.ON_THE_SERVER` says which of
+  the server's accounts that is. A new sign-in on the laptop gets a line there.
+- **The timer** is a user unit on the laptop, `almonium-chat-use.timer`, every hour
+  (`systemctl --user status almonium-chat-use.timer`; `journalctl --user -u
+  almonium-chat-use.service -n 5`). `STUDIO_HOST` names the server if it moves.
+- **What it cannot see:** chats in the claude.ai and ChatGPT apps, on a phone or on another
+  machine, and a plan's CLI called by hand outside `./plan-manage ask`. Such use shows as a
+  week that bought far fewer dollars a point than the account's other weeks. No figure is
+  guessed for it: plans changed price during December 2026 and only today's price is kept.
+- **Prices** are `ai/pricing.LIST_PRICES`, plus `chat_use.CHAT_PRICES` for models the owner
+  chats with and the Studio gives no work to (a price in `LIST_PRICES` lets a model be given
+  a seat). A model in neither shows "no price for this model" and counts for nothing in the
+  shares; add its price to `CHAT_PRICES`.
+
 ## Scene breaks (25 December 2026)
 
 A scene break is a block without text (`separator`) in the original and in a level. A

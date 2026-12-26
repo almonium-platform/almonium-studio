@@ -78,6 +78,34 @@
   {% else %}<p class="muted">No paid calls in this span.</p>{% endif %}
 </section>
 
+<section class="panel" id="weeks">
+  <h2>Where each account's week went</h2>
+  <p class="muted">Each plan account's own weeks, from one start of its meter to the next: the Studio's jobs from the ledger and the owner's chats as the laptop counted them, both at API prices. A week that bought far fewer dollars a point than the account's other weeks holds use that is in neither.</p>
+  {% for account in week_use %}
+  <h3 class="week-use-account">{{ account.account }} <span class="muted">· {{ account.provider }}</span></h3>
+  {% for week in account.weeks %}
+  <details class="week-use"{% if forloop.first %} open{% endif %}>
+    <summary>
+      <span class="week-use-span">{{ week.start|date:"j M H:i" }} – {% if week.end %}{{ week.end|date:"j M H:i" }}{% else %}now{% endif %}</span>
+      <span class="spending-meter" aria-hidden="true"><span class="spending-meter-fill" style="width: {{ week.percent }}%"></span></span>
+      <span class="week-use-facts"><strong>{{ week.percent }}%</strong> of the week{% if week.fable_percent %} · Fable {{ week.fable_percent }}%{% endif %} · {{ week.usd|usd }} at API prices{% if week.usd_a_point %} · {{ week.usd_a_point|usd }} a point{% endif %}{% if week.usd %} · jobs {{ week.jobs_share }}%, chats {{ week.chats_share }}%{% endif %}</span>
+    </summary>
+    {% if week.lines %}
+    <div class="spend-table-wrap">
+    <table class="ops-table spend-table">
+      <thead><tr><th scope="col">Job</th><th scope="col">Model</th><th scope="col" class="num">Calls</th><th scope="col" class="num">At API prices</th><th scope="col" class="num">Of the week's use</th></tr></thead>
+      <tbody>
+        {% for line in week.lines %}<tr><td>{{ line.label }}</td><td>{{ line.model|model_name }}</td><td class="num">{{ line.calls_label }}</td><td class="num">{% if line.usd is None %}<small class="muted">no price for this model</small>{% else %}{{ line.usd|usd }}{% endif %}</td><td class="num">{% if line.share is not None %}{{ line.share }}%{% endif %}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">Nothing in the ledger or the chats for this week.</p>{% endif %}
+  </details>
+  {% endfor %}
+  {% empty %}<p class="muted">No meter readings yet.</p>
+  {% endfor %}
+</section>
+
 <section class="panel" id="caps">
   <h2>Monthly caps <span class="muted">· {{ month|date:"F" }}</span></h2>
   <form method="post" action="{% url 'catalog:set-budgets' %}">{% csrf_token %}

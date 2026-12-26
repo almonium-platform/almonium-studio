@@ -219,9 +219,11 @@ def run_spend_guard_view(request: HttpRequest) -> HttpResponse:
 def spending_view(request: HttpRequest) -> HttpResponse:
     """What each provider cost by day, week or month, what it went on, and the caps."""
 
+    from almonium_studio.spending import week_use
     from almonium_studio.spending.spending_report import report
 
     context = report(request.GET.get("by", "day"))
+    context["week_use"] = week_use.report()
     context["charts"] = [
         (
             "OpenAI API and Modal",

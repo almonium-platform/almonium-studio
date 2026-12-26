@@ -12,6 +12,14 @@ keeps only what is open. Cross-repository work names its repository.
   next (*Buddenbrooks*, *Taugenichts*, *Dom Casmurro*, *Quincas Borba*, one chapter each).
   Books already stored are put right by `restore_chapters`, which also gives a chapter its lost
   heading back. Runbook and pipeline decisions, "A chapter left inside another".
+- Spending shows where each plan account's week went (`spending/week_use.py`): under each
+  of an account's own meter weeks, the Studio's jobs from the ledger and the owner's chats,
+  both at API prices, with each job's share. The chats are counted on the laptop from the
+  Claude Code and Codex session logs (`./chat-use-for-production`, hourly) and kept as
+  `ChatUse` (migration `0108`, `manage.py record_chat_use`); the Claude log names the account
+  of every reply, so two sign-ins sharing a log folder are told apart. Runbook, "Where a
+  plan's week went". First look, 17 to 24 December: `claude-family`'s week was 48% jobs
+  (entry writing 32%) and 52% chats; `claude-almo`'s week was entry writing alone.
 - Every public work gets a pitch: a line for its card and a paragraph for its page that
   say why the book is worth opening, in English (`extras/book_pitches.py`,
   `docs/BOOK_PITCHES.md`, migration `0107`). Claude writes it from the catalogue's facts, a
