@@ -2798,6 +2798,20 @@ verbs and phrases made from them (found while the last verbs without a class wer
 now says what the entries do, so a Dutch verb written from here on does not differ from the 5,000 already
 there. Only the Dutch prompt changes; the other eleven are v4.31's.
 
+### Prompt v4.33: the lexemes of a headword, the most used first (26 December 2026)
+
+The prompt always said "Senses in descending frequency of use", which orders the senses of one lexeme. It said
+nothing of the order of the lexemes themselves: which part of speech of *bang* comes first. v4.33 adds one sentence
+under "Lexemes": "List the lexemes in descending frequency of use, the one a reader meets most often first".
+
+Nothing written is touched, and no pass follows. The writers did this unasked: of 43,849 entries with several
+lexemes (of some 440,000, counted that day on the laptop's copy), the first lexeme is not the one with the easiest
+and the most senses in about 9%, and those read were ties or the writer being right (*oval*, the adjective before
+the noun). What a reader saw wrong was the dictionary service, which read the lexemes back in the alphabetical
+order of their codes (ADV, INTJ, NOUN, VERB) and moved the first one in 14,687 of those entries; it keeps the
+entry's order since its commit c24eb11 (`lexeme.position`). The sentence makes the order something asked for, so
+that the service can rely on it.
+
 ## How long a new entry waits to be published (25 December 2026)
 
 A written entry reaches the dictionary by the host's publish pass (`lexicon/host/publish-entries`): ingest derives

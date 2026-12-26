@@ -144,6 +144,10 @@ PINNED = {
     # does, where v4.29 named "irregular" as a conjugation; the other eleven prompts are v4.31's.
     ("en", "v4.32"): "40b186e8b714", ("de", "v4.32"): "35abe425dd01", ("fr", "v4.32"): "eaed185c12b2", ("es", "v4.32"): "cc1745a861e7", ("it", "v4.32"): "043dd3b1e6f7", ("pt", "v4.32"): "a35c74dcb45b",
     ("ru", "v4.32"): "ed3b2d736329", ("uk", "v4.32"): "0bbfe9727a85", ("pl", "v4.32"): "deee6c9f6d34", ("nl", "v4.32"): "6a08a50eb3c7", ("sv", "v4.32"): "985b1a6fe98b", ("tr", "v4.32"): "a8d4b4c55059",
+    # v4.33: the lexemes of a headword are listed the most used first, as the senses of a lexeme always were; one sentence
+    # more in every language's prompt.
+    ("en", "v4.33"): "5153e8c902c6", ("de", "v4.33"): "e686a9915834", ("fr", "v4.33"): "4a7d9fdfa57a", ("es", "v4.33"): "938ddbeb202d", ("it", "v4.33"): "19155180e9bf", ("pt", "v4.33"): "4b87744842a5",
+    ("ru", "v4.33"): "8c18911bd5c6", ("uk", "v4.33"): "9eb4a515d299", ("pl", "v4.33"): "be08ec20a258", ("nl", "v4.33"): "fdb0e715e159", ("sv", "v4.33"): "eda78d876d73", ("tr", "v4.33"): "c276981ba741",
 }
 ANSWER = """# Review
 
