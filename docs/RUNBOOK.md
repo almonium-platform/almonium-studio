@@ -1987,3 +1987,27 @@ it reads the notes the import, the refused downloads and the source check have w
   `recut_source <slug> --apply`, which takes the note with the old chapters. If they are
   right, resolve the note under the book's review items. Books checked before 26 December
   2026 were not asked this and are not asked again.
+
+## A book from ilibrary.ru (26 December 2026)
+
+A Russian classic from ilibrary.ru is fetched page by page, a page for each chapter, and
+packed into one file; the edition's page says "ilibrary.ru" and links to the work's contents
+page there.
+
+- **"An ilibrary.ru link is /text/<number>/index.html"**: the link was a chapter's page
+  (`/p.1/index.html`), an author's page, or carried a parameter. The work's number is in the
+  address of any of its pages.
+- **"The ilibrary.ru contents page lists no page of text"** or **"lists N pages; one book has
+  at most 600"** (`ilibrary.MAX_PAGES`): the number is not a work's, or the site's contents
+  page changed its links. Open the address in a browser.
+- **"The ilibrary.ru pages are not a book: page N holds text the import does not know how to
+  take"**: the page has a kind of text the packer leaves out (`ilibrary.PACKED_SHARE = 0.995`).
+  Open page N on the site, find what it is (a table, a new mark), teach `sources/ilibrary.py`
+  to take it, and try the book again. Nothing was kept of the book.
+- **"ilibrary.ru took over 15 minutes"**: the site was slow. The pages are fetched with half a
+  second between them (`PAGE_PAUSE_SECONDS`); try again later, and do not shorten the pause.
+- **Chapters** are the site's pages, named by the headings on them. A work the site prints on
+  one page comes as one chapter, or cut by size when it is long.
+- **A work the table does not have**: add its line to the backend's `catalog/ilibrary.tsv`
+  (number, title and author as the site writes them, the author's years) and start a catalogue
+  import.

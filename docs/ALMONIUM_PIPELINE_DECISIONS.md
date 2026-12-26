@@ -5865,3 +5865,46 @@ anything. Nothing of the book is fetched or kept before the day: the list waits,
   at the next pass.
 - The text is tried beforehand without keeping it: read a downloaded copy with the import on
   a laptop, look at its chapters, delete it.
+
+## Russian classics from ilibrary.ru (26 December 2026)
+
+The Russian books brought in from Wikisource came badly cut: Братья Карамазовы as 259 chapters,
+105 of them a few lines; Отцы и дети 19 of 48; Нос with three quarters of its text in one
+chapter. The owner asked for a better source in place of mending Wikisource's pages one by
+one, and named the file-sharing libraries (flibusta, royallib) among the candidates. Those
+were not taken: they are collections of other people's files with no word on where a text
+comes from, and both forbid a program to fetch their downloads (`robots.txt`). ilibrary.ru
+(Alexei Komarov's library, kept since 1996) names the academic edition each text was taken
+from, checks it against the print, and marks each work as in the public domain.
+
+- **A new kind of download, `SourceDownload.Kind.ILIBRARY`.** The library has no file of a
+  whole book. A work is a contents page, `https://ilibrary.ru/text/<number>/index.html`
+  (`ilibrary.INDEX_PATH`), and a page for each chapter, `/text/<number>/p.<n>/index.html`, in
+  windows-1251. The download fetches the contents page, then the pages it lists, one by one,
+  and packs them into the EPUB the import reads (`sources/ilibrary.py`, `pack`): a page is a
+  document, its headings the chapter's name ("IV. Третий сын Алеша" from a number and a name
+  on two lines), its footnotes kept with the page, verse kept as verse. Only that host and
+  those addresses are fetched.
+- **`PAGE_PAUSE_SECONDS = 0.5`** between two pages when nobody waits for the book. The library
+  is one person's site; a book of a hundred pages takes about a minute and a half. A reader
+  opening a book that is not kept yet is not made to wait the pauses, and gets the patience
+  Wikisource's export gets (`LIVE_EXPORT_DEADLINE_SECONDS`).
+- **`MAX_PAGES = 600`**: a contents page that lists more is refused as not one book (Война и
+  мир is 361). A contents page that lists none is refused too.
+- **`MIN_PAGE_BYTES = 1 KB`, `MAX_PAGE_BYTES = 3 MB`** for one page; an answer that is not a
+  page of HTML is refused.
+- **`PACKED_SHARE = 0.995`**: a page whose packed text holds under 99.5% of the letters the
+  page shows is refused ("holds text the import does not know how to take"). The site writes
+  paragraphs, verse and headings in its own marks; words outside them (a dedication, a
+  letter's signature) are kept as paragraphs, and anything the packer would drop stops the
+  book instead of leaving a hole nobody sees.
+- **Tried whole before building**: Отцы и дети came as its 28 chapters, 57,821 words, 54
+  footnotes, none of the chapters a few lines; Братья Карамазовы as 101 chapters named by
+  part, book and chapter, 302,781 words, 57 footnotes. Another library's EPUB of the same
+  novel counts 302,826 words.
+- **Which works there are** is the backend's table (`catalog/ilibrary.tsv`, its
+  `docs/COPYRIGHT_AND_CATALOGUE.md`). The library also carries authors still protected; whether
+  a work may be brought in is decided by Almonium's copyright rules as for every source.
+- The site states no licence for reuse. Its footer claims the selection, the design and the
+  programming; the texts of authors long dead are nobody's. The book's source link goes to the
+  work's page there.

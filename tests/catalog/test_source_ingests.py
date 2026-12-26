@@ -54,6 +54,8 @@ ELTEC_PAGE = (
 UKRLIB = "https://www.ukrlib.com.ua/books/getfile.php?tid=907&type=2"
 UKRLIB_PAGE = "https://www.ukrlib.com.ua/books/printit.php?tid=907"
 UKRLIB_BODY = {"download_url": UKRLIB, "source_kind": "ukrlib", "source_page_url": UKRLIB_PAGE}
+ILIBRARY = "https://ilibrary.ru/text/96/index.html"
+ILIBRARY_BODY = {"download_url": ILIBRARY, "source_kind": "ilibrary", "source_page_url": ILIBRARY}
 ELTEC_BODY = {"download_url": ELTEC, "source_kind": "eltec", "source_page_url": ELTEC_PAGE}
 
 
@@ -1498,6 +1500,154 @@ def test_an_ukrlib_answer_that_is_no_book_is_refused(monkeypatch, answer, reason
 def test_an_ukrlib_link_that_is_not_a_text_of_the_site_is_refused(overrides) -> None:
     response = APIClient().post(
         ENDPOINT, body(**{**UKRLIB_BODY, **overrides}), format="json", **HEADERS
+    )
+
+    assert response.status_code == 400
+    assert next(iter(overrides)) in response.json()
+    assert not Edition.objects.exists()
+
+
+def _ilibrary_index(pages: int) -> bytes:
+    links = "".join(f'<a href="/text/96/p.{n}/index.html">p</a>' for n in range(1, pages + 1))
+    page = (
+        '<html><head><meta charset="windows-1251"></head><body><div id="text">'
+        '<div class="author">Иван Тургенев</div><h1>Отцы и дети</h1>'
+        f"{links}</div>{'<!-- pad -->' * 120}</body></html>"
+    )
+    return page.encode("windows-1251")
+
+
+def _ilibrary_page(body: str, notes: str = "") -> bytes:
+    page = (
+        '<html><head><meta charset="windows-1251"></head><body><div id="text" class="t hya">'
+        '<div id="thdr" class="thdr"><a href="/text/96/index.html">Отцы и дети</a></div>'
+        f'{body}{notes}<iframe id="tocFrame"></iframe></div>{"<!-- pad -->" * 120}'
+        "</body></html>"
+    )
+    return page.encode("windows-1251")
+
+
+ILIBRARY_NOTES = (
+    '<div class="fns"><span id="fnt1"><fnb><fnn><a id="fn1">1</a></fnn></fnb>'
+    "<z><o></o>рукопожатие <i>(англ.).</i></z></span></div>"
+)
+ILIBRARY_PAGES = {
+    ILIBRARY: _ilibrary_index(2),
+    "https://ilibrary.ru/text/96/p.1/index.html": _ilibrary_page(
+        '<div class="author">Иван Тургенев</div><div class="title"><h1>Отцы и дети</h1></div>'
+        '<span class="dedication">Посвящается памяти Белинского</span>'
+        "<h3>I</h3>" + "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>" * 40
+    ),
+    "https://ilibrary.ru/text/96/p.2/index.html": _ilibrary_page(
+        "<h4>II<br>Приезд</h4>"
+        "<z><o></o>Совершив «shake hands»,<fn><sup><a>1</a></sup></fn> он поцеловался.</z>"
+        + "<z><o></o>Толпа дворовых не высыпала на крыльцо встречать господ.</z>" * 40
+        + '<div class="letter_presignature">Раб и враг Д. Карамазов».</div>',
+        ILIBRARY_NOTES,
+    ),
+}
+
+
+def _ilibrary_web(monkeypatch, pages=None):
+    routes = {
+        address: FakeResponse(page, {"Content-Type": "text/html; charset=windows-1251"})
+        for address, page in (pages or ILIBRARY_PAGES).items()
+    }
+    monkeypatch.setattr(source_download, "_pause", lambda seconds: None)
+    return fake_web(monkeypatch, routes)
+
+
+def test_an_ilibrary_book_is_fetched_page_by_page_and_read_by_its_chapters(monkeypatch) -> None:
+    seen = _ilibrary_web(monkeypatch)
+    waits: list[float] = []
+    monkeypatch.setattr(source_download, "_pause", waits.append)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="ottsy-ru-orig", work_slug="ottsy")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert [request.full_url for request in seen] == list(ILIBRARY_PAGES)
+    # one person's site: a pause between pages, none before the first
+    assert waits == [source_download.ilibrary.PAGE_PAUSE_SECONDS]
+    assert fetched.path.suffix == ".epub"
+    assert (book.edition.title, book.edition.language) == ("Отцы и дети", "ru")
+    assert {block.chapter for block in book.blocks} == {0, 1}
+    texts = [block.text for block in book.blocks]
+    # a chapter's number and name are one heading, and the book's title over its first
+    # page is not one more
+    assert "II. Приезд" in texts and "Отцы и дети" not in texts
+    # words outside a paragraph are kept: the dedication, a letter's signature
+    assert "Посвящается памяти Белинского" in texts and "Раб и враг Д. Карамазов»." in texts
+    notes = [block for block in book.blocks if block.type.value == "footnote"]
+    assert [(note.chapter, note.text) for note in notes] == [(1, "[1] рукопожатие (англ.).")]
+    assert "Совершив «shake hands»,[1] он поцеловался." in texts
+
+
+def test_a_reader_waiting_for_an_ilibrary_book_is_not_made_to_wait_between_pages(
+    monkeypatch,
+) -> None:
+    _ilibrary_web(monkeypatch)
+    waits: list[float] = []
+    monkeypatch.setattr(source_download, "_pause", waits.append)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary", live=True)
+    fetched.path.unlink(missing_ok=True)
+
+    assert waits == []
+
+
+def test_an_ilibrary_page_with_text_the_packer_does_not_take_is_refused(monkeypatch) -> None:
+    # nothing is left out without a word: a packer that drops a kind of text refuses the page
+    _ilibrary_web(monkeypatch)
+    taken = source_download.ilibrary._element
+    monkeypatch.setattr(
+        source_download.ilibrary,
+        "_element",
+        lambda node: "" if node.name == "z" else taken(node),
+    )
+
+    with pytest.raises(DownloadRefused, match="page 1 holds text the import does not know"):
+        source_download.download(ILIBRARY, "ilibrary")
+
+
+@pytest.mark.parametrize(
+    ("pages", "reason"),
+    [
+        ({ILIBRARY: _ilibrary_index(0)}, "lists no page of text"),
+        ({ILIBRARY: _ilibrary_index(601)}, "one book has at most 600"),
+        (
+            {
+                ILIBRARY: _ilibrary_index(1),
+                "https://ilibrary.ru/text/96/p.1/index.html": b"<html>" + b"x" * 2_000,
+            },
+            "has no text",
+        ),
+        ({ILIBRARY: EPUB_BYTES}, "not a page of text"),
+    ],
+)
+def test_ilibrary_pages_that_are_no_book_are_refused(monkeypatch, pages, reason) -> None:
+    _ilibrary_web(monkeypatch, pages)
+
+    with pytest.raises(DownloadRefused, match=reason):
+        source_download.download(ILIBRARY, "ilibrary")
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # a chapter's page, not the contents page the book is fetched from
+        {"download_url": "https://ilibrary.ru/text/96/p.1/index.html"},
+        {"download_url": "https://ilibrary.ru/author/turgenev/index.html"},
+        {"download_url": ILIBRARY + "?next=x"},
+        {"download_url": ILIBRARY.replace("ilibrary.ru", "ilibrary.example")},
+        {"source_page_url": "https://elsewhere.example/text/96/index.html"},
+    ],
+)
+def test_an_ilibrary_link_that_is_not_a_contents_page_is_refused(overrides) -> None:
+    response = APIClient().post(
+        ENDPOINT, body(**{**ILIBRARY_BODY, **overrides}), format="json", **HEADERS
     )
 
     assert response.status_code == 400

@@ -65,6 +65,7 @@ LIBRARIES = (
     SourceDownload.Kind.WOLNE_LEKTURY,
     SourceDownload.Kind.ELTEC,
     SourceDownload.Kind.UKRLIB,
+    SourceDownload.Kind.ILIBRARY,
 )
 MAX_COPIES = 4
 # How many places one call shows, and how many of a book are shown at all: a badly scanned copy

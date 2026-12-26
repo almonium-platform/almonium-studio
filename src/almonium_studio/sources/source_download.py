@@ -33,7 +33,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from almonium_studio.catalog.models import SourceDownload
-from almonium_studio.sources import standard_ebooks
+from almonium_studio.sources import ilibrary, standard_ebooks
 
 USER_AGENT = "AlmoniumBookProcessor/1.0 (tech@almonium.com)"
 MAX_BYTES = 60 * 1024 * 1024
@@ -77,6 +77,8 @@ UKRLIB_HOSTS = frozenset({"www.ukrlib.com.ua"})
 UKRLIB_EPUB_PATH = "/books/getfile.php"
 UKRLIB_EPUB_TYPE = "2"
 UKRLIB_MIN_BYTES = 4 * 1024
+# ilibrary.ru has a book as a contents page and a page for each chapter (sources/ilibrary.py).
+ILIBRARY_HOSTS = frozenset({ilibrary.HOST})
 HOSTS = {
     SourceDownload.Kind.GUTENBERG: GUTENBERG_HOSTS,
     SourceDownload.Kind.WIKISOURCE: WIKISOURCE_EXPORT_HOSTS,
@@ -84,6 +86,7 @@ HOSTS = {
     SourceDownload.Kind.WOLNE_LEKTURY: WOLNE_LEKTURY_HOSTS,
     SourceDownload.Kind.ELTEC: ELTEC_HOSTS,
     SourceDownload.Kind.UKRLIB: UKRLIB_HOSTS,
+    SourceDownload.Kind.ILIBRARY: ILIBRARY_HOSTS,
 }
 # Where an EPUB may be fetched from, redirects included. ELTeC's host is not among them: it
 # serves any GitHub repository, and is followed only for an ELTeC file. Nor is UkrLib's,
@@ -154,6 +157,10 @@ def check_download_url(url: str, source_kind: str) -> None:
             raise DownloadRefused(
                 "An ELTeC link is /COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml."
             )
+        return
+    if source_kind == SourceDownload.Kind.ILIBRARY:
+        if not ilibrary.text_number(parts.path) or parts.query:
+            raise DownloadRefused("An ilibrary.ru link is /text/<number>/index.html.")
         return
     if source_kind == SourceDownload.Kind.UKRLIB:
         number = query.get("tid") or [""]
@@ -249,6 +256,11 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
     if source_kind == SourceDownload.Kind.ELTEC:
         check_download_url(url, source_kind)
         return _follow(url, ELTEC_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience, tei=True)
+    if source_kind == SourceDownload.Kind.ILIBRARY:
+        if live:
+            # as many requests as the book has pages: waited for like Wikisource's export
+            patience = (LIVE_EXPORT_READ_TIMEOUT_SECONDS, LIVE_EXPORT_DEADLINE_SECONDS)
+        return _ilibrary_book(url, urlopen=urlopen, patience=patience, pause=not live)
     if source_kind == SourceDownload.Kind.UKRLIB:
         check_download_url(url, source_kind)
         return _follow(
@@ -299,6 +311,62 @@ def _standard_ebook(url: str, *, urlopen, patience: tuple[int, int]) -> Download
     return Downloaded(path=path, final_url=archive.final_url, size=path.stat().st_size)
 
 
+_pause = time.sleep
+
+
+def _ilibrary_book(url: str, *, urlopen, patience: tuple[int, int], pause: bool) -> Downloaded:
+    """The work's pages, fetched one by one and packed as the EPUB the import reads."""
+
+    check_download_url(url, SourceDownload.Kind.ILIBRARY)
+    read_timeout, deadline = patience
+    started = time.monotonic()
+
+    def fetch(address: str) -> bytes:
+        left = deadline - (time.monotonic() - started)
+        if left <= 0:
+            raise DownloadUnavailable(f"{ilibrary.HOST} took over {_span(deadline)}.")
+        page = _follow(
+            address,
+            ILIBRARY_HOSTS,
+            ilibrary.MAX_PAGE_BYTES,
+            urlopen=urlopen,
+            patience=(read_timeout, max(1, int(left))),
+            page=True,
+            smallest=ilibrary.MIN_PAGE_BYTES,
+        )
+        try:
+            return page.path.read_bytes()
+        finally:
+            page.path.unlink(missing_ok=True)
+
+    number = ilibrary.text_number(urlsplit(url).path)
+    index = fetch(url)
+    count = ilibrary.page_count(index, number)
+    if not count:
+        raise DownloadRefused("The ilibrary.ru contents page lists no page of text.")
+    if count > ilibrary.MAX_PAGES:
+        raise DownloadRefused(
+            f"The ilibrary.ru contents page lists {count} pages; one book has at most "
+            f"{ilibrary.MAX_PAGES}."
+        )
+    pages = []
+    for page in range(1, count + 1):
+        if pause and page > 1:
+            _pause(ilibrary.PAGE_PAUSE_SECONDS)
+        pages.append(fetch(f"https://{ilibrary.HOST}{ilibrary.page_path(number, page)}"))
+    with tempfile.NamedTemporaryFile(suffix=".epub", delete=False) as temporary:
+        path = Path(temporary.name)
+    try:
+        ilibrary.pack(index, pages, path)
+    except ValueError as error:
+        path.unlink(missing_ok=True)
+        raise DownloadRefused(f"The ilibrary.ru pages are not a book: {error}") from error
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    return Downloaded(path=path, final_url=url, size=path.stat().st_size)
+
+
 def _another_build_may_do(refused: DownloadRefused) -> bool:
     """A missing build, or one too large for its pictures: the plain build may still do."""
 
@@ -324,11 +392,13 @@ def _follow(
     urlopen,
     patience: tuple[int, int],
     tei: bool = False,
+    page: bool = False,
     smallest: int = MIN_BYTES,
 ) -> Downloaded:
     """Fetch the file at ``url``, following redirects only among ``hosts``.
 
-    A file under ``smallest`` bytes is not a book.
+    A file under ``smallest`` bytes is not a book. ``page`` is a page of HTML, one of the
+    many a book is packed from.
     """
 
     urlopen = urlopen or _open
@@ -368,7 +438,16 @@ def _follow(
             reason = getattr(error, "reason", error)
             raise DownloadUnavailable(f"{_host(current)} could not be reached: {reason}") from error
         with response:
-            return _store(response, current, started, deadline, limit, tei=tei, smallest=smallest)
+            return _store(
+                response,
+                current,
+                started,
+                deadline,
+                limit,
+                tei=tei,
+                page=page,
+                smallest=smallest,
+            )
     raise DownloadRefused(f"{_host(url)} redirected more than {MAX_REDIRECTS} times.")
 
 
@@ -380,6 +459,7 @@ def _store(
     limit: int = MAX_BYTES,
     *,
     tei: bool = False,
+    page: bool = False,
     smallest: int = MIN_BYTES,
 ) -> Downloaded:
     declared = response.headers.get("Content-Length")
@@ -389,7 +469,8 @@ def _store(
             f"{limit // (1024 * 1024)} MB."
         )
     size = 0
-    with tempfile.NamedTemporaryFile(suffix=".xml" if tei else ".epub", delete=False) as temporary:
+    suffix = ".xml" if tei else ".html" if page else ".epub"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as temporary:
         path = Path(temporary.name)
         try:
             while True:
@@ -414,14 +495,24 @@ def _store(
             path.unlink(missing_ok=True)
             raise
     with path.open("rb") as stored:
-        head = stored.read(TEI_HEAD_BYTES if tei else len(EPUB_MAGIC))
-    if (b"<TEI" not in head) if tei else (head != EPUB_MAGIC):
+        head = stored.read(TEI_HEAD_BYTES if tei or page else len(EPUB_MAGIC))
+    if tei:
+        right = b"<TEI" in head
+    elif page:
+        right = b"<html" in head.lower()
+    else:
+        right = head == EPUB_MAGIC
+    if not right:
         path.unlink(missing_ok=True)
         content_type = response.headers.get("Content-Type", "unknown type")
-        wanted = "a TEI file" if tei else "an EPUB"
+        wanted = "a TEI file" if tei else "a page of text" if page else "an EPUB"
         raise DownloadRefused(f"{_host(url)} sent {content_type}, not {wanted}.")
     if size < smallest:
         path.unlink(missing_ok=True)
+        if page:
+            raise DownloadRefused(
+                f"{_host(url)} sent a page of {size} bytes, too small to be text."
+            )
         raise DownloadRefused(
             f"The file is {size // 1024} KB, too small to be a book"
             + (

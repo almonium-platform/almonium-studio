@@ -384,6 +384,7 @@ class SourceDownload(TimestampedModel):
         WOLNE_LEKTURY = "wolne_lektury", "Wolne Lektury"
         ELTEC = "eltec", "ELTeC"
         UKRLIB = "ukrlib", "UkrLib"
+        ILIBRARY = "ilibrary", "ilibrary.ru"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Downloading"
