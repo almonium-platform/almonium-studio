@@ -2,10 +2,12 @@
 
 import io
 import json
+from datetime import timedelta
 from urllib.error import URLError
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from almonium_studio.catalog.content_hashes import _edition_content_hash
 from almonium_studio.catalog.models import (
@@ -230,6 +232,26 @@ def test_a_finished_book_is_only_reported_until_someone_applies_it(source, monke
     out = capsys.readouterr().out
     assert "corrected: 1" in out and "read the same places in road-en-b1" in out
     assert source.blocks.get(block_id="c1.p13").text == THEIRS
+
+
+@pytest.mark.parametrize("why", ["on the shelf", "asked for by hand"])
+def test_a_book_on_the_shelf_or_asked_for_by_hand_is_not_changed(source, monkeypatch, why):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+    if why == "on the shelf":
+        long_ago = timezone.now() - timedelta(days=9)
+        Edition.objects.filter(pk=source.pk).update(created_at=long_ago, published_at=long_ago)
+        source.refresh_from_db()
+        run = _run(source)
+    else:
+        call_command("cross_check", source.slug, "--queue")
+        run = cross_check.latest(source)
+        cross_check_text(str(run.pk))
+        run.refresh_from_db()
+
+    assert run.status == PipelineRun.Status.SUCCEEDED
+    assert [row["correct"] for row in run.summary["findings"]] == [True]
+    assert source.blocks.get(block_id="c1.p13").text == OURS
 
 
 def test_a_word_put_in_is_put_in_once(source):

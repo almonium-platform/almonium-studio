@@ -26,7 +26,7 @@ class Command(BaseCommand):
                     raise CommandError("Only a public original, where both plans can be asked.")
                 run = cross_check.latest(source)
                 if run is None or run.status != PipelineRun.Status.SUCCEEDED:
-                    run = cross_check.queue_check(source)
+                    run = cross_check.queue_check(source, report=True)
                 self.stdout.write(f"{slug}: {run.status} {run.pk}")
                 continue
             run = cross_check.latest(source)

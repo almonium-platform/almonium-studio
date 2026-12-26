@@ -5386,8 +5386,9 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
   have a second copy, 10 of 29 German and 1 of 45 Russian. With no usable copy, a catalogue that
   does not answer, or a check that fails, the book goes on; the run's `checked` says which.
 - **When**: after the source check, and a production waits for it. The corrections are made by
-  themselves only while nothing has been made from the book. Of a finished book the check lists
-  what it found, and `cross_check --apply` corrects the original.
+  themselves only while the book is coming in: nothing made from it, and not on the shelf, or
+  imported within a day (`ARRIVING`), since a book a reader asked for is shelved as it arrives.
+  Of any other book, and whenever it is asked for by hand, the check only lists what it found, and `cross_check --apply` corrects the original.
 - **A gap**: a passage of `MISSING_WORDS` = 40 words or more that two other editions have and we
   lack, away from the first and last hundredth of the book (`EDGE`), is the review item
   `passage_other_copies_have` and holds the book's production.

@@ -15,9 +15,9 @@ What goes in is always a wording another copy has, never a model's own.
 
 The check is optional: most books outside English and French have no second copy (26 December
 2026: 1 of 45 Russian originals). Such a book goes on as it is and its run says it was not
-cross-checked. The corrections are made by themselves only while nothing has been made from the
-book. Of a finished book the check only lists what it found; ``manage.py cross_check --apply``
-corrects it, in everything made from it.
+cross-checked. The corrections are made by themselves only while the book is coming in: nothing
+is made from it and it is on no shelf. Of any other book the check only lists what it found;
+``manage.py cross_check --apply`` then corrects the original, and names what was made from it.
 """
 
 from __future__ import annotations
@@ -52,6 +52,7 @@ logger = logging.getLogger(__name__)
 VERSION = "cross-check-v1"
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 STALL = timedelta(minutes=30)
+ARRIVING = timedelta(days=1)
 MISSING_CODE = "passage_other_copies_have"
 # Where a copy may come from. Standard Ebooks asks AI services to leave its downloads alone.
 LIBRARIES = (
@@ -134,9 +135,14 @@ def applies(edition: Edition) -> bool:
 
 
 def is_fresh(edition: Edition) -> bool:
-    """Whether nothing has been made from the book, so that a correction costs nothing."""
+    """Whether the book is still coming in: nothing is made from it, and it is on no shelf.
 
-    return len(lineage(edition)) == 1
+    A book a reader asked for is shelved as it arrives, minutes before this check, so one
+    imported within a day (``ARRIVING``) counts as coming in though it is published.
+    """
+
+    on_shelf = edition.published_at and edition.created_at < timezone.now() - ARRIVING
+    return not on_shelf and len(lineage(edition)) == 1
 
 
 def latest(edition: Edition) -> PipelineRun | None:
@@ -149,8 +155,11 @@ def latest(edition: Edition) -> PipelineRun | None:
     ).first()
 
 
-def queue_check(edition: Edition) -> PipelineRun:
-    """Queue the check, once per text; one that failed or went quiet starts over."""
+def queue_check(edition: Edition, *, report: bool = False) -> PipelineRun:
+    """Queue the check, once per text; one that failed or went quiet starts over.
+
+    With ``report`` it says what it found and changes nothing, however new the book is.
+    """
 
     from almonium_studio.catalog.content_hashes import _edition_content_hash
     from almonium_studio.sources.tasks import cross_check_text
@@ -164,13 +173,15 @@ def queue_check(edition: Edition) -> PipelineRun:
                 "stage": PipelineRun.Stage.CROSS_CHECK,
                 "processor_version": VERSION,
                 "input_hash": digest,
+                "summary": {"report": report},
             },
         )
         if not created:
             if run.status in ACTIVE and run.updated_at > timezone.now() - STALL:
                 return run
             run.status, run.error = PipelineRun.Status.QUEUED, ""
-            run.save(update_fields=["status", "error", "updated_at"])
+            run.summary = {"report": report}
+            run.save(update_fields=["status", "error", "summary", "updated_at"])
         transaction.on_commit(lambda: cross_check_text.delay(str(run.pk)))
     return run
 
@@ -374,7 +385,9 @@ def check(run: PipelineRun) -> str:
         return str(held)
     findings = [found for found in map(_finding, judged, said) if found]
     gaps = text_compare.missing(used, text_compare.words(blocks))
+    report = run.summary.get("report", False)
     run.summary = {
+        "report": report,
         # a copy of our own edition repeats its misprints: it checks nothing
         "checked": any(copy.edition for copy in used),
         "copies": copies,
@@ -385,7 +398,7 @@ def check(run: PipelineRun) -> str:
     }
     with transaction.atomic():
         run.save(update_fields=["summary", "updated_at"])
-        if is_fresh(edition):
+        if is_fresh(edition) and not report:
             apply(run, but=run)
             _tell_missing(run, gaps)
         _done(run)
