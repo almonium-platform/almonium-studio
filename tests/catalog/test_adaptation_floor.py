@@ -2643,3 +2643,49 @@ def test_a_worker_told_to_finish_leaves_the_windows_it_has_not_begun_to_the_next
     run.refresh_from_db()
     assert run.status == "succeeded"
     assert run.summary["review"]["counts"] == {"material": 1, "minor": 1, "uncertain": 0}
+
+
+def test_an_audit_another_worker_makes_is_waited_for_and_a_dead_workers_is_made_again(source):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from almonium_studio.jobs.causes import StillRunning
+
+    pilot = _pilot(source)
+    audit_pilot(pilot.id, provider=Auditor())
+    audit = PipelineRun.objects.get(processor_version=AUDIT_VERSION, summary__kind="pilot")
+    AIRun.objects.filter(pipeline_run=audit).delete()
+
+    def left(minutes):
+        PipelineRun.objects.filter(pk=audit.pk).update(
+            status="running",
+            summary={k: v for k, v in audit.summary.items() if k != "review"},
+            updated_at=timezone.now() - timedelta(minutes=minutes),
+        )
+
+    left(1)
+    auditor = Auditor()
+    with pytest.raises(StillRunning):
+        audit_pilot(pilot.id, provider=auditor)
+    assert auditor.calls == 0
+
+    left(6)
+    assert audit_pilot(pilot.id, provider=auditor)["counts"]["material"] == 0
+    assert auditor.calls == 1
+
+
+def test_a_probe_whose_chapter_another_worker_writes_does_not_fail(source, monkeypatch):
+    from almonium_studio.jobs.causes import StillRunning
+
+    run = queue_probe(source.id, "B2")
+
+    def busy(*args, **kwargs):
+        raise StillRunning("The writing of a chapter")
+
+    monkeypatch.setattr("almonium_studio.levels.adaptation_floor.run_pilot", busy)
+    with pytest.raises(StillRunning):
+        run_probe(run.id, provider=Generator(), judge=None, auditor=Auditor())
+
+    run.refresh_from_db()
+    assert run.status == "running" and not run.error

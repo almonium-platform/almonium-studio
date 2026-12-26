@@ -554,3 +554,31 @@ def test_a_writer_that_finished_its_list_goes_on_when_the_list_grew(accounts):
     finished.refresh_from_db()
     stopped.refresh_from_db()
     assert finished.running and not stopped.running
+
+
+@pytest.mark.django_db
+def test_a_publish_whose_program_stopped_does_not_stop_the_ones_after_it():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import LexiconPublishRun
+    from almonium_studio.dictionary.lexicon_writers import publishes_wanted, request_publish
+
+    def started(minutes):
+        return LexiconPublishRun.objects.create(
+            target="dictionary",
+            status="running",
+            started_at=timezone.now() - timedelta(minutes=minutes),
+        )
+
+    slow, stopped = started(40), started(200)
+    assert publishes_wanted() == []
+    slow.refresh_from_db()
+    stopped.refresh_from_db()
+    assert (slow.status, stopped.status) == ("running", "failed") and stopped.finished_at
+
+    LexiconPublishRun.objects.filter(pk=slow.pk).update(
+        started_at=timezone.now() - timedelta(hours=4)
+    )
+    assert request_publish(target="dictionary").status == "queued"

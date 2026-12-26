@@ -38,6 +38,7 @@ from __future__ import annotations
 import uuid
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from django.db import transaction
 from django.db.models import Q
@@ -139,17 +140,24 @@ def lineage(source: Edition) -> list[Edition]:
     return editions
 
 
+# Longer than any job is silent, one that waits on a provider's Batch (a day) among them.
+NOBODYS = timedelta(days=2)
+
+
 def busy(work_id, *, but: PipelineRun | None = None) -> bool:
     """Whether a job of the work is queued or running.
 
     ``but`` is the source check's own run: a production stands still until it is done, so
     neither of the two counts against it. Nor does a cross-check that has not begun, which
-    itself waits for the source check: each would wait for the other for ever.
+    itself waits for the source check: each would wait for the other for ever. A job silent
+    for ``NOBODYS`` is nobody's, whatever its row says.
     """
 
     from almonium_studio.productions.production import VERSION as PRODUCTION
 
-    active = PipelineRun.objects.filter(edition__work_id=work_id, status__in=_ACTIVE)
+    active = PipelineRun.objects.filter(edition__work_id=work_id, status__in=_ACTIVE).exclude(
+        status=PipelineRun.Status.RUNNING, updated_at__lt=timezone.now() - NOBODYS
+    )
     if but is not None:
         active = active.exclude(pk=but.pk).exclude(processor_version=PRODUCTION)
         if but.stage == PipelineRun.Stage.SOURCE_CHECK:

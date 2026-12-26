@@ -13,11 +13,13 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HOME = Path("/home/almonium/lexicon")
 CHECKOUT = HOME / "almonium-studio"
 PYTHON = str(HOME / "venv" / "bin" / "python")
+TRIES, REST = 5, 60  # a release has its new container up within minutes
 LANGUAGES = ("en", "de", "fr", "es", "it")  # Portuguese is held: HELD in lexicon/book_list.py
 
 
@@ -30,15 +32,36 @@ def web_container():
     return next((name for name in sorted(listed) if name in ("almonium_studio_prod_blue", "almonium_studio_prod_green")), None)
 
 
+def in_the_studio(*command, **given):
+    """Run a command of the studio in its web container, again where a release replaced it meanwhile.
+
+    A release stops the container under the command, or has removed it by the time the next one is
+    asked: on 26 December 2026 435 English words were listed and their writer was not told.
+    """
+    for left in range(TRIES - 1, -1, -1):
+        web = web_container()
+        if web is None:
+            answer = None
+        else:
+            if given.get("stdout"):
+                given["stdout"].seek(0)
+                given["stdout"].truncate()
+            answer = subprocess.run(["docker", "exec", web, *command], stderr=subprocess.PIPE, text=True, check=False,
+                                    **(given or {"stdout": subprocess.PIPE}))
+            if not answer.returncode or web_container() == web:
+                return answer  # done, or refused by a container that is still there
+        if left:
+            time.sleep(REST)
+    if answer is None:
+        raise RuntimeError("no production studio web container is running")
+    return answer
+
+
 def one(language, folder):
     """The line of the page for one language; RuntimeError when something was not answered."""
-    web = web_container()  # asked each time: a release may replace it between two languages
-    if web is None:
-        raise RuntimeError("no production studio web container is running")
     file = Path(folder) / f"{language}.json"
     with file.open("w", encoding="utf-8") as out:
-        counted = subprocess.run(["docker", "exec", web, "nice", "-n", "15", "python", "manage.py", "book_spellings",
-                                  "--language", language], stdout=out, stderr=subprocess.PIPE, text=True, check=False)
+        counted = in_the_studio("nice", "-n", "15", "python", "manage.py", "book_spellings", "--language", language, stdout=out)
     if counted.returncode:
         raise RuntimeError(f"the books were not counted: {counted.stderr[-300:]}")
     made = run(PYTHON, "lexicon/book_list.py", "--lang", language, "--spellings", str(file), cwd=CHECKOUT)
@@ -47,7 +70,7 @@ def one(language, folder):
     result = json.loads(made.stdout.strip().splitlines()[-1])
     line = f"{language}: {result['words']} words to write, {result['new']} of them new, from {result['texts']} texts"
     if result["new"]:
-        told = run("docker", "exec", web, "python", "manage.py", "lexicon_writers", "--list-grew", language, "books")
+        told = in_the_studio("python", "manage.py", "lexicon_writers", "--list-grew", language, "books")
         if told.returncode:
             raise RuntimeError(f"{line}; the page was not told: {told.stderr[-300:]}")
         line += f"; {told.stdout.strip()}"

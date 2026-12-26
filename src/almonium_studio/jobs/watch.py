@@ -27,6 +27,10 @@ takes its worker down every time (out of memory, say) must not be started for ev
 A worker told to finish at a release does not keep a long job to its end: the job stops
 before its next piece (``jobs/handover.py``), and ``watched`` puts its run back to "queued"
 and has it sent again at once.
+
+A job that finds one of its pieces (a chapter's writing, its audit) still counted as another
+worker's (``causes.StillRunning``) is put back the same way and sent again in ``SILENT``: by
+then the piece is done, or its worker is known to have stopped and ``take_back`` frees it.
 """
 
 from __future__ import annotations
@@ -42,7 +46,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun, WaitingJob
-from almonium_studio.jobs.causes import left_behind
+from almonium_studio.jobs.causes import StillRunning, left_behind
 from almonium_studio.jobs.handover import HandedOver
 
 logger = logging.getLogger(__name__)
@@ -88,8 +92,11 @@ def look_again(task, args: list) -> None:
     waiting.later(task.name, list(args), seconds=int(SILENT.total_seconds()), tries=_tries(task))
 
 
-def _free(run_id) -> bool:
-    """Whether the run is not another worker's; one its worker left is taken back first."""
+def take_back(run_id) -> bool:
+    """Whether the run is not another worker's; one its worker left is taken back first.
+
+    For a run that says it lives while it is worked on, under ``watched`` or ``heartbeat``.
+    """
 
     now = timezone.now()
     with transaction.atomic():
@@ -135,12 +142,18 @@ def watched(task, args: list, run_id=None, *, take: bool = True, every: float = 
     arguments = json.loads(json.dumps(list(args)))
     # read here: a task's request belongs to the thread that runs it
     name, tries = task.name, _tries(task)
-    if run_id is not None and take and not _free(run_id):
+    if run_id is not None and take and not take_back(run_id):
         # theirs, or theirs until a moment ago: look again when it has been silent long enough
         _note(name, arguments, tries)
         yield False
         return
     _note(name, arguments, tries)
+    if run_id is not None:
+        # The job is about to claim it, and a claim that sets only the status would leave a
+        # run that waited for an hour looking as if it had been silent for one.
+        PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
+            updated_at=timezone.now()
+        )
     done = threading.Event()
 
     def beat() -> None:
@@ -168,18 +181,28 @@ def watched(task, args: list, run_id=None, *, take: bool = True, every: float = 
         done.set()
         thread.join()
         _give_on(name, arguments, tries, run_id)
+        logger.info(
+            "%s%s is handed to another worker: this one was told to finish.",
+            name,
+            tuple(arguments),
+        )
+    except StillRunning as busy:
+        done.set()
+        thread.join()
+        _give_on(name, arguments, tries, run_id, seconds=int(SILENT.total_seconds()))
+        logger.info("%s%s waits and is sent again: %s", name, tuple(arguments), busy)
     finally:
         done.set()
         thread.join()
         WaitingJob.objects.filter(task=name, key=_note_key(arguments)).delete()
 
 
-def _give_on(name: str, arguments: list, tries: int, run_id) -> None:
-    """Put the run back for whoever takes the job next, and have the job sent now.
+def _give_on(name: str, arguments: list, tries: int, run_id, *, seconds: int = 0) -> None:
+    """Put the run back for whoever takes the job next, and have the job sent.
 
-    The clock sends it (``waiting.later``) within its half minute, with the tries it had:
-    being handed on is not a retry, and not one of the times a run was taken back from a
-    worker that stopped.
+    The clock sends it (``waiting.later``) within its half minute, or ``seconds`` later, with
+    the tries it had: being handed on is not a retry, and not one of the times a run was taken
+    back from a worker that stopped.
     """
 
     from almonium_studio.jobs import waiting
@@ -188,7 +211,4 @@ def _give_on(name: str, arguments: list, tries: int, run_id) -> None:
         PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
             status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
         )
-    waiting.later(name, arguments, seconds=0, tries=tries)
-    logger.info(
-        "%s%s is handed to another worker: this one was told to finish.", name, tuple(arguments)
-    )
+    waiting.later(name, arguments, seconds=seconds, tries=tries)

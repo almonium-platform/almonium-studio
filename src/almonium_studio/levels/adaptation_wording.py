@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
 from decimal import Decimal
 
 from django.db import connection, transaction
@@ -361,10 +360,6 @@ AUTOMATIC_NOTE = (
 )
 
 
-# A revision pilot is one call; a pilot silent this long was left running by a worker that died.
-ORPHANED_PILOT = timedelta(minutes=45)
-
-
 class _NotWhole(Exception):
     """The chapter cannot be asked for in one call."""
 
@@ -389,7 +384,7 @@ def revise_chapter(
 
     def ask(writer, settled):
         try:
-            pilot = queue_pilot(
+            return queue_pilot(
                 source.id,
                 source.chapters.get(sequence=chapter.sequence).id,
                 target_level=target,
@@ -400,16 +395,6 @@ def revise_chapter(
             )
         except ValueError as error:
             raise _NotWhole(str(error)) from error
-        if pilot.status == PipelineRun.Status.RUNNING:
-            # a worker that died mid-call leaves the pilot running for ever; one silent this
-            # long is taken back and made again, so the chapter is not given up on nothing
-            PipelineRun.objects.filter(
-                pk=pilot.id,
-                status=PipelineRun.Status.RUNNING,
-                updated_at__lt=timezone.now() - ORPHANED_PILOT,
-            ).update(status=PipelineRun.Status.QUEUED, updated_at=timezone.now())
-            pilot.refresh_from_db()
-        return pilot
 
     try:
         pilot = written_by_someone(ask, lambda pilot: run_pilot(pilot.id, provider=provider))

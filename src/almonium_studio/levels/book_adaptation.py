@@ -19,6 +19,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels import adaptation
 from almonium_studio.levels.adaptation import (
@@ -403,8 +404,11 @@ def _collect(
     block_ids = child.summary.get("block_ids") or []
     error = child.error or ""
     seats = writers()
-    if child.status != PipelineRun.Status.FAILED or not error.startswith(PASSAGE_ERRORS):
-        raise ValueError(error or "A chapter is still running; reconcile it before retrying.")
+    if child.status != PipelineRun.Status.FAILED:
+        # another worker's, or a dead one's for a few minutes more (``run_pilot``)
+        raise StillRunning("The writing of a chapter")
+    if not error.startswith(PASSAGE_ERRORS):
+        raise ValueError(error or "A chapter was not written.")
     way = _way_round(error, block_ids, seat, len(seats), depth)
     chapter = source.chapters.get(pk=child.summary["chapter_id"])
     if way is None:
@@ -515,6 +519,9 @@ def run_book(run_id, *, provider=None):
         if unwritten:
             raise ValueError(f"{UNWRITTEN} {'; '.join(unwritten)} The rest of the book is written.")
         _materialize(run, results)
+    except StillRunning:
+        # the book is put back and looks again (jobs/watch.py); every window written is found
+        raise
     except Exception as error:
         PipelineRun.objects.filter(pk=run_id).update(
             status=PipelineRun.Status.FAILED, error=str(error)[:1000], finished_at=timezone.now()

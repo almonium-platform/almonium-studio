@@ -31,6 +31,9 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs.causes import StillRunning
+from almonium_studio.jobs.heartbeat import heartbeat
+from almonium_studio.jobs.watch import take_back
 from almonium_studio.spellings.spelling import respell_written, writer_note
 from almonium_studio.translations.ai_translation import (
     TRANSLATION_MODEL_PRICING,
@@ -73,7 +76,9 @@ def written_by_someone(ask, run):
     for place, seat in enumerate(seats):
         last = place + 1 == len(seats)
         pilot = ask(None if place == 0 else seat, () if last else ANOTHER_WRITER)
-        if pilot.status == PipelineRun.Status.QUEUED:
+        # one counted as running is run too: ``run_pilot`` takes it from a worker that stopped,
+        # and says so where the worker lives
+        if pilot.status in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
             try:
                 run(pilot)
             except ValueError as error:
@@ -589,13 +594,31 @@ def validate_language(result, source):
 
 
 def run_pilot(run_id, *, provider=None):
-    # Atomic claim prevents duplicate deliveries from launching duplicate paid calls.
-    # A worker lost during a request requires operator reconciliation, not blind repayment.
+    """Write the chapter or the paragraphs a pilot was queued for; ``StillRunning`` where
+    another worker writes them now.
+
+    The claim keeps two deliveries from paying twice. While it is written the run says it
+    lives, so one that fell silent has lost its worker and is taken up again
+    (``watch.take_back``), a few times at most. Until 26 December 2026 it stayed "running"
+    until the two-hour sweep, and the book it belongs to failed on it at every start.
+    """
+
+    take_back(run_id)
     claimed = PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
-        status=PipelineRun.Status.RUNNING, started_at=timezone.now(), progress=10
+        status=PipelineRun.Status.RUNNING,
+        started_at=timezone.now(),
+        updated_at=timezone.now(),
+        progress=10,
     )
     if not claimed:
+        if PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).exists():
+            raise StillRunning("The writing of a chapter")
         return
+    with heartbeat(run_id):
+        _write_pilot(run_id, provider)
+
+
+def _write_pilot(run_id, provider) -> None:
     run = PipelineRun.objects.get(pk=run_id)
     ai = AIRun.objects.get(pk=run.summary["ai_run_id"])
     source = ai.request_payload["source"]

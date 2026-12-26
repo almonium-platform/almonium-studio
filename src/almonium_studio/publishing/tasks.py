@@ -41,6 +41,13 @@ from almonium_studio.storage.purge import purge_edition, removal_blocker
 logger = logging.getLogger(__name__)
 
 
+# How often a job that tells Almonium something (a book is taken down, a reader's import is
+# ready) is tried. The waits double from a second to ten minutes at most, so this is up
+# to an hour and a half, longer than a release of the backend. It was 5 tries, half a minute in
+# all, and nothing sent the job again after them.
+TELLS_ALMONIUM = 16
+
+
 @shared_task(name="almonium_studio.catalog.tasks.publish_edition", acks_late=True)
 def publish_edition(edition_id: str) -> None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
@@ -216,8 +223,9 @@ def pull_from_target(target_name: str, slugs: list[str]) -> dict:
 @shared_task(
     name="almonium_studio.catalog.tasks.withdraw_edition",
     autoretry_for=(Exception,),
+    acks_late=True,
     retry_backoff=True,
-    retry_kwargs={"max_retries": 5},
+    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
 def withdraw_edition(
     edition_id: str, *, reason: str, notes: str = "", actor_id: int | None = None
@@ -246,8 +254,9 @@ def withdraw_edition(
 @shared_task(
     name="almonium_studio.catalog.tasks.unpublish_edition",
     autoretry_for=(PublicationError,),
+    acks_late=True,
     retry_backoff=True,
-    retry_kwargs={"max_retries": 5},
+    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
 def unpublish_edition(edition_id: str) -> None:
     """Take a published edition off Almonium and keep it here, ready to publish again.
@@ -271,8 +280,9 @@ def unpublish_edition(edition_id: str) -> None:
 @shared_task(
     name="almonium_studio.catalog.tasks.report_private_import_available",
     autoretry_for=(Exception,),
+    acks_late=True,
     retry_backoff=True,
-    retry_kwargs={"max_retries": 5},
+    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
 def report_private_import_available(edition_id: str) -> None:
     edition = Edition.objects.select_related("work").get(id=edition_id)

@@ -143,8 +143,14 @@ def abandoned_runs(after: timedelta = ABANDONED_AFTER):
 
     # Offline sentence alignment is local work by one process that touches its row
     # after every paragraph; other alignment runs may wait on a provider Batch.
+    from almonium_studio.levels.fidelity_audit import TRANSLATION_REVIEW_VERSION
+
     return PipelineRun.objects.filter(
         Q(stage__in=WORKED_BY_ONE_PROCESS)
+        # The stage of a translation may wait on a Batch; its review never does, and says it
+        # lives. One left behind after the text had changed was never asked for again: three
+        # stood "running" for two days until 26 December 2026.
+        | Q(processor_version=TRANSLATION_REVIEW_VERSION)
         | Q(stage=PipelineRun.Stage.ALIGN, idempotency_key__startswith="offline-sentence-"),
         status=PipelineRun.Status.RUNNING,
         updated_at__lt=timezone.now() - abandoned_after(after),

@@ -156,3 +156,19 @@ def test_a_reading_of_a_book_that_nobody_works_on_is_sent_again(
         updated_at=timezone.now() - timedelta(hours=1),
     )
     assert restart_readings_left_behind() == 0
+
+
+def test_a_translations_review_left_behind_is_closed_and_a_batch_is_waited_for():
+    from almonium_studio.levels.fidelity_audit import TRANSLATION_REVIEW_VERSION
+
+    work = Work.objects.create(slug="w", title="A book", author="Author")
+    edition = Edition.objects.create(work=work, slug="w-de", language="de")
+    batch = run(edition, PipelineRun.Stage.TRANSLATE, "running", 20)
+    review = run(edition, PipelineRun.Stage.TRANSLATE, "running", 21)
+    PipelineRun.objects.filter(pk=review.pk).update(processor_version=TRANSLATION_REVIEW_VERSION)
+
+    assert close_abandoned_runs() == 1
+
+    batch.refresh_from_db()
+    review.refresh_from_db()
+    assert (batch.status, review.status) == ("running", "failed")

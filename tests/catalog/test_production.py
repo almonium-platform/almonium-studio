@@ -2426,3 +2426,42 @@ def test_nothing_is_left_out_beside_a_tick_that_holds_the_production(world, monk
     assert "leaves out B1" in out.getvalue()
     with pytest.raises(CommandError, match="does not make C2"):
         call_command("produce", "book-en", leave_out="C2")
+
+
+def test_a_database_that_refuses_for_a_moment_does_not_hold_the_book(world, monkeypatch):
+    from django.db import OperationalError
+
+    from almonium_studio.productions.production import BROKEN
+
+    refusals = [True] * (BROKEN + 2)
+
+    def ladder(edition):
+        if refusals and refusals.pop():
+            raise OperationalError("deadlock detected\nDETAIL: two processes")
+        return [{"level": "B2", "state": "untried", "can_probe": True, "note": ""}]
+
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_floor.ladder", ladder)
+    run = queue_production(world.source.id, ["B2"])
+
+    for _ in range(BROKEN + 2):
+        assert not advance(run.id)
+    run.refresh_from_db()
+    assert "The database did not answer" in run.summary["log"][-1]["note"]
+    advance(run.id)
+    run.refresh_from_db()
+    # it answered, so nothing is counted any more
+    assert not [key for key in run.summary["starts"] if key.startswith("database:")]
+
+
+def test_a_step_the_database_always_refuses_holds_the_book_at_last(world, monkeypatch):
+    from django.db import OperationalError
+
+    def ladder(edition):
+        raise OperationalError("deadlock detected\nDETAIL: two processes")
+
+    monkeypatch.setattr(f"{STUDIO}.levels.adaptation_floor.ladder", ladder)
+
+    run = run_to_the_end(queue_production(world.source.id, ["B2"]))
+
+    assert run.summary["held_for"] == ["broken"]
+    assert "kept breaking: deadlock detected" in run.error and "DETAIL" not in run.error

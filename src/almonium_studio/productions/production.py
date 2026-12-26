@@ -42,7 +42,7 @@ from contextlib import contextmanager
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -59,9 +59,8 @@ from almonium_studio.catalog.models import (
     QAWarning,
     TextQualityFinding,
 )
-from almonium_studio.difficulty.chapter_analysis import ReadingBusy
 from almonium_studio.jobs import causes
-from almonium_studio.jobs.causes import Cause, causes_of
+from almonium_studio.jobs.causes import Cause, StillRunning, causes_of
 from almonium_studio.levels.fidelity_audit import backed
 from almonium_studio.productions import long_books
 from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started
@@ -94,6 +93,10 @@ STARTS = 2
 # How often a step that broke (raised an error of its own) is run again before the book is
 # held, counted in a row: a step that answers once has nothing counted against it any more.
 BROKEN = STARTS + 1
+# How often in a row a step is run again when the database refused it: ten minutes of ticks.
+# Two jobs that change the same rows make one of them fail, and three such moments held Les
+# Trois Mousquetaires for a person on 25 December 2026.
+DATABASE_TRIES = 20
 # What such a hold says to a person. Its cause is ``Cause.BROKEN``, one of the holds a person's
 # "start held" takes up again.
 BROKEN_HOLD = "kept breaking"
@@ -852,6 +855,7 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
                 move = STEPS[step](run, state, target)
                 # the step answered: what broke before is behind it (``BROKEN``)
                 state["starts"].pop(f"error:{target}:{step}", None)
+                state["starts"].pop(f"database:{target}:{step}", None)
             if move[0] == "wait" and not waiting:
                 limit = QUEUED_TIMEOUT if _waits_for_a_worker(run, state, target) else STEP_TIMEOUT
                 waited = timezone.now() - parse_datetime(track["since"])
@@ -881,11 +885,20 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             }
             again = _waits_again(str(error), timezone.now())
             move = ("wait", f"{str(error)[:300]} {again}.")
-        except ReadingBusy:
-            # a judge's reading of a chapter the step asked for counts as running: another
-            # worker makes it, or one died making it and it is free again within
-            # pilot_difficulty.ABANDONED. Nothing broke, so nothing is counted
-            move = ("wait", f"A judge's reading of a chapter is running elsewhere{TRYING_AGAIN}")
+        except StillRunning as busy:
+            # a piece the step asked for (a judge's reading of a chapter, its writing, its
+            # audit) counts as running: another worker makes it, or one died making it and it
+            # is free again within minutes. Nothing broke, so nothing is counted
+            move = ("wait", f"{busy}{TRYING_AGAIN}")
+        except OperationalError as error:
+            # the database refused or was away for a moment (another job held the row)
+            key = f"database:{target}:{step}"
+            try:
+                _started(state, key, DATABASE_TRIES)
+                move = ("wait", f"The database did not answer{TRYING_AGAIN}")
+            except Held:
+                said = str(error).split("\n")[0][:300]
+                move = ("hold", [f"'{step}' {BROKEN_HOLD}: {said}"], {Cause.BROKEN})
         except Exception as error:
             # A step that breaks is run again on the next call, BROKEN times; one that breaks
             # once more without having answered in between holds the book with what it said.

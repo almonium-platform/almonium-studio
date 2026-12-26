@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A book is no longer held because a release stopped a worker in the middle of one of its
+  chapters. The chapter stood "running" for two hours, the book failed on it at each start and
+  waited for a person: fourteen books that morning. The chapter is now free after five
+  minutes and the book waits for it, uncounted. The same for a moment's refusal of the
+  database, a translation's review nobody works on, a dictionary publish whose program
+  stopped, and a book taken down while Almonium is being released. Decisions, "A piece that
+  another worker has is waited for".
 - A book job no longer keeps a worker for hours after a release. A worker told to finish
   used to stay for the whole of each job it had, and a job is a whole step of a book: that
   morning three such workers held the three places allowed to finish on one server for over

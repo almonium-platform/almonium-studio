@@ -1,11 +1,13 @@
 import json
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from almonium_studio.catalog.models import (
     AIRun,
@@ -16,6 +18,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.jobs import handover
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.levels.book_adaptation import book_plan, queue_book, run_book
 
 pytestmark = pytest.mark.django_db
@@ -719,3 +722,53 @@ def test_a_worker_told_to_finish_leaves_the_rest_of_the_book_to_the_next(source,
     assert second.calls == 3
     run.refresh_from_db()
     assert run.status == "succeeded" and run.edition.blocks.count() == 4
+
+
+def _left_running(source, monkeypatch, *, silent_for):
+    """A book whose first windows another worker counts as writing; its run and theirs."""
+
+    run = queue_book(source.id, target_level="B1")
+    monkeypatch.setattr(
+        "almonium_studio.levels.book_adaptation.run_pilot",
+        lambda pk, provider=None: PipelineRun.objects.filter(pk=pk).update(status="running"),
+    )
+    with pytest.raises(StillRunning):
+        run_book(run.id, provider=Provider())
+    monkeypatch.undo()
+    windows = run.edition.pipeline_runs.exclude(pk=run.pk).filter(status="running")
+    assert windows.update(updated_at=timezone.now() - silent_for) == 3
+    # jobs/watch.py puts the book back
+    PipelineRun.objects.filter(pk=run.pk, status="running").update(status="queued")
+    return run, run.edition.pipeline_runs.exclude(pk=run.pk)
+
+
+def test_a_window_another_worker_writes_makes_the_book_wait_and_not_fail(source, monkeypatch):
+    monkeypatch.setattr("almonium_studio.levels.tasks.enrich_adapted_book.delay", lambda _: None)
+    run, windows = _left_running(source, monkeypatch, silent_for=timedelta(minutes=1))
+
+    provider = Provider()
+    with pytest.raises(StillRunning):
+        run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    # nothing was written twice, and nothing failed: the production has no start to count
+    assert provider.calls == 0
+    assert set(windows.values_list("status", flat=True)) == {"running"}
+    assert run.status == "running" and not run.error
+    run.edition.refresh_from_db()
+    assert run.edition.status != "failed"
+
+
+def test_a_window_its_worker_left_is_written_by_the_next_one(source, settings, monkeypatch):
+    run, windows = _left_running(source, monkeypatch, silent_for=timedelta(minutes=6))
+    settings.OPENAI_API_KEY = "fake"
+    settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
+    monkeypatch.setattr("almonium_studio.levels.tasks.enrich_adapted_book.delay", lambda _: None)
+
+    provider = Provider()
+    run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    assert provider.calls == 4 and run.status == "succeeded"
+    assert set(windows.values_list("status", flat=True)) == {"succeeded"}
+    assert windows.filter(summary__taken_back=1).count() == 3

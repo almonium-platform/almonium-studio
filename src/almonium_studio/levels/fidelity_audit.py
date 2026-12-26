@@ -20,6 +20,7 @@ import json
 import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from datetime import timedelta
 from decimal import Decimal
 
@@ -54,8 +55,10 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
-from almonium_studio.jobs.causes import ALREADY_RUNNING
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
+from almonium_studio.jobs.heartbeat import heartbeat
+from almonium_studio.jobs.watch import take_back
 from almonium_studio.levels.adaptation import (
     PILOT_VERSIONS,
     digest,
@@ -710,10 +713,20 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
     )
     if run.status == PipelineRun.Status.SUCCEEDED:
         return run.summary["review"]
+    # one its worker left silent is free again (``run_pilot``)
+    take_back(run.id)
     if not PipelineRun.objects.filter(
         pk=run.id, status__in=[PipelineRun.Status.QUEUED, PipelineRun.Status.FAILED]
-    ).update(status=PipelineRun.Status.RUNNING, started_at=timezone.now(), error=""):
-        raise ValueError(f"Fidelity audit {ALREADY_RUNNING}; inspect its ledger before retrying.")
+    ).update(
+        status=PipelineRun.Status.RUNNING,
+        started_at=timezone.now(),
+        updated_at=timezone.now(),
+        error="",
+    ):
+        raise StillRunning("The audit of a chapter")
+    run.refresh_from_db()
+    alive = ExitStack()
+    alive.enter_context(heartbeat(run.id))
     try:
         reads = []
         for auditor in specs:
@@ -758,6 +771,8 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
             ),
         )
         raise
+    finally:
+        alive.close()
 
 
 # ---------------------------------------------------------------------------

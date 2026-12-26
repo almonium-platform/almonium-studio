@@ -55,7 +55,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.jobs.causes import ALREADY_RUNNING
+from almonium_studio.jobs.causes import ALREADY_RUNNING, StillRunning
 from almonium_studio.jobs.handover import HandedOver, leave_if_asked
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
@@ -82,9 +82,9 @@ class LanguageRejected(AnalysisRejected):
     """What the judge wrote for readers is not in the book's language: asked for once more."""
 
 
-class ReadingBusy(ValueError):
+class ReadingBusy(StillRunning):
     """Another worker is making this judge's reading of a chapter now, or died making it a
-    moment ago. The message carries no book text."""
+    moment ago."""
 
 
 PART_READ = "Read the chapters that changed; the others keep the levels they have."

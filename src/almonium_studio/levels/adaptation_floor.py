@@ -23,6 +23,7 @@ from almonium_studio.ai.cli_calls import recorded_error
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.levels.adaptation import (
     B1_VERSION,
     MAX_BLOCKS,
@@ -145,6 +146,8 @@ def judged_pilot(
 
         try:
             pilot = written_by_someone(ask, run)
+        except StillRunning:
+            raise
         except Exception as error:
             detail = recorded_error(error, ValueError)
             raise GenerationFailed(f"generation failed. {detail}") from error
@@ -464,6 +467,10 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
         run.progress = 100
         run.finished_at = timezone.now()
         run.save(update_fields=["summary", "status", "progress", "finished_at", "updated_at"])
+    except StillRunning:
+        # a chapter is another worker's for now: the probe is put back and looks again
+        # (jobs/watch.py); what it has read is kept
+        raise
     except Exception as error:
         PipelineRun.objects.filter(pk=run_id).update(
             status=PipelineRun.Status.FAILED,

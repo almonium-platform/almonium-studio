@@ -18,15 +18,19 @@ for the target languages only.
 
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone
 
 from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
+
+logger = logging.getLogger(__name__)
 
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
@@ -168,6 +172,7 @@ def request_publish(*, target: str, languages: str = "", by: str = "") -> Lexico
     bad = [lang for lang in cleaned_langs if lang not in LANGUAGES]
     if bad:
         raise ValueError(f"Unknown language(s): {', '.join(bad)}.")
+    close_stopped_publishes()
     if LexiconPublishRun.objects.filter(
         target=target,
         status__in=[LexiconPublishRun.Status.QUEUED, LexiconPublishRun.Status.RUNNING],
@@ -464,6 +469,31 @@ def record(found: list[dict]) -> int:
     return kept
 
 
+# The longest pass so far took 33 minutes; one that "runs" for longer than this has stopped.
+PUBLISH_AT_MOST = timedelta(hours=3)
+
+
+def close_stopped_publishes() -> int:
+    """Close the publish passes whose program stopped under them; how many.
+
+    A pass counted as running keeps the next one from starting, so one that was killed would
+    otherwise stop all publishing until somebody noticed.
+    """
+
+    now = timezone.now()
+    closed = LexiconPublishRun.objects.filter(
+        status=LexiconPublishRun.Status.RUNNING, started_at__lt=now - PUBLISH_AT_MOST
+    ).update(
+        status=LexiconPublishRun.Status.FAILED,
+        error="The program that ran this pass stopped; the next pass sends the same.",
+        finished_at=now,
+        updated_at=now,
+    )
+    if closed:
+        logger.error("Closed %s dictionary publish(es) that stopped before their end.", closed)
+    return closed
+
+
 def publishes_wanted() -> list[dict]:
     """The publish passes asked for on the page and not yet run, oldest first.
 
@@ -471,6 +501,7 @@ def publishes_wanted() -> list[dict]:
     publish itself and says how each went through ``record_publish``.
     """
 
+    close_stopped_publishes()
     queued = LexiconPublishRun.objects.filter(status=LexiconPublishRun.Status.QUEUED)
     return [
         {"id": run.id, "target": run.target, "languages": run.languages}
@@ -578,6 +609,7 @@ def _parse_clip_sync_count(output: str) -> int:
 def reconcile_publishes(*, runner: Runner = subprocess.run) -> list[str]:
     """Run the oldest queued LexiconPublishRun: ingest_v4, publish_entries, then cached audio."""
 
+    close_stopped_publishes()
     if LexiconPublishRun.objects.filter(status=LexiconPublishRun.Status.RUNNING).exists():
         return []
     run = (

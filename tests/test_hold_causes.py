@@ -54,21 +54,27 @@ def test_the_janitors_words_and_a_busy_jobs_words_name_their_causes():
 
 
 def test_every_job_that_says_it_is_busy_says_it_in_the_words_a_production_knows():
-    """The four jobs a production takes up again when a dead worker's work still counted."""
+    """The jobs a production takes up again when a dead worker's work still counted."""
 
     from pathlib import Path
 
     import almonium_studio
 
     root = Path(almonium_studio.__file__).parent
-    for module in (
-        "levels/pilot_difficulty.py",
-        "levels/fidelity_audit.py",
-        "difficulty/chapter_analysis.py",
-        "alignment/sentence_alignment.py",
-    ):
+    for module in ("difficulty/chapter_analysis.py", "alignment/sentence_alignment.py"):
         text = (root / module).read_text()
         assert "{ALREADY_RUNNING}" in text, module
+        assert "already running" not in text, module
+    # the pieces of a book say it with one error, which carries the words
+    assert causes_of(str(causes.StillRunning("The audit of a chapter"))) == {Cause.BUSY}
+    for module, error in (
+        ("levels/pilot_difficulty.py", "ReadingBusy("),
+        ("levels/adaptation.py", "StillRunning("),
+        ("levels/book_adaptation.py", "StillRunning("),
+        ("levels/fidelity_audit.py", "StillRunning("),
+    ):
+        text = (root / module).read_text()
+        assert f"raise {error}" in text, module
         assert "already running" not in text, module
 
 

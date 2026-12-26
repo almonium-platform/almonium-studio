@@ -5513,3 +5513,37 @@ stood half read until someone started them by hand:
   pieces and runs under `watched`.
 - `plans_finishing_max` went from 3 to 8 the same morning (almonium-infra), for the jobs
   that still finish whole.
+
+## A piece that another worker has is waited for (26 December 2026)
+
+The owner, after the readings of 26 December: "research for similar problems across other
+flows". Fourteen of the 34 books held for a person that morning had nothing wrong with them: a
+release had stopped a worker in the middle of one chapter.
+
+- **What happened**: a book's job was started again within minutes, but the chapter in hand
+  stood "running" until the two-hour sweep. The book met it, failed ("A chapter is still
+  running; reconcile it before retrying"), the production counted that as a start of the
+  book, and `STARTS` = 2 were gone in minutes.
+- **One error says it** (`jobs/causes.py`, `StillRunning`; a judge's `ReadingBusy` is one):
+  the writing of a chapter (`adaptation.run_pilot`), its audit (`fidelity_audit.audit_pilot`)
+  and a judge's reading raise it. `watched` puts the job's run back to "queued" and sends it
+  again after `watch.SILENT` = 5 minutes, with the tries it had. A production's step waits.
+  Neither counts anything. A job that closes its run as failed on any error lets it through.
+- **The piece is taken up again**: the writing and the audit of one chapter say they live
+  every minute (`heartbeat`), and one silent for 5 minutes is free (`watch.take_back`), at
+  most `TAKEN_BACK_AT_MOST` = 3 times. It was two hours, and 45 minutes for a revision.
+- **A run is touched when its job begins**, so that one that waited long in the queue does not
+  look as if its worker had been silent all that time.
+- **A database that refuses for a moment** (two jobs at the same rows) is asked again
+  `DATABASE_TRIES` = 20 ticks, ten minutes, before the book is held. It was three ticks, and
+  Les Trois Mousquetaires was held for it.
+- **Translation reviews** left "running" are closed by the two-hour sweep with the others, and
+  a job silent for two days (`text_cleanup.NOBODYS`) no longer keeps a text from being
+  corrected.
+- **Dictionary publishing**: a pass "running" for over three hours (`PUBLISH_AT_MOST`; the
+  longest took 33 minutes) is closed, so that it does not keep the next one from starting.
+- **Taking a book down** (`withdraw_edition`, `unpublish_edition`) and telling Almonium that a
+  reader's import is ready are tried `TELLS_ALMONIUM` = 16 times, up to an hour and a half. It
+  was five times in half a minute.
+- **The nightly list of book words** asks the studio again when a release replaced its
+  container meanwhile (`lexicon/host/list-book-words`).

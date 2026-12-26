@@ -381,3 +381,32 @@ def test_every_job_of_the_plans_queue_is_watched_or_named_here_with_its_reason()
     assert unwatched == NOT_WATCHED & set(tasks), (
         f"put jobs.watch.watched around the work of: {sorted(unwatched - NOT_WATCHED)}"
     )
+
+
+@pytest.mark.django_db
+def test_a_job_whose_piece_is_another_workers_is_put_back_and_looks_again_uncounted():
+    from almonium_studio.jobs.causes import StillRunning
+
+    run = _run()
+    args = [str(run.pk)]
+
+    with watch.watched(_Task(retries=1), args, run.pk):
+        PipelineRun.objects.filter(pk=run.pk).update(status=PipelineRun.Status.RUNNING)
+        raise StillRunning("The writing of a chapter")
+
+    run.refresh_from_db()
+    assert run.status == PipelineRun.Status.QUEUED and "taken_back" not in run.summary
+    wait = WaitingJob.objects.get()
+    assert (wait.task, wait.arguments, wait.tries) == (TASK, args, 1)
+    # by then the piece is done, or its worker has been silent long enough to be replaced
+    assert timedelta(minutes=4) < wait.due_at - timezone.now() <= watch.SILENT
+
+
+@pytest.mark.django_db
+def test_a_run_that_waited_long_for_a_worker_does_not_look_silent_once_it_is_taken():
+    run = _run(silent_for=timedelta(hours=1))
+
+    with watch.watched(_Task(), [str(run.pk)], run.pk):
+        # the way every job claims its run: the status alone
+        PipelineRun.objects.filter(pk=run.pk).update(status=PipelineRun.Status.RUNNING)
+        assert not watch.take_back(run.pk)

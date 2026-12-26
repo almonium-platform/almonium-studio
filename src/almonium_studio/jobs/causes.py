@@ -89,6 +89,20 @@ _WORDS: dict[Cause, tuple[str, ...]] = {
 }
 
 
+class StillRunning(ValueError):
+    """The piece this job needs counts as running: another worker makes it now, or one died
+    making it a moment ago and it is free again within ``watch.SILENT``.
+
+    Nothing went wrong with the work, so nobody counts it as a failure: a job that meets it is
+    put back and sent again a little later (``watch.watched``) and a production's step waits.
+    A job that closes its run as failed on any error lets this one through first. The message
+    carries no book text.
+    """
+
+    def __init__(self, what: str):
+        super().__init__(f"{what} is {ALREADY_RUNNING} elsewhere")
+
+
 def words(*causes: Cause) -> tuple[str, ...]:
     """The words a job's error holds for these causes: the messages first, then the types."""
 

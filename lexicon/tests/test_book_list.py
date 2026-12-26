@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -132,3 +133,29 @@ def test_a_finished_writer_starts_again_only_when_its_list_was_made_after_it_end
 
 def test_the_host_program_and_the_list_agree_on_the_languages():
     assert set(host_program("list-book-words").LANGUAGES) == set(book_list.LANGUAGES) - set(book_list.HELD)
+
+
+def test_a_release_in_the_middle_does_not_cost_a_language_its_night(monkeypatch):
+    host = host_program("list-book-words")
+    asked, up = [], iter(["blue", None, "green", "green"])
+    now = {"web": "blue"}
+
+    def web():
+        now["web"] = next(up, "green")
+        return now["web"]
+
+    def docker(command, **given):
+        asked.append(command[2])
+        gone = command[2] == "blue"
+        return subprocess.CompletedProcess(command, 1 if gone else 0, "" if gone else "1 writers", "No such container")
+
+    monkeypatch.setattr(host, "web_container", web)
+    monkeypatch.setattr(host.subprocess, "run", docker)
+    monkeypatch.setattr(host.time, "sleep", lambda seconds: None)
+    assert host.in_the_studio("python", "manage.py", "x").stdout == "1 writers"
+    assert asked == ["blue", "green"]
+
+    # a command a standing container refuses is not asked again
+    monkeypatch.setattr(host, "web_container", lambda: "blue")
+    asked.clear()
+    assert host.in_the_studio("python", "manage.py", "x").returncode == 1 and asked == ["blue"]
