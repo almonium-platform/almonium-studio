@@ -20,6 +20,13 @@ keeps only what is open. Cross-repository work names its repository.
   that have their codes
   (`docs/BOOK_SUBJECTS.md`, "Places are on today's map"). Some Russian classics carried the
   Russian Empire alone and no country.
+  Measured over the whole library that evening: 260 works described and none refused, 1,004
+  calls, USD 3.36 in the ledger (1.3 cents a work). The writer's instructions are the list
+  itself (about 132,000 tokens, read from the prompt cache after the first call): its 526
+  calls were 88 million input tokens, and `claude-almo`'s week went from 76% to 90% and its
+  session from 1% to 77% over that hour, with other jobs running. The ledger's dollars
+  understate what a whole-library run takes from that plan. Anna Karenina and The Garnet
+  Bracelet wait, held, for a Claude account to be switched on, to be given their country.
 - Every Studio page was opened with real data, folded and unfolded, on a desktop and a phone,
   and what had gone wrong over the last months was put right; the look is the same. Six newer
   pages (why each book is here, the book queues, imports to look at, Who's Who) had no layout
