@@ -437,7 +437,8 @@ def edits(edition: Edition, findings: list[dict]) -> dict:
             continue
         new = row["read"]
         if not row["ours"]:
-            new += " "
+            # a word joined to the next one by its own last character needs no space: "t-", "l'"
+            new += "" if new.endswith(("-", "'", "’")) else " "
         elif not new and block.text[end : end + 1] == " ":
             end += 1
         found.setdefault(block.pk, []).append(Edit(start, end, new))

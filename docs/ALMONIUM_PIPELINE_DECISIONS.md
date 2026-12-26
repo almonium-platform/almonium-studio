@@ -5445,5 +5445,9 @@ one chapter a file, and he wants their light modernisation of spelling ("some on
   the site, which is what its shape verdict is kept under; `final_url` says what was fetched.
 - **What is left out**: `NOT_THE_BOOK` (title page, half title, imprint, colophon, licence) and
   U+2060. `MAX_BYTES` = 150 MB, since a repository holds the cover's painting as scanned.
-- **Books already made keep their text.** Another text under a finished book would mean paying
-  for its levels and translations again.
+- **Books already made keep their file.** Another file under a finished book would mean paying
+  for its chapter readings, levels and translations again. Fifteen English books had silently come
+  from Gutenberg; on 26 December 2026 they took Standard Ebooks' spelling and the misprints it
+  corrects as edits of the text they have (`text_cleanup.clean`), which carries over everything
+  already paid for. Its other wordings were left: it follows other printings in places and has
+  misprints of its own (*The Scarlet Pimpernel*: "sacrified", "surpressed").

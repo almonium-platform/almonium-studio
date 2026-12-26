@@ -260,8 +260,12 @@ def test_a_book_on_the_shelf_or_asked_for_by_hand_is_not_changed(source, monkeyp
     assert source.blocks.get(block_id="c1.p13").text == OURS
 
 
-def test_a_word_put_in_is_put_in_once(source):
-    row = {"block": "c1.p13", "start": 3, "ours": "", "read": "had", "before": "He "}
+@pytest.mark.parametrize(
+    ("word", "text"),
+    [("had", "He had sat down"), ("re-", "He re-sat down"), ("l'", "He l'sat down")],
+)
+def test_a_word_put_in_is_put_in_once(source, word, text):
+    row = {"block": "c1.p13", "start": 3, "ours": "", "read": word, "before": "He "}
     row |= {"after": "sat down", "correct": True}
     run = PipelineRun.objects.create(
         edition=source,
@@ -273,7 +277,7 @@ def test_a_word_put_in_is_put_in_once(source):
     )
 
     assert [cross_check.apply(run, but=run) for _ in range(2)] == [1, 0]
-    assert source.blocks.get(block_id="c1.p13").text.startswith("He had sat down")
+    assert source.blocks.get(block_id="c1.p13").text.startswith(text)
 
 
 def test_a_plan_that_is_used_up_is_asked_again_later(source, monkeypatch):
