@@ -5893,6 +5893,14 @@ from, checks it against the print, and marks each work as in the public domain.
   The title printed over a story's first page stays a heading in the whole collection and is
   dropped where it is the book's own title. Tried on Тарас Бульба: pages 3 to 14 of Миргород,
   12 chapters, 37,444 words.
+- **A stanza is verse and a stage direction a paragraph.** The site marks a stanza as a
+  paragraph that holds lines (all of Евгений Онегин), which the first packer ran together as
+  prose; it is read as lines now, and a word in italics does not break a line. A play's stage
+  directions (`st`) are paragraphs of their own. The author's own numbered notes, printed at
+  the end of the book, are marked "[1]" in the line. A paragraph the site left open (one in
+  the second act of На дне, which took the rest of the page for its inside) is closed where
+  the next paragraph, stage direction or heading starts (`ilibrary._closed`). Found by trying a page each of Ревизор,
+  Евгений Онегин, На дне, Котлован and Дама с собачкой before any book was brought in.
 - **`PAGE_PAUSE_SECONDS = 0.5`** between two pages when nobody waits for the book. The library
   is one person's site; a book of a hundred pages takes about a minute and a half. A reader
   opening a book that is not kept yet is not made to wait the pauses, and gets the patience

@@ -1586,6 +1586,57 @@ def test_an_ilibrary_book_is_fetched_page_by_page_and_read_by_its_chapters(monke
     assert "Совершив «shake hands»,[1] он поцеловался." in texts
 
 
+def test_an_ilibrary_stanza_is_read_as_lines_and_a_stage_direction_as_a_paragraph(
+    monkeypatch,
+) -> None:
+    # Евгений Онегин is all stanzas: a paragraph that holds lines, not a poem of its own
+    said = "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>" * 40
+    stanza = (
+        "<h3>I</h3><z><o></o><v>«Мой дядя самых <i>честных</i> правил,</v><c></c>\n"
+        "<v>Когда не в шутку занемог,</v><c></c>\n"
+        '<v>Но вреден север для меня&nbsp;<sup><a href="/text/96/p.2/index.html#ac1">1</a></sup>.'
+        "</v><c></c></z>"
+    )
+    play = (
+        "<h2>Действие второе</h2><st>Та же обстановка.</st><st>Вечер. <ps>Сатин</ps> играет.</st>"
+        "<z><o></o><ps>Татарин</ps>. Еще раз играю, — больше не играю...</z>"
+        # the site left this paragraph open; it ends where the next block starts
+        "<z><o></o><ps>Барон</ps>. А у нас — король.\n<st>Клещ отходит к Бубнову.</st>"
+        "<z><o></o><ps>Анна</ps>. Помираю, вот...</z>"
+        "<pm><z><o></o><v>Солнце всходит и заходит...</v><c></c></z></pm>"
+    )
+    pages = {
+        ILIBRARY: _ilibrary_index(2),
+        "https://ilibrary.ru/text/96/p.1/index.html": _ilibrary_page(stanza + said),
+        "https://ilibrary.ru/text/96/p.2/index.html": _ilibrary_page(play + said),
+    }
+    _ilibrary_web(monkeypatch, pages)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="onegin-ru-orig", work_slug="onegin")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    lines = [block.text for block in book.blocks if block.type.value == "verse_line"]
+    # words set in italics inside a line do not break it
+    assert lines == [
+        "«Мой дядя самых честных правил,",
+        "Когда не в шутку занемог,",
+        "Но вреден север для меня [1].",
+        "Солнце всходит и заходит...",
+    ]
+    texts = [block.text for block in book.blocks]
+    assert "Та же обстановка." in texts and "Вечер. Сатин играет." in texts
+    assert "Татарин. Еще раз играю, — больше не играю..." in texts
+    at = texts.index("Барон. А у нас — король.")
+    assert texts[at + 1 : at + 4] == [
+        "Клещ отходит к Бубнову.",
+        "Анна. Помираю, вот...",
+        "Солнце всходит и заходит...",
+    ]
+
+
 def test_a_reader_waiting_for_an_ilibrary_book_is_not_made_to_wait_between_pages(
     monkeypatch,
 ) -> None:

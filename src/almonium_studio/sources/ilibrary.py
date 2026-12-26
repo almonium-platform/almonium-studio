@@ -37,8 +37,10 @@ PAGE_PAUSE_SECONDS = 0.5
 PACKED_SHARE = 0.995
 
 _HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
-# z is a paragraph, v a line of verse, pm a poem
-_TAKEN = (*_HEADINGS, "z", "v", "pm")
+# z is a paragraph (a stanza when it holds lines), v a line of verse, pm a poem, st a stage
+# direction
+_TAKEN = (*_HEADINGS, "z", "v", "pm", "st")
+_BLOCK = re.compile(r"<(/?)(z|st|h[1-6])\b[^>]*>", re.IGNORECASE)
 
 
 def work(url_path: str) -> tuple[str, int | None] | None:
@@ -143,7 +145,7 @@ def _page(page: bytes, number: int, title: str) -> str:
     foot = body.find('<div class="fns"')
     if foot >= 0:
         notes, body = body[foot:], body[:foot]
-    soup = BeautifulSoup(body, "html.parser")
+    soup = BeautifulSoup(_closed(body), "html.parser")
     # the line that says where in the book the page is, the author's name, and the link that
     # opens an extract
     for furniture in soup.select("#thdr, script, .ex_sref, .author"):
@@ -156,6 +158,10 @@ def _page(page: bytes, number: int, title: str) -> str:
             over.decompose()
     for mark in soup.find_all("fn"):
         mark.replace_with(NavigableString(f"[{mark.get_text(strip=True)}]"))
+    # the author's own notes, printed at the end of the book: "для меня 1." is "для меня [1]."
+    for mark in soup.find_all("sup"):
+        if mark.find("a") and mark.get_text(strip=True).isdigit():
+            mark.replace_with(NavigableString(f"[{mark.get_text(strip=True)}]"))
     letters = _letters(soup.get_text())
     parts: list[str] = []
     loose: list[str] = []
@@ -189,16 +195,44 @@ def _page(page: bytes, number: int, title: str) -> str:
     return "".join(parts)
 
 
+def _closed(body: str) -> str:
+    """The page with every paragraph closed where the next block starts.
+
+    The site leaves a paragraph open here and there (one in the second act of На дне), and a
+    parser then takes the rest of the page for that paragraph's inside.
+    """
+
+    out: list[str] = []
+    last, inside = 0, False
+    for mark in _BLOCK.finditer(body):
+        closing, name = bool(mark.group(1)), mark.group(2).lower()
+        if name == "z" and closing:
+            if not inside:  # a close with nothing open
+                out.append(body[last : mark.start()])
+                last = mark.end()
+            inside = False
+        elif not closing:
+            if inside:
+                out.append(body[last : mark.start()] + "</z>")
+                last = mark.start()
+            inside = name == "z"
+    out.append(body[last:])
+    return "".join(out)
+
+
 def _element(node: Tag) -> str:
     if node.name in _HEADINGS:
         # "IV<br>Третий сын Алеша" is one name: "IV. Третий сын Алеша"
         lines = [line.strip() for line in node.get_text("\n").split("\n") if line.strip()]
         name = ". ".join(lines)
         return f"<h2>{html.escape(name)}</h2>" if name else ""
-    if node.name == "z":
+    if node.name == "st" or (node.name == "z" and not node.find("v")):
         inner = re.sub(r"</?o>|<div[^>]*></div>", "", node.decode_contents())
         return f"<p>{inner}</p>"
-    lines = [line.strip() for line in node.get_text("\n").split("\n") if line.strip()]
+    # a poem, a line, or a stanza: a paragraph that holds lines (Евгений Онегин is all stanzas)
+    for line in node.find_all("v"):
+        line.insert_after(NavigableString("\n"))
+    lines = [line.strip() for line in node.get_text().split("\n") if line.strip()]
     return (
         '<div class="poem">' + "".join(f"<p>{html.escape(line)}</p>" for line in lines) + "</div>"
     )
