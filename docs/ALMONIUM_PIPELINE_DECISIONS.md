@@ -5466,3 +5466,20 @@ one chapter a file, and he wants their light modernisation of spelling ("some on
   to finish, which they confirm to the queue only when they exit (seven workers counted, the
   sums matched exactly). Whether such a job is run a second time when its worker exits was not
   looked at.
+
+## A reading of a book is always taken up again (26 December 2026)
+
+A release stops the plans workers that are over the limit of those finishing, and their jobs start
+again elsewhere. For readings of a book's chapters that failed in three ways, and twelve books
+stood half read until someone started them by hand:
+
+- **A waiting job gave up.** One that met another worker's lease asked 25 times, thirty seconds
+  apart, and stopped, though the worker it waited for was well then and was stopped minutes later.
+  It now looks again every five minutes (`watch.look_again`) and is not counted. The same where
+  one judge's reading is in another worker's hands (`ReadingBusy`): the run goes back to "queued",
+  no longer to "failed". A database that refuses for a moment is asked again too.
+- **Nobody looked after that.** The clock now sends again every reading silent for
+  `READING_SILENT` = 15 minutes (`janitor.restart_readings_left_behind`), at most
+  `TAKEN_BACK_AT_MOST` = 3 times a run. The two-hour sweep only closed it.
+- **The source check then refused the book**, because a chapter whose reading had failed would be
+  shown as out of date instead. It has nothing to lose, so it no longer counts.

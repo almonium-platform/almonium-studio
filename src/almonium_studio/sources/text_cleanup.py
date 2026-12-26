@@ -1233,7 +1233,14 @@ class _Edition:
             raise ValueError(f"{edition.slug} could no longer be published: {blocked}")
         now = _reader_view(edition)
         lost = [
-            pk for pk in now if pk in self.view and pk not in self.cut and now[pk] != self.view[pk]
+            pk
+            for pk in now
+            if pk in self.view
+            and pk not in self.cut
+            and now[pk] != self.view[pk]
+            # a chapter whose reading broke off has nothing to lose: it is told as unread
+            # either way, in another word
+            and not (self.view[pk][:2] == ("failed", None) and self.view[pk][1:] == now[pk][1:])
         ]
         if lost:
             chapter = edition.chapters.get(pk=lost[0])

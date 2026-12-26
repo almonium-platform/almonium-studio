@@ -297,6 +297,22 @@ def test_a_clean_up_that_would_cost_a_reader_something_is_refused(family, monkey
     assert original.chapters.count() == 4
 
 
+def test_a_chapter_whose_reading_broke_off_does_not_hold_up_the_clean_up(family, monkeypatch):
+    # 26 December 2026: eleven books were refused their source check over "failed" and "stale"
+    original, *_ = family
+    told = iter(["failed", "stale"])
+    kept = {str(pk) for pk in original.chapters.values_list("pk", flat=True)}
+
+    def view(told_of):
+        if told_of.pk != original.pk:
+            return {}
+        return dict.fromkeys(kept, (next(told), None, ()))
+
+    monkeypatch.setattr("almonium_studio.sources.text_cleanup._reader_view", view)
+    clean(original, Cleaning(reason="test", remove={"c1.p1"}), apply=True)
+    assert not original.blocks.filter(block_id="c1.p1").exists()
+
+
 def test_a_book_at_work_or_all_foreign_is_left_alone(family):
     original, level, _ = family
     every = set(original.blocks.values_list("block_id", flat=True))

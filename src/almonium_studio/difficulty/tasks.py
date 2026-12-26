@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from celery import shared_task
+from django.db import OperationalError
 
 from almonium_studio.config.celery import StudioTask
 from almonium_studio.difficulty.chapter_analysis import ReadingBusy, StaleAnalysis
@@ -25,17 +26,23 @@ NO_FAULT = (*StudioTask.throws, StaleAnalysis, ReadingBusy)
 def analyze_edition_chapters(self, run_id: str) -> None:
     from almonium_studio.difficulty.chapter_analysis import AnalysisBusy, analyze_chapters
     from almonium_studio.jobs import waiting
-    from almonium_studio.jobs.watch import watched
+    from almonium_studio.jobs.watch import look_again, watched
 
     # Sent again if its worker stops under it (jobs/watch.py), whether or not the queue gives
     # the message out again; the lease below decides when the run is taken over.
     with watched(self, [run_id]):
         try:
             analyze_chapters(run_id)
-        except AnalysisBusy as error:
-            # A redelivery after worker loss must outlive the ten-minute lease. The wait is a
-            # row the clock sends (jobs/waiting.py): thirty seconds to a minute each time.
-            waiting.run_again(self, [run_id], seconds=30, cause=error)
+        except (AnalysisBusy, ReadingBusy):
+            # Another worker has the run, or a judge's reading of one chapter, or had it until
+            # it was stopped a moment ago. This waits for as long as it takes and is not
+            # counted: until 26 December 2026 it gave up after 25 waits of thirty seconds,
+            # spent while the other worker was well, and when a release then stopped that one
+            # nobody was left to go on (twelve books in one night).
+            look_again(self, [run_id])
+        except OperationalError as error:
+            # the database was away or refused for a moment; what was read is kept
+            waiting.run_again(self, [run_id], seconds=300, cause=error)
 
 
 @shared_task(

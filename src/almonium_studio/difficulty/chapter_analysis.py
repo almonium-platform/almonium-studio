@@ -794,6 +794,9 @@ def analyze_chapters(run_id: str, *, provider=None) -> None:
             status=(
                 PipelineRun.Status.CANCELLED
                 if isinstance(error, StaleAnalysis)
+                # its job comes back for it (difficulty/tasks.py)
+                else PipelineRun.Status.QUEUED
+                if isinstance(error, ReadingBusy)
                 else PipelineRun.Status.FAILED
             ),
             error=(

@@ -8,6 +8,7 @@ from almonium_studio.jobs.janitor import (
     close_abandoned_runs,
     close_text_jobs_left_behind,
     plans_paused,
+    restart_readings_left_behind,
 )
 
 pytestmark = pytest.mark.django_db
@@ -127,3 +128,31 @@ def test_the_plans_queue_is_paused_when_workers_answer_and_none_takes_from_it():
     # nobody answered: nothing is known, and the sweep goes on
     assert plans_paused(Inspect(None)) is False
     assert plans_paused(Inspect({})) is False
+
+
+def test_a_reading_of_a_book_that_nobody_works_on_is_sent_again(
+    monkeypatch, django_capture_on_commit_callbacks
+):
+    sent = []
+    monkeypatch.setattr(
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", sent.append
+    )
+    work = Work.objects.create(slug="w", title="A book", author="Author")
+    edition = Edition.objects.create(work=work, slug="w-en", language="en")
+    left = run(edition, PipelineRun.Stage.CHAPTER_ANALYSIS, "running", 0.3)
+    working = run(edition, PipelineRun.Stage.CHAPTER_ANALYSIS, "running", 0.1)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert restart_readings_left_behind() == 1
+
+    assert sent == [str(left.pk)]
+    left.refresh_from_db()
+    working.refresh_from_db()
+    assert (left.status, left.summary["taken_back"], working.status) == ("queued", 1, "running")
+    # one that takes its worker down every time is not started for ever
+    PipelineRun.objects.filter(pk=left.pk).update(
+        status="running",
+        summary={"taken_back": 3},
+        updated_at=timezone.now() - timedelta(hours=1),
+    )
+    assert restart_readings_left_behind() == 0

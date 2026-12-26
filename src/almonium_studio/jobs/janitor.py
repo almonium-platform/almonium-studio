@@ -20,6 +20,7 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -83,6 +84,46 @@ def close_text_jobs_left_behind() -> int:
     if closed:
         logger.warning("Closed %s job(s) of a text that a stopped worker left.", closed)
     return closed
+
+
+# A reading of a book's chapters touches its row every minute while it lives, and its lease is
+# ten minutes: one silent for longer than this was not taken up again by its own job.
+READING_SILENT = timedelta(minutes=15)
+
+
+def restart_readings_left_behind() -> int:
+    """Send again every reading of a book's chapters that nobody works on; how many.
+
+    The job's own note for the clock does this first (``jobs/watch.py``). This is for a note
+    that was lost, and it asks nobody: until 26 December 2026 such a reading was closed as
+    failed after two hours, and outside a production it then waited for a person to press a
+    button. The chapters already read are kept. A run sent again ``TAKEN_BACK_AT_MOST`` times
+    is left to the sweep, which closes it and says so.
+    """
+
+    from almonium_studio.difficulty.tasks import analyze_edition_chapters
+    from almonium_studio.jobs.watch import TAKEN_BACK_AT_MOST
+
+    sent = 0
+    silent = PipelineRun.objects.filter(
+        stage=PipelineRun.Stage.CHAPTER_ANALYSIS,
+        status=PipelineRun.Status.RUNNING,
+        updated_at__lt=timezone.now() - READING_SILENT,
+    )
+    for pk in list(silent.values_list("pk", flat=True)):
+        with transaction.atomic():
+            run = silent.select_for_update(skip_locked=True).filter(pk=pk).first()
+            taken = int((run.summary or {}).get("taken_back") or 0) if run else 0
+            if run is None or taken >= TAKEN_BACK_AT_MOST:
+                continue
+            run.status = PipelineRun.Status.QUEUED
+            run.summary = {**(run.summary or {}), "taken_back": taken + 1}
+            run.save(update_fields=["status", "summary", "updated_at"])
+            transaction.on_commit(lambda pk=pk: analyze_edition_chapters.delay(str(pk)))
+            sent += 1
+    if sent:
+        logger.warning("Sent %s reading(s) of a book again that a stopped worker left.", sent)
+    return sent
 
 
 def abandoned_after(after: timedelta = ABANDONED_AFTER) -> timedelta:

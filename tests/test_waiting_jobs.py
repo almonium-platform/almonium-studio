@@ -153,6 +153,7 @@ def test_waits_that_cannot_be_sent_do_not_cost_the_productions_their_ticks(monke
             raise _Stop
 
     monkeypatch.setattr(production_clock, "close_text_jobs_left_behind", lambda: 0)
+    monkeypatch.setattr(production_clock, "restart_readings_left_behind", lambda: 0)
     monkeypatch.setattr(production_clock, "send_due", broken)
     monkeypatch.setattr(production_clock, "send_ticks", lambda: rounds.append("ticks") or 4)
     monkeypatch.setattr(production_clock, "look", lambda: 0)
@@ -257,26 +258,26 @@ def test_nothing_sends_a_job_of_the_plans_queue_with_a_delay():
 
 
 @pytest.mark.django_db
-def test_a_chapter_reading_that_is_busy_waits_as_a_row_and_gives_up_after_its_tries(monkeypatch):
+@pytest.mark.parametrize("busy_with", ["AnalysisBusy", "ReadingBusy"])
+def test_a_chapter_reading_that_is_busy_waits_as_a_row_and_never_gives_up(monkeypatch, busy_with):
+    # 26 December 2026: it gave up after 25 waits, minutes after a release had stopped the
+    # worker it was waiting for, and twelve books were left half read
     from almonium_studio.difficulty import chapter_analysis, tasks
 
     def busy(run_id):
-        raise chapter_analysis.AnalysisBusy("another worker is reading it")
+        raise getattr(chapter_analysis, busy_with)("another worker is reading it")
 
     monkeypatch.setattr(chapter_analysis, "analyze_chapters", busy)
 
-    tasks.analyze_edition_chapters.apply(args=["run-1"], throw=True)
+    tasks.analyze_edition_chapters.apply(args=["run-1"], retries=25, throw=True)
 
     wait = WaitingJob.objects.get()
     assert (wait.task.rsplit(".", 1)[1], wait.arguments, wait.tries) == (
         "analyze_edition_chapters",
         ["run-1"],
-        1,
+        25,
     )
-    assert timedelta(seconds=20) < wait.due_at - timezone.now() <= timedelta(seconds=30)
-    # the clock sends it with the count, and the twenty-sixth wait is the reading's failure
-    with pytest.raises(chapter_analysis.AnalysisBusy):
-        tasks.analyze_edition_chapters.apply(args=["run-1"], retries=25, throw=True)
+    assert timedelta(minutes=4) < wait.due_at - timezone.now() <= timedelta(minutes=5)
 
 
 @pytest.mark.django_db

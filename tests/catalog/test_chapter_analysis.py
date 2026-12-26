@@ -14,6 +14,7 @@ from django.utils import timezone
 from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
 from almonium_studio.difficulty.chapter_analysis import (
     AnalysisBusy,
+    ReadingBusy,
     StaleAnalysis,
     analysis_context,
     analysis_spec,
@@ -618,6 +619,19 @@ def test_expired_lease_resumes_completed_windows(edition):
     analyze_chapters(str(run.id), provider=Provider())
     run.refresh_from_db()
     assert run.status == "succeeded"
+
+
+def test_a_reading_that_meets_another_workers_waits_for_its_job(edition, monkeypatch):
+    run = queue_analysis(str(edition.id))
+
+    def busy(*_, **__):
+        raise ReadingBusy("Assessment already running")
+
+    monkeypatch.setattr("almonium_studio.difficulty.chapter_analysis._attempt", busy)
+    with pytest.raises(ReadingBusy):
+        analyze_chapters(str(run.id), provider=Provider())
+    run.refresh_from_db()
+    assert run.status == "queued"
 
 
 def test_purge_during_provider_response_preserves_spend_without_resurrecting_text(edition):
