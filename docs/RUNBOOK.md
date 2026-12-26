@@ -878,6 +878,16 @@ measure is a note only: "the story is N% of the text" under `STORY_SHARE = 0.60`
 (`sources/source_shape.py`), because the import guesses from titles and the check is what
 decides.
 
+The check also says whether the file holds the work more than once (`repeated`) or lacks
+most of it (`incomplete`). Either is the review item `source_not_whole` and an ERROR in the
+log, and another text of the book is fetched in its place by itself (`replace_source_text` in
+`sources/tasks.py`): the texts the request named first, then the ones the catalogue knows, six
+at most. The edition, its address and its place on the shelf stay, and readers have the old
+text until the new one is published. The new text is checked like any other, and a text that
+was replaced is kept in `SourceDownload.refused` and not fetched for that book again. Two
+cases are only logged and left: a book with levels or translations made from it, and a book
+with no other text. By hand: `python manage.py fetch_another_text <original>`.
+
 `SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
 is asked and productions do not wait.
 

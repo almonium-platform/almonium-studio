@@ -386,6 +386,9 @@ class SourceDownload(TimestampedModel):
     # "source_page_url"}: tried in order when this one cannot be had. The row's own three
     # fields then name the text that was stored.
     fallbacks = models.JSONField(default=list, blank=True)
+    # Texts of this book that were had and were no book, each {"download_url", "reason"}:
+    # never fetched for it again (tasks.replace_source_text).
+    refused = models.JSONField(default=list, blank=True, db_default=[])
     source_kind = models.CharField(max_length=20, choices=Kind.choices)
     source_page_url = models.URLField(max_length=1000)
     download_url = models.URLField(max_length=1000)

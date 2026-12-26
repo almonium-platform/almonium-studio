@@ -31,7 +31,7 @@ from almonium_studio.sources.text_cleanup import Cleaning, clean
 
 logger = logging.getLogger(__name__)
 
-VERSION = "source-check-v1"
+VERSION = "source-check-v2"
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 STALL = timedelta(minutes=30)
 WARNING_CODE = "source_not_the_authors"
@@ -39,6 +39,11 @@ WARNING_CODE = "source_not_the_authors"
 # its text in story chapters, or none, was not read right: the smallest of 154 books checked by
 # 26 December 2026 had 69%. Nothing is made from it until someone has looked.
 STORY_WARNING = "story_not_found"
+# The file is not the book: the model found the work in it more than once (several editions on
+# one Wikisource page: Толстый и тонкий four times), or most of it missing (Вечера на хуторе
+# близ Диканьки: two prefaces and no story). Another text of the book is fetched in its place
+# where there is one (tasks.replace_source_text).
+NOT_WHOLE_WARNING = "source_not_whole"
 MIN_STORY_SHARE = 0.50
 # What a model alone may take out of a book: more than this share of its words, or a longer
 # stretch than this inside the story, is for a person to decide.
@@ -84,7 +89,14 @@ the writer if you know. If you cannot tell whether a text is the author's, list 
 with sure=false and say why in the note. Do not list ordinary story text, and do not comment on \
 spelling. A title page is publisher matter even when it carries only the title and the author's \
 name. If something is missing or out of order in the book, say it in problems, otherwise leave \
-problems empty. Keep notes under 20 words."""
+problems empty. Keep notes under 20 words.
+- repeated: true when the work, or most of it, stands in the file more than once: two editions \
+of it, the same text in an old and a modern spelling. A passage or a chapter opening printed \
+twice does not make it true.
+- incomplete: true when most of the work is not in the file: only prefaces or a contents list \
+without the texts, a collection without its stories. A missing dedication, epigraph, part \
+heading, note or single story does not make it true, and neither does a work its author left \
+unfinished."""
 
 
 def _object(**properties) -> dict:
@@ -111,6 +123,8 @@ SCHEMA = _object(
     },
     misplaced={"type": "array", "items": _object(block=_TEXT, belongs_to_chapter=_NUMBER)},
     problems={"type": "array", "items": _TEXT},
+    repeated=_YES_NO,
+    incomplete=_YES_NO,
 )
 
 
@@ -376,8 +390,40 @@ def act(run: PipelineRun, answer: dict) -> None:
     }
     run.save()
     lost = _story_lost(edition, run)
-    if (unsure or lost) and edition.status == Edition.Status.READY:
+    not_whole = _not_whole(edition, run, answer)
+    if (unsure or lost or not_whole) and edition.status == Edition.Status.READY:
         Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.REVIEW)
+
+
+def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:
+    """Say that the file is not the book, and have another text of it fetched in its place."""
+
+    edition.warnings.filter(code=NOT_WHOLE_WARNING, resolved_at=None).delete()
+    what = [
+        said
+        for key, said in (
+            ("repeated", "holds the work more than once"),
+            ("incomplete", "lacks most of the work"),
+        )
+        if answer.get(key)
+    ]
+    if not what:
+        return False
+    message = (f"The file {' and '.join(what)}. " + " ".join(answer.get("problems") or [])).strip()[
+        :2000
+    ]
+    QAWarning.objects.create(
+        edition=edition,
+        pipeline_run=run,
+        code=NOT_WHOLE_WARNING,
+        severity=QAWarning.Severity.WARNING,
+        message=message,
+    )
+    logger.error("%s: %s", edition.slug, message)
+    from almonium_studio.sources.tasks import replace_source_text
+
+    transaction.on_commit(lambda: replace_source_text.delay(str(edition.pk)))
+    return True
 
 
 def story_share(edition: Edition) -> float | None:
@@ -422,5 +468,7 @@ def _story_lost(edition: Edition, run: PipelineRun) -> bool:
 def open_question(edition: Edition) -> str:
     """What the check left for a person, or an empty string once it is settled."""
 
-    items = edition.warnings.filter(code__in=(WARNING_CODE, STORY_WARNING), resolved_at=None)
+    items = edition.warnings.filter(
+        code__in=(WARNING_CODE, STORY_WARNING, NOT_WHOLE_WARNING), resolved_at=None
+    )
     return " ".join(items.values_list("message", flat=True))

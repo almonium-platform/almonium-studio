@@ -25,7 +25,7 @@ from almonium_studio.publishing.gate import publishes_as_arrived
 from almonium_studio.publishing.tasks import publish_edition
 from almonium_studio.sources.import_events import send_private_import_event
 from almonium_studio.sources.intake import persist_artifact
-from almonium_studio.sources.source_shape import record_shape
+from almonium_studio.sources.source_shape import UNREADABLE_WARNING, record_shape
 from almonium_studio.spellings.spelling import learn_variety
 from almonium_studio.spellings.spelling import measure as measure_spelling
 
@@ -292,6 +292,130 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
             transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=live))
     finally:
         fetched.path.unlink(missing_ok=True)
+
+
+MAX_OTHER_TEXTS = 6
+
+
+def other_texts(edition: Edition) -> list[dict]:
+    """Other free texts of the edition's book that were not yet found to be no book.
+
+    The ones the request named come first, then those the catalogue knows.
+    """
+
+    from almonium_studio.sources import cross_check
+
+    record = edition.source_download
+    found = [dict(text) for text in record.fallbacks]
+    try:
+        found += [
+            {
+                "download_url": copy["url"],
+                "source_kind": copy["kind"],
+                "source_page_url": copy["page"],
+            }
+            for copy in cross_check.copies_known(edition)
+        ]
+    except Exception:  # the catalogue is not there to ask: the texts the request named remain
+        logger.exception("Could not ask the catalogue for other texts of %s", edition.slug)
+    seen = {record.download_url, *(text["download_url"] for text in record.refused)}
+    pages = {record.source_page_url}
+    texts = []
+    for text in found:
+        if text["download_url"] in seen or text["source_page_url"] in pages:
+            continue
+        seen.add(text["download_url"])
+        pages.add(text["source_page_url"])
+        texts.append(text)
+    return texts
+
+
+@shared_task(name="almonium_studio.catalog.tasks.replace_source_text", bind=True, acks_late=True)
+def replace_source_text(self, edition_id: str) -> str:
+    """Put another text of the book in place of a file that is not the book.
+
+    The edition, its address and its place on the shelf stay: the new file is stored, read by
+    the same pipeline a download starts, and published as it arrives, and until then readers
+    have the old text. Only a book nothing was made from is replaced; one with levels or
+    translations is said in the log and left for a person. A text that was replaced, or could
+    not become a book, is kept in ``SourceDownload.refused`` and never fetched for it again.
+    Returns what was done.
+    """
+
+    from django.core.files import File
+
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
+    from almonium_studio.sources.source_download import (
+        DownloadRefused,
+        DownloadUnavailable,
+        download,
+    )
+
+    edition = Edition.objects.select_related("work", "source_download").get(id=edition_id)
+    record = getattr(edition, "source_download", None)
+    if record is None or record.status != SourceDownload.Status.DOWNLOADED:
+        return "not a downloaded book"
+    reason = " ".join(
+        edition.warnings.filter(
+            code__in=(NOT_WHOLE_WARNING, UNREADABLE_WARNING), resolved_at=None
+        ).values_list("message", flat=True)
+    )
+    if not reason:
+        return "nothing is wrong with its file"
+    if edition.working_copy or edition.derived_editions.exists():
+        logger.error(
+            "%s: its file is not the book, and levels or translations were made from it: %s",
+            edition.slug,
+            reason,
+        )
+        return "levels or translations were made from it"
+    refused = [*record.refused, {"download_url": record.download_url, "reason": reason[:500]}]
+    fetched, used = None, None
+    for text in other_texts(edition)[: max(0, MAX_OTHER_TEXTS - len(record.refused))]:
+        try:
+            fetched = download(text["download_url"], text["source_kind"])
+        except (DownloadRefused, DownloadUnavailable) as error:
+            refused.append({"download_url": text["download_url"], "reason": str(error)[:500]})
+            continue
+        if said := _unreadable(fetched.path, edition, text["download_url"]):
+            fetched.path.unlink(missing_ok=True)
+            fetched = None
+            refused.append({"download_url": text["download_url"], "reason": said[:500]})
+            continue
+        used = text
+        break
+    if fetched is None:
+        record.refused = refused[1:]  # the stored text stays the book's until another is found
+        record.save(update_fields=["refused", "updated_at"])
+        logger.error(
+            "%s: its file is not the book and there is no other text: %s", edition.slug, reason
+        )
+        return "no other text"
+    try:
+        with fetched.path.open("rb") as stream, transaction.atomic():
+            edition.source_file.save("source.epub", File(stream), save=False)
+            edition.save(update_fields=["source_file", "updated_at"])
+            record.refused = refused
+            record.fallbacks = [
+                text for text in record.fallbacks if text["download_url"] != used["download_url"]
+            ]
+            record.download_url = used["download_url"]
+            record.source_kind = used["source_kind"]
+            record.source_page_url = used["source_page_url"]
+            record.final_url = fetched.final_url
+            record.size_bytes = fetched.size
+            record.downloaded_at = timezone.now()
+            record.error = ""
+            record.save()
+            # said of the file that went
+            edition.warnings.filter(
+                code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
+            ).delete()
+            transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=False))
+    finally:
+        fetched.path.unlink(missing_ok=True)
+    logger.warning("%s is now made from %s: %s", edition.slug, used["download_url"], reason)
+    return used["download_url"]
 
 
 def queue_source_download(edition_id: str, *, live: bool) -> None:

@@ -5397,3 +5397,23 @@ Measured on 26 December 2026: beside two other editions *Der Prozess* leaves 171
 900 differences and all 25 known misprints are among them; twelve other books in five languages
 leave 9 to 166, and *Dom Casmurro*, whose Wikisource copy is badly scanned and in another
 spelling, 1,036, of which `MAX_PLACES` = 420 are shown.
+
+## A file that is not the book is replaced where it stands (26 December 2026)
+
+The source check found eleven published originals whose file is not the book: nine with the
+work in it two to four times (a Wikisource page that holds several editions: *Толстый и
+тонкий* four times, *Шинель* twice), two with the stories missing (*Вечера на хуторе близ
+Диканьки*, *Grimms Märchen*: prefaces and a contents list). It said so in words that nothing
+read.
+
+The check (`source-check-v2`) now answers two more questions with yes or no: `repeated` and
+`incomplete`. A yes is the review item `source_not_whole`, and `replace_source_text` puts
+another text of the book in its place: the texts the request named, then the ones the
+catalogue knows (`cross_check.copies_known`), at most `MAX_OTHER_TEXTS = 6`. The owner's
+rule: the book keeps its address. The edition is not taken down and not made anew; the new
+file is stored on it and read by the pipeline that reads a download, as `reread_source` does
+for a book read afresh, and the old text is served until the new one is published.
+
+Nothing paid is thrown away by itself: a book with levels or translations made from it is
+logged and left. Most Russian originals have no second text (1 of 45 on that day), so for
+them the item stays open until the import learns to take one edition from such a page.

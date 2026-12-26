@@ -188,6 +188,35 @@ def test_a_book_whose_story_is_a_small_part_of_it_was_not_read_right(source, mon
     assert source.status == Edition.Status.REVIEW
 
 
+def test_a_file_that_is_not_the_book_has_another_text_fetched(
+    source, monkeypatch, django_capture_on_commit_callbacks
+):
+    # Толстый и тонкий came from a Wikisource page that holds four editions of the story
+    fetched = []
+    monkeypatch.setattr(
+        "almonium_studio.sources.tasks.replace_source_text.delay", lambda pk: fetched.append(pk)
+    )
+    answer = _answer(repeated=True, incomplete=False, problems=["The story appears four times."])
+    _said(monkeypatch, _completed(answer))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        check_source_text(str(source_check.queue_check(source).pk))
+
+    held = source.warnings.get(code=source_check.NOT_WHOLE_WARNING)
+    assert held.message == "The file holds the work more than once. The story appears four times."
+    assert held.message in source_check.open_question(source)  # so no production starts
+    assert fetched == [str(source.pk)]
+
+    # a missing dedication is a problem to read about, not a reason to change the book's text
+    source.warnings.all().delete()
+    fine = _answer(repeated=False, incomplete=False, problems=["The dedication is missing."])
+    _said(monkeypatch, _completed(fine))
+    with django_capture_on_commit_callbacks(execute=True):
+        check_source_text(str(source_check.queue_check(source).pk))
+    assert not source.warnings.filter(code=source_check.NOT_WHOLE_WARNING).exists()
+    assert fetched == [str(source.pk)]
+
+
 def test_an_answer_that_names_no_story_changes_nothing(source, monkeypatch):
     _said(monkeypatch, _completed(_answer(_item("c0.p1"), story_start="c9.p9")))
 

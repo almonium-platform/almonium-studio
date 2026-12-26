@@ -14,7 +14,13 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from almonium_studio.catalog import content_hashes, tasks
-from almonium_studio.catalog.models import Edition, PipelineRun, SourceDownload, Work
+from almonium_studio.catalog.models import (
+    Edition,
+    PipelineRun,
+    QAWarning,
+    SourceDownload,
+    Work,
+)
 from almonium_studio.publishing import gate
 from almonium_studio.publishing import tasks as publishing_tasks
 from almonium_studio.sources import source_download
@@ -778,6 +784,63 @@ def test_a_stored_title_page_is_dropped_and_the_next_text_fetched(
     edition.source_download.refresh_from_db()
     assert edition.source_file and edition.source_download.source_kind == "standard_ebooks"
     assert queued[-1] == ("pipeline", str(edition.id))
+
+
+def test_a_published_book_gets_another_text_in_its_place_under_the_same_address(
+    monkeypatch, queued, django_capture_on_commit_callbacks
+) -> None:
+    from almonium_studio.sources import cross_check
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING
+
+    monkeypatch.setattr(
+        "almonium_studio.sources.source_shape.report_shape", lambda url, verdict: None
+    )
+    monkeypatch.setattr(cross_check, "copies_known", lambda edition: [])
+    edition = create(fallbacks=[FALLBACK])
+    fake_web(
+        monkeypatch,
+        {GUTENBERG_EPUB: FakeResponse(EPUB_BYTES), STANDARD: FakeResponse(EPUB_BYTES)},
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+    Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.PUBLISHED)
+    slug = Edition.objects.get(pk=edition.pk).slug
+    queued.clear()
+
+    # nothing is wrong with the file: it stays
+    assert sources_tasks.replace_source_text.run(str(edition.id)).startswith("nothing")
+
+    def found_not_whole():
+        QAWarning.objects.create(
+            edition=edition,
+            code=NOT_WHOLE_WARNING,
+            severity="warning",
+            message="The file holds the work more than once.",
+        )
+
+    found_not_whole()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert sources_tasks.replace_source_text.run(str(edition.id)) == STANDARD
+    edition.refresh_from_db()
+    record = SourceDownload.objects.get(edition=edition)
+    assert edition.status == Edition.Status.PUBLISHED and edition.slug == slug
+    assert (record.source_kind, record.fallbacks) == ("standard_ebooks", [])
+    assert [text["download_url"] for text in record.refused] == [GUTENBERG_EPUB]
+    assert not edition.warnings.filter(code=NOT_WHOLE_WARNING).exists()
+    assert queued == [("pipeline", str(edition.id))]
+
+    # the second text is not the book either, and there is no third: it stays, and is said
+    found_not_whole()
+    assert sources_tasks.replace_source_text.run(str(edition.id)) == "no other text"
+    record.refresh_from_db()
+    assert record.source_kind == "standard_ebooks"
+    assert edition.warnings.filter(code=NOT_WHOLE_WARNING).exists()
+
+    # a book with a level made from it is never replaced by itself
+    Edition.objects.create(
+        work=edition.work, source_edition=edition, slug="frankenstein-b1", edition_type="adaptation"
+    )
+    assert "levels or translations" in sources_tasks.replace_source_text.run(str(edition.id))
 
 
 def test_a_text_with_no_paragraphs_and_no_other_fails_with_the_reason(
