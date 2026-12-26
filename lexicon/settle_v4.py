@@ -20,8 +20,22 @@ has the value the decision was made about. A "keep" is on file too, so the same 
 stops listing a kept fact that one source alone contradicted, and goes on listing one that two or more do:
 the model is of the writer's family and has defended a mistake of the writer's (Russian "тема" with a hard т).
 
-What is paid for is one question: its identity is the text asked (the lexeme, the findings, the instructions),
-and a question already answered is never asked again, whatever run or list it comes up in.
+What is paid for is one question about one fact: a fact that has a decision on file (the same word of the entry,
+the same value) is not asked about again, however the rest of the entry or the wording of the question has changed
+since. It is asked about once more only when a dictionary that did not have the word then has it now and
+contradicts it too: that is new evidence, and the question shows it.
+
+    lexicon/settle_v4.py --auto [--calls 20] [--day 1000] [--lookups 300]      what the ten-minute timer runs
+
+--auto is the same second look with nobody starting it (the host's repair job runs it after the mending, see
+host/repair-entries): every written language, gender, plural and stressed syllable only (a sound alone is too
+often notation), a language looked at again only when its written files, its tables or its answers changed, at
+most --calls questions a run and --day a day. Where a language has a source that is asked word by word
+(open_sources.BY_WORD: the Taalunie's list for Dutch), that source is asked first, --lookups words a run, and
+no question about a word goes to a model before it answered. The calls go through the studio's gateway when
+ALMONIUM_GATEWAY_URL is set, as the writers' and the repair's do. What stands is written to
+out/settle-state/summary.json for the studio's Entries page; state.json beside it is this machine's memory.
+Neither is shared: the decisions are (out/review-settle), and every machine counts them for itself.
 """
 import argparse
 import hashlib
@@ -29,15 +43,18 @@ import json
 import os
 import random
 import re
+import socket
 import subprocess
 import sys
 import time
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
 import ingest_v4  # noqa: E402
+import open_sources  # noqa: E402
 import witness  # noqa: E402
 from prompting import LANG_NAME, PROMPT_VERSION, VARIETIES, sounds_v4  # noqa: E402
 
@@ -60,6 +77,13 @@ A transcription is changed only for a different sound or a different stressed sy
 Return JSON only: {{"decisions": [{{"n": 1, "verdict": "change", "value": "...", "why": "..."}}, {{"n": 2, "verdict": "keep", "why": "..."}}]}}"""
 STOP_FILE = ""
 FACTS = None  # --facts: the kinds of fact asked about, where a run is not to ask about all of them
+AUTO_FACTS = frozenset(("gender", "plural", "stressed syllable"))  # what --auto asks about
+# This machine's memory of its looks and what it tells the studio's page. Not in out/review-settle: that folder is
+# shared by the sync, and a file two machines both write every ten minutes cannot be (lexicon_data_sync.OWN).
+STATE_FOLDER = ingest_v4.OUT / "settle-state"
+STATE, SUMMARY = "state.json", "summary.json"
+TRIES = 3  # a question that got no answer this many times is left alone, and counted on the page
+HELD = []  # why the gateway holds the calls, once it has said so: the run asks nothing more
 
 
 PLURAL = ('For a plural there is a third answer, "add": the entry\'s plural is right and the sources\' is a second accepted one (French "cameramen" and '
@@ -74,12 +98,34 @@ def system_prompt(lang, plural=False):
     return PROMPT.format(name=LANG_NAME[lang], sounds=" ".join(sounds_v4(v, PROMPT_VERSION) for v in VARIETIES[lang]), reading=reading + (PLURAL if plural else ""))
 
 
+# English stresses many words differently in its two standards (ballet, garage, the halves of a compound:
+# nearsighted is /ˈnɪɹˌsaɪtɪd/ in the United States and /ˌnɪəˈsaɪtɪd/ in Britain), so a transcription named for
+# the other standard alone says nothing against ours. CMUdict is American throughout: held against the British
+# transcriptions too, it made a question of 67 entries that were right (26 December 2026).
+PLACE_DECIDES_STRESS = {"en"}
+
+
+def speaks_for_the_place(lang, entry, finding, table):
+    """Whether a source that contradicts the stress of a transcription says it of that variety: its transcription
+    is named for the variety's place or for none, not for another of our varieties only."""
+    lemma = entry["lexemes"][finding["lexeme"]].get("lemma") or ""
+    known = table.get(lemma) or table.get(witness.plain(lemma))
+    if not known:
+        return True
+    variety = finding.get("variety") or ""
+    elsewhere = set().union(*(places for other, places in witness.REGIONS.items() if other.startswith(lang + "-") and other != variety)) \
+        - witness.REGIONS.get(variety, set())
+    return any(witness.stress_place(ipa) and not (regions and regions <= elsewhere) for regions, ipa, _ in known[1])
+
+
 def leads_of(lang, entry, table):
     """What is asked about one entry: the facts no source has, one finding to a transcription (its stress and its
     sounds are one question). An English or German sound alone is not asked: it is mostly another accepted way."""
     asked, seen = [], {}
     for finding in witness.findings(lang, entry, table):
         if finding["verdict"] != "differs" or (finding["fact"] == "sounds" and lang in witness.ACCEPTED_VARIANTS):
+            continue
+        if finding["fact"] == "stressed syllable" and lang in PLACE_DECIDES_STRESS and not speaks_for_the_place(lang, entry, finding, table):
             continue
         key = (finding["lexeme"], finding.get("variety"), finding["was"]) if finding["fact"] in ("sounds", "stressed syllable") else None
         if key and key in seen:
@@ -98,6 +144,37 @@ def leads_of(lang, entry, table):
         if lead["fact"] == "transcription" and "sounds" not in FACTS:
             lead["fact"], lead["detail"] = "stressed syllable", lead["detail"].partition("  [")[0]
     return [lead for lead in asked if lead["fact"] in FACTS or (lead["fact"] == "transcription" and "stressed syllable" in FACTS)]
+
+
+def on_file(lang):
+    """headword -> every decision a second look has made about it, each with what became of it: kept (the entry
+    is right), corrected (changed, and the sources agree), disputed (a change the sources do not confirm)."""
+    found = defaultdict(list)
+    folder = ingest_v4.SETTLED / lang
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        for d in record.get("decisions") or []:
+            became = "kept" if d.get("verdict") == "keep" else "corrected" if d.get("verified") else "disputed"
+            found[record.get("headword")].append({**d, "became": became, "cost": record.get("total_cost_usd")})
+    return found
+
+
+def answers(decision, lead):
+    """Whether a decision on file is the answer to this lead: the same fact of the same word with the same value,
+    made when every dictionary that has the word now had it. A question about a whole transcription answered for
+    its stress too; one about the stress alone said nothing of the sounds."""
+    asked = "sounds" if lead["fact"] == "transcription" else lead["fact"]
+    same_fact = decision.get("fact") == asked or (asked == "stressed syllable" and decision.get("fact") == "sounds")
+    return (same_fact and decision.get("lexeme") == lead["lexeme"] and decision.get("variety") == lead.get("variety")
+            and decision.get("was") == lead["was"] and (decision.get("sources") or 1) >= (lead.get("sources") or 1))
+
+
+def still_open(leads, decisions):
+    """The leads nothing on file answers."""
+    return [lead for lead in leads if not any(answers(d, lead) for d in decisions)]
 
 
 def question(lang, headword, entry, leads):
@@ -175,25 +252,15 @@ def rest(seconds):
     return True
 
 
-def settle_one(a, lang, table, headword, entry, leads):
-    asked, system = question(lang, headword, entry, leads), system_prompt(lang, any(lead["fact"] == "plural" for lead in leads))
-    sha = hashlib.sha256((system + "\n" + asked).encode("utf-8")).hexdigest()[:12]
-    folder = ingest_v4.SETTLED / lang
-    folder.mkdir(parents=True, exist_ok=True)
-    target = folder / f"{headword}.{sha}.json"
-    # asked before, in these words or with the differing sounds listed another way: the answer is on file
-    if target.exists() or any(same_question(json.loads(f.read_text(encoding="utf-8")).get("question", ""), asked) for f in folder.glob(f"{headword}.*.json")):
-        return "have"
-    if a.dry:
-        print(f"--- {lang} {headword}\n{asked}\n", flush=True)
-        return "dry"
+def by_command(a, asked, system, headword):
+    """The answer of the command line on this machine and what it used, or why there is none ("error", "stopped")."""
+    EMPTY.mkdir(parents=True, exist_ok=True)
     cmd = ["claude", "-p", asked, "--model", a.model, "--effort", a.effort, "--tools", "", "--system-prompt", system, "--json-schema", json.dumps(SCHEMA),
            "--output-format", "json", "--no-session-persistence", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\": {}}"]
     retries = 0
     while True:
         if STOP_FILE and Path(STOP_FILE).exists():
             return "stopped"
-        t0 = time.time()
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, cwd=EMPTY)
         except subprocess.TimeoutExpired:
@@ -219,15 +286,194 @@ def settle_one(a, lang, table, headword, entry, leads):
         except json.JSONDecodeError:
             answer = {"decisions": []}
     usage = res.get("usage") or {}
+    return answer, {"total_cost_usd": res.get("total_cost_usd"), "input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens")}
+
+
+def by_gateway(a, asked, system, headword):
+    """The same question through the studio's gateway, where the plans' workers answer and the dashboard's switches
+    hold (review_v4.ask_gateway). "held" once it says the calls are held: the run then asks nothing more."""
+    import review_v4  # here: only a run that asks needs it
+    if HELD:
+        return "held"
+    try:
+        answer, usage = review_v4.ask_gateway(f"claude:{a.model}:{a.effort}", asked, system, SCHEMA, purpose="lexicon_settle", prompt_cache=True)
+    except review_v4.Wall as held:
+        HELD.append(str(held))
+        print(f"the gateway holds the calls: {str(held)[:160]}", flush=True)
+        return "held"
+    except RuntimeError as broken:
+        print(f"no answer at {headword}: {str(broken)[:160]}", flush=True)
+        return "error"
+    return answer, {"total_cost_usd": usage.get("cost_usd"), "input_tokens": usage.get("input"), "output_tokens": usage.get("output"),
+                    "account": usage.get("account"), "through": "gateway"}
+
+
+def settle_one(a, lang, table, headword, entry, leads):
+    asked, system = question(lang, headword, entry, leads), system_prompt(lang, any(lead["fact"] == "plural" for lead in leads))
+    sha = hashlib.sha256((system + "\n" + asked).encode("utf-8")).hexdigest()[:12]
+    folder = ingest_v4.SETTLED / lang
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{headword}.{sha}.json"
+    # asked before, in these words or with the differing sounds listed another way: the answer is on file
+    if target.exists() or any(same_question(json.loads(f.read_text(encoding="utf-8")).get("question", ""), asked) for f in folder.glob(f"{headword}.*.json")):
+        return "have"
+    if a.dry:
+        print(f"--- {lang} {headword}\n{asked}\n", flush=True)
+        return "dry"
+    t0 = time.time()
+    got = (by_gateway if os.environ.get("ALMONIUM_GATEWAY_URL") else by_command)(a, asked, system, headword)
+    if isinstance(got, str):
+        return got
+    answer, used = got
     decisions = decide(lang, entry, leads, answer, table)
     record = {"headword": headword, "language": lang, "settle_version": SETTLE_VERSION, "question_sha": sha, "model": a.model, "effort": a.effort,
-              "wall_s": round(time.time() - t0, 1), "total_cost_usd": res.get("total_cost_usd"), "input_tokens": usage.get("input_tokens"),
-              "output_tokens": usage.get("output_tokens"), "question": asked, "decisions": decisions}
+              "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "on": socket.gethostname(), "wall_s": round(time.time() - t0, 1), **used,
+              "question": asked, "decisions": decisions}
     target.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     told = "; ".join(f"{d['fact']} {d['was']} {'+' if d['verdict'] == 'add' else '->'} {d.get('now')} ({'verified' if d.get('verified') else 'DISPUTED'})" if d["verdict"] != "keep"
                      else f"{d['fact']} {d['was']} kept{' against ' + str(d['sources']) + ' sources' if (d.get('sources') or 0) > 1 else ''}: {d['why'][:60]}" for d in decisions)
-    print(f"settle {lang} {headword:20} ${res.get('total_cost_usd') or 0:.4f}  {told}", flush=True)
+    print(f"settle {lang} {headword:20} ${used.get('total_cost_usd') or 0:.4f}  {told}", flush=True)
     return "asked"
+
+
+def look(lang, table):
+    """(how many entries the language has, [(headword, the entry as published, its leads)]) for every entry with a
+    fact no source has."""
+    raw, found, entries = ingest_v4.load_raw(lang), [], 0
+    for headword in sorted(raw):
+        written, meta = raw[headword]
+        if not written.get("lexemes"):
+            continue
+        entries += 1
+        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)
+        leads = leads_of(lang, entry, table)
+        if leads:
+            found.append((headword, entry, leads))
+    return entries, found
+
+
+def standing(lang, found, failed=()):
+    """What stands of a language's leads against the decisions on file: the counts for the page, the entries
+    that still have a question to ask [(headword, entry, the open leads)], and the disputed facts by name."""
+    decided, jobs, disputed = on_file(lang), [], []
+    counts = Counter(differ=len(found))
+    for headword, entry, leads in found:
+        left = still_open(leads, decided.get(headword, ()))
+        for lead in leads:
+            answer = next((d for d in reversed(decided.get(headword, ())) if answers(d, lead)), None)
+            if answer is None:
+                continue
+            # a correction still listed has not been written into the entry's file yet (the next publish pass does it)
+            counts["being written" if answer["became"] == "corrected" else answer["became"]] += 1
+            if answer["became"] == "disputed":
+                disputed.append({"language": lang, "headword": headword, "fact": lead["fact"], "was": lead["was"], "now": answer.get("now") or "",
+                                 "why": (answer.get("why") or "")[:200]})
+        if left and f"{lang}/{headword}" in failed:
+            counts["no answer"] += 1
+        elif left:
+            jobs.append((headword, entry, left))
+    made = [d for decisions in decided.values() for d in decisions]
+    counts["corrected"] = sum(d["became"] == "corrected" for d in made)
+    counts["waiting"] = len(jobs)
+    cost = sum(c for c in {id(d): d.get("cost") or 0 for d in made}.values())
+    return dict(counts), jobs, disputed, cost
+
+
+def language_mark(lang):
+    """What a look at a language is made from, told cheaply: the name, size and time of every written file, table
+    and answer, and the scripts. While it is what it was, the leads are what they were."""
+    mark = hashlib.sha256((ingest_v4.CODE_MARK + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode("utf-8"))
+    folders = list(ingest_v4.dictionary_folders(lang, ingest_v4.OUT)) + [ingest_v4.SETTLED / lang]
+    if lang in open_sources.BY_WORD:
+        folders.append(open_sources.KEPT / open_sources.BY_WORD[lang])
+    for folder in folders:
+        if not Path(folder).is_dir():
+            continue
+        with os.scandir(folder) as listed:
+            for name, size, changed in sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in listed if e.is_file()):
+                mark.update(f"{folder}/{name}\t{size}\t{changed}\n".encode("utf-8"))
+    for table in sorted((witness.HERE / "wiktionary").glob(f"{lang}.*facts.tsv")):
+        mark.update(f"{table.name}\t{table.stat().st_size}\t{table.stat().st_mtime_ns}\n".encode("utf-8"))
+    return mark.hexdigest()[:16]
+
+
+def words_of(jobs):
+    """The words the open leads are about, as a source asked by the word is asked for them."""
+    return list(dict.fromkeys(entry["lexemes"][lead["lexeme"]].get("lemma") or "" for _, entry, leads in jobs for lead in leads))
+
+
+def auto(a, today=None, lookup=None):
+    """One run of the second look with nobody starting it. Returns the summary it wrote."""
+    global FACTS
+    FACTS = set(AUTO_FACTS)
+    del HELD[:]
+    folder = STATE_FOLDER
+    try:
+        state = json.loads((folder / STATE).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        state = {}
+    today = today or time.strftime("%Y-%m-%d", time.gmtime())
+    asked_today = (state.get("calls") or {}).get(today, 0)
+    left, lookups = max(0, min(a.calls, a.day - asked_today)), a.lookups
+    languages, failed = state.setdefault("languages", {}), state.setdefault("failed", {})
+    for lang in a.langs.split(","):
+        table = witness.facts(lang)
+        if table is None:
+            print(f"{lang}: no facts table; run lemma_index.py and open_sources.py", flush=True)
+            languages.pop(lang, None)
+            continue
+        mark, known = language_mark(lang), languages.get(lang) or {}
+        if known.get("mark") == mark and not known["counts"].get("waiting") and not known["counts"].get("unasked"):
+            continue  # nothing it is made from has changed, and nothing was left to ask
+        entries, found = look(lang, table)
+        given_up = {key for key, tries in failed.items() if tries >= TRIES}
+        counts, jobs, disputed, cost = standing(lang, found, given_up)
+        unasked = 0
+        if lang in open_sources.BY_WORD and jobs and not a.dry:
+            done, unasked = open_sources.ask_by_word(lang, words_of(jobs), lookups, fetch=lookup)
+            lookups -= done
+            if done:  # the source may have what the entry has: the leads are read again with its table
+                table = witness.facts(lang)
+                found = [(headword, entry, leads) for headword, entry, _ in found if (leads := leads_of(lang, entry, table))]
+                counts, jobs, disputed, cost = standing(lang, found, given_up)
+        # a word the source has not answered for yet is not put to a model: its answer may settle it for nothing
+        ready = [job for job in jobs if all(open_sources.asked_by_word(lang, word) for word in words_of([job]))]
+        take = ready[:left]
+        if take and not a.dry:
+            with ThreadPoolExecutor(a.workers) as pool:
+                done = list(pool.map(lambda job: settle_one(a, lang, table, *job), take))
+            for (headword, _, _), outcome in zip(take, done):
+                if outcome == "error":
+                    failed[f"{lang}/{headword}"] = failed.get(f"{lang}/{headword}", 0) + 1
+            asked = done.count("asked")
+            left, asked_today = left - asked, asked_today + asked
+            if asked or "error" in done:
+                counts, jobs, disputed, cost = standing(lang, found, {key for key, tries in failed.items() if tries >= TRIES})
+            print(f"{lang}: " + ", ".join(f"{done.count(k)} {k}" for k in sorted(set(done))), flush=True)
+        counts.update(entries=entries, unasked=unasked)
+        if not a.dry:
+            mark = language_mark(lang)  # with the answers of this run
+        languages[lang] = {"mark": mark, "counts": counts, "disputed": disputed, "cost_usd": round(cost, 2)}
+        print(f"{lang}: {counts.get('differ', 0)} entries with a fact no source has, {counts.get('waiting', 0)} waiting for a second look"
+              + (f", {unasked} words not asked of {witness.SOURCE_NAMES.get(open_sources.BY_WORD[lang], 'its source')} yet" if unasked else ""), flush=True)
+    state["calls"] = {today: asked_today}
+    total = Counter()
+    for one in languages.values():
+        total.update({name: count for name, count in one["counts"].items() if isinstance(count, int)})
+    summary = {"updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "on": socket.gethostname(), "facts": sorted(AUTO_FACTS),
+               "per_run": a.calls, "per_day": a.day, "asked_today": asked_today, "held": (HELD[0][:300] if HELD else None),
+               "cost_usd": round(sum(one.get("cost_usd") or 0 for one in languages.values()), 2), "total": dict(total),
+               "languages": {lang: one["counts"] for lang, one in sorted(languages.items())},
+               "disputed": [word for _, one in sorted(languages.items()) for word in one.get("disputed") or []][:300]}
+    if not a.dry:
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, said in ((STATE, state), (SUMMARY, summary)):
+            part = folder / (name + ".part")
+            part.write_text(json.dumps(said, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            part.replace(folder / name)  # a page never reads half a file
+    print(f"second look: {total.get('waiting', 0)} entries waiting, {asked_today} asked today of {a.day} at most, "
+          f"{total.get('corrected', 0)} facts corrected so far, {total.get('disputed', 0)} disputed" + ("; the gateway holds the calls" if HELD else ""), flush=True)
+    return summary
 
 
 def main():
@@ -242,25 +488,26 @@ def main():
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other")
     ap.add_argument("--facts", default="", help="ask only about these: gender, plural, stress, sounds (comma-separated; all when not given)")
+    ap.add_argument("--auto", action="store_true", help="the run of the timer: every written language, gender, plural and stress, only what changed, within the limits")
+    ap.add_argument("--calls", type=int, default=20, help="--auto: at most this many questions in this run")
+    ap.add_argument("--day", type=int, default=1000, help="--auto: at most this many questions in a day, over every run")
+    ap.add_argument("--lookups", type=int, default=300, help="--auto: at most this many words asked of a source that is asked by the word, one a second")
     a = ap.parse_args()
     STOP_FILE = a.stop_file
+    if a.auto:
+        if "--langs" not in sys.argv:
+            a.langs = ",".join(ingest_v4.LANGS)
+        auto(a)
+        return
     FACTS = {{"stress": "stressed syllable"}.get(name, name) for name in a.facts.split(",") if name} or None
-    EMPTY.mkdir(parents=True, exist_ok=True)
     take = dict((part.split(":")[0], int(part.split(":")[1])) for part in a.take.split(",") if part)
     for lang in a.langs.split(","):
         table = witness.facts(lang)
         if table is None:
             print(f"{lang}: no facts table; run lemma_index.py and open_sources.py")
             continue
-        raw, asked = ingest_v4.load_raw(lang), []
-        for headword in sorted(raw):
-            written, meta = raw[headword]
-            if not written.get("lexemes"):
-                continue
-            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)
-            leads = leads_of(lang, entry, table)
-            if leads:
-                asked.append((headword, entry, leads))
+        _, found = look(lang, table)
+        asked = standing(lang, found)[1]  # a fact with a decision on file is not asked about again
         if lang in take:
             asked = random.Random(f"{a.seed}-{lang}").sample(asked, min(len(asked), take[lang]))
         print(f"{lang}: {len(asked)} entries, {sum(len(leads) for _, _, leads in asked)} facts to settle", flush=True)

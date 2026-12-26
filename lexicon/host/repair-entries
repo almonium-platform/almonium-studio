@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Mend the broken dictionary entries this host wrote, by itself.
+"""Mend the broken dictionary entries this host wrote, and take a second look at the facts a source contradicts.
 
 A written entry the dictionary's schema does not allow is mended by the machine that wrote it
 (the studio's lexicon/repair_v4.py, docs/LEXICON.md "Broken entries"): a free
 rule first, then a small call for the broken places, then one rewrite, then it is given up on
 record. The sync shares no entry that still waits, so nothing half made leaves this host.
+
+Then every written entry's gender, plural and stressed syllable are held against the dictionaries
+this host has tables of (lexicon/settle_v4.py --auto, docs/LEXICON.md "The check against sources
+runs by itself"): a fact none of them has is put to a model once, and a change is kept only where
+the sources then agree. It runs here and on no other machine, since this host holds every entry
+and its publish pass writes a kept change into the word's own file.
 
 The paid calls go where this host's writers send theirs: production's studio, whose
 capped `asks` container answers them and whose dashboard switches hold them. The address and
@@ -19,6 +25,7 @@ HOME = Path("/home/almonium/lexicon")
 CHECKOUT = HOME / "almonium-studio"
 PYTHON = str(HOME / "venv" / "bin" / "python")
 CALLS = "20"  # paid calls a run at most; repair_v4.py holds a day to 100
+SECOND_LOOKS = "20"  # questions about a contradicted fact a run at most; settle_v4.py holds a day to 1,000
 
 
 def run(*command, env=None, cwd=None):
@@ -41,11 +48,15 @@ def main():
         # the free part still runs: a rule mends what a rule can
         print("no gateway to ask (production's studio container, its address or its secret): rules only this run")
     command = ["nice", "-n", "15", PYTHON, "lexicon/repair_v4.py"] + (["--mend", CALLS] if paid else [])
-    done = run(*command, cwd=CHECKOUT, env=env)
-    print((done.stdout or "").strip()[-2000:])
-    if done.returncode != 0:
-        print((done.stderr or "").strip()[-800:])
-    return done.returncode
+    failed = 0
+    # without a gateway the second look still counts, and still asks the sources that are asked by the word
+    for command in (command, ["nice", "-n", "15", PYTHON, "lexicon/settle_v4.py", "--auto", "--calls", SECOND_LOOKS if paid else "0"]):
+        done = run(*command, cwd=CHECKOUT, env=env)
+        print((done.stdout or "").strip()[-2000:])
+        if done.returncode != 0:
+            print((done.stderr or "").strip()[-800:])
+        failed = failed or done.returncode
+    return failed
 
 
 if __name__ == "__main__":

@@ -259,3 +259,34 @@ def test_asking_the_word_list_keeps_each_answer_and_asks_no_word_twice(tmp_path)
     assert open_sources.ask_taalunie(["weg", "kapot", "c/o", "huis"], tmp_path, pause=0, fetch=fetch) == 1
     assert asked == ["weg", "kapot", "c/o", "kapot", "huis"]  # the one that got no answer is asked again, the others never
     assert open_sources.taalunie_file(tmp_path, "c/o").read_text(encoding="utf-8") == "<root>c/o</root>"
+
+
+def test_a_source_asked_by_the_word_is_asked_for_so_many_words_a_run_and_keeps_its_answers(tmp_path, monkeypatch):
+    import open_sources
+    written = []
+    monkeypatch.setattr(open_sources, "write_facts", lambda name, *rest, **more: written.append(name))
+    asked = []
+    done, waiting = open_sources.ask_by_word("nl", ["fiets", "boek", "fiets", "huis"], 2, folder=tmp_path, fetch=lambda w: asked.append(w) or "<x/>", pause=0)
+    assert (done, waiting, asked, written) == (2, 1, ["fiets", "boek"], ["nl.taalunie.facts.tsv"])
+    assert open_sources.asked_by_word("nl", "boek", tmp_path) and not open_sources.asked_by_word("nl", "huis", tmp_path)
+    assert open_sources.asked_by_word("pl", "dom", tmp_path)  # a language with no such source waits for nothing
+    assert open_sources.ask_by_word("nl", ["fiets", "boek"], 5, folder=tmp_path, fetch=asked.append, pause=0) == (0, 0) and len(asked) == 2
+
+
+def test_a_compound_cmudict_gives_two_main_stresses_is_said_either_way(tmp_path):
+    import open_sources
+    (tmp_path / "cmudict.dict").write_text("overactive OW1 V ER0 AE1 K T IH0 V\nwater W AO1 T ER0\n", encoding="latin-1")
+    said = open_sources.cmudict(tmp_path / "cmudict.dict")
+    assert said["overactive"] == ["/ˈoʊvɚˌæktɪv/", "/ˌoʊvɚˈæktɪv/"] and said["water"] == ["/wˈɔːtɚ/"]
+
+
+def test_the_russian_editions_mark_of_a_secondary_stress_is_no_part_of_a_plural(tmp_path):
+    import gzip
+    import json
+    import open_sources
+    record = {"word": "техпаспорт", "lang_code": "ru", "pos": "noun", "tags": ["masculine"],
+              "forms": [{"form": "тѐхпаспорта́", "tags": ["plural", "nominative"]}, {"form": "тѐхпа́спорта", "tags": ["singular", "genitive"]}]}
+    with gzip.open(tmp_path / "ru.gz", "wt", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    genders, _, plurals, _ = open_sources.native("ru", tmp_path / "ru.gz")
+    assert plurals["техпаспорт"] == {"техпаспорта"} and genders["техпаспорт"] == {"Masc"}

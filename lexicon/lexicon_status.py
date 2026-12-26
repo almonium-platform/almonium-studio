@@ -170,6 +170,12 @@ def build(queue):
             status["repair"] = json.loads(repaired.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             pass
+    looked = OUT / "settle-state" / "summary.json"  # what settle_v4.py --auto found the sources contradict, and what became of it
+    if looked.is_file():
+        try:
+            status["sources"] = json.loads(looked.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pass
     cache_path.write_text(json.dumps(cache))
     target = STATUS / "status.json"
     partial = target.with_suffix(".json.part")

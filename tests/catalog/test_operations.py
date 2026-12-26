@@ -341,6 +341,52 @@ def test_the_entries_tab_shows_what_became_of_the_broken_entries(client, staff, 
     assert "mzee" in page and "given up" in page and "$0.02 spent on mending" in page
 
 
+def test_the_entries_tab_shows_what_the_sources_contradict_and_what_became_of_it(
+    client, staff, settings, tmp_path
+):
+    import json
+
+    status = tmp_path / "status.json"
+    status.write_text(
+        json.dumps(
+            {
+                "built_at": timezone.now().isoformat(),
+                "languages": [],
+                "writers": [],
+                "sources": {
+                    "updated_at": timezone.now().isoformat(),
+                    "per_run": 20,
+                    "per_day": 1000,
+                    "asked_today": 40,
+                    "held": None,
+                    "cost_usd": 19.3,
+                    "total": {"waiting": 322, "corrected": 650, "kept": 228, "disputed": 1},
+                    "languages": {"fr": {"waiting": 320}, "sv": {"waiting": 2}, "nl": {}},
+                    "disputed": [
+                        {
+                            "language": "nl",
+                            "headword": "adellijk",
+                            "fact": "stressed syllable",
+                            "was": "/ˈaː.də.lək/",
+                            "now": "/ˈaː.dəl.lək/",
+                            "why": "the stress is on the first syllable",
+                        }
+                    ],
+                },
+            }
+        )
+    )
+    settings.LEXICON_STATUS_FILE = str(status)
+
+    page = _page(client, show="entries")
+
+    assert "Facts the sources contradict: 322 entries waiting for a second look" in page
+    assert "650 facts corrected, 228 left as written, 1 disputed" in page
+    assert "$19.30 spent on second looks" in page and "40 asked today" in page
+    assert "FR: 320 waiting" in page and "SV: 2 waiting" in page and "NL:" not in page
+    assert "adellijk" in page and "/ˈaː.dəl.lək/" in page and "<td>stress</td>" in page
+
+
 def test_the_entries_tab_says_where_the_status_comes_from_when_there_is_none(
     client, staff, settings
 ):

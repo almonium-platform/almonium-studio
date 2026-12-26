@@ -20,8 +20,9 @@ people who do nothing else, each free to load whole, and none of them is copied 
                speakers (kaikki.org's <lang>-extract.jsonl.gz; CC BY-SA). Read for gender, plural and sounds, and
                for the meanings it numbers (<lang>.native.senses.tsv, which a writer given evidence is shown).
 
-    open_sources.py --from FOLDER [--fetch]     (run from the studio repository root; FOLDER holds the files named
-                                                above, and --fetch downloads the ones it lacks, 1.6 GB in all)
+    open_sources.py [--from FOLDER] [--fetch]   (run from the studio repository root; FOLDER holds the files named
+                                                above, wiktionary/sources unless said, and --fetch downloads the
+                                                ones it lacks, 1.6 GB in all)
     open_sources.py --from FOLDER --ask-taalunie WORDS.json     (asks for the words of the JSON list that FOLDER/taalunie
                                                 has no answer for yet, then writes wiktionary/nl.taalunie.facts.tsv)
 
@@ -67,19 +68,25 @@ GENDER = {"m": "Masc", "f": "Fem", "n": "Neut"}
 
 
 def cmudict(path):
-    """word -> its transcriptions in IPA, the stress mark before the stressed vowel."""
+    """word -> its transcriptions in IPA, the stress mark before the stressed vowel. CMUdict gives a compound two
+    main stresses (overactive: OW1 V ER0 AE1 K T IH0 V) and does not say which is the word's: each is then a way
+    of saying it, with the other as the secondary stress. Written as one transcription with two main stresses,
+    9,764 words contradicted every entry that chose one (26 December 2026)."""
     said = defaultdict(list)
     for line in path.read_text(encoding="latin-1").splitlines():
         word, _, phones = line.partition("#")[0].strip().partition(" ")
         word = re.sub(r"\(\d+\)$", "", word)
         if not phones or not word.replace("'", "").replace("-", "").isalpha():
             continue
-        ipa = ""
-        for phone in phones.split():
-            letters, digit = re.match(r"([A-Z]+)(\d?)", phone).groups()
-            ipa += STRESS.get(digit, "") + (WEAK[letters] if digit == "0" and letters in WEAK else ARPABET[letters])
-        if f"/{ipa}/" not in said[word]:
-            said[word].append(f"/{ipa}/")
+        phones = [re.match(r"([A-Z]+)(\d?)", phone).groups() for phone in phones.split()]
+        main = [at for at, (_, digit) in enumerate(phones) if digit == "1"]
+        for kept in main if len(main) > 1 else [None]:
+            ipa = ""
+            for at, (letters, digit) in enumerate(phones):
+                digit = "2" if digit == "1" and kept not in (None, at) else digit
+                ipa += STRESS.get(digit, "") + (WEAK[letters] if digit == "0" and letters in WEAK else ARPABET[letters])
+            if f"/{ipa}/" not in said[word]:
+                said[word].append(f"/{ipa}/")
     return said
 
 
@@ -154,6 +161,10 @@ def meanings_of(record):
     return " ".join((record.get("pos_title") or record.get("pos") or "").split()), senses
 
 
+def without_grave(text):
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFD", text).replace("\u0300", ""))
+
+
 def native(lang, path, meanings=None):
     """(word -> genders, word -> transcriptions as the facts table writes them, word -> plurals, plain spelling ->
     stressed spellings) out of a language's own Wiktionary: its lemma entries only, the edition's own language only.
@@ -182,7 +193,8 @@ def native(lang, path, meanings=None):
                 if not text or text.startswith("*") or " " in text:
                     continue
                 if "plural" in marks and marks <= {"plural", "nominative"} and record.get("pos") == "noun":
-                    plurals[word].add(plain(text))
+                    # the Russian edition marks a secondary stress with a grave (тѐхпаспорта́), which is no part of the spelling
+                    plurals[word].add(plain(without_grave(text) if lang == "ru" else text))
                 if lang == "ru" and ACUTE in unicodedata.normalize("NFD", text):
                     stressed[plain(text)].add(unicodedata.normalize("NFC", text))
             for sound in record.get("sounds") or []:
@@ -237,6 +249,30 @@ def hiragana(text):
 
 TAALUNIE = ("https://woordenlijst.org/MolexServe/lexicon/find_wordform?database=gig_pro_wrdlst&wordform={word}"
             "&part_of_speech=&paradigm=true&diminutive=true&onlyvalid=true&regex=false")
+
+
+# Where a machine keeps the files it loaded and the answers it was given, beside the tables made from them.
+KEPT = HERE / "wiktionary" / "sources"
+# A source with no file to load: asked word by word, and only for the words another source contradicts us on.
+# The automatic second look (settle_v4.py --auto) asks it first and puts no question to a model before it answered.
+BY_WORD = {"nl": "taalunie"}
+
+
+def asked_by_word(lang, word, folder=None):
+    """Whether the language's word-by-word source has been asked for this word (an answer that has no such word is one)."""
+    return lang not in BY_WORD or taalunie_file(folder or KEPT, word).exists()
+
+
+def ask_by_word(lang, words, most, folder=None, fetch=None, pause=1.0):
+    """Asks the language's word-by-word source for the words it has not been asked for, `most` of them at most, and
+    writes its table again when it learned something. (how many it asked, how many still wait)"""
+    folder = folder or KEPT
+    waiting = [word for word in dict.fromkeys(words) if not taalunie_file(folder, word).exists()]
+    done = ask_taalunie(waiting[:max(0, most)], folder, pause, fetch) if waiting and most > 0 else 0
+    if done:
+        said, genders, plurals = taalunie(folder)
+        write_facts("nl.taalunie.facts.tsv", said, genders, plurals=plurals)
+    return done, len(waiting) - done
 
 
 def taalunie_file(folder, word):
@@ -368,7 +404,7 @@ def write_meanings(name, meanings):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--from", dest="folder", required=True, help="the folder that holds the downloaded files")
+    ap.add_argument("--from", dest="folder", default=str(KEPT), help="the folder that holds the downloaded files (wiktionary/sources unless said)")
     ap.add_argument("--own", default="de,fr,es,it,pt,ru", help="the languages whose own Wiktionary is read (each takes a minute or so)")
     ap.add_argument("--fetch", action="store_true", help="download the files the folder does not hold yet")
     ap.add_argument("--ask-taalunie", help="a JSON list of Dutch words: ask woordenlijst.org for the ones not asked yet, one a second")

@@ -88,6 +88,30 @@
       {% endif %}
     </details>
     {% endif %}
+    {% if entries.sources %}
+    <details class="ops-list-meters"{% if entries.sources.held %} open{% endif %}>
+      <summary>Facts the sources contradict: {% if entries.sources.waiting %}{{ entries.sources.waiting }} entr{{ entries.sources.waiting|pluralize:"y,ies" }} waiting for a second look{% else %}none waiting{% endif %}, {{ entries.sources.corrected }} fact{{ entries.sources.corrected|pluralize }} corrected, {{ entries.sources.kept }} left as written{% if entries.sources.disputed_count %}, {{ entries.sources.disputed_count }} disputed{% endif %}{% if entries.sources.held %}, <span class="ops-error">held</span>{% endif %}{% if entries.sources.cost_usd %} · ${{ entries.sources.cost_usd|floatformat:2 }} spent on second looks{% endif %}</summary>
+      <p class="muted">Every ten minutes the gender, the plural and the stressed syllable of each written entry are held against the dictionaries the server has tables of. A fact none of them has is put to a model once, with what each source says; a change is kept only where the sources then agree, and is written into the entry's own file. At most {{ entries.sources.per_run }} questions a run and {{ entries.sources.per_day }} a day; {{ entries.sources.asked_today }} asked today.</p>
+      {% if entries.sources.held %}<p class="ops-error">The gateway holds the calls: {{ entries.sources.held }}</p>{% endif %}
+      <ul class="plain">
+        {% for language in entries.sources.languages %}<li>{{ language.language|upper }}: {{ language.waiting }} waiting</li>{% endfor %}
+        {% if entries.sources.unasked %}<li>{{ entries.sources.unasked }} word{{ entries.sources.unasked|pluralize }} not asked of the official word list yet (one a second); no question about them before it answers</li>{% endif %}
+        {% if entries.sources.being_written %}<li>{{ entries.sources.being_written }} correction{{ entries.sources.being_written|pluralize }} decided, written into the entry at the next publish pass</li>{% endif %}
+        {% if entries.sources.no_answer %}<li>{{ entries.sources.no_answer }} entr{{ entries.sources.no_answer|pluralize:"y,ies" }} left alone: the question got no answer three times</li>{% endif %}
+      </ul>
+      {% if entries.sources.disputed %}
+      <p class="muted">Disputed: the model proposed a change and the sources do not have it either. Nothing was changed.</p>
+      <table class="ops-table">
+        <thead><tr><th>Word</th><th>Fact</th><th>The entry has</th><th>Proposed</th><th>Why</th></tr></thead>
+        <tbody>
+          {% for word in entries.sources.disputed %}
+          <tr><td>{{ word.language|upper }} <strong>{{ word.headword }}</strong></td><td>{{ word.fact }}</td><td>{{ word.was }}</td><td>{{ word.now }}</td><td class="muted">{{ word.why }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </details>
+    {% endif %}
 
     {% if lexicon_publish %}
     <div class="ops-publish-bar">

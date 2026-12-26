@@ -94,6 +94,7 @@ def lexicon_status() -> dict | None:
             for machine, count in sorted(machines.items(), key=lambda pair: -pair[1])
         ],
         "repair": _repair(raw.get("repair")),
+        "sources": _sources(raw.get("sources")),
         "built_at": built,
         "stale": built is None or timezone.now() - built > STALE,
         "queue": raw.get("queue", ""),
@@ -151,6 +152,59 @@ def _repair(raw: dict | None) -> dict | None:
                 "why": word.get("why", ""),
             }
             for word in raw.get("not in the dictionary") or []
+        ],
+    }
+
+
+# what lexicon/settle_v4.py --auto asks about, as the page says them
+SOURCE_FACTS = {
+    "gender": "gender",
+    "plural": "plural",
+    "stressed syllable": "stress",
+    "transcription": "stress",
+}
+
+
+def _sources(raw: dict | None) -> dict | None:
+    """What the dictionaries the server has tables of contradict in the written entries, and what
+    became of each such fact, for the Entries section.
+
+    ``disputed`` are the changes a second look proposed and the sources did not confirm: they are
+    applied nowhere, and are the ones a person may want to read.
+    """
+
+    if not isinstance(raw, dict):
+        return None
+    total = raw.get("total") or {}
+    return {
+        "updated_at": parse_datetime(raw.get("updated_at") or ""),
+        "waiting": total.get("waiting") or 0,
+        "unasked": total.get("unasked") or 0,
+        "no_answer": total.get("no answer") or 0,
+        "corrected": total.get("corrected") or 0,
+        "being_written": total.get("being written") or 0,
+        "kept": total.get("kept") or 0,
+        "disputed_count": total.get("disputed") or 0,
+        "asked_today": raw.get("asked_today") or 0,
+        "per_day": raw.get("per_day") or 0,
+        "per_run": raw.get("per_run") or 0,
+        "held": raw.get("held") or "",
+        "cost_usd": raw.get("cost_usd") or 0,
+        "languages": [
+            {"language": language, "waiting": counts.get("waiting") or 0}
+            for language, counts in (raw.get("languages") or {}).items()
+            if counts.get("waiting")
+        ],
+        "disputed": [
+            {
+                "language": word.get("language", ""),
+                "headword": word.get("headword", ""),
+                "fact": SOURCE_FACTS.get(word.get("fact", ""), word.get("fact", "")),
+                "was": word.get("was", ""),
+                "now": word.get("now", ""),
+                "why": word.get("why", ""),
+            }
+            for word in raw.get("disputed") or []
         ],
     }
 

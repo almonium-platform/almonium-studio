@@ -153,8 +153,9 @@ of its exact text are in each entry's `.meta.json`. A prompt change never starts
 - Another machine has the code and the entries after a pull and a sync, and none of the tables
   the checks read: `wiktionary/` is built, not kept. `lemma_index.py --langs en,de,fr,es,it,pt,ru`
   builds the index of the English edition (the gate, the witness and the evidence block read it),
-  and `open_sources.py --from FOLDER --fetch` downloads the other sources (1.6 GB) and builds
-  theirs, the own editions' meanings among them. Writing without evidence needs only the first.
+  and `open_sources.py --fetch` downloads the other sources (1.6 GB, kept in `wiktionary/sources`
+  unless `--from` names another folder) and builds theirs, the own editions' meanings among them.
+  Writing without evidence needs only the first.
 - The reader of every sample is GPT Astra 6.2 at extra-high effort in the ChatGPT app, one file a
   chat (the owner, 19 November 2026); the answer files do not say so themselves. The app searches
   the web as it reads: one file had it look at 169 sites, the Oxford, Cambridge and Collins
@@ -2225,7 +2226,9 @@ The order of the work, each step ending when the command no longer lists its par
    Look for an official or scholarly source of the language beside Wiktionary now, not after the run: a word
    list of the language's academy, a pronouncing dictionary, the language's own Wiktionary on kaikki.org
    (`open_sources.py`). Dutch has the Taalunie's list; Wiktionary alone was wrong in about half of the stress
-   disagreements read on 26 December.
+   disagreements read on 26 December. A source that can only be asked word by word goes into
+   `open_sources.BY_WORD`, and the automatic second look then asks it before any model; a language whose
+   standards stress words differently goes into `settle_v4.PLACE_DECIDES_STRESS`.
 3. **The MUST parts of the prompt** (`prompting.py`) and of the checks (`check_v4.ARTICLES`,
    `ingest_v4.OPEN_PLACES` and `SLOTS`), and the symbol list `inventories/<variety>.json`.
 4. **A trial of thirty to fifty words** in a scratch `LEXICON_OUT`, read blind by a model of another maker (about
@@ -2493,14 +2496,94 @@ together; a second source for them (their own Wiktionaries, where kaikki.org has
 word's own file. The decisions folder (`out/review-settle`) had not been shared since the dictionary moved to
 the host, so a decision made on the laptop changed nothing: `lexicon_data_sync.entry_dirs()` now carries it.
 
-**What this laptop lacks.** `language_ready.py` shows no second-source table for any language here: the tables
-of CMUdict, Britfone, OpenRussian and the six own-edition Wiktionaries were not rebuilt after the disk was
-remade on 1 December (`open_sources.py --from FOLDER --fetch`, 1.6 GB). Until they are, every check on this
-machine has one source.
+**What this laptop lacked.** `language_ready.py` showed no second-source table for any language here: the
+tables of CMUdict, Britfone, OpenRussian and the six own-edition Wiktionaries were not rebuilt after the disk
+was remade on 1 December. They were built again the same day (`open_sources.py --fetch`), and the host builds
+its own; see the next section.
 
-**Not done.** The check is still run by hand. Making it part of the pipeline means: the facts tables on the
-host (the Taalunie's answers are on the laptop only), a disagreement of two sources turned into a fault the
-ten-minute repair job sees and mends with the sources shown, and its count on the Studio's Entries page.
+### The check against sources runs by itself (26 December 2026)
+
+Until this day the check was started by hand, so a fact a dictionary contradicts was found when somebody
+looked. It is now the second half of the host's ten-minute repair job (`host/repair-entries`, after the
+mending): `settle_v4.py --auto`.
+
+**What a run does.** For every written language it holds each entry's gender, plural and stressed syllable
+against every table the host has, and puts an entry with a fact none of them has to a model once (Opus at
+medium effort, through the studio's gateway like the writers' calls, purpose `lexicon_settle`). The rules are
+the ones of the second look as it was: a change is kept only where the sources then agree, a kept change is
+written into the word's own file by the next publish pass, a disputed one is on file and applied nowhere.
+The sounds are not asked about: what is left of them after the notation rules is still partly notation.
+
+**Only what changed.** A language is read again only when its written files, its tables or its answers
+changed (`language_mark`: names, sizes and times, and the scripts), or while it still has something to ask.
+A first look at all twelve languages took 4 min 48 s on the laptop and 1.6 GB at English; a run in which
+nothing was written reads nothing.
+
+**A fact is asked about once.** What is paid for is a decision about one fact of one word: while the entry
+has the value the decision was made about, it is not asked about again, however the rest of the entry or the
+wording of the question changed (until this day the identity was the question's text, and a rewritten
+definition bought the answer twice). It is asked about once more only when a dictionary that did not have
+the word then has it now and contradicts it too. The 918 decisions of the morning answer every lead Dutch,
+Polish and Ukrainian have: nothing of theirs is asked again.
+
+**The limits, which the page states.** Twenty questions a run (`SECOND_LOOKS` in `host/repair-entries`) and
+1,000 a day (`--day`); the gateway's own switches hold the calls like any others, and a run that is told so
+asks nothing more. A question that got no answer three times is left alone and counted.
+
+**A source asked by the word.** The Taalunie's list has no file to load. `open_sources.BY_WORD` names it
+for Dutch: a run asks it for the words of the open leads, 300 words a run at one a second, keeps the
+answers in `wiktionary/sources/taalunie` and writes `nl.taalunie.facts.tsv` again. No question about a
+word goes to a model before the list has answered for it: for three Dutch words in four its answer settled
+the matter for nothing.
+
+**The tables on the host.** The infra playbook builds them once (`open_sources.py --fetch`, 1.6 GB kept in
+`data/wiktionary/sources`; 2 GB of memory at the Russian edition). The repair unit's memory limit is 3 GB.
+
+**Two faults of the tables, found by reading the questions before any was paid for.**
+
+- CMUdict gives a compound two main stresses (overactive `OW1 V ER0 AE1`) and does not say which is the
+  word's. Written as one transcription with two, 9,764 words contradicted every entry that chose one. Each
+  is now a way of saying the word, with the other as the secondary stress (`open_sources.cmudict`).
+- The Russian Wiktionary marks a secondary stress with a grave (тѐхпаспорта́), which the plural kept, so the
+  same plural differed (`open_sources.native`).
+
+And one of the comparison: CMUdict is American throughout and was held against the British transcriptions
+too. English stresses many words differently in its two standards (nearsighted, toupee), so a transcription
+named for the other standard alone no longer makes a question (`settle_v4.PLACE_DECIDES_STRESS`). English
+went from 1,364 entries to 1,136 and Russian from 367 to 227.
+
+**What waits on the first day**, counted on the laptop with every table, nothing paid:
+
+| | entries | with a fact no source has | waiting for a question |
+|---|---:|---:|---:|
+| English | 96,023 | 1,136 | 1,136 |
+| German | 56,920 | 790 | 789 |
+| French | 46,848 | 144 | 144 |
+| Spanish | 43,506 | 285 | 285 |
+| Italian | 39,429 | 230 | 230 |
+| Portuguese | 30,229 | 204 | 204 |
+| Russian | 40,815 | 227 | 227 |
+| Ukrainian | 23,342 | 149 | 0 |
+| Polish | 34,447 | 58 | 0 |
+| Dutch | 31,001 | 64 | 0 |
+| Swedish, Turkish | 238 | 3 | 3 |
+
+About 3,000 questions, three days at the day's limit, some $63 at list price by what the morning's 918 cost
+($0.021 each). With the English Wiktionary alone the same seven languages had 3,358: the own editions took
+260 of French's 404 away for nothing. Of the English questions read, most are the entry against one odd
+transcription of Wiktionary's (consolingly, misogynistic), which the model is expected to keep.
+
+**Where it shows.** The run writes `out/settle-state/summary.json` (this machine's own, like its
+`state.json`; the folder is not shared, the decisions in `out/review-settle` are). `lexicon_status.py` puts
+it into the status file as `sources`, and the Studio's Entries section shows it under "Broken entries":
+"Facts the sources contradict", with what waits by language, what was corrected and kept, the limits and
+what was asked today, a held gateway in red, and the disputed changes by word, which are the ones a person
+may want to read.
+
+**Not done.** Swedish and Turkish have no line in `witness.py` yet (three leads between them); the forms'
+own transcriptions are not checked; Polish and Ukrainian still rest on one source. A look reads a whole
+language when one file of it changed: if that weighs on the host during a burn, the leads can be kept by
+the entry.
 
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 

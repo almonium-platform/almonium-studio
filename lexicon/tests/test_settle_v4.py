@@ -106,3 +106,105 @@ def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_moving_
     assert settle_v4.leads_of("es", word("/pa.ˈle.bɾa/"), TABLE) == []  # the sounds alone are not asked about
     monkeypatch.setattr(settle_v4, "FACTS", {"gender"})
     assert [lead["fact"] for lead in settle_v4.leads_of("es", word("/ˈpa.le.bɾa/", gender="Masc"), TABLE)] == ["gender"]
+
+
+def test_a_fact_decided_once_is_not_asked_about_again_until_another_dictionary_contradicts_it_too():
+    lead = settle_v4.leads_of("es", word(gender="Masc"), TABLE)[0]
+    kept = {"fact": "gender", "lexeme": 0, "variety": None, "was": "Masc", "verdict": "keep", "sources": 1}
+    assert settle_v4.still_open([lead], [kept]) == []  # however the question would be worded today
+    assert settle_v4.still_open([lead], [{**kept, "was": "Neut"}]) == [lead]  # the entry says something else now
+    assert settle_v4.still_open([{**lead, "sources": 2}], [kept]) == [{**lead, "sources": 2}]  # new evidence: asked once more
+    stress = {"fact": "stressed syllable", "lexeme": 0, "variety": "es-ES", "was": "/ˈpa.la.bɾa/", "sources": 1}
+    whole = {**stress, "fact": "transcription"}
+    assert settle_v4.still_open([stress], [{**stress, "fact": "sounds", "verdict": "keep"}]) == []  # the whole transcription was asked about
+    assert settle_v4.still_open([whole], [{**stress, "verdict": "keep"}]) == [whole]  # the stress alone said nothing of the sounds
+
+
+def automatic(tmp_path, monkeypatch, entries, answer=None):
+    """A run of --auto over the given written entries of Spanish, with a model that answers `answer`."""
+    import argparse
+    monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
+    monkeypatch.setattr(settle_v4, "STATE_FOLDER", tmp_path / "own")
+    looked, asked = [], []
+    monkeypatch.setattr(settle_v4.witness, "facts", lambda lang: TABLE)
+    monkeypatch.setattr(settle_v4, "look", lambda lang, table: (looked.append(lang), (len(entries), [(h, e, leads) for h, e in entries
+                                                                                              if (leads := settle_v4.leads_of(lang, e, table))]))[1])
+    monkeypatch.setattr(settle_v4, "language_mark", lambda lang: str(sorted(p.name for p in (tmp_path / lang).glob("*")) if (tmp_path / lang).is_dir() else []))
+
+    def model(a, question, system, headword):
+        asked.append(headword)
+        return (answer or {"decisions": [{"n": 1, "verdict": "change", "value": "Fem", "why": "la palabra"}]}), {"total_cost_usd": 0.02}
+    monkeypatch.setattr(settle_v4, "by_command", model)
+    monkeypatch.delenv("ALMONIUM_GATEWAY_URL", raising=False)
+    a = argparse.Namespace(langs="es", calls=2, day=3, lookups=0, workers=1, dry=False, model="m", effort="medium")
+    return a, looked, asked
+
+
+def test_the_automatic_run_asks_within_its_limits_and_never_twice(tmp_path, monkeypatch):
+    entries = [(f"palabra{n}", word("/pa.ˈla.bɾa/", gender="Masc")) for n in range(5)]
+    a, looked, asked = automatic(tmp_path, monkeypatch, entries)
+    first = settle_v4.auto(a, today="2026-12-26")
+    assert asked == ["palabra0", "palabra1"] and first["asked_today"] == 2  # two a run
+    assert first["languages"]["es"] == {"differ": 5, "being written": 2, "corrected": 2, "waiting": 3, "entries": 5, "unasked": 0}
+    assert first["facts"] == ["gender", "plural", "stressed syllable"] and first["cost_usd"] == 0.04
+    second = settle_v4.auto(a, today="2026-12-26")
+    assert asked == ["palabra0", "palabra1", "palabra2"] and second["asked_today"] == 3  # three a day
+    assert settle_v4.auto(a, today="2026-12-26")["total"]["waiting"] == 2 and len(asked) == 3
+    settle_v4.auto(a, today="2026-12-27")
+    assert asked[3:] == ["palabra3", "palabra4"]  # the day after, the rest
+    again = len(looked)
+    done = settle_v4.auto(a, today="2026-12-27")
+    assert len(looked) == again and len(asked) == 5  # nothing changed and nothing waits: the language is not read
+    assert done["total"]["waiting"] == 0 and done["total"]["corrected"] == 5
+    assert json.loads((tmp_path / "own" / "summary.json").read_text(encoding="utf-8"))["total"] == done["total"]
+
+
+def test_a_disputed_change_is_named_for_the_page_and_a_question_without_an_answer_is_given_up(tmp_path, monkeypatch):
+    a, _, asked = automatic(tmp_path, monkeypatch, [("palabra", word("/pa.ˈla.bɾa/", gender="Masc"))],
+                            answer={"decisions": [{"n": 1, "verdict": "change", "value": "Neut", "why": "el palabra"}]})
+    said = settle_v4.auto(a, today="2026-12-26")
+    assert said["disputed"] == [{"language": "es", "headword": "palabra", "fact": "gender", "was": "Masc", "now": "Neut", "why": "el palabra"}]
+    assert said["total"]["disputed"] == 1 and said["total"]["waiting"] == 0
+    for path in (tmp_path / "es").glob("*"):
+        path.unlink()
+    (tmp_path / "own" / "state.json").unlink()
+    monkeypatch.setattr(settle_v4, "by_command", lambda *_: "error")
+    for _ in range(settle_v4.TRIES):
+        said = settle_v4.auto(a, today="2026-12-26")
+    assert said["total"]["no answer"] == 1 and said["total"]["waiting"] == 0  # left alone, and counted
+
+
+def test_a_held_gateway_ends_the_asking_of_the_run(tmp_path, monkeypatch):
+    import review_v4
+    a, _, _ = automatic(tmp_path, monkeypatch, [(f"palabra{n}", word("/pa.ˈla.bɾa/", gender="Masc")) for n in range(2)])
+    calls = []
+
+    def held(*args, **kwargs):
+        calls.append(kwargs.get("purpose"))
+        raise review_v4.Wall("the plan's week is used up")
+    monkeypatch.setenv("ALMONIUM_GATEWAY_URL", "http://studio.test/api/v1")
+    monkeypatch.setattr(review_v4, "ask_gateway", held)
+    said = settle_v4.auto(a, today="2026-12-26")
+    assert calls == ["lexicon_settle"] and said["held"] == "the plan's week is used up"  # asked once, then nothing more
+    assert said["total"]["waiting"] == 2 and said["asked_today"] == 0
+
+
+def test_a_word_is_not_put_to_a_model_before_the_source_asked_by_the_word_has_answered(tmp_path, monkeypatch):
+    a, _, asked = automatic(tmp_path, monkeypatch, [("palabra", word("/pa.ˈla.bɾa/", gender="Masc"))])
+    answered = set()
+    monkeypatch.setattr(settle_v4.open_sources, "BY_WORD", {"es": "taalunie"})
+    monkeypatch.setattr(settle_v4.open_sources, "asked_by_word", lambda lang, w, folder=None: w in answered)
+    monkeypatch.setattr(settle_v4.open_sources, "ask_by_word", lambda lang, words, most, **_: (answered.update(words[:most]), (min(most, len(words)), len(words) - min(most, len(words))))[1])
+    said = settle_v4.auto(a, today="2026-12-26")
+    assert asked == [] and said["languages"]["es"]["unasked"] == 1 and said["total"]["waiting"] == 1
+    a.lookups = 5
+    assert settle_v4.auto(a, today="2026-12-26")["languages"]["es"]["unasked"] == 0 and asked == ["palabra"]
+
+
+def test_an_american_source_alone_says_nothing_against_a_british_stress():
+    american = {"nearsighted": (set(), [({"General-American"}, "/nˈɪɹsˌaɪtɪd/", False)], set(), {"CMUdict"})}
+    entry = {"headword": "nearsighted", "lexemes": [{"lemma": "nearsighted", "pos": "ADJ", "senses": [{"definition": "d"}], "pronunciations": [
+        {"variety": "en-US", "ipa": "/ˌnɪɹ.ˈsaɪ.tɪd/"}, {"variety": "en-GB", "ipa": "/ˌnɪə.ˈsaɪ.tɪd/"}]}]}
+    assert [(lead["variety"], lead["fact"]) for lead in settle_v4.leads_of("en", entry, american)] == [("en-US", "stressed syllable")]
+    unnamed = {"nearsighted": (set(), [(set(), "/ˈnɪəsaɪtɪd/", False)], set(), {"the English Wiktionary"})}
+    assert [lead["variety"] for lead in settle_v4.leads_of("en", entry, unnamed)] == ["en-US", "en-GB"]  # named for no place: of either
