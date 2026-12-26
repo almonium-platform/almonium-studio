@@ -5699,6 +5699,18 @@ Franko's preface apart from the story, the longest paragraph 4,009 characters.
   numeral is a chapter number when a full stop follows it or it is the whole title; "І знову
   весна" opens with the word for "and".
 
+- **A novel with no chapters is cut into parts** (`ingest/tei.py`, `_cut_by_size`). В неділю
+  рано зілля копала and Записки кирпатого Мефістофеля are 2,000 paragraphs in one division,
+  parted only by the author's breaks (`<milestone>`), and came in as one chapter of 57,000 and
+  73,000 words. A division over `UNSPLIT_DOCUMENT_CHARS` (60,000) with no divisions inside it
+  is cut as an EPUB with no headings is: a part closes at the author's break once it holds
+  `PART_AT_A_BREAK` (0.75) of `SIZE_SPLIT_TARGET_CHARS` (20,000), and between two paragraphs
+  before it would pass `PART_AT_MOST` (1.5) of it. The break at a cut is the cut. The parts
+  are marked `cut: size`, so they are the story and carry no name.
+- **Footnotes are one chapter** (`_gather_notes`). Тіні забутих предків keeps each of its 29
+  notes in a `<div type="notes">` of its own, and each came in as a chapter of forty
+  characters.
+
 Almonium lists these texts as sources of the works it knows (its `EltecCatalogSource`), by the
 table each collection publishes; only the Ukrainian collection is read so far.
 

@@ -261,3 +261,121 @@ def test_a_change_of_who_is_on_stage_is_not_a_chapter(tmp_path) -> None:
         "Лопахин. Пришел поезд, слава богу.",
         "Дуняша. Скоро два.",
     ]
+
+
+_ELTEC_HEAD = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="UKR00001" xml:lang="uk">'
+    "<teiHeader><fileDesc><titleStmt><title>Повість</title><author>Автор</author></titleStmt>"
+    "<publicationStmt><p>ELTeC</p></publicationStmt><sourceDesc><p>x</p></sourceDesc>"
+    "</fileDesc></teiHeader>"
+)
+
+
+def test_notes_that_stand_one_to_a_division_are_one_chapter(tmp_path) -> None:
+    # ELTeC's Тіні забутих предків: 29 footnotes, each in a division of its own, 29 chapters
+    source = tmp_path / "novel.xml"
+    source.write_text(
+        _ELTEC_HEAD + "<text><body><p>Іван був дев'ятнадцятою дитиною.</p></body><back>"
+        '<div type="notes"><note xml:id="n1">Безлісній горі.</note></div>'
+        '<div type="notes"><note xml:id="n2">Штани.</note></div>'
+        '<div type="notes"><note xml:id="n3">Смереки, рід наших ялинок.</note></div>'
+        "</back></text></TEI>",
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(source, edition_slug="tini-uk-original", work_slug="tini")
+
+    assert sorted({block.chapter for block in artifact.blocks}) == [0, 1]
+    assert [block.text for block in artifact.blocks if block.chapter == 1] == [
+        "Безлісній горі.",
+        "Штани.",
+        "Смереки, рід наших ялинок.",
+    ]
+
+
+def _undivided(sections: int, paragraphs: int = 10) -> str:
+    """A body with no chapters: paragraphs of 402 characters, parted by the author's breaks."""
+
+    paragraph = "<p>" + "Сипав жалем. " * 31 + "</p>"
+    return '<milestone unit="section"/>'.join(paragraph * paragraphs for _ in range(sections))
+
+
+def test_a_novel_without_chapters_is_cut_at_the_authors_breaks(tmp_path) -> None:
+    # ELTeC's В неділю рано зілля копала: 2,147 paragraphs and 84 breaks in one division, which
+    # came in as one chapter of 57,000 words
+    source = tmp_path / "novel.xml"
+    source.write_text(
+        _ELTEC_HEAD + f"<text><body>{_undivided(sections=20)}</body></text></TEI>",
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(source, edition_slug="zillia-uk-original", work_slug="zillia")
+
+    chapters = sorted({block.chapter for block in artifact.blocks})
+    sizes = [
+        sum(len(block.text) for block in artifact.blocks if block.chapter == chapter)
+        for chapter in chapters
+    ]
+    # 80,400 characters in sections of 4,020: a part closes at the first break past 15,000
+    assert sizes == [16_080] * 5
+    assert all(block.attributes.get("cut") == "size" for block in artifact.blocks)
+    assert {block.chapter for block in artifact.blocks if block.attributes.get("continues")} == {
+        1,
+        2,
+        3,
+        4,
+    }
+    # the break at a cut is the cut: no part opens or closes with one
+    for chapter in chapters:
+        own = [block for block in artifact.blocks if block.chapter == chapter]
+        assert own[0].type == BlockType.PARAGRAPH and own[-1].type == BlockType.PARAGRAPH
+    assert sum(block.type == BlockType.SEPARATOR for block in artifact.blocks) == 15
+    assert [warning.code for warning in artifact.warnings] == ["long_document_split_by_size"]
+    # not a word is lost
+    assert sum(len(block.text) for block in artifact.blocks) == 80_400
+
+
+def test_a_novel_without_chapters_or_breaks_is_cut_between_paragraphs(tmp_path) -> None:
+    source = tmp_path / "novel.xml"
+    source.write_text(
+        _ELTEC_HEAD + f"<text><body>{_undivided(sections=1, paragraphs=200)}</body></text></TEI>",
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(source, edition_slug="novel-uk-original", work_slug="novel")
+
+    sizes = [
+        sum(len(block.text) for block in artifact.blocks if block.chapter == chapter)
+        for chapter in sorted({block.chapter for block in artifact.blocks})
+    ]
+    # 200 paragraphs of 402 characters: a part closes before the paragraph that would take it
+    # past 30,000
+    assert sizes == [29_748, 29_748, 20_904]
+
+
+def test_a_short_text_and_a_text_with_chapters_are_left_as_they_are(tmp_path) -> None:
+    short = tmp_path / "short.xml"
+    short.write_text(
+        _ELTEC_HEAD + f"<text><body>{_undivided(sections=10)}</body></text></TEI>",
+        encoding="utf-8",
+    )
+    chaptered = tmp_path / "chaptered.xml"
+    chaptered.write_text(
+        _ELTEC_HEAD
+        + "<text><body>"
+        + "".join(
+            f'<div type="chapter"><head>{number}.</head>{_undivided(sections=10)}</div>'
+            for number in ("I", "II", "III")
+        )
+        + "</body></text></TEI>",
+        encoding="utf-8",
+    )
+
+    one = ingest_tei(short, edition_slug="short-uk-original", work_slug="short")
+    three = ingest_tei(chaptered, edition_slug="chaptered-uk-original", work_slug="chaptered")
+
+    # 40,200 characters, under UNSPLIT_DOCUMENT_CHARS: one chapter, as an EPUB's would be
+    assert {block.chapter for block in one.blocks} == {0}
+    assert sorted({block.chapter for block in three.blocks}) == [0, 1, 2]
+    assert not any(block.attributes.get("cut") for block in [*one.blocks, *three.blocks])

@@ -10,6 +10,7 @@ from xml.etree.ElementTree import Element
 from defusedxml import ElementTree
 
 from almonium_studio import ingest_processor_version
+from almonium_studio.ingest.chapter_split import SIZE_SPLIT_TARGET_CHARS, UNSPLIT_DOCUMENT_CHARS
 from almonium_studio.ingest.common import BlockBuilder, sha256_file
 from almonium_studio.ingest.completeness import keep_what_is_left_out, tei_text
 from almonium_studio.ingest.text_marks import without_marks
@@ -100,6 +101,71 @@ def _fold_stage_configurations(container: Element) -> None:
             container.extend(list(child))
         else:
             container.append(child)
+
+
+def _gather_notes(container: Element) -> None:
+    """Make one division of the notes that stand one to a division, side by side.
+
+    ELTeC's Тіні забутих предків keeps each of its 29 footnotes in a ``<div type="notes">`` of
+    its own at the back, and each came in as a chapter of forty characters.
+    """
+
+    first = None
+    for child in list(container):
+        _gather_notes(child)
+        if _local_name(child) != "div" or child.get("type") != "notes":
+            first = None
+        elif first is None:
+            first = child
+        else:
+            first.extend(list(child))
+            container.remove(child)
+
+
+# Where an author parted a text that has no chapters: a part is closed there once it is this
+# share of SIZE_SPLIT_TARGET_CHARS, and between any two paragraphs once it is half as long again.
+PART_AT_A_BREAK = 0.75
+PART_AT_MOST = 1.5
+_AUTHORS_BREAK = frozenset({"milestone", "space"})
+
+
+def _cut_by_size(section: Element) -> list[Element]:
+    """A long division with no divisions inside it, in parts of about SIZE_SPLIT_TARGET_CHARS.
+
+    ELTeC's В неділю рано зілля копала and Записки кирпатого Мефістофеля have no chapters: the
+    body is 2,000 paragraphs parted only by the author's breaks, and came in as one chapter of
+    57,000 and 73,000 words. As in an EPUB with no chapter headings (``split_by_size``), such a
+    text is cut between its paragraphs, and here at the author's own breaks where there are
+    any: the break at a cut is the cut. ``[section]`` comes back where nothing is to be cut.
+    """
+
+    if any(_local_name(child) == "div" for child in section):
+        return [section]
+    if len(_own_text(section)) <= UNSPLIT_DOCUMENT_CHARS:
+        return [section]
+    parts: list[list[Element]] = [[]]
+    size = 0
+    for child in section:
+        breaks = _local_name(child) in _AUTHORS_BREAK
+        length = len(_normalized_text(child))
+        if breaks and size >= PART_AT_A_BREAK * SIZE_SPLIT_TARGET_CHARS:
+            parts.append([])
+            size = 0
+            continue
+        if size and size + length > PART_AT_MOST * SIZE_SPLIT_TARGET_CHARS:
+            parts.append([])
+            size = 0
+        parts[-1].append(child)
+        size += length
+    parts = [part for part in parts if any(_normalized_text(child) for child in part)]
+    if len(parts) < 2:
+        return [section]
+    pieces = []
+    for part in parts:
+        piece = Element(section.tag, dict(section.attrib))
+        piece.extend(part)
+        pieces.append(piece)
+    return pieces
 
 
 def _own_text(section: Element) -> str:
@@ -315,6 +381,7 @@ def ingest_tei(
     if text is None:
         raise ValueError("TEI document has no text element")
     _fold_stage_configurations(text)
+    _gather_notes(text)
     sections = _sections(text)
     if not sections:
         raise ValueError("TEI document contains no supported text sections")
@@ -327,6 +394,34 @@ def ingest_tei(
     chapter = 0
     for position, section in enumerate(sections):
         previous_count = len(builder.blocks)
+        parts = _cut_by_size(section)
+        if len(parts) > 1:
+            first_chapter = chapter
+            for part in parts:
+                since = len(builder.blocks)
+                _extract_section(part, chapter=chapter, source_name=source_name, builder=builder)
+                if len(builder.blocks) == since:
+                    continue
+                # the parts of a text cut by size are the story, whatever they are called, and
+                # each after the first goes on with the one before it
+                builder.mark(chapter, since=since, cut="size")
+                if chapter > first_chapter:
+                    builder.mark(chapter, since=since, continues=True)
+                chapter += 1
+            builder.warnings.append(
+                IngestionWarning(
+                    code="long_document_split_by_size",
+                    message=(
+                        f"Cut a {len(_own_text(section)):,}-character division into "
+                        f"{chapter - first_chapter} chapters at about "
+                        f"{SIZE_SPLIT_TARGET_CHARS:,} characters, at the author's breaks where "
+                        "it has them: it has no chapters of its own"
+                    ),
+                    source_ref=_section_ref(section, source_name=source_name, position=position),
+                    chapter=first_chapter,
+                )
+            )
+            continue
         _extract_section(
             section,
             chapter=chapter,
