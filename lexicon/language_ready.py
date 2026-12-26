@@ -113,6 +113,7 @@ PARTS = {
     ("note_pass.py", "SLAVIC"): (DECIDE, "a language with aspect pairs and animacy, for the pass that reads notes into fields"),
     ("translation_pass.py", "READERS"): (DECIDE, "the languages a sense is translated into: a language a reader may know, once the dictionary has entries in it"),
     ("translation_pass.py", "HARD"): (DECIDE, "a few words of a language whose translation turns on the sense, for a trial of the translation pass in it"),
+    ("translation_pass.py", "NOT_OF"): (DECIDE, "letters a language lacks that a neighbour written in the same script has, so that a translation in the neighbour's spelling is refused"),
     ("gold_candidates.py", "QUESTIONS"): (DECIDE, "what a reviewer of a language on trial is asked beyond the entries"),
     # ---- audio, the tour, books, the Studio page ----
     ("tts_recipe.py", "VOICES"): (DECIDE, "the voices the owner has listened to: a language without one has no clips"),

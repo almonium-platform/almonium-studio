@@ -5416,7 +5416,7 @@ an item later; nothing here forbids it.
 - Machine translation of the bare word was not considered further: it gives every sense of *bank* the same
   word.
 
-**The trial** (`translation_pass.py`: collect, ask, judge, report; nothing is written into an entry yet).
+**The trial** (`translation_pass.py`: collect, ask, judge, report).
 496 senses of English, German and Polish words, half from lexemes with a sense of A1 to B1 and a few known
 hard words (*know*, *miss*, *kennen*, *ręka*), each translated into the nine other languages in one call of
 about 25 senses, by four writers. Every translation was then read, unsigned and shuffled, by three judges:
@@ -5444,8 +5444,39 @@ where a sense's definition is still the same (10 senses, 28 places), Opus gave t
 times first. Gemini was not asked: its allowance was used up that day.
 
 Counts for the fill, from the laptop's clean entries: 763,484 senses, of them 140,489 at A1 to B1. A sense
-costs about 306 tokens of answer for nine languages. Not built: the step that writes the answers into the
-files, and which senses come first.
+costs about 306 tokens of answer for nine languages.
+
+**The fill** (`translation_pass.py`: fill, ask `--apply`, apply). One writer, Claude Opus 5.6 at medium
+effort, and no judge behind it: the trial's judges faulted one translation in 67, mostly as the weaker of
+two good words, and a second model over every answer would double the price to remove them.
+
+- `fill` draws every sense of the written entries that has an identifier and no translations into batches
+  of about 25, the lowest level first (`a1-en-00001.json` is asked before any `a2-`), with the file each
+  word stands in. A sense some batch of the work folder holds already under the same definition is not
+  drawn again, so the fill can be run as often as wanted and asks only for what is new or was reworded.
+- `ask --apply` asks the batches that have no answer and writes each answer into the entries as it comes.
+  An answer is a file of the work folder, so a run that is stopped loses nothing; a plan that refuses a call
+  ends the run with exit 3, and whoever started it waits and starts it again.
+- `apply` writes a writer's answers into the files by themselves (after a run without `--apply`, or for the
+  senses a run left). A second run changes nothing.
+- A sense is found by its identifier and takes the translations only while it has none and its definition
+  is the one the writer was shown. A file is left, and counted, when the repair step has a record of it,
+  the dictionary's check would newly keep the entry out, or another job wrote the file between the reading
+  and the writing.
+- Code refuses what is certainly no word of the language, and nothing that is a matter of judgement: a
+  broken character, Cyrillic letters for a reader of a language written in Latin ones, no Cyrillic letter
+  for a Russian or Ukrainian reader (an abbreviation or a name may stand as it is: *DVD*), a letter
+  Ukrainian or Russian does not have (ы in a Ukrainian word), a stress mark. On the trial's 7,298 Opus
+  translations that is two: the broken character and *Loa loa* left in Latin letters. A `when` may cite the
+  word it is about, so only a broken character is refused there.
+- Proved on a copy of the Polish entries before the first run on the real ones: the trial's answers written
+  into 83 files, 165 senses and 2,430 translations; the 83 clean entries differ from before by those
+  translations and by nothing else, the other 34,585 are byte for byte the same, and a second `apply`, a
+  second ingest and `in_place.py` change no file.
+- Run on the laptop, in the main checkout, where the plans' command lines are; the data sync carries the
+  files to the server, whose ingest publishes them.
+
+Not built: the clients show a translation's text and not yet its `when`; the tour has no case for either.
 
 ## Decisions
 

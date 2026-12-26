@@ -243,8 +243,8 @@
   },
   "unsupported": {
     "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
-    "sense.translations": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show.",
-    "sense.translations.text": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show.",
-    "sense.translations.when": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show."
+    "sense.translations": "Entries are being given translations since 26 December 2026 (translation_pass.py fill). The dictionary service answers them as a sense's glosses and both clients show the text as the sense's translation line; no tour case checks it yet.",
+    "sense.translations.text": "Entries are being given translations since 26 December 2026 (translation_pass.py fill). The dictionary service answers them as a sense's glosses and both clients show the text as the sense's translation line; no tour case checks it yet.",
+    "sense.translations.when": "Entries are being given translations since 26 December 2026 (translation_pass.py fill), some with a when. The backend hands it to Discover with the gloss; neither client shows it yet."
   }
 }
