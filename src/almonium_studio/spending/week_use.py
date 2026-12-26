@@ -27,7 +27,7 @@ from django.db.models.functions import TruncHour
 from django.utils import timezone
 
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, PLAN_SHARE_OF_LIST
-from almonium_studio.catalog.models import AIRun, ChatUse, PlanMeterReading
+from almonium_studio.catalog.models import AIRun, ChatUse, JobUse, PlanMeterReading
 from almonium_studio.spending import chat_use
 from almonium_studio.spending.plan_meters import PROVIDER_LABELS
 from almonium_studio.spending.spend import purpose_label
@@ -57,16 +57,26 @@ ON_THE_SERVER = {
 }
 
 
+# Where a job ran. This ledger's calls are the server's, or its question worker's on the
+# owner's machine when the account is named by a folder there (the ledger keeps the account
+# and not the machine, so that worker's calls on an account named alike count as the
+# server's). Another machine's own ledger and its chats bear the machine's name.
+SERVER = "server"
+LAPTOP_WORKER = "laptop worker"
+CHATS = "chats"
+
+
 def server_name(provider: str, account: str) -> str:
     return ON_THE_SERVER.get((provider, account), account)
 
 
 @dataclass
 class Line:
-    """One job's calls, or one model's chats, in a week."""
+    """One job's calls on one machine, or one model's chats, in a week."""
 
     label: str
     model: str
+    where: str = SERVER
     calls: int = 0
     usd: Decimal | None = ZERO
     chat: bool = False
@@ -101,12 +111,22 @@ class Week:
         return self.jobs_usd + self.chats_usd
 
     @property
-    def jobs_share(self) -> int | None:
-        return round(self.jobs_usd * 100 / self.usd) if self.usd else None
+    def split(self) -> list[dict]:
+        """The week's use by where it came from: each machine's jobs, then the chats."""
 
-    @property
-    def chats_share(self) -> int | None:
-        return 100 - self.jobs_share if self.usd else None
+        if not self.usd:
+            return []
+        parts: dict[str, Decimal] = {}
+        for line in self.lines:
+            name = CHATS if line.chat else f"{line.where} jobs"
+            parts[name] = parts.get(name, ZERO) + (line.usd or ZERO)
+        chats = parts.pop(CHATS, ZERO)
+        ordered = sorted(parts.items(), key=lambda part: (part[0] != f"{SERVER} jobs", -part[1]))
+        return [
+            {"name": name, "share": round(usd * 100 / self.usd)}
+            for name, usd in [*ordered, (CHATS, chats)]
+            if usd
+        ]
 
     @property
     def usd_a_point(self) -> Decimal | None:
@@ -232,13 +252,33 @@ def report(now: datetime | None = None, until: datetime | None = None) -> list[d
         if week is None or not share:
             continue
         purpose, model = row["model_configuration__purpose"], row["model_configuration__model"]
+        where = LAPTOP_WORKER if (provider, row["plan_account"]) in ON_THE_SERVER else SERVER
         _add(
             lines.setdefault(id(week), {}),
-            ("job", purpose, model),
-            Line(purpose_label(purpose), model),
+            ("job", where, purpose, model),
+            Line(purpose_label(purpose), model, where),
             row["calls"],
             # a plan call is stored at the plan's share of its list price
             (row["usd"] or ZERO) / share,
+        )
+
+    # the same jobs in another machine's own ledger, as it sent them
+    elsewhere = (
+        JobUse.objects.filter(hour__gte=since, hour__lt=to)
+        .values("hour", "provider", "account", "purpose", "model", "machine")
+        .annotate(all_calls=Sum("calls"), usd=Sum("list_usd"))
+    )
+    for row in elsewhere.iterator():
+        account = server_name(row["provider"], row["account"])
+        week = _week_of(weeks.get((row["provider"], account), []), row["hour"])
+        if week is None:
+            continue
+        _add(
+            lines.setdefault(id(week), {}),
+            ("job", row["machine"], row["purpose"], row["model"]),
+            Line(purpose_label(row["purpose"]), row["model"], row["machine"]),
+            row["all_calls"] or 0,
+            row["usd"] or ZERO,
         )
 
     chats = (
@@ -257,7 +297,7 @@ def report(now: datetime | None = None, until: datetime | None = None) -> list[d
         _add(
             lines.setdefault(id(week), {}),
             ("chat", row["machine"], row["model"]),
-            Line(f"Chats on {row['machine']}", row["model"], chat=True),
+            Line("Chats", row["model"], row["machine"], chat=True),
             row["calls"] or 0,
             chat_use.list_usd(
                 row["model"], **{name: row[name] or 0 for name in chat_use.TOKEN_FIELDS}

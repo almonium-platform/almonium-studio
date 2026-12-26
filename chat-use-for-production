@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""The owner's own chats on the plan accounts, counted from this machine's session logs and
-sent to production's Studio (docs/RUNBOOK.md, "Where a plan's week went").
+"""What this machine drew from the plan accounts, sent to production's Studio
+(docs/RUNBOOK.md, "Where a plan's week went"): the owner's own chats, counted from the
+session logs, and the jobs of this machine's own Studio, summed from its ledger.
 
 Claude Code and Codex sessions spend the same weekly allowance as the Studio's jobs and are
 in no ledger. Their logs here hold the tokens of every reply; this adds them up by hour,
-account and model and pipes the sums to `manage.py record_chat_use` in production's web
-container over SSH. Every run sends all hours since `--days` ago and the Studio replaces
-what it had for them, so a run missed or made twice changes nothing.
+account and model. The Studio that runs here (the entry writers, the repair) keeps a ledger
+of its own, which production never sees; this sums it by hour, account, job and model,
+asking the database in its container. Both go to `manage.py record_machine_use` in
+production's web container over SSH. Every run sends all hours since `--days` ago and the
+Studio replaces what it had for them, so a run missed or made twice changes nothing. If the
+ledger cannot be read, the chats are sent alone and the jobs kept there stay as they were.
 
-    ./chat-use-for-production            count and send
-    ./chat-use-for-production --print    count and print, send nothing
+    ./chat-use-for-production              count and send
+    ./chat-use-for-production --print      count and print, send nothing
+    ./chat-use-for-production --days 150   reach further back (once, for the ledger's past)
 
 Which account a Claude reply ran on is written in the log itself (a `session-owner` line
 before the reply, with the account's id), so two sign-ins that share one log folder are told
@@ -43,8 +48,30 @@ TOKENS = (
 SEND = (
     'docker exec -i "$(docker ps --format "{{.Names}}" '
     '| grep -E "^almonium_studio_prod_(blue|green)$" | head -1)" '
-    "python manage.py record_chat_use"
+    "python manage.py record_machine_use"
 )
+# This machine's ledger by the hour, as JSON. Calls carried in from elsewhere, calls no plan
+# account answered and calls on an API key are left out: only what a plan here was asked.
+LEDGER = """
+select coalesce(json_agg(t), '[]') from (
+  select to_char(date_trunc('hour', r.created_at at time zone 'UTC'),
+                 'YYYY-MM-DD"T"HH24:00:00+00:00') as hour,
+         c.provider, r.plan_account as account, c.purpose, c.model,
+         count(*) as calls,
+         coalesce(sum(r.input_tokens), 0) as input_tokens,
+         coalesce(sum(r.cached_input_tokens), 0) as cached_input_tokens,
+         coalesce(sum(r.output_tokens), 0) as output_tokens,
+         coalesce(sum(r.estimated_cost_usd), 0)::text as plan_usd
+  from catalog_airun r
+  join catalog_modelconfiguration c on c.id = r.model_configuration_id
+  where r.created_at >= '{since}' and not r.imported_answer
+    and r.plan_account <> '' and r.plan_account not like 'key-%'
+    and c.provider in ('claude-code', 'codex', 'antigravity')
+  group by 1, 2, 3, 4, 5
+  order by 1, 2, 3, 4, 5
+) t;
+"""
+READ_LEDGER = 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -q -v ON_ERROR_STOP=1'
 
 
 def _lines(path: str):
@@ -224,6 +251,32 @@ def count(home: Path, since: datetime) -> list[dict]:
     ]
 
 
+def ledger_hours(container: str, since: datetime) -> list[dict] | None:
+    """This machine's ledger since `since`, by hour, account, job and model; none if unread."""
+
+    try:
+        asked = subprocess.run(
+            ["docker", "exec", "-i", container, "sh", "-c", READ_LEDGER],
+            input=LEDGER.format(since=since.isoformat()),
+            text=True,
+            capture_output=True,
+            timeout=300,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        sys.stderr.write(f"The ledger in {container} was not read: {error}\n")
+        return None
+    if asked.returncode:
+        sys.stderr.write(f"The ledger in {container} was not read: {asked.stderr[-500:]}\n")
+        return None
+    try:
+        hours = json.loads(asked.stdout)
+    except ValueError:
+        sys.stderr.write(f"The ledger in {container} did not answer in JSON.\n")
+        return None
+    return hours if isinstance(hours, list) else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--days", type=int, default=40, help="how far back to count (40)")
@@ -233,19 +286,36 @@ def main() -> int:
         default=os.environ.get("STUDIO_HOST", "almonium@130.61.85.26"),
         help="the server production's Studio runs on, as ssh names it",
     )
+    parser.add_argument(
+        "--ledger",
+        default=os.environ.get("STUDIO_LEDGER_CONTAINER", "almonium-studio-postgres-1"),
+        help="the container of this machine's Studio database",
+    )
     options = parser.parse_args()
     since = (datetime.now(UTC) - timedelta(days=options.days)).replace(
         minute=0, second=0, microsecond=0
     )
     rows = count(Path.home(), since)
-    payload = {"machine": socket.gethostname(), "since": since.isoformat(), "rows": rows}
+    payload = {"machine": socket.gethostname(), "since": since.isoformat(), "chats": rows}
+    jobs = ledger_hours(options.ledger, since)
+    if jobs is not None:
+        payload["jobs"] = jobs
     if options.print:
         by_account = Counter()
         for row in rows:
             by_account[row["provider"], row["account"], row["model"]] += row["replies"]
         for (provider, account, model), replies in sorted(by_account.items()):
-            print(f"{provider:12} {account:16} {model:28} {replies:7,} replies")
-        print(f"{len(rows)} hours since {since:%Y-%m-%d %H:%M} UTC; nothing sent")
+            print(f"{provider:12} {account:16} {model:28} {replies:9,} replies")
+        by_job = Counter()
+        for row in jobs or []:
+            by_job[row["provider"], row["account"], row["purpose"]] += row["calls"]
+        for (provider, account, purpose), calls in sorted(by_job.items()):
+            print(f"{provider:12} {account:16} {purpose:28} {calls:9,} calls")
+        print(
+            f"{len(rows)} hours of chats and "
+            + ("no ledger" if jobs is None else f"{len(jobs)} hours of jobs")
+            + f" since {since:%Y-%m-%d %H:%M} UTC; nothing sent"
+        )
         return 0
     sent = subprocess.run(
         ["ssh", "-o", "ConnectTimeout=30", "-o", "BatchMode=yes", options.host, SEND],

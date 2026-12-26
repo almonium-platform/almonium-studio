@@ -23,12 +23,17 @@ keeps only what is open. Cross-repository work names its repository.
   of an account's own meter weeks, the Studio's jobs from the ledger and the owner's chats,
   both at API prices, with each job's share. The chats are counted on the laptop from the
   Claude Code and Codex session logs (`./chat-use-for-production`, hourly) and kept as
-  `ChatUse` (migration `0108`, `manage.py record_chat_use`); the Claude log names the account
+  `ChatUse` (migration `0108`, `manage.py record_machine_use`); the Claude log names the account
   of every reply, so two sign-ins sharing a log folder are told apart. Runbook, "Where a
   plan's week went". First look, 17 to 24 December: `claude-family`'s week was 48% jobs
   (entry writing 32%) and 52% chats; `claude-almo`'s week was entry writing alone.
 - An earlier week can be picked there: a day, or a step back, shows the weeks up to it
   (`week_use.page`, `?until=`).
+- The laptop's own Studio ledger is counted there too, and every line says where it ran
+  (`server`, `yoga`, `laptop worker`): the laptop sends its ledger's hourly sums with the
+  chats (`JobUse`, migration `0109`, `spending/job_use.py`). Weeks the laptop had filled
+  showed as empty before. With it, a Claude week on the $200 plan comes to about $27 to $36
+  at API prices a meter point on both accounts, where the server's ledger alone had said $14.
 - Every public work gets a pitch: a line for its card and a paragraph for its page that
   say why the book is worth opening, in English (`extras/book_pitches.py`,
   `docs/BOOK_PITCHES.md`, migration `0107`). Claude writes it from the catalogue's facts, a

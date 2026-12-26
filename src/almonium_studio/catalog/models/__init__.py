@@ -59,6 +59,7 @@ from almonium_studio.catalog.models.runs import (
 from almonium_studio.catalog.models.spending import (
     ApiKeyAccount,
     ChatUse,
+    JobUse,
     OutsideRequest,
     PlanAccount,
     PlanAccountPause,
@@ -110,6 +111,7 @@ __all__ = [
     "ExampleWord",
     "FactorySwitch",
     "GlossNote",
+    "JobUse",
     "LexiconGap",
     "LexiconPublishRun",
     "LexiconWriter",

@@ -76,6 +76,45 @@ class ChatUse(TimestampedModel):
         return f"{self.provider} {self.account} {self.hour:%Y-%m-%d %H}h {self.model}"
 
 
+class JobUse(TimestampedModel):
+    """One hour of a job's calls in another machine's ledger.
+
+    The owner's machine runs a Studio of its own (the entry writers, the repair), with its
+    own ledger, on the same plan accounts. ``chat-use-for-production`` there sends that
+    ledger's sums by hour, account, job and model (``spending/job_use.py``), so the Spending
+    page can say what a week went on and where each job ran. The calls themselves stay in
+    the ledger that made them; this is never read as a ledger.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    machine = models.CharField(max_length=80)
+    provider = models.CharField(max_length=20)
+    account = models.CharField(max_length=80, help_text="The directory that holds the login.")
+    hour = models.DateTimeField()
+    purpose = models.CharField(max_length=100)
+    model = models.CharField(max_length=100)
+    calls = models.PositiveIntegerField(default=0)
+    # as the ledger counts them: input includes what was read from a cache
+    input_tokens = models.PositiveBigIntegerField(default=0)
+    cached_input_tokens = models.PositiveBigIntegerField(default=0)
+    output_tokens = models.PositiveBigIntegerField(default=0)
+    # at the provider's list price, worked out when the hour was received
+    list_usd = models.DecimalField(max_digits=14, decimal_places=6, default=Decimal("0"))
+
+    class Meta:
+        ordering = ["-hour"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["machine", "provider", "account", "hour", "purpose", "model"],
+                name="job_use_once_an_hour",
+            )
+        ]
+        indexes = [models.Index(fields=["hour"])]
+
+    def __str__(self) -> str:
+        return f"{self.machine} {self.account} {self.hour:%Y-%m-%d %H}h {self.purpose}"
+
+
 class ProviderBudget(TimestampedModel):
     """The owner's monthly cap on one provider's spend (``spending/budgets.py``).
 

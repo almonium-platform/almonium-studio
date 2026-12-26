@@ -20,11 +20,12 @@ from django.urls import reverse
 from almonium_studio.catalog.models import (
     AIRun,
     ChatUse,
+    JobUse,
     ModelConfiguration,
     PlanMeterReading,
     PromptTemplate,
 )
-from almonium_studio.spending import chat_use, week_use
+from almonium_studio.spending import chat_use, job_use, week_use
 
 NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
 MONDAY = datetime(2026, 12, 14, 20, 0, tzinfo=UTC)
@@ -59,6 +60,19 @@ def call(
         plan_account=account,
     )
     AIRun.objects.filter(pk=run.pk).update(created_at=at)
+
+
+def job(account, hour, plan_usd, provider="claude-code", model="claude-opus-5-6", **more):
+    return {
+        "provider": provider,
+        "account": account,
+        "hour": hour.isoformat(),
+        "purpose": "lexicon_entry",
+        "model": model,
+        "calls": 1,
+        "plan_usd": plan_usd,
+        **more,
+    }
 
 
 def chat(account, hour, model="claude-fable-5-2", provider="claude-code", **tokens):
@@ -113,7 +127,7 @@ def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
     call("claude-family", MONDAY + timedelta(days=2), "3.00", purpose="translation_cefr")  # $100
     call("claude-family", MONDAY + week + timedelta(days=1), "1.50")  # next week
     # the laptop's question worker names the same account by its folder there
-    call(".claude", MONDAY + timedelta(days=3), "3.00")  # $100, with the first
+    call(".claude", MONDAY + timedelta(days=3), "3.30")  # $110, the same account
     call("claude-almo", MONDAY + timedelta(days=1), "0.60", model="claude-opus-5-5")
     call("", MONDAY + timedelta(days=1), "5.00")  # no account answered: nobody's week
 
@@ -130,27 +144,92 @@ def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
         }
     )
 
+    # the laptop's own Studio wrote entries on the same account, in its own ledger
+    job_use.record(
+        {
+            "machine": "yoga",
+            "since": (MONDAY - week).isoformat(),
+            "rows": [
+                job("claude-family", MONDAY + timedelta(days=2), "4.50", calls=30),  # $150
+                job("claude-family", MONDAY + timedelta(days=2, hours=5), "1.50", calls=20),
+                job("claude-family", MONDAY - timedelta(days=1), "9.00"),  # before the week
+            ],
+        }
+    )
+
     accounts = {a["account"]: a for a in week_use.report(NOW)}
     assert list(accounts) == ["claude-almo", "claude-family"]
     assert accounts["claude-family"]["provider"] == "Claude"
 
     this, last = accounts["claude-family"]["weeks"]
     assert (last.start, last.end, last.percent) == (MONDAY, MONDAY + week, 100)
-    assert [(line.label, line.model, line.calls, line.usd, line.share) for line in last.lines] == [
-        ("Lexicon entry", "claude-opus-5-6", 2, Decimal(400), 44),
-        ("Chats on yoga", "claude-fable-5-2", 10, Decimal(400), 44),
-        ("Translation cefr", "claude-opus-5-6", 1, Decimal(100), 11),
-        ("Chats on yoga", "gpt-9-nova", 10, None, None),
+    assert [
+        (line.label, line.where, line.model, line.calls, line.usd, line.share)
+        for line in last.lines
+    ] == [
+        ("Chats", "yoga", "claude-fable-5-2", 10, Decimal(400), 36),
+        ("Lexicon entry", "server", "claude-opus-5-6", 1, Decimal(300), 27),
+        ("Lexicon entry", "yoga", "claude-opus-5-6", 50, Decimal(200), 18),
+        ("Lexicon entry", "laptop worker", "claude-opus-5-6", 1, Decimal(110), 10),
+        ("Translation cefr", "server", "claude-opus-5-6", 1, Decimal(100), 9),
+        ("Chats", "yoga", "gpt-9-nova", 10, None, None),
     ]
-    assert (last.jobs_usd, last.chats_usd, last.usd) == (Decimal(500), Decimal(400), Decimal(900))
-    assert (last.jobs_share, last.chats_share, last.usd_a_point) == (56, 44, Decimal(9))
+    assert (last.jobs_usd, last.chats_usd, last.usd) == (Decimal(710), Decimal(400), Decimal(1110))
+    assert last.usd_a_point == Decimal("11.1")
+    # where the week's use came from: the server first, then each machine, then the chats
+    assert last.split == [
+        {"name": "server jobs", "share": 36},
+        {"name": "yoga jobs", "share": 18},
+        {"name": "laptop worker jobs", "share": 10},
+        {"name": "chats", "share": 36},
+    ]
     assert last.unpriced
 
     assert (this.end, this.percent, this.usd) == (None, 40, Decimal(90))
-    assert [line.label for line in this.lines] == ["Lexicon entry", "Chats on yoga"]
+    assert [(line.label, line.where) for line in this.lines] == [
+        ("Lexicon entry", "server"),
+        ("Chats", "yoga"),
+    ]
 
     (almo,) = accounts["claude-almo"]["weeks"]
-    assert (almo.percent, almo.usd, almo.chats_share) == (12, Decimal(20), 0)
+    assert (almo.percent, almo.usd) == (12, Decimal(20))
+    assert almo.split == [{"name": "server jobs", "share": 100}]
+
+
+@pytest.mark.django_db
+def test_a_machines_ledger_hours_are_kept_at_list_price_and_replaced_when_sent_again():
+    hour = MONDAY + timedelta(days=1)
+    first = {
+        "machine": "yoga",
+        "since": MONDAY.isoformat(),
+        "rows": [
+            job("claude-family", hour, "0.30", calls=40),
+            # Codex is stored at 0.06 of its list price
+            job(".codex-2", hour, "0.30", provider="codex", model="gpt-6.2-sol"),
+        ],
+    }
+    assert job_use.record(first) == 2
+    job_use.record({**first, "machine": "desk", "rows": first["rows"][:1]})
+    again = {**first, "rows": [job("claude-family", hour, "0.60", calls=90)]}
+    assert job_use.record(again) == 1
+    assert job_use.record(again) == 1
+    kept = {(row.machine, row.account): (row.calls, row.list_usd) for row in JobUse.objects.all()}
+    assert kept == {
+        ("yoga", "claude-family"): (90, Decimal(20)),
+        ("desk", "claude-family"): (40, Decimal(10)),
+    }
+    for change in (
+        {"rows": [job("claude-family", hour, "0.30", provider="openai")]},
+        {"rows": [job("key-openai", hour, "0.30")]},
+        {"rows": [job("claude-family", hour, "a lot")]},
+        {"rows": [job("claude-family", hour, "-1")]},
+        {"rows": [job("claude-family", hour, "0.30", purpose="")]},
+        {"rows": [job("claude-family", MONDAY - timedelta(hours=1), "0.30")]},
+        {"rows": [job("claude-family", hour, "0.30"), job("claude-family", hour, "0.30")]},
+    ):
+        with pytest.raises(chat_use.Refused):
+            job_use.record({**first, **change})
+    assert JobUse.objects.count() == 2
 
 
 @pytest.mark.django_db
@@ -269,15 +348,26 @@ def test_chats_are_priced_by_what_was_read_written_and_answered():
 
 
 @pytest.mark.django_db
-def test_the_command_keeps_what_a_machine_pipes_in(monkeypatch):
-    payload = {"machine": "yoga", "since": MONDAY.isoformat(), "rows": [chat(".claude", MONDAY)]}
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
-    out = io.StringIO()
-    call_command("record_chat_use", stdout=out)
-    assert "1 hours of chats kept for yoga" in out.getvalue()
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({**payload, "machine": ""})))
-    with pytest.raises(CommandError, match="Name the machine"):
-        call_command("record_chat_use")
+def test_the_command_keeps_the_chats_and_the_jobs_a_machine_pipes_in(monkeypatch):
+    def piped(payload):
+        monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+        out = io.StringIO()
+        call_command("record_machine_use", stdout=out)
+        return out.getvalue()
+
+    head = {"machine": "yoga", "since": MONDAY.isoformat()}
+    both = {**head, "chats": [chat(".claude", MONDAY)], "jobs": [job("claude-family", MONDAY, "1")]}
+    assert "1 hours of chats and 1 hours of jobs kept for yoga" in piped(both)
+    # a list left out is left as it was: the ledger could not be read that hour
+    assert "0 hours of chats kept for yoga" in piped({**head, "chats": []})
+    assert (ChatUse.objects.count(), JobUse.objects.count()) == (0, 1)
+    # one list refused keeps neither
+    bad = {**both, "jobs": [job("key-openai", MONDAY, "1")]}
+    with pytest.raises(CommandError, match="Not a plan account"):
+        piped(bad)
+    assert (ChatUse.objects.count(), JobUse.objects.count()) == (0, 1)
+    with pytest.raises(CommandError, match="chats or jobs"):
+        piped(head)
 
 
 @pytest.mark.django_db
@@ -294,7 +384,7 @@ def test_the_spending_page_shows_each_accounts_weeks(client):
     assert "Where each account's week went" in page
     assert "claude-family" in page and "<strong>55%</strong> of the week" in page
     assert "Fable 20%" in page and "Lexicon entry" in page and "$100.00" in page
-    assert "jobs 100%, chats 0%" in page
+    assert "· server jobs 100%" in page and '<th scope="col">Where</th>' in page
     assert 'name="until"' in page and "Latest" not in page
     yesterday = str((now - timedelta(days=1)).date())
     picked = client.get(reverse("catalog:spending"), {"until": yesterday})
@@ -457,3 +547,35 @@ def test_the_counter_takes_a_codex_reply_as_what_the_running_total_grew_by(tmp_p
         (".codex-2", "09", "gpt-6.3-astra", 2, 500, 2500, 100),
         (".codex-2", "10", "gpt-6.2-sol", 1, 500, 0, 30),
     ]
+
+
+def test_the_counter_sends_no_jobs_when_the_ledger_cannot_be_read(monkeypatch):
+    module = counter()
+    since = datetime(2026, 12, 20, tzinfo=UTC)
+
+    class Answer:
+        def __init__(self, code, out="", err=""):
+            self.returncode, self.stdout, self.stderr = code, out, err
+
+    asked = []
+
+    def run(command, **given):
+        asked.append((command, given["input"]))
+        return answers.pop(0)
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+    answers = [
+        Answer(0, '[{"hour": "2026-12-24T10:00:00+00:00", "calls": 3}]\n'),
+        Answer(1, err="No such container"),
+        Answer(0, "not json"),
+    ]
+    assert module.ledger_hours("studio-db", since) == [
+        {"hour": "2026-12-24T10:00:00+00:00", "calls": 3}
+    ]
+    assert module.ledger_hours("studio-db", since) is None
+    assert module.ledger_hours("studio-db", since) is None
+    command, sql = asked[0]
+    assert command[:4] == ["docker", "exec", "-i", "studio-db"]
+    # only what a plan here was asked: nothing carried in, no blank account, no API key
+    assert "created_at >= '2026-12-20T00:00:00+00:00'" in sql
+    assert "not r.imported_answer" in sql and "not like 'key-%'" in sql

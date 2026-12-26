@@ -1044,8 +1044,9 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .week-use > summary::before { content: "▸"; color: var(--muted); transition: transform .12s; }
 .week-use[open] > summary::before { transform: rotate(90deg); }
 .week-use .spend-table { table-layout: fixed; }
-.week-use .spend-table th:nth-child(1) { width: 40%; }
-.week-use .spend-table th:nth-child(2) { width: 18%; }
+.week-use .spend-table th:nth-child(1) { width: 32%; }
+.week-use .spend-table th:nth-child(2) { width: 14%; }
+.week-use .spend-table th:nth-child(3) { width: 14%; }
 .week-use[open] > summary { margin-bottom: .5rem; }
 .week-use-span { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .week-use-facts { color: var(--muted); }

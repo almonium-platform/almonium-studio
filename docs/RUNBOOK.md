@@ -1459,11 +1459,29 @@ every job runs direct at full price.
 ## Where a plan's week went (26 December 2026)
 
 A plan's meter says how much of a week is used, not on what. Spending → "Where each
-account's week went" puts two things under each account's meter weeks, both at API prices:
-the Studio's jobs, from the ledger (every call keeps the account that answered), and the
-owner's own chats, as the laptop counts them. A week reads "100% of the week, $1,361, jobs
-48%, chats 52%", and opened it lists each job and model with its share
+account's week went" puts three things under each account's meter weeks, all at API prices:
+the Studio's jobs from this ledger (every call keeps the account that answered), the jobs of
+the laptop's own Studio from its ledger, and the owner's own chats as the laptop counts
+them. A week reads "100% of the week, $3,249, server jobs 20%, yoga jobs 58%, chats 22%",
+and opened it lists each job with where it ran, its model and its share
 (`spending/week_use.py`).
+
+- **Where** names the machine. `server` is this ledger (either server; the ledger keeps the
+  account and not the machine). `laptop worker` is this ledger's calls on an account named
+  by a laptop folder (`.codex-2`): the laptop's question worker for production. A machine's
+  name (`yoga`) is that machine's own ledger and its chats. The laptop's question worker on
+  a Claude account counts as `server`, because the laptop's Claude folders bear the
+  server's names.
+- **The laptop's own ledger.** The laptop runs a Studio of its own on the same accounts (the
+  entry writers, the repair); until this was sent, a week it had filled showed as empty. Its
+  calls stay in its ledger: `chat-use-for-production` sums them by hour, account, job and
+  model (it asks the database in the container `almonium-studio-postgres-1`,
+  `STUDIO_LEDGER_CONTAINER`), leaving out calls carried in from elsewhere, calls no plan
+  account answered and calls on an API key, and production keeps the sums as `JobUse`
+  (migration `0109`, `spending/job_use.py`). The sums arrive at the plan's share of the list
+  price, as a ledger stores a plan call, and the list price is worked out once, on receipt.
+  If the laptop's database cannot be read, the chats are sent alone and the jobs kept stay.
+  `--days 150` once reaches the ledger's past.
 
 - **A week is the meter's own**, not a calendar week: it starts where the readings show the
   meter starting again (its reset time moved by more than a day, or the percent fell by more
@@ -1479,7 +1497,7 @@ owner's own chats, as the laptop counts them. A week reads "100% of the week, $1
   ledger and chats are kept without limit, so any week the readings hold can be shown.
 - **The chats** are Claude Code and Codex sessions on the owner's machine. Their logs hold
   the tokens of every reply; `./chat-use-for-production` there adds them up by hour, account
-  and model and pipes the sums over SSH to `manage.py record_chat_use` in production's web
+  and model and pipes the sums over SSH to `manage.py record_machine_use` in production's web
   container (`ChatUse`, migration `0108`; tokens are kept and the page prices them,
   `spending/chat_use.py`). Each run sends every hour of the last 40 days and replaces what
   that machine sent before, so a run missed or made twice changes nothing.
