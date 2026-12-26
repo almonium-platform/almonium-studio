@@ -2344,6 +2344,29 @@ increase reserve capacity to 20".
   2.06 GB with six at work, 0.34 GB a place, so `plans_memory_limit` went to 5g). Together
   18 book jobs and 36 questions at once, as many as before, with a third less on andromeda.
 
+### What follows a change of text runs on the lending servers too (26 December 2026)
+
+The owner asked why, with andromeda at a load of 20, more jobs did not go to the third
+server. The model calls already did: andromeda's own book-job worker used a hundredth of a
+processor. What filled it ran nowhere else: the database, and the jobs that follow every
+change of an edition's text. The owner: "any load sharing is good".
+
+- **Which jobs.** `TEXT_TASKS` in settings: `split_edition_sentences`,
+  `analyze_edition_lexicon`, `analyze_edition_source_quality`,
+  `refresh_edition_after_revision` and `enrich_adapted_book`. They read and write the
+  database, reach the backend over the network, and open no file; the
+  language models are in the image. In three hours of that night the word count alone ran
+  202 times over 142 levels, 14,388 seconds of a processor.
+- **Where they go.** To `TEXT_QUEUE` where one is named (production: `text`); unset, as on
+  the laptop and on staging, to the ordinary queue as before. The lending servers each run
+  `almonium_studio_text_reserve_prod` (`studio.shared.reserve.text_places`: 3, the number of
+  andromeda's `worker_places`; this session's choice), given a job first like their other
+  workers; andromeda's `worker` takes `celery` and `text`, so nothing waits when they are
+  full or away.
+- **What stays on andromeda.** Publishing, imports and every job that opens a file under
+  `MEDIA_ROOT`: they are on the ordinary queue, which only andromeda takes. A job a reader
+  waits for is sent to `LIVE_QUEUE` by name and is not moved by this.
+
 ## A translation's paragraph is read once (24 December 2026)
 
 The owner asked why reviewing a translation costs 3.34 times what writing it does. Most of that

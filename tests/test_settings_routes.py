@@ -153,6 +153,35 @@ def test_the_job_that_reads_an_upload_goes_to_the_studios_own_host_where_a_queue
     assert queues("asks-live") == ["asks-live", PLAN_QUEUE]
 
 
+def test_what_follows_a_change_of_text_has_a_queue_of_its_own_only_where_one_is_named():
+    import os
+    import subprocess
+    import sys
+
+    from almonium_studio.config.settings import TEXT_TASKS
+
+    for name in TEXT_TASKS:
+        assert f"almonium_studio.catalog.tasks.{name}" in known_tasks(), name
+
+    read = (
+        "from almonium_studio.config import settings as s;"
+        "t = 'almonium_studio.catalog.tasks.';"
+        "r = s.CELERY_TASK_ROUTES;"
+        "print(*[r.get(t + n, {}).get('queue', '-') for n in s.TEXT_TASKS],"
+        " r.get(t + 'publish_edition', {}).get('queue', '-'))"
+    )
+
+    def queues(named):
+        env = {**os.environ, "TEXT_QUEUE": named}
+        done = subprocess.run([sys.executable, "-c", read], env=env, capture_output=True, text=True)
+        return done.stdout.split()
+
+    # unset, as on the owner's machine: the ordinary queue, which is no route at all
+    assert queues("") == ["-"] * (len(TEXT_TASKS) + 1)
+    # production: the hosts that lend processors take it too; publishing stays at home
+    assert queues("text") == ["text"] * len(TEXT_TASKS) + ["-"]
+
+
 def test_a_worker_asked_to_take_jobs_first_tells_the_broker_so_on_each_of_its_queues():
     from kombu import Queue
 

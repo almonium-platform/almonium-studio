@@ -362,6 +362,21 @@ LIVE_ASK_QUEUE = os.getenv("LIVE_ASK_QUEUE", "").strip() or ASK_QUEUE
 # reader's upload to see whether it carries a cover). Unset, it goes with the other plan jobs.
 LOCAL_PLAN_QUEUE = os.getenv("LOCAL_PLAN_QUEUE", "").strip() or PLAN_QUEUE
 NEEDS_THE_STUDIO_DISK = frozenset({"detect_edition_metadata"})
+# What follows a change of an edition's text and needs the database alone: its sentences, its
+# word counts, the checks of its text. They are processor work, a minute for a novel's word
+# count, and production's own host also runs the database: on 26 December 2026 they took 1.3
+# of its four processors for three hours (202 word counts of 142 levels) while the two hosts
+# that lend theirs stood at a load of 2 to 3. Where such hosts take a queue for these jobs it
+# is named here, and the studio's own worker takes it beside the ordinary one. None of them
+# opens a file. Unset, they go to the ordinary queue as before.
+TEXT_QUEUE = os.getenv("TEXT_QUEUE", "").strip()
+TEXT_TASKS = (
+    "split_edition_sentences",
+    "analyze_edition_lexicon",
+    "analyze_edition_source_quality",
+    "refresh_edition_after_revision",
+    "enrich_adapted_book",
+)
 # Which of two workers on one queue is given a job first (RabbitMQ's consumer priority): the
 # one with the higher number, while it has a free place; the others get what it cannot take.
 # The reserve's workers set it, so that the studio's own host keeps its processors for what
@@ -414,6 +429,12 @@ STEP_TASKS = (
 )
 
 
+def text_task_routes(queue: str) -> dict[str, dict[str, str]]:
+    if not queue:
+        return {}
+    return {f"almonium_studio.catalog.tasks.{task}": {"queue": queue} for task in TEXT_TASKS}
+
+
 def step_task_routes(models: dict[str, str], plans: str = "") -> dict[str, dict[str, str]]:
     from almonium_studio.ai.gateway import on_plan
 
@@ -458,6 +479,7 @@ CELERY_TASK_ROUTES = {
         GLOSS_WRITER or OPENAI_TRANSLATION_QUALITY_MODEL,
         plans=AI_PLANS,
     ),
+    **text_task_routes(TEXT_QUEUE),
     "almonium_studio.catalog.tasks.align_edition_sentences": {"queue": SENTENCE_ALIGNMENT_QUEUE},
     # queued only where a plan serves the model (sentence_adjudication.queue_after)
     "almonium_studio.catalog.tasks.adjudicate_sentence_alignment": {"queue": PLAN_QUEUE},

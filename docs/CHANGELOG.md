@@ -6,6 +6,15 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- What follows a change of an edition's text (its sentences, word counts and text checks)
+  can run on the servers that lend processors. These jobs call no model and open no file, and
+  ran on andromeda alone: 202 word counts of 142 levels took 1.3 of its four processors for
+  three hours, with 169 jobs waiting behind its one worker, while the lending servers stood
+  at a load of 2 to 3. They now have a queue of their own where one is named (`TEXT_QUEUE`,
+  `TEXT_TASKS`; production: `text`), taken by `almonium_studio_text_reserve_prod` on both
+  lending servers first (infra, `reserve.text_places`: 3) and by andromeda's worker beside
+  its ordinary queue. Runbook, the lending servers; pipeline decisions, "What follows a
+  change of text runs on the lending servers too".
 - Looking for an earlier paid answer to a passage no longer reads every stored call of every
   book. `adaptation._paid_answer` asked for calls "of this edition, or of an edition made from
   it", which the database could answer from no index: it opened the stored request of all

@@ -1447,6 +1447,14 @@ about 20.
   failed: their calls show as cut off, and `manage.py requeue_held` on andromeda starts the
   productions that were held for it. A plan job that reads a file under `MEDIA_ROOT` must be
   named in `NEEDS_THE_STUDIO_DISK` (settings), or it runs where there is no such file.
+- **Since 26 December 2026 the lending servers take what follows a change of text too:**
+  an edition's sentences, word counts and text checks (`TEXT_TASKS` in settings) go to the
+  queue `text` (`TEXT_QUEUE`), which `almonium_studio_text_reserve_prod` on `almonium` and
+  `altair` takes first and andromeda's `worker` beside its ordinary queue. Publishing and
+  everything that opens a file stay on the ordinary queue, on andromeda alone. To see who
+  takes it: `rabbitmqctl -q list_consumers` as above, the rows of `text`. To keep these jobs
+  on andromeda: `reserve.text_places: 0` and a "Prod Pipeline" run with `reserve_only`. A
+  job added to `TEXT_TASKS` must read and write the database alone.
 
 ## Paid jobs, where they start, what they cost
 

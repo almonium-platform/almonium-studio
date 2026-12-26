@@ -35,6 +35,8 @@ KINDS = {
     "asks-live": "Readers' words",
     "alignment": "Sentence alignment",
     "live": "Books a reader waits for",
+    # only where a queue is named for them (settings.TEXT_QUEUE); elsewhere they are below
+    "text": "Sentences and word counts",
     "celery": "Publishing and word counts",
 }
 
