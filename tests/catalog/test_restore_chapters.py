@@ -1,17 +1,24 @@
 """A chapter left inside another begins at its heading again, and a lost heading is put back."""
 
 import json
+from collections import defaultdict
 
 import pytest
 from django.core.management import CommandError, call_command
 
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
 from almonium_studio.catalog.models import AIRun, ContentBlock, Edition, EditionArtifact
+from almonium_studio.difficulty.chapter_analysis import (
+    PART_READ,
+    analyze_chapters,
+    queue_analysis,
+)
 from almonium_studio.levels.adaptation_quality import adaptation_blocker
+from almonium_studio.levels.adaptation_wording import WORDING_VERSION
 from almonium_studio.publishing.public_chapters import chapter_outline, public_chapters
 from almonium_studio.sources.text_cleanup import Cleaning, clean
 from tests.catalog.test_chapter_cut import book  # noqa: F401
-from tests.catalog.test_panel_analysis import edition  # noqa: F401
+from tests.catalog.test_panel_analysis import Judges, edition  # noqa: F401
 from tests.catalog.test_text_cleanup import (  # noqa: F401
     family,
     sentences_without_the_language_library,
@@ -32,7 +39,7 @@ def asked(monkeypatch):
     calls = []
     monkeypatch.setattr(
         "almonium_studio.difficulty.chapter_analysis.queue_analysis",
-        lambda pk: calls.append(("read", pk)),
+        lambda pk, only=None: calls.append(("read", pk, len(only or ()))),
     )
     monkeypatch.setattr(
         "almonium_studio.translations.translation_cefr.queue",
@@ -116,7 +123,11 @@ def test_only_what_changed_is_read_again(
         clean(original, Cleaning(reason="x", splits=[INSIDE]), apply=True)
 
     assert sorted(asked) == sorted(
-        [("read", str(original.pk)), ("read", str(level.pk)), ("level", str(translation.pk))]
+        [
+            ("read", str(original.pk), 0),
+            ("read", str(level.pk), 0),
+            ("level", str(translation.pk)),
+        ]
     )
     # the old level is shown under the new numbers until the new one is there
     assert [row["cefrEstimate"] for row in public_chapters(translation)] == [
@@ -172,3 +183,50 @@ def test_what_cannot_be_cut_is_refused(swallowed, tmp_path):
     path.write_text(json.dumps({"c3.p1": {original.slug: ["I"]}}), encoding="utf-8")
     with pytest.raises(CommandError, match="same headings in each"):
         call_command("restore_chapters", original.slug, headings=str(path))
+
+
+class _Quoting(Judges):
+    """A judge that quotes the first word of what it was given."""
+
+    def respond(self, body):
+        word = json.loads(body["input"])["blocks"][0]["text"].split()[0]
+        answer = super().respond(body)
+        content = answer["output"][0]["content"][0]
+        content["text"] = content["text"].replace('"quote": "Ere"', f'"quote": "{word}"')
+        return answer
+
+
+def test_a_book_whose_readings_are_lost_is_not_read_whole(
+    swallowed, monkeypatch, django_capture_on_commit_callbacks
+):
+    """Buddenbrooks was respelled after it was judged: 97 chapters were about to be read."""
+
+    monkeypatch.setattr("almonium_studio.sources.text_cleanup._follow_up", lambda *_: None)
+    monkeypatch.setattr("almonium_studio.translations.translation_cefr.queue", lambda pk: None)
+    monkeypatch.setattr(
+        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", lambda pk: None
+    )
+    original = swallowed[0]
+    for run in original.pipeline_runs.filter(processor_version=WORDING_VERSION):
+        run.summary = {**run.summary, "text_hash": "of the old spelling"}
+        run.save(update_fields=["summary"])
+    with django_capture_on_commit_callbacks(execute=True):
+        clean(original, Cleaning(reason="x", splits=[INSIDE]), apply=True)
+    run = original.pipeline_runs.get(stage="chapter_analysis", status="queued")
+    judges = _Quoting(defaultdict(lambda: "B2"))
+    before = {row["id"]: row for row in public_chapters(original)}
+    new = {str(original.chapters.get(sequence=n).pk) for n in (2, 3)}
+    assert set(run.summary["only"]) == new
+
+    analyze_chapters(str(run.pk), provider=judges)
+
+    run.refresh_from_db()
+    assert (run.status, run.error) == ("cancelled", PART_READ)
+    assert set(run.summary["judges"]) == new
+    for row in public_chapters(original):
+        if row["id"] in new:
+            assert (row["analysisStatus"], row["cefrEstimate"]) == ("complete", "B2")
+        else:
+            assert row == before[row["id"]]
+    # asked for the whole book later, it reads the whole book
+    assert queue_analysis(str(original.pk)).summary["only"] == []

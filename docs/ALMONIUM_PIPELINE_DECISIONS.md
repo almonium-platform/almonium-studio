@@ -5004,6 +5004,9 @@ language, and names it. No paragraph is reworded and none is retyped.
 - The two chapters that were one are read again by the judges; the reading of both together is
   shown as out of date on the first until then. A translation's level is asked again in batches,
   and the old one is shown under the new numbers meanwhile.
+- A book respelled after it was judged shows levels whose readings are filed under the old words
+  (92 of *Buddenbrooks*' 97 chapters). There the analysis is asked for the changed chapters by
+  name (`queue_analysis(only=...)`) and ends as cancelled, because it has not read the book.
 - A level that had passed stays passed for the same words, as after `recut_at_chapter_lines`
   (the run's `recut` is `chapter-headings`).
 - It refuses a work with a job under way: a level being written names its chapters by id.

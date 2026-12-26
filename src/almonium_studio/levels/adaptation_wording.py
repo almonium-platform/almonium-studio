@@ -171,6 +171,21 @@ def _verdicts_that_stand(
     return None
 
 
+def unread_chapters(edition: Edition) -> set[str]:
+    """The chapters whose text no kept reading stands for: what an analysis would ask about."""
+
+    wording = reads_wording(edition)
+    specs = judge_specs(edition.language, wording=wording)
+    readings, target, kept = judge_readings(wording=wording), _target(edition), _readings(edition)
+    unread = set()
+    for chapter in edition.chapters.prefetch_related("blocks"):
+        blocks = chapter_blocks(chapter)
+        seen = kept.get((str(chapter.pk), text_hash(blocks)), []) if blocks else None
+        if seen is not None and not _verdicts_that_stand(seen, specs, readings, target):
+            unread.add(str(chapter.pk))
+    return unread
+
+
 def check_chapter(edition: Edition, chapter: Chapter, *, provider=None) -> dict | None:
     """The panel's reading of one chapter's current text; a text already read is not read again."""
 

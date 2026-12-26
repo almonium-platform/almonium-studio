@@ -1554,12 +1554,13 @@ def _rehome_links(editions: list[Edition], states: list, counts: Counter) -> Non
 def _read_again(state: _Edition, counts: Counter, apply: bool) -> None:
     """Have the chapters that were one read as two, and each translation's level with them.
 
-    The readings of an original and of a level are kept by the chapter and its words, so only
-    the two chapters are asked about. A translation's level is asked in batches of chapters; the
-    old one is shown under the new numbers until the new one is there.
+    Only the two chapters of an original or a level are asked about. A translation's level is
+    asked in batches of chapters; the old one is shown under the new numbers until the new one
+    is there.
     """
 
     from almonium_studio.difficulty.chapter_analysis import queue_analysis
+    from almonium_studio.levels.adaptation_wording import unread_chapters
     from almonium_studio.translations import translation_cefr
 
     edition_id = str(state.edition.pk)
@@ -1570,7 +1571,13 @@ def _read_again(state: _Edition, counts: Counter, apply: bool) -> None:
         queue = translation_cefr.queue
     elif state.analysis:
         counts["chapters read again"] += len(state.cut)
-        queue = queue_analysis
+        # a book respelled since it was judged shows levels whose readings are filed under the
+        # old words: the whole of it would be read again for the sake of two chapters
+        only = set(state.cut) if unread_chapters(state.edition) - state.cut else None
+
+        def queue(pk):
+            queue_analysis(pk, only=only)
+
     else:
         return
     if apply:

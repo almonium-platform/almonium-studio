@@ -86,6 +86,9 @@ class ReadingBusy(ValueError):
     moment ago. The message carries no book text."""
 
 
+PART_READ = "Read the chapters that changed; the others keep the levels they have."
+
+
 def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -364,8 +367,13 @@ def snapshot(edition: Edition, spec: dict) -> dict:
     }
 
 
-def queue_analysis(edition_id: str) -> PipelineRun:
-    """Snapshot inputs in HTTP; dispatch only after the queued record commits."""
+def queue_analysis(edition_id: str, *, only: set[str] | None = None) -> PipelineRun:
+    """Snapshot inputs in HTTP; dispatch only after the queued record commits.
+
+    ``only`` names the chapters to have read, by id, in a book whose other chapters keep the
+    levels they show though their readings cannot be found again (the text was respelled since).
+    Such a run has not read the book and does not end as one that has.
+    """
     from almonium_studio.difficulty.chapter_projections import enqueue_projection
     from almonium_studio.difficulty.tasks import analyze_edition_chapters
 
@@ -401,7 +409,8 @@ def queue_analysis(edition_id: str) -> PipelineRun:
             run.status = PipelineRun.Status.QUEUED
             run.error = ""
             run.finished_at = None
-            run.save(update_fields=["status", "error", "finished_at", "updated_at"])
+            run.summary = {**run.summary, "only": sorted(only or ())}
+            run.save(update_fields=["status", "error", "finished_at", "summary", "updated_at"])
 
             def dispatch():
                 try:
@@ -748,7 +757,14 @@ def analyze_chapters(run_id: str, *, provider=None) -> None:
         if "panel" in spec:
             _read_with_judges(run, token, spec, plan, provider)
             _current_plan(run, spec)
-            _update_run(run, token, status=PipelineRun.Status.SUCCEEDED, finished_at=timezone.now())
+            part = bool(run.summary.get("only"))
+            _update_run(
+                run,
+                token,
+                status=PipelineRun.Status.CANCELLED if part else PipelineRun.Status.SUCCEEDED,
+                error=PART_READ if part else "",
+                finished_at=timezone.now(),
+            )
             from almonium_studio.translations.metadata_translation import (
                 queue_for_translations_of,
             )
@@ -840,7 +856,10 @@ def _read_with_judges(run: PipelineRun, token: str, spec: dict, plan: dict, prov
     edition = Edition.objects.select_related("work").get(id=run.edition_id)
     chapters = {str(c.id): c for c in edition.chapters.prefetch_related("blocks")}
     windows: dict[str, list[dict]] = {}
+    only = set(run.summary.get("only") or ())
     for window in plan["windows"]:
+        if only and window["data"]["chapter_id"] not in only:
+            continue
         windows.setdefault(window["data"]["chapter_id"], []).append(window)
     workers = max(1, settings.DIFFICULTY_JUDGE_WORKERS)
 
