@@ -4,12 +4,23 @@ from __future__ import annotations
 
 from celery import shared_task
 
+from almonium_studio.config.celery import StudioTask
+from almonium_studio.difficulty.chapter_analysis import ReadingBusy, StaleAnalysis
+
+# What a reading may end with that is no fault: the text was corrected while the judges read
+# (the reading is thrown away and the new text is read), or another worker is making the same
+# reading now. Celery logs these in one line at INFO, as it does a plan that refuses
+# (``StudioTask``). On 25 December 2026 they were 200 of the day's "errors" and
+# "Studio logging errors" fired 35 times that week.
+NO_FAULT = (*StudioTask.throws, StaleAnalysis, ReadingBusy)
+
 
 @shared_task(
     name="almonium_studio.catalog.tasks.analyze_edition_chapters",
     bind=True,
     acks_late=True,
     max_retries=25,
+    throws=NO_FAULT,
 )
 def analyze_edition_chapters(self, run_id: str) -> None:
     from almonium_studio.difficulty.chapter_analysis import AnalysisBusy, analyze_chapters
@@ -27,7 +38,11 @@ def analyze_edition_chapters(self, run_id: str) -> None:
             waiting.run_again(self, [run_id], seconds=30, cause=error)
 
 
-@shared_task(name="almonium_studio.catalog.tasks.project_chapter_analysis", acks_late=True)
+@shared_task(
+    name="almonium_studio.catalog.tasks.project_chapter_analysis",
+    acks_late=True,
+    throws=NO_FAULT,
+)
 def project_chapter_analysis(run_id: str) -> None:
     from almonium_studio.difficulty.chapter_projections import refresh_projections
 

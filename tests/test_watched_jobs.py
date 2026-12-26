@@ -336,6 +336,36 @@ def test_a_plan_that_refuses_is_not_logged_as_a_fault_of_the_job():
         assert get_log_policy(task, raised, ValueError("a fault")).severity == logging.ERROR, name
 
 
+def test_a_reading_overtaken_by_a_correction_is_not_logged_as_a_fault():
+    import logging
+    from types import SimpleNamespace
+
+    from celery.app.trace import get_log_policy
+
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.difficulty import tasks as difficulty_tasks
+    from almonium_studio.difficulty.chapter_analysis import (
+        AnalysisRejected,
+        ReadingBusy,
+        StaleAnalysis,
+    )
+
+    raised = SimpleNamespace(internal=False)
+    for task in (
+        difficulty_tasks.analyze_edition_chapters,
+        difficulty_tasks.project_chapter_analysis,
+    ):
+        for no_fault in (
+            StaleAnalysis("Text changed before chapter results could be projected."),
+            ReadingBusy("Assessment already running"),
+            AllowanceUsedUp("the week is used up"),
+        ):
+            assert get_log_policy(task, raised, no_fault).severity == logging.INFO
+        # an answer the judges got wrong is still a fault
+        rejected = AnalysisRejected("The judges read a chapter in other windows than its plan.")
+        assert get_log_policy(task, raised, rejected).severity == logging.ERROR
+
+
 def test_every_job_of_the_plans_queue_is_watched_or_named_here_with_its_reason():
     """A new long job that nobody watches stays "running" for ever when a release stops it."""
 
