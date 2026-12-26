@@ -1637,6 +1637,36 @@ def test_an_ilibrary_stanza_is_read_as_lines_and_a_stage_direction_as_a_paragrap
     ]
 
 
+def test_an_ilibrary_page_is_asked_for_packed_and_unpacked(monkeypatch) -> None:
+    # asked from the servers the site stalls a page it sends as it is; packed it comes at once
+    import gzip
+
+    packed = {address: gzip.compress(page) for address, page in ILIBRARY_PAGES.items()}
+    seen = _ilibrary_web(monkeypatch, packed)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="ottsy-ru-orig", work_slug="ottsy")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert {request.get_header("Accept-encoding") for request in seen} == {"gzip"}
+    assert book.edition.title == "Отцы и дети"
+    assert "II. Приезд" in [block.text for block in book.blocks]
+
+
+def test_an_ilibrary_page_that_unpacks_to_more_than_a_page_may_be_is_refused(monkeypatch) -> None:
+    import gzip
+
+    pages = dict(ILIBRARY_PAGES)
+    huge = b"<html>" + b"x" * (source_download.ilibrary.MAX_PAGE_BYTES + 10)
+    pages["https://ilibrary.ru/text/96/p.2/index.html"] = gzip.compress(huge)
+    _ilibrary_web(monkeypatch, pages)
+
+    with pytest.raises(DownloadRefused, match="over the 3 MB limit"):
+        source_download.download(ILIBRARY, "ilibrary")
+
+
 def test_a_reader_waiting_for_an_ilibrary_book_is_not_made_to_wait_between_pages(
     monkeypatch,
 ) -> None:

@@ -5905,6 +5905,12 @@ from, checks it against the print, and marks each work as in the public domain.
   is one person's site; a book of a hundred pages takes about a minute and a half. A reader
   opening a book that is not kept yet is not made to wait the pauses, and gets the patience
   Wikisource's export gets (`LIVE_EXPORT_DEADLINE_SECONDS`).
+- **Pages are asked for gzipped** (`Accept-Encoding: gzip`, unpacked in `_unpacked`). Asked
+  from the servers, the site stalls a page it sends as it is after the first 16,013 bytes
+  (measured on andromeda, 26 December 2026: 60 seconds and no more of the page; the same page
+  packed came whole in 0.2 seconds; from the laptop both ways work). The first measurement on
+  production hung on it. A page that sends nothing for `PAGE_READ_TIMEOUT_SECONDS = 30` is
+  given up, where a book's file gets five minutes.
 - **`MAX_PAGES = 600`**: a contents page that lists more is refused as not one book (Война и
   мир is 361). A contents page that lists none is refused too.
 - **`MIN_PAGE_BYTES = 1 KB`, `MAX_PAGE_BYTES = 3 MB`** for one page; an answer that is not a

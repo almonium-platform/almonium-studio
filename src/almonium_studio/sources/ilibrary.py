@@ -30,6 +30,8 @@ WORK_PATH = re.compile(r"^/text/(\d{1,7})/(?:p\.(\d{1,4})/)?index\.html$")
 MAX_PAGES = 600
 MAX_PAGE_BYTES = 3 * 1024 * 1024
 MIN_PAGE_BYTES = 1024
+# A page is a few dozen kilobytes; one that sends nothing for this long is not coming.
+PAGE_READ_TIMEOUT_SECONDS = 30
 # Between two pages when nobody is waiting: the library is one person's site.
 PAGE_PAUSE_SECONDS = 0.5
 # The share of a page's letters that must reach the book. What the packer does not know how

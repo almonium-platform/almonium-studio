@@ -25,6 +25,7 @@ import re
 import tempfile
 import time
 import zipfile
+import zlib
 from dataclasses import dataclass
 from http.client import HTTPException
 from pathlib import Path
@@ -57,6 +58,7 @@ LIVE_EXPORT_READ_TIMEOUT_SECONDS = 90
 LIVE_EXPORT_DEADLINE_SECONDS = 150
 MAX_REDIRECTS = 5
 CHUNK = 64 * 1024
+GZIP_MAGIC = b"\x1f\x8b"
 EPUB_MAGIC = b"PK\x03\x04"
 # How much of a file's beginning must show the TEI's root element: an ELTeC file opens with
 # an XML declaration and two or three processing instructions, a few hundred bytes.
@@ -333,7 +335,10 @@ def _ilibrary_book(url: str, *, urlopen, patience: tuple[int, int], pause: bool)
             ILIBRARY_HOSTS,
             ilibrary.MAX_PAGE_BYTES,
             urlopen=urlopen,
-            patience=(read_timeout, max(1, int(left))),
+            patience=(
+                min(read_timeout, ilibrary.PAGE_READ_TIMEOUT_SECONDS),
+                max(1, int(left)),
+            ),
             page=True,
             smallest=ilibrary.MIN_PAGE_BYTES,
         )
@@ -413,7 +418,12 @@ def _follow(
     started = time.monotonic()
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
-        request = Request(current, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
+        headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+        if page:
+            # ilibrary.ru stalls a page it sends as it is after the first 16 KB when asked
+            # from the servers (measured 26 December 2026); packed, the page comes at once
+            headers["Accept-Encoding"] = "gzip"
+        request = Request(current, headers=headers)
         try:
             response = urlopen(request, timeout=read_timeout)
         except HTTPError as error:
@@ -501,6 +511,8 @@ def _store(
             temporary.close()
             path.unlink(missing_ok=True)
             raise
+    if page:
+        size = _unpacked(path, limit, url)
     with path.open("rb") as stored:
         head = stored.read(TEI_HEAD_BYTES if tei or page else len(EPUB_MAGIC))
     if tei:
@@ -529,6 +541,25 @@ def _store(
             )
         )
     return Downloaded(path=path, final_url=url, size=size)
+
+
+def _unpacked(path: Path, limit: int, url: str) -> int:
+    """Unpack a page that came gzipped, in place; its size as text."""
+
+    packed = path.read_bytes()
+    if not packed.startswith(GZIP_MAGIC):
+        return len(packed)
+    unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        text = unpacker.decompress(packed, limit + 1)
+    except zlib.error as error:
+        path.unlink(missing_ok=True)
+        raise DownloadUnavailable(f"{_host(url)} sent a page that does not unpack.") from error
+    if len(text) > limit:
+        path.unlink(missing_ok=True)
+        raise DownloadRefused(f"The file is over the {limit // (1024 * 1024)} MB limit.")
+    path.write_bytes(text)
+    return len(text)
 
 
 def _span(seconds: int) -> str:

@@ -2009,6 +2009,10 @@ page there.
   take"**: the page has a kind of text the packer leaves out (`ilibrary.PACKED_SHARE = 0.995`).
   Open page N on the site, find what it is (a table, a new mark), teach `sources/ilibrary.py`
   to take it, and try the book again. Nothing was kept of the book.
+- **"ilibrary.ru could not be reached: The read operation timed out"**: a page stopped
+  coming. From the servers the site stalls a page that is not asked for gzipped; the download
+  asks for it so (`Accept-Encoding: gzip`). If it stalls again, fetch one page with
+  `curl --compressed` and without from the server and compare.
 - **"ilibrary.ru took over 15 minutes"**: the site was slow. The pages are fetched with half a
   second between them (`PAGE_PAUSE_SECONDS`); try again later, and do not shorten the pause.
 - **Chapters** are the site's pages, named by the headings on them. A work the site prints on
