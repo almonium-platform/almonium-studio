@@ -259,8 +259,14 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
         _fail_download(edition, record, " ".join(said))
         return
     if used is not candidates[0]:
-        logger.warning(
-            "Edition %s is made from %s: %s", edition.id, used["download_url"], " ".join(said)
+        # the best library for English gave no book, 15 times in December 2026, and nobody knew
+        first = candidates[0]["source_kind"] == SourceDownload.Kind.STANDARD_EBOOKS
+        logger.log(
+            logging.ERROR if first else logging.WARNING,
+            "Edition %s is made from %s: %s",
+            edition.id,
+            used["download_url"],
+            " ".join(said),
         )
 
     try:

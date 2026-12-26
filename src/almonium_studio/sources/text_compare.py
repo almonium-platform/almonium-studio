@@ -228,8 +228,12 @@ def _style(copy: Copy, ours: list[Word]) -> tuple[set[tuple[int, int]], set[tupl
     return style, perhaps
 
 
-def _editions(copies: list[Copy], total: int) -> None:
-    """Number the copies by the edition they were set from; 0 is ours."""
+def _editions(copies: list[Copy], total: int, kin: set[str]) -> None:
+    """Number the copies by the edition they were set from; 0 is ours.
+
+    The copies named in ``kin`` descend from one another, so they are one edition however
+    much one of them has been corrected.
+    """
 
     def theirs(copy):
         return {(place, _folded(said)) for place, said in copy.differences.items()}
@@ -248,16 +252,22 @@ def _editions(copies: list[Copy], total: int) -> None:
         else:
             copy.edition = len(found) + 1
             found.append((copy.edition, said))
+    family = [copy for copy in copies if copy.edition and copy.name in kin]
+    one = min((copy.edition for copy in family), default=0)
+    for copy in family:
+        copy.edition = one
 
 
-def places(blocks, texts: dict[str, str]) -> tuple[list[Place], list[Copy]]:
+def places(
+    blocks, texts: dict[str, str], kin: set[str] = frozenset()
+) -> tuple[list[Place], list[Copy]]:
     """The places worth a model's look, and the copies that are copies of this book."""
 
     blocks = [(block, text) for block, text in blocks if text.strip()]
     by_block, ours = dict(blocks), words(blocks)
     copies = [against(ours, name, text) for name, text in texts.items()]
     copies = [copy for copy in copies if copy.is_a_copy(len(ours))]
-    _editions(copies, len(ours))
+    _editions(copies, len(ours), kin)
     styles = {copy.name: _style(copy, ours) for copy in copies}
     spots = sorted(
         {spot for copy in copies for spot in copy.differences if spot not in styles[copy.name][0]}

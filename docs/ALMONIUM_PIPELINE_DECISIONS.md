@@ -5367,9 +5367,9 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
 `sources/cross_check.py` looks for one when a book comes in.
 
 - **Where the copies come from**: the catalogue's own list of a work's sources, same language, no
-  translation, at most `MAX_COPIES` = 4, from Gutenberg, Wikisource and Wolne Lektury. Standard
-  Ebooks is left out: its robots file asks AI services not to take its downloads, and since
-  December 2026 a download needs a token from its page.
+  translation, at most `MAX_COPIES` = 4, from Standard Ebooks, Gutenberg, Wikisource and Wolne
+  Lektury. Standard Ebooks begins with Gutenberg's text and corrects it against a scan, so the
+  two count as one edition (`KIN`).
 - **What is compared** (`sources/text_compare.py`, no model, about a second a book): every word.
   Not a place: a pair of words that differs `STYLE_AT` = 3 times or more; the same letters
   changed in `STYLE_LETTERS_AT` = 5 different words, when one edition alone has it and its word
@@ -5429,3 +5429,21 @@ for a book on a list that is being brought in: two models that do not share a ma
 (`CatalogYears`: not before the author was 10, not more than 50 years after the death).
 A book whose year does not pass stays out with the reason on its list. The owner asked for
 the on-demand pass and not a full one.
+
+## Standard Ebooks first for English, from GitHub (26 December 2026)
+
+The owner confirmed it as the first source for English: its books are corrected against scans,
+one chapter a file, and he wants their light modernisation of spelling ("some one" becomes
+"someone", "chusing" becomes "choosing"). The words are the author's.
+
+- **From GitHub, not the site.** Their downloads go through a page with a token since December
+  2026, and their robots file asks AI services to leave them alone. Each book's source is a public
+  repository under CC0; `sources/standard_ebooks.py` fetches its archive and packs the EPUB. The
+  repository is named by the book's path on the site: right for 95 of 96 books looked up on 26
+  December 2026. One that is not found falls back to the next library.
+- **The address does not change.** The backend goes on naming a book by its download address on
+  the site, which is what its shape verdict is kept under; `final_url` says what was fetched.
+- **What is left out**: `NOT_THE_BOOK` (title page, half title, imprint, colophon, licence) and
+  U+2060. `MAX_BYTES` = 150 MB, since a repository holds the cover's painting as scanned.
+- **Books already made keep their text.** Another text under a finished book would mean paying
+  for its levels and translations again.

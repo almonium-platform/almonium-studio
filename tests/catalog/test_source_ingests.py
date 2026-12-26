@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import uuid
+import zipfile
 from urllib.error import HTTPError, URLError
 
 import pytest
@@ -23,7 +24,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.publishing import gate
 from almonium_studio.publishing import tasks as publishing_tasks
-from almonium_studio.sources import source_download
+from almonium_studio.sources import source_download, standard_ebooks
 from almonium_studio.sources import tasks as sources_tasks
 from almonium_studio.sources.source_download import (
     MAX_BYTES,
@@ -583,6 +584,27 @@ STANDARD = (
     "mary-shelley_frankenstein.epub?source=download"
 )
 STANDARD_PAGE = "https://standardebooks.org/ebooks/mary-shelley/frankenstein"
+# where the book is fetched from, whatever address of theirs names it
+STANDARD_ARCHIVE = "https://codeload.github.com/standardebooks/mary-shelley_frankenstein/zip/HEAD"
+
+
+def _repository(chapter: str, spine: str = "", folder: str = "src/epub") -> bytes:
+    """A Standard Ebooks repository as GitHub's archive holds it."""
+
+    held = {
+        "LICENSE.md": "CC0",
+        "images/cover.source.jpg": "x" * 30_000,
+        "src/META-INF/container.xml": "<container/>",
+        f"{folder}/content.opf": f'<spine>{spine}<itemref idref="chapter-1.xhtml"/></spine>',
+        f"{folder}/text/chapter-1.xhtml": chapter,
+    }
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as archive:
+        for name, text in held.items():
+            archive.writestr(f"mary-shelley_frankenstein-33e1/{name}", text)
+    return packed.getvalue()
+
+
 FALLBACK = {
     "download_url": STANDARD,
     "source_kind": "standard_ebooks",
@@ -625,13 +647,16 @@ def test_a_live_ingest_takes_the_next_text_when_its_library_is_down(
     edition = create(live=True, fallbacks=[FALLBACK])
     seen = fake_web(
         monkeypatch,
-        {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503), STANDARD: FakeResponse(EPUB_BYTES)},
+        {
+            GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503),
+            STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>")),
+        },
     )
 
     with django_capture_on_commit_callbacks(execute=True):
         sources_tasks.download_source_edition.run(str(edition.id), live=True)
 
-    assert [request.full_url for request in seen] == [GUTENBERG_EPUB, STANDARD]
+    assert [request.full_url for request in seen] == [GUTENBERG_EPUB, STANDARD_ARCHIVE]
     edition.refresh_from_db()
     record = edition.source_download
     record.refresh_from_db()
@@ -651,7 +676,10 @@ def test_a_text_that_cannot_become_a_book_gives_way_to_the_next(
 ) -> None:
     edition = create(fallbacks=[FALLBACK])
     # nothing routed: every Gutenberg build answers 404
-    fake_web(monkeypatch, {STANDARD: FakeResponse(EPUB_BYTES)})
+    fake_web(
+        monkeypatch,
+        {STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>"))},
+    )
 
     with django_capture_on_commit_callbacks(execute=True):
         sources_tasks.download_source_edition.run(str(edition.id))
@@ -659,6 +687,82 @@ def test_a_text_that_cannot_become_a_book_gives_way_to_the_next(
     edition.source_download.refresh_from_db()
     assert edition.source_download.source_kind == "standard_ebooks"
     assert queued[-1] == ("pipeline", str(edition.id))
+
+
+def test_a_standard_ebook_is_packed_from_its_repository_without_what_is_theirs(monkeypatch):
+    chapter = (
+        '<section><hgroup><h2 epub:type="ordinal">I</h2>\n<p epub:type="title">The Escape</p>'
+        "</hgroup><p>She listened\u2060—half-dazed\u2060—to him.</p></section>"
+    )
+    theirs = "".join(
+        f'\n<itemref idref="{name}.xhtml"/>' for name in ("titlepage", "imprint", "uncopyright")
+    )
+    fake_web(monkeypatch, {STANDARD_ARCHIVE: FakeResponse(_repository(chapter, theirs))})
+
+    fetched = source_download.download(STANDARD, "standard_ebooks")
+
+    with zipfile.ZipFile(fetched.path) as book:
+        assert sorted(book.namelist()) == [
+            "META-INF/container.xml",
+            "epub/content.opf",
+            "epub/text/chapter-1.xhtml",
+            "mimetype",
+        ]
+        page = book.read("epub/text/chapter-1.xhtml").decode()
+        spine = book.read("epub/content.opf").decode()
+    assert '<h2 epub:type="ordinal">I: The Escape</h2><p>She listened—half-dazed—to him.' in page
+    assert spine == '<spine><itemref idref="chapter-1.xhtml"/></spine>'
+    assert fetched.final_url == STANDARD_ARCHIVE
+    fetched.path.unlink()
+
+
+@pytest.mark.parametrize(
+    "answer, reason",
+    [
+        (None, "HTTP 404"),
+        (_repository("<p>I</p>", folder="docs"), "not a book"),
+        (b"PK\x03\x04" + b"x" * 30_000, "not a book"),
+    ],
+    ids=["no such repository", "no pages", "a broken archive"],
+)
+def test_a_repository_that_is_no_book_is_refused(monkeypatch, answer, reason):
+    fake_web(monkeypatch, {STANDARD_ARCHIVE: FakeResponse(answer)} if answer else {})
+
+    with pytest.raises(source_download.DownloadRefused, match=reason):
+        source_download.download(STANDARD, "standard_ebooks")
+
+
+def test_a_translated_standard_ebook_is_named_with_its_translators():
+    address = (
+        "https://standardebooks.org/ebooks/leo-tolstoy/war-and-peace/louise-maude_aylmer-maude"
+    )
+
+    assert standard_ebooks.archive_url(f"{address}/downloads/war-and-peace.epub") == (
+        "https://codeload.github.com/standardebooks/"
+        "leo-tolstoy_war-and-peace_louise-maude_aylmer-maude/zip/HEAD"
+    )
+
+
+def test_an_english_book_that_lost_its_first_library_is_an_error_in_the_log(
+    monkeypatch, queued, caplog
+):
+    edition = create(
+        download_url=STANDARD,
+        source_kind="standard_ebooks",
+        source_page_url=STANDARD_PAGE,
+        fallbacks=[
+            {
+                "download_url": GUTENBERG_EPUB,
+                "source_kind": "gutenberg",
+                "source_page_url": "https://www.gutenberg.org/ebooks/84",
+            }
+        ],
+    )
+    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(EPUB_BYTES)})
+
+    sources_tasks.download_source_edition.run(str(edition.id))
+
+    assert [r.levelname for r in caplog.records if "is made from" in r.message] == ["ERROR"]
 
 
 def _wrapped_epub(tmp_path) -> bytes:
@@ -706,7 +810,7 @@ def test_a_text_with_no_paragraphs_gives_way_to_the_next(
         monkeypatch,
         {
             GUTENBERG_EPUB: FakeResponse(_wrapped_epub(tmp_path)),
-            STANDARD: FakeResponse(EPUB_BYTES),
+            STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>")),
         },
     )
 
@@ -763,7 +867,13 @@ def test_a_stored_title_page_is_dropped_and_the_next_text_fetched(
     monkeypatch.setattr(
         sources_tasks, "_unreadable", lambda *args: real(*args) if refuses else None
     )
-    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(page), STANDARD: FakeResponse(EPUB_BYTES)})
+    fake_web(
+        monkeypatch,
+        {
+            GUTENBERG_EPUB: FakeResponse(page),
+            STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>")),
+        },
+    )
     with django_capture_on_commit_callbacks(execute=True):
         sources_tasks.download_source_edition.run(str(edition.id))
     edition.refresh_from_db()
@@ -868,7 +978,10 @@ def test_nobody_waiting_the_library_asked_for_is_tried_again_before_another(
     edition = create(fallbacks=[FALLBACK])
     seen = fake_web(
         monkeypatch,
-        {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503), STANDARD: FakeResponse(EPUB_BYTES)},
+        {
+            GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503),
+            STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>")),
+        },
     )
 
     with pytest.raises(Retry):
@@ -881,7 +994,10 @@ def test_a_live_ingest_fails_with_what_every_library_said(monkeypatch, queued, s
     edition = create(live=True, fallbacks=[FALLBACK])
     fake_web(
         monkeypatch,
-        {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503), STANDARD: http_error(STANDARD, 500)},
+        {
+            GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503),
+            STANDARD_ARCHIVE: http_error(STANDARD_ARCHIVE, 500),
+        },
     )
 
     sources_tasks.download_source_edition.run(str(edition.id), live=True)
@@ -890,7 +1006,7 @@ def test_a_live_ingest_fails_with_what_every_library_said(monkeypatch, queued, s
     edition.source_download.refresh_from_db()
     assert edition.status == Edition.Status.FAILED
     assert edition.source_download.error == (
-        "www.gutenberg.org answered HTTP 503. standardebooks.org answered HTTP 500."
+        "www.gutenberg.org answered HTTP 503. codeload.github.com answered HTTP 500."
     )
     # the row still names the text that was asked for
     assert edition.source_download.source_kind == "gutenberg"

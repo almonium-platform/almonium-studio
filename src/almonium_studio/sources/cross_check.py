@@ -54,8 +54,11 @@ ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 STALL = timedelta(minutes=30)
 ARRIVING = timedelta(days=1)
 MISSING_CODE = "passage_other_copies_have"
-# Where a copy may come from. Standard Ebooks asks AI services to leave its downloads alone.
+# Where a copy may come from. Standard Ebooks begins with Gutenberg's text and corrects it against
+# a scan: it finds misprints, but the two agreeing is one edition's word, not two.
+KIN = (SourceDownload.Kind.GUTENBERG, SourceDownload.Kind.STANDARD_EBOOKS)
 LIBRARIES = (
+    SourceDownload.Kind.STANDARD_EBOOKS,
     SourceDownload.Kind.GUTENBERG,
     SourceDownload.Kind.WIKISOURCE,
     SourceDownload.Kind.WOLNE_LEKTURY,
@@ -372,7 +375,9 @@ def check(run: PipelineRun) -> str:
         logger.warning("%s: the catalogue's copies could not be listed: %s", edition.slug, error)
         copies = []
     blocks = _blocks(edition)
-    places, used = text_compare.places(blocks, _texts(edition, copies))
+    places, used = text_compare.places(
+        blocks, _texts(edition, copies), {copy["page"] for copy in copies if copy["kind"] in KIN}
+    )
     for copy in copies:
         copy.pop("url")
         for beside in used:

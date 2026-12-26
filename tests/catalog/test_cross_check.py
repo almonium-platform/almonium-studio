@@ -183,11 +183,17 @@ def test_two_editions_that_agree_need_one_model(source, monkeypatch):
     [
         ([], {}),
         ([{**GUTENBERG, "translation": True}, {**GUTENBERG, "language": "de"}], {}),
-        ([{**GUTENBERG, "kind": "STANDARD_EBOOKS"}], {}),
+        ([{**GUTENBERG, "kind": "ELTEC"}], {}),
         ([GUTENBERG], {GUTENBERG["pageUrl"]: RuntimeError("The library is down.")}),
         ([GUTENBERG], {GUTENBERG["pageUrl"]: _text(OURS, SECOND)}),
     ],
-    ids=["none", "not the original", "not to be asked", "cannot be had", "our own edition"],
+    ids=[
+        "none",
+        "not the original",
+        "not a library it fetches from",
+        "cannot be had",
+        "our own edition",
+    ],
 )
 def test_a_book_without_another_edition_goes_on_as_it_is(source, monkeypatch, listed, texts):
     _library(monkeypatch, listed, texts)

@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A Standard Ebooks book is fetched from its makers' GitHub (`sources/standard_ebooks.py`). It is
+  the first library for English, and their site had begun to answer a page with a token: 15
+  imports of December asked it first and took Gutenberg's text without a word. Their own pages
+  and invisible joiners stay out, and a chapter's number and name are one heading. A first
+  library that gives no book is now an ERROR in the log. The cross-check uses their copy too.
 - What follows a change of an edition's text (its sentences, word counts and text checks)
   can run on the servers that lend processors. These jobs call no model and open no file, and
   ran on andromeda alone: 202 word counts of 142 levels took 1.3 of its four processors for

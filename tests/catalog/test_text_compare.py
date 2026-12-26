@@ -76,6 +76,11 @@ def test_two_editions_that_agree_are_counted_as_two():
     assert [copy.edition for copy in copies] == [1, 2]
     assert [(p.ours, p.editions) for p in places] == [("bols", 2)]
 
+    # one made from the other is one edition's word, however far it was corrected
+    places, copies = text_compare.places(ours, texts, {"a", "b"})
+    assert [copy.edition for copy in copies] == [1, 1]
+    assert [(p.ours, p.editions) for p in places] == [("bols", 1)]
+
 
 def test_a_way_of_spelling_is_not_a_place_and_an_accent_is():
     words = ["honor", "color", "favor", "labor", "harbor", "vapor"]

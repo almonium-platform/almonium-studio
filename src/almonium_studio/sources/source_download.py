@@ -11,6 +11,9 @@ a 5xx or 429 answer) raises ``DownloadUnavailable`` and the worker tries again;
 anything else (a 4xx, a file over the size cap, something that is not an EPUB,
 a redirect off the list) raises ``DownloadRefused`` and the edition fails with
 that sentence.
+
+A Standard Ebooks book is named by its address on their site and fetched from their GitHub
+(``standard_ebooks``).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from __future__ import annotations
 import re
 import tempfile
 import time
+import zipfile
 from dataclasses import dataclass
 from http.client import HTTPException
 from pathlib import Path
@@ -26,6 +30,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from almonium_studio.catalog.models import SourceDownload
+from almonium_studio.sources import standard_ebooks
 
 USER_AGENT = "AlmoniumBookProcessor/1.0 (tech@almonium.com)"
 MAX_BYTES = 60 * 1024 * 1024
@@ -192,6 +197,8 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
         patience = (LIVE_EXPORT_READ_TIMEOUT_SECONDS, LIVE_EXPORT_DEADLINE_SECONDS)
     else:
         patience = (LIVE_READ_TIMEOUT_SECONDS, LIVE_DEADLINE_SECONDS)
+    if source_kind == SourceDownload.Kind.STANDARD_EBOOKS:
+        return _standard_ebook(url, urlopen=urlopen, patience=patience)
     try:
         return _download(url, source_kind, urlopen=urlopen, patience=patience)
     except DownloadRefused as refused:
@@ -204,6 +211,32 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
                 if not _another_build_may_do(also_refused):
                     raise
         raise refused
+
+
+def _standard_ebook(url: str, *, urlopen, patience: tuple[int, int]) -> Downloaded:
+    """The book from its repository, packed as the EPUB the import reads."""
+
+    check_download_url(url, SourceDownload.Kind.STANDARD_EBOOKS)
+    archive = _follow(
+        standard_ebooks.archive_url(url),
+        frozenset({standard_ebooks.HOST}),
+        standard_ebooks.MAX_BYTES,
+        urlopen=urlopen,
+        patience=patience,
+    )
+    with tempfile.NamedTemporaryFile(suffix=".epub", delete=False) as temporary:
+        path = Path(temporary.name)
+    try:
+        standard_ebooks.pack(archive.path, path)
+    except (ValueError, zipfile.BadZipFile) as error:
+        path.unlink(missing_ok=True)
+        raise DownloadRefused(f"The Standard Ebooks repository is not a book: {error}") from error
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    finally:
+        archive.path.unlink(missing_ok=True)
+    return Downloaded(path=path, final_url=archive.final_url, size=path.stat().st_size)
 
 
 def _another_build_may_do(refused: DownloadRefused) -> bool:
@@ -219,9 +252,17 @@ def _download(
     urlopen=None,
     patience: tuple[int, int] = (READ_TIMEOUT_SECONDS, DEADLINE_SECONDS),
 ) -> Downloaded:
+    check_download_url(url, source_kind)
+    return _follow(url, ALLOWED_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience)
+
+
+def _follow(
+    url: str, hosts: frozenset[str], limit: int, *, urlopen, patience: tuple[int, int]
+) -> Downloaded:
+    """Fetch the file at ``url``, following redirects only among ``hosts``."""
+
     urlopen = urlopen or _open
     read_timeout, deadline = patience
-    check_download_url(url, source_kind)
     started = time.monotonic()
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
@@ -235,7 +276,7 @@ def _download(
                 if not location:
                     raise DownloadRefused(f"{_host(current)} redirected nowhere.") from error
                 following = urljoin(current, location)
-                if (urlsplit(following).hostname or "").lower() not in ALLOWED_HOSTS or (
+                if (urlsplit(following).hostname or "").lower() not in hosts or (
                     urlsplit(following).scheme != "https"
                 ):
                     raise DownloadRefused(
@@ -257,16 +298,18 @@ def _download(
             reason = getattr(error, "reason", error)
             raise DownloadUnavailable(f"{_host(current)} could not be reached: {reason}") from error
         with response:
-            return _store(response, current, started, deadline)
+            return _store(response, current, started, deadline, limit)
     raise DownloadRefused(f"{_host(url)} redirected more than {MAX_REDIRECTS} times.")
 
 
-def _store(response, url: str, started: float, deadline: int = DEADLINE_SECONDS) -> Downloaded:
+def _store(
+    response, url: str, started: float, deadline: int = DEADLINE_SECONDS, limit: int = MAX_BYTES
+) -> Downloaded:
     declared = response.headers.get("Content-Length")
-    if declared and declared.isdigit() and int(declared) > MAX_BYTES:
+    if declared and declared.isdigit() and int(declared) > limit:
         raise DownloadRefused(
             f"The file is {int(declared) // (1024 * 1024)} MB; the limit is "
-            f"{MAX_BYTES // (1024 * 1024)} MB."
+            f"{limit // (1024 * 1024)} MB."
         )
     size = 0
     with tempfile.NamedTemporaryFile(suffix=".epub", delete=False) as temporary:
@@ -284,9 +327,9 @@ def _store(response, url: str, started: float, deadline: int = DEADLINE_SECONDS)
                 if not chunk:
                     break
                 size += len(chunk)
-                if size > MAX_BYTES:
+                if size > limit:
                     raise DownloadRefused(
-                        f"The file is over the {MAX_BYTES // (1024 * 1024)} MB limit."
+                        f"The file is over the {limit // (1024 * 1024)} MB limit."
                     )
                 temporary.write(chunk)
         except BaseException:
