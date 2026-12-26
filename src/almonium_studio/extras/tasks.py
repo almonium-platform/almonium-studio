@@ -35,6 +35,16 @@ def write_book_pitch(self, run_id):
             generate(run_id)
 
 
+@shared_task(name="almonium_studio.catalog.tasks.describe_book_subjects", bind=True, acks_late=True)
+def describe_book_subjects(self, run_id):
+    from almonium_studio.extras.book_subjects import generate
+    from almonium_studio.jobs.watch import watched
+
+    with watched(self, [run_id], run_id) as ours:
+        if ours:
+            generate(run_id)
+
+
 @shared_task(
     name="almonium_studio.catalog.tasks.generate_character_cast", bind=True, acks_late=True
 )

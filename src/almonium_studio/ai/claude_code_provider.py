@@ -33,6 +33,10 @@ from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
 # dictionary's writers read nineteen thousand tokens back from the cache on each word, a third
 # of what the word would cost without it. Such a request says ``prompt_cache`` and keeps it.
 UNCACHED = {**os.environ, "DISABLE_PROMPT_CACHING": "1"}
+# The operating system lets one argument be 131,072 bytes. Instructions longer than this go
+# to the CLI in a file: the subjects' writer is sent the lists it answers from, a quarter of
+# a megabyte, the same for every book (extras/book_subjects.py).
+LONGEST_INSTRUCTIONS = 100_000
 
 EVERY_ACCOUNT_PAUSED = every_account_paused("Claude")
 
@@ -358,6 +362,16 @@ class ClaudeCodeProvider:
                 "Read each of these image files with the Read tool before you answer, "
                 f"in this order:\n{listed}\n\n{prompt}"
             )
+        instructions = body["instructions"] + (
+            "\n\n" + _LIVE_ENTRY_ORDER if preview is not None else ""
+        )
+        rules = None
+        if len(instructions.encode("utf-8")) > LONGEST_INSTRUCTIONS:
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", prefix="instructions-", suffix=".txt", delete=False
+            ) as stream:
+                stream.write(instructions)
+                rules = stream.name
         command = [
             self.binary,
             "-p",
@@ -373,8 +387,7 @@ class ClaudeCodeProvider:
                 if images
                 else []
             ),
-            "--system-prompt",
-            body["instructions"] + ("\n\n" + _LIVE_ENTRY_ORDER if preview is not None else ""),
+            *(["--system-prompt-file", rules] if rules else ["--system-prompt", instructions]),
             "--json-schema",
             self._cli_schema(schema, preview=preview is not None),
             "--output-format",
@@ -400,18 +413,26 @@ class ClaudeCodeProvider:
                     "CLAUDE_CODE_USE_FOUNDRY",
                 }
             }
-        completed = runner(
-            command,
-            input=prompt,
-            **({"capture_output": True, "text": True} if preview is None else {"preview": preview}),
-            timeout=self.timeout_seconds,
-            cwd=self.workdir,
-            env={
-                **environment,
-                "CLAUDE_CONFIG_DIR": str(account or claude_config_dir()),
-                **self._key_of(account),
-            },
-        )
+        try:
+            completed = runner(
+                command,
+                input=prompt,
+                **(
+                    {"capture_output": True, "text": True}
+                    if preview is None
+                    else {"preview": preview}
+                ),
+                timeout=self.timeout_seconds,
+                cwd=self.workdir,
+                env={
+                    **environment,
+                    "CLAUDE_CONFIG_DIR": str(account or claude_config_dir()),
+                    **self._key_of(account),
+                },
+            )
+        finally:
+            if rules:
+                Path(rules).unlink(missing_ok=True)
         try:
             result = json.loads(completed.stdout)
         except json.JSONDecodeError as error:

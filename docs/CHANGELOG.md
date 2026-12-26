@@ -4,6 +4,19 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-27
+
+- Every public work can be said to be about something in the codes of a published subject
+  list, Thema 1.7 (`extras/book_subjects.py`, `docs/BOOK_SUBJECTS.md`, migration `0119`): the
+  kind of book, its themes, how it is written, where and when it is set. Claude answers once
+  a work from the whole of the list literature is described by; a second model on another
+  plan judges each code and a struck one is dropped. The list is EDItEUR's and is loaded
+  from their file (`load_subject_list`), not kept here. The pass is off until a trial of a
+  few books has been read (`BOOK_SUBJECTS_AUTO`); `describe_books <work-slug> ...` asks by
+  name. The codes go to Almonium (`PUT /internal/books/subjects`, almonium-be `3e0f737a`).
+- Instructions too long for one command-line argument go to the Claude CLI in a file
+  (`claude_code_provider`, `LONGEST_INSTRUCTIONS` = 100,000 bytes).
+
 ## 2026-12-26
 
 - A production no longer takes another call of a translation for its writing

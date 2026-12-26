@@ -33,6 +33,7 @@ from almonium_studio.catalog.models.library import (
     RemovalReason,
     SourceDownload,
     SourceShape,
+    SubjectHeading,
     Work,
     source_upload_path,
 )
@@ -145,6 +146,7 @@ __all__ = [
     "SourceDownload",
     "SourceShape",
     "SpendGuardReport",
+    "SubjectHeading",
     "SyncPeerEdition",
     "SyncRun",
     "TextQualityFinding",

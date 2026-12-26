@@ -587,6 +587,32 @@ class CoverDecision(TimestampedModel):
         return self.work_slug
 
 
+class SubjectHeading(models.Model):
+    """One code of a published subject list, as its publisher writes it (extras/book_subjects.py).
+
+    The list is Thema, EDItEUR's, which the book trade describes books by. It is loaded whole
+    and unchanged from the publisher's own file (``load_subject_list``) and is kept here, not
+    in the repository: the licence lets it be copied and used, not altered or abridged, and a
+    copy handed on must be kept current. ``scheme`` is the list and its version, so a newer
+    version stands beside the one the books were described by.
+    """
+
+    scheme = models.CharField(max_length=24)
+    code = models.CharField(max_length=16)
+    heading = models.CharField(max_length=400)
+    notes = models.TextField(blank=True)
+    parent = models.CharField(max_length=16, blank=True)
+
+    class Meta:
+        ordering = ["scheme", "code"]
+        constraints = [
+            models.UniqueConstraint(fields=["scheme", "code"], name="subject_heading_once")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.code} {self.heading}"
+
+
 class EditionTombstone(TimestampedModel):
     """What survives a purged edition: its identity and its cost, never its text.
 

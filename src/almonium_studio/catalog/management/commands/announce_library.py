@@ -69,3 +69,10 @@ class Command(BaseCommand):
                 f"Sent {sent} book pitches"
                 + (f"; not taken: {', '.join(unsent)}." if unsent else ".")
             )
+            from almonium_studio.extras import book_subjects
+
+            sent, unsent = book_subjects.send_all(main=main)
+            self.stdout.write(
+                f"Sent the subjects of {sent} books"
+                + (f"; not taken: {', '.join(unsent)}." if unsent else ".")
+            )

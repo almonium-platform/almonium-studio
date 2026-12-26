@@ -6103,3 +6103,34 @@ keeps its old text until the check of the new wording is clean.
 Tests: `tests/catalog/test_meaning_check_gate.py` (from
 `test_a_published_level_nobody_rewrote_is_given_as_it_stands`); almonium-be
 `BookTextCopiesTest`, `BookTextCopyStoreTest`, `PublishedBookContentServiceTest`.
+
+## What a book is about is said in Thema's codes (27 December 2026)
+
+**The need.** The library is to be filtered by genre and theme. The owner, 26 December: "let's
+do tags, but let's select them carefully: if we enrich them later we'd need to requeue
+everything; maybe rely on some existing standard."
+
+**The rule.** The words are those of a published list, Thema 1.7 (EDItEUR, 9,448 codes), and
+each public work is asked about once against all of it that describes literature
+(`extras/book_subjects.py`, `docs/BOOK_SUBJECTS.md`, `SCHEME` = `thema-1.7`, `VERSION` =
+`book-subjects-v1`): every fiction genre, the narrative themes `FX*`, the features `FY*`,
+poetry, plays and the rest of literature, children's fiction, every place `1*`, time `3*`,
+interest `5*` and style `6*`. A filter added later reads codes the books already have.
+
+- **How many of each** (`ai/book_subjects.py`, `FIELDS`): kind 3, themes 4, features 4,
+  places 3, periods 2, interests 5, styles 2.
+- **Never given** (`NEVER`): `FYT`, `5YM`, `5YS*`, `5YQ`; language `2*` and educational
+  purpose `4*` are not offered.
+- **Who answers.** The writer is Claude Code's model at medium effort (`BOOK_SUBJECTS_WRITER`).
+  The checker is the pitches' (`BOOK_PITCH_CHECKERS`: Codex GPT-6.2 Astra, else Claude Sonnet
+  5.6, with web search), judges each code by itself and may only strike.
+- **One correction** (`MAX_REPAIRS` = 1), when no kind is left or the checker names something
+  no code covers.
+- **At once** (`AT_ONCE` = 6), on the quarter-hour pass, where `BOOK_SUBJECTS_AUTO` is on. It
+  is off by default: a few books are asked about by name (`describe_books`) and read by the
+  owner before every work is.
+- **The list is not ours.** It is loaded unchanged from EDItEUR's file into `SubjectHeading`
+  and is not in the repository; filter names in the clients are our own.
+
+Tests: `tests/catalog/test_book_subjects.py`; almonium-be `BookSubjectsControllerTest`,
+`BookEditionRepositoryTest`.

@@ -503,6 +503,7 @@ CELERY_TASK_ROUTES = {
     "almonium_studio.catalog.tasks.cross_check_text": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.write_book_pitch": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.describe_book_subjects": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)
     "almonium_studio.catalog.tasks.choose_work_cover": {"queue": PLAN_QUEUE},
 }
@@ -563,6 +564,12 @@ BOOK_PITCH_CHECKERS = [
     ).split(",")
     if seat.strip()
 ]
+# What every public work is about, in the codes of the Thema subject list
+# (extras/book_subjects.py). The quarter-hour pass asks only where this is on; a work named
+# to `describe_books` is asked about wherever the list is loaded. The writer is a seat as the
+# gateway writes one, Claude Code's model when empty; the checkers are the pitches'.
+BOOK_SUBJECTS_AUTO = env_bool("BOOK_SUBJECTS_AUTO", False)
+BOOK_SUBJECTS_WRITER = os.getenv("BOOK_SUBJECTS_WRITER", "")
 # Book sentences as dictionary examples (dictionary/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.

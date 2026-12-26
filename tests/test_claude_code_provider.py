@@ -100,6 +100,32 @@ def test_respond_runs_the_cli_without_tools_servers_or_project_context():
     assert list(provider.workdir.iterdir()) == []
 
 
+def test_instructions_too_long_for_an_argument_go_in_a_file_that_is_gone_afterwards():
+    from pathlib import Path
+
+    read = []
+
+    def runner(command, **kwargs):
+        path = Path(command[command.index("--system-prompt-file") + 1])
+        read.append((path, path.read_text(encoding="utf-8"), "--system-prompt" in command))
+        return SimpleNamespace(returncode=0, stdout=json.dumps(cli_result()), stderr="")
+
+    provider = ClaudeCodeProvider(
+        model="claude-opus-5-5",
+        binary="claude",
+        timeout_seconds=5,
+        runner=runner,
+        pause=lambda _: None,
+    )
+    rules = "Лісова пісня. " * 9000
+
+    provider.respond({**BODY, "instructions": rules})
+
+    (path, text, also_as_argument) = read[0]
+    assert text == rules and not also_as_argument
+    assert not path.exists()
+
+
 def test_a_request_that_may_search_gets_the_web_search_tool_and_leave_to_use_it():
     provider, calls = provider_with(json.dumps(cli_result()))
 

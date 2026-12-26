@@ -21,6 +21,20 @@ corrections (`book_pitches.MORE_ROUNDS = 2`; only the further rounds are paid fo
 container: `python manage.py repair_book_pitch <work-slug> [<work-slug> ...]`. To send every approved pitch
 to Almonium again: `python manage.py announce_library --main` (it pays nothing).
 
+## Book subjects
+
+What a work is about, in Thema's codes (`docs/BOOK_SUBJECTS.md`). The list is loaded once a
+server, in the web container: `python manage.py load_subject_list` (it fetches EDItEUR's own
+file; a path may be given instead). It pays nothing.
+
+The quarter-hour pass asks about every public work only where `BOOK_SUBJECTS_AUTO` is on. To
+ask about named works now, wherever the list is loaded (two model calls a work, a few cents):
+`python manage.py describe_books <work-slug> [<work-slug> ...]`. To read what works were
+given, with what the checker struck and found missing: `python manage.py describe_books --show`.
+A refused work (`failed`, "Subjects refused: ...") is asked about again when it is named, or
+when its title, author, language or year changes. To send every work's codes to Almonium
+again: `python manage.py announce_library --main` (it pays nothing).
+
 ## Production book summary diagnostics
 
 Up to twelve summaries are written side by side on the Claude plan (`book_summaries.AT_ONCE`),
