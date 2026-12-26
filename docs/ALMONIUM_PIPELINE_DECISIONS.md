@@ -5714,3 +5714,19 @@ Franko's preface apart from the story, the longest paragraph 4,009 characters.
 Almonium lists these texts as sources of the works it knows (its `EltecCatalogSource`), by the
 table each collection publishes; only the Ukrainian collection is read so far.
 
+## A book taken down says why (26 December 2026)
+
+The owner, of *Герой нашего времени*: "is this recorded anywhere? do we have like tags on the
+books? so that I can take a look in the studio and know what happened". It was not: a book taken
+down was Ready like any other, and its page said only that somebody had unpublished it.
+
+- **The reason** (`Edition.hold_reason`, `Edition.HoldReason`): needs a better text, the file
+  lacks the book, another edition stands in for it, dropped, other; and `hold_note`, one line of
+  up to 500 characters. Unpublishing in Studio asks for the reason and refuses without one; a
+  book already down has a form for it under Release.
+- **Where it is seen**: the status in the catalogue and on the book's page is "On hold · needs a
+  better text" in place of "Ready", with the note beside it, and the catalogue has a tab "On
+  hold". Books there do not count as needing attention.
+- **When it goes**: publishing the book again, or fetching another text for it, clears both. A
+  script that takes a book down (`unpublish_edition`) sets them itself. They do not travel to
+  another environment, as the unpublishing does not.

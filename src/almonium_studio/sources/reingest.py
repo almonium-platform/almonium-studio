@@ -76,7 +76,17 @@ def reset_for_another_text(edition: Edition) -> list[str]:
     edition.source_sha256 = ""
     # it was taken down for the text it had; the one that comes goes to the shelf as any does
     edition.keep_unpublished = False
-    edition.save(update_fields=["source_file", "source_sha256", "keep_unpublished", "updated_at"])
+    edition.hold_reason = edition.hold_note = None
+    edition.save(
+        update_fields=[
+            "source_file",
+            "source_sha256",
+            "keep_unpublished",
+            "hold_reason",
+            "hold_note",
+            "updated_at",
+        ]
+    )
     record.status = SourceDownload.Status.PENDING
     record.error = ""
     record.save(update_fields=["status", "error", "updated_at"])

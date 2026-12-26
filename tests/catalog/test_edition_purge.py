@@ -550,5 +550,15 @@ def test_a_source_cannot_be_unpublished_under_its_published_translation(monkeypa
     assert queued == []
 
     translation = Edition.objects.get(slug="doomed-uk")
-    client.post(reverse("catalog:unpublish-edition", args=[translation.id]))
+    url = reverse("catalog:unpublish-edition", args=[translation.id])
+    # nobody could say later why it is down
+    response = client.post(url, follow=True)
+    assert "Say why the edition is taken down." in response.content.decode() and queued == []
+
+    client.post(url, {"hold_reason": "better_text", "hold_note": "One chapter is missing."})
     assert queued == [str(translation.id)]
+    translation.refresh_from_db()
+    assert (translation.hold_reason, translation.hold_note) == (
+        "better_text",
+        "One chapter is missing.",
+    )

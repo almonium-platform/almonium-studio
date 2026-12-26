@@ -308,6 +308,11 @@ urlpatterns = [
         name="unpublish-edition",
     ),
     path(
+        "editions/<uuid:edition_id>/hold-reason/",
+        publishing_views.hold_reason_view,
+        name="hold-reason",
+    ),
+    path(
         "editions/<uuid:edition_id>/promote/",
         publishing_views.promote_edition_view,
         name="promote-edition",

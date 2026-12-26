@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from almonium_studio import __version__
-from almonium_studio.catalog.forms import EditionPurgeForm
+from almonium_studio.catalog.forms import EditionPurgeForm, HoldForm
 from almonium_studio.catalog.models import Edition, EditionTombstone, PipelineRun, Work
 from almonium_studio.publishing.gate import (
     publication_blocker,
@@ -281,15 +281,36 @@ def unpublish_edition_view(request: HttpRequest, edition_id: str) -> HttpRespons
     from almonium_studio.publishing.tasks import unpublish_edition
 
     edition = get_object_or_404(Edition.objects.select_related("work"), id=edition_id)
+    form = HoldForm(request.POST)
     if blocked := unpublish_blocker(edition):
         messages.error(request, blocked)
+    elif not form.is_valid():
+        messages.error(request, next(iter(form.errors.values()))[0])
     else:
+        form.store(edition)
         unpublish_edition.delay(str(edition.id))
         messages.success(
             request,
             "Unpublish queued. Almonium stops serving it shortly; the edition stays here as "
             "ready, and readers keep their progress.",
         )
+    return redirect("catalog:edition-detail", edition_id=edition.id)
+
+
+@staff_member_required
+@require_POST
+def hold_reason_view(request: HttpRequest, edition_id: str) -> HttpResponse:
+    """Say, or correct, why an edition that was taken down stays down."""
+
+    edition = get_object_or_404(Edition, id=edition_id)
+    form = HoldForm(request.POST)
+    if not edition.on_hold:
+        messages.error(request, "Only an edition that was taken down has a reason to keep.")
+    elif not form.is_valid():
+        messages.error(request, next(iter(form.errors.values()))[0])
+    else:
+        form.store(edition)
+        messages.success(request, "The reason is saved.")
     return redirect("catalog:edition-detail", edition_id=edition.id)
 
 

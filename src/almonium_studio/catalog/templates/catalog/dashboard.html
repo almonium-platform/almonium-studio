@@ -260,6 +260,7 @@
         </span>
         <span class="work-rollups">
           {% if group.rollup %}{% if group.rollup.in_flight %}<span class="rollup-stage">{{ group.rollup.label }}</span>{% else %}<span class="status status-{{ group.rollup.status }}">{{ group.rollup.label }}</span>{% endif %}{% endif %}
+          {% if group.held %}<span class="status status-held">{% if group.rows|length == 1 %}{{ group.rows.0.status_label }}{% else %}{{ group.held }} on hold{% endif %}</span>{% endif %}
           {% for rollup in group.promotion_rollups %}<span class="status {% if rollup.state == "failed" %}status-failed{% else %}status-review{% endif %}">{{ rollup.label }}</span>{% endfor %}
         </span>
         <span class="work-spend" title="AI spend on this work in this environment">{{ group.spend_label }}</span>
@@ -270,6 +271,7 @@
         <a class="edition-title" href="{% url 'catalog:edition-detail' row.edition.id %}">
           {% if row.title is None %}{{ row.type_label }}{% elif row.title %}<span>{{ row.title }}</span><small>{{ row.type_label }}</small>{% else %}<span class="edition-title-pending">Title pending</span><small>{{ row.type_label }}</small>{% endif %}
           {% if row.twin %}<code class="edition-slug">{{ row.edition.slug }}</code>{% endif %}
+          {% if row.status == "held" and row.edition.hold_note %}<small>{{ row.edition.hold_note }}</small>{% endif %}
         </a>
         <span class="edition-chips"><span class="role-badge role-badge-{{ row.role }}">{{ row.role_label }}</span>{% if row.level_label %}<span class="level-chip">{{ row.level_label }}</span>{% endif %}</span>
         <span class="edition-words{% if row.source_language %} edition-source{% endif %}">{{ row.words_label }}{% if row.warning_count and not row.run %}<span class="edition-warnings{% if row.warnings_urgent %} edition-warnings-urgent{% endif %}"> · {{ row.warnings_label }}</span>{% endif %}</span>

@@ -892,7 +892,9 @@ def test_a_stored_title_page_is_dropped_and_the_next_text_fetched(
         sources_tasks.download_source_edition.run(str(edition.id))
     edition.refresh_from_db()
     assert edition.source_file and edition.source_download.source_kind == "gutenberg"
-    Edition.objects.filter(pk=edition.pk).update(status="ready", keep_unpublished=True)
+    Edition.objects.filter(pk=edition.pk).update(
+        status="ready", keep_unpublished=True, hold_reason="incomplete", hold_note="No story."
+    )
     queued.clear()
     refuses.append(True)
 
@@ -900,6 +902,7 @@ def test_a_stored_title_page_is_dropped_and_the_next_text_fetched(
         call_command("fetch_another_text", edition.slug)
     edition.refresh_from_db()
     assert not edition.source_file and not edition.keep_unpublished
+    assert edition.hold_reason is None and edition.hold_note is None
     assert queued == [("download", str(edition.id))]
     with django_capture_on_commit_callbacks(execute=True):
         sources_tasks.download_source_edition.run(str(edition.id))

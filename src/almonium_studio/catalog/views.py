@@ -565,6 +565,7 @@ def _render_edition_detail(
             publication_blocker(edition) if edition.status == Edition.Status.READY else ""
         ),
         "publication_stale": publication_stale(edition),
+        "hold_reasons": Edition.HoldReason.choices,
         "unpublish_blocked": (
             unpublish_blocker(edition) if edition.status == Edition.Status.PUBLISHED else ""
         ),

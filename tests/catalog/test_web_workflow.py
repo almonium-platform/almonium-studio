@@ -2505,12 +2505,17 @@ def test_a_book_taken_down_is_published_again_though_nothing_about_it_changed(mo
     assert sent == [1]
 
     # read again from its source: the same words, so the same publication key
-    Edition.objects.filter(id=edition.id).update(status=Edition.Status.READY)
+    Edition.objects.filter(id=edition.id).update(
+        status=Edition.Status.READY, keep_unpublished=True, hold_reason="other", hold_note="Why."
+    )
     publish_edition.run(str(edition.id))
 
     edition.refresh_from_db()
     assert sent == [1, 1]
     assert edition.status == Edition.Status.PUBLISHED
+    # what it was taken down for is over
+    assert not edition.keep_unpublished
+    assert edition.hold_reason is None and edition.hold_note is None
 
 
 def test_a_publication_almonium_refuses_shows_its_reason_as_written(client, monkeypatch) -> None:

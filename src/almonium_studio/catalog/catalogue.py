@@ -31,6 +31,8 @@ from almonium_studio.publishing.release_state import PromotionToken
 # A written level that did not come down to its target (``production._drop``). The text is kept
 # and never published, and nothing waits for a person, so its row is not one to review.
 KEPT = "kept"
+# An edition a person took down (``Edition.on_hold``): ready, and not published by itself.
+HELD = "held"
 
 # Most urgent first. Failed and review need a person; processing and queued
 # need time; draft needs an upload to finish; ready and published need nothing.
@@ -40,13 +42,14 @@ STATUS_URGENCY: tuple[str, ...] = (
     Edition.Status.PROCESSING,
     Edition.Status.QUEUED,
     Edition.Status.DRAFT,
+    HELD,
     Edition.Status.READY,
     Edition.Status.PUBLISHED,
     KEPT,
 )
 
 # Statuses a work's rollup does not mention: nothing is waiting on anyone.
-SETTLED_STATUSES = frozenset({Edition.Status.READY, Edition.Status.PUBLISHED, KEPT})
+SETTLED_STATUSES = frozenset({Edition.Status.READY, Edition.Status.PUBLISHED, KEPT, HELD})
 
 # Statuses the rollup reports as "processing" in muted text rather than a pill.
 IN_FLIGHT_STATUSES = frozenset({Edition.Status.PROCESSING, Edition.Status.QUEUED})
@@ -132,12 +135,16 @@ class EditionRow:
             return Edition.Status.PROCESSING
         if self.kept:
             return KEPT
+        if self.edition.on_hold:
+            return HELD
         return self.edition.status
 
     @property
     def status_label(self) -> str:
         if self.status == KEPT:
             return "Kept · level not reached"
+        if self.status == HELD:
+            return self.edition.hold_label
         if self.status != self.edition.status:
             return Edition.Status(self.status).label
         return self.edition.get_status_display()
@@ -186,7 +193,7 @@ class EditionRow:
 
         if self.run or self.status in IN_FLIGHT_STATUSES:
             return "processing"
-        if self.status in SETTLED_STATUSES and self.status != KEPT:
+        if self.status in SETTLED_STATUSES - {KEPT, HELD}:
             return "settled"
         return self.status
 
@@ -387,6 +394,12 @@ class WorkGroup:
     @property
     def processing(self) -> bool:
         return any(row.run or row.status in IN_FLIGHT_STATUSES for row in self.rows)
+
+    @property
+    def held(self) -> int:
+        """How many of its editions a person took down."""
+
+        return sum(1 for row in self.rows if row.status == HELD)
 
     def behind_count(self, target: str) -> int:
         return sum(
@@ -774,6 +787,7 @@ def catalogue_page(params, groups: list[WorkGroup]) -> CataloguePage:
             )
             for target in targets
         },
+        "held": ("On hold", "work", lambda group: group.held > 0),
         "all": ("All", "work", lambda group: True),
     }
     tab = params.get("tab")
@@ -816,6 +830,8 @@ def catalogue_page(params, groups: list[WorkGroup]) -> CataloguePage:
     elif tab == "processing":
         busy = sum(1 for row in rows if row.run or row.status in IN_FLIGHT_STATUSES)
         breakdown = f"{_plural(busy, 'edition')} processing"
+    elif tab == "held":
+        breakdown = f"{_plural(sum(group.held for group in matched), 'edition')} on hold"
     elif tab.startswith("behind-"):
         target = tab.removeprefix("behind-")
         behind = sum(group.behind_count(target) for group in matched)

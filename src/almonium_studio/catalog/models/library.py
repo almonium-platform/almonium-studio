@@ -129,6 +129,13 @@ class Edition(TimestampedModel):
         PUBLISHED = "published", "Published"
         FAILED = "failed", "Failed"
 
+    class HoldReason(models.TextChoices):
+        BETTER_TEXT = "better_text", "Needs a better text"
+        INCOMPLETE = "incomplete", "The file lacks the book"
+        REPLACED = "replaced", "Another edition stands in for it"
+        DROPPED = "dropped", "Dropped"
+        OTHER = "other", "Other"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     slug = models.SlugField(max_length=180, unique=True)
     work = models.ForeignKey(Work, related_name="editions", on_delete=models.PROTECT)
@@ -212,6 +219,14 @@ class Edition(TimestampedModel):
     # automatic publication of ready editions (release_state.publish_ready_automatically)
     # leaves it alone. This environment's own; it does not travel.
     keep_unpublished = models.BooleanField(default=False)
+    # Why it was taken down, for whoever opens Studio later: a reason the catalogue can show
+    # and one line in a person's words. Written with the unpublishing or after it, cleared
+    # when the edition is published again; this environment's own, like the switch above.
+    # Nullable for the reason given at ``spelling_updated``.
+    hold_reason = models.CharField(
+        max_length=20, choices=HoldReason.choices, null=True, blank=True, editable=False
+    )
+    hold_note = models.CharField(max_length=500, null=True, blank=True, editable=False)
     # An original we respelled where it stood: a printing from the other side of the ocean
     # put back into the English its author wrote (spellings/spelling_mend.py). Almonium is told,
     # and tells the reader, because the text is then no printing's letter for letter. Set and
@@ -245,6 +260,17 @@ class Edition(TimestampedModel):
     promoted_from = models.CharField(max_length=200, blank=True)
     promoted_at = models.DateTimeField(null=True, blank=True)
     promotion_fingerprint = models.CharField(max_length=64, blank=True)
+
+    @property
+    def on_hold(self) -> bool:
+        """Whether the edition was taken down and waits here unpublished."""
+
+        return self.keep_unpublished and self.status == self.Status.READY
+
+    @property
+    def hold_label(self) -> str:
+        reason = self.get_hold_reason_display()
+        return f"On hold · {reason[0].lower()}{reason[1:]}" if reason else "On hold"
 
     class Meta:
         ordering = ["work__author", "work__title", "language"]

@@ -657,3 +657,36 @@ def test_the_level_filter_and_the_floor_badge_tell_a_final_floor_from_one_still_
     _, page = _page(client, tab="all", level="B2")
     assert "B2 · final" in page and "B2 · B1 not tried" in page
     assert '<option value="B2" selected>Lowest level B2</option>' in page
+
+
+def test_a_book_taken_down_says_why_and_has_a_tab_of_its_own(client, staff, frankenstein):
+    down = _edition(
+        _work("hero", "A Hero of Our Time", "Mikhail Lermontov"),
+        "ru",
+        Edition.Status.READY,
+        keep_unpublished=True,
+    )
+    _edition(_work("bleak-house", "Bleak House", "Charles Dickens"), "en", Edition.Status.READY)
+
+    client.post(
+        reverse("catalog:hold-reason", args=[down.id]),
+        {"hold_reason": "better_text", "hold_note": "One story is a single paragraph."},
+    )
+
+    catalogue, page = _page(client, tab="held")
+    assert [group.title for group in catalogue.groups] == ["A Hero of Our Time"]
+    assert "On hold · needs a better text" in page
+    assert "One story is a single paragraph." in page
+    assert "1 edition on hold" in page
+
+    page = client.get(reverse("catalog:edition-detail", args=[down.id])).content.decode()
+    assert "On hold · needs a better text" in page and "One story is a single paragraph." in page
+
+
+def test_only_a_book_taken_down_keeps_a_reason(client, staff):
+    book = _edition(_work("bleak-house", "Bleak House", "Charles Dickens"), "en")
+
+    client.post(reverse("catalog:hold-reason", args=[book.id]), {"hold_reason": "dropped"})
+
+    book.refresh_from_db()
+    assert book.hold_reason is None and not book.on_hold

@@ -85,12 +85,15 @@ def publish_edition(edition_id: str) -> None:
         edition.status = Edition.Status.PUBLISHED
         edition.published_at = timezone.now()
         edition.keep_unpublished = False
+        edition.hold_reason = edition.hold_note = None
         edition.save(
             update_fields=[
                 "published_book_id",
                 "status",
                 "published_at",
                 "keep_unpublished",
+                "hold_reason",
+                "hold_note",
                 "updated_at",
             ]
         )

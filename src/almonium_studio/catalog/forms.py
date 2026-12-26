@@ -256,6 +256,22 @@ class ParallelTranslationForm(forms.Form):
         return language
 
 
+class HoldForm(forms.Form):
+    """Why an edition is kept off Almonium, asked when it is taken down."""
+
+    hold_reason = forms.ChoiceField(
+        choices=Edition.HoldReason.choices,
+        error_messages={"required": "Say why the edition is taken down."},
+    )
+    hold_note = forms.CharField(max_length=500, required=False)
+
+    def store(self, edition: Edition) -> None:
+        Edition.objects.filter(pk=edition.pk).update(
+            hold_reason=self.cleaned_data["hold_reason"],
+            hold_note=self.cleaned_data["hold_note"].strip(),
+        )
+
+
 class EditionPurgeForm(forms.Form):
     """Confirm an irreversible removal by naming the edition being removed."""
 
