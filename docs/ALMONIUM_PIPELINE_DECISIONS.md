@@ -4985,6 +4985,29 @@ from the last refusal. The allowance is `summary["rounds"]` on the run
 it by itself, and the command now takes a translation's slug as well as an
 original's.
 
+## A chapter left inside another begins at its heading (26 December 2026)
+
+*Der Prozess* showed eight chapters of Kafka's ten. Its file has "[Inhalt]", a link to the
+contents, above each heading. `chapter_split.opens_without_heading` took the link for prose, and a
+file that opens in prose after one of more than `LONG_DOCUMENT_CHARS` is the end of the chapter
+before; chapters 4 and 10, short files after long ones, were joined so. A link, or marks without
+a letter, now decides nothing. The second fault is the saw itself: Gutenberg can cut a book
+between a heading and its first paragraph. `BlockBuilder.start_at_last_headings` begins the
+chapter at the headings a file ends in when the next file goes on in prose.
+
+For stored books, `text_cleanup.Cleaning` has two more kinds of change. `splits` names headings
+that begin a chapter of their own; `heads` puts lost headings above a chapter, in every edition's
+language, and names it. No paragraph is reworded and none is retyped.
+
+- Every other chapter keeps its row and all that is filed under it, one number further on. The
+  sentence links of the moved paragraphs get their new chapter as label.
+- The two chapters that were one are read again by the judges; the reading of both together is
+  shown as out of date on the first until then. A translation's level is asked again in batches,
+  and the old one is shown under the new numbers meanwhile.
+- A level that had passed stays passed for the same words, as after `recut_at_chapter_lines`
+  (the run's `recut` is `chapter-headings`).
+- It refuses a work with a job under way: a level being written names its chapters by id.
+
 ## A piece says whose chapter it is (25 December 2026)
 
 A chapter over `UNSPLIT_DOCUMENT_CHARS` is cut into pieces by size and each piece is a

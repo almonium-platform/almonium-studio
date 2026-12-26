@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A short chapter is no longer left inside the one before it by the import. Two faults did it: a
+  link to the contents above the heading was read as prose (*Der Prozess*, chapters 4 and 10),
+  and a heading that closed one file of a sawn book stayed there while its chapter opened the
+  next (*Buddenbrooks*, *Taugenichts*, *Dom Casmurro*, *Quincas Borba*, one chapter each).
+  Books already stored are put right by `restore_chapters`, which also gives a chapter its lost
+  heading back. Runbook and pipeline decisions, "A chapter left inside another".
 - Every public work gets a pitch: a line for its card and a paragraph for its page that
   say why the book is worth opening, in English (`extras/book_pitches.py`,
   `docs/BOOK_PITCHES.md`, migration `0107`). Claude writes it from the catalogue's facts, a

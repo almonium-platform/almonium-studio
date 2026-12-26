@@ -239,6 +239,30 @@ class BlockBuilder:
                 self.blocks[place] = block.model_copy(update={"seq": seq, "block_id": name})
         self._sequence_by_chapter[chapter] = seq
 
+    def start_at_last_headings(self, chapter: int) -> bool:
+        """Begin a new chapter at the headings ``chapter`` ends in, if it ends in any.
+
+        Gutenberg saws a book into files by size, and the saw can fall between a chapter's
+        heading and its first paragraph. The heading is no closing word of the chapter before
+        then: the next file goes on under it.
+        """
+
+        first = len(self.blocks)
+        while first and self.blocks[first - 1].chapter == chapter:
+            if self.blocks[first - 1].type != BlockType.HEADING:
+                break
+            first -= 1
+        if first == len(self.blocks) or not first or self.blocks[first - 1].chapter != chapter:
+            return False
+        for seq, place in enumerate(range(first, len(self.blocks)), 1):
+            name = f"c{chapter + 1}.{BLOCK_PREFIX[BlockType.HEADING]}{seq}"
+            self.blocks[place] = self.blocks[place].model_copy(
+                update={"chapter": chapter + 1, "seq": seq, "block_id": name}
+            )
+        self._sequence_by_chapter[chapter] -= len(self.blocks) - first
+        self._sequence_by_chapter[chapter + 1] = len(self.blocks) - first
+        return True
+
 
 def extract_blocks(
     root: Tag,

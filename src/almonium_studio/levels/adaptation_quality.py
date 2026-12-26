@@ -65,8 +65,9 @@ def adaptation_quality(edition, analysis=None):
 def passed_before_its_chapters_moved(edition) -> bool:
     """Whether the level held its target when its chapters were cut anew, and reads the same.
 
-    ``sources/chapter_lines.py`` cuts a book stored in pieces at its real chapters and moves
-    no word. The judges passed these words; a chapter's level made afterwards is a new
+    ``sources/chapter_lines.py`` cuts a book stored in pieces at its real chapters, and
+    ``sources/text_cleanup.py`` begins a chapter at a heading inside another; neither moves a
+    word. The judges passed these words; a chapter's level made afterwards is a new
     reading of a text nobody changed, and a paid verdict is not thrown away for it. One
     changed paragraph ends this: the book's fingerprint is its paragraphs in order.
     """
@@ -76,7 +77,7 @@ def passed_before_its_chapters_moved(edition) -> bool:
         edition.pipeline_runs.filter(
             stage=PipelineRun.Stage.INGEST,
             status=PipelineRun.Status.SUCCEEDED,
-            summary__recut="chapter-lines",
+            summary__recut__in=("chapter-lines", "chapter-headings"),
         )
         .order_by("-created_at")
         .values_list("summary__level_passed", "summary__content")

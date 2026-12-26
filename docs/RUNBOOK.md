@@ -941,6 +941,18 @@ takes over a minute and more memory than the web container has, and not during a
 which ends the command (it is one transaction, so nothing is half done). It refuses a work with
 a job under way. Pipeline decisions, "A book stored in pieces is cut at its chapters for good".
 
+A chapter the import left inside the one before it is begun at its heading, and a chapter whose
+heading was lost gets it back, in every edition at once:
+
+```bash
+python manage.py restore_chapters der-prozess-de-original --split c3.h14 c17.h21 --headings heads.json
+```
+
+`--split` names heading blocks that stand inside a chapter. `--headings` takes a file (`-` for
+standard input) that says, by the block a chapter opens with and by edition slug, the headings to
+put above it: `{"c6.p1": {"der-prozess-de-original": ["SIEBENTES KAPITEL", "..."], ...}}`. It is a
+rehearsal without `--apply`, and takes a minute for a book of 160 paragraphs in four editions.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every

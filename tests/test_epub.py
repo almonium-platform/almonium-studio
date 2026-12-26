@@ -769,6 +769,65 @@ def test_a_lone_section_numeral_does_not_start_a_chapter(tmp_path) -> None:
     assert "II" in [block.text for block in chapters[0]]
 
 
+def _sawn_book(tmp_path, *bodies: str):
+    book = epub.EpubBook()
+    book.set_identifier("sawn")
+    book.set_title("Sawn")
+    book.set_language("de")
+    book.add_author("A.")
+    files = []
+    for number, body in enumerate(bodies):
+        file = epub.EpubHtml(title=f"h-{number}", file_name=f"h-{number}.xhtml", lang="de")
+        file.content = f"<html><body>{body}</body></html>"
+        book.add_item(file)
+        files.append(file)
+    book.spine = files
+    book.add_item(epub.EpubNcx())
+    path = tmp_path / "sawn.epub"
+    epub.write_epub(str(path), book)
+    artifact = ingest_epub(path, edition_slug="sawn", work_slug="sawn")
+    chapters: dict[int, list] = {}
+    for block in artifact.blocks:
+        chapters.setdefault(block.chapter, []).append(block)
+    return chapters
+
+
+LONG_BODY = "<p>Es war ein langer Tag, und niemand wusste, was der Abend bringen würde.</p>" * 400
+
+
+def test_a_link_above_the_heading_does_not_join_a_chapter_to_the_one_before(tmp_path) -> None:
+    # Der Prozess: chapters 4 and 10, short files after long ones, sat inside 3 and 9
+    link = '<span class="pageNum">[<a href="h-9.xhtml#toc">Inhalt</a>]</span>'
+    chapters = _sawn_book(
+        tmp_path,
+        f"<div>{link}<h2>DRITTES KAPITEL</h2>{LONG_BODY}</div>",
+        f"<div>{link}<h2>VIERTES KAPITEL</h2><p>In der nächsten Zeit.</p></div>",
+    )
+    assert [blocks[0].text for blocks in chapters.values()] == [
+        "DRITTES KAPITEL",
+        "VIERTES KAPITEL",
+    ]
+
+
+def test_a_heading_that_closes_a_file_begins_the_chapter_of_the_next(tmp_path) -> None:
+    # Buddenbrooks, Taugenichts, Dom Casmurro: sawn between a heading and its first paragraph
+    chapters = _sawn_book(
+        tmp_path,
+        f"<h2>Erstes Kapitel</h2>{LONG_BODY}<h2>Zweites Kapitel</h2>",
+        "<p>Da stand ich nun.</p><p>Und ging.</p>",
+    )
+    assert [[block.text for block in blocks][:1] for blocks in chapters.values()] == [
+        ["Erstes Kapitel"],
+        ["Zweites Kapitel"],
+    ]
+    last = chapters[1]
+    assert [(block.seq, block.block_id) for block in last] == [
+        (1, "c1.h1"),
+        (2, "c1.p2"),
+        (3, "c1.p3"),
+    ]
+
+
 def test_a_file_cut_mid_chapter_continues_the_previous_chapter(tmp_path) -> None:
     source = tmp_path / "cut.epub"
     book = epub.EpubBook()

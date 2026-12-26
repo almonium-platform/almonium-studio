@@ -24,6 +24,10 @@ levels and links of the rest stand. The new passages themselves have been read b
 both editors read them in each translation that had passed. A light copy is given its words like
 the others; no paid job runs on one, so whoever writes them has them checked first.
 
+A chapter the import left inside the one before it begins at its heading again (``splits``), and
+a chapter whose heading was lost is given it back (``heads``). The other chapters keep all they
+have; the two that were one are read again, and so is each translation's level.
+
 An author's preface the book lacks is a chapter of its own, before the first (``opening``). It is
 front matter: no level is held to it, and its readings are made when the book is next read. The
 chapters after it move up by one, and what is filed under their numbers moves with them.
@@ -74,6 +78,8 @@ from almonium_studio.sources.image_cleanup import (
 
 KINDS = EditionArtifact.Kind
 READINGS = (KINDS.DIFFICULTY, KINDS.CHAPTER_SUMMARY)
+# the mark a run leaves where chapters were cut out of others (``adaptation_quality``)
+SPLIT = "chapter-headings"
 _ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 _PER_QUERY = 5000
 
@@ -111,6 +117,11 @@ class Cleaning:
     # a chapter of front matter the book lacks, put before its first: a heading, which names
     # the chapter, and what stands under it
     opening: list[Passage] = field(default_factory=list)
+    # headings that stand inside a chapter and begin one of their own, by block id
+    splits: list[str] = field(default_factory=list)
+    # chapters stored without their heading: the block each opens with, and the headings that
+    # go before it, the first of which names the chapter
+    heads: list[tuple[str, list[Passage]]] = field(default_factory=list)
 
 
 def lineage(source: Edition) -> list[Edition]:
@@ -184,6 +195,8 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
         if cleaning.opening[0].kind != ContentBlock.BlockType.HEADING:
             raise ValueError("A new chapter begins with its heading.")
         _check_words(editions, cleaning.opening, "in the new chapter")
+    if cleaning.splits or cleaning.heads:
+        _check_chapters(editions, cleaning)
     leaving = Q(block_id__in=cleaning.remove) | Q(chapter__sequence__in=cleaning.chapters)
     if not source.blocks.exclude(text="").exclude(leaving).exists():
         raise ValueError(f"Nothing would be left of {source.slug}.")
@@ -215,6 +228,47 @@ def _check_inserts(editions: list[Edition], cleaning: Cleaning, ours: set, tails
     )
     if any(str(pk) in book_senses.reader_maps(one) for one in editions for pk in chapters):
         raise ValueError("The words of the chapter were given their meanings; the new would lack.")
+
+
+def _check_chapters(editions: list[Edition], cleaning: Cleaning) -> None:
+    """Every edition holds the headings to cut at, and lacks the ones to put in."""
+
+    if any(edition.reader_supplements is not None for edition in editions):
+        raise ValueError("A light copy holds its chapters in a snapshot; take it over first.")
+    # one at a time: what is cut out and what is cut at must not be the same paragraphs
+    if any((cleaning.remove, cleaning.keep, cleaning.chapters, cleaning.joins, cleaning.edits)):
+        raise ValueError("Chapters are put right apart from other changes to the text.")
+    if len(cleaning.splits) != len(set(cleaning.splits)):
+        raise ValueError("A chapter is cut twice at one heading.")
+    touched = set()
+    for edition in editions:
+        opens: dict = {}
+        blocks: dict = {}
+        for block in edition.blocks.select_related("chapter").order_by(
+            "chapter__sequence", "sequence"
+        ):
+            opens.setdefault(block.chapter_id, block.block_id)
+            blocks[block.block_id] = block
+        for name in cleaning.splits:
+            block = blocks.get(name)
+            if block is None or block.block_type != ContentBlock.BlockType.HEADING:
+                raise ValueError(f"{edition.slug} has no heading {name}.")
+            if opens[block.chapter_id] == name:
+                raise ValueError(f"{edition.slug}: {name} begins its chapter already.")
+            touched.add(block.chapter_id)
+        for name, passages in cleaning.heads:
+            block = blocks.get(name)
+            if block is None or opens[block.chapter_id] != name:
+                raise ValueError(f"{edition.slug} has no chapter that opens with {name}.")
+            if block.chapter.title.strip():
+                raise ValueError(f"{edition.slug}: the chapter at {name} has its name.")
+            if any(new.kind != ContentBlock.BlockType.HEADING for new in passages) or not passages:
+                raise ValueError("Only headings are put before a chapter's first paragraph.")
+            touched.add(block.chapter_id)
+    for _, passages in cleaning.heads:
+        _check_words(editions, passages, "above a chapter")
+    if any(str(pk) in book_senses.reader_maps(one) for one in editions for pk in touched):
+        raise ValueError("The words of a chapter to change were given their meanings.")
 
 
 def _check_words(editions: list[Edition], passages: list[Passage], where: str) -> None:
@@ -265,6 +319,15 @@ def _named(source: Edition, inserts: list) -> list[tuple[list[str], list[tuple]]
         order = next(names for names in chapters.values() if after in names)
         named.append((order[order.index(after) :: -1], found))
     return named
+
+
+def _headings(source: Edition, heads: list) -> list[tuple[str, list[tuple]]]:
+    """Name the headings of each chapter that gets them, by the next free names there."""
+
+    if not heads:
+        return []
+    named = _named(source, heads)
+    return [(first, found) for (first, _), (_, found) in zip(heads, named, strict=True)]
 
 
 def _reader_view(edition: Edition) -> dict:
@@ -353,6 +416,7 @@ class _Edition:
         self.senses = self._sense_maps()
         self.cast_key = self._cast_key()
         self.level = self._translation_level()
+        self.cut = set()  # the chapters another was cut out of, and the ones cut out
 
     # -- before -----------------------------------------------------------------------------
 
@@ -403,6 +467,8 @@ class _Edition:
         joined: dict,
         new: list,
         opening: list,
+        splits: list,
+        heads: list,
     ) -> None:
         edition = self.edition
         self.archive = {
@@ -482,9 +548,11 @@ class _Edition:
         self.opened = bool(opening)
         if opening:
             self._open(first, opening)
+        self._head(heads)
+        self._split(splits)
         after = dict(edition.chapters.values_list("pk", "sequence"))
         self.numbers = {number: after[pk] for pk, number in self.sequences.items() if pk in after}
-        if opening:
+        if opening or splits:
             self._move_level()
 
     def _keep(self, removed_chapters: set[int], keep: set[str]) -> None:
@@ -680,6 +748,48 @@ class _Edition:
             self._put(chapter.pk, place, name, group, passage, "", None)
         self.grown.add(str(chapter.pk))
 
+    def _head(self, heads: list) -> None:
+        """Give each chapter its lost heading back, and its name."""
+
+        for opens, passages in heads:
+            home = self.edition.blocks.select_related("chapter").get(block_id=opens)
+            for block in home.chapter.blocks.order_by("-sequence"):  # each place is free
+                ContentBlock.objects.filter(pk=block.pk).update(
+                    sequence=block.sequence + len(passages)
+                )
+            for place, (name, group, passage) in enumerate(passages, home.sequence):
+                self._put(home.chapter_id, place, name, group, passage, home.source_ref, None)
+            title = passages[0][2].words[self.edition.pk].strip()[:500]
+            self.archive["titles"].append([home.chapter.sequence, "", title])
+            Chapter.objects.filter(pk=home.chapter_id).update(title=title)
+            self.grown.add(str(home.chapter_id))
+
+    def _split(self, splits: list) -> None:
+        """Begin a chapter at each of these headings; the ones after it move up by one."""
+
+        self.archive["chapters_split"] = list(splits)
+        for name in splits:
+            heading = self.edition.blocks.select_related("chapter").get(block_id=name)
+            old = heading.chapter
+            for pk, sequence in (
+                self.edition.chapters.filter(sequence__gt=old.sequence)
+                .order_by("-sequence")
+                .values_list("pk", "sequence")
+            ):  # from the end: each place is free
+                Chapter.objects.filter(pk=pk).update(sequence=sequence + 1)
+            chapter = Chapter.objects.create(
+                id=uuid.uuid5(self.edition.pk, name),
+                edition=self.edition,
+                sequence=old.sequence + 1,
+                title=" ".join(heading.text.split())[:500],
+                analysis_role=old.analysis_role,
+            )
+            moving = old.blocks.filter(sequence__gte=heading.sequence).order_by("sequence")
+            # ``updated_at`` is left alone: a translation's request is filed under it
+            for place, pk in enumerate(list(moving.values_list("pk", flat=True)), 1):
+                ContentBlock.objects.filter(pk=pk).update(chapter=chapter, sequence=place)
+            self.cut |= {str(old.pk), str(chapter.pk)}
+
     def _move_level(self) -> None:
         """A translation's level names its chapters by number: they move with them."""
 
@@ -719,9 +829,21 @@ class _Edition:
         counts["words removed"] += edition.word_count - words if edition.word_count else 0
         Edition.objects.filter(pk=edition.pk).update(word_count=words)
         edition.word_count = words
-        self.changed = after != self.text or bool(self.archive["titles"]) or bool(self.retyped)
+        self.changed = (
+            after != self.text
+            or bool(self.archive["titles"])
+            or bool(self.retyped)
+            or bool(self.cut)
+        )
         remarked = self.roles != dict(edition.chapters.values_list("pk", "analysis_role"))
-        if after != self.text or self.retyped:
+        if self.cut:
+            self.archive |= {
+                "recut": SPLIT,
+                # the words the level was passed for; the gate asks whether they still stand
+                "content": _content(edition),
+                "level_passed": self.passed,
+            }
+        if after != self.text or self.retyped or self.cut:
             self._record(after)
             self._carry_source_check()
         if self.light:
@@ -830,7 +952,8 @@ class _Edition:
                 reason=self.archive["reason"],
             )
             counts[said] += 1
-        now = _hashes(edition)
+        # a chapter another was cut out of is not the text its readings are of
+        now = {pk: hashes for pk, hashes in _hashes(edition).items() if pk not in self.cut}
         renamed = {
             old[0]: now[pk][0] for pk, old in self.hashes.items() if pk in now and old != now[pk]
         }
@@ -932,7 +1055,7 @@ class _Edition:
             if new == old:
                 continue
             for was, now in zip(before, after, strict=True):
-                for old_window, new_window in _same_windows(was, now, self.grown):
+                for old_window, new_window in _same_windows(was, now, self.grown | self.cut):
                     AIRun.objects.filter(edition=self.edition, input_hash=old_window).update(
                         input_hash=new_window, updated_at=timezone.now()
                     )
@@ -1100,7 +1223,9 @@ class _Edition:
         if not self.blocked and (blocked := publication_blocker(edition)):
             raise ValueError(f"{edition.slug} could no longer be published: {blocked}")
         now = _reader_view(edition)
-        lost = [pk for pk in now if pk in self.view and now[pk] != self.view[pk]]
+        lost = [
+            pk for pk in now if pk in self.view and pk not in self.cut and now[pk] != self.view[pk]
+        ]
         if lost:
             chapter = edition.chapters.get(pk=lost[0])
             raise ValueError(
@@ -1336,9 +1461,17 @@ def clean(
     opening = _opening(source, cleaning.opening)
     if opening:
         counts["chapters opened"] = 1
+    heads = _headings(source, cleaning.heads)
+    if heads:
+        counts["chapters given their heading"] = len(heads)
+    if cleaning.splits:
+        counts["chapters begun at their heading"] = len(cleaning.splits)
 
     for state in states:
-        state.change_text(cleaning, removed_chapters, edits, joined, new, opening)
+        state.passed = bool(cleaning.splits) and _level_passed(state.edition)
+        state.change_text(
+            cleaning, removed_chapters, edits, joined, new, opening, cleaning.splits, heads
+        )
         counts["blocks of another kind"] += state.retyped
     _carry_links(
         editions,
@@ -1347,22 +1480,101 @@ def clean(
         edits,
         counts,
     )
+    if cleaning.splits:
+        _rehome_links(editions, states, counts)
     for state in states:
         state.carry(counts)
     _carry_link_runs([(run, *_fresh(two)) for run, *two in runs])
     for state in states:
         state.verify()
+    for state in states:
+        if state.cut:
+            _read_again(state, counts, apply)
     if not apply:
         transaction.set_rollback(True)
         return counts
     for state in states:
         if state.changed:
             _follow_up(state, counts)
-    if cleaning.joins or new or opening:
+    if cleaning.joins or new or opening or heads:
         transaction.on_commit(lambda: _link_again(source))
     for state in states:
         _have_read(state, counts)
     return counts
+
+
+def _content(edition: Edition) -> str:
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
+
+    return _edition_content_hash(edition)
+
+
+def _level_passed(edition: Edition) -> bool:
+    """Whether this is a level that is finished and holds its target as it stands."""
+
+    from almonium_studio.levels.adaptation_quality import adaptation_quality, finished
+
+    quality = adaptation_quality(edition)
+    return bool(
+        quality.get("adaptation_target")
+        and not quality.get("adaptation_blocker")
+        and finished(edition)
+    )
+
+
+def _rehome_links(editions: list[Edition], states: list, counts: Counter) -> None:
+    """Label the sentence links of each moved paragraph with the chapter it is in now."""
+
+    moved_groups = set(
+        ContentBlock.objects.filter(
+            chapter_id__in=[pk for state in states for pk in state.cut], align_group__isnull=False
+        ).values_list("align_group", flat=True)
+    )
+    homes = {
+        (first.edition_id, pair_hash(first, second)): first.chapter_id
+        for first, second in _family_pairs(editions, moved_groups)
+    }
+    digests, rows = list({digest for _, digest in homes}), []
+    for start in range(0, len(digests), _PER_QUERY):
+        rows += EditionArtifact.objects.filter(
+            edition__in=editions,
+            kind=KINDS.SENTENCE_ALIGNMENT,
+            input_hash__in=digests[start : start + _PER_QUERY],
+        ).only("pk", "edition_id", "input_hash", "chapter_id")
+    changed = []
+    for row in rows:
+        home = homes.get((row.edition_id, row.input_hash))
+        if home and row.chapter_id != home:
+            row.chapter_id = home
+            changed.append(row)
+    EditionArtifact.objects.bulk_update(changed, ["chapter"], batch_size=500)
+    counts["sentence links moved to a new chapter"] += len(changed)
+
+
+def _read_again(state: _Edition, counts: Counter, apply: bool) -> None:
+    """Have the chapters that were one read as two, and each translation's level with them.
+
+    The readings of an original and of a level are kept by the chapter and its words, so only
+    the two chapters are asked about. A translation's level is asked in batches of chapters; the
+    old one is shown under the new numbers until the new one is there.
+    """
+
+    from almonium_studio.difficulty.chapter_analysis import queue_analysis
+    from almonium_studio.translations import translation_cefr
+
+    edition_id = str(state.edition.pk)
+    if state.edition.is_parallel_translation:
+        if translation_cefr.current(state.edition) is None:
+            return
+        counts["translation levels asked again"] += 1
+        queue = translation_cefr.queue
+    elif state.analysis:
+        counts["chapters read again"] += len(state.cut)
+        queue = queue_analysis
+    else:
+        return
+    if apply:
+        transaction.on_commit(lambda: queue(edition_id), robust=True)
 
 
 def _have_read(state: _Edition, counts: Counter) -> None:

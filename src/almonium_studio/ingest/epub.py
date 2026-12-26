@@ -185,6 +185,8 @@ def ingest_epub(
         continues = (
             previous_was_long and chapter > 0 and not page_a_file and opens_without_heading(root)
         )
+        if continues and builder.start_at_last_headings(chapter - 1):
+            chapter += 1
         previous_was_long = length > LONG_DOCUMENT_CHARS
         segments = split_at_chapter_headings(root)
         # a chapter longer than a long document is cut by size, headings or none: Damiano's

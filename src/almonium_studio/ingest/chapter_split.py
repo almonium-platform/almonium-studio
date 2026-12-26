@@ -230,18 +230,26 @@ def document_length(root: Tag) -> int:
 
 
 def opens_without_heading(root: Tag) -> bool:
-    """True when the document's first words are prose, not a chapter heading."""
+    """True when the document's first words are prose, not a chapter heading.
 
+    A link back to the contents above the heading ("[Inhalt]" in the books tei2html makes) is
+    neither. Taken for prose, it left chapters 4 and 10 of Der Prozess inside 3 and 9.
+    """
+
+    led = False
     for string in root.find_all(string=True):
         if type(string) is not NavigableString or not string.strip():
             continue
         if not _is_body_text(string, root):
             return False
+        if string.find_parent("a", href=True) or not any(map(str.isalnum, string)):
+            led = True
+            continue
         return not any(
             isinstance(parent, Tag) and (parent.name in HEADING_TAGS or _is_label(parent))
             for parent in string.parents
         )
-    return False
+    return led
 
 
 # A heading text that comes back this often in one document names a speaker in a play, not a
