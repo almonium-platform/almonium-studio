@@ -5451,3 +5451,18 @@ one chapter a file, and he wants their light modernisation of spelling ("some on
   corrects as edits of the text they have (`text_cleanup.clean`), which carries over everything
   already paid for. Its other wordings were left: it follows other printings in places and has
   misprints of its own (*The Scarlet Pimpernel*: "sacrified", "surpressed").
+
+## Three calls at a time inside a book job (26 December 2026)
+
+- **What changed**: on production `DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS`,
+  `ADAPTATION_WRITE_WORKERS` and `CODEX_WORKERS` are 3 (they were 1). `CLAUDE_CODE_WORKERS`
+  stays 1. The numbers live in `almonium-infra`, the Studio's `app-compose.yaml.j2`.
+- **Why**: the owner asked why Codex drained slowly and to "scale the workers". The `plans`
+  queue stood empty: about seventeen book jobs were at work on three servers and each made one
+  call at a time, so Codex answered some fourteen book calls at once whatever the places.
+  More places could add nothing; more calls inside a job do.
+- **What the queue's "unacknowledged" count is not**: it stood near 80 and looked like jobs
+  waiting. It is the jobs earlier workers still run plus the jobs they ended after being told
+  to finish, which they confirm to the queue only when they exit (seven workers counted, the
+  sums matched exactly). Whether such a job is run a second time when its worker exits was not
+  looked at.

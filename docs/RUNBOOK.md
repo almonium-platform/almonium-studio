@@ -1795,3 +1795,14 @@ kept and found again by its content, so the second run pays nothing.
 `python manage.py catalogue_import` starts Almonium's catalogue import, the same one the
 /ops button starts, and `catalogue_import --last` says how the latest went. Run it in the
 web container; it needs no operator session.
+
+## Codex or Claude drains slowly though books are under way (26 December 2026)
+
+Look at the `plans` queue first (`rabbitmqctl list_queues -p /almonium_studio_prod name
+messages_ready`). With nothing ready, more worker places add nothing: every job that can
+run is running, and what limits the calls is how many one job makes at a time
+(`DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS`, `ADAPTATION_WRITE_WORKERS`,
+`CODEX_WORKERS`; 3 on production since this day, in `almonium-infra`'s Studio
+`app-compose.yaml.j2`). A new number holds from the next Studio release, for jobs started
+after it. The queue's unacknowledged count is not waiting work
+(`docs/ALMONIUM_PIPELINE_DECISIONS.md`, "Three calls at a time inside a book job").
