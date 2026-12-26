@@ -51,6 +51,26 @@ def later(name: str, args: list, *, seconds: int, tries: int = 0, plan: str = ""
     return wait
 
 
+def once(name: str, args: list, *, seconds: int) -> None:
+    """Have the task of this name sent once with ``args``, ``seconds`` after the first asking.
+
+    What asks again before then is covered by that one sending. The row goes when the job is
+    sent, so what asks after that has another. For a job that reads the whole book each time
+    and is asked for by every small change to it.
+    """
+
+    arguments = json.loads(json.dumps(list(args)))
+    key = hashlib.sha256(json.dumps(arguments, sort_keys=True).encode()).hexdigest()
+    WaitingJob.objects.get_or_create(
+        task=name,
+        key=key,
+        defaults={
+            "arguments": arguments,
+            "due_at": timezone.now() + timedelta(seconds=seconds),
+        },
+    )
+
+
 # How long a job refused by a plan rests before it is sent to one that is open again.
 PLAN_REST = 60
 

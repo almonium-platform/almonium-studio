@@ -5632,3 +5632,17 @@ while the check that said so had already answered.
 - **Measured and not made a rule**: footnote marks such as `[2]`. 65 of the 242 originals have
   some, 19 in more than 2% of their paragraphs, good books among them (Carmen 11%, Max
   Havelaar 9%, Kidnapped 5%). They are a note the author or editor wrote, not a broken file.
+
+## A small change does not stop the shelf's work (26 December 2026)
+
+Two stalls seen on production in one morning.
+
+- **One refresh for many edits**: every change of a paragraph queued a refresh of the whole book.
+  A wording pass over a level of 8,778 paragraphs filled every worker with copies of that one job,
+  and everything behind it waited, a takedown among it. A change now writes one waiting row for
+  the book (`jobs/waiting.once`), sent `REFRESH_AFTER` = 60 seconds after the first change it
+  covers; a change after the sending has another.
+- **The text checks wait**: a source check or a cross-check that found another job of the book at
+  the moment of its correction failed, with its answers paid for, and nothing began it again. The
+  clean-up now says so with `StillRunning`, and the check is put back and sent again
+  (`jobs/watch.py`) with the answers it has.

@@ -947,8 +947,8 @@ def test_alignment_review_edits_target_text_with_audit(
     staff.save(update_fields=["is_staff"])
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        lambda edition_id: queued.append(edition_id),
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
     client.force_login(staff)
 
@@ -1082,8 +1082,8 @@ def test_reader_corrects_a_block_with_audit_and_refresh(
     staff = reader_staff(client, "reader-editor")
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        lambda edition_id: queued.append(edition_id),
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
 
     with django_capture_on_commit_callbacks(execute=True):
@@ -1114,8 +1114,8 @@ def test_reader_removes_a_block_and_returns_to_its_chapter(
     reader_staff(client, "reader-remover")
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        lambda edition_id: queued.append(edition_id),
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
     page = client.get(
         reverse("catalog:edition-reader", args=[edition.id]), {"chapter": "11"}

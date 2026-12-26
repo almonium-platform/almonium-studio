@@ -298,3 +298,20 @@ def test_a_batch_of_the_alignment_is_polled_through_a_row(sent, settings):
         ["ai-run-1"],
     )
     assert sent == []
+
+
+@pytest.mark.django_db
+def test_many_small_changes_ask_for_one_refresh(sent):
+    name = "almonium_studio.catalog.tasks.refresh_edition_after_revision"
+    waiting.once(name, ["book"], seconds=60)
+    first = WaitingJob.objects.get().due_at
+    waiting.once(name, ["book"], seconds=60)
+
+    # the second does not push the first back, or a long pass would never be followed by one
+    assert WaitingJob.objects.get().due_at == first
+    WaitingJob.objects.update(due_at=timezone.now())
+    assert waiting.send_due() == 1
+
+    # a change made after the sending has one of its own
+    waiting.once(name, ["book"], seconds=60)
+    assert WaitingJob.objects.count() == 1

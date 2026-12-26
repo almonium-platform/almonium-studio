@@ -21,6 +21,11 @@ from almonium_studio.catalog.models import (
 
 logger = logging.getLogger(__name__)
 
+# Seconds from a change of the text to the refresh of the whole book after it. A level's wording
+# pass changes hundreds of paragraphs one by one: on 26 December 2026 each queued a refresh of
+# its own, and a novel's, a minute long, filled every worker with copies of the same job.
+REFRESH_AFTER = 60
+
 
 def _record_block_revision(
     *,
@@ -75,8 +80,13 @@ def _finish_text_revision(edition: Edition, changed_block_ids: set[uuid.UUID]) -
     ).exclude(code__startswith="fidelity_").update(status=TextQualityFinding.Status.SUPERSEDED)
 
     from almonium_studio.catalog.tasks import refresh_edition_after_revision
+    from almonium_studio.jobs import waiting
 
-    transaction.on_commit(lambda: refresh_edition_after_revision.delay(str(edition.id)))
+    transaction.on_commit(
+        lambda: waiting.once(
+            refresh_edition_after_revision.name, [str(edition.id)], seconds=REFRESH_AFTER
+        )
+    )
     if edition.is_parallel_translation:
         from almonium_studio.translations.translation_cefr import queue
 

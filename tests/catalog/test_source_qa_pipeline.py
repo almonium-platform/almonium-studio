@@ -172,8 +172,8 @@ def test_staff_can_edit_and_apply_source_finding_with_audit(
     client.force_login(user)
     queued = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        queued.append,
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
 
     with django_capture_on_commit_callbacks(execute=True):
@@ -268,8 +268,8 @@ def test_a_whole_block_finding_offers_removal_and_the_block_goes(
     client.force_login(user)
     queued: list[str] = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        queued.append,
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
 
     page = client.get(reverse("catalog:edition-detail", args=[edition.id])).content.decode()
@@ -400,8 +400,8 @@ def test_staff_can_bulk_approve_high_confidence_detached_initials(
     client.force_login(user)
     queued = []
     monkeypatch.setattr(
-        "almonium_studio.catalog.tasks.refresh_edition_after_revision.delay",
-        queued.append,
+        "almonium_studio.jobs.waiting.once",
+        lambda name, args, seconds: queued.append(*args),
     )
 
     page = client.get(reverse("catalog:edition-detail", args=[edition.id]))
