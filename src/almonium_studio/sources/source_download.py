@@ -123,6 +123,10 @@ class DownloadUnavailable(RuntimeError):
     """The library did not answer usefully this time; a later try may succeed."""
 
 
+class DownloadStalled(DownloadUnavailable):
+    """The connection was not made, or stopped carrying the file part of the way."""
+
+
 @dataclass(frozen=True)
 class Downloaded:
     path: Path
@@ -327,25 +331,35 @@ def _ilibrary_book(url: str, *, urlopen, patience: tuple[int, int], pause: bool)
     started = time.monotonic()
 
     def fetch(address: str) -> bytes:
-        left = deadline - (time.monotonic() - started)
-        if left <= 0:
-            raise DownloadUnavailable(f"{ilibrary.HOST} took over {_span(deadline)}.")
-        page = _follow(
-            address,
-            ILIBRARY_HOSTS,
-            ilibrary.MAX_PAGE_BYTES,
-            urlopen=urlopen,
-            patience=(
-                min(read_timeout, ilibrary.PAGE_READ_TIMEOUT_SECONDS),
-                max(1, int(left)),
-            ),
-            page=True,
-            smallest=ilibrary.MIN_PAGE_BYTES,
-        )
-        try:
-            return page.path.read_bytes()
-        finally:
-            page.path.unlink(missing_ok=True)
+        # asked from the servers, about every second connection to the site stalls on a page
+        # over 16 KB; one that carries the page does so in a third of a second, so a stalled
+        # one is given up quickly and the page asked for again on a new connection
+        for attempt in range(1, ilibrary.PAGE_TRIES + 1):
+            left = deadline - (time.monotonic() - started)
+            if left <= 0:
+                raise DownloadUnavailable(f"{ilibrary.HOST} took over {_span(deadline)}.")
+            try:
+                page = _follow(
+                    address,
+                    ILIBRARY_HOSTS,
+                    ilibrary.MAX_PAGE_BYTES,
+                    urlopen=urlopen,
+                    patience=(
+                        min(read_timeout, ilibrary.PAGE_READ_TIMEOUT_SECONDS),
+                        max(1, int(left)),
+                    ),
+                    page=True,
+                    smallest=ilibrary.MIN_PAGE_BYTES,
+                )
+            except DownloadStalled:
+                if attempt == ilibrary.PAGE_TRIES:
+                    raise
+                continue
+            try:
+                return page.path.read_bytes()
+            finally:
+                page.path.unlink(missing_ok=True)
+        raise AssertionError("unreachable")
 
     number, part = ilibrary.work(urlsplit(url).path)
     index = fetch(f"https://{ilibrary.HOST}{ilibrary.index_path(number)}")
@@ -453,7 +467,7 @@ def _follow(
             ) from error
         except (URLError, HTTPException, OSError) as error:
             reason = getattr(error, "reason", error)
-            raise DownloadUnavailable(f"{_host(current)} could not be reached: {reason}") from error
+            raise DownloadStalled(f"{_host(current)} could not be reached: {reason}") from error
         with response:
             return _store(
                 response,
@@ -496,7 +510,7 @@ def _store(
                 try:
                     chunk = response.read(CHUNK)
                 except (HTTPException, OSError) as error:
-                    raise DownloadUnavailable(
+                    raise DownloadStalled(
                         f"{_host(url)} stopped sending the file: {error}"
                     ) from error
                 if not chunk:

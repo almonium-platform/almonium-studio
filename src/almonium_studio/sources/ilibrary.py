@@ -30,8 +30,13 @@ WORK_PATH = re.compile(r"^/text/(\d{1,7})/(?:p\.(\d{1,4})/)?index\.html$")
 MAX_PAGES = 600
 MAX_PAGE_BYTES = 3 * 1024 * 1024
 MIN_PAGE_BYTES = 1024
-# A page is a few dozen kilobytes; one that sends nothing for this long is not coming.
-PAGE_READ_TIMEOUT_SECONDS = 30
+# A page is a few dozen kilobytes and comes in a third of a second; one that sends nothing for
+# this long is not coming on this connection.
+PAGE_READ_TIMEOUT_SECONDS = 5
+# How many connections a page is asked for on before the book is given up. Asked from the
+# servers, about half the connections stall on a page over 16 KB (measured 26 December 2026:
+# 15 of 32 tries of one page), so ten in a row fail once in a thousand pages.
+PAGE_TRIES = 10
 # Between two pages when nobody is waiting: the library is one person's site.
 PAGE_PAUSE_SECONDS = 0.5
 # The share of a page's letters that must reach the book. What the packer does not know how

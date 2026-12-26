@@ -1676,6 +1676,44 @@ def test_an_ilibrary_page_is_one_chapter_whatever_headings_stand_inside_it(monke
     ]
 
 
+def test_an_ilibrary_page_whose_connection_stalls_is_asked_for_again(monkeypatch) -> None:
+    # asked from the servers, about every second connection stalls on a page over 16 KB
+    monkeypatch.setattr(source_download, "_pause", lambda seconds: None)
+    stalls = {"https://ilibrary.ru/text/96/p.2/index.html": 3}
+    seen: list[str] = []
+
+    def urlopen(request, timeout):
+        seen.append(request.full_url)
+        if stalls.get(request.full_url):
+            stalls[request.full_url] -= 1
+            raise TimeoutError("The read operation timed out")
+        return FakeResponse(ILIBRARY_PAGES[request.full_url], {"Content-Type": "text/html"})
+
+    monkeypatch.setattr(source_download, "_open", urlopen)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    fetched.path.unlink(missing_ok=True)
+
+    assert seen.count("https://ilibrary.ru/text/96/p.2/index.html") == 4
+
+
+def test_an_ilibrary_page_that_stalls_on_every_connection_gives_the_book_up(monkeypatch) -> None:
+    monkeypatch.setattr(source_download, "_pause", lambda seconds: None)
+    seen: list[str] = []
+
+    def urlopen(request, timeout):
+        seen.append(request.full_url)
+        if request.full_url.endswith("/p.2/index.html"):
+            raise TimeoutError("The read operation timed out")
+        return FakeResponse(ILIBRARY_PAGES[request.full_url], {"Content-Type": "text/html"})
+
+    monkeypatch.setattr(source_download, "_open", urlopen)
+
+    with pytest.raises(source_download.DownloadUnavailable, match="could not be reached"):
+        source_download.download(ILIBRARY, "ilibrary")
+    assert len(seen) == 2 + source_download.ilibrary.PAGE_TRIES
+
+
 def test_an_ilibrary_page_is_asked_for_packed_and_unpacked(monkeypatch) -> None:
     # asked from the servers the site stalls a page it sends as it is; packed it comes at once
     import gzip

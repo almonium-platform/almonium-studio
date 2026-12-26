@@ -5919,8 +5919,16 @@ from, checks it against the print, and marks each work as in the public domain.
   from the servers, the site stalls a page it sends as it is after the first 16,013 bytes
   (measured on andromeda, 26 December 2026: 60 seconds and no more of the page; the same page
   packed came whole in 0.2 seconds; from the laptop both ways work). The first measurement on
-  production hung on it. A page that sends nothing for `PAGE_READ_TIMEOUT_SECONDS = 30` is
-  given up, where a book's file gets five minutes.
+  production hung on it.
+- **A page is asked for again when its connection stalls** (`PAGE_TRIES = 10`,
+  `PAGE_READ_TIMEOUT_SECONDS = 5`, `DownloadStalled`). Gzip was not the whole of it: asked
+  from andromeda, about half the connections to the site stall on a page over 16 KB even
+  packed (15 of 32 tries of one page of Герой нашего времени; the rest carried it in 0.2 to
+  0.3 seconds; a smaller segment size changed nothing, so it is not the size of the packets),
+  and Мёртвые души, Герой нашего времени and Муму failed their first measurement on it. A
+  stalled connection is given up after five seconds and the page asked for on a new one; ten
+  stalls in a row give the book up as unavailable, to be tried again later. An answer the
+  site does give (HTTP 429, 5xx) is not asked for again.
 - **`MAX_PAGES = 600`**: a contents page that lists more is refused as not one book (Война и
   мир is 361). A contents page that lists none is refused too.
 - **`MIN_PAGE_BYTES = 1 KB`, `MAX_PAGE_BYTES = 3 MB`** for one page; an answer that is not a
