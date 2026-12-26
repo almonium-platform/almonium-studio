@@ -1537,7 +1537,9 @@ ILIBRARY_PAGES = {
         '<div class="author">Иван Тургенев</div>'
         '<div class="title"><h1>Отцы и дети</h1><div class="subtitle">Роман</div></div>'
         '<span class="dedication">Посвящается памяти Белинского</span>'
-        "<h3>I</h3>" + "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>" * 40
+        "<h3>I</h3><z><o></o></z>"
+        + "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>"
+        * 40
     ),
     "https://ilibrary.ru/text/96/p.2/index.html": _ilibrary_page(
         "<h4>II<br>Приезд</h4>"
@@ -1570,6 +1572,8 @@ def test_an_ilibrary_book_is_fetched_page_by_page_and_read_by_its_chapters(monke
         fetched.path.unlink(missing_ok=True)
 
     assert [request.full_url for request in seen] == list(ILIBRARY_PAGES)
+    # an empty paragraph the site spaces its text with is not said to be skipped
+    assert not [warning for warning in book.warnings if warning.code == "empty_block_skipped"]
     # one person's site: a pause between pages, none before the first
     assert waits == [source_download.ilibrary.PAGE_PAUSE_SECONDS]
     assert fetched.path.suffix == ".epub"

@@ -250,6 +250,8 @@ def _element(node: Tag) -> str:
         name = ". ".join(lines)
         return f"<h2>{html.escape(name)}</h2>" if name else ""
     if node.name == "st" or (node.name == "z" and not node.find("v")):
+        if not node.get_text(strip=True):
+            return ""  # the site spaces its text with empty paragraphs
         inner = re.sub(r"</?o>|<div[^>]*></div>", "", node.decode_contents())
         return f"<p>{inner}</p>"
     # a poem, a line, or a stanza: a paragraph that holds lines (Евгений Онегин is all stanzas)
