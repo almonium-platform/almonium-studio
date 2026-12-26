@@ -10,6 +10,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from pydantic import ValidationError
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import (
@@ -52,6 +53,48 @@ def generator_seat() -> Seat:
     if settings.ADAPTATION_GENERATOR:
         return gateway.route(settings.ADAPTATION_GENERATOR)
     return gateway.route(settings.OPENAI_TRANSLATION_QUALITY_MODEL)
+
+
+def writers() -> list[Seat]:
+    """Who may write a passage: the adapter, and the model asked where the adapter will not.
+
+    GPT refused the start of the third chapter of Der Prozess four times (26 December 2026),
+    and the book was held for it. A refusal is one provider's rule, not the text's fault, so
+    the second writer is always another provider's, and is there only where it can be called.
+    """
+
+    first = generator_seat()
+    if not settings.ADAPTATION_SECOND_WRITER:
+        return [first]
+    second = gateway.route(settings.ADAPTATION_SECOND_WRITER)
+    if second.provider == first.provider or gateway.unavailable(second):
+        return [first]
+    return [first, second]
+
+
+def written_by_someone(ask, run):
+    """The pilot of the first writer that does not refuse it (``ANOTHER_WRITER``).
+
+    ``ask(writer, settled)`` queues the pilot and ``run(pilot)`` runs a queued one. For what is
+    written whole or not at all (a probe's chapter, a revision); a book goes further and asks
+    for the parts of a passage (``book_adaptation._collect``).
+    """
+
+    seats = writers()
+    for place, seat in enumerate(seats):
+        last = place + 1 == len(seats)
+        pilot = ask(None if place == 0 else seat, () if last else ANOTHER_WRITER)
+        if pilot.status == PipelineRun.Status.QUEUED:
+            try:
+                run(pilot)
+            except ValueError as error:
+                if last or not str(error).startswith(ANOTHER_WRITER):
+                    raise
+        pilot.refresh_from_db()
+        if last or not (
+            pilot.status == PipelineRun.Status.FAILED and pilot.error.startswith(ANOTHER_WRITER)
+        ):
+            return pilot
 
 
 def fits_one_pilot(chapter) -> bool:
@@ -110,6 +153,7 @@ def queue_pilot(
     editorial_feedback="",
     settled=(),
     afresh=False,
+    writer=None,
 ):
     """Queue the adaptation of a chapter, or of the paragraphs named, and return its run.
 
@@ -120,6 +164,7 @@ def queue_pilot(
     ``settled`` names the first words of the failures the caller has another way round (a
     book asks a window the adapter mangled, or that got no answer in time, over its halves):
     a run that failed so is returned as it failed, and nothing is bought.
+    ``writer`` is the seat that writes instead of the adapter (``writers``).
     """
 
     from almonium_studio.levels.tasks import adapt_chapter_pilot
@@ -135,7 +180,7 @@ def queue_pilot(
         if target_level == "B1"
         else PROMPT_NAME
     )
-    seat = generator_seat()
+    seat = writer or generator_seat()
     if seat.provider == "openai" and not settings.OPENAI_API_KEY:
         raise ValueError("Configure an OpenAI key to generate a pilot.")
     editorial_feedback = editorial_feedback.strip()
@@ -171,14 +216,14 @@ def queue_pilot(
     effort = seat.effort or ("high" if target_level == "B1" else "medium")
     # The API's model at the level's own effort keeps the names its past runs were saved
     # under; any other seat is a different writer and gets a configuration of its own.
-    writer = model if seat == Seat("openai", model) else f"{seat.provider}:{model}:{effort}"
+    signature = model if seat == Seat("openai", model) else f"{seat.provider}:{model}:{effort}"
     configuration, _ = ModelConfiguration.objects.get_or_create(
         name=(
-            f"adaptation-b1-{digest(writer)[:16]}-high-v1"
+            f"adaptation-b1-{digest(signature)[:16]}-high-v1"
             if target_level == "B1"
-            else f"modernisation-pilot-{digest(writer)[:16]}-v1"
+            else f"modernisation-pilot-{digest(signature)[:16]}-v1"
             if modernisation
-            else f"adaptation-pilot-{digest(writer)[:16]}-v1"
+            else f"adaptation-pilot-{digest(signature)[:16]}-v1"
         ),
         defaults={
             "provider": seat.provider,
@@ -428,11 +473,49 @@ def _paid_answer(
 # for it. An answer that touched more has not kept to its task, and is refused as before.
 RESTORED_PROTECTED = 3
 # What a window's run says first when the adapter lost or reordered block ids. A book asks such
-# a window again over its halves, and knows it by these words (``book_adaptation.SPLIT_ERRORS``).
+# a window again over its halves, and knows it by these words (``book_adaptation.PASSAGE_ERRORS``).
 BLOCK_ID_ERROR = "Adaptation must preserve all source block IDs"
+# What it says when the answer holds none of the passage's prose and says why: the model
+# declined it. It is told by the answer's shape, since the reason comes in any language.
+REFUSED = "The writer refused the passage"
+EMPTY = "Empty adapted block"
+PROTECTED_CHANGED = "Protected block changed"
+UNREADABLE = "The answer does not have the form that was asked for"
+OTHER_LANGUAGE = "Generated prose did not validate as"
+# The failures that are about this passage and this answer, not about a plan, the network or
+# the code: a smaller passage or another writer may do better (``book_adaptation._collect``).
+PASSAGE_ERRORS = (
+    REFUSED,
+    BLOCK_ID_ERROR,
+    EMPTY,
+    PROTECTED_CHANGED,
+    UNREADABLE,
+    OTHER_LANGUAGE,
+)
+# Those the same writer is not asked about again while there is another. A model that declines
+# also answers in words outside the form, or with no paragraph at all, which reads as
+# ``UNREADABLE``.
+ANOTHER_WRITER = (REFUSED, UNREADABLE, PROTECTED_CHANGED)
+
+
+def _refused(result, source) -> bool:
+    prose = {
+        block["block_id"]
+        for block in source["blocks"]
+        if block["text"].strip()
+        and block["type"] != "heading"
+        and block["type"] not in ContentBlock.PROTECTED_VERSE
+    }
+    if not prose or any(b.text.strip() for b in result.blocks if b.block_id in prose):
+        return False
+    # an answer that is only cut short gives no reason, and is asked over its halves
+    reasons = [*result.review_notes, *(b.reason for b in result.blocks if b.block_id in prose)]
+    return any(reason.strip() for reason in reasons)
 
 
 def validate_result(result, source):
+    if _refused(result, source):
+        raise ValueError(f"{REFUSED}.")
     if [b.block_id for b in result.blocks] != [b["block_id"] for b in source["blocks"]]:
         raise ValueError(f"{BLOCK_ID_ERROR} and their order.")
     warnings = list(result.review_notes)
@@ -446,7 +529,7 @@ def validate_result(result, source):
         if protected and block.text != original["text"]:
             restored += 1
             if restored > RESTORED_PROTECTED:
-                raise ValueError(f"Protected block changed: {block.block_id}")
+                raise ValueError(f"{PROTECTED_CHANGED}: {block.block_id}")
             block.text = original["text"]
             warnings.append(
                 f"{block.block_id}: the adapter changed a block it may not touch; "
@@ -459,7 +542,7 @@ def validate_result(result, source):
             )
         block.decision = "kept" if unchanged else "adapted"
         if original["text"].strip() and not block.text.strip():
-            raise ValueError(f"Empty adapted block: {block.block_id}")
+            raise ValueError(f"{EMPTY}: {block.block_id}")
         if not unchanged and not block.reason.strip():
             warnings.append(
                 f"{block.block_id}: model omitted the change reason; inspect this edit."
@@ -529,7 +612,10 @@ def run_pilot(run_id, *, provider=None):
             raise ValueError(
                 "Provider did not complete the chapter; partial output is not accepted."
             )
-        result = ChapterAdaptation.model_validate_json(response_output_text(response))
+        try:
+            result = ChapterAdaptation.model_validate_json(response_output_text(response))
+        except ValidationError:
+            raise ValueError(f"{UNREADABLE}.") from None
         # The model's words in the spelling of the book they adapt, before the keep-or-adapt
         # comparison and before a judge or an audit reads them: a block the model only
         # respelled comes out kept. The paid answer stays as it was given.

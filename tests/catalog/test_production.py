@@ -476,6 +476,30 @@ def test_a_level_whose_writing_was_left_by_its_worker_is_started_again(world):
     assert run.summary["interruptions"] == {"book B2": 1} and "book B2" not in run.summary["starts"]
 
 
+def test_a_level_with_a_passage_no_writer_would_write_is_held_at_once_and_says_so(world):
+    from almonium_studio.levels.book_adaptation import UNWRITTEN
+    from almonium_studio.productions import production
+
+    said = f"{UNWRITTEN} c3.p3 (Drittes Kapitel): The writer refused the passage."
+    book = PipelineRun.objects.create(
+        edition=world.source,
+        stage="generate",
+        processor_version="book-B2",
+        status="failed",
+        error=said,
+    )
+    run = queue_production(world.source.id, levels=("B2",))
+    state = {**run.summary, "books": {"B2": str(book.id)}, "starts": {"book B2": 1}}
+
+    with pytest.raises(production.Held, match="No writer could write c3.p3"):
+        production._write(run, state, "B2")
+
+    # started again by a person, with nothing counted yet, the level is asked for again
+    state["starts"] = {}
+    production._write(run, state, "B2")
+    assert state["books"]["B2"] != str(book.id)
+
+
 def test_a_step_nobody_finishes_holds_the_book_instead_of_waiting_for_ever(world):
     world.ladder["B2"] = "probing"
     run = queue_production(world.source.id, ["B2"])

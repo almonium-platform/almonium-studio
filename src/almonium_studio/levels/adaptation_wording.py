@@ -365,6 +365,10 @@ AUTOMATIC_NOTE = (
 ORPHANED_PILOT = timedelta(minutes=45)
 
 
+class _NotWhole(Exception):
+    """The chapter cannot be asked for in one call."""
+
+
 def revise_chapter(
     edition: Edition, chapter: Chapter, verdict: dict, *, provider=None, judge=None
 ) -> dict:
@@ -374,7 +378,7 @@ def revise_chapter(
     applied to the edition only when a judge puts it at the target. Says what happened.
     """
 
-    from almonium_studio.levels.adaptation import queue_pilot, run_pilot
+    from almonium_studio.levels.adaptation import queue_pilot, run_pilot, written_by_someone
     from almonium_studio.levels.adaptation_floor import level_feedback
     from almonium_studio.levels.adaptation_quality import adaptation_target
     from almonium_studio.levels.pilot_application import apply_pilot, chapter_revision
@@ -382,29 +386,36 @@ def revise_chapter(
 
     target = adaptation_target(edition)
     source = edition.source_edition
+
+    def ask(writer, settled):
+        try:
+            pilot = queue_pilot(
+                source.id,
+                source.chapters.get(sequence=chapter.sequence).id,
+                target_level=target,
+                dispatch=False,
+                editorial_feedback=level_feedback(verdict, target),
+                writer=writer,
+                settled=settled,
+            )
+        except ValueError as error:
+            raise _NotWhole(str(error)) from error
+        if pilot.status == PipelineRun.Status.RUNNING:
+            # a worker that died mid-call leaves the pilot running for ever; one silent this
+            # long is taken back and made again, so the chapter is not given up on nothing
+            PipelineRun.objects.filter(
+                pk=pilot.id,
+                status=PipelineRun.Status.RUNNING,
+                updated_at__lt=timezone.now() - ORPHANED_PILOT,
+            ).update(status=PipelineRun.Status.QUEUED, updated_at=timezone.now())
+            pilot.refresh_from_db()
+        return pilot
+
     try:
-        pilot = queue_pilot(
-            source.id,
-            source.chapters.get(sequence=chapter.sequence).id,
-            target_level=target,
-            dispatch=False,
-            editorial_feedback=level_feedback(verdict, target),
-        )
-    except ValueError as error:
+        pilot = written_by_someone(ask, lambda pilot: run_pilot(pilot.id, provider=provider))
+    except _NotWhole as error:
         # a chapter too long for one pilot cannot be revised whole
         return {"applied": False, "reason": str(error)}
-    if pilot.status == PipelineRun.Status.RUNNING:
-        # a worker that died mid-call leaves the pilot running for ever; one silent this long
-        # is taken back and made again, so the chapter is not given up on nothing
-        PipelineRun.objects.filter(
-            pk=pilot.id,
-            status=PipelineRun.Status.RUNNING,
-            updated_at__lt=timezone.now() - ORPHANED_PILOT,
-        ).update(status=PipelineRun.Status.QUEUED, updated_at=timezone.now())
-        pilot.refresh_from_db()
-    if pilot.status == PipelineRun.Status.QUEUED:
-        run_pilot(pilot.id, provider=provider)
-    pilot.refresh_from_db()
     if pilot.status != PipelineRun.Status.SUCCEEDED:
         return {"applied": False, "reason": f"generation {pilot.status}", "pilot_id": str(pilot.id)}
     assessment = assess_pilot(pilot.id, provider=judge)

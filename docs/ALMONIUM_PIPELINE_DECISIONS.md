@@ -5261,3 +5261,32 @@ followed for a file of printed lines:
 No model is asked anywhere in this: a book brought in for the shelf alone is not sent to the
 source check (the one model call that reads where a book's text starts and ends), and a count
 of characters needs none.
+
+## A passage a writer refuses goes to the other one (26 December 2026)
+
+GPT declined three paragraphs of the third chapter of *Der Prozess* four times: once by leaving
+them out, then by sending them back empty, each time with a note that a content filter had
+stopped it. The writing took that for a broken answer, asked the same model again, and the
+production was held as "started 2 times" with most of the book never asked for. Now, in
+`levels/adaptation.py` and `levels/book_adaptation.py`:
+
+- **A refusal is recognised by its shape** (`REFUSED`): none of the passage's prose came back,
+  and the answer gives a reason. The words of the reason are not read, as they come in any
+  language. An answer outside the form (`UNREADABLE`) and one that rewrote more than
+  `RESTORED_PROTECTED` lines of verse (`PROTECTED_CHANGED`) are treated the same way
+  (`ANOTHER_WRITER`).
+- **The writer that refused is not asked again.** `ADAPTATION_SECOND_WRITER` (default
+  `claude-code:claude-opus-5-6`) gets that passage whole. If it refuses too, the passage is
+  halved down to single paragraphs, so one paragraph does not take its neighbours with it. The
+  second writer must be another provider's, and is left out where it cannot be called.
+- **A mangled or late answer** is asked over its halves first, twice (`SPLIT_DEPTH` = 2), as
+  before, and then of the second writer.
+- **The rest of the book is written** past a passage nobody would write. The run then fails with
+  `UNWRITTEN` ("No writer could write c3.p3 ..."), and the production is held at once with those
+  words. Nothing is published with a gap. Started again by a person, it buys only what is missing.
+- **A used-up plan is not a refusal**: it still stops the book where it stands and makes it wait.
+- The paragraphs the second writer wrote are on the book's run (`second_writer`). Probes and
+  revisions of a chapter fall back the same way (`written_by_someone`).
+
+Translations do not have this yet: `translations/ai_translation.py` asks for whole chapters of
+one writer, and met one refusal on 24 December 2026, which a later try got past.

@@ -105,7 +105,7 @@ class NoAnswerInTime(CallFailed):
 
     A job keeps only the type of an error like this one, never its words (they may quote the
     book), so the type is the name a caller goes by: a book asks a window that got no answer
-    in time over its halves (``book_adaptation.SPLIT_ERRORS``).
+    in time over its halves (``book_adaptation.PASSAGE_ERRORS``).
     """
 
 

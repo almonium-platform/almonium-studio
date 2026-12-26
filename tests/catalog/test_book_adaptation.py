@@ -134,8 +134,8 @@ def test_failure_never_creates_partial_book_and_retry_reuses_completed_chunks(so
     run = queue_book(source.id, target_level=target_level)
     retry = Provider()
     run_book(run.id, provider=retry)
-    # the first and third chapters are reused: a failed window no longer abandons its batch
-    assert retry.calls == 2
+    # only the failed chapter is bought: the book was written on past it
+    assert retry.calls == 1
     assert run.edition.blocks.count() == 4
     failed.refresh_from_db()
     assert failed.status == "failed"
@@ -291,7 +291,7 @@ def test_a_plan_change_after_a_failed_write_resumes_the_same_edition_and_its_pai
     retry = Provider()
     run_book(again.id, provider=retry)
     # the chapters answered before the title changed are taken, not bought again
-    assert retry.calls == 2
+    assert retry.calls == 1
     assert again.edition.blocks.count() == 4
     assert AIRun.objects.filter(request_payload__reused_from__isnull=False).count() == 1
     assert Edition.objects.filter(source_edition=source).count() == 1
@@ -487,3 +487,157 @@ def test_a_window_that_got_no_answer_in_time_is_asked_over_its_halves(source):
     assert run.status == "succeeded" and run.edition.blocks.count() == 8
     # four one-block chapters, the window that got no answer, its two halves
     assert provider.calls == 4 + 1 + 2
+
+
+# -- a passage its writer will not write ---------------------------------------------------
+
+
+class Refusing(Provider):
+    """Declines any passage that holds one of these blocks, as GPT did chapter 3 of Der Prozess:
+    first by leaving the paragraphs out, then by sending them back empty, each time with a note."""
+
+    def __init__(self, refused: dict[str, set[str]], empty: bool = False):
+        super().__init__()
+        self.refused, self.empty, self.asked = refused, empty, []
+
+    def respond(self, body):
+        blocks = [b["block_id"] for b in json.loads(body["input"])["blocks"]]
+        self.asked.append((body["model"], blocks))
+        response = super().respond(body)
+        if self.refused.get(body["model"], set()) & set(blocks):
+            answer = {
+                "blocks": [
+                    {"block_id": b, "text": "", "decision": "adapted", "reason": "Blockiert."}
+                    for b in blocks
+                ]
+                if self.empty
+                else [],
+                "review_notes": ["Ein Inhaltsfilter hat die Ausgabe blockiert."],
+            }
+            response["output"][0]["content"][0]["text"] = json.dumps(answer)
+        return response
+
+
+SECOND = "claude-opus-5-6"
+
+
+@pytest.fixture
+def second_writer(settings):
+    settings.AI_PLANS = "claude-code"
+    settings.ADAPTATION_SECOND_WRITER = f"claude-code:{SECOND}"
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_a_refused_passage_goes_whole_to_the_second_writer(source, second_writer, empty):
+    _long_chapter(source, ["heading", "paragraph", "paragraph"])
+    run = queue_book(source.id, target_level="B2")
+    provider = Refusing({"test-model": {"c5.b2"}}, empty)
+
+    run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.edition.blocks.count() == 7
+    window = ["c5.b1", "c5.b2", "c5.b3"]
+    # the writer that refused is not asked a second time
+    assert [ask for ask in provider.asked if len(ask[1]) > 1] == [
+        ("test-model", window),
+        (SECOND, window),
+    ]
+    assert run.summary["second_writer"] == window
+
+
+def test_where_both_refuse_the_rest_is_written_and_the_paragraph_is_named(source, second_writer):
+    from almonium_studio.levels.book_adaptation import UNWRITTEN
+
+    _long_chapter(source, ["paragraph"] * 4)
+    _last = Chapter.objects.create(edition=source, sequence=9, title="Chapter 9")
+    ContentBlock.objects.create(
+        edition=source,
+        chapter=_last,
+        sequence=1,
+        block_id="c9.p1",
+        align_group=uuid.uuid4(),
+        text="The end.",
+    )
+    both = {"test-model": {"c5.b2"}, SECOND: {"c5.b2"}}
+    run = queue_book(source.id, target_level="B2")
+    provider = Refusing(both)
+    with pytest.raises(ValueError, match=UNWRITTEN) as failed:
+        run_book(run.id, provider=provider)
+
+    assert "c5.b2 (" in str(failed.value) and "c5.b1" not in str(failed.value)
+    # the book went on past it, and nothing with a gap in it was made
+    assert ("test-model", ["c9.p1"]) in provider.asked
+    run.refresh_from_db()
+    assert run.status == "failed" and not run.edition.blocks.exists()
+
+    # started again by a person, only that paragraph is asked about
+    again = queue_book(source.id, target_level="B2")
+    second = Refusing({"test-model": {"c5.b2"}})
+    run_book(again.id, provider=second)
+    again.refresh_from_db()
+    assert second.asked == [(SECOND, ["c5.b2"])]
+    assert again.status == "succeeded" and again.edition.blocks.count() == 9
+
+
+def test_without_a_second_writer_a_refusal_is_looked_for_down_to_the_paragraph(source):
+    _long_chapter(source, ["paragraph"] * 4)
+    run = queue_book(source.id, target_level="B2")
+    with pytest.raises(ValueError, match="No writer could write c5.b3 "):
+        run_book(run.id, provider=Refusing({"test-model": {"c5.b3"}}))
+
+
+def test_an_answer_that_is_no_answer_goes_to_the_second_writer(source, second_writer):
+    class Chatting(Refusing):
+        def respond(self, body):
+            response = super().respond(body)
+            if body["model"] == "test-model" and self.asked[-1][1] == ["c2.p1"]:
+                response["output"][0]["content"][0]["text"] = "I cannot help with that."
+            return response
+
+    run = queue_book(source.id, target_level="B2")
+    run_book(run.id, provider=Chatting({}))
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.summary["second_writer"] == ["c2.p1"]
+
+
+def test_a_plan_that_is_used_up_still_stops_the_book_and_counts_nothing(source, second_writer):
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+
+    class Full(Refusing):
+        def respond(self, body):
+            if body["model"] == SECOND:
+                raise AllowanceUsedUp("Allowance used up: every open Claude account refused.")
+            return super().respond(body)
+
+    _long_chapter(source, ["paragraph"] * 2)
+    run = queue_book(source.id, target_level="B2")
+    with pytest.raises(ValueError, match="^Allowance used up"):
+        run_book(run.id, provider=Full({"test-model": {"c5.b1"}}))
+
+
+def test_a_chapter_written_whole_is_asked_of_the_second_writer_when_refused(source, second_writer):
+    """A probe and a revision ask for a chapter in one call (``written_by_someone``)."""
+
+    from almonium_studio.levels.adaptation import queue_pilot, run_pilot, written_by_someone
+
+    provider = Refusing({"test-model": {"c1.p1"}}, empty=True)
+
+    def write():
+        return written_by_someone(
+            lambda writer, settled: queue_pilot(
+                source.id,
+                source.chapters.first().id,
+                target_level="B2",
+                dispatch=False,
+                writer=writer,
+                settled=settled,
+            ),
+            lambda pilot: run_pilot(pilot.id, provider=provider),
+        )
+
+    pilot = write()
+    assert pilot.status == "succeeded"
+    assert [model for model, _ in provider.asked] == ["test-model", SECOND]
+    # asked for once more, neither is paid for a second time
+    assert write().id == pilot.id and len(provider.asked) == 2

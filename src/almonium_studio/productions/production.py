@@ -1492,7 +1492,7 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _write(run: PipelineRun, state: dict, level: str) -> tuple:
-    from almonium_studio.levels.book_adaptation import queue_book
+    from almonium_studio.levels.book_adaptation import UNWRITTEN, queue_book
 
     books = state.setdefault("books", {})
     book = PipelineRun.objects.filter(pk=books.get(level)).first() if books.get(level) else None
@@ -1502,7 +1502,11 @@ def _write(run: PipelineRun, state: dict, level: str) -> tuple:
     # a writing whose worker stopped is taken up again, not waited for (``_left``)
     _left(book)
     if book is None or book.status in (PipelineRun.Status.FAILED, PipelineRun.Status.CANCELLED):
-        _started(state, f"book {level}", interrupted=_interrupted(book))
+        said = book.error if book else ""
+        if said.startswith(UNWRITTEN) and state["starts"].get(f"book {level}"):
+            # every writer was asked for the passage; the same question gets the same answer
+            raise Held(said)
+        _started(state, f"book {level}", last=said or None, interrupted=_interrupted(book))
         with transaction.atomic():
             book = queue_book(run.edition_id, target_level=level)
         books[level] = str(book.id)

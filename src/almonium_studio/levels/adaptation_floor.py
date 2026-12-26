@@ -34,6 +34,7 @@ from almonium_studio.levels.adaptation import (
     run_pilot,
     source_snapshot,
     written_by,
+    written_by_someone,
 )
 from almonium_studio.levels.adaptation_quality import (
     ABOVE_CHAPTER_SHARE,
@@ -127,21 +128,26 @@ def judged_pilot(
     """
 
     def generate(feedback: str = ""):
-        pilot = queue_pilot(
-            source.id,
-            chapter.id,
-            target_level=level,
-            dispatch=False,
-            editorial_feedback=feedback,
-            afresh=afresh,
-        )
-        if pilot.status == PipelineRun.Status.QUEUED:
-            try:
-                run_pilot(pilot.id, provider=provider)
-            except Exception as error:
-                detail = recorded_error(error, ValueError)
-                raise GenerationFailed(f"generation failed. {detail}") from error
-        pilot.refresh_from_db()
+        def ask(writer, settled):
+            return queue_pilot(
+                source.id,
+                chapter.id,
+                target_level=level,
+                dispatch=False,
+                editorial_feedback=feedback,
+                afresh=afresh,
+                writer=writer,
+                settled=settled,
+            )
+
+        def run(pilot):
+            run_pilot(pilot.id, provider=provider)
+
+        try:
+            pilot = written_by_someone(ask, run)
+        except Exception as error:
+            detail = recorded_error(error, ValueError)
+            raise GenerationFailed(f"generation failed. {detail}") from error
         if pilot.status != PipelineRun.Status.SUCCEEDED:
             raise GenerationFailed(f"generation {pilot.status}. {pilot.error}".strip())
         return pilot, assess_pilot(pilot.id, provider=judge)

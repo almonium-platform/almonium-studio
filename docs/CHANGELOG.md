@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A passage the level writer refuses no longer stops a book. GPT's content filter declined the
+  start of the third chapter of *Der Prozess* four times, and its B2 was held with 7 chapters
+  unasked. The passage now goes to Claude (`ADAPTATION_SECOND_WRITER`), whole first and then
+  down to single paragraphs; the rest of the book is written either way; and a paragraph both
+  refuse holds the book by name. Pipeline decisions, "A passage a writer refuses".
 - A paragraph with a serious finding both auditors stand behind is rewritten again when its
   rewrite brought a new one, for as long as the level has rounds (`SETTLE_ROUNDS` = 5); a
   translated paragraph the same. It was once only, and held *The Great Gatsby*'s B1 on one

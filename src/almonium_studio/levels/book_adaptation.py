@@ -28,6 +28,7 @@ from almonium_studio.levels.adaptation import (
     queue_pilot,
     run_pilot,
     source_snapshot,
+    writers,
 )
 from almonium_studio.translations.ai_translation import _unique_slug
 
@@ -307,88 +308,144 @@ def _run_children(children, provider, workers: int) -> None:
             list(pool.map(_generate, [child.id for child in children]))
 
 
-# What the adapter says when it loses or reorders block ids over a long window.
-BLOCK_ID_ERROR = adaptation.BLOCK_ID_ERROR
 # What a window's run says when the plan CLI was killed at its timeout: the type of the error,
 # which is all a run keeps of one that is not about the text (``cli_calls.NoAnswerInTime``).
 NO_ANSWER_IN_TIME = "NoAnswerInTime"
-# The failures a smaller window may get round. A window of a hundred paragraphs that got no
-# answer in time was asked for whole again at the book's next start, and timed out again: the
-# book was held as "started 2 times" with every other window written.
-SPLIT_ERRORS = (BLOCK_ID_ERROR, NO_ANSWER_IN_TIME)
-# A window asked again over its halves, then its quarters, before the book gives up on it.
+# The failures a smaller window or another writer may get round. A window of a hundred
+# paragraphs that got no answer in time was asked for whole again at the book's next start, and
+# timed out again: the book was held as "started 2 times" with every other window written.
+PASSAGE_ERRORS = (*adaptation.PASSAGE_ERRORS, NO_ANSWER_IN_TIME)
+# A window asked again over its halves, then its quarters, before its writer is given up on.
 SPLIT_DEPTH = 2
+# What a book's run says first when every writer has failed at a passage. The rest is written
+# by then; the production holds the book with these words and does not start it once more.
+UNWRITTEN = "No writer could write"
+
+HALVES, NEXT_WRITER = "halves", "next writer"
 
 
-def _splits(block_ids, depth: int) -> bool:
-    """Whether a window the adapter mangled is asked over its halves, or the book gives up."""
+def _way_round(error: str, block_ids, seat: int, seats: int, depth: int) -> str | None:
+    """What to do about a passage that failed, or None when nothing is left to try.
 
-    return len(block_ids or []) > 1 and depth < SPLIT_DEPTH
-
-
-def _settled(block_ids, depth: int) -> tuple[str, ...]:
-    """The failures of a window that is not paid for a second time (``queue_pilot``).
-
-    A window the adapter mangled, or that got no answer in time, is answered through its
-    halves. A book started again found
-    the window failed and bought it whole once more, at every start, before reading the
-    halves it already had (until 24 December 2026). The smallest piece has no halves to fall
-    back on, so that one is asked again.
+    A mangled or late answer is asked over the halves first. A refusal is not asked of the
+    same writer again: the next one gets the passage whole, and only when nobody is left are
+    the paragraphs that can be written looked for, down to the last one. An answer that
+    rewrote what it may not touch is never cut up: each part could pass the limit the whole
+    one broke (``RESTORED_PROTECTED``).
     """
 
-    return SPLIT_ERRORS if _splits(block_ids, depth) else ()
+    if not error.startswith(PASSAGE_ERRORS):
+        return None
+    refused = error.startswith(adaptation.REFUSED)
+    another = seat + 1 < seats
+    if another and error.startswith(adaptation.ANOTHER_WRITER):
+        return NEXT_WRITER
+    if error.startswith(adaptation.PROTECTED_CHANGED):
+        return None
+    if len(block_ids or []) > 1 and (refused or depth < SPLIT_DEPTH):
+        return HALVES
+    return NEXT_WRITER if another else None
 
 
-def _collect(run, source, child, results: dict, provider, workers: int, depth: int = 0) -> None:
-    """Take a window's answer into ``results``; a window the adapter mangled, or that got no
-    answer in time, is asked over its halves. Anything else that did not finish stops the book
-    with the child's own words, so a used-up allowance is named and holds the production
-    without a start."""
+def _settled(block_ids, seat: int, seats: int, depth: int) -> tuple[str, ...]:
+    """The failures of a passage that is not paid for a second time (``queue_pilot``).
+
+    A passage with another way round is answered by it. A book started again found the
+    window failed and bought it whole once more, at every start, before reading the halves it
+    already had (until 24 December 2026). One with no way left is asked again.
+    """
+
+    return tuple(
+        error for error in PASSAGE_ERRORS if _way_round(error, block_ids, seat, seats, depth)
+    )
+
+
+def _as_written(blocks) -> dict:
+    return {
+        block.block_id: {
+            "text": block.text,
+            "decision": "kept",
+            "reason": "",
+            "ai_run_id": None,
+        }
+        for block in blocks
+    }
+
+
+def _collect(
+    run,
+    source,
+    child,
+    results: dict,
+    unwritten: list,
+    provider,
+    workers: int,
+    *,
+    seat: int = 0,
+    depth: int = 0,
+) -> None:
+    """Take a window's answer into ``results``.
+
+    A passage its writer could not write is asked over its halves or of the next writer
+    (``_way_round``), and one nobody could write goes into ``unwritten`` while the book goes
+    on. Anything else that did not finish stops the book with the child's own words, so a
+    used-up allowance is named and holds the production without a start.
+    """
 
     child.refresh_from_db()
     if child.status == PipelineRun.Status.SUCCEEDED:
         ai = child.ai_runs.get(pk=child.summary["ai_run_id"])
         for block in ai.response_payload["adaptation"]["blocks"]:
             results[block["block_id"]] = {**block, "ai_run_id": str(ai.id)}
+        if seat:
+            _note(run, "second_writer", child.summary["block_ids"])
         return
     block_ids = child.summary.get("block_ids") or []
     error = child.error or ""
-    if (
-        child.status == PipelineRun.Status.FAILED
-        and error.startswith(SPLIT_ERRORS)
-        and _splits(block_ids, depth)
-    ):
-        chapter = source.chapters.get(pk=child.summary["chapter_id"])
-        parts = []
-        for half in (block_ids[: len(block_ids) // 2], block_ids[len(block_ids) // 2 :]):
-            blocks = list(chapter.blocks.filter(block_id__in=half))
-            if not any(b.text.strip() for b in blocks):
-                for block in blocks:
-                    results[block.block_id] = {
-                        "text": block.text,
-                        "decision": "kept",
-                        "reason": "",
-                        "ai_run_id": None,
-                    }
-                continue
-            parts.append(
-                queue_pilot(
-                    source.id,
-                    chapter.id,
-                    target_edition_id=run.edition_id,
-                    target_level=run.summary["target_level"],
-                    block_ids=half,
-                    dispatch=False,
-                    settled=_settled(half, depth + 1),
-                )
-            )
-        _run_children(parts, provider, workers)
+    seats = writers()
+    if child.status != PipelineRun.Status.FAILED or not error.startswith(PASSAGE_ERRORS):
+        raise ValueError(error or "A chapter is still running; reconcile it before retrying.")
+    way = _way_round(error, block_ids, seat, len(seats), depth)
+    chapter = source.chapters.get(pk=child.summary["chapter_id"])
+    if way is None:
+        unwritten.append(f"{', '.join(block_ids)} ({chapter.title or 'untitled'}): {error}")
+        return
+    if way == NEXT_WRITER:
+        seat, depth, parts = seat + 1, 0, [block_ids]
+    else:
+        half = len(block_ids) // 2
+        depth, parts = depth + 1, [block_ids[:half], block_ids[half:]]
         run.summary = {**run.summary, "split_windows": run.summary.get("split_windows", 0) + 1}
         run.save(update_fields=["summary", "updated_at"])
-        for part in parts:
-            _collect(run, source, part, results, provider, workers, depth + 1)
-        return
-    raise ValueError(error or "A chapter is still running; reconcile it before retrying.")
+    children = []
+    for part in parts:
+        blocks = list(chapter.blocks.filter(block_id__in=part))
+        if not any(b.text.strip() for b in blocks):
+            results.update(_as_written(blocks))
+            continue
+        children.append(
+            queue_pilot(
+                source.id,
+                chapter.id,
+                target_edition_id=run.edition_id,
+                target_level=run.summary["target_level"],
+                block_ids=part,
+                dispatch=False,
+                settled=_settled(part, seat, len(seats), depth),
+                writer=seats[seat] if seat else None,
+            )
+        )
+    _run_children(children, provider, workers)
+    for part in children:
+        _collect(run, source, part, results, unwritten, provider, workers, seat=seat, depth=depth)
+
+
+def _note(run, key: str, block_ids) -> None:
+    """Say on the book's run which paragraphs the second writer wrote."""
+
+    known = run.summary.get(key, [])
+    run.summary = {**run.summary, key: known + [b for b in block_ids if b not in known]}
+    run.save(update_fields=["summary", "updated_at"])
 
 
 def run_book(run_id, *, provider=None):
@@ -405,7 +462,7 @@ def run_book(run_id, *, provider=None):
             raise ValueError(
                 "Generation configuration changed; start a new version from the source."
             )
-        results = {}
+        results, unwritten = {}, []
         total = len(plan["windows"])
         probed = probe_chapters(source, run.summary["target_level"])
         reused = set()
@@ -422,26 +479,14 @@ def run_book(run_id, *, provider=None):
                 chapter = source.chapters.get(pk=window["chapter_id"])
                 blocks = list(chapter.blocks.filter(block_id__in=window["block_ids"]))
                 if not any(b.text.strip() for b in blocks):
-                    for block in blocks:
-                        results[block.block_id] = {
-                            "text": block.text,
-                            "decision": "kept",
-                            "reason": "",
-                            "ai_run_id": None,
-                        }
+                    results.update(_as_written(blocks))
                     continue
                 written = probed.get(window["chapter_id"], {})
                 if written and all(b.block_id in written for b in blocks if b.text.strip()):
-                    for block in blocks:
-                        results[block.block_id] = written.get(
-                            block.block_id,
-                            {
-                                "text": block.text,
-                                "decision": "kept",
-                                "reason": "",
-                                "ai_run_id": None,
-                            },
-                        )
+                    results.update(_as_written(blocks))
+                    results.update(
+                        {b.block_id: written[b.block_id] for b in blocks if b.block_id in written}
+                    )
                     reused.add(window["chapter_id"])
                     continue
                 child = queue_pilot(
@@ -451,12 +496,12 @@ def run_book(run_id, *, provider=None):
                     target_level=run.summary["target_level"],
                     block_ids=window["block_ids"],
                     dispatch=False,
-                    settled=_settled(window["block_ids"], 0),
+                    settled=_settled(window["block_ids"], 0, len(writers()), 0),
                 )
                 children.append(child)
             _run_children(children, provider, workers)
             for child in children:
-                _collect(run, source, child, results, provider, workers)
+                _collect(run, source, child, results, unwritten, provider, workers)
             completed = min(start + workers, total)
             run.summary = {
                 **run.summary,
@@ -466,6 +511,8 @@ def run_book(run_id, *, provider=None):
             }
             run.progress = max(1, int(90 * completed / total))
             run.save(update_fields=["summary", "progress", "updated_at"])
+        if unwritten:
+            raise ValueError(f"{UNWRITTEN} {'; '.join(unwritten)} The rest of the book is written.")
         _materialize(run, results)
     except Exception as error:
         PipelineRun.objects.filter(pk=run_id).update(
