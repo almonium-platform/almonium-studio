@@ -12,14 +12,15 @@ translate them, has two models judge every translation without knowing who wrote
             into batches under the work folder
   ask       each batch to one writer; the answers are kept beside the batches, a writer's under its seat
   judge     every translation any writer gave, shuffled and unsigned, to a judge that names the ones a dictionary
-            would not print (poor) and the ones that are not this sense (wrong)
-  report    by writer: how many translations both judges faulted, by language, what a sense cost, and how often
-            two writers' first choices are the same word
+            would not print (poor) and the ones that are not this sense (wrong). Writers who answer after a
+            judging are read in a round of their own (--round 2), which holds only the texts no round before has
+  report    by writer: how many translations two judges or more faulted, by language, what a sense cost, and how
+            often two writers' first choices are the same word
 
 Usage (from the studio repository root; ask and judge are paid, on a plan, through the studio's gateway):
   translation_pass.py collect [--langs en,de,pl] [--senses 165]     (LEXICON_TRANSLATION_DIR names the work folder)
   translation_pass.py ask --seat claude:claude-opus-5-6:medium [--workers 3] [--limit N]
-  translation_pass.py judge --seat codex:gpt-6.2-astra:medium [--workers 3]
+  translation_pass.py judge --seat codex:gpt-6.2-astra:medium [--workers 3] [--round 2]
   translation_pass.py report
 """
 import argparse, json, os, random, re, sys, unicodedata
@@ -214,61 +215,82 @@ def written(name):
     return batch, said
 
 
-def candidates(name):
-    """The texts any writer gave for each sense and language, each once, in an order that names no writer."""
-    path = WORK / "candidates" / name
+def rounds():
+    """The rounds of judging there are: 1, and one more for every later group of writers."""
+    return [1] + sorted(int(p.name.split("-")[1]) for p in WORK.glob("candidates-*"))
+
+
+def folder_of(kind, round_):
+    return kind if round_ == 1 else f"{kind}-{round_}"
+
+
+def candidates(name, round_=1):
+    """The texts any writer gave for each sense and language, each once, in an order that names no writer.
+
+    Round 1 is what the writers of the first judging gave. A later round holds only the texts the writers since
+    then gave that no earlier round has, so a judge reads a text once however many writers gave it."""
+    path = WORK / folder_of("candidates", round_) / name
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     batch, said = written(name)
-    rng = random.Random(name)
+    earlier = [candidates(name, r) for r in range(1, round_)]
+    rng = random.Random(name if round_ == 1 else f"{name}#{round_}")
     listed = {}
     for (l, s, reader), items in sorted(said.items()):
-        texts = sorted({norm(t): t for _, _, t, _ in items}.values())
+        key = f"{l}.{s}.{reader}"
+        seen = {norm(t) for before in earlier for t in before.get(key, [])}
+        texts = sorted({norm(t): t for _, _, t, _ in items if norm(t) not in seen}.values())
         rng.shuffle(texts)
-        listed[f"{l}.{s}.{reader}"] = texts
+        if texts:
+            listed[key] = texts
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(listed, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return listed
 
 
-def judge_question(name):
+def judge_question(name, round_=1):
     batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
-    listed = candidates(name)
+    listed = candidates(name, round_)
     lines = [f"The words are {LANG_NAME[batch['lang']]} ({batch['lang']}).", ""]
     for l, item in enumerate(batch["items"], 1):
         senses = []
         for s, sense in enumerate(item["senses"], 1):
             per = {reader: {str(c): text for c, text in enumerate(listed.get(f"{l}.{s}.{reader}", []), 1)} for reader in READERS if reader != batch["lang"]}
-            senses.append({"s": s, "definition": sense["definition"], "example": sense["example"], **({"labels": sense["labels"]} if sense.get("labels") else {}),
-                           "candidates": {reader: found for reader, found in per.items() if found}})
-        lines.append(json.dumps({"l": l, "word": item["lemma"], "pos": item["pos"], **({"grammar": item["grammar"]} if item.get("grammar") else {}), "senses": senses}, ensure_ascii=False))
+            found = {reader: texts for reader, texts in per.items() if texts}
+            if found:
+                senses.append({"s": s, "definition": sense["definition"], "example": sense["example"], **({"labels": sense["labels"]} if sense.get("labels") else {}),
+                               "candidates": found})
+        if senses:
+            lines.append(json.dumps({"l": l, "word": item["lemma"], "pos": item["pos"], **({"grammar": item["grammar"]} if item.get("grammar") else {}), "senses": senses}, ensure_ascii=False))
     return "\n".join(lines)
 
 
-def judge(seat, workers, limit):
+def judge(seat, workers, limit, round_=1):
     def one(name):
-        return review_v4.ask_gateway(seat, judge_question(name), JUDGE, VERDICTS, purpose="lexicon_translation_judge", prompt_cache=True)
-    run("judged", seat, one, workers, limit)
+        return review_v4.ask_gateway(seat, judge_question(name, round_), JUDGE, VERDICTS, purpose="lexicon_translation_judge", prompt_cache=True)
+    run(folder_of("judged", round_), seat, one, workers, limit)
 
 
 def report():
-    writers = sorted(p.name for p in (WORK / "written").glob("*"))
-    judges = sorted(p.name for p in (WORK / "judged").glob("*"))
-    given, firsts, hints = Counter(), Counter(), Counter()
+    writers = sorted(p.name for p in (WORK / "written").glob("*") if any(p.iterdir()))
+    judges = sorted({p.name for r in rounds() for p in (WORK / folder_of("judged", r)).glob("*")})
+    given, firsts, hints, read_by = Counter(), Counter(), Counter(), Counter()
     faulted = {j: Counter() for j in judges}
-    both, both_first, by_pair, by_pair_bad = Counter(), Counter(), Counter(), Counter()
+    two, wrong_two, by_all, read_two, first_two, by_pair, by_pair_bad = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     same_first, pairs_seen, senses, cost, tokens, missing = Counter(), Counter(), 0, Counter(), Counter(), Counter()
     examples = []
     for name in names():
         batch, said = written(name)
-        listed = candidates(name) if judges else {}
+        listed = {r: candidates(name, r) for r in rounds()} if judges else {}
         senses += sum(len(item["senses"]) for item in batch["items"])
-        verdicts = {}
+        verdicts, read = {j: {} for j in judges}, {j: set() for j in judges}
         for j in judges:
-            path = WORK / "judged" / j / name
-            if not path.exists():
-                continue
-            verdicts[j] = {(f["l"], f["s"], f["lang"], f["c"]): f for f in json.loads(path.read_text(encoding="utf-8"))["answer"].get("flags", [])}
+            for r in rounds():
+                path = WORK / folder_of("judged", r) / j / name
+                if path.exists():
+                    read[j].add(r)
+                    for f in json.loads(path.read_text(encoding="utf-8"))["answer"].get("flags", []):
+                        verdicts[j][(r, f["l"], f["s"], f["lang"], f["c"])] = f
         for w in writers:
             path = WORK / "written" / w / name
             if path.exists():
@@ -283,7 +305,6 @@ def report():
                 if (WORK / "written" / w / name).exists() and w not in there:
                     missing[w] += 1
         for (l, s, reader), items in said.items():
-            order = [norm(t) for t in listed.get(f"{l}.{s}.{reader}", [])]
             first = {w: norm(t) for w, place, t, _ in items if place == 0}
             for a in writers:
                 for b in writers:
@@ -295,36 +316,44 @@ def report():
                 firsts[w] += place == 0
                 hints[w] += bool(when)
                 by_pair[(w, batch["lang"], reader)] += 1
-                c = order.index(norm(text)) + 1 if norm(text) in order else None
-                found = [verdicts[j].get((l, s, reader, c)) for j in verdicts]
-                for j, f in zip(verdicts, found):
+                where = next(((r, order.index(norm(text)) + 1) for r in listed for order in [[norm(t) for t in listed[r].get(f"{l}.{s}.{reader}", [])]]
+                              if norm(text) in order), None)
+                if not where:
+                    continue
+                found = {j: verdicts[j].get((where[0], l, s, reader, where[1])) for j in judges if where[0] in read[j]}
+                flags = [f for f in found.values() if f]
+                for j, f in found.items():
+                    read_by[(j, w)] += 1
                     if f:
                         faulted[j][(w, f["verdict"])] += 1
-                if len(found) >= 2 and all(found):
-                    worst = "wrong" if all(f["verdict"] == "wrong" for f in found) else "faulted"
-                    both[(w, worst)] += 1
-                    by_pair_bad[(w, batch["lang"], reader)] += 1
-                    if place == 0:
-                        both_first[w] += 1
-                    item = batch["items"][l - 1]
-                    examples.append((worst, w, batch["lang"], item["lemma"], item["senses"][s - 1]["definition"][:70], reader, text, "; ".join(f["why"] for f in found)[:160]))
-    print(f"{senses} senses in {len(names())} batches\n")
+                if len(found) >= 2:
+                    read_two[w] += 1
+                    by_all[w] += len(flags) == len(found)
+                    if len(flags) >= 2:
+                        worst = "wrong" if sum(f["verdict"] == "wrong" for f in flags) >= 2 else "faulted"
+                        two[w] += 1
+                        wrong_two[w] += worst == "wrong"
+                        by_pair_bad[(w, batch["lang"], reader)] += 1
+                        first_two[w] += place == 0
+                        item = batch["items"][l - 1]
+                        examples.append((worst, w, batch["lang"], item["lemma"], item["senses"][s - 1]["definition"][:70], reader, text, "; ".join(f["why"] for f in flags)[:200]))
+    print(f"{senses} senses in {len(names())} batches; judges: {', '.join(judges) or 'none'}\n")
     for w in writers:
-        n = given[w] or 1
-        asked = cost[w + " senses"] or 1
+        n, asked, read = given[w] or 1, cost[w + " senses"] or 1, read_two[w] or 1
         print(f"{w}: {given[w]} translations ({given[w] / asked:.1f} a sense, {missing[w]} sense-languages left empty), {hints[w]} with a 'when' ({100 * hints[w] / n:.1f}%)")
         print(f"   the plan's share as the gateway counts it ${cost[w]:.2f} for {asked} senses (${1000 * cost[w] / asked:.2f} a thousand), {tokens[w] / asked:.0f} tokens out a sense")
         for j in judges:
-            print(f"   {j}: wrong {faulted[j][(w, 'wrong')]} ({100 * faulted[j][(w, 'wrong')] / n:.2f}%), poor {faulted[j][(w, 'poor')]} ({100 * faulted[j][(w, 'poor')] / n:.2f}%)")
-        if len(judges) >= 2:
-            bad = both[(w, "wrong")] + both[(w, "faulted")]
-            print(f"   both judges: faulted {bad} ({100 * bad / n:.2f}%), of them wrong by both {both[(w, 'wrong')]} ({100 * both[(w, 'wrong')] / n:.2f}%); "
-                  f"first choices faulted by both {both_first[w]} of {firsts[w]} ({100 * both_first[w] / (firsts[w] or 1):.2f}%)")
+            if read_by[(j, w)]:
+                print(f"   {j}: wrong {faulted[j][(w, 'wrong')]} ({100 * faulted[j][(w, 'wrong')] / read_by[(j, w)]:.2f}%), "
+                      f"poor {faulted[j][(w, 'poor')]} ({100 * faulted[j][(w, 'poor')] / read_by[(j, w)]:.2f}%) of {read_by[(j, w)]} read")
+        if read_two[w]:
+            print(f"   faulted by two judges or more: {two[w]} of {read_two[w]} ({100 * two[w] / read:.2f}%), called wrong by two or more {wrong_two[w]} ({100 * wrong_two[w] / read:.2f}%), "
+                  f"faulted by every judge {by_all[w]} ({100 * by_all[w] / read:.2f}%); first choices faulted by two or more {first_two[w]} of {firsts[w]} ({100 * first_two[w] / (firsts[w] or 1):.2f}%)")
     print("\nthe same first choice, of the sense-languages both answered:")
     for (a, b), n in sorted(pairs_seen.items()):
         print(f"   {a} and {b}: {100 * same_first[(a, b)] / n:.1f}% of {n}")
-    if len(judges) >= 2:
-        print("\nfaulted by both judges, by language pair (every writer together):")
+    if examples:
+        print("\nfaulted by two judges or more, by language pair (every writer together):")
         table = defaultdict(lambda: [0, 0])
         for (w, source, reader), n in by_pair.items():
             table[(source, reader)][0] += n
@@ -346,6 +375,8 @@ def main():
         p.add_argument("--seat", required=True)
         p.add_argument("--workers", type=int, default=3)
         p.add_argument("--limit", type=int)
+        if name == "judge":
+            p.add_argument("--round", type=int, default=1, help="2 and up: only the texts of writers who answered after the judging before")
     sub.add_parser("report")
     args = parser.parse_args()
     if args.command == "collect":
@@ -353,7 +384,7 @@ def main():
     elif args.command == "ask":
         ask(args.seat, args.workers, args.limit)
     elif args.command == "judge":
-        judge(args.seat, args.workers, args.limit)
+        judge(args.seat, args.workers, args.limit, args.round)
     else:
         report()
 

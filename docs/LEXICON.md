@@ -5278,25 +5278,29 @@ an item later; nothing here forbids it.
 **The trial** (`translation_pass.py`: collect, ask, judge, report; nothing is written into an entry yet).
 496 senses of English, German and Polish words, half from lexemes with a sense of A1 to B1 and a few known
 hard words (*know*, *miss*, *kennen*, *ręka*), each translated into the nine other languages in one call of
-about 25 senses. Every translation was then read, unsigned and shuffled, by Claude Fable 5.2 and Claude
-Opus 5.6.
+about 25 senses, by four writers. Every translation was then read, unsigned and shuffled, by three judges:
+Claude Fable 5.2, Claude Opus 5.6 and GPT 6.2 Astra (the GPT writers' texts in a second round that holds
+only what the first round lacked, 2,007 texts).
 
-| | Opus 5.6 | Sonnet 5.6 |
-|---|---|---|
-| Translations | 7,298 | 7,029 |
-| Faulted by both judges | 0.84% | 1.11% |
-| Called wrong by both | 0.16% | 0.17% |
-| First choices faulted by both | 0.43% | 0.52% |
-| With a `when` | 19.1% | 15.7% |
-| List price, a thousand senses | $7.00 | $3.80 |
+| | Opus 5.6 | Sonnet 5.6 | GPT 6.2 Astra | GPT 6.2 Sol |
+|---|---|---|---|---|
+| Translations | 7,298 | 7,029 | 6,052 | 5,599 |
+| Faulted by two judges or more | 1.49% | 2.33% | 1.77% | 1.96% |
+| Called wrong by two or more | 0.29% | 0.30% | 0.20% | 0.07% |
+| First choices faulted by two or more | 0.81% | 1.16% | 1.21% | 1.52% |
+| With a `when` | 19.1% | 15.7% | 18.9% | 19.8% |
+| Answer tokens a sense | 306 | 329 | 188 | 261 |
+| List price, a thousand senses | $7.00 | $3.80 | $11.42 | $3.86 |
 
-The two writers give the same first word in 84.1% of the 4,464 places, so a rule that keeps only what two
-writers agree on would discard good answers. The judges are both Claude: GPT was not asked (both Codex
-accounts were paused that day) and Gemini's judging was queued for when its allowance returned. What goes
-wrong: slang and rare words (*przymknięcie*, an arrest, as French *coffrage*), grammar words with no
-equivalent (the auxiliary *have* as Russian *быть*), and one broken character, which code can refuse.
-Against the first dictionary's glosses, where a sense's definition is still the same (10 senses, 28
-places), Opus gave the old word every time, 26 times first.
+With the two Claude judges alone (before GPT was asked) both faulted 0.84% of Opus's and 1.11% of Sonnet's.
+A Codex call carries some twenty thousand tokens of its own beside the question, which is most of what
+Astra costs. Two writers give the same first word in 68% to 84% of the 4,464 places (Opus and Sonnet
+84.1%, the two GPT 77.6%, a Claude and a GPT about 70%), so a rule that keeps only what two writers agree
+on would discard good answers. What goes wrong: slang and rare words (*przymknięcie*, an arrest, as French
+*coffrage*), grammar words with no equivalent (the auxiliary *have* as Russian *быть*), a name of a species
+made up (*loa*), and one broken character, which code can refuse. Against the first dictionary's glosses,
+where a sense's definition is still the same (10 senses, 28 places), Opus gave the old word every time, 26
+times first. Gemini was not asked: its allowance was used up that day.
 
 Counts for the fill, from the laptop's clean entries: 763,484 senses, of them 140,489 at A1 to B1. A sense
 costs about 306 tokens of answer for nine languages. Not built: the step that writes the answers into the
