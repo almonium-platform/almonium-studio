@@ -101,7 +101,7 @@ def take_back(run_id) -> bool:
     now = timezone.now()
     with transaction.atomic():
         run = (
-            PipelineRun.objects.select_for_update()
+            PipelineRun.objects.select_for_update(no_key=True)
             .filter(pk=run_id, status=PipelineRun.Status.RUNNING)
             .first()
         )

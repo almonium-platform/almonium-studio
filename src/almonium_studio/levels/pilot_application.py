@@ -49,15 +49,19 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
     chapter = source.chapters.get(pk=run.summary["chapter_id"])
     target_chapter = target.chapters.get(sequence=chapter.sequence)
     list(
-        ContentBlock.objects.select_for_update()
+        ContentBlock.objects.select_for_update(no_key=True)
         .filter(chapter_id__in=[chapter.id, target_chapter.id])
         .order_by("id")
     )
-    list(Edition.objects.select_for_update().filter(pk__in=[source.id, target.id]).order_by("id"))
+    list(
+        Edition.objects.select_for_update(no_key=True)
+        .filter(pk__in=[source.id, target.id])
+        .order_by("id")
+    )
     source.refresh_from_db()
     target.refresh_from_db()
     list(
-        Chapter.objects.select_for_update()
+        Chapter.objects.select_for_update(no_key=True)
         .filter(pk__in=[chapter.id, target_chapter.id])
         .order_by("id")
     )

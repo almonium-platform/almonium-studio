@@ -218,7 +218,7 @@ def translate_coverage_gap(
         raise ValueError("Enter the translated text.")
 
     source_block = (
-        ContentBlock.objects.select_for_update()
+        ContentBlock.objects.select_for_update(no_key=True)
         .select_related("chapter")
         .filter(id=source_block_id, edition=source_edition)
         .first()
@@ -250,7 +250,9 @@ def translate_coverage_gap(
         raise ValueError("The source block is not mapped to the selected target chapter.")
 
     target_blocks = list(
-        ContentBlock.objects.select_for_update().filter(chapter=target_chapter).order_by("sequence")
+        ContentBlock.objects.select_for_update(no_key=True)
+        .filter(chapter=target_chapter)
+        .order_by("sequence")
     )
     neighboring_alignments = BlockAlignment.objects.filter(
         target_edition=edition,

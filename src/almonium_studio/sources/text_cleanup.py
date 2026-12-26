@@ -1447,8 +1447,13 @@ def clean(
 
     editions = lineage(source)
     ids = [edition.pk for edition in editions]
-    list(ContentBlock.objects.select_for_update().filter(edition__in=ids).order_by("id").only("id"))
-    list(Edition.objects.select_for_update().filter(pk__in=ids).order_by("id"))
+    list(
+        ContentBlock.objects.select_for_update(no_key=True)
+        .filter(edition__in=ids)
+        .order_by("id")
+        .only("id")
+    )
+    list(Edition.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by("id"))
     _check(editions, cleaning, but)
     removed_chapters = cleaning.chapters | _emptied_chapters(
         source, cleaning.remove | cleaning.keep

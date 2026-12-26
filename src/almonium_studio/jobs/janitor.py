@@ -112,7 +112,7 @@ def restart_readings_left_behind() -> int:
     )
     for pk in list(silent.values_list("pk", flat=True)):
         with transaction.atomic():
-            run = silent.select_for_update(skip_locked=True).filter(pk=pk).first()
+            run = silent.select_for_update(skip_locked=True, no_key=True).filter(pk=pk).first()
             taken = int((run.summary or {}).get("taken_back") or 0) if run else 0
             if run is None or taken >= TAKEN_BACK_AT_MOST:
                 continue

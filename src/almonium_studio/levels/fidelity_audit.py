@@ -310,7 +310,7 @@ def _record_usage(ai_id, response: dict, spec: dict) -> None:
     ) / Decimal(1_000_000)
     cost = plan_priced(response, cost)
     with transaction.atomic():
-        ai = AIRun.objects.select_for_update().get(pk=ai_id)
+        ai = AIRun.objects.select_for_update(no_key=True).get(pk=ai_id)
         ai.add_attempt_usage(
             input_tokens=inputs,
             cached_input_tokens=cached,
@@ -424,7 +424,7 @@ def _audit_window(
             sent["language"],
         )
         with transaction.atomic():
-            current = AIRun.objects.select_for_update().get(pk=ai.id)
+            current = AIRun.objects.select_for_update(no_key=True).get(pk=ai.id)
             if current.edition_id is None:
                 raise ValueError("Edition was removed during the audit.")
             current.response_payload = {
@@ -1008,7 +1008,7 @@ def queue_edition_audit(edition_id, *, tier: str | None = None, record: bool = T
                 },
             },
         )
-        run = PipelineRun.objects.select_for_update().get(pk=run.id)
+        run = PipelineRun.objects.select_for_update(no_key=True).get(pk=run.id)
         if run.status == PipelineRun.Status.SUCCEEDED:
             return run
         if run.status == PipelineRun.Status.RUNNING and (

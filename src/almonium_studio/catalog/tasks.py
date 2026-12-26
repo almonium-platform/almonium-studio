@@ -112,7 +112,7 @@ def split_edition_sentences(edition_id: str) -> None:
             # deadlocks on 25 December 2026. A block whose text changed since it was read
             # keeps its sentences; the revision that changed it runs this again.
             current = dict(
-                ContentBlock.objects.select_for_update()
+                ContentBlock.objects.select_for_update(no_key=True)
                 .filter(edition=edition)
                 .order_by("id")
                 .values_list("id", "text")

@@ -131,7 +131,7 @@ def rebuild_pair(edition, other, *, read=None, revisions=None):
         rows[chapters_by_digest[digest]][digest] = _pack(row)
 
     with transaction.atomic():
-        pair, _ = ReaderAlignmentPair.objects.select_for_update().get_or_create(
+        pair, _ = ReaderAlignmentPair.objects.select_for_update(no_key=True).get_or_create(
             first=first, second=second, defaults=stamp
         )
         if stamp != _stamp(first, second, _revisions(ids)):
@@ -166,7 +166,7 @@ def _record_incomplete(first, second, stamp):
     """
 
     with transaction.atomic():
-        pair, _ = ReaderAlignmentPair.objects.select_for_update().get_or_create(
+        pair, _ = ReaderAlignmentPair.objects.select_for_update(no_key=True).get_or_create(
             first=first, second=second, defaults={**stamp, "complete": False}
         )
         if stamp != _stamp(first, second, _revisions([first.id, second.id])):

@@ -104,7 +104,11 @@ def revise_block_text(
     editor: AbstractBaseUser,
     notes: str = "",
 ) -> ContentBlockRevision:
-    block = ContentBlock.objects.select_for_update().filter(id=block_id, edition=edition).first()
+    block = (
+        ContentBlock.objects.select_for_update(no_key=True)
+        .filter(id=block_id, edition=edition)
+        .first()
+    )
     if block is None:
         raise ValueError("The target block does not belong to this edition.")
     revision = _record_block_revision(
@@ -134,7 +138,7 @@ def remove_block(
     """
 
     block = (
-        ContentBlock.objects.select_for_update()
+        ContentBlock.objects.select_for_update(no_key=True)
         .select_related("chapter")
         .filter(id=block_id, edition=edition)
         .first()

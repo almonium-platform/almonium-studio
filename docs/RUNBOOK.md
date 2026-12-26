@@ -1670,6 +1670,33 @@ the same name) is made only on the owner's yes. Asked for a production, Studio a
   refused; pause the book to stop that. Nothing is forbidden for later: a new production
   may name it.
 
+## A deadlock in the database (26 December 2026)
+
+Grafana's "PostgreSQL deadlocks" alert fires on one deadlock in 15 minutes. PostgreSQL's log
+(Loki, `{app="postgres", host="andromeda-oci"} |= "deadlock detected"`, and the lines after
+it) names both statements, cut at 1,024 characters, and the table one of them waited on. A
+statement shown as `COMMIT` is the foreign-key check Django leaves for the commit.
+
+Three kinds were seen, each closed:
+
+- Sentence splitting against chapter analysis, on a book's blocks: 88 on 25 December. Both
+  take the blocks in id order since `c6a78c6`.
+- A commit against a locked book or run, 26 December: a text revision held the book and
+  waited for a result's row; the job that wrote the result waited, at its commit, for the
+  book. Every lock is now `select_for_update(no_key=True)`, which a commit's key check does
+  not wait for (`tests/test_row_locks.py`).
+- A sentence pair being saved against a level trial being applied, 26 December: the pair's
+  lock on its two blocks joined their editions and so took an edition before the second
+  block. It names the blocks alone now (`alignment/sentence_adjudication.py`,
+  `of=("self",)`).
+
+Both of 26 December were replayed on a scratch PostgreSQL 16.16 with two connections: with the
+old call one transaction was aborted after a second, with the new call both committed.
+
+The order of locks is in `AGENTS.md`, "Working agreement". A new deadlock is a writer that
+does not keep it: find the two statements in the log and make the later one take its rows in
+that order.
+
 ## Retrying a failed edition
 
 **Retry** on a failed edition does the right thing for its kind: reprocesses

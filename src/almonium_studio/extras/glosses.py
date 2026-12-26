@@ -506,7 +506,7 @@ def run_chapter(run_id, *, provider=None) -> None:
 
 @transaction.atomic
 def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None = None) -> GlossNote:
-    note = GlossNote.objects.select_for_update().select_related("block").get(pk=note_id)
+    note = GlossNote.objects.select_for_update(no_key=True).select_related("block").get(pk=note_id)
     if not current(note):
         raise ValueError("The passage changed; generate or write a new note.")
     previous = (note.status, note.body, note.scope)

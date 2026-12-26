@@ -197,7 +197,9 @@ def apply_page_cleanup(edits):
 
     stats = Counter()
     changes = {edit.block.pk: edit for edit in edits}
-    locked = ContentBlock.objects.select_for_update().filter(pk__in=changes).order_by("id")
+    locked = (
+        ContentBlock.objects.select_for_update(no_key=True).filter(pk__in=changes).order_by("id")
+    )
     by_edition = defaultdict(list)
     for block in locked:
         edit = changes[block.pk]
@@ -206,7 +208,9 @@ def apply_page_cleanup(edits):
         by_edition[block.edition_id].append(block)
     if sum(map(len, by_edition.values())) != len(changes):
         raise ValueError("A block disappeared after preview.")
-    editions = list(Edition.objects.select_for_update().filter(pk__in=by_edition).order_by("id"))
+    editions = list(
+        Edition.objects.select_for_update(no_key=True).filter(pk__in=by_edition).order_by("id")
+    )
     if PipelineRun.objects.filter(
         edition__work_id__in={edition.work_id for edition in editions},
         status__in=(PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING),

@@ -54,7 +54,7 @@ def run(limit=100):
 def check(pk, candidates, now):
     if candidates:
         book_enrichment.lock_maps(pk)
-    gap = due(now).select_for_update(skip_locked=True).filter(pk=pk).first()
+    gap = due(now).select_for_update(skip_locked=True, no_key=True).filter(pk=pk).first()
     if not gap:
         return
     gap.recheck_at = now + DAY

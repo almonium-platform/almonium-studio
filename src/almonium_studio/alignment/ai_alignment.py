@@ -524,7 +524,7 @@ def _record_invalid_output_warning(
 def complete_alignment_batch(ai_run: AIRun, output_lines: list[dict[str, Any]]) -> list[str]:
     with transaction.atomic():
         locked_run = (
-            AIRun.objects.select_for_update()
+            AIRun.objects.select_for_update(no_key=True)
             .select_related("model_configuration")
             .get(id=ai_run.id)
         )

@@ -514,7 +514,7 @@ def _record_usage(ai_id, response: dict, *, keep: bool) -> None:
     with transaction.atomic():
         ai = (
             AIRun.objects.select_related("model_configuration")
-            .select_for_update(of=("self",))
+            .select_for_update(of=("self",), no_key=True)
             .get(pk=ai_id)
         )
         configuration = ai.model_configuration
@@ -714,17 +714,20 @@ def _write(paragraph: Paragraph, judgments: dict, model: str, tally: Tally) -> N
     if existing and existing.is_current and payload_for(existing) == payload:
         return
     primary, secondary = paragraph.primary, paragraph.secondary
-    # Match text-revision lock order: blocks first, then editions.
+    # Match text-revision lock order: blocks first, then editions. The lock names the blocks
+    # alone: a lock on a joined read takes the joined rows too, so each block brought its
+    # edition with it, before the second block, and a writer holding that block and waiting
+    # for the edition was aborted (26 December 2026, against a level trial being applied).
     with transaction.atomic():
         locked = {
             block.id: block
-            for block in ContentBlock.objects.select_for_update()
+            for block in ContentBlock.objects.select_for_update(of=("self",), no_key=True)
             .select_related("edition")
             .filter(pk__in=[primary.id, secondary.id])
             .order_by("id")
         }
         editions = list(
-            Edition.objects.select_for_update()
+            Edition.objects.select_for_update(no_key=True)
             .filter(pk__in=[primary.edition_id, secondary.edition_id])
             .order_by("id")
         )

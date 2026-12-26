@@ -33,7 +33,7 @@ def apply_text_quality_finding(
     notes: str = "",
 ) -> ContentBlockRevision:
     finding = (
-        TextQualityFinding.objects.select_for_update(of=("self",))
+        TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .select_related("block")
         .filter(id=finding_id, edition=edition)
         .first()
@@ -99,7 +99,7 @@ def _after_fidelity_decision(
 
 def _fidelity_findings(edition: Edition, severities: list[str]):
     return (
-        TextQualityFinding.objects.select_for_update(of=("self",))
+        TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .select_related("block")
         .filter(
             edition=edition,
@@ -141,7 +141,7 @@ def apply_fidelity_findings(
         by_block.setdefault(finding.block_id, []).append(finding)
     blocks = {
         block.id: block
-        for block in ContentBlock.objects.select_for_update().filter(
+        for block in ContentBlock.objects.select_for_update(no_key=True).filter(
             edition=edition, id__in=list(by_block)
         )
     }
@@ -224,7 +224,7 @@ def apply_high_confidence_detached_initials(
     *, edition: Edition, reviewer: AbstractBaseUser
 ) -> list[ContentBlockRevision]:
     findings = list(
-        TextQualityFinding.objects.select_for_update(of=("self",))
+        TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .filter(
             edition=edition,
             status=TextQualityFinding.Status.OPEN,
@@ -244,7 +244,7 @@ def apply_high_confidence_detached_initials(
         raise ValueError("Multiple detached-initial findings target the same block; rescan first.")
     blocks = {
         block.id: block
-        for block in ContentBlock.objects.select_for_update().filter(
+        for block in ContentBlock.objects.select_for_update(no_key=True).filter(
             edition=edition,
             id__in=block_ids,
         )
@@ -294,7 +294,7 @@ def dismiss_text_quality_finding(
     *, edition: Edition, finding_id: uuid.UUID, reviewer: AbstractBaseUser
 ) -> TextQualityFinding:
     finding = (
-        TextQualityFinding.objects.select_for_update()
+        TextQualityFinding.objects.select_for_update(no_key=True)
         .filter(
             id=finding_id,
             edition=edition,
@@ -319,7 +319,7 @@ def reopen_text_quality_finding(
     """A dismissal is a decision, not a deletion: it can be taken back while the text stands."""
 
     finding = (
-        TextQualityFinding.objects.select_for_update()
+        TextQualityFinding.objects.select_for_update(no_key=True)
         .select_related("block")
         .filter(id=finding_id, edition=edition)
         .first()
@@ -353,7 +353,7 @@ def apply_finding_with_block_text(
     """Close a finding whose span could not be placed by rewriting its block by hand."""
 
     finding = (
-        TextQualityFinding.objects.select_for_update(of=("self",))
+        TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .select_related("block")
         .filter(id=finding_id, edition=edition)
         .first()

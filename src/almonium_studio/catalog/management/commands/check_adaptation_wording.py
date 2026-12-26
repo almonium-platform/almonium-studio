@@ -82,7 +82,9 @@ class Command(BaseCommand):
         if run is None:
             return
         with transaction.atomic():
-            sync_difficulty_warning(Edition.objects.select_for_update().get(pk=edition.id), run)
+            sync_difficulty_warning(
+                Edition.objects.select_for_update(no_key=True).get(pk=edition.id), run
+            )
         # The judges' readings are the edition's chapter analysis: have it rebuilt from them,
         # which reads nothing they have read.
         try:

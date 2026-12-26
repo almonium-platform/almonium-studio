@@ -67,7 +67,7 @@ def submit(language, text, target=None):
             return result
         scope = _scope(language, text)
         key = hashlib.sha256((scope + target).encode()).hexdigest()
-    job, created = PassageResolution.objects.select_for_update().get_or_create(
+    job, created = PassageResolution.objects.select_for_update(no_key=True).get_or_create(
         key=key,
         defaults={"language": language, "text": text, "target": target, "target_scope": scope},
     )
@@ -97,7 +97,7 @@ def _completed(job):
 
 @transaction.atomic
 def advance(key):
-    job = PassageResolution.objects.select_for_update().get(pk=key)
+    job = PassageResolution.objects.select_for_update(no_key=True).get(pk=key)
     if job.status != "pending":
         return
 

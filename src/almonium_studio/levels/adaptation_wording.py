@@ -823,17 +823,17 @@ def _rewrite_paragraphs(
         # (refresh_projections): the other way round the two deadlocked, and the one
         # aborted here was a paid answer.
         list(
-            ContentBlock.objects.select_for_update()
+            ContentBlock.objects.select_for_update(no_key=True)
             .filter(pk__in=[blocks[block_id].pk for block_id in revised])
             .order_by("id")
             .values_list("id")
         )
-        locked = Edition.objects.select_for_update().get(pk=edition.id)
+        locked = Edition.objects.select_for_update(no_key=True).get(pk=edition.id)
         if text_hash(chapter_blocks(Chapter.objects.get(pk=chapter.id))) != digest:
             raise ValueError("The chapter changed while it was being revised; read it again.")
         changed = set()
         for block_id, (text, reason) in revised.items():
-            block = ContentBlock.objects.select_for_update().get(pk=blocks[block_id].pk)
+            block = ContentBlock.objects.select_for_update(no_key=True).get(pk=blocks[block_id].pk)
             _record_block_revision(
                 edition=locked,
                 block=block,

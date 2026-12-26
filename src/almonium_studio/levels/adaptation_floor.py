@@ -332,7 +332,7 @@ def queue_probe(
         raise ValueError(reason)
     if target_level not in PROBE_LEVELS:
         raise ValueError("Choose B2 or B1 for a floor probe.")
-    source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+    source = Edition.objects.select_for_update(no_key=True).select_related("work").get(pk=source_id)
     if source.work.visibility != Work.Visibility.PUBLIC:
         raise ValueError("Floor probes support public catalogue sources only.")
     if source.edition_type == Edition.EditionType.ADAPTATION:

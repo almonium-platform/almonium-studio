@@ -465,7 +465,7 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
             waiting += not written_now
             continue
         with transaction.atomic():
-            run, created = runs.select_for_update().get_or_create(
+            run, created = runs.select_for_update(no_key=True).get_or_create(
                 idempotency_key=f"{e.id}:{version}:{key}",
                 defaults={
                     "edition": e,
@@ -630,7 +630,7 @@ def current(run):
 
 @transaction.atomic
 def release(run, page):
-    Edition.objects.select_for_update().get(pk=run.edition_id)
+    Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     if not current(run):
         finish(run, STATUS.CANCELLED, "Edition changed during generation")
         return

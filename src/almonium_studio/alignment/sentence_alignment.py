@@ -138,7 +138,9 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
             }
             with transaction.atomic():
                 editions = list(
-                    Edition.objects.select_for_update().filter(pk__in=[primary.id, secondary.id])
+                    Edition.objects.select_for_update(no_key=True).filter(
+                        pk__in=[primary.id, secondary.id]
+                    )
                 )
                 if len(editions) != 2 or any(e.withdrawal_requested_at for e in editions):
                     raise ValueError("Edition removed during alignment")
@@ -215,7 +217,9 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
             payload = validate_mapping(json.loads(response_output_text(response)), p, s)
             with transaction.atomic():
                 editions = list(
-                    Edition.objects.select_for_update().filter(pk__in=[primary.id, secondary.id])
+                    Edition.objects.select_for_update(no_key=True).filter(
+                        pk__in=[primary.id, secondary.id]
+                    )
                 )
                 if len(editions) != 2 or any(e.withdrawal_requested_at for e in editions):
                     raise ValueError("Edition removed during alignment")

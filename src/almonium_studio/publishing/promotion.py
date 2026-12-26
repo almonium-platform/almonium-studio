@@ -972,7 +972,12 @@ def _import_work(row: dict[str, Any], *, preserve: bool, reader: bool = False) -
         raise PromotionError(f"Work {row['slug']} is a private import and cannot be promoted.")
     _slug_conflict(Work, row["slug"], row["id"])
     expected = work_fingerprint(row)
-    current = Work.objects.select_for_update().filter(id=row["id"]).values(*WORK_FIELDS).first()
+    current = (
+        Work.objects.select_for_update(no_key=True)
+        .filter(id=row["id"])
+        .values(*WORK_FIELDS)
+        .first()
+    )
     current_view = reader_copy.work_row(current) if reader and current else current
     changed = current_view is None or work_fingerprint(current_view) != expected
     if changed:
@@ -1016,7 +1021,7 @@ def _source_reference(edition: Edition) -> dict[str, Any]:
 
 def _check_source_reference(reference: dict[str, Any]) -> None:
     source = (
-        Edition.objects.select_for_update()
+        Edition.objects.select_for_update(no_key=True)
         .filter(id=reference["id"], status=Edition.Status.PUBLISHED, keep_unpublished=False)
         .first()
     )
@@ -1027,7 +1032,7 @@ def _check_source_reference(reference: dict[str, Any]) -> None:
 def _check_preserved_source(section: dict[str, Any]) -> None:
     row = section["edition"]
     current = (
-        Edition.objects.select_for_update()
+        Edition.objects.select_for_update(no_key=True)
         .filter(id=row["id"], status=Edition.Status.PUBLISHED, keep_unpublished=False)
         .first()
     )
@@ -1227,7 +1232,7 @@ def import_bundle(
             edition_id = section["edition"]["id"]
             if edition_id in preserve:
                 continue
-            current = Edition.objects.select_for_update().filter(id=edition_id).first()
+            current = Edition.objects.select_for_update(no_key=True).filter(id=edition_id).first()
             previous_section = (
                 _edition_section(current, reader=reader, working=working) if current else None
             )

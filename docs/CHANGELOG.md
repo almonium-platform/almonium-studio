@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- Two jobs no longer abort each other in the database over a book's row. Three deadlocks in
+  the eight hours after the fix of the day before: twice a job committing a result waited
+  for a book or a run that another job had locked, once a sentence pair being saved took a
+  book before its second paragraph. Every row lock is now the light one
+  (`select_for_update(no_key=True)`, held by `tests/test_row_locks.py`), and the pair locks
+  its paragraphs alone. Both were replayed on a scratch PostgreSQL: one of two transactions
+  aborted with the old call, both committed with the new. Runbook, "A deadlock in the
+  database".
 - A file that holds a book two or three times keeps one copy, by itself and before anything is
   read or published. Nine Russian originals had been taken from Wikisource pages that hold every
   printing. Decisions, "Second copies of a book's text go by themselves".

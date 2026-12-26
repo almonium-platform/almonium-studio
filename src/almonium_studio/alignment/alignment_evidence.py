@@ -95,9 +95,17 @@ def pack_pending(*, budget_seconds=0, work_slug=None):
             if budget_seconds and time.monotonic() - start >= budget_seconds:
                 return counts
             with transaction.atomic():
-                if not Edition.objects.select_for_update(**locking).filter(pk=edition_id).exists():
+                if (
+                    not Edition.objects.select_for_update(no_key=True, **locking)
+                    .filter(pk=edition_id)
+                    .exists()
+                ):
                     break
-                rows = list(chapter_rows.select_for_update(**locking).order_by("id")[:PACK_LIMIT])
+                rows = list(
+                    chapter_rows.select_for_update(no_key=True, **locking).order_by("id")[
+                        :PACK_LIMIT
+                    ]
+                )
                 if not rows:
                     break
                 body = _encode({str(row.id): row.payload for row in rows})
@@ -124,7 +132,7 @@ def unpack(*, work_slug=None):
     for pack_id in packs.values_list("id", flat=True).iterator():
         with transaction.atomic():
             members = list(
-                EditionArtifact.objects.select_for_update()
+                EditionArtifact.objects.select_for_update(no_key=True)
                 .filter(evidence_pack_id=pack_id)
                 .order_by("id")
             )
@@ -150,12 +158,12 @@ def prune_packs(*, edition_id=None):
         with transaction.atomic():
             members = set(
                 str(artifact_id)
-                for artifact_id in EditionArtifact.objects.select_for_update()
+                for artifact_id in EditionArtifact.objects.select_for_update(no_key=True)
                 .filter(evidence_pack_id=pack_id)
                 .order_by("id")
                 .values_list("id", flat=True)
             )
-            pack = packs.select_for_update().filter(id=pack_id).first()
+            pack = packs.select_for_update(no_key=True).filter(id=pack_id).first()
             if pack is None or len(members) == pack.entries:
                 continue
             if members:

@@ -126,7 +126,7 @@ def send_due() -> int:
     from almonium_studio.spending import plan_health
 
     with transaction.atomic():
-        ready = WaitingJob.objects.select_for_update(skip_locked=True).filter(
+        ready = WaitingJob.objects.select_for_update(skip_locked=True, no_key=True).filter(
             due_at__lte=timezone.now()
         )
         closed = _closed_plans()

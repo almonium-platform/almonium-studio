@@ -445,13 +445,20 @@ def refresh_projections(run_id: str, *, token: str | None = None) -> None:
         edition_id = run.edition_id
         from almonium_studio.catalog.models import ContentBlock
 
-        list(ContentBlock.objects.select_for_update().filter(edition_id=edition_id).order_by("id"))
+        list(
+            ContentBlock.objects.select_for_update(no_key=True)
+            .filter(edition_id=edition_id)
+            .order_by("id")
+        )
         edition = (
-            Edition.objects.select_for_update().select_related("work").filter(id=edition_id).first()
+            Edition.objects.select_for_update(no_key=True)
+            .select_related("work")
+            .filter(id=edition_id)
+            .first()
         )
         if edition is None:
             return
-        list(edition.chapters.select_for_update().order_by("id"))
+        list(edition.chapters.select_for_update(no_key=True).order_by("id"))
         run.refresh_from_db()
         if token is not None and run.summary.get("lease") != token:
             raise StaleAnalysis("Another worker took over chapter analysis.")
@@ -693,10 +700,12 @@ def set_chapter_role(edition_id: str, chapter_id: str, role: str) -> None:
 
     if role not in Chapter.AnalysisRole.values:
         raise ValueError("Choose a valid chapter role.")
-    edition = Edition.objects.select_for_update().select_related("work").get(id=edition_id)
+    edition = (
+        Edition.objects.select_for_update(no_key=True).select_related("work").get(id=edition_id)
+    )
     if edition.work.visibility != Work.Visibility.PUBLIC:
         raise ValueError("Chapter analysis is available only for public editions.")
-    chapter = edition.chapters.select_for_update().filter(id=chapter_id).first()
+    chapter = edition.chapters.select_for_update(no_key=True).filter(id=chapter_id).first()
     if chapter is None:
         raise ValueError("Chapter does not belong to this edition.")
     chapter.analysis_role = role

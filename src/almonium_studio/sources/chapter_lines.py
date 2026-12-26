@@ -296,8 +296,13 @@ def recut_at_lines(source: Edition, *, apply: bool = False) -> Counter:
         raise ValueError(f"{source.slug} is not an original; cut its source instead.")
     editions = text_cleanup.lineage(source)
     ids = [edition.pk for edition in editions]
-    list(ContentBlock.objects.select_for_update().filter(edition__in=ids).order_by("id").only("id"))
-    list(Edition.objects.select_for_update().filter(pk__in=ids).order_by("id"))
+    list(
+        ContentBlock.objects.select_for_update(no_key=True)
+        .filter(edition__in=ids)
+        .order_by("id")
+        .only("id")
+    )
+    list(Edition.objects.select_for_update(no_key=True).filter(pk__in=ids).order_by("id"))
     if text_cleanup.busy(source.work_id):
         raise ValueError("The work has a queued or running job.")
     labels = chapter_lines(source.pk)

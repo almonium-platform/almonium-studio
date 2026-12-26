@@ -210,7 +210,9 @@ def queue_production(
     if register not in Edition.LiteraryRegister.values:
         raise ValueError(f"Unknown register: {register}")
     with transaction.atomic():
-        source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+        source = (
+            Edition.objects.select_for_update(no_key=True).select_related("work").get(pk=source_id)
+        )
         if source.edition_type == Edition.EditionType.ADAPTATION:
             raise ValueError("Produce from the original edition, not from an adaptation.")
         if source.language in languages:
@@ -1854,7 +1856,7 @@ def _sign_off(edition: Edition, run: PipelineRun) -> None:
 
     from almonium_studio.catalog.review_decisions import complete_review
 
-    edition = Edition.objects.select_for_update().get(pk=edition.id)
+    edition = Edition.objects.select_for_update(no_key=True).get(pk=edition.id)
     open_items = edition.warnings.exclude(severity=QAWarning.Severity.INFO).filter(resolved_at=None)
     # the edition's own review items ask a person to look; here the gates answered
     other = sorted(

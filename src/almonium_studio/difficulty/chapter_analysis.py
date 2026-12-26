@@ -399,7 +399,7 @@ def queue_analysis(edition_id: str, *, only: set[str] | None = None) -> Pipeline
                 },
             },
         )
-        run = PipelineRun.objects.select_for_update().get(id=run.id)
+        run = PipelineRun.objects.select_for_update(no_key=True).get(id=run.id)
         # Re-dispatch queued runs too: a broker failure after commit is repairable.
         live = run.status == PipelineRun.Status.RUNNING and (
             run.updated_at > timezone.now() - LEASE_DURATION
@@ -461,7 +461,7 @@ def _configuration(spec: dict) -> tuple[ModelConfiguration, PromptTemplate]:
 
 def _claim(run_id: str) -> tuple[PipelineRun, str] | None:
     with transaction.atomic():
-        run = PipelineRun.objects.select_for_update().filter(id=run_id).first()
+        run = PipelineRun.objects.select_for_update(no_key=True).filter(id=run_id).first()
         # A cancelled run stays cancelled when its message comes round again after a worker
         # restart; asking for the analysis anew queues it first.
         if run is None or run.status in (
@@ -582,7 +582,7 @@ def _record_response(ai_run: AIRun, response: dict, spec: dict) -> bool:
     ) / Decimal(1_000_000)
     cost = plan_priced(response, cost)
     with transaction.atomic():
-        current = AIRun.objects.select_for_update().get(id=ai_run.id)
+        current = AIRun.objects.select_for_update(no_key=True).get(id=ai_run.id)
         current.input_tokens = inputs
         current.cached_input_tokens = cached
         current.output_tokens = outputs
@@ -668,7 +668,7 @@ def _attempt(
         result, spans, notes = _verify_citations(result, window["data"])
         _current_plan(run, spec)
         with transaction.atomic():
-            current = AIRun.objects.select_for_update().get(id=ai_run.id)
+            current = AIRun.objects.select_for_update(no_key=True).get(id=ai_run.id)
             if current.edition_id is None:
                 raise StaleAnalysis("Edition was removed during analysis.")
             current.status = AIRun.Status.SUCCEEDED

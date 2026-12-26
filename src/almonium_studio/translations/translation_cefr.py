@@ -285,7 +285,7 @@ def queue(edition_id, *, reviewed=False, restart=False, dispatch=True):
     """
     if not settings.DIFFICULTY_JUDGES:
         return None
-    edition = eligible().select_for_update(of=("self",)).filter(pk=edition_id).first()
+    edition = eligible().select_for_update(of=("self",), no_key=True).filter(pk=edition_id).first()
     if not edition or (not reviewed and producing(edition)):
         return None
     rows = chapters(edition)
@@ -479,13 +479,15 @@ def finish(run, edition, payload):
 @transaction.atomic
 def advance(run_id):
     run = (
-        PipelineRun.objects.select_for_update()
+        PipelineRun.objects.select_for_update(no_key=True)
         .filter(pk=run_id, processor_version=VERSION, status="running")
         .first()
     )
     if run is None:
         return None
-    edition = eligible().select_for_update(of=("self",)).filter(pk=run.edition_id).first()
+    edition = (
+        eligible().select_for_update(of=("self",), no_key=True).filter(pk=run.edition_id).first()
+    )
     rows = chapters(edition) if edition else []
     judges = run.summary["judges"]
     delay = None

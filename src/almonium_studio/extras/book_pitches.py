@@ -179,7 +179,7 @@ def dispatch_all_due():
             waiting += not written_now
             continue
         with transaction.atomic():
-            run, created = runs.select_for_update().get_or_create(
+            run, created = runs.select_for_update(no_key=True).get_or_create(
                 idempotency_key=name,
                 defaults={
                     "edition": e,
@@ -216,7 +216,7 @@ def again(work_slug):
             continue
         with transaction.atomic():
             run = (
-                PipelineRun.objects.select_for_update()
+                PipelineRun.objects.select_for_update(no_key=True)
                 .filter(
                     stage=STAGE,
                     idempotency_key=f"{e.work_id}:{VERSION}:{key(e.work)}",
@@ -382,7 +382,7 @@ def send_all(*, main):
 
 @transaction.atomic
 def release(run, edition, draft):
-    Edition.objects.select_for_update().get(pk=run.edition_id)
+    Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     if not current(run):
         finish(run, STATUS.CANCELLED, "The book changed while its pitch was written")
         return

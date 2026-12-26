@@ -160,7 +160,7 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
 
     if reason := gateway.unavailable(generator_seat()):
         raise ValueError(reason)
-    source = Edition.objects.select_for_update().select_related("work").get(pk=source_id)
+    source = Edition.objects.select_for_update(no_key=True).select_related("work").get(pk=source_id)
     modernisation = target_level in {"C1", "C2"}
     if modernisation and (
         source.edition_type != Edition.EditionType.ORIGINAL or source.cefr_level != target_level
@@ -539,11 +539,11 @@ def _materialize(run, results):
 
     # Source-first lock order matches queue_pilot. Never overwrite source or a prior result.
     source = (
-        Edition.objects.select_for_update()
+        Edition.objects.select_for_update(no_key=True)
         .select_related("work")
         .get(pk=run.edition.source_edition_id)
     )
-    target = Edition.objects.select_for_update().get(pk=run.edition_id)
+    target = Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     plan = run.summary["plan"]
     if book_plan(source)["source_hash"] != plan["source_hash"]:
         raise ValueError("Source changed before materialization.")

@@ -170,7 +170,9 @@ def queue_advice(edition_id, *, dispatch=True) -> PipelineRun:
     seat = gateway.route(settings.OPENAI_TRANSLATION_QUALITY_MODEL)
     if reason := gateway.unavailable(seat):
         raise ValueError(reason)
-    edition = Edition.objects.select_for_update().select_related("work").get(pk=edition_id)
+    edition = (
+        Edition.objects.select_for_update(no_key=True).select_related("work").get(pk=edition_id)
+    )
     source = snapshot(edition)
     model = seat.model
     schema = Advice.model_json_schema()

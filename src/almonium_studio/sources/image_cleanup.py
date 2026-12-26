@@ -202,11 +202,13 @@ def clean_image_text(*, apply=False, work=None):
     ).exclude(text="")
     if work:
         images = images.filter(edition__work__slug=work)
-    rows = list(images.select_for_update(of=("self",)).order_by("id"))
+    rows = list(images.select_for_update(of=("self",), no_key=True).order_by("id"))
     grouped = defaultdict(list)
     for row in rows:
         grouped[row.edition_id].append(row)
-    editions = list(Edition.objects.select_for_update().filter(pk__in=grouped).order_by("id"))
+    editions = list(
+        Edition.objects.select_for_update(no_key=True).filter(pk__in=grouped).order_by("id")
+    )
     stats = Counter({"image blocks": len(rows), "editions": len(editions)})
     if PipelineRun.objects.filter(
         edition__work_id__in={edition.work_id for edition in editions},

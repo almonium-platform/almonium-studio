@@ -69,7 +69,7 @@ def _assert_idle(ids):
 
 
 def _editions(work):
-    editions = list(work.editions.select_for_update().order_by("id"))
+    editions = list(work.editions.select_for_update(no_key=True).order_by("id"))
     by_id = {edition.id: edition for edition in editions}
     if not editions or any(
         edition.source_edition_id and edition.source_edition_id not in by_id for edition in editions
@@ -83,7 +83,7 @@ def _editions(work):
 @transaction.atomic
 def export_working_copy(slug: str, path: Path) -> int:
     work = (
-        Work.objects.select_for_update()
+        Work.objects.select_for_update(no_key=True)
         .filter(slug=slug, visibility=Work.Visibility.PUBLIC)
         .first()
     )
@@ -189,7 +189,7 @@ def _import_answers(ledger, editions, run_ids):
         identity = Q(pk=raw["id"])
         if raw["idempotency_key"]:
             identity |= Q(idempotency_key=raw["idempotency_key"])
-        existing = list(AIRun.objects.select_for_update().filter(identity))
+        existing = list(AIRun.objects.select_for_update(no_key=True).filter(identity))
         if existing and (
             len(existing) != 1
             or str(existing[0].id) != raw["id"]
@@ -253,14 +253,16 @@ def import_working_copy(path: Path, *, replace_text: bool = False) -> dict:
         if ledger.get("version") != VERSION or len(manifest["works"]) != 1:
             raise promotion.PromotionError("This build cannot read that working-copy archive.")
         work_row = manifest["works"][0]
-        list(Work.objects.select_for_update().filter(pk=work_row["id"]))
+        list(Work.objects.select_for_update(no_key=True).filter(pk=work_row["id"]))
         sections = {section["edition"]["id"]: section for section in manifest["editions"]}
         if not sections or any(
             section["edition"]["work_id"] != work_row["id"] for section in sections.values()
         ):
             raise promotion.PromotionError("A working archive must contain one book's editions.")
         _assert_idle(sections)
-        for edition in Edition.objects.select_for_update().filter(id__in=sections).order_by("id"):
+        for edition in (
+            Edition.objects.select_for_update(no_key=True).filter(id__in=sections).order_by("id")
+        ):
             if edition.reader_supplements is not None:
                 if not replace_text and _words_here(edition) != _words_in(
                     sections[str(edition.id)]

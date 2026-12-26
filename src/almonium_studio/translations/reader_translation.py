@@ -417,7 +417,7 @@ def _queue_targets(source, **scope):
     targets = approval_targets(source)
     for pk in targets.values_list("pk", flat=True):
         with transaction.atomic():
-            edition = targets.select_for_update(of=("self",)).filter(pk=pk).first()
+            edition = targets.select_for_update(of=("self",), no_key=True).filter(pk=pk).first()
             if edition:
                 queue_reader_notes(edition, dispatch=True, **scope)
 
@@ -498,7 +498,7 @@ def _superseded(run, work):
     if not cast_only and work.batches:
         # A rejection doesn't itself schedule a job, but mustn't lose another approval.
         with transaction.atomic():
-            edition = Edition.objects.select_for_update().get(pk=run.edition_id)
+            edition = Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
             queue_reader_notes(edition, dispatch=True, approval=work.batches[0].notes[0][0])
     return True
 
@@ -535,7 +535,7 @@ def translate(run_id, *, provider=None):
             _collect(edition, batch, Answer.model_validate_json(result["text"]), cards, notes)
             runs.update(progress=99 * i // len(work.batches), updated_at=timezone.now())
         with transaction.atomic():
-            edition = Edition.objects.select_for_update().get(pk=edition.pk)
+            edition = Edition.objects.select_for_update(no_key=True).get(pk=edition.pk)
             latest = plan(edition, gloss_chapter=chapter, cast_only=cast_only)
             if _superseded(run, latest):
                 return

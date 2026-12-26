@@ -168,7 +168,7 @@ def _replace_overtaken(run, digest, primary_id, secondary_id):
     reversed_digest = None
     for other in (
         runs_of_pair(primary_id, secondary_id)
-        .select_for_update()
+        .select_for_update(no_key=True)
         .exclude(pk=run.pk)
         .exclude(status=PipelineRun.Status.SUCCEEDED)
     ):
@@ -316,12 +316,12 @@ def run_alignment(run_id, *, taken_over=False):
             with transaction.atomic():
                 locked = {
                     b.id: b
-                    for b in ContentBlock.objects.select_for_update()
+                    for b in ContentBlock.objects.select_for_update(no_key=True)
                     .filter(pk__in=[primary.id, secondary.id])
                     .order_by("id")
                 }
                 editions = list(
-                    Edition.objects.select_for_update()
+                    Edition.objects.select_for_update(no_key=True)
                     .filter(pk__in=[primary.edition_id, secondary.edition_id])
                     .order_by("id")
                 )
@@ -419,7 +419,7 @@ def _record_spending(run_id, runtime, spent_before):
     if not remote_embeddings.usage().since(spent_before).calls:
         return
     with transaction.atomic():
-        run = PipelineRun.objects.select_for_update().get(pk=run_id)
+        run = PipelineRun.objects.select_for_update(no_key=True).get(pk=run_id)
         run.summary = {**run.summary, "embedding": _embedding_record(runtime, spent_before)}
         run.save(update_fields=["summary", "updated_at"])
 

@@ -22,7 +22,7 @@ RELEASE = EditionArtifact.Kind.CHARACTER_CAST
 def edition_blocks(edition, *, lock=False):
     rows = edition.blocks.order_by("chapter__sequence", "sequence")
     if lock:
-        rows = rows.select_for_update(of=("self",))
+        rows = rows.select_for_update(of=("self",), no_key=True)
     return list(rows.values_list("chapter__sequence", "sequence", "text"))
 
 
@@ -153,7 +153,7 @@ def get_artifact(edition, kind):
 def _studio_edition(edition_id, *, lock=False):
     query = Edition.objects.filter(work__visibility=Work.Visibility.PUBLIC)
     if lock:
-        query = query.select_for_update(of=("self",))
+        query = query.select_for_update(of=("self",), no_key=True)
     edition = query.get(pk=edition_id)
     reader_copy.can_work(edition)
     return edition

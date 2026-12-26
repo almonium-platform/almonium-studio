@@ -226,6 +226,14 @@ seams between them were not.
   details behind adapters, and long work in idempotent background tasks.
 - Every job artifact must be keyed by source hash, stage, processor version,
   model, and prompt version so retries are safe.
+- Lock rows with `select_for_update(no_key=True)`, never the bare call
+  (`tests/test_row_locks.py` fails on one). The bare call takes the lock meant
+  for deleting a row, and a job that only wrote a result for a book then waits
+  for it at its commit, where Django checks foreign keys; two such waits made a
+  deadlock (26 December 2026). Take locks in one order: an edition's blocks in
+  id order, then editions in id order, then chapters. A lock on a read that
+  joins another table (`select_related`) takes the joined rows too, out of
+  that order: name `of=("self",)` unless the joined rows are meant.
 - Treat admin authentication and user-owned uploads as authorization
   boundaries. Authentication alone does not grant access to an upload or job.
 - Add tests for behavior changes. Use fixtures or fake providers in tests; CI

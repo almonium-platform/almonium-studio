@@ -835,7 +835,7 @@ def _wait_for_the_plan(ai_run: AIRun, refusal: Exception) -> None:
 
     with transaction.atomic():
         run = (
-            AIRun.objects.select_for_update()
+            AIRun.objects.select_for_update(no_key=True)
             .select_related("model_configuration")
             .get(id=ai_run.id)
         )
@@ -867,7 +867,7 @@ def complete_translation_batch(
 ) -> dict[str, Any]:
     with transaction.atomic():
         locked_run = (
-            AIRun.objects.select_for_update()
+            AIRun.objects.select_for_update(no_key=True)
             .select_related("model_configuration")
             .get(id=ai_run.id)
         )

@@ -58,7 +58,7 @@ class Command(BaseCommand):
                     .order_by("id")
                 )
                 if not dry_run:
-                    blocks = blocks.select_for_update()
+                    blocks = blocks.select_for_update(no_key=True)
                 updates = []
                 for block in blocks:
                     sentences = repaired(block, item.language)

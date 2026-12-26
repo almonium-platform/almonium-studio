@@ -131,7 +131,7 @@ def queue_edition(edition, sequence=None):
         digest = fingerprint(chapter, blocks(chapter))
         with transaction.atomic():
             artifact = (
-                chapter.artifacts.select_for_update()
+                chapter.artifacts.select_for_update(no_key=True)
                 .filter(kind=KIND, input_hash=digest, is_current=True)
                 .first()
             )
@@ -145,7 +145,7 @@ def queue_edition(edition, sequence=None):
                 "answers": {},
                 "blocks": {},
             }
-            run, created = PipelineRun.objects.select_for_update().get_or_create(
+            run, created = PipelineRun.objects.select_for_update(no_key=True).get_or_create(
                 idempotency_key=f"{edition.pk}:{chapter.pk}:senses:{digest}",
                 defaults=dict(
                     edition=edition,
@@ -216,7 +216,7 @@ def queued_answer(request, answers):
 def advance(run_id):
     # No provider call runs under this lock. A redelivery adopts the outstanding gateway
     # request and the saved cursor; two workers cannot append the same window twice.
-    run = PipelineRun.objects.select_for_update().filter(pk=run_id, stage=STAGE).first()
+    run = PipelineRun.objects.select_for_update(no_key=True).filter(pk=run_id, stage=STAGE).first()
     if not run or run.status not in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
         return None
     state = run.summary
@@ -266,7 +266,11 @@ def advance(run_id):
     else:
         # Text edits take the edition lock as well. Check again after acquiring it so a
         # revision committed during this task can never receive the previous text's map.
-        edition = Edition.objects.select_for_update().select_related("work").get(pk=run.edition_id)
+        edition = (
+            Edition.objects.select_for_update(no_key=True)
+            .select_related("work")
+            .get(pk=run.edition_id)
+        )
         chapter.edition = edition
         if eligible(edition) and fingerprint(chapter, blocks(chapter)) == run.input_hash:
             chapter.artifacts.filter(kind=KIND, is_current=True).update(is_current=False)

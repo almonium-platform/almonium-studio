@@ -63,7 +63,7 @@ def complete_review(
 def resolve_review_warning(
     *, edition: Edition, warning_id: uuid.UUID, reviewer: AbstractBaseUser
 ) -> QAWarning:
-    warning = edition.warnings.select_for_update().filter(id=warning_id).first()
+    warning = edition.warnings.select_for_update(no_key=True).filter(id=warning_id).first()
     if warning is None:
         raise ValueError("This review item does not belong to the edition.")
     from almonium_studio.levels.adaptation_quality import (
@@ -98,7 +98,7 @@ def resolve_review_warnings(*, edition: Edition, code: str, reviewer: AbstractBa
     if code == DIFFICULTY_WARNING and (blocker := adaptation_blocker(edition)):
         raise ValueError(blocker)
     return (
-        edition.warnings.select_for_update()
+        edition.warnings.select_for_update(no_key=True)
         .filter(code=code, resolved_at=None)
         .exclude(severity=QAWarning.Severity.INFO)
         .update(resolved_at=timezone.now(), resolved_by=reviewer, updated_at=timezone.now())

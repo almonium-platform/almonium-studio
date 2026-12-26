@@ -180,7 +180,9 @@ def queue_pilot(
     editorial_feedback = editorial_feedback.strip()
     if len(editorial_feedback) > 4000:
         raise ValueError("Editorial feedback is limited to 4,000 characters.")
-    edition = Edition.objects.select_for_update().select_related("work").get(pk=edition_id)
+    edition = (
+        Edition.objects.select_for_update(no_key=True).select_related("work").get(pk=edition_id)
+    )
     if modernisation and (
         edition.edition_type != Edition.EditionType.ORIGINAL or edition.cefr_level != target_level
     ):
@@ -190,7 +192,7 @@ def queue_pilot(
     source = source_snapshot(chapter, block_ids, target_level=target_level)
     owner = edition
     if target_edition_id is not None:
-        owner = Edition.objects.select_for_update().get(
+        owner = Edition.objects.select_for_update(no_key=True).get(
             pk=target_edition_id,
             source_edition=edition,
             work=edition.work,
@@ -666,7 +668,7 @@ def _write_pilot(run_id, provider) -> None:
         warnings = validate_result(result, source)
         validate_language(result, source)
         with transaction.atomic():
-            Edition.objects.select_for_update().get(pk=run.edition_id)
+            Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
             chapter = Chapter.objects.select_related("edition__work").get(
                 pk=source["chapter_id"], edition_id=source_edition_id
             )
@@ -677,7 +679,7 @@ def _write_pilot(run_id, provider) -> None:
                 raise ValueError(
                     "Source changed during generation. Result retained only in AI history."
                 )
-            ai = AIRun.objects.select_for_update().get(pk=ai.id)
+            ai = AIRun.objects.select_for_update(no_key=True).get(pk=ai.id)
             ai.response_payload = {
                 **ai.response_payload,
                 "adaptation": result.model_dump(),
@@ -738,7 +740,7 @@ def record_response(ai_id, response):
     with transaction.atomic():
         ai = (
             AIRun.objects.select_related("model_configuration")
-            .select_for_update(of=("self",))
+            .select_for_update(of=("self",), no_key=True)
             .get(pk=ai_id)
         )
         configuration = ai.model_configuration

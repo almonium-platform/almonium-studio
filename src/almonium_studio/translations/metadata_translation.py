@@ -238,7 +238,7 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
 
     # Lock only this row: source_edition is nullable, and PostgreSQL refuses
     # FOR UPDATE across the outer join a joined fetch would make.
-    edition = Edition.objects.select_for_update(of=("self",)).get(pk=edition_id)
+    edition = Edition.objects.select_for_update(of=("self",), no_key=True).get(pk=edition_id)
     if not edition.is_parallel_translation:
         raise ValueError("Only a parallel translation is named and described from its source.")
     if reason := gateway.unavailable(tier_seat("quality")):
@@ -534,7 +534,7 @@ def _name_edition(run: PipelineRun, edition_id, title_page: TitlePageTranslation
     """
 
     with transaction.atomic():
-        edition = Edition.objects.select_for_update().get(pk=edition_id)
+        edition = Edition.objects.select_for_update(no_key=True).get(pk=edition_id)
         if _plan_hash(_plan(edition)) != run.input_hash:
             raise ValueError("The source changed during metadata translation.")
         edition.title = title_page.title.strip()[:500]
@@ -619,7 +619,7 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
                 progress=int(100 * index / (len(plan["chapters"]) + 1))
             )
         with transaction.atomic():
-            edition = Edition.objects.select_for_update().get(pk=edition.id)
+            edition = Edition.objects.select_for_update(no_key=True).get(pk=edition.id)
             if _plan_hash(_plan(edition)) != run.input_hash:
                 raise ValueError("The source changed during metadata translation.")
             # A partial source analysis must not retire other chapters. Nor does a chapter

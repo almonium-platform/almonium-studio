@@ -192,7 +192,9 @@ def apply_source_wrappers(targets):
 
     counts = Counter()
     block_ids = {pk for items in targets.values() for pk in items}
-    blocks = ContentBlock.objects.select_for_update().filter(pk__in=block_ids).order_by("id")
+    blocks = (
+        ContentBlock.objects.select_for_update(no_key=True).filter(pk__in=block_ids).order_by("id")
+    )
     by_edition = defaultdict(list)
     for block in blocks:
         if targets[block.edition_id][block.pk][1] != block.text:
@@ -200,7 +202,9 @@ def apply_source_wrappers(targets):
         by_edition[block.edition_id].append(block)
     if sum(map(len, by_edition.values())) != len(block_ids):
         raise ValueError("Source blocks changed since the scan.")
-    editions = list(Edition.objects.select_for_update().filter(pk__in=targets).order_by("id"))
+    editions = list(
+        Edition.objects.select_for_update(no_key=True).filter(pk__in=targets).order_by("id")
+    )
     if PipelineRun.objects.filter(
         edition__work_id__in={edition.work_id for edition in editions},
         status__in=(PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING),

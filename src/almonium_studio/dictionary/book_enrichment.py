@@ -22,7 +22,7 @@ def key(language, unit):
 
 
 def gap_for(language, unit):
-    gap, _ = LexiconGap.objects.select_for_update().get_or_create(
+    gap, _ = LexiconGap.objects.select_for_update(no_key=True).get_or_create(
         key=key(language, unit),
         defaults=dict(
             language=language, headword=unit["headword"].strip(), meaning=unit["meaning"]
@@ -88,7 +88,7 @@ def samples(gap):
 def take():
     now = timezone.now()
     gap = (
-        LexiconGap.objects.select_for_update(skip_locked=True)
+        LexiconGap.objects.select_for_update(skip_locked=True, no_key=True)
         .filter(language__in=LANGUAGES, available_at__lte=now)
         .order_by("available_at", "key")
         .first()
@@ -126,7 +126,7 @@ def take():
 def lock_maps(key):
     # Enqueue holds a chapter map before its gaps. Keep that order on reconciliation.
     list(
-        EditionArtifact.objects.select_for_update()
+        EditionArtifact.objects.select_for_update(no_key=True)
         .filter(lexicongap=key, is_current=True)
         .order_by("pk")
         .values_list("pk", flat=True)
@@ -140,7 +140,7 @@ def link_published(gap, sense):
         raise ValueError("The requested sense has not been published for this word.")
     gap.sense_id = sense
     for artifact in (
-        EditionArtifact.objects.select_for_update(of=("self",))
+        EditionArtifact.objects.select_for_update(of=("self",), no_key=True)
         .filter(lexicongap=gap, is_current=True)
         .select_related("edition__work", "chapter")
     ):
@@ -156,7 +156,11 @@ def link_published(gap, sense):
 def finish(data):
     if data["state"] == "matched":
         lock_maps(data["key"])
-    gap = LexiconGap.objects.select_for_update().filter(pk=data["key"], claim=data["claim"]).first()
+    gap = (
+        LexiconGap.objects.select_for_update(no_key=True)
+        .filter(pk=data["key"], claim=data["claim"])
+        .first()
+    )
     if not gap:
         return False
     state = data["state"]
