@@ -1937,6 +1937,7 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
 
     from almonium_studio.translations.ai_translation import (
         DIRECT_RUN_STALL,
+        PROMPT_NAME,
         create_parallel_translation,
     )
     from almonium_studio.translations.tasks import translate_edition_on_plan
@@ -1970,7 +1971,13 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
         Edition.Status.PUBLISHED,
     ):
         return ("goto", "review", f"The translation is written: {edition.slug}.")
-    writing = edition.ai_runs.order_by("-created_at").first()
+    # the writing's own run, not whichever call of the edition is newest: the question of
+    # which title the work is known under is asked while a long book is still being written,
+    # and it was taken for a writing that had ended with no text. On 26 December 2026 that
+    # held ten of twenty-one translations after ten minutes, each still being written.
+    writing = (
+        edition.ai_runs.filter(prompt_template__name=PROMPT_NAME).order_by("-created_at").first()
+    )
     # the run is its own judge of when a worker left it (DIRECT_RUN_STALL): a task sent before
     # that returns at once, and each one sent counted as a start (see ``_review``)
     fresh = writing is not None and writing.updated_at > timezone.now() - DIRECT_RUN_STALL

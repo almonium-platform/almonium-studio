@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A production no longer takes another call of a translation for its writing
+  (`production._translate` looks for the run of `ai_translation.PROMPT_NAME`). The question of
+  which title a work is known under, added the same day, is asked while a long book is still
+  being written; the production saw that finished call as a writing that had ended with no
+  text, started the writing twice and held the book. Ten of twenty-one English translations
+  of Ukrainian books were held this way ten minutes after they started, each still being
+  written. Test: `test_another_call_of_the_translation_is_not_taken_for_its_writing`.
 - A published level's readers keep the page they have while paragraphs rewritten in it are
   unread by the meaning check, or a serious finding is open (`gate.text_held`). Until now a
   rewritten paragraph of a published level reached readers as it was written: five rewrites

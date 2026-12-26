@@ -1185,6 +1185,45 @@ def test_a_translation_with_a_passage_nobody_would_write_is_held_at_once(transla
     assert production._translate(run, {**state, "starts": {}}, "uk")[0] == "wait"
 
 
+def test_another_call_of_the_translation_is_not_taken_for_its_writing(translating):
+    """The title is asked about while a long book is still being written: no start is counted."""
+
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+    from almonium_studio.productions import production
+
+    world = translating
+    run = queue_production(world.source.id, [], languages=["uk"])
+    assert not advance(run.id)  # being written
+    edition = Edition.objects.get(slug="book-uk")
+    model = ModelConfiguration.objects.create(
+        name="translator", provider="codex", model="gpt", purpose="translation"
+    )
+
+    def call(name, status):
+        return AIRun.objects.create(
+            edition=edition,
+            model_configuration=model,
+            prompt_template=PromptTemplate.objects.create(
+                name=name, version=1, purpose="translation", system_prompt="x", user_template="y"
+            ),
+            input_hash="h",
+            idempotency_key=name,
+            status=status,
+        )
+
+    call("literary-block-translation", AIRun.Status.SUBMITTED)
+    call("literary-accepted-title", AIRun.Status.SUCCEEDED)
+
+    run.refresh_from_db()
+    state = run.summary
+    for _ in range(3):
+        assert production._translate(run, state, "uk") == (
+            "wait",
+            "The translation is being written.",
+        )
+    assert state["starts"] == {"translation uk": 1}
+
+
 def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reason(translating):
     """One refused chapter refuses the whole translation; the hold says which and why."""
 
@@ -1199,7 +1238,7 @@ def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reaso
             name="translator", provider="codex", model="gpt", purpose="translation"
         ),
         prompt_template=PromptTemplate.objects.create(
-            name="translation",
+            name="literary-block-translation",
             version=1,
             purpose="translation",
             system_prompt="x",
