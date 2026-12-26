@@ -223,3 +223,39 @@ def test_a_languages_own_wiktionary_gives_its_meanings_in_its_own_words(tmp_path
     assert block == "L1 ADJ\n  1.1 considerate\n\nMeanings in the Spanish Wiktionary:\nW1 Adjetivo\n  1.1 Que obra con reflexión.\n  1.2 (en plural, formal) Que recibe respeto." and longest == 2
     assert wiktionary.shown("es", "considerado") == ("L1 ADJ\n  1.1 considerate", 1)  # as the first trial showed it
     assert wiktionary.shown("en", "considerado", own=True)[0] == "L1 ADJ\n  1.1 considerate"  # English is its own edition
+
+
+def test_the_official_dutch_word_list_states_gender_plural_and_stress_and_cannot_contradict_a_sound():
+    import open_sources
+    answer = ("<root><found_lemmata><lemma>aanbidder</lemma><lemma_id>1</lemma_id><lemma_part_of_speech>NOU-C(gender=m/f,number=sg)</lemma_part_of_speech>"
+              "<pronunciation>an&apos;bɪdər; an'bɪdɛr</pronunciation><diminutives><diminutives><lemma>aanbiddertje</lemma>"
+              "<lemma_part_of_speech>NOU-C(gender=n,number=sg)</lemma_part_of_speech><pronunciation>x</pronunciation><paradigm><paradigm><arch>false</arch>"
+              "<part_of_speech>NOU-C(number=pl)</part_of_speech><wordform>aanbiddertjes</wordform></paradigm></paradigm></diminutives></diminutives>"
+              "<paradigm><paradigm><arch>false</arch><part_of_speech>NOU-C(number=sg)</part_of_speech><wordform>aanbidder</wordform></paradigm>"
+              "<paradigm><arch>false</arch><part_of_speech>NOU-C(number=pl)</part_of_speech><wordform>aanbidders</wordform></paradigm></paradigm></found_lemmata>"
+              "<found_lemmata><lemma>aanbidden</lemma><lemma_part_of_speech>VRB(finiteness=inf)</lemma_part_of_speech><pronunciation>'anbɪdən</pronunciation>"
+              "</found_lemmata></root>")
+    # the diminutive's gender, plural and sound are its own, and a word of another spelling is another word
+    assert open_sources.taalunie_of(answer, "aanbidder") == ({"Masc", "Fem"}, {"aanbidders"}, ["?:/anˈbɪdər/", "?:/anˈbɪdɛr/"])
+    assert open_sources.taalunie_of(answer, "aanbidden") == (set(), set(), ["?:/ˈanbɪdən/"])  # a verb has its stress only
+    table = {"aanbidder": ({"Masc", "Fem"}, [(set(), "/anˈbɪdər/", True)], {"aanbidders"}, {"the Taalunie's word list"})}
+    entry = {"lexemes": [{"lemma": "aanbidder", "pos": "NOUN", "grammar": {"gender": "Masc"}, "pronunciations": [{"variety": "nl-NL", "ipa": "/ˈaːmbɪdər/"}]}]}
+    assert [(f["fact"], f["verdict"]) for f in witness.findings("nl", entry, table)] == [("gender", "agrees"), ("stressed syllable", "differs")]
+    entry["lexemes"][0]["pronunciations"][0]["ipa"] = "/aːmˈbɪdər/"  # the list writes a for aː and n for m: set apart, it confirms and cannot contradict
+    assert [(f["fact"], f["verdict"]) for f in witness.findings("nl", entry, table)] == [("gender", "agrees"), ("stressed syllable", "agrees")]
+
+
+def test_asking_the_word_list_keeps_each_answer_and_asks_no_word_twice(tmp_path):
+    import open_sources
+    asked = []
+
+    def fetch(word):
+        asked.append(word)
+        if word == "kapot":
+            raise OSError("no answer")
+        return f"<root>{word}</root>"
+
+    assert open_sources.ask_taalunie(["weg", "kapot", "c/o"], tmp_path, pause=0, fetch=fetch) == 2
+    assert open_sources.ask_taalunie(["weg", "kapot", "c/o", "huis"], tmp_path, pause=0, fetch=fetch) == 1
+    assert asked == ["weg", "kapot", "c/o", "kapot", "huis"]  # the one that got no answer is asked again, the others never
+    assert open_sources.taalunie_file(tmp_path, "c/o").read_text(encoding="utf-8") == "<root>c/o</root>"

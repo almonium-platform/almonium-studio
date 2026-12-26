@@ -2412,6 +2412,69 @@ The list could check every Dutch diminutive, not only the 62: it is the authorit
 for. That is 11,400 questions to a public service, so it waits for the owner's word, and for a look at whether
 the Instituut voor de Nederlandse Taal gives the list as a download (not checked).
 
+### The check against sources reaches Dutch, Polish and Ukrainian (26 December 2026)
+
+`witness.py` holds four facts of an entry against what a source states (gender, plural, the stressed syllable,
+the sounds), and `settle_v4.py` asks a model once about each entry a source contradicts and keeps a change only
+where the source then agrees. Both had been made for the first seven languages. The five written since were
+never given their lines in the tables of `witness.py`: it crashed on Dutch, and no timer runs it, so nobody
+saw. It now runs for every written language (a language without rules of its own is compared as it is written;
+`tests/test_language_ready.py` holds that), and `language_ready.py` lists the language's line there among what a
+new language owes.
+
+**First run, read only.** Words that differ from the English Wiktionary, the only source these languages had:
+
+| | entries | gender | plural | stress | sounds | any |
+|---|---:|---:|---:|---:|---:|---:|
+| Dutch | 31,099 | 694 | 74 | 558 | 1,489 | 2,698 |
+| Polish | 34,667 | 30 | 0 | 68 | 686 | 778 |
+| Ukrainian | 23,509 | 21 | 0 | 470 | 349 | 821 |
+
+The sounds are counted after the first notation rules (`FINER`, `SAME_SOUND`, `EITHER` for nl, pl, uk): before
+them Polish agreed in 63% of its transcriptions and Ukrainian in 7%, nearly all of it one sound written with
+two symbols (Polish ɨ and ɘ, Ukrainian's narrow [ɐ ɫ ʊ e]). What is left of the sounds is still partly notation
+(Polish nasal vowels, Dutch d or t before a voiced stop), so the sounds were not acted on. Swedish and Turkish
+have some 120 entries each, too few to read their habits from.
+
+**A disagreement is a lead.** Of twenty stress disagreements read, about half were ours (Dutch aanbidder and
+aangaande stressed on aan-, Ukrainian авто, вельми, видно) and half the source's or a second accepted way
+(comateus, corrumperen, crucifix).
+
+**The Taalunie's word list as a second source for Dutch.** The official list (woordenlijst.org) states a word's
+gender, its plural and its stressed syllable. It has no file to load, so it was asked for the 1,313 Dutch words
+Wiktionary contradicted us on, and no others (`open_sources.py --ask-taalunie`, answers kept, table
+`wiktionary/nl.taalunie.facts.tsv`; its loose vowel notation is set apart, so it can confirm a sound and cannot
+contradict one). With it the Dutch disagreements fell from 1,313 words to 329: gender 701 findings to 46 (most
+were masculine against feminine, which the list gives as m/v, or Wiktionary's own mistake, as for
+aankoopbedrag), plural 74 to 24, stress 558 words to 260. For 984 of the 1,313 words the official list has
+what the entry has: with Wiktionary alone each of them was a question to pay for, and a chance of a wrong change.
+
+**The second look**, about gender, plural and stress only (`settle_v4.py --facts gender,plural,stress`, which
+then holds a change of stress to moving the stress and nothing else), Opus at medium effort on the Claude plan:
+
+| | entries asked | list price | gender changed, kept | plural changed, kept | transcriptions changed, kept, disputed | entries corrected |
+|---|---:|---:|---|---|---|---:|
+| Dutch (two sources) | 329 | $7.34 | 34, 12 | 19, 5 | 490, 50, 52 | 268 |
+| Polish | 98 | $1.88 | 2, 28 | - | 38, 33, 2 | 40 |
+| Ukrainian | 491 | $10.07 | 1, 20 | - | 346, 134, 1 | 342 |
+
+650 entries get a corrected fact for $19.30. A disputed change (the model moved the stress and changed a sound
+with it, as in adellijk) is on file and applied nowhere. Polish and Ukrainian rest on one source and the model
+together; a second source for them (their own Wiktionaries, where kaikki.org has the extract) is owed.
+
+**How a decision reaches the entry.** The laptop asks; the host's ingest writes a verified decision into the
+word's own file. The decisions folder (`out/review-settle`) had not been shared since the dictionary moved to
+the host, so a decision made on the laptop changed nothing: `lexicon_data_sync.entry_dirs()` now carries it.
+
+**What this laptop lacks.** `language_ready.py` shows no second-source table for any language here: the tables
+of CMUdict, Britfone, OpenRussian and the six own-edition Wiktionaries were not rebuilt after the disk was
+remade on 1 December (`open_sources.py --from FOLDER --fetch`, 1.6 GB). Until they are, every check on this
+machine has one source.
+
+**Not done.** The check is still run by hand. Making it part of the pipeline means: the facts tables on the
+host (the Taalunie's answers are on the laptop only), a disagreement of two sources turned into a fault the
+ten-minute repair job sees and mends with the sources shown, and its count on the Studio's Entries page.
+
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 
 The keys of v4.29 are for a writer of today. The entries written before said the same things in a note, and

@@ -70,11 +70,17 @@ A review folder marked `written-for-the-dictionary` also contributes entries.
 OWN = ("ingest-state", "repair-state", "repair/_summary.json", CLEAN)
 
 
+# The decisions of settle_v4.py: a second look at a fact the sources contradict. The machine that asks is the
+# laptop and the one that writes a decided fact into the entry's file is the host (its ingest), so the folder is
+# shared: until 26 December 2026 it was not, and a decision made after the dictionary moved to the host changed nothing.
+DECIDED = "review-settle"
+
+
 def entry_dirs():
-    """Every folder that holds the dictionary's entries. A review- folder a writer on another plan wrote for the
-    dictionary (marked written-for-the-dictionary) is one: until 3 December 2026 it was left out, and the
-    Gemini entries were neither backed up nor shared."""
-    names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in ("repair", "enrichment")
+    """Every folder that holds the dictionary's entries, and the decisions about them. A review- folder a writer
+    on another plan wrote for the dictionary (marked written-for-the-dictionary) is one: until 3 December 2026 it
+    was left out, and the Gemini entries were neither backed up nor shared."""
+    names = {d.name for d in OUT.iterdir() if d.is_dir() and (d.name.endswith("-v4") or d.name in ("repair", "enrichment", DECIDED)
                                                                or (d / SPOKEN_FOR).is_file())}
     # A folder with no file in it is none: git carries no empty folder, so the other machine never has it. The
     # laptop's empty out/cc-opus-v4 put its line into .gitignore on every sync and the host took it out again,

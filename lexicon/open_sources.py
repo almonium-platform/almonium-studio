@@ -10,6 +10,11 @@ people who do nothing else, each free to load whole, and none of them is copied 
   OpenRussian  Russian: 60,000 words with their stress in every form, and the gender of nouns
                (nouns.csv, verbs.csv, adjectives.csv, others.csv; CC BY-SA)
 
+  The Taalunie's word list  Dutch: the official list (woordenlijst.org) with the gender, the plural, the
+               diminutives and the stressed syllable of each word. It has no file to load: it is asked word by
+               word, one a second, and its answers are kept, so only the words that need a second source are
+               asked (the ones Wiktionary contradicts us on: --ask-taalunie)
+
   Each language's own Wiktionary  the German Wiktionary for German, the Wiktionnaire for French, and so on: fuller
                for its own language than the English edition the index is built from, and written by its
                speakers (kaikki.org's <lang>-extract.jsonl.gz; CC BY-SA). Read for gender, plural and sounds, and
@@ -17,6 +22,8 @@ people who do nothing else, each free to load whole, and none of them is copied 
 
     open_sources.py --from FOLDER [--fetch]     (run from the studio repository root; FOLDER holds the files named
                                                 above, and --fetch downloads the ones it lacks, 1.6 GB in all)
+    open_sources.py --from FOLDER --ask-taalunie WORDS.json     (asks for the words of the JSON list that FOLDER/taalunie
+                                                has no answer for yet, then writes wiktionary/nl.taalunie.facts.tsv)
 
 writes wiktionary/en.cmudict.facts.tsv, en.britfone.facts.tsv, ru.openrussian.facts.tsv (the shape of
 <lang>.facts.tsv) and ru.openrussian.stress.tsv (the shape of ru.stress.tsv). witness.facts() and
@@ -35,8 +42,12 @@ import csv
 import gzip
 import json
 import re
+import html
 import sys
+import time
 import unicodedata
+import urllib.parse
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
@@ -224,6 +235,81 @@ def hiragana(text):
     return "".join(chr(ord(ch) - 0x60) if "ァ" <= ch <= "ヶ" else ch for ch in text)
 
 
+TAALUNIE = ("https://woordenlijst.org/MolexServe/lexicon/find_wordform?database=gig_pro_wrdlst&wordform={word}"
+            "&part_of_speech=&paradigm=true&diminutive=true&onlyvalid=true&regex=false")
+
+
+def taalunie_file(folder, word):
+    return Path(folder) / "taalunie" / (urllib.parse.quote(word, safe="") + ".xml")
+
+
+def ask_taalunie(words, folder, pause=1.0, fetch=None):
+    """Ask the word list for every word it has not been asked for yet and keep each answer as it came, one file a
+    word. Returns how many were asked. A word that gets no answer is left for the next run; thirty in a row stop it."""
+    def asked(word):
+        req = urllib.request.Request(TAALUNIE.format(word=urllib.parse.quote(word)), headers={"User-Agent": "almonium-lexicon-research/1.0"})
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return response.read().decode("utf-8")
+    done = failed = 0
+    for word in words:
+        target = taalunie_file(folder, word)
+        if target.exists():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.write_text((fetch or asked)(word), encoding="utf-8")
+            done, failed = done + 1, 0
+        except OSError as e:
+            failed += 1
+            print(f"  {word}: {type(e).__name__}: {str(e)[:100]}", flush=True)
+            if failed >= 30:
+                break
+        time.sleep(pause)
+    return done
+
+
+def taalunie_of(answer, word):
+    """(genders, plurals, transcriptions) the word list states of a word, from its answer to a search for the
+    spelling. Every word of that spelling counts, so a value any of them has agrees. The gender and the plural are
+    a noun's; the transcription, which is there for the stress, is of any kind of word. The list writes the stress
+    as an apostrophe before the syllable and its vowels more loosely than we do (a for aː), so a transcription is
+    set apart: it can confirm our sounds and cannot contradict them, and its stress counts like any other."""
+    genders, plurals, said = set(), set(), []
+    for lemma in re.findall(r"<found_lemmata>.*?</found_lemmata>", answer, re.S):
+        head = re.match(r"<found_lemmata><lemma>(.*?)</lemma>.*?<lemma_part_of_speech>(.*?)</lemma_part_of_speech>", lemma, re.S)
+        if not head or html.unescape(head.group(1)) != word:
+            continue
+        own = lemma  # without the diminutives, which are words of their own with a paradigm each
+        if "<diminutives>" in own:
+            own = own[:own.index("<diminutives>")] + own[own.rindex("</diminutives>"):]
+        for text in filter(None, (t.strip() for found in re.findall(r"<pronunciation>(.*?)</pronunciation>", own) for t in html.unescape(found).split(";"))):
+            if f"?:/{text.replace(chr(39), 'ˈ')}/" not in said:
+                said.append(f"?:/{text.replace(chr(39), 'ˈ')}/")
+        if head.group(2).startswith("NOU"):
+            stated = re.search(r"gender=([a-z/]+)", head.group(2))
+            genders |= {GENDER[g] for g in (stated.group(1).split("/") if stated else []) if g in GENDER}
+            for form in re.findall(r"<paradigm><arch>.*?</paradigm>", own, re.S):
+                kind, text = re.search(r"<part_of_speech>(.*?)</part_of_speech>", form), re.search(r"<wordform>(.*?)</wordform>", form)
+                if kind and text and "number=pl" in kind.group(1):
+                    plurals.add(html.unescape(text.group(1)))
+    return genders, plurals, said
+
+
+def taalunie(folder):
+    """(transcriptions, genders, plurals) of every word the folder holds an answer for, as write_facts takes them."""
+    said, genders, plurals = {}, {}, {}
+    for path in sorted((Path(folder) / "taalunie").glob("*.xml")):
+        word = urllib.parse.unquote(path.stem)
+        its_genders, its_plurals, its_said = taalunie_of(path.read_text(encoding="utf-8"), word)
+        if its_said:
+            said[word] = its_said
+        if its_genders:
+            genders[word] = its_genders
+        if its_plurals:
+            plurals[word] = its_plurals
+    return said, genders, plurals
+
+
 def write_facts(name, said=None, genders=None, place="", plurals=None):
     """A facts table. said holds transcriptions; with a place they are all of that place, without one each already
     carries its own ("Portugal:/…/", "?:/…/")."""
@@ -285,10 +371,16 @@ def main():
     ap.add_argument("--from", dest="folder", required=True, help="the folder that holds the downloaded files")
     ap.add_argument("--own", default="de,fr,es,it,pt,ru", help="the languages whose own Wiktionary is read (each takes a minute or so)")
     ap.add_argument("--fetch", action="store_true", help="download the files the folder does not hold yet")
+    ap.add_argument("--ask-taalunie", help="a JSON list of Dutch words: ask woordenlijst.org for the ones not asked yet, one a second")
     args = ap.parse_args()
     folder = Path(args.folder)
     if args.fetch:
         fetch(folder)
+    if args.ask_taalunie:
+        print(f"asked the Taalunie's word list for {ask_taalunie(json.loads(Path(args.ask_taalunie).read_text(encoding='utf-8')), folder)} words")
+    if (folder / "taalunie").is_dir():
+        said, genders, plurals = taalunie(folder)
+        write_facts("nl.taalunie.facts.tsv", said, genders, plurals=plurals)
     if (folder / "cmudict.dict").exists():
         write_facts("en.cmudict.facts.tsv", cmudict(folder / "cmudict.dict"), place="General-American")
     if (folder / "britfone.main.3.0.1.csv").exists():

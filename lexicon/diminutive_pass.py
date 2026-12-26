@@ -73,6 +73,7 @@ import ingest_v4  # noqa: E402
 import lemma_index  # noqa: E402
 import note_links  # noqa: E402
 import note_pass  # noqa: E402
+import open_sources  # noqa: E402
 import repair_v4  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 
@@ -612,8 +613,7 @@ def settle_rarity(dry_run=False):
 
 # ---- the forms the readers call wrong, held against the official word list ----
 
-OFFICIAL = ("https://woordenlijst.org/MolexServe/lexicon/find_wordform?database=gig_pro_wrdlst&wordform={word}"
-            "&part_of_speech=&paradigm=true&diminutive=true&onlyvalid=true&regex=false")
+OFFICIAL = open_sources.TAALUNIE  # the same question open_sources.py asks for a word's gender, plural and stress
 
 
 def official_of(answer, noun):

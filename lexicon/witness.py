@@ -52,7 +52,9 @@ STRESS = "ˈ"
 SYLLABLE_OF_ITS_OWN = re.compile("([mnŋɱlrɹ])[\u0329\u030d]")
 ASSIMILATED = {"de": {"ŋ": "n", "ɱ": "n"}}  # German -en said as [ŋ̩] after g and [ɱ̩] after f is still /ən/
 FINER = {"en": "\u032f\u031f\u0308\u0325\u031e\u031d\u032a\u032c\u0303ʰˑ", "de": "\u032f\u0325\u0320ʰʼˑʔ", "ru": "\u032f\u0361",
-         "fr": "", "es": "\u031e\u032a\u0303\u032f", "it": "", "pt": ""}
+         "fr": "", "es": "\u031e\u032a\u0303\u032f", "it": "", "pt": "",
+         # a language with no line here is compared as it is written: nothing has been read off its disagreements yet
+         "nl": "\u032f", "pl": "\u032f", "uk": "\u032f\u0361\u031e\u031f\u0320"}
 SAME_SOUND = {"": {"ɡ": "g", "ɹ": "r", "‿": ""},
               # iː and uː are kept apart from the weak i of "happy" and u of "situation", which Wiktionary writes ɪ and ʊ
               "en": {"iː": "I", "uː": "U", "ɛː": "eə", "ɛ": "e", "ɜːr": "ər", "ɜr": "ər", "ɝ": "ər", "ɚ": "ər", "əː": "ɜ", "ɫ": "l", "ʍ": "w",
@@ -65,7 +67,10 @@ SAME_SOUND = {"": {"ɡ": "g", "ɹ": "r", "‿": ""},
               "it": {"aw": "au", "ew": "eu", "tts": "ts", "ddz": "dz"},  # Wiktionary writes the z of "precauzione" double and "causa" with w
               "pt": {"x": "ʁ", "h": "ʁ", "ɦ": "ʁ", "χ": "ʁ", "r": "ʁ", "ɻ": "ɾ", "ɫ": "l", "w̃": "u", "j̃": "i", "j": "i", "w": "u", "ʷ": "u", "ː": ""},
               # Wiktionary's Russian is narrow: the vowels it writes between soft consonants and the dark l are ours without the detail
-              "ru": {"ɫ": "l", "ʊ": "u", "ɛ": "e", "æ": "a", "ɵ": "o", "ʉ": "u", "ɔ": "o", "ɣ": "g", "ː": ""}}
+              "ru": {"ɫ": "l", "ʊ": "u", "ɛ": "e", "æ": "a", "ɵ": "o", "ʉ": "u", "ɔ": "o", "ɣ": "g", "ː": ""},
+              "pl": {"ɘ": "ɨ"},  # Wiktionary's newer transcriptions write the vowel of "syn" so
+              # Wiktionary's Ukrainian is narrow: unstressed a, the dark l, v as a glide beside a consonant or at the end
+              "uk": {"ɐ": "a", "ɫ": "l", "ʊ": "u", "w": "ʋ", "ʍ": "ʋ", "o": "ɔ"}}
 # A sound written two ways by its place in the word and not by what is said. Spanish: Wiktionary writes a stop
 # before a consonant as its voiced one (/ˈaɡto/ for "acto") and n before b as m. Portuguese: a vowel before m
 # or n as a nasal one, and the first vowel of "estrada" in Portugal as /(i)/ where a dictionary there prints /ɨ/.
@@ -99,12 +104,20 @@ EITHER = {"en": [("ə", v) for v in "ɪʊ-eæɑɒʌɔ"] + [("i", "ɪ"), ("i", "I
           # written as a vowel or as its glide ("mutualisme" with /y.a/ or /ɥa/)
           "fr": [("ə", "-"), ("y", "ɥ"), ("u", "w"), ("i", "j")],
           "it": [("s", "z")],  # s between vowels, voiced in the north and in most dictionaries, voiceless in Tuscany
-          "ru": [("i", "ɪ"), ("ɪ", "e"), ("ə", "e")]}
+          "ru": [("i", "ɪ"), ("ɪ", "e"), ("ə", "e")],
+          # Dutch: i after a vowel as a vowel or as j ("aaien"), n before k and g, and v, z, g at the start of a syllable,
+          # voiceless in the north and voiced in most dictionaries
+          "nl": [("i", "j"), ("j", "-"), ("n", "ŋ"), ("f", "v"), ("s", "z"), ("x", "ɣ")],
+          # Polish: k and g before i with the soft mark or without, a soft consonant before a vowel as ʲ or j, n before k
+          "pl": [("ʲ", "-"), ("ʲ", "j"), ("n", "ŋ")],
+          # Ukrainian: an unstressed и or е is [e] to Wiktionary, a consonant before і soft or not, й and в after a vowel
+          "uk": [("ɪ", "e"), ("ɛ", "e"), ("ʲ", "-"), ("j", "i"), ("ʋ", "u")]}
 LENGTH = frozenset(("ː", "-"))
 EITHER = {lang: {frozenset(pair) for pair in pairs} for lang, pairs in EITHER.items()}
 FIRST_VOWEL = re.compile("[aeiouyɑɐɒæɛɜəɪʏʊøœɔʌ][\u0300-\u036f]*[aeiouyɑɐɒæɛɜəɪʏʊøœɔʌ]?[\u0300-\u036f]*ː?")
 NO_WORD_STRESS = {"fr"}  # French stresses the end of a phrase, not a syllable of the word: the mark our list asks for says nothing
-SOURCE_NAMES = {"cmudict": "CMUdict", "britfone": "Britfone", "openrussian": "OpenRussian", "native": "the language's own Wiktionary"}
+SOURCE_NAMES = {"cmudict": "CMUdict", "britfone": "Britfone", "openrussian": "OpenRussian", "native": "the language's own Wiktionary",
+                "taalunie": "the Taalunie's word list"}
 OPTIONAL = re.compile(r"\(([^()]*)\)|⁽([^⁽⁾]*)⁾")
 # Where a sound that differs is, more often than not, another accepted way of saying the word and not a fault,
 # by a hand count of sixty such words: English, whose dictionaries give two or three ways for one word in ten
@@ -208,8 +221,8 @@ def one_spelling(lang, text, variety=""):
     if lang == "de":
         text = long_under_stress(text)
     # taken apart first, so that a mark is dropped also where it comes inside one character (ĩ in the Wikcionario's [ˈmĩ.na])
-    text = unicodedata.normalize("NFC", "".join(ch for ch in unicodedata.normalize("NFD", text) if ch not in DROPPED and ch not in FINER[lang]))
-    for table in (SAME_SOUND[""], SAME_SOUND.get(variety, {}), SAME_SOUND[lang]):
+    text = unicodedata.normalize("NFC", "".join(ch for ch in unicodedata.normalize("NFD", text) if ch not in DROPPED and ch not in FINER.get(lang, "")))
+    for table in (SAME_SOUND[""], SAME_SOUND.get(variety, {}), SAME_SOUND.get(lang, {})):
         for old in sorted(table, key=len, reverse=True):
             text = text.replace(old, table[old])
     for pattern, new in BY_PLACE.get(lang, ()):

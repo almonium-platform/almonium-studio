@@ -88,3 +88,21 @@ def test_the_same_entry_asks_the_same_question_in_every_run():
     seen = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={"PYTHONHASHSEED": str(seed), "PATH": "/usr/bin:/bin"},
                            cwd=Path(__file__).resolve().parents[2]).stdout for seed in (1, 2, 3, 4, 5)}
     assert len(seen) == 1 and seen != {""}
+
+
+def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_moving_the_stress(monkeypatch):
+    """Polish, Dutch and Ukrainian, 26 December 2026: their sounds still differ from the sources in notation, so the
+    first run asked about gender, plural and stress. A sound that differs is then no finding and no reason to
+    dispute a change, but the change may move nothing except the stress."""
+    entry = word("/ˈpa.le.bɾa/")  # stressed on the first syllable, and with e where the source has a
+    assert [lead["fact"] for lead in settle_v4.leads_of("es", entry, TABLE)] == ["transcription"]
+    monkeypatch.setattr(settle_v4, "FACTS", {"gender", "plural", "stressed syllable"})
+    leads = settle_v4.leads_of("es", entry, TABLE)
+    assert [(lead["fact"], "  [" in lead["detail"]) for lead in leads] == [("stressed syllable", False)]
+    moved, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈle.bɾa/", "why": "llana"}]}, TABLE)
+    assert moved["verified"] is True and moved["fact"] == "stressed syllable"
+    other, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈla.bɾa/", "why": "llana"}]}, TABLE)
+    assert other["verified"] is False  # it changed a sound too, which nobody asked about
+    assert settle_v4.leads_of("es", word("/pa.ˈle.bɾa/"), TABLE) == []  # the sounds alone are not asked about
+    monkeypatch.setattr(settle_v4, "FACTS", {"gender"})
+    assert [lead["fact"] for lead in settle_v4.leads_of("es", word("/ˈpa.le.bɾa/", gender="Masc"), TABLE)] == ["gender"]

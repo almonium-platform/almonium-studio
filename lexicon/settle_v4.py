@@ -59,6 +59,7 @@ A transcription is changed only for a different sound or a different stressed sy
 {reading}
 Return JSON only: {{"decisions": [{{"n": 1, "verdict": "change", "value": "...", "why": "..."}}, {{"n": 2, "verdict": "keep", "why": "..."}}]}}"""
 STOP_FILE = ""
+FACTS = None  # --facts: the kinds of fact asked about, where a run is not to ask about all of them
 
 
 PLURAL = ('For a plural there is a third answer, "add": the entry\'s plural is right and the sources\' is a second accepted one (French "cameramen" and '
@@ -90,7 +91,13 @@ def leads_of(lang, entry, table):
         asked.append(lead)
         if key:
             seen[key] = lead
-    return asked
+    if FACTS is None:
+        return asked
+    # a run that leaves the sounds out asks about the stress alone, also of a transcription whose sounds differ too
+    for lead in asked:
+        if lead["fact"] == "transcription" and "sounds" not in FACTS:
+            lead["fact"], lead["detail"] = "stressed syllable", lead["detail"].partition("  [")[0]
+    return [lead for lead in asked if lead["fact"] in FACTS or (lead["fact"] == "transcription" and "stressed syllable" in FACTS)]
 
 
 def question(lang, headword, entry, leads):
@@ -114,8 +121,15 @@ def question(lang, headword, entry, leads):
 
 
 def verified(lang, entry, lead, table):
-    """Whether the sources have no quarrel left with the fact a decision changed."""
+    """Whether the sources have no quarrel left with the fact a decision changed. Where a run asked about the
+    stress alone, the sounds are not held against the sources (they were not asked about, and may differ in
+    notation only): the change stands when the stress agrees and it moved nothing but the stress."""
     kinds = {"gender"} if lead["fact"] == "gender" else {"plural"} if lead["fact"] == "plural" else {"sounds", "stressed syllable"}
+    if FACTS is not None and lead["fact"] == "stressed syllable" and "sounds" not in FACTS:
+        kinds = {"stressed syllable"}
+        now = [p.get("ipa") or "" for p in entry["lexemes"][lead["lexeme"]].get("pronunciations") or [] if p.get("variety") == lead.get("variety")]
+        if not any(witness.sounds(lang, ipa, lead.get("variety") or "") == witness.sounds(lang, lead["was"], lead.get("variety") or "") for ipa in now):
+            return False
     for finding in witness.findings(lang, entry, table):
         if finding["lexeme"] == lead["lexeme"] and finding["fact"] in kinds and finding["verdict"] == "differs" \
                 and (finding.get("variety") in (None, lead.get("variety"))) and not (finding["fact"] == "sounds" and lang in witness.ACCEPTED_VARIANTS):
@@ -217,7 +231,7 @@ def settle_one(a, lang, table, headword, entry, leads):
 
 
 def main():
-    global STOP_FILE
+    global STOP_FILE, FACTS
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--langs", default="es,it,pt,ru,fr,de,en")
     ap.add_argument("--take", default="", help="how many entries of each language, drawn at random: pt:10,es:6 (a language not named: all)")
@@ -227,8 +241,10 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other")
+    ap.add_argument("--facts", default="", help="ask only about these: gender, plural, stress, sounds (comma-separated; all when not given)")
     a = ap.parse_args()
     STOP_FILE = a.stop_file
+    FACTS = {{"stress": "stressed syllable"}.get(name, name) for name in a.facts.split(",") if name} or None
     EMPTY.mkdir(parents=True, exist_ok=True)
     take = dict((part.split(":")[0], int(part.split(":")[1])) for part in a.take.split(",") if part)
     for lang in a.langs.split(","):

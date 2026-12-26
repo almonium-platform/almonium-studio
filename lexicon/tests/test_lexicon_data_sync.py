@@ -26,6 +26,16 @@ def test_what_a_machine_keeps_for_itself_is_not_shared(tmp_path, monkeypatch):
     assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4", "repair"]
 
 
+def test_the_decisions_of_a_second_look_are_shared_so_that_the_machine_that_derives_has_them(tmp_path, monkeypatch):
+    """The laptop asks (settle_v4.py) and the host's ingest writes the decided fact into the entry's file."""
+    monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
+    for name in ("review-settle/pl", "review-loop/pl", "cc-claude-opus-5-5-v4/pl"):
+        (tmp_path / name).mkdir(parents=True)
+        (tmp_path / name / "amunicja.json").write_text("{}")
+
+    assert lexicon_data_sync.entry_dirs() == ["cc-claude-opus-5-5-v4", "review-settle"]
+
+
 def test_a_folder_with_no_file_in_it_is_not_listed_since_git_carries_none_to_the_other_machine(tmp_path, monkeypatch):
     """The laptop's empty out/cc-opus-v4 had the two machines undo each other's .gitignore on every sync."""
     monkeypatch.setattr(lexicon_data_sync, "OUT", tmp_path)
