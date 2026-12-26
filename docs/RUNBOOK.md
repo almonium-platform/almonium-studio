@@ -480,8 +480,9 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   stand behind a correction, and signed off unless a serious finding they
   agree on could not be placed in the text. Since 1 December 2026 such a
   finding first has its paragraph rewritten for its meaning
-  (`adaptation_wording.repair_translation_chapter`, once per paragraph, kept
-  in the production's `repaired` across restarts) and read again by the
+  (`adaptation_wording.repair_translation_chapter`; since 26 December up to
+  `SETTLE_ROUNDS` = 5 times while a rewrite changes something, counted in the
+  production's `repaired` across restarts) and read again by the
   editors; only what they still both stand behind holds it. A language that already has a
   translation in the same register is reviewed, not translated again. A
   translation started again asks only for the chapters it has no answer for:
@@ -618,6 +619,11 @@ touched for two hours, saying it was left behind (`jobs/janitor.py`;
 A closed job is started again the usual way, and every paid result it had
 saved is reused. Jobs that wait on a Batch at the provider or on a promotion
 target are not closed: silence is what waiting looks like there.
+
+Since 26 December 2026 the small jobs that follow a change of text (sentences,
+lexical, source QA) are closed by the clock once silent for five minutes
+(`janitor.TEXT_JOB_SILENT`): a release left them "running" on a text that had
+moved on, and the book waited half an hour for each.
 
 Since 25 December 2026 a job whose worker stopped is started again by itself
 five minutes later, whether a production asked for it or a person did

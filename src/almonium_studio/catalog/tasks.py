@@ -20,6 +20,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
+from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.processing.lexical import (
     LEXICAL_PROCESSOR_VERSION,
     LEXICAL_SCHEMA_VERSION,
@@ -82,27 +83,28 @@ def split_edition_sentences(edition_id: str) -> None:
         blocks = list(edition.blocks.exclude(text=""))
         sentence_count = 0
         updated_at = timezone.now()
-        for block in blocks:
-            offset = 0
-            found = []
-            for sentence in split_sentences(block.text, edition.language):
-                start = block.text.find(sentence, offset)
-                if start < 0:
-                    start = offset
-                end = start + len(sentence)
-                found.append({"start": start, "end": end})
-                offset = end
-            # spaCy gives a lone «, » or dialogue dash a sentence of its own (14% of French
-            # sentences): each joins the sentence it belongs to (processing/punctuation.py).
-            spans = [
-                {"id": f"{block.block_id}.s{sequence}", **span}
-                for sequence, span in enumerate(
-                    fold_punctuation(block.text, found, edition.language), start=1
-                )
-            ]
-            sentence_count += len(spans)
-            block.sentences = spans
-            block.updated_at = updated_at
+        with heartbeat(run.id):  # a long book takes minutes (janitor.TEXT_JOB_SILENT)
+            for block in blocks:
+                offset = 0
+                found = []
+                for sentence in split_sentences(block.text, edition.language):
+                    start = block.text.find(sentence, offset)
+                    if start < 0:
+                        start = offset
+                    end = start + len(sentence)
+                    found.append({"start": start, "end": end})
+                    offset = end
+                # spaCy gives a lone «, » or dialogue dash a sentence of its own (14% of French
+                # sentences): each joins the sentence it belongs to (processing/punctuation.py).
+                spans = [
+                    {"id": f"{block.block_id}.s{sequence}", **span}
+                    for sequence, span in enumerate(
+                        fold_punctuation(block.text, found, edition.language), start=1
+                    )
+                ]
+                sentence_count += len(spans)
+                block.sentences = spans
+                block.updated_at = updated_at
         with transaction.atomic():
             # Every writer of an edition's blocks takes them in id order first
             # (refresh_projections, the clean-ups). An UPDATE locks rows in the order it
@@ -210,7 +212,8 @@ def analyze_edition_lexicon(edition_id: str) -> None:
             .select_related("chapter")
             .order_by("chapter__sequence", "sequence")
         ]
-        profile, useful_words, tally = analyze_lexicon(blocks, edition.language)
+        with heartbeat(run.id):  # a long book takes minutes (janitor.TEXT_JOB_SILENT)
+            profile, useful_words, tally = analyze_lexicon(blocks, edition.language)
         payloads = {
             EditionArtifact.Kind.LEXICAL_PROFILE: profile,
             EditionArtifact.Kind.USEFUL_WORDS: useful_words,
@@ -378,7 +381,8 @@ def analyze_edition_source_quality(edition_id: str) -> None:
             .select_related("chapter")
             .order_by("chapter__sequence", "sequence")
         ]
-        findings = analyze_source_quality(blocks, edition.language)
+        with heartbeat(run.id):
+            findings = analyze_source_quality(blocks, edition.language)
         payload = {
             "schema_version": SOURCE_QA_SCHEMA_VERSION,
             "language": edition.language,

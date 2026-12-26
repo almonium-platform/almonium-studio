@@ -5190,3 +5190,49 @@ check cost a few cents; a guide left refused costs the book its page, and its
 translations theirs. The refused runs are taken up again by themselves, from
 the last refusal, with every earlier answer kept. `--more-rounds` now adds
 four. Book pitches keep their own limit of two (`extras/book_pitches.py`).
+
+## A paragraph is rewritten for its meaning as often as there are rounds (26 December 2026)
+
+**What happened.** The B1 of *The Great Gatsby* was held on one paragraph with three of its
+five rounds unused. The auditors had agreed on something serious in it, the adapter had
+rewritten it, and the new wording said "Wilson's doubts about his wife" for the original's
+"suspicions of his wife": serious again, agreed again. A paragraph was rewritten once for its
+serious findings, so nothing was left to try. The owner agreed to the change the same day.
+
+**The rule.**
+
+- A level (`production._settle`): every round rewrites the paragraphs of the serious findings
+  both auditors stand behind, whether or not an earlier round rewrote them. The limit is
+  `SETTLE_ROUNDS = 5`, as for everything else a round does, and a round in which nothing is
+  written in and nothing changes ends it. For minor findings a paragraph is still rewritten
+  once at most, and not after it was rewritten for a serious one.
+- A translation (`production._corrections`): the same paragraph up to `SETTLE_ROUNDS` times.
+  `repaired` names it once for each rewrite. After the first try, a rewrite that changes
+  nothing ends it, because there is nothing new for the editors to read.
+
+This replaces "once for its serious findings" in the sections of 23 and 25 December above. A
+book held under the old rule is not opened by itself.
+
+Tests: `test_a_rewrite_that_brings_a_new_serious_finding_is_put_right_too`,
+`test_a_rewrite_that_changes_nothing_ends_the_rounds` and
+`test_a_translated_paragraph_is_rewritten_again_while_that_changes_something`
+(`tests/catalog/test_production.py`).
+
+## A small job of a text is closed five minutes after its worker stopped (26 December 2026)
+
+**What happened.** A release stops a worker in the middle of counting a book's words. The
+queue gives the message to the next worker, which works on the text as it is by then. Where
+corrections had changed the text meanwhile it made a run of its own, and the first run stayed
+"running" with nobody on it. A production waits for its edition's jobs, so *La Dame aux
+camélias* and *Great Expectations* stood still after releases that night: up to half an hour
+each time (`production.STALL`), and the pages showed the job for two hours
+(`janitor.ABANDONED_AFTER`).
+
+**The rule.** The jobs that follow every change of a text (sentences, word counts, the look
+for faults of the source: `janitor.FOLLOW_A_TEXT`) touch their run every minute while they
+work, and the clock closes one that was silent for `janitor.TEXT_JOB_SILENT` = 5 minutes, every
+round (`close_text_jobs_left_behind`). Every other limit stands. The jobs that ask a model have
+been started again after five minutes since 25 December (`jobs/watch.py`).
+
+Test: `test_a_small_job_of_a_text_is_closed_minutes_after_its_worker_stopped`
+(`tests/catalog/test_janitor.py`).

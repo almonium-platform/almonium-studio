@@ -43,6 +43,48 @@ WORKED_BY_ONE_PROCESS = (
 )
 
 
+# The small jobs that follow every change of a text: its sentences, its word counts, the look
+# for faults of the source. They touch their row every minute while they live (``heartbeat``).
+FOLLOW_A_TEXT = (
+    PipelineRun.Stage.SENTENCES,
+    PipelineRun.Stage.LEXICAL,
+    PipelineRun.Stage.SOURCE_QA,
+)
+# So one silent this long, four touches missed, has no worker.
+TEXT_JOB_SILENT = timedelta(minutes=5)
+
+
+def close_text_jobs_left_behind() -> int:
+    """Close the small jobs of a text whose worker stopped, minutes after it did.
+
+    A release stops the worker in the middle of one, and the queue gives its message to the
+    next worker. That one works on the text as it is by then: where the text has moved on
+    meanwhile it makes a run of its own, and the first stays "running" with nobody on it. A
+    production waits for the jobs of its edition, so until 26 December 2026 each release left
+    some books standing for half an hour (``production.STALL``), and the pages showed the job
+    for two. A job that is only waiting for its new worker is taken up as usual: closing it
+    does not stop that.
+
+    The clock calls this every round. These jobs are never on the plans queue, so a pause of
+    the plans says nothing about them.
+    """
+
+    now = timezone.now()
+    closed = PipelineRun.objects.filter(
+        stage__in=FOLLOW_A_TEXT,
+        status=PipelineRun.Status.RUNNING,
+        updated_at__lt=now - TEXT_JOB_SILENT,
+    ).update(
+        status=PipelineRun.Status.FAILED,
+        error=left_behind(f"{int(TEXT_JOB_SILENT.total_seconds() // 60)} minutes"),
+        finished_at=now,
+        updated_at=now,
+    )
+    if closed:
+        logger.warning("Closed %s job(s) of a text that a stopped worker left.", closed)
+    return closed
+
+
 def abandoned_after(after: timedelta = ABANDONED_AFTER) -> timedelta:
     """How long a running job may be silent: ``after``, or longer when one plan CLI call may
     take longer than that (its timeout, tried twice, with a margin)."""

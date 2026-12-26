@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A paragraph with a serious finding both auditors stand behind is rewritten again when its
+  rewrite brought a new one, for as long as the level has rounds (`SETTLE_ROUNDS` = 5); a
+  translated paragraph the same. It was once only, and held *The Great Gatsby*'s B1 on one
+  sentence with three rounds unused. Pipeline decisions, "as often as there are rounds".
+- A word count, sentence split or source check whose worker a release stopped is closed after
+  five minutes (`janitor.close_text_jobs_left_behind`, run by the clock); its book waited half
+  an hour for it.
 - A short chapter is no longer left inside the one before it by the import. Two faults did it: a
   link to the contents above the heading was read as prose (*Der Prozess*, chapters 4 and 10),
   and a heading that closed one file of a sawn book stayed there while its chapter opened the

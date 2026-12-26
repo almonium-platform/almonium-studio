@@ -4,7 +4,11 @@ import pytest
 from django.utils import timezone
 
 from almonium_studio.catalog.models import Edition, PipelineRun, Work
-from almonium_studio.jobs.janitor import close_abandoned_runs, plans_paused
+from almonium_studio.jobs.janitor import (
+    close_abandoned_runs,
+    close_text_jobs_left_behind,
+    plans_paused,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -50,6 +54,31 @@ def test_a_job_a_stopped_worker_left_behind_is_closed_and_says_why():
     for left in (working, waiting):
         left.refresh_from_db()
         assert left.status == "running"
+
+
+@pytest.mark.parametrize("stage", ["sentences", "lexical", "source_qa"])
+def test_a_small_job_of_a_text_is_closed_minutes_after_its_worker_stopped(stage):
+    # 26 December 2026: four of them stood "running" after a release, on a text that had moved
+    # on, and the book waited half an hour for each
+    from almonium_studio.productions.production import _busy
+
+    work = Work.objects.create(slug="w", title="A book", author="Author")
+    edition = Edition.objects.create(work=work, slug="w-en", language="en")
+    left = run(edition, stage, "running", 0.1)
+    working = run(edition, stage, "running", 0.05)
+    # the plans' jobs are started again by their own rule (jobs/watch.py)
+    writing = run(edition, PipelineRun.Stage.ADAPT, "running", 1.5)
+
+    assert close_text_jobs_left_behind() == 1
+
+    left.refresh_from_db()
+    assert left.status == "failed" and left.error.startswith("Left behind")
+    for other in (working, writing):
+        other.refresh_from_db()
+        assert other.status == "running"
+    assert _busy(edition) == stage
+    PipelineRun.objects.filter(pk=working.pk).update(status="succeeded")
+    assert _busy(edition) == ""
 
 
 def test_an_offline_sentence_alignment_a_restart_killed_is_closed_and_can_be_queued_again():

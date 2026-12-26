@@ -3,7 +3,8 @@
 manage.py production_clock            every thirty seconds, for ever: the `clock` container
 ./plan-manage production_clock --once  one round now
 
-The ticks are productions/clock.py; the waiting jobs are jobs/waiting.py. Between two
+The ticks are productions/clock.py; the waiting jobs are jobs/waiting.py. Each round first
+closes the small jobs of a text whose worker stopped (jobs/janitor.py). Between two
 rounds it asks every worker what it is doing, and each queue how many jobs wait in it, and
 writes that down for the dashboard (jobs/servers.py, jobs/queues.py).
 """
@@ -14,6 +15,7 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import connections
 
+from almonium_studio.jobs.janitor import close_text_jobs_left_behind
 from almonium_studio.jobs.queues import look_at_queues
 from almonium_studio.jobs.servers import LOOK_EVERY_SECONDS, look
 from almonium_studio.jobs.waiting import send_due
@@ -40,7 +42,8 @@ class Command(BaseCommand):
             return
         told = None
         while True:
-            # one failing does not cost the other its round
+            # one failing does not cost the others their round
+            self._sent("its look for jobs left behind", close_text_jobs_left_behind)
             waited = self._sent("the waiting jobs", send_due)
             if waited:
                 self.stdout.write(f"Sent {waited} waiting job(s).")

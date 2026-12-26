@@ -152,6 +152,7 @@ def test_waits_that_cannot_be_sent_do_not_cost_the_productions_their_ticks(monke
         if rounds.count("ticks") == 2:
             raise _Stop
 
+    monkeypatch.setattr(production_clock, "close_text_jobs_left_behind", lambda: 0)
     monkeypatch.setattr(production_clock, "send_due", broken)
     monkeypatch.setattr(production_clock, "send_ticks", lambda: rounds.append("ticks") or 4)
     monkeypatch.setattr(production_clock, "look", lambda: 0)
