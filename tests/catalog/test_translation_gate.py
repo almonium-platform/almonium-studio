@@ -107,9 +107,9 @@ def reading(edition, *, at=None, **summary):
     return run
 
 
-def finding(edition, *, both=True, code="fidelity_material"):
+def finding(edition, *, both=True, code="fidelity_material", at=None):
     block = edition.blocks.first()
-    return TextQualityFinding.objects.create(
+    made = TextQualityFinding.objects.create(
         edition=edition,
         block=block,
         code=code,
@@ -119,6 +119,9 @@ def finding(edition, *, both=True, code="fidelity_material"):
         fingerprint=f"f{edition.text_quality_findings.count()}",
         confidence=0.9,
     )
+    if at:
+        TextQualityFinding.objects.filter(pk=made.pk).update(created_at=at)
+    return made
 
 
 def held_production(
@@ -253,12 +256,35 @@ def test_a_translation_a_production_held_is_asked_again_only_after_a_new_reading
     edition = translation(source)
     now = timezone.now()
     reading(edition, at=now - timedelta(hours=3))
-    finding(edition)
+    finding(edition, at=now - timedelta(hours=3))
     held_production(edition, finished=now - timedelta(hours=2))
     assert check_translation(edition.pk) is None
 
     reading(edition, at=now - timedelta(hours=1))
     assert check_translation(edition.pk) is not None
+
+
+def test_a_mistake_found_after_the_last_check_is_put_right_without_a_new_reading(source):
+    """A changed paragraph is read by itself, and the check before it did not know of it."""
+
+    edition = translation(source, status=Edition.Status.PUBLISHED)
+    now = timezone.now()
+    reading(edition, at=now - timedelta(days=3))
+    done = held_production(edition, finished=now - timedelta(days=2), reason="")
+    PipelineRun.objects.filter(pk=done.pk).update(status=PipelineRun.Status.SUCCEEDED)
+    assert check_translations() == []
+
+    finding(edition, at=now - timedelta(days=1))
+    (run,) = check_translations()
+    assert run.summary["editions"] == {"uk": str(edition.pk)}
+
+    # what that check could not put right holds the book: it is not asked again every pass
+    PipelineRun.objects.filter(pk=run.pk).update(
+        status=PipelineRun.Status.FAILED,
+        finished_at=now,
+        summary=run.summary | {"outcomes": {"uk": {"outcome": "held", "causes": []}}},
+    )
+    assert check_translation(edition.pk) is None
 
 
 def test_a_check_a_used_up_plan_stopped_is_made_again_a_day_later(source):
@@ -346,7 +372,7 @@ def test_a_published_mistake_nothing_is_putting_right_is_reported(source, caplog
     edition = translation(source, status=Edition.Status.PUBLISHED)
     now = timezone.now()
     reading(edition, at=now - timedelta(hours=3))
-    finding(edition)
+    finding(edition, at=now - timedelta(hours=3))
     held_production(edition, finished=now - timedelta(hours=2))
 
     assert check_translations() == []

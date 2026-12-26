@@ -5942,3 +5942,18 @@ asked for the established title; the model answers from memory and nothing check
   corrected title was overwritten the next time the source's blurb changed.
 - The new question is no part of the title page's key, so no finished translation is asked for
   again.
+
+## A mistake found after a translation's last check is put right too (26 December 2026)
+
+29 published translations had serious findings both editors agreed on, with the correction
+written, and nothing applied them: *Little Women* in German had 27. When a paragraph changes
+(a lost passage put back, a source mended) the editors read that paragraph by itself. The
+timer (`production.check_translations`) skipped a translation whose last production had
+finished after the last reading of the *whole* book, and that older production knew nothing
+of the paragraph.
+
+- A production now answers only for what it had before it: it must have finished after the
+  last whole reading and after the newest serious finding still open (`check_translation`).
+- What such a production cannot put right holds the translation as before, and is not asked
+  again until something new is found.
+- The timer takes them `CHECKS_AT_ONCE = 3` at a time, the published ones first.

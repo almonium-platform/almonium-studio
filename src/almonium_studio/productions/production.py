@@ -272,7 +272,11 @@ def check_translation(edition_id) -> PipelineRun | None:
     """
 
     from almonium_studio.publishing.reader_copy import needs_working_copy
-    from almonium_studio.translations.translation_gate import last_reading, translation_blocker
+    from almonium_studio.translations.translation_gate import (
+        last_reading,
+        serious_open,
+        translation_blocker,
+    )
 
     edition = Edition.objects.select_related("source_edition").get(pk=edition_id)
     source = edition.source_edition
@@ -288,9 +292,15 @@ def check_translation(edition_id) -> PipelineRun | None:
     if productions.filter(status__in=ACTIVE).exists():
         return None
     tried = productions.filter(**{f"summary__editions__{edition.language}": str(edition.pk)})
+    # A production answers for what it had before it. The whole translation read again is new
+    # to it, and so is a serious finding made since: a paragraph that was changed is read by
+    # itself, and what the editors say of it names no new reading of the book.
     reading = last_reading(edition)
+    said = [finding.created_at for finding in serious_open(edition)]
     if reading is not None:
-        tried = tried.filter(finished_at__gte=reading.created_at)
+        said.append(reading.created_at)
+    if said:
+        tried = tried.filter(finished_at__gte=max(said))
     if any(_answered(run, edition.language) for run in tried):
         return None
     # what is written is work already started, so it is finished while nothing new is begun
