@@ -29,8 +29,8 @@ contradicts it too: that is new evidence, and the question shows it.
 
 --auto is the same second look with nobody starting it (the host's repair job runs it after the mending, see
 host/repair-entries): every written language, gender, plural and stressed syllable only (a sound alone is too
-often notation), a language looked at again only when its written files, its tables or its answers changed, at
-most --calls questions a run and --day a day. Where a language has a source that is asked word by word
+often notation), an entry read again only when its own file changed (the whole language only when a script or a
+table did, and nothing at all when no file did), at most --calls questions a run and --day a day. Where a language has a source that is asked word by word
 (open_sources.BY_WORD: the Taalunie's list for Dutch), that source is asked first, --lookups words a run, and
 no question about a word goes to a model before it answered. The calls go through the studio's gateway when
 ALMONIUM_GATEWAY_URL is set, as the writers' and the repair's do. What stands is written to
@@ -379,22 +379,102 @@ def standing(lang, found, failed=()):
     return dict(counts), jobs, disputed, cost
 
 
-def language_mark(lang):
-    """What a look at a language is made from, told cheaply: the name, size and time of every written file, table
-    and answer, and the scripts. While it is what it was, the leads are what they were."""
-    mark = hashlib.sha256((ingest_v4.CODE_MARK + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode("utf-8"))
-    folders = list(ingest_v4.dictionary_folders(lang, ingest_v4.OUT)) + [ingest_v4.SETTLED / lang]
-    if lang in open_sources.BY_WORD:
-        folders.append(open_sources.KEPT / open_sources.BY_WORD[lang])
-    for folder in folders:
-        if not Path(folder).is_dir():
-            continue
+def listing(lang):
+    """{writer/file: [size, time]} of every written file of a language: what tells a changed entry from an untouched one."""
+    files = {}
+    for folder in ingest_v4.dictionary_folders(lang, ingest_v4.OUT):
         with os.scandir(folder) as listed:
-            for name, size, changed in sorted((e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in listed if e.is_file()):
-                mark.update(f"{folder}/{name}\t{size}\t{changed}\n".encode("utf-8"))
+            for one in listed:
+                if one.name.endswith(".json") and one.is_file():
+                    stat = one.stat()
+                    files[f"{folder.parent.name}/{one.name}"] = [stat.st_size, stat.st_mtime_ns]
+    return files
+
+
+def made_with(lang):
+    """The scripts and the tables every lead of a language is made with. When one changes, every entry is read again."""
+    mark = hashlib.sha256((ingest_v4.CODE_MARK + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode("utf-8"))
     for table in sorted((witness.HERE / "wiktionary").glob(f"{lang}.*facts.tsv")):
         mark.update(f"{table.name}\t{table.stat().st_size}\t{table.stat().st_mtime_ns}\n".encode("utf-8"))
     return mark.hexdigest()[:16]
+
+
+def raw_of(lang, headword):
+    """(entry, meta) of one headword as ingest_v4.load_raw takes it out of the writers' folders, or None: the
+    preferred writer's file, unless it is a refusal and another's has senses. Read for the one word, so that a
+    changed file does not have the whole language read (tests hold the two to the same answer)."""
+    found = None
+    for folder in ingest_v4.dictionary_folders(lang, ingest_v4.OUT):
+        path = folder / f"{headword}.json"
+        if not path.is_file() or (found and found[0].get("lexemes")):
+            continue
+        try:
+            entry = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict) or "error" in entry or "headword" not in entry or (found and not entry.get("lexemes")):
+            continue
+        meta_path = path.with_name(path.stem + ".meta.json")
+        meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+        found = (entry, {**meta, "writer": folder.parent.name})
+    return found
+
+
+MANY = 3000  # more changed entries than this, and reading the language whole is as quick
+_tables = {}
+
+
+def table_of(lang):
+    """The language's tables, read when a run first needs them: a language nothing changed in needs none."""
+    if lang not in _tables:
+        _tables[lang] = witness.facts(lang)
+    return _tables[lang]
+
+
+def signature(files):
+    """How many written files a language has, the latest time among them and their sizes together: the same
+    three numbers, and no file was written, changed or taken away."""
+    return [len(files), max((changed for _, changed in files.values()), default=0), sum(size for size, _ in files.values())]
+
+
+def current(lang, keep=True):
+    """[(headword, the entry as published, its leads)] of a language today. What the last run found is kept in
+    out/settle-state/<lang>.json, and the size and time of every written file beside it (<lang>.files.json):
+    only an entry whose own file changed since is read again, and when no file changed nothing is read, not
+    even the tables. On the host a whole language takes minutes to read (English: 190,000 files), and while a
+    language had questions waiting it was read whole every ten minutes (26 December 2026)."""
+    def kept(name):
+        try:
+            return json.loads((STATE_FOLDER / name).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+    known, files, made = kept(f"{lang}.json"), listing(lang), made_with(lang)
+    found = known.get("found") or {}
+    if known.get("made_with") == made and known.get("signature") == signature(files):
+        return [(headword, entry, leads) for headword, (entry, leads) in sorted(found.items())]
+    before = kept(f"{lang}.files.json")
+    changed = {name.removesuffix(".json").removesuffix(".meta") for name in {key.partition("/")[2] for key in set(files) | set(before) if files.get(key) != before.get(key)}}
+    if known.get("made_with") != made or not before or len(changed) > MANY:
+        found = {headword: [entry, leads] for headword, entry, leads in look(lang, table_of(lang))[1]}
+    else:
+        for headword in sorted(changed):
+            found.pop(headword, None)
+            raw = raw_of(lang, headword)
+            if raw and raw[0].get("lexemes"):
+                entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(raw[0])), raw[1])
+                if leads := leads_of(lang, entry, table_of(lang)):
+                    found[headword] = [entry, leads]
+    if keep:
+        remember(lang, files, made, found)
+    return [(headword, entry, leads) for headword, (entry, leads) in sorted(found.items())]
+
+
+def remember(lang, files, made, found):
+    STATE_FOLDER.mkdir(parents=True, exist_ok=True)
+    for name, said in ((f"{lang}.files.json", files), (f"{lang}.json", {"made_with": made, "signature": signature(files), "found": found})):
+        part = STATE_FOLDER / (name + ".part")
+        part.write_text(json.dumps(said, ensure_ascii=False), encoding="utf-8")
+        part.replace(STATE_FOLDER / name)
 
 
 def words_of(jobs):
@@ -416,16 +496,13 @@ def auto(a, today=None, lookup=None):
     asked_today = (state.get("calls") or {}).get(today, 0)
     left, lookups = max(0, min(a.calls, a.day - asked_today)), a.lookups
     languages, failed = state.setdefault("languages", {}), state.setdefault("failed", {})
+    _tables.clear()
     for lang in a.langs.split(","):
-        table = witness.facts(lang)
-        if table is None:
+        if not any((witness.HERE / "wiktionary").glob(f"{lang}.*facts.tsv")) and table_of(lang) is None:
             print(f"{lang}: no facts table; run lemma_index.py and open_sources.py", flush=True)
             languages.pop(lang, None)
             continue
-        mark, known = language_mark(lang), languages.get(lang) or {}
-        if known.get("mark") == mark and not known["counts"].get("waiting") and not known["counts"].get("unasked"):
-            continue  # nothing it is made from has changed, and nothing was left to ask
-        entries, found = look(lang, table)
+        found = current(lang, keep=not a.dry)
         given_up = {key for key, tries in failed.items() if tries >= TRIES}
         counts, jobs, disputed, cost = standing(lang, found, given_up)
         unasked = 0
@@ -433,13 +510,16 @@ def auto(a, today=None, lookup=None):
             done, unasked = open_sources.ask_by_word(lang, words_of(jobs), lookups, fetch=lookup)
             lookups -= done
             if done:  # the source may have what the entry has: the leads are read again with its table
-                table = witness.facts(lang)
-                found = [(headword, entry, leads) for headword, entry, _ in found if (leads := leads_of(lang, entry, table))]
+                _tables.pop(lang, None)
+                found = [(headword, entry, leads) for headword, entry, _ in found if (leads := leads_of(lang, entry, table_of(lang)))]
+                # it was asked only about words that had a lead, so no other entry's leads changed with its table
+                remember(lang, listing(lang), made_with(lang), {headword: [entry, leads] for headword, entry, leads in found})
                 counts, jobs, disputed, cost = standing(lang, found, given_up)
         # a word the source has not answered for yet is not put to a model: its answer may settle it for nothing
         ready = [job for job in jobs if all(open_sources.asked_by_word(lang, word) for word in words_of([job]))]
         take = ready[:left]
         if take and not a.dry:
+            table = table_of(lang)  # read once, before the calls go out side by side
             with ThreadPoolExecutor(a.workers) as pool:
                 done = list(pool.map(lambda job: settle_one(a, lang, table, *job), take))
             for (headword, _, _), outcome in zip(take, done):
@@ -450,10 +530,9 @@ def auto(a, today=None, lookup=None):
             if asked or "error" in done:
                 counts, jobs, disputed, cost = standing(lang, found, {key for key, tries in failed.items() if tries >= TRIES})
             print(f"{lang}: " + ", ".join(f"{done.count(k)} {k}" for k in sorted(set(done))), flush=True)
-        counts.update(entries=entries, unasked=unasked)
-        if not a.dry:
-            mark = language_mark(lang)  # with the answers of this run
-        languages[lang] = {"mark": mark, "counts": counts, "disputed": disputed, "cost_usd": round(cost, 2)}
+        counts.update(unasked=unasked)
+        _tables.pop(lang, None)  # one language's tables in memory at a time
+        languages[lang] = {"counts": counts, "disputed": disputed, "cost_usd": round(cost, 2)}
         print(f"{lang}: {counts.get('differ', 0)} entries with a fact no source has, {counts.get('waiting', 0)} waiting for a second look"
               + (f", {unasked} words not asked of {witness.SOURCE_NAMES.get(open_sources.BY_WORD[lang], 'its source')} yet" if unasked else ""), flush=True)
     state["calls"] = {today: asked_today}

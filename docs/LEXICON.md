@@ -2514,10 +2514,14 @@ the ones of the second look as it was: a change is kept only where the sources t
 written into the word's own file by the next publish pass, a disputed one is on file and applied nowhere.
 The sounds are not asked about: what is left of them after the notation rules is still partly notation.
 
-**Only what changed.** A language is read again only when its written files, its tables or its answers
-changed (`language_mark`: names, sizes and times, and the scripts), or while it still has something to ask.
-A first look at all twelve languages took 4 min 48 s on the laptop and 1.6 GB at English; a run in which
-nothing was written reads nothing.
+**Only what changed.** A run keeps what it found (`out/settle-state/<lang>.json`: the entries with a lead,
+and beside it the size and time of every written file). An entry is read again only when its own file
+changed (`current`, `raw_of`); the whole language only when a script or a table did, or more than 3,000
+files; and when no file of a language changed nothing of it is read, not even its tables. On the laptop a
+first look at all twelve languages took 3 min 43 s and 1.7 GB at English, and the run after it 7 seconds and
+100 MB. The first version read a language whole whenever it had a question waiting: on the host, where a
+cold read of 190,000 small files takes minutes, the first run was still reading after twenty-five minutes,
+and it would have done so every ten minutes for the three days the first questions take.
 
 **A fact is asked about once.** What is paid for is a decision about one fact of one word: while the entry
 has the value the decision was made about, it is not asked about again, however the rest of the entry or the
@@ -2580,10 +2584,8 @@ it into the status file as `sources`, and the Studio's Entries section shows it 
 what was asked today, a held gateway in red, and the disputed changes by word, which are the ones a person
 may want to read.
 
-**Not done.** Swedish and Turkish have no line in `witness.py` yet (three leads between them); the forms'
-own transcriptions are not checked; Polish and Ukrainian still rest on one source. A look reads a whole
-language when one file of it changed: if that weighs on the host during a burn, the leads can be kept by
-the entry.
+**Not done.** Swedish and Turkish have no line in `witness.py` yet (three leads between them, asked on the
+first day); the forms' own transcriptions are not checked; Polish and Ukrainian still rest on one source.
 
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 

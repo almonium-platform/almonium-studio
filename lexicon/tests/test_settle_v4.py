@@ -127,9 +127,7 @@ def automatic(tmp_path, monkeypatch, entries, answer=None):
     monkeypatch.setattr(settle_v4, "STATE_FOLDER", tmp_path / "own")
     looked, asked = [], []
     monkeypatch.setattr(settle_v4.witness, "facts", lambda lang: TABLE)
-    monkeypatch.setattr(settle_v4, "look", lambda lang, table: (looked.append(lang), (len(entries), [(h, e, leads) for h, e in entries
-                                                                                              if (leads := settle_v4.leads_of(lang, e, table))]))[1])
-    monkeypatch.setattr(settle_v4, "language_mark", lambda lang: str(sorted(p.name for p in (tmp_path / lang).glob("*")) if (tmp_path / lang).is_dir() else []))
+    monkeypatch.setattr(settle_v4, "current", lambda lang, keep=True: [(h, e, leads) for h, e in entries if (leads := settle_v4.leads_of(lang, e, TABLE))])
 
     def model(a, question, system, headword):
         asked.append(headword)
@@ -145,18 +143,52 @@ def test_the_automatic_run_asks_within_its_limits_and_never_twice(tmp_path, monk
     a, looked, asked = automatic(tmp_path, monkeypatch, entries)
     first = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1"] and first["asked_today"] == 2  # two a run
-    assert first["languages"]["es"] == {"differ": 5, "being written": 2, "corrected": 2, "waiting": 3, "entries": 5, "unasked": 0}
+    assert first["languages"]["es"] == {"differ": 5, "being written": 2, "corrected": 2, "waiting": 3, "unasked": 0}
     assert first["facts"] == ["gender", "plural", "stressed syllable"] and first["cost_usd"] == 0.04
     second = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1", "palabra2"] and second["asked_today"] == 3  # three a day
     assert settle_v4.auto(a, today="2026-12-26")["total"]["waiting"] == 2 and len(asked) == 3
     settle_v4.auto(a, today="2026-12-27")
     assert asked[3:] == ["palabra3", "palabra4"]  # the day after, the rest
-    again = len(looked)
     done = settle_v4.auto(a, today="2026-12-27")
-    assert len(looked) == again and len(asked) == 5  # nothing changed and nothing waits: the language is not read
-    assert done["total"]["waiting"] == 0 and done["total"]["corrected"] == 5
+    assert len(asked) == 5 and done["total"]["waiting"] == 0 and done["total"]["corrected"] == 5  # nothing waits: nothing is asked
     assert json.loads((tmp_path / "own" / "summary.json").read_text(encoding="utf-8"))["total"] == done["total"]
+
+
+def test_only_an_entry_whose_own_file_changed_is_read_again(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    one, other = out / "cc-claude-opus-5-6-v4" / "es", out / "codex-gpt-6.1-sol-high-v4" / "es"
+    for folder in (one, other):
+        folder.mkdir(parents=True)
+
+    def write(folder, headword, entry):
+        (folder / f"{headword}.json").write_text(json.dumps(entry, ensure_ascii=False), encoding="utf-8")
+    write(one, "palabra", word("/pa.ˈla.bɾa/", gender="Masc"))
+    (one / "palabra.meta.json").write_text(json.dumps({"model": "m"}), encoding="utf-8")
+    write(other, "palabra", {"headword": "palabra", "reject": "not a word"})  # a refusal beside an entry: the entry stands
+    write(one, "casa", {"headword": "casa", "reject": "not here"})
+    write(other, "casa", {**word("/pa.ˈla.bɾa/", gender="Masc"), "headword": "casa"})
+    write(other, "roto", {"error": "no answer"})
+    monkeypatch.setattr(ingest_v4, "OUT", out)
+    monkeypatch.setattr(settle_v4, "STATE_FOLDER", tmp_path / "own")
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, meta: raw)
+    monkeypatch.setattr(settle_v4.witness, "facts", lambda lang: TABLE)
+    settle_v4._tables.clear()
+    whole, single = [], []
+    look, raw_of = settle_v4.look, settle_v4.raw_of
+    monkeypatch.setattr(settle_v4, "look", lambda lang, table: (whole.append(lang), look(lang, table))[1])
+    monkeypatch.setattr(settle_v4, "raw_of", lambda lang, headword: (single.append(headword), raw_of(lang, headword))[1])
+    for headword in ("palabra", "casa", "roto", "nada"):  # one word is taken out of the folders as the whole language is
+        assert raw_of("es", headword) == ingest_v4.load_raw("es").get(headword)
+    found = settle_v4.current("es")
+    assert [headword for headword, _, _ in found] == ["casa", "palabra"] and whole == ["es"]  # the first time, all of it
+    assert settle_v4.current("es") == found and (whole, single) == (["es"], [])  # nothing changed: nothing is read
+    write(one, "palabra", word("/pa.ˈla.bɾa/", gender="Fem"))  # the correction is written into the file
+    write(one, "nueva", {**word("/pa.ˈla.bɾa/", gender="Masc"), "headword": "nueva"})
+    assert [headword for headword, _, _ in settle_v4.current("es")] == ["casa", "nueva"]
+    assert (whole, single) == (["es"], ["nueva", "palabra"])  # those two words, not the language
+    monkeypatch.setattr(settle_v4, "made_with", lambda lang: "another table")
+    assert len(settle_v4.current("es")) == 2 and whole == ["es", "es"]  # a table changed: every entry again
 
 
 def test_a_disputed_change_is_named_for_the_page_and_a_question_without_an_answer_is_given_up(tmp_path, monkeypatch):
