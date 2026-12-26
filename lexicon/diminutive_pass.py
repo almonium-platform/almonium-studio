@@ -41,6 +41,12 @@ neither seeing the other's answer, and call it usual, rare or wrong:
                    is not touched: it is listed, with what each said, in both-wrong.json of the work folder
   rarity settle    after a third reader of another maker: "rarely" is taken off a form it calls usual, and what it
                    calls rare and the two did not is listed in third-differs.json
+  rarity official  a form two of the three readers call wrong is held against the word list of the Taalunie
+                   (woordenlijst.org), which names a noun's diminutives. The readers alone are not enough: the list
+                   has a good part of what all three call wrong (wieletje, wegje, imampje, tiramisu'tje). A form is
+                   taken off only where the list names diminutives of the noun and the form is not one of them; when
+                   the noun then lists none of the list's, they take its place. Every form looked at is in
+                   wrong-checked.json, with what the list has
 
 The first two are on the Claude plan (Opus, Sonnet) as in next_word_pass.py; the third is GPT on the Codex plan.
 
@@ -53,8 +59,9 @@ Usage (from the studio repository root):
   diminutive_pass.py rarity ask third --through codex [--model gpt-6.3-astra]
   diminutive_pass.py rarity apply [--dry-run]      (LEXICON_DIMINUTIVE_PASS_DIR names the work folder)
   diminutive_pass.py rarity settle [--dry-run]
+  diminutive_pass.py rarity official [--dry-run]   (asks woordenlijst.org once for each noun, one a second)
 """
-import argparse, copy, io, json, os, random, re, subprocess, sys, time, urllib.request
+import argparse, copy, html, io, json, os, random, re, subprocess, sys, time, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -507,11 +514,12 @@ def _others(item):
     return [form["form"] for form in lexeme.get("forms") or [] if _dim(form) and form.get("form") != item["form"]]
 
 
-def _written(changes, dry_run, counts):
-    """Write the changed entries, each file once: {file: [(item, frequency)]}. A file is left, and counted, as in
+def _written(changes, dry_run, counts, change=None):
+    """Write the changed entries, each file once: {file: [(item, frequency)]}, or with another change than marked,
+    {file: [(item, what that change takes)]}. A file is left, and counted, as in
     apply: the repair step has a record of it, the rules would change it again, or the dictionary's check would
     keep the new entry out and takes the old one. Returns how many forms were changed."""
-    done = 0
+    done, change = 0, change or marked
     written = note_links.known((headword, entry) for headword, (entry, _) in ingest_v4.load_raw(LANG).items())
     for name, wanted in sorted(changes.items()):
         path = ingest_v4.OUT / name
@@ -523,7 +531,7 @@ def _written(changes, dry_run, counts):
             continue
         new, n = entry, 0
         for item, frequency in wanted:
-            step = marked(new, item, frequency)
+            step = change(new, item, frequency)
             if step is None:
                 counts["forms left: the entry says so already, or no longer lists the form"] += 1
             else:
@@ -602,6 +610,99 @@ def settle_rarity(dry_run=False):
     return +counts
 
 
+# ---- the forms the readers call wrong, held against the official word list ----
+
+OFFICIAL = ("https://woordenlijst.org/MolexServe/lexicon/find_wordform?database=gig_pro_wrdlst&wordform={word}"
+            "&part_of_speech=&paradigm=true&diminutive=true&onlyvalid=true&regex=false")
+
+
+def official_of(answer, noun):
+    """The diminutives in -je the word list names for the noun, from its answer to a search for the spelling: every
+    noun of that spelling counts, so a form any of them has is kept. None when the list has no such noun."""
+    found = None
+    for lemma in re.findall(r"<found_lemmata>.*?</found_lemmata>", answer, re.S):
+        head = re.match(r"<found_lemmata><lemma>(.*?)</lemma>.*?<lemma_part_of_speech>(.*?)</lemma_part_of_speech>", lemma, re.S)
+        if head and html.unescape(head.group(1)) == noun and head.group(2).startswith("NOU"):
+            found = [*(found or []), *(html.unescape(form) for form in re.findall(r"<diminutives><lemma>(.*?)</lemma>", lemma))]
+    return None if found is None else sorted({form for form in found if form.endswith("je")})
+
+
+def asked_of_the_list(noun):
+    req = urllib.request.Request(OFFICIAL.format(word=urllib.parse.quote(noun)), headers={"User-Agent": "almonium-lexicon-research/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        return response.read().decode("utf-8")
+
+
+def official(nouns, fetch=asked_of_the_list, pause=1.0):
+    """{noun: the list's diminutives of it, or None}. Kept in official.json of the work folder, so a noun is asked
+    once; a noun the list did not answer for is not kept and is asked again by the next run."""
+    path = WORK / "official.json"
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    for noun in sorted(set(nouns) - set(known)):
+        try:
+            known[noun] = official_of(fetch(noun), noun)
+        except OSError as e:
+            print(f"  {noun}: {type(e).__name__}: {str(e)[:100]}", flush=True)
+            continue
+        path.write_text(json.dumps(known, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        time.sleep(pause)
+    return known
+
+
+def without(entry, item, named):
+    """The entry with the item's diminutive taken off. When the noun then lists none of the named ones, those it does
+    not list in any place are put where the form stood. None when the entry no longer lists the form."""
+    new = copy.deepcopy(entry)
+    lexemes = new.get("lexemes") or []
+    lexeme = lexemes[item["lexeme"]] if item["lexeme"] < len(lexemes) else None
+    if not isinstance(lexeme, dict) or lexeme.get("lemma") != item["noun"]:
+        return None
+    forms = lexeme.get("forms") or []
+    place = next((n for n, form in enumerate(forms) if _dim(form) and form.get("form") == item["form"]), None)
+    if place is None:
+        return None
+    kept = forms[:place] + forms[place + 1:]
+    if not any(_dim(form) and form.get("form") in named for form in kept):
+        listed_already = {form.get("form") for form in kept if isinstance(form, dict)}
+        kept[place:place] = [{"form": form, "features": dict(DIM)} for form in named if form not in listed_already]
+    if kept:
+        lexeme["forms"] = kept
+    else:
+        del lexeme["forms"]
+    return new
+
+
+def official_rarity(dry_run=False, fetch=asked_of_the_list, pause=1.0):
+    """Hold every form two of the three readers call wrong against the word list, take off the ones it does not
+    have among the noun's diminutives, and list them all in wrong-checked.json."""
+    read = [readings(reader) for reader in READERS]
+    flagged = []
+    for key in sorted(set().union(*read)):
+        uses = [reader[key][1] if key in reader else None for reader in read]
+        if uses.count("wrong") >= 2:
+            flagged.append((next(reader[key][0] for reader in read if key in reader), uses))
+    known = official([item["noun"] for item, _ in flagged], fetch, pause)
+    counts, changes, checked = Counter(), defaultdict(list), []
+    for item, uses in flagged:
+        named = known.get(item["noun"])
+        if item["noun"] not in known:
+            verdict = "the list did not answer"
+        elif named is None:
+            verdict = "the list has no such noun"
+        elif not named:
+            verdict = "the list names no diminutive of the noun"
+        elif item["form"] in named:
+            verdict = "the list has the form"
+        else:
+            verdict = "the list names other diminutives"
+            changes[item["file"]].append((item, named))
+        counts[f"called wrong by two or three: {verdict}"] += 1
+        checked.append({**item, "readers": uses, "official": named, "verdict": verdict})
+    counts["forms taken off" if not dry_run else "forms that would be taken off"] = _written(changes, dry_run, counts, without)
+    (WORK / "wrong-checked.json").write_text(json.dumps(checked, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return +counts
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="step", required=True)
@@ -614,7 +715,7 @@ if __name__ == "__main__":
     q.add_argument("--model")
     q.add_argument("--effort", default="medium")
     q.add_argument("--workers", type=int, default=6)
-    for name in ("apply", "settle"):
+    for name in ("apply", "settle", "official"):
         r.add_parser(name).add_argument("--dry-run", action="store_true")
     b = sub.add_parser("build")
     b.add_argument("--from", dest="folder", help="a folder that holds Dutch.jsonl already, instead of streaming it")
@@ -632,7 +733,7 @@ if __name__ == "__main__":
         batches, cost = ask(a.reader, model, a.effort, a.workers, through=ask_codex if a.through == "codex" else ask_claude)
         print(f"{a.reader}: {len(list((WORK / a.reader).glob('*.json')))} of {batches} batches answered; ${cost:.2f} at list price in this run")
     elif a.step == "rarity":
-        for name, n in sorted((apply_rarity if a.part == "apply" else settle_rarity)(a.dry_run).items()):
+        for name, n in sorted({"apply": apply_rarity, "settle": settle_rarity, "official": official_rarity}[a.part](a.dry_run).items()):
             print(f"{LANG} {name}: {n:,}")
     else:
         counts, shown = run(a.dry_run, a.show)

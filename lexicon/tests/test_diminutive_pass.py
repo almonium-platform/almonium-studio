@@ -279,3 +279,60 @@ def test_a_third_reader_takes_rarely_off_what_it_calls_usual_and_lists_what_it_a
     differs = json.loads((diminutive_pass.WORK / "third-differs.json").read_text(encoding="utf-8"))
     assert [(d["form"], d["third"], d["first"], d["second"]) for d in differs] == [("huisje", "rare", "usual", "usual")]
     assert diminutive_pass.settle_rarity()['forms that lose "rarely"'] == 0
+
+
+def list_answer(*nouns):
+    """What the word list answers to a search: (lemma, its kind, its diminutives) for each word of that spelling."""
+    return "<root>" + "".join(
+        f"<found_lemmata><lemma>{lemma}</lemma><lemma_id>1</lemma_id><lemma_part_of_speech>{kind}</lemma_part_of_speech><diminutives>"
+        + "".join(f"<diminutives><lemma>{form}</lemma><lemma_part_of_speech>NOU-C(gender=n,number=sg)</lemma_part_of_speech></diminutives>"
+                  for form in named)
+        + "</diminutives><paradigm></paradigm></found_lemmata>" for lemma, kind, named in nouns) + "</root>"
+
+
+def test_the_list_s_diminutives_are_those_of_every_noun_of_the_spelling_and_only_the_ones_in_je():
+    two = list_answer(("pad", "NOU-C(gender=n,number=sg)", ["paadje"]), ("pad", "NOU-C(gender=f,number=sg)", ["padje", "paddeke"]),
+                      ("pad", "VRB(finiteness=fin)", ["padderdje"]), ("paden", "NOU-C(number=sg)", ["padentje"]))
+    assert diminutive_pass.official_of(two, "pad") == ["paadje", "padje"]
+    assert diminutive_pass.official_of(list_answer(("halte", "NOU-C(gender=f,number=sg)", [])), "halte") == []
+    assert diminutive_pass.official_of(list_answer(("lopen", "VRB(finiteness=inf)", [])), "lopen") is None
+    assert diminutive_pass.official_of(list_answer(("rho", "NOU-C(gender=f,number=sg)", ["rho&apos;tje"])), "rho") == ["rho'tje"]
+
+
+def test_a_form_the_readers_call_wrong_is_taken_off_only_where_the_list_names_others(tmp_path, monkeypatch):
+    folder = rarity_folder(tmp_path, monkeypatch, with_dim("wiel", "wieltje", "wieletje", gender="Neut"),
+                           with_dim("voorwiel", "voorwieltje", "voorwieletje", gender="Neut"), with_dim("affaire", "affairtje", gender="Fem"),
+                           with_dim("halte", "haltje", gender="Fem"), with_dim("muide", "muitje", gender="Fem"),
+                           with_dim("huis", "huisje", gender="Neut"), with_dim("cyste", "cystje", "cystetje", gender="Fem"))
+    diminutive_pass.collect_rarity()
+    order = [item["form"] for item in json.loads((diminutive_pass.WORK / "batches" / "0000.json").read_text(encoding="utf-8"))["items"]]
+    wrong = {"wieletje", "voorwieletje", "affairtje", "haltje", "muitje", "cystje"}
+    for reader in ("first", "second"):
+        answer(reader, *(("wrong", "fout") if form in wrong else "usual" for form in order))
+    answer("third", *(("wrong", "fout") if form in wrong - {"cystje"} else "usual" for form in order))
+    has = {"wiel": [("wiel", "NOU-C(gender=n)", ["wieltje", "wieletje"])], "voorwiel": [("voorwiel", "NOU-C(gender=n)", ["voorwieltje"])],
+           "affaire": [("affaire", "NOU-C(gender=f)", ["affairetje"])], "halte": [("halte", "NOU-C(gender=f)", [])], "muide": [],
+           "cyste": [("cyste", "NOU-C(gender=f)", ["cystetje"])]}
+    asked = []
+
+    def fetch(noun):
+        asked.append(noun)
+        return list_answer(*has[noun])
+
+    counts = diminutive_pass.official_rarity(dry_run=True, fetch=fetch, pause=0)
+    assert counts["forms that would be taken off"] == 3 and forms_of(folder, "affaire") == [{"form": "affairtje", "features": DIM}]
+    counts = diminutive_pass.official_rarity(fetch=fetch, pause=0)
+    assert sorted(asked) == sorted(has)  # each noun once: the second run read the kept answers, and huis was never asked about
+    assert counts["forms taken off"] == 3 and counts["files changed"] == 3
+    assert counts["called wrong by two or three: the list has the form"] == 1
+    assert counts["called wrong by two or three: the list names no diminutive of the noun"] == 1
+    assert counts["called wrong by two or three: the list has no such noun"] == 1
+    assert forms_of(folder, "wiel") == [{"form": "wieltje", "features": DIM}, {"form": "wieletje", "features": DIM}]
+    assert forms_of(folder, "voorwiel") == [{"form": "voorwieltje", "features": DIM}]  # the other one is the list's
+    assert forms_of(folder, "cyste") == [{"form": "cystetje", "features": DIM}]  # two readers are enough
+    assert forms_of(folder, "affaire") == [{"form": "affairetje", "features": DIM}]  # its only one: the list's takes the place
+    assert forms_of(folder, "halte") == [{"form": "haltje", "features": DIM}]
+    assert forms_of(folder, "muide") == [{"form": "muitje", "features": DIM}]
+    checked = {c["form"]: (c["verdict"], c["official"]) for c in json.loads((diminutive_pass.WORK / "wrong-checked.json").read_text(encoding="utf-8"))}
+    assert checked["affairtje"] == ("the list names other diminutives", ["affairetje"]) and checked["muitje"] == ("the list has no such noun", None)
+    assert diminutive_pass.official_rarity(fetch=fetch, pause=0)["forms left: the entry says so already, or no longer lists the form"] == 3

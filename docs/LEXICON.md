@@ -2371,10 +2371,46 @@ kindertje beside kindje, speeltje beside spelletje, staafje beside stafje). 24 a
 (senioortje, vorstendomtje, breteltje, fietspadje, tramhaltje and bushaltje, nazi'tje, albino'tje, the
 compounds of meid given meisje). Each needs a look into the sources before it is changed or removed.
 
-**This mark rests on two models of one family.** The reader of another maker is owed: GPT's Codex week was
-at 89% that day, so it was not called. When it has read the same batches (`rarity ask third --through codex`),
-`rarity settle` takes "rarely" off every form it calls usual and lists in `third-differs.json` what it calls
-rare or wrong and the two did not.
+**The reader of another maker** (26 December 2026). The mark rested on two models of one family, so GPT
+(gpt-6.3-astra, medium effort, on the Codex plan, told not to search) read the same 76 batches without seeing the
+two answers: `rarity ask third --through codex`, ten minutes, about one point of the plan's week.
+
+| GPT | the two say rare/rare | usual/usual | they differ | at least one says wrong |
+| --- | ---: | ---: | ---: | ---: |
+| usual | 242 | 6,961 | 595 | 41 |
+| rare | 2,279 | 443 | 763 | 13 |
+| wrong | 2 | 5 | 3 | 40 |
+
+`rarity settle` took `rarely` off the 242 forms GPT calls usual (waffeltje, toastje, bezoekertje, spoorweggetje,
+honderdje): **2,281 forms say `rarely`, each called rare by three readers of two makers.** What GPT calls rare or
+wrong and the two did not (1,242 forms, 443 of them usual to both) is listed in `third-differs.json` and changes
+nothing: one reader is not enough to mark a form.
+
+**The forms called wrong, held against the official word list.** 62 forms are called wrong by two of the three
+readers or by all three. The readers are not a source for this: the Taalunie's word list (woordenlijst.org),
+which names a noun's diminutives, has 19 of the 62, among them forms all three call wrong (wieletje, wegje,
+brugje, staafje, fietspadje, railsje, imampje, tiramisu'tje, rho'tje, mascotje). `rarity official` asks the list
+once for each noun (kept in `official.json`) and takes a form off only where the list names diminutives of the
+noun and the form is not one of them; when the noun then lists none of the list's, they take its place. Every
+form looked at is in `wrong-checked.json` with what the list has.
+
+| the word list | forms |
+| --- | ---: |
+| has the form: left | 19 |
+| names no diminutive of the noun: left | 26 |
+| has no such noun: left | 1 |
+| names other diminutives | 16 |
+
+Of the 16, seven were gone from the entries already. **Nine forms in nine files were taken off**: achterwieletje,
+voorwieletje, cystje, vrouwetje, handvaatje and aardappelslaatje, whose nouns keep the list's form, and
+affairtje, dienstmeisje and boerenmeisje, replaced by affairetje, dienstmeidje and boerenmeidje. A second run
+changes nothing, `in_place.py` leaves the files as they are, and the pass is not a script ingest reads, so no
+entry is derived again but the nine. The 26 the list is silent on (senioortje, tramhaltje, nazi'tje, droontje,
+levensgenieterje) stay as Wiktionary gives them: no source we can ask says otherwise.
+
+The list could check every Dutch diminutive, not only the 62: it is the authority the readers were standing in
+for. That is 11,400 questions to a public service, so it waits for the owner's word, and for a look at whether
+the Instituut voor de Nederlandse Taal gives the list as a download (not checked).
 
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 
