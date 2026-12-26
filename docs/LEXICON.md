@@ -2692,7 +2692,9 @@ leaves the accent out when not sure. The second look asks (`AUTO_FACTS`), the an
 it on the pronunciation it was asked of. As with every source, nothing is copied from it into an entry. It was
 said that morning that no open source marks the accent; that was wrong, the search had not reached Lexin. Of
 the 113 Swedish entries of that day 17 pronunciations could be compared and one differed (wc): most are
-abbreviations. Not covered: the accent of verbs.
+abbreviations. Not covered: the accent of verbs. A word said two ways has an accent to each, and a change of one
+is verified by itself: wc, the first word asked about, had the accent of /ˈveː.seː/ set aside as disputed
+because its other pronunciation was rightly kept (`settle_v4.verified`, rule 3; `reverify` holds the record to it).
 
 A hand run of the second look on a laptop can go through the studio's gateway too: with `ALMONIUM_GATEWAY` set
 to a command that picks the plan account (the translation fill's wrapper), `settle_v4.py` asks through it and

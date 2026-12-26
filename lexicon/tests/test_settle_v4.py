@@ -142,7 +142,7 @@ def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_no_new_
     record.write_text(json.dumps({"headword": "Unteroffizier", "decisions": [{**stands, "verified": False}, {**stands, "now": "/ˌʊn.tɐ.ˈɔ.fi.tsiːɐ/", "verified": False}]}), encoding="utf-8")
     assert settle_v4.reverify("de", german) == 1
     first, second = json.loads(record.read_text(encoding="utf-8"))["decisions"]
-    assert first["verified"] is True and first["verified_by_rule"] == 2 and second["verified"] is False  # the other is still where no source has it
+    assert first["verified"] is True and first["verified_by_rule"] == settle_v4.RULE and second["verified"] is False  # the other is still where no source has it
     assert settle_v4.reverify("de", german) == 0  # once
     assert settle_v4.made_with("de") == settle_v4.made_with("de") and len(settle_v4.LEADS_MADE_BY) == 64
     assert settle_v4.leads_of("es", word("/pa.ˈle.bɾa/"), TABLE) == []  # the sounds alone are not asked about
@@ -295,6 +295,12 @@ def test_a_swedish_word_accent_no_source_has_is_asked_about_and_set_on_the_pronu
     assert wrong["verified"] is False  # no such accent: nothing is set, and the record is on file as disputed
     assert ingest_v4.apply_decisions("sv", entry, [right]) == 1 and entry["lexemes"][0]["pronunciations"][0]["accent"] == 2
     assert ingest_v4.apply_decisions("sv", entry, [right]) == 0 and settle_v4.leads_of("sv", entry, {}) == []
+    # a word said two ways: the accent of one is verified by itself, whatever stands of the other
+    two = json.loads(json.dumps(entry))
+    two["lexemes"][0]["pronunciations"] = [{"variety": "sv-SE", "ipa": "/ˈflɪkːa/"}, {"variety": "sv-SE", "ipa": "/flɪ.ˈkːa/", "accent": 1}]
+    first, second = settle_v4.leads_of("sv", two, {})
+    one, other = settle_v4.decide("sv", two, [first, second], {"decisions": [{"n": 1, "verdict": "change", "value": "2", "why": "grave"}, {"n": 2, "verdict": "keep", "why": "final stress"}]}, {})
+    assert (one["of"], one["verified"], other["verdict"]) == ("/ˈflɪkːa/", True, "keep")
     del entry["lexemes"][0]["pronunciations"][0]["accent"]  # none given: asked about too, and filled
     missing, = settle_v4.leads_of("sv", entry, {})
     assert missing["was"] == "none" and "The entry has none." in settle_v4.question("sv", "flicka", entry, [missing])

@@ -343,7 +343,9 @@ def quarrels(lang, entry, lead, table):
     return most
 
 
-RULE = 2  # how a change of the stress alone is verified: reverify() holds the older disputed changes to it once
+# How a change is verified: reverify() holds the older disputed changes to the rule of today once. 2: a change of
+# the stress alone may move a sound with it. 3: a word accent is held to its own pronunciation (wc is said two ways).
+RULE = 3
 
 
 def verified(lang, entry, lead, table, before=None):
@@ -369,7 +371,8 @@ def verified(lang, entry, lead, table, before=None):
             return False
     for finding in witness.findings(lang, entry, table):
         if finding["lexeme"] == lead["lexeme"] and finding["fact"] in kinds and finding["verdict"] == "differs" \
-                and (finding.get("variety") in (None, lead.get("variety"))) and not (finding["fact"] == "sounds" and lang in witness.ACCEPTED_VARIANTS):
+                and (finding.get("variety") in (None, lead.get("variety"))) and not (finding["fact"] == "sounds" and lang in witness.ACCEPTED_VARIANTS) \
+                and ("of" not in lead or finding.get("of") == lead["of"]):  # an accent: of the pronunciation asked about, not of another way of saying the word
             return False
     return True
 
@@ -414,7 +417,8 @@ def reverify(lang, table):
             record = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             continue
-        again = [d for d in record.get("decisions") or [] if d.get("fact") == "stressed syllable" and d.get("verdict") == "change" and d.get("now") and not d.get("verified")]
+        again = [d for d in record.get("decisions") or []
+                 if d.get("fact") in ("stressed syllable", witness.ACCENT) and d.get("verdict") == "change" and d.get("now") and not d.get("verified")]
         if not again or record.get("rule", 1) >= RULE:
             continue
         raw = raw_of(lang, record.get("headword") or "")
@@ -422,7 +426,7 @@ def reverify(lang, table):
             entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(raw[0])), raw[1], duplicates=copies_of(lang, record.get("headword") or ""))
             for decision in again:
                 trial = json.loads(json.dumps(entry))
-                lead = {key: decision.get(key) for key in ("fact", "lexeme", "variety", "was")}
+                lead = {key: decision[key] for key in ("fact", "lexeme", "variety", "was", "of") if key in decision}
                 if ingest_v4.apply_decisions(lang, trial, [decision]) and verified(lang, trial, lead, table, entry):
                     decision["verified"], decision["verified_by_rule"] = True, RULE
                     stood += 1
@@ -769,7 +773,7 @@ def auto(a, today=None, lookup=None):
         if state.setdefault("rule", {}).get(lang, 1) < RULE and not a.dry:
             stood = reverify(lang, table_of(lang))
             state["rule"][lang] = RULE
-            print(f"{lang}: {stood} disputed changes of a stress stand by the rule of today", flush=True)
+            print(f"{lang}: {stood} disputed changes stand by the rule of today", flush=True)
         given_up = {key for key, tries in failed.items() if tries >= TRIES}
         counts, jobs, disputed, cost = standing(lang, found, given_up)
         unasked = 0
@@ -835,12 +839,12 @@ def main():
     ap.add_argument("--day", type=int, default=1000, help="--auto: at most this many questions in a day, over every run")
     ap.add_argument("--lookups", type=int, default=300, help="--auto: at most this many words asked of a source that is asked by the word, one a second")
     ap.add_argument("--minutes", type=int, default=0, help="--auto: start no question later than this many minutes into the run (0: no such limit)")
-    ap.add_argument("--reverify", action="store_true", help="hold the disputed changes of a stress on file to the rule of today, pay nothing (--auto does it once by itself)")
+    ap.add_argument("--reverify", action="store_true", help="hold the disputed changes of a stress or a word accent on file to the rule of today, pay nothing (--auto does it once by itself)")
     a = ap.parse_args()
     STOP_FILE = a.stop_file
     if a.reverify:
         for lang in a.langs.split(","):
-            print(f"{lang}: {reverify(lang, witness.facts(lang))} disputed changes of a stress stand by the rule of today", flush=True)
+            print(f"{lang}: {reverify(lang, witness.facts(lang))} disputed changes stand by the rule of today", flush=True)
         return
     if a.auto:
         if "--langs" not in sys.argv:
