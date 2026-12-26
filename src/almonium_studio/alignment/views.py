@@ -28,7 +28,7 @@ from almonium_studio.catalog.models import (
     Edition,
     QAWarning,
 )
-from almonium_studio.catalog.text_revisions import revise_block_text
+from almonium_studio.catalog.text_revisions import revise_by_hand
 from almonium_studio.catalog.views import _recent_revisions, _review_redirect
 
 
@@ -445,7 +445,7 @@ def translate_alignment_gap(request: HttpRequest, edition_id: str, source_block_
 def edit_alignment_target(request: HttpRequest, edition_id: str, block_id: uuid.UUID):
     edition = _inferred_alignment_edition(edition_id)
     try:
-        revise_block_text(
+        revise_by_hand(
             edition=edition,
             block_id=block_id,
             revised_text=request.POST.get("text", ""),

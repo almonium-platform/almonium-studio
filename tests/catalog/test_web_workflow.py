@@ -1538,6 +1538,36 @@ def test_parallel_reader_correction_returns_to_the_side_by_side_view(
     assert f"#block-{target_blocks[0].id}" in response["Location"]
 
 
+@pytest.mark.parametrize("passed", [True, False])
+def test_a_translation_corrected_by_hand_goes_back_to_its_editors(
+    client, monkeypatch, django_capture_on_commit_callbacks, passed
+) -> None:
+    _, parallel, _, target_blocks = parallel_records()
+    Edition.objects.filter(pk=parallel.pk).update(
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION
+    )
+    reader_staff(client, "translation-editor")
+    monkeypatch.setattr("almonium_studio.jobs.waiting.once", lambda name, args, seconds: None)
+    monkeypatch.setattr(
+        "almonium_studio.translations.translation_gate.read_since_written", lambda edition: passed
+    )
+    read = []
+    monkeypatch.setattr(
+        "almonium_studio.translations.tasks.review_edition_translation.delay",
+        lambda *args: read.append(args),
+    )
+
+    with django_capture_on_commit_callbacks(execute=True):
+        client.post(
+            reverse("catalog:edit-block-text", args=[parallel.id, target_blocks[0].id]),
+            {"chapter": "1", "text": "Перший блок виправлено."},
+        )
+
+    # one that nobody has read yet is read whole, by its production
+    chapter = target_blocks[0].chapter.sequence
+    assert read == ([(str(parallel.id), [chapter])] if passed else [])
+
+
 def test_edition_detail_links_to_the_parallel_reader(client) -> None:
     canonical, parallel, _, _ = parallel_records()
     reader_staff(client, "parallel-link")

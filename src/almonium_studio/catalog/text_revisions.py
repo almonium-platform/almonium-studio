@@ -125,6 +125,30 @@ def revise_block_text(
 
 
 @transaction.atomic
+def revise_by_hand(*, edition: Edition, block_id: uuid.UUID, **revision) -> ContentBlockRevision:
+    """A person's own wording of a paragraph; in a translation both editors then read it.
+
+    The production that corrects a translation sends its rewritten chapters to the editors
+    itself. Nothing did that for a paragraph typed on the page: a serious finding on it stayed
+    open, and the timer took the finding for one a production had already answered.
+    Only the changed paragraph is paid for (``translation_review.read_by_both``).
+    """
+
+    from almonium_studio.translations.tasks import review_edition_translation
+    from almonium_studio.translations.translation_gate import read_since_written
+
+    revised = revise_block_text(edition=edition, block_id=block_id, **revision)
+    if (
+        edition.edition_type == Edition.EditionType.MACHINE_TRANSLATION
+        and edition.reader_supplements is None
+        and read_since_written(edition)
+    ):
+        chapter = revised.block.chapter.sequence
+        transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), [chapter]))
+    return revised
+
+
+@transaction.atomic
 def remove_block(
     *,
     edition: Edition,

@@ -6025,6 +6025,10 @@ of the paragraph.
 - What such a production cannot put right holds the translation as before, and is not asked
   again until something new is found.
 - The timer takes them `CHECKS_AT_ONCE = 3` at a time, the published ones first.
+- **A paragraph of a translation corrected by hand goes to the editors by itself**
+  (`text_revisions.revise_by_hand`, both pages where a person edits text). Two verses in *Alice*
+  could not be mended by exchanging the quoted words, were rewritten by hand, and their findings
+  stayed open: the timer took them for answered. Only the changed paragraph is read and paid for.
 
 ## A published level's readers keep their page until new wording is checked (26 December 2026)
 
