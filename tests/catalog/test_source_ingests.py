@@ -1637,6 +1637,45 @@ def test_an_ilibrary_stanza_is_read_as_lines_and_a_stage_direction_as_a_paragrap
     ]
 
 
+def test_an_ilibrary_page_is_one_chapter_whatever_headings_stand_inside_it(monkeypatch) -> None:
+    # Евгений Онегин has a number over every stanza; cut at them, its eight chapters were 387
+    said = "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>" * 40
+    pages = {
+        ILIBRARY: _ilibrary_index(2),
+        "https://ilibrary.ru/text/96/p.1/index.html": _ilibrary_page(
+            "<h2>Глава первая</h2>"
+            + said
+            + "".join(f"<h3>{n}</h3>{said}" for n in ("I", "II", "III"))
+        ),
+        # what stands over the chapter's own name is a part's label, not the chapter's title
+        "https://ilibrary.ru/text/96/p.2/index.html": _ilibrary_page(
+            "<h3>Часть вторая</h3><h4>Книга третья</h4><h5>I<br>В лакейской</h5>" + said
+        ),
+    }
+    _ilibrary_web(monkeypatch, pages)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="onegin-ru-orig", work_slug="onegin")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    headings = [
+        (block.chapter, block.text, bool(block.attributes.get("part")))
+        for block in book.blocks
+        if block.type.value == "heading"
+    ]
+    assert headings == [
+        (0, "Глава первая", False),
+        (0, "I", False),
+        (0, "II", False),
+        (0, "III", False),
+        (1, "Часть вторая", True),
+        (1, "Книга третья", True),
+        (1, "I. В лакейской", False),
+    ]
+
+
 def test_an_ilibrary_page_is_asked_for_packed_and_unpacked(monkeypatch) -> None:
     # asked from the servers the site stalls a page it sends as it is; packed it comes at once
     import gzip

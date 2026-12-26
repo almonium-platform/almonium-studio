@@ -5905,6 +5905,16 @@ from, checks it against the print, and marks each work as in the public domain.
   is one person's site; a book of a hundred pages takes about a minute and a half. A reader
   opening a book that is not kept yet is not made to wait the pauses, and gets the patience
   Wikisource's export gets (`LIVE_EXPORT_DEADLINE_SECONDS`).
+- **A page is a chapter, whatever headings stand inside it** (`ingest/epub.py`,
+  `is_chapter_a_file`, `CHAPTER_A_FILE_MAKERS`: the packed file names ilibrary.ru as its
+  maker). The import cuts a file at its headings, and Евгений Онегин has a number over every
+  stanza: measured on production its eight chapters came as 387, 370 of them a few lines. The
+  site's own division is the page, so a file of these books is never cut at a heading (a
+  stanza's number, a scene of an act stay headings in the text) and never joined to the file
+  before it; a page over `UNSPLIT_DOCUMENT_CHARS` is still cut by size. What stands over a
+  chapter's own name on its page ("Часть первая", "Книга первая" over "I. Федор Павлович
+  Карамазов") is packed as a file of its own, which the import reads as the labels of a part
+  (`fold_heading_only_chapters`), so the chapter is called by its own name.
 - **Pages are asked for gzipped** (`Accept-Encoding: gzip`, unpacked in `_unpacked`). Asked
   from the servers, the site stalls a page it sends as it is after the first 16,013 bytes
   (measured on andromeda, 26 December 2026: 60 seconds and no more of the page; the same page

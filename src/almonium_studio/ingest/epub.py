@@ -92,6 +92,23 @@ def _is_cover_document(root: Tag, document_name: str, cover_images: set[str]) ->
     return bool(references) and references <= cover_images
 
 
+# Who made the file, when its files are the book's chapters: ilibrary.ru has every chapter on
+# a page of its own and the download packs a page as a file (sources/ilibrary.py).
+CHAPTER_A_FILE_MAKERS = frozenset({"ilibrary.ru"})
+
+
+def is_chapter_a_file(book: epub.EpubBook) -> bool:
+    """True when each file of the EPUB is one chapter, whatever headings stand inside it.
+
+    Евгений Онегин has a number over every stanza; cut at them, its eight chapters came as 387.
+    """
+
+    return any(
+        str(value).strip().casefold() in CHAPTER_A_FILE_MAKERS
+        for value, _ in book.get_metadata("DC", "contributor")
+    )
+
+
 def ingest_epub(
     path: str | Path,
     *,
@@ -157,6 +174,9 @@ def ingest_epub(
     if is_wolne_lektury(book):
         documents, notices = trim_wolne_lektury_matter(documents)
         builder.warnings.extend(notices)
+    # one file is one chapter, by the library's own division: a heading inside it (a stanza's
+    # number, a scene of an act) is no chapter's start
+    chapter_a_file = is_chapter_a_file(book)
     for _, root in documents:
         remove_page_markers(root)
         restore_first_letters(root, language)
@@ -183,12 +203,16 @@ def ingest_epub(
         said, already = html_text(root), len(builder.blocks)
         length = document_length(root)
         continues = (
-            previous_was_long and chapter > 0 and not page_a_file and opens_without_heading(root)
+            previous_was_long
+            and chapter > 0
+            and not page_a_file
+            and not chapter_a_file
+            and opens_without_heading(root)
         )
         if continues and builder.start_at_last_headings(chapter - 1):
             chapter += 1
         previous_was_long = length > LONG_DOCUMENT_CHARS
-        segments = split_at_chapter_headings(root)
+        segments = [root] if chapter_a_file else split_at_chapter_headings(root)
         # a chapter longer than a long document is cut by size, headings or none: Damiano's
         # four files of 170,000 characters each had a heading or two and no chapters
         sized: list[Tag] = []

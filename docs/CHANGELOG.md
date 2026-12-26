@@ -23,7 +23,10 @@ keeps only what is open. Cross-repository work names its repository.
   gave 259, 105 of them a few lines. A work that is there only inside a collection (Тарас
   Бульба in Миргород) is fetched as that part alone, under its own name. A stanza is read as
   lines of verse, a play's stage direction as a paragraph, and a paragraph the site left open
-  no longer takes the rest of its page. Decisions, "Russian classics from ilibrary.ru".
+  no longer takes the rest of its page. A page of the site is a chapter whatever headings
+  stand inside it (Евгений Онегин came as 387 chapters, one for each stanza, when measured on
+  production), and pages are asked for gzipped, without which the site stalls them when asked
+  from the servers. Decisions, "Russian classics from ilibrary.ru".
 - An import list can be given the day it is brought in by itself. Nothing of it is fetched
   before; from that day the factory's timer brings it in within a quarter of an hour, and a
   book refused on its day is an error in the log. Made for Місто, free in Ukraine on

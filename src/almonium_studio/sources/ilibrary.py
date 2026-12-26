@@ -120,21 +120,37 @@ def pack(index: bytes, pages: list[bytes], book: Path, name: str = "") -> None:
     made.set_identifier(f"ilibrary:{title}")
     made.set_title(title)
     made.set_language("ru")
+    # read by the import: a file of this book is a chapter (ingest/epub.py, is_chapter_a_file)
+    made.add_metadata("DC", "contributor", HOST)
     if author:
         made.add_author(author)
     documents = []
-    for number, page in enumerate(pages, start=1):
-        document = epub.EpubHtml(title=f"p{number}", file_name=f"p{number}.xhtml", lang="ru")
-        document.content = f"<html><body>{_page(page, number, title)}</body></html>"
+
+    def add(name: str, body: str) -> None:
+        document = epub.EpubHtml(title=name, file_name=f"{name}.xhtml", lang="ru")
+        document.content = f"<html><body>{body}</body></html>"
         made.add_item(document)
         documents.append(document)
+
+    for number, page in enumerate(pages, start=1):
+        parts = _page(page, number, title)
+        # "Часть первая", "Книга первая", then the chapter's own name: what stands over the
+        # chapter's name goes in a file of its own, which the import reads as the labels of a
+        # part and not as the chapter's title
+        opening = next(
+            (at for at, part in enumerate(parts) if not part.startswith("<h2>")), len(parts)
+        )
+        if 1 < opening < len(parts):
+            add(f"p{number}-part", "".join(parts[: opening - 1]))
+            parts = parts[opening - 1 :]
+        add(f"p{number}", "".join(parts))
     made.spine = documents
     made.add_item(epub.EpubNcx())
     epub.write_epub(str(book), made)
 
 
-def _page(page: bytes, number: int, title: str) -> str:
-    """One page's text as XHTML: headings, paragraphs, verse, then its footnotes."""
+def _page(page: bytes, number: int, title: str) -> list[str]:
+    """One page's text as XHTML blocks: headings, paragraphs, verse, then its footnotes."""
 
     raw = page.decode(ENCODING, "replace")
     start = raw.find('id="text"')
@@ -194,7 +210,7 @@ def _page(page: bytes, number: int, title: str) -> str:
         said = " ".join(_text(paragraph) for paragraph in note.find_all("z"))
         if said:
             parts.append(f'<aside class="footnote"><p>[{mark}] {html.escape(said)}</p></aside>')
-    return "".join(parts)
+    return [part for part in parts if part]
 
 
 def _closed(body: str) -> str:
