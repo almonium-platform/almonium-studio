@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-27
 
+- The plan meters are read every 5 minutes, not every 15 (almonium-infra `a9bd4ab`, the
+  `planner` loop; the factory pass stays at 15). "Balanced" routing follows the last reading,
+  and after the reset of 26 December a quarter of an hour of Codex calls went to one account.
+  Runbook, "Calls go to one account though the plan is balanced".
 - Every public work can be said to be about something in the codes of a published subject
   list, Thema 1.7 (`extras/book_subjects.py`, `docs/BOOK_SUBJECTS.md`, migration `0119`): the
   kind of book, its themes, how it is written, where and when it is set. Claude answers once
@@ -16,13 +20,6 @@ keeps only what is open. Cross-repository work names its repository.
   name. The codes go to Almonium (`PUT /internal/books/subjects`, almonium-be `3e0f737a`).
 - Instructions too long for one command-line argument go to the Claude CLI in a file
   (`claude_code_provider`, `LONGEST_INSTRUCTIONS` = 100,000 bytes).
-
-## 2026-12-27
-
-- The plan meters are read every 5 minutes, not every 15 (almonium-infra `a9bd4ab`, the
-  `planner` loop; the factory pass stays at 15). "Balanced" routing follows the last reading,
-  and after the reset of 26 December a quarter of an hour of Codex calls went to one account.
-  Runbook, "Calls go to one account though the plan is balanced".
 
 ## 2026-12-26
 
