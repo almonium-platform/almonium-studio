@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- An import list can be given the day it is brought in by itself. Nothing of it is fetched
+  before; from that day the factory's timer brings it in within a quarter of an hour, and a
+  book refused on its day is an error in the log. Made for Місто, free in Ukraine on
+  1 January 2027. The list's page no longer says that nothing is checked: the source check
+  reads every text-only book once before it is published.
 - Ukrainian school classics can come from UkrLib (ukrlib.com.ua), which has them in today's
   spelling: a new kind of download, the EPUB the site makes of a text, fetched from that one
   address and nothing else. A chapter number typed in Cyrillic letters ("І", "IХ") is read as

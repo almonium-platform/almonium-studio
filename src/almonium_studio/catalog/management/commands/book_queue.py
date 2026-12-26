@@ -8,6 +8,7 @@ from almonium_studio.productions.book_queues import (
     bring_in,
     members,
     prepare,
+    set_day,
     shelf_progress,
 )
 
@@ -15,7 +16,8 @@ from almonium_studio.productions.book_queues import (
 class Command(BaseCommand):
     help = (
         "Prepare and inspect named book queues. Only bring-in starts anything: it fetches an "
-        "import list's books for the shelf alone, with no levels, checks or summaries."
+        "import list's books for the shelf alone, with no levels or summaries. A list given a "
+        "day with bring-in-from is brought in by itself on that day."
     )
 
     def add_arguments(self, parser):
@@ -29,6 +31,12 @@ class Command(BaseCommand):
             "--reference", nargs="+", metavar="ID", help="Wikidata QIDs or gutenberg:NUMBER"
         )
         prepare.add_argument("--pick", nargs="+", metavar="EDITION", help="Ordered UUIDs or slugs")
+        day = commands.add_parser(
+            "bring-in-from",
+            help="The day a list is brought in by itself, and not before; 'never' clears it.",
+        )
+        day.add_argument("name")
+        day.add_argument("day", help="YYYY-MM-DD, or never")
         bring = commands.add_parser("bring-in")
         bring.add_argument("name")
         bring.add_argument(
@@ -55,6 +63,17 @@ class Command(BaseCommand):
                 queue = PreparedBookQueue.objects.get(name=name)
             except PreparedBookQueue.DoesNotExist as error:
                 raise CommandError(f"No queue called {name!r}.") from error
+        if options["action"] == "bring-in-from":
+            try:
+                set_day(queue, options["day"])
+            except ValueError as error:
+                raise CommandError(str(error)) from error
+            self.stdout.write(
+                f"{queue.name} is brought in by itself on {queue.bring_in_from}"
+                if queue.bring_in_from
+                else f"{queue.name} is brought in when somebody asks"
+            )
+            return
         if options["action"] == "bring-in":
             try:
                 bring_in(queue, options["limit"])

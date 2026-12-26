@@ -11,8 +11,10 @@ from almonium_studio.productions.book_queues import (
     bring_in,
     members,
     prepare,
+    set_day,
     shelf_progress,
     sources,
+    waits_for_its_day,
 )
 
 
@@ -56,6 +58,7 @@ def queues(request):
 @require_GET
 def detail(request, pk):
     queue = get_object_or_404(PreparedBookQueue, pk=pk)
+    waits = waits_for_its_day(queue)
     return render(
         request,
         "catalog/book_queue.html",
@@ -63,7 +66,8 @@ def detail(request, pk):
             "queue": queue,
             "members": members(queue),
             "references": shelf_progress(queue),
-            "brings_in": queue.goal == Goal.IMPORT,
+            "brings_in": queue.goal == Goal.IMPORT and not waits,
+            "waits_for_its_day": waits,
         },
     )
 
@@ -76,6 +80,19 @@ def bring(request, pk):
     queue = get_object_or_404(PreparedBookQueue, pk=pk)
     try:
         bring_in(queue)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect("catalog:book-queue", pk=queue.pk)
+
+
+@staff_member_required
+@require_POST
+def day(request, pk):
+    """Set or clear the day an import list is brought in by itself."""
+
+    queue = get_object_or_404(PreparedBookQueue, pk=pk)
+    try:
+        set_day(queue, request.POST.get("day", "").strip() or "never")
     except ValueError as exc:
         messages.error(request, str(exc))
     return redirect("catalog:book-queue", pk=queue.pk)

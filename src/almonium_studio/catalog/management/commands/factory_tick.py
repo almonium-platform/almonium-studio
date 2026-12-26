@@ -8,7 +8,7 @@ from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_se
 from almonium_studio.dictionary.tasks import recheck_book_gaps
 from almonium_studio.extras import book_pitches, book_summaries
 from almonium_studio.jobs import waiting
-from almonium_studio.productions import clock
+from almonium_studio.productions import book_queues, clock
 from almonium_studio.productions.factory import tick
 from almonium_studio.productions.production import check_translations
 from almonium_studio.spending.outside_calls import recover_due
@@ -37,6 +37,12 @@ class Command(BaseCommand):
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "
             f"started {result['started'] or 'nothing'}: {result['reason']}"
         )
+        # an import list whose day has come: a book that became free today goes to the shelf
+        try:
+            for name, books in book_queues.bring_in_due().items():
+                self.stdout.write(f"brought in from the list {name}: {len(books)} book(s)")
+        except Exception:
+            logger.exception("An import list that was due could not be brought in")
         # chapter descriptions a translation's metadata run left out are asked for again; a
         # failure here must not cost the pass its books either
         try:

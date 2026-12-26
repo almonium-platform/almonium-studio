@@ -5837,3 +5837,27 @@ school programme in today's spelling.
   site's pages ask for a link wherever its material is used. The texts taken are of authors
   dead seventy years; the book's source link is the link the site asks for. The owner knows of
   the notice (26 December 2026).
+
+## A list of books can be brought in by itself on a named day (26 December 2026)
+
+Pidmohylny's Місто is protected in Ukraine to the end of 2026 and free on 1 January 2027 (the
+term of an author rehabilitated after death runs from the rehabilitation, 1956). The owner
+asked for a way to have an awaited book ready and released on its day with nobody pressing
+anything. Nothing of the book is fetched or kept before the day: the list waits, not a copy.
+
+- **`PreparedBookQueue.bring_in_from`** is the day an import list is brought in by itself. It
+  is set on the list's page ("Bring in by itself on") or with
+  `manage.py book_queue bring-in-from "<list>" 2027-01-01` (`never` clears it).
+- **Before the day nothing of the list is asked for** (`book_queues.waits_for_its_day`): the
+  button is not offered and `bring_in` refuses. Asked early, Almonium would refuse the book as
+  under copyright, and a refusal stands for good.
+- **From the day, the factory's timer brings in what the list still holds**
+  (`book_queues.bring_in_due`, called by `factory_tick`, every 15 minutes), so the book is
+  fetched within the quarter of an hour after midnight and published when its source check
+  answers. The day is read in UTC, the clock Almonium reads a copyright term's year from; it
+  is 02:00 in Kyiv by then.
+- **A book Almonium refuses on its day is an error in the log**, once, and reaches the owner
+  through the alert on Studio errors. A book Almonium could not be asked about is asked again
+  at the next pass.
+- The text is tried beforehand without keeping it: read a downloaded copy with the import on
+  a laptop, look at its chapters, delete it.

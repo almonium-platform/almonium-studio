@@ -82,6 +82,9 @@ class PreparedBookQueue(TimestampedModel):
     # What came of bringing each reference in for the shelf alone (book_queues.bring_in), by
     # "kind:id": {"edition": id} once its download was started, {"refused": reason} otherwise.
     shelf_outcomes = models.JSONField(default=dict, blank=True, db_default={})
+    # The day an import list is brought in by itself (book_queues.bring_in_due), and before
+    # which nothing of it is fetched: a book that becomes free on 1 January waits for that day.
+    bring_in_from = models.DateField(null=True, blank=True)
 
     @property
     def member_count(self):

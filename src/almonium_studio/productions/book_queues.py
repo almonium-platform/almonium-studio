@@ -6,9 +6,11 @@ import list for the shelf alone, the original text with nothing made of it.
 
 import logging
 import uuid
+from datetime import UTC
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from almonium_studio.catalog.catalogue import WorkGroup
 from almonium_studio.catalog.models import (
@@ -180,6 +182,11 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
 
     if queue.goal != Goal.IMPORT:
         raise ValueError("Only a list of books to bring in can be brought in.")
+    if waits_for_its_day(queue):
+        # asked now, Almonium would refuse a book that is not free yet, and a refusal stands
+        raise ValueError(
+            f"This list is brought in by itself on {queue.bring_in_from:%-d %B %Y}, not before."
+        )
     outcomes = dict(queue.shelf_outcomes)
     started = unasked = 0
     for ref in queue.book_references:
@@ -253,6 +260,67 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
     queue.shelf_outcomes = outcomes
     queue.save(update_fields=["shelf_outcomes", "updated_at"])
     return outcomes
+
+
+def set_day(queue, written: str) -> None:
+    """Give an import list the day it is brought in by itself; "never" takes the day away."""
+
+    from datetime import date
+
+    if queue.goal != Goal.IMPORT:
+        raise ValueError("Only a list of books to bring in has a day.")
+    if written.strip().lower() == "never":
+        queue.bring_in_from = None
+    else:
+        try:
+            queue.bring_in_from = date.fromisoformat(written.strip())
+        except ValueError as error:
+            raise ValueError("The day is written YYYY-MM-DD, or never.") from error
+    queue.save(update_fields=["bring_in_from", "updated_at"])
+
+
+def waits_for_its_day(queue) -> bool:
+    """Whether the list has a day that has not come: nothing of it is fetched until then."""
+
+    return bool(queue.bring_in_from and queue.bring_in_from > _today())
+
+
+def _today():
+    """The day by the clock Almonium reads a copyright term's year from: UTC."""
+
+    return timezone.now().astimezone(UTC).date()
+
+
+def bring_in_due() -> dict[str, dict]:
+    """Bring in every import list whose day has come; what happened to each list's books.
+
+    A work that becomes free on 1 January (its author died seventy years ago, or was
+    rehabilitated then) is put on a list dated that day: nothing of it is fetched before, and
+    from that day each pass of the factory's timer brings in what the list still holds, so
+    the book is on the shelf within the quarter of an hour, with nobody pressing anything.
+    A book Almonium refuses on its day is an error in the log: somebody was promised it.
+    """
+
+    told: dict[str, dict] = {}
+    due = PreparedBookQueue.objects.filter(goal=Goal.IMPORT, bring_in_from__lte=_today())
+    for queue in due.order_by("bring_in_from", "pk"):
+        before = dict(queue.shelf_outcomes)
+        if all(f"{ref['kind']}:{ref['id']}" in before for ref in queue.book_references):
+            continue
+        outcomes = bring_in(queue)
+        new = {key: outcome for key, outcome in outcomes.items() if key not in before}
+        for key, outcome in new.items():
+            if "refused" in outcome:
+                logger.error(
+                    "The list %r was due on %s and %s was not brought in: %s",
+                    queue.name,
+                    queue.bring_in_from,
+                    key,
+                    outcome["refused"],
+                )
+        if new:
+            told[queue.name] = new
+    return told
 
 
 def shelf_progress(queue):

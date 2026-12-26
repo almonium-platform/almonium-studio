@@ -1934,6 +1934,24 @@ the text's page on the site.
 - **A text the table does not have**: add its line to the backend's table (number, title,
   author as the site writes the name, the author's years) and start a catalogue import.
 
+## A book that becomes free on a known day (26 December 2026)
+
+Put it on an import list of its own ("Book queues", goal "Bring books into Studio") and give
+the list the day: the field "Bring in by itself on" on the list's page, or
+`manage.py book_queue bring-in-from "<list>" 2027-01-01`.
+
+- **Before the day** the page says "Brought in by itself on ..." and offers no button. Nothing
+  is fetched.
+- **On the day** the timer's pass (`factory_tick`, every 15 minutes, UTC) reserves the work,
+  fetches the text and publishes it once the source check answers. The list's page then shows
+  the book as arriving, then on the shelf.
+- **"The list ... was due on ... and ... was not brought in"** in the error log: Almonium
+  refused the book on its day. The reason is in the line and on the list's page. The usual
+  ones: the catalogue still counts it protected (its author's rehabilitation year is missing
+  from Almonium's `catalog/rehabilitations.tsv`, or the year has not turned by Almonium's
+  clock), or it has no free text Studio fetches. Mend that, remove the book's line from the
+  list's outcomes (`shelf_outcomes`) and the next pass asks again.
+
 ## Imports to look at (26 December 2026)
 
 `/imports-to-look-at/` (the button "Imports to look at" on the public catalogue) lists the

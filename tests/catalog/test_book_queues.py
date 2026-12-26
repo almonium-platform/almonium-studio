@@ -439,6 +439,99 @@ def test_the_lists_page_brings_in_and_shows_what_came_of_each_book(
     assert "Arriving" in client.get(reverse("catalog:book-queue", args=[queue.pk])).content.decode()
 
 
+def test_a_dated_list_is_left_alone_before_its_day_and_brought_in_by_the_timer_on_it(
+    almonium, monkeypatch, django_capture_on_commit_callbacks
+):
+    from datetime import date
+
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions import book_queues
+
+    answers, downloads = almonium
+    answers["a"] = reservation()
+    queue = import_list("a")
+    book_queues.set_day(queue, "2027-01-01")
+    monkeypatch.setattr(book_queues, "_today", lambda: date(2026, 12, 31))
+
+    # Almonium would refuse a book that is not free yet, and a refusal stands: it is not asked
+    with pytest.raises(ValueError, match="brought in by itself on 1 January 2027"):
+        book_queues.bring_in(queue)
+    with pytest.raises(CommandError):
+        call_command("book_queue", "bring-in", queue.name)
+    assert book_queues.bring_in_due() == {}
+    assert not SourceDownload.objects.exists()
+
+    monkeypatch.setattr(book_queues, "_today", lambda: date(2027, 1, 1))
+    with django_capture_on_commit_callbacks(execute=True):
+        told = book_queues.bring_in_due()
+
+    assert list(told) == [queue.name] and "edition" in told[queue.name]["catalogue:a"]
+    assert len(downloads) == 1 and SourceDownload.objects.get().shelf_only
+    # the next pass finds nothing left to ask for
+    answers.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert book_queues.bring_in_due() == {}
+    assert SourceDownload.objects.count() == 1
+
+
+def test_a_book_refused_on_its_day_is_an_error_in_the_log(almonium, monkeypatch, caplog):
+    from datetime import date
+
+    from almonium_studio.productions import book_queues
+    from almonium_studio.publishing.publication import PublicationRefused
+
+    answers, _ = almonium
+    answers["a"] = PublicationRefused("That text is under copyright where we make books.")
+    queue = import_list("a")
+    book_queues.set_day(queue, "2027-01-01")
+    monkeypatch.setattr(book_queues, "_today", lambda: date(2027, 1, 1))
+
+    with caplog.at_level("ERROR"):
+        book_queues.bring_in_due()
+
+    # one error for each book that did not come (the list's Gutenberg number is the other)
+    said = [record.getMessage() for record in caplog.records if record.levelname == "ERROR"]
+    assert len(said) == 2 and all(queue.name in line for line in said)
+    assert "catalogue:a was not brought in: That text is under copyright" in said[0]
+    # said once: the refusal stands and the next pass does not ask or say it again
+    caplog.clear()
+    with caplog.at_level("ERROR"):
+        assert book_queues.bring_in_due() == {}
+    assert not caplog.records
+
+
+def test_a_list_with_no_day_is_never_brought_in_by_the_timer(almonium):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions import book_queues
+
+    answers, _ = almonium
+    answers["a"] = reservation()
+    import_list("a")
+
+    assert book_queues.bring_in_due() == {}
+    assert not SourceDownload.objects.exists()
+
+
+def test_the_lists_page_sets_the_day_and_offers_no_button_before_it(
+    almonium, client, django_user_model
+):
+    from django.urls import reverse
+
+    queue = import_list("a")
+    client.force_login(django_user_model.objects.create_user("editor", is_staff=True))
+    address = reverse("catalog:book-queue", args=[queue.pk])
+
+    client.post(reverse("catalog:book-queue-day", args=[queue.pk]), {"day": "2099-01-01"})
+    page = client.get(address).content.decode()
+    assert "Brought in by itself on 1 January 2099" in page
+    assert "Bring in the next 25" not in page
+
+    client.post(reverse("catalog:book-queue-day", args=[queue.pk]), {"day": ""})
+    queue.refresh_from_db()
+    assert queue.bring_in_from is None
+    assert "Bring in the next 25" in client.get(address).content.decode()
+
+
 def test_a_book_served_as_book_n_gets_an_address_from_its_title(monkeypatch):
     work = Work.objects.create(
         title="Преступление и наказание", slug="book-28", author="Writer", original_language="ru"
