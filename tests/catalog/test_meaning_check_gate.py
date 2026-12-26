@@ -317,3 +317,11 @@ def test_a_pair_is_kept_when_either_side_is_held(published, client):
     address = f"/api/v1/public/editions/{source.slug}/parallel/{published.slug}/"
     _rewrite(published)
     assert client.get(address + "?kept=1").status_code == 304
+
+
+def test_the_sweep_buys_no_check_for_a_book_marked_no_more_spending(published, asked):
+    _rewrite(published)
+    Work.objects.filter(pk=published.work_id).update(no_spending=True)
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == []
+    assert gate.text_held(published) == gate.NEW_WORDING_NOT_CHECKED

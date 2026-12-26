@@ -700,7 +700,10 @@ def ask_for_missing_meaning_checks() -> list[Edition]:
             continue
         if _ask_for_meaning_check(edition):
             asked.append(edition)
-    for edition in levels.filter(status=Edition.Status.PUBLISHED, reader_supplements__isnull=True):
+    # a book marked "no more spending" is left as it is: its level stays held, and says why
+    for edition in levels.filter(
+        status=Edition.Status.PUBLISHED, reader_supplements__isnull=True, work__no_spending=False
+    ):
         # also one held for a serious finding: put right by hand, it is read again here
         if new_wording_unchecked(edition) and _ask_for_meaning_check(edition):
             asked.append(edition)
