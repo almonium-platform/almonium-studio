@@ -77,6 +77,31 @@ def _sections(text: Element) -> list[Element]:
     return sections
 
 
+# DraCor's plays mark every change of who is on stage as a division of its own
+# (``<div type="configuration">``): Вишнёвый сад has 74 of them in its four acts, and each came
+# in as a chapter without a name. They are no division of the play; their text is the act's.
+_NOT_A_DIVISION = frozenset({"configuration"})
+
+
+def _fold_stage_configurations(container: Element) -> None:
+    """Put the content of divisions that divide nothing back into the division around them."""
+
+    children = list(container)
+    for child in children:
+        _fold_stage_configurations(child)
+    if not any(
+        _local_name(child) == "div" and child.get("type") in _NOT_A_DIVISION for child in children
+    ):
+        return
+    for child in children:
+        container.remove(child)
+    for child in children:
+        if _local_name(child) == "div" and child.get("type") in _NOT_A_DIVISION:
+            container.extend(list(child))
+        else:
+            container.append(child)
+
+
 def _own_text(section: Element) -> str:
     """Text a section holds itself; nested divisions are sections of their own."""
 
@@ -289,6 +314,7 @@ def ingest_tei(
     text = root.find("tei:text", NS)
     if text is None:
         raise ValueError("TEI document has no text element")
+    _fold_stage_configurations(text)
     sections = _sections(text)
     if not sections:
         raise ValueError("TEI document contains no supported text sections")

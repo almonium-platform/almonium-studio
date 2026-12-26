@@ -226,3 +226,38 @@ def test_text_outside_every_tei_section_is_kept(tmp_path) -> None:
         "Work",
         "He kept to it.",
     ]
+
+
+def test_a_change_of_who_is_on_stage_is_not_a_chapter(tmp_path) -> None:
+    # DraCor's Вишнёвый сад: 74 such divisions in four acts, each read as a nameless chapter
+    source = tmp_path / "play.xml"
+    source.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="rus000059" xml:lang="ru">
+  <teiHeader><fileDesc><titleStmt><title>Вишневый сад</title><author>Чехов</author></titleStmt>
+  <publicationStmt><p>DraCor</p></publicationStmt><sourceDesc><p>x</p></sourceDesc></fileDesc>
+  </teiHeader>
+  <text><body>
+    <div type="act"><head>Действие первое</head>
+      <div type="configuration"><stage>Входят Дуняша и Лопахин.</stage>
+        <sp><speaker>Лопахин.</speaker> <p>Пришел поезд, слава богу.</p></sp></div>
+      <div type="configuration"><sp><speaker>Дуняша.</speaker> <p>Скоро два.</p></sp></div>
+    </div>
+    <div type="act"><head>Действие второе</head>
+      <div type="configuration"><sp><speaker>Шарлотта.</speaker> <p>У меня нет паспорта.</p></sp>
+      </div>
+    </div>
+  </body></text>
+</TEI>""",
+        encoding="utf-8",
+    )
+
+    artifact = ingest_tei(source, edition_slug="sad-ru-original", work_slug="sad")
+
+    assert sorted({block.chapter for block in artifact.blocks}) == [0, 1]
+    assert [block.text for block in artifact.blocks if block.chapter == 0] == [
+        "Действие первое",
+        "Входят Дуняша и Лопахин.",
+        "Лопахин. Пришел поезд, слава богу.",
+        "Дуняша. Скоро два.",
+    ]
