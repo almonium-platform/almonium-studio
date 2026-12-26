@@ -1918,3 +1918,21 @@ edition's page says "ELTeC" and the stored file is `source.xml`.
   attaches a file to a work it knows by the title and the author's years of birth and death;
   a novel the catalogue does not know is not offered.
 
+## Imports to look at (26 December 2026)
+
+`/imports-to-look-at/` (the button "Imports to look at" on the public catalogue) lists the
+public originals of the last 30 days (`import_faults.LOOK_BACK_DAYS`) whose import left
+something to look at, by reason and by library. Nothing on it stops a book by being there:
+it reads the notes the import, the refused downloads and the source check have written.
+
+- **Several books of one library under one reason**: the fault is in how that library's files
+  are read. Open two of the books, find what they share, mend the reader, and read the stored
+  files again (`recut_source` for a book with levels, `reingest_source` for one without). A
+  book whose new measurement is sound leaves the page by itself.
+- **One book under a reason**: open it. If its chapters are right as they are (a collection of
+  short tales), "Looked at, it is right" takes it off. The button is there only for the
+  measured shape and for chapters without a name.
+- **"Text that is perhaps not the author's", "The file is not the book", "The story was not
+  found"**: these hold the book's paid work; settle them on the book's page.
+- **"The file holds hardly any text" under Wikisource**: the page that was asked for is a
+  title page or a list of editions. The text is on another page; give the book that address.

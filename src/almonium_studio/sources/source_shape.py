@@ -316,6 +316,54 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
     return ("suspect" if reasons else "ok"), reasons
 
 
+# What each reason ``judge`` gives is a case of, so that books can be counted by it (the
+# page of imports to look at, ``sources/import_faults.py``). The numbers differ from book to
+# book and the kind does not. A reason added to ``judge`` gets its line here.
+REASON_KINDS = (
+    ("no_story_chapter", re.compile(r"^no body chapter$")),
+    ("few_chapters", re.compile(r" characters in \d+ body chapter\(s\)$")),
+    ("one_big_chapter", re.compile(r"^one body chapter is ")),
+    ("matter_in_story", re.compile(r"^matter pages counted as body: ")),
+    ("small_story", re.compile(r"^the story is ")),
+    ("tiny_chapters", re.compile(r" body chapters under \d+ characters$")),
+    ("hardly_any_text", re.compile(r"^hardly any text: ")),
+    ("no_paragraph_breaks", re.compile(r"^a paragraph of ")),
+    ("prose_as_verse", re.compile(r" lines of prose set as verse$")),
+    ("lines_as_paragraphs", re.compile(r" paragraphs that are lines of print$")),
+)
+# The same for the sentence ``unreadable`` says, which a refused download keeps as its error.
+UNREADABLE_KINDS = (
+    ("hardly_any_text", "The file holds hardly any text"),
+    ("no_paragraph_breaks", "The file lost its paragraph breaks"),
+    ("lines_as_paragraphs", "The file has no paragraphs"),
+    ("prose_as_verse", "The file sets its prose as verse"),
+)
+SHAPE_NOTE = "source_shape"
+_NOTE = re.compile(r"^Shape (?P<verdict>\w+): (?P<counts>[^;]+)(?:; (?P<reasons>.*))?$", re.DOTALL)
+
+
+def reason_kind(reason: str) -> str:
+    """Which case a reason of ``judge`` is, or "other" for one this table does not know."""
+
+    return next((kind for kind, shape in REASON_KINDS if shape.search(reason)), "other")
+
+
+def unreadable_kind(said: str) -> str | None:
+    """Which case a sentence of ``unreadable`` is, or None if it is not one of them."""
+
+    return next((kind for kind, opening in UNREADABLE_KINDS if said.startswith(opening)), None)
+
+
+def read_note(message: str) -> tuple[str, str, list[str]]:
+    """The verdict, the chapter counts and the reasons a shape note on an edition holds."""
+
+    found = _NOTE.match(message)
+    if not found:
+        return "", "", []
+    reasons = found["reasons"]
+    return found["verdict"], found["counts"], reasons.split("; ") if reasons else []
+
+
 def record_shape(edition, artifact: BookArtifact, file_sha256: str, run=None):
     """Measure what was just ingested and keep the verdict with the edition and the source.
 
@@ -353,7 +401,7 @@ def record_shape(edition, artifact: BookArtifact, file_sha256: str, run=None):
     QAWarning.objects.create(
         edition=edition,
         pipeline_run=run,
-        code="source_shape",
+        code=SHAPE_NOTE,
         severity=QAWarning.Severity.INFO,
         message=(
             f"Shape {verdict}: {metrics['body_chapters']} body chapter(s) of {metrics['chapters']}"

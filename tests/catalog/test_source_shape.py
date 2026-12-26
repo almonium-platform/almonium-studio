@@ -297,3 +297,37 @@ def test_a_file_handed_in_that_cannot_be_read_waits_for_someone(tmp_path):
     other = Edition.objects.create(work=work, slug="plain-pt", title="Plain", language="pt")
     record_shape(other, ingest_epub(plain, edition_slug="plain-pt", work_slug="maias"), "b" * 64)
     assert list(other.warnings.values_list("code", flat=True)) == ["source_shape"]
+
+
+def test_every_reason_the_judgement_gives_has_a_kind_to_be_counted_by():
+    # the page of imports to look at counts books by these; a reason nobody named is "other"
+    from almonium_studio.sources.source_shape import read_note, reason_kind, unreadable_kind
+
+    lines = paragraph_shape([LINE] * 950 + ["narzuconej formie, będącej parodią?"] * 50)
+    verse = verse_shape(["\n".join(PRINT)] * 100, words=len(" ".join(PRINT).split()) * 110)
+    giant = paragraph_shape(["Я ехал на перекладных из Тифлиса. " * 4_000, "Вот и всё."])
+    cases = {
+        "no_story_chapter": metrics(body_chapters=0, largest_body_share=None),
+        "few_chapters": metrics(chapters=2, body_chapters=2, chars=157_000),
+        "one_big_chapter": metrics(body_chapters=11, largest_body_share=0.49),
+        "matter_in_story": metrics(matter_titles_in_body=["CONTENTS", "Preface"]),
+        "small_story": metrics(story_share=0.46),
+        "tiny_chapters": metrics(body_chapters=51, tiny_body_chapters=29),
+        "hardly_any_text": metrics(chapters=1, body_chapters=1, chars=284, body_chars=284),
+        "no_paragraph_breaks": metrics(**giant),
+        "lines_as_paragraphs": metrics(**lines),
+        "prose_as_verse": metrics(**verse),
+    }
+    for kind, measured in cases.items():
+        reasons = judge(measured)[1]
+        assert [reason_kind(reason) for reason in reasons] == [kind], reasons
+        if said := unreadable(measured):
+            assert unreadable_kind(said) == kind
+    assert reason_kind("something new") == "other" and unreadable_kind("HTTP 404") is None
+    # a note on an edition is read back into its parts, the numbers left in the reasons
+    assert read_note("Shape suspect: 2 body chapter(s) of 5; the story is 46% of the text; x") == (
+        "suspect",
+        "2 body chapter(s) of 5",
+        ["the story is 46% of the text", "x"],
+    )
+    assert read_note("Shape ok: 12 body chapter(s) of 14") == ("ok", "12 body chapter(s) of 14", [])

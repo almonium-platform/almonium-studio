@@ -5730,3 +5730,33 @@ down was Ready like any other, and its page said only that somebody had unpublis
 - **When it goes**: publishing the book again, or fetching another text for it, clears both. A
   script that takes a book down (`unpublish_edition`) sets them itself. They do not travel to
   another environment, as the unpublishing does not.
+
+## Import faults are counted together, not found by someone watching (26 December 2026)
+
+The owner, after the chapters of Захар Беркут came out as the matter before the story because
+they are numbered with the Cyrillic "І": "these are things you notice cuz i basically run this
+import manually with AI watching, how to like flag, collect analyze such things where it's
+really automatic, not triggered by chat session". Every one of those faults had been written
+down already: the import measures each book as it stores it, a file that is no book is
+refused with a sentence, the source check says what it doubts. Each note stood on its own
+book's page, where nobody reads it.
+
+- **One page, "Imports to look at"** (`/imports-to-look-at/`, linked from the public
+  catalogue beside "Book queues"; `sources/import_faults.py`). It lists the public originals
+  of the last `LOOK_BACK_DAYS = 30` days (1, 7, 365 days or all can be chosen) that have a
+  suspect shape, a file that was refused or could not be fetched or read, a doubt of the
+  source check, or chapters without a name. They are grouped by reason and, inside a reason,
+  by the library the text came from, with the count of each group and the measured numbers
+  beside each book. One book with a reason may be the book; several books of one library with
+  the same reason are a fault in how that library is read.
+- **A reason has a kind.** The measurement's reasons carry a book's numbers ("the story is 49%
+  of the text"), so they could not be counted. `source_shape.REASON_KINDS` names the kind of
+  each (`small_story`, `few_chapters`, `one_big_chapter`, `tiny_chapters`, `matter_in_story`,
+  `no_story_chapter` and the four of a file that cannot be read), and a test fails when the
+  measurement gives a reason the table does not know.
+- **"Looked at, it is right"** takes a book off the page where the reason comes from a note
+  nothing else reads (the measured shape, chapters without a name): a collection of short
+  tales has many short chapters, rightly. What the source check doubts holds paid work and is
+  settled on the book's own page, beside its text; the button is not offered for it.
+- The latest measurement of a book speaks for it: one read again after the rule was mended
+  leaves the page by itself.

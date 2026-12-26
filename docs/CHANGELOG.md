@@ -6,6 +6,12 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A page for the imports somebody should look at (`/imports-to-look-at/`, the button beside
+  "Book queues"). The import measures every book, refuses a file that is no book and has the
+  source check say what it doubts, and each of those notes stood on its own book's page. The
+  page counts them by reason and by the library the text came from, so that a fault many books of
+  one library share shows as one line with a count, not as a note on each book that nobody
+  opened. Decisions, "Import faults are counted together".
 - One writer of a book's text at a time, by one lock for the book. The writers were kept
   apart by an agreed order of row locks that nothing held; reading every place that locks
   found seven more out of it. A transaction that changes or locks a book's paragraphs or

@@ -20,6 +20,7 @@ from almonium_studio.productions import book_queue_views, demand_list_views
 from almonium_studio.productions import views as productions_views
 from almonium_studio.productions.demand import demand_view
 from almonium_studio.publishing import views as publishing_views
+from almonium_studio.sources import import_fault_views
 from almonium_studio.sources import views as sources_views
 from almonium_studio.spending import views as spending_views
 from almonium_studio.translations import views as translations_views
@@ -29,6 +30,12 @@ app_name = "catalog"
 urlpatterns = [
     path("book-worth/", book_worth_views.worth, name="book-worth"),
     path("book-worth/<uuid:work_id>/mark/", book_worth_views.mark, name="book-worth-mark"),
+    path("imports-to-look-at/", import_fault_views.imports_to_look_at, name="imports-to-look-at"),
+    path(
+        "imports-to-look-at/<uuid:edition_id>/looked-at/",
+        import_fault_views.looked_at,
+        name="import-looked-at",
+    ),
     path("book-queues/", book_queue_views.queues, name="book-queues"),
     path("book-queues/search/", book_queue_views.search, name="book-queue-search"),
     path("book-queues/<int:pk>/", book_queue_views.detail, name="book-queue"),
