@@ -3,6 +3,8 @@ import uuid
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
@@ -313,6 +315,47 @@ def test_a_text_answered_for_one_edition_of_the_source_is_not_bought_for_another
     assert second.edition.blocks.count() == 4
     reused = AIRun.objects.filter(edition=second.edition)
     assert reused.count() == 4 and all(r.estimated_cost_usd in (None, 0) for r in reused)
+
+
+def test_an_answer_recorded_before_the_text_identity_was_kept_is_still_taken(source):
+    first = queue_book(source.id, target_level="B2")
+    run_book(first.id, provider=Provider())
+    for paid in AIRun.objects.filter(edition=first.edition):
+        paid.request_payload.pop("text_hash")
+        paid.save(update_fields=["request_payload"])
+    source.title = "Novel, corrected"
+    source.save(update_fields=["title", "updated_at"])
+
+    second = queue_book(source.id, target_level="B2")
+    nothing = Provider()
+    run_book(second.id, provider=nothing)
+
+    assert second.edition_id != first.edition_id
+    assert nothing.calls == 0 and second.edition.blocks.count() == 4
+
+
+def test_the_search_for_a_paid_answer_opens_only_this_books_adaptations(source):
+    """Asked through the edition's source, it read every call of every book (26 December 2026)."""
+
+    first = queue_book(source.id, target_level="B2")
+    run_book(first.id, provider=Provider())
+    source.title = "Novel, corrected"
+    source.save(update_fields=["title", "updated_at"])
+
+    with CaptureQueriesContext(connection) as queries:
+        second = queue_book(source.id, target_level="B2")
+        run_book(second.id, provider=Provider())
+
+    searches = [
+        q["sql"]
+        for q in queries
+        if 'FROM "catalog_airun"' in q["sql"] and "text_hash" in q["sql"].split(" WHERE ", 1)[-1]
+    ]
+    assert searches
+    for sql in searches:
+        assert '"catalog_airun"."edition_id" IN (' in sql
+        assert '"catalog_airun"."prompt_template_id" IN (' in sql
+        assert 'JOIN "catalog_edition"' not in sql
 
 
 def test_a_window_the_adapter_mangles_is_asked_again_over_its_halves(source):

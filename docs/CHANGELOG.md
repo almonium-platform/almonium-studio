@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- Looking for an earlier paid answer to a passage no longer reads every stored call of every
+  book. `adaptation._paid_answer` asked for calls "of this edition, or of an edition made from
+  it", which the database could answer from no index: it opened the stored request of all
+  230,000 calls, 9.4 seconds on three processors for each passage about to be written. The database
+  held about two of andromeda's four processors that night, part of it this. It now names the
+  source's editions and the prompt's versions as lists of ids: 54 ms for the same search on
+  *Quincas Borba* (7,030 calls, 263 of them adaptations). The same answers are found: on
+  production each of the two processor versions is written by one prompt only.
 - A passage the level writer refuses no longer stops a book. GPT's content filter declined the
   start of the third chapter of *Der Prozess* four times, and its B2 was held with 7 chapters
   unasked. The passage now goes to Claude (`SECOND_WRITER`), whole first and then

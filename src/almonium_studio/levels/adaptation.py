@@ -8,7 +8,6 @@ import uuid
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
 from django.utils import timezone
 from pydantic import ValidationError
 
@@ -321,7 +320,12 @@ def queue_pilot(
         None
         if reusable
         else _paid_answer(
-            edition, identity, source, processor_version, writer=model if afresh else None
+            edition,
+            identity,
+            source,
+            processor_version,
+            prompt_name=prompt_name,
+            writer=model if afresh else None,
         )
     )
     ai = (
@@ -418,7 +422,13 @@ def written_by(ai_id) -> str | None:
 
 
 def _paid_answer(
-    source_edition, identity: str, source: dict, processor_version: str, *, writer=None
+    source_edition,
+    identity: str,
+    source: dict,
+    processor_version: str,
+    *,
+    prompt_name: str,
+    writer=None,
 ):
     """A paid answer to the same text at the same level under this source, or None.
 
@@ -426,11 +436,26 @@ def _paid_answer(
     whichever model wrote it (``DISCARDED_ADAPTERS`` apart). Answers recorded before the text
     identity was kept are compared by their text. ``writer`` names the one model whose
     answers are taken, for a text a person asked to have written afresh (``queue_pilot``).
+
+    The source's editions and the prompt's versions are named as lists of ids, so the
+    database opens the stored requests of this book's adaptations and of nothing else.
+    Asked as "the call's edition, or that edition's source" it could use neither index, and
+    read the stored request of every call of every book: nine seconds and three processors
+    for each passage about to be written (production, 26 December 2026). ``prompt_name`` is
+    the one prompt that writes under ``processor_version``.
     """
 
-    family = Q(edition=source_edition) | Q(edition__source_edition=source_edition)
+    family = [
+        source_edition.id,
+        *Edition.objects.filter(source_edition=source_edition).values_list("id", flat=True),
+    ]
+    prompts = list(PromptTemplate.objects.filter(name=prompt_name).values_list("id", flat=True))
     paid = (
-        AIRun.objects.filter(family, status=AIRun.Status.SUCCEEDED)
+        AIRun.objects.filter(
+            edition_id__in=family,
+            prompt_template_id__in=prompts,
+            status=AIRun.Status.SUCCEEDED,
+        )
         .filter(request_payload__processor_version=processor_version)
         .exclude(model_configuration__model__in=DISCARDED_ADAPTERS)
     )
