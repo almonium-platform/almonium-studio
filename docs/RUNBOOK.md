@@ -847,6 +847,19 @@ python manage.py clean_source <original> --marks --apply    # _so_, #so#, broken
 python manage.py clean_source <original> --check            # ask the model (again)
 ```
 
+Misprints: other copies of the book, where the catalogue knows any, are compared with ours when
+it comes in. For a book that is already finished it is asked by hand, and changes nothing:
+
+```bash
+python manage.py cross_check <original> --queue    # compare it, on both plans
+python manage.py cross_check <original>            # + is agreed, ? is one model's word only
+python manage.py cross_check <original> --apply    # correct the agreed ones in the original
+```
+
+`--apply` leaves the translations and levels as they are and names them: a misprint that carried
+over has to be corrected there by hand, in the same `clean` (`Cleaning(edits=...)`), so that
+nothing is paid for again.
+
 `--remove` takes blocks or stretches by the original's block ids; levels and translations lose the
 same ones. No model is asked and nothing is paid for again. It refuses a book with a job in
 progress, and one where an edition would lose its status, a level or a chapter description: the

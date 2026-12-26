@@ -5357,3 +5357,42 @@ is about 23,000 tokens in and 1,200 out. Three rules stand on the measure:
 
 What the check reports as missing or out of order (`problems` in its run) is still only kept,
 not acted on.
+
+## Beside other copies (26 December 2026)
+
+A faithful copy of a bad printing is a bad text. *Der Prozess* came from Gutenberg, whose text
+differs from its original, the 1925 first edition, in one word; that edition had been set from a
+difficult manuscript, with "Sonntagabend" for "Samstagabend" and 24 other misprints. Every level
+and translation repeated them. Only a copy of *another* edition shows such a fault, so
+`sources/cross_check.py` looks for one when a book comes in.
+
+- **Where the copies come from**: the catalogue's own list of a work's sources, same language, no
+  translation, at most `MAX_COPIES` = 4, from Gutenberg, Wikisource and Wolne Lektury. Standard
+  Ebooks is left out: its robots file asks AI services not to take its downloads, and since
+  December 2026 a download needs a token from its page.
+- **What is compared** (`sources/text_compare.py`, no model, about a second a book): every word.
+  Not a place: a pair of words that differs `STYLE_AT` = 3 times or more; the same letters
+  changed in `STYLE_LETTERS_AT` = 5 different words, when one edition alone has it and its word
+  is one our text never uses (honorable, honourable); a stretch over `MAX_WORDS` = 6; and any
+  place where another edition reads as we do. Accents count: "Barte" for "Bärte" is a misprint.
+- **Which copies count as one**: two that share half of their differences from ours
+  (`SAME_EDITION` = 0.5) were set from one edition. A copy with under `OURS_PER_10K` = 5
+  differences in ten thousand words is of our own edition and proves nothing.
+- **Who decides**: the two models of `CROSS_CHECK_SEATS`, each alone. Where copies of two editions
+  agree against ours, one model calling ours a misprint is enough: on *Der Prozess* one of the
+  two called 12 of the 25 variants, both famous ones among them. With one other edition both
+  must. What goes in is always a wording another copy has.
+- **It is optional.** Of 242 published originals about 75 of 84 English and 31 of 37 French books
+  have a second copy, 10 of 29 German and 1 of 45 Russian. With no usable copy, a catalogue that
+  does not answer, or a check that fails, the book goes on; the run's `checked` says which.
+- **When**: after the source check, and a production waits for it. The corrections are made by
+  themselves only while nothing has been made from the book. Of a finished book the check lists
+  what it found, and `cross_check --apply` corrects the original.
+- **A gap**: a passage of `MISSING_WORDS` = 40 words or more that two other editions have and we
+  lack, away from the first and last hundredth of the book (`EDGE`), is the review item
+  `passage_other_copies_have` and holds the book's production.
+
+Measured on 26 December 2026: beside two other editions *Der Prozess* leaves 171 places of some
+900 differences and all 25 known misprints are among them; twelve other books in five languages
+leave 9 to 166, and *Dom Casmurro*, whose Wikisource copy is badly scanned and in another
+spelling, 1,036, of which `MAX_PLACES` = 420 are shown.

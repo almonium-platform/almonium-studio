@@ -1399,7 +1399,7 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
     from almonium_studio.difficulty.chapter_analysis import analysis_context, queue_analysis
     from almonium_studio.levels.book_adaptation import STANDS_ALONE
     from almonium_studio.publishing.reader_copy import needs_working_copy, published_level
-    from almonium_studio.sources import source_check
+    from almonium_studio.sources import cross_check, source_check
 
     source = run.edition
     if not source.supports_parallel_reading:
@@ -1414,6 +1414,16 @@ def _source(run: PipelineRun, state: dict, level: str) -> tuple:
         if check.status in ACTIVE:
             return ("wait", "The source is being checked for text that is not the author's.")
         if question := source_check.open_question(source):
+            raise Held(question)
+    if cross_check.applies(source):
+        # a misprint is corrected before it is levelled, translated and paid for. Where no
+        # other copy can be had, or the check fails, the book goes on without it.
+        beside = cross_check.latest(source)
+        if beside is None and cross_check.is_fresh(source):
+            beside = cross_check.queue_check(source)
+        if beside is not None and beside.status in ACTIVE and not _stalled(beside):
+            return ("wait", "The source is being laid beside other copies of the book.")
+        if question := cross_check.open_question(source):
             raise Held(question)
     if needs_working_copy(source):
         # a reading copy is read as it was published: it brings the book's level, and nothing

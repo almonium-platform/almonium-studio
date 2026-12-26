@@ -845,7 +845,7 @@ class _Edition:
             }
         if after != self.text or self.retyped or self.cut:
             self._record(after)
-            self._carry_source_check()
+            self._carry_source_checks()
         if self.light:
             # its readings and reviews are the original's own business; it carries their results
             if remarked:
@@ -895,13 +895,17 @@ class _Edition:
             ]
         )
 
-    def _carry_source_check(self) -> None:
-        """The book was checked for what is not the author's; less of it needs no new check."""
+    def _carry_source_checks(self) -> None:
+        """The book was checked for what is not the author's, and beside other copies.
+
+        Less of it needs no new check, and neither does a corrected word.
+        """
 
         from almonium_studio.catalog.content_hashes import _edition_content_hash
 
         self.edition.pipeline_runs.filter(
-            stage=PipelineRun.Stage.SOURCE_CHECK, input_hash=self.content
+            stage__in=(PipelineRun.Stage.SOURCE_CHECK, PipelineRun.Stage.CROSS_CHECK),
+            input_hash=self.content,
         ).update(input_hash=_edition_content_hash(self.edition), updated_at=timezone.now())
 
     def _carry_supplements(self) -> None:

@@ -1,0 +1,109 @@
+"""What two copies of a book are told apart by: a misprint is left, a way of spelling is not."""
+
+from almonium_studio.sources import text_compare
+
+NAMES = (
+    "alder birch cedar dogwood elder fir gorse hazel ivy juniper kapok larch maple nettle "
+    "oak pine quince rowan spruce teak umber vine willow yew zinnia"
+)
+FILLER = [
+    f"The {name} walked slowly over bridge number {name} toward house {name} again."
+    for name in NAMES.split()
+]
+
+
+def _book(*lines):
+    """The lines between enough other text for the copies to be laid side by side."""
+
+    return [
+        (f"c1.p{number}", text)
+        for number, text in enumerate([*FILLER[:12], *lines, *FILLER[12:]], 1)
+    ]
+
+
+def _text(*lines):
+    return "\n".join(text for _, text in _book(*lines))
+
+
+OURS = "He sat down in one of the chairs of bols and waited for his supper."
+THEIRS = OURS.replace("bols", "wood")
+
+
+def test_a_word_another_copy_reads_otherwise_is_a_place():
+    places, copies = text_compare.places(_book(OURS), {"a": _text(THEIRS)})
+
+    assert [(p.ours, p.theirs, p.editions) for p in places] == [("bols", "wood", 1)]
+    assert places[0].before.endswith("chairs of ")
+    assert places[0].after.startswith(" and waited")
+    assert OURS[places[0].start : places[0].end] == "bols"
+    assert copies[0].edition == 1
+
+
+def test_a_copy_of_our_own_edition_checks_nothing():
+    places, copies = text_compare.places(_book(OURS), {"a": _text(OURS)})
+
+    assert not places
+    assert copies[0].edition == 0
+
+
+def test_a_place_where_another_edition_reads_as_we_do_is_left():
+    other = "They had long known that the harbour was empty of ships."
+    ours, texts = (
+        _book(OURS, other),
+        {
+            "a": _text(THEIRS, other),
+            "b": _text(OURS, other.replace("empty", "bare")),
+        },
+    )
+
+    assert not text_compare.places(ours, texts)[0]
+
+
+def test_two_editions_that_agree_are_counted_as_two():
+    first = "It was the seventh of the month when the letter came."
+    second = "Nobody in the village had ever seen the sea before."
+    ours = _book(OURS, first, second)
+    texts = {
+        "a": _text(THEIRS, first.replace("letter", "parcel"), second),
+        "b": _text(THEIRS, first, second.replace("village", "valley")),
+    }
+    # half of what they differ in is shared; with more of their own they are two
+    texts["a"] = texts["a"].replace("bridge number oak", "path number oak")
+    texts["b"] = texts["b"].replace("house pine", "barn pine")
+
+    places, copies = text_compare.places(ours, texts)
+
+    assert [copy.edition for copy in copies] == [1, 2]
+    assert [(p.ours, p.editions) for p in places] == [("bols", 2)]
+
+
+def test_a_way_of_spelling_is_not_a_place_and_an_accent_is():
+    words = ["honor", "color", "favor", "labor", "harbor", "vapor"]
+    lines = [f"She spoke of {word} to the men who came by at dusk ({word})." for word in words]
+    british = [line.replace("or ", "our ").replace("or)", "our)") for line in lines]
+    ours = _book(*lines, "Er griff in seine Barte und lachte laut.")
+
+    places, _ = text_compare.places(
+        ours, {"a": _text(*british, "Er griff in seine Bärte und lachte laut.")}
+    )
+
+    assert [(p.ours, p.theirs) for p in places] == [("Barte", "Bärte")]
+
+
+def test_another_book_is_no_copy():
+    other = "\n".join(f"Nothing here is like {n} the first at all, said nobody." for n in "abcdef")
+
+    assert text_compare.places(_book(OURS), {"a": other}) == ([], [])
+
+
+def test_a_passage_two_editions_have_inside_the_book_is_missing_and_a_title_page_is_not():
+    passage = " ".join(f"word{chr(97 + n % 26)}{chr(97 + n // 26)}" for n in range(60))
+    a = THEIRS.replace("supper", "dinner")
+    b = OURS.replace("waited", "stood").replace("one", "some")
+    texts = {"a": _text(a, passage), "b": passage + "\n" + _text(b, passage)}
+
+    places, copies = text_compare.places(_book(OURS), texts)
+    gaps = text_compare.missing(copies, text_compare.words(_book(OURS)))
+
+    assert [copy.edition for copy in copies] == [1, 2]
+    assert gaps == [("c1.p13", passage)]

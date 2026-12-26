@@ -467,7 +467,7 @@ def check_source_text(self, run_id: str) -> None:
 
     from almonium_studio.jobs import waiting
     from almonium_studio.jobs.watch import watched
-    from almonium_studio.sources import source_check
+    from almonium_studio.sources import cross_check, source_check
     from almonium_studio.sources.text_cleanup import busy
 
     run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
@@ -489,6 +489,7 @@ def check_source_text(self, run_id: str) -> None:
             answer = source_check.ask(run)
             if answer is not None:
                 source_check.act(run, answer)
+                cross_check.queue_after(run)
                 return
         except Exception as error:
             run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
@@ -497,3 +498,48 @@ def check_source_text(self, run_id: str) -> None:
         run.status = PipelineRun.Status.QUEUED
         run.save(update_fields=["status", "updated_at"])
     waiting.hold(self, [run_id], plan=source_check.waits_for(), seconds=PLAN_AGAIN_SECONDS)
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.cross_check_text",
+    bind=True,
+    acks_late=True,
+    max_retries=None,
+)
+def cross_check_text(self, run_id: str) -> None:
+    """Lay a fresh book beside other copies of it (cross_check), once the source check is done.
+
+    It waits as ``check_source_text`` does. A book is never lost over it: a check that fails
+    leaves the book as it is, and its production goes on.
+    """
+
+    from almonium_studio.jobs import waiting
+    from almonium_studio.jobs.watch import watched
+    from almonium_studio.sources import cross_check
+    from almonium_studio.sources.text_cleanup import busy
+
+    run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        return
+    if busy(run.edition.work_id, but=run):
+        waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
+        return
+    with watched(self, [run_id], run_id) as ours:
+        if not ours:
+            return
+        run.refresh_from_db()
+        if run.status == PipelineRun.Status.SUCCEEDED:
+            return
+        run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
+        run.save(update_fields=["status", "started_at", "updated_at"])
+        try:
+            held = cross_check.check(run)
+        except Exception as error:
+            run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
+            run.save(update_fields=["status", "error", "updated_at"])
+            raise
+        if not held:
+            return
+        run.status = PipelineRun.Status.QUEUED
+        run.save(update_fields=["status", "updated_at"])
+    waiting.hold(self, [run_id], plan=held, seconds=PLAN_AGAIN_SECONDS)

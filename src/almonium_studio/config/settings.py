@@ -244,6 +244,12 @@ SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-s
 # has none that serves it, nothing is asked. Empty turns the check off.
 SOURCE_CHECK_SEAT = os.getenv("SOURCE_CHECK_SEAT", "claude-code:claude-sonnet-5-6:low")
 
+# The two models that say which differences between a new book and other copies of it are our
+# misprints (sources/cross_check.py), by comma. Asked on a plan only. Empty turns it off.
+CROSS_CHECK_SEATS = os.getenv(
+    "CROSS_CHECK_SEATS", "claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium"
+)
+
 # Where the embedding forward pass runs: "local" on this worker, or "modal" on a GPU of the
 # Modal app in modal_apps/embeddings.py (docs/MODAL.md), billed per GPU second. Modal's own
 # client reads MODAL_TOKEN_ID, MODAL_TOKEN_SECRET and MODAL_ENVIRONMENT from the environment.
@@ -488,6 +494,7 @@ CELERY_TASK_ROUTES = {
     "almonium_studio.catalog.tasks.answer_outside_request": {"queue": ASK_QUEUE},
     # queued only where a plan serves the model (source_check.applies)
     "almonium_studio.catalog.tasks.check_source_text": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.cross_check_text": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.write_book_pitch": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)

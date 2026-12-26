@@ -15,6 +15,13 @@ keeps only what is open. Cross-repository work names its repository.
   lending servers first (infra, `reserve.text_places`: 3) and by andromeda's worker beside
   its ordinary queue. Runbook, the lending servers; pipeline decisions, "What follows a
   change of text runs on the lending servers too".
+- A new book is laid beside other copies of it before anything is made from it
+  (`sources/cross_check.py`, `text_compare.py`; migration `0110`). *Der Prozess* had come with
+  25 misprints of the 1925 first edition, and all of them were levelled and translated. The
+  catalogue names the other copies; two models judge the places where they read another word;
+  a word is corrected when another edition has the right one. The check is optional: a book
+  with no other copy goes on, and its run says it was not cross-checked. Finished books are
+  only reported on (`manage.py cross_check`). Pipeline decisions, "Beside other copies".
 - Looking for an earlier paid answer to a passage no longer reads every stored call of every
   book. `adaptation._paid_answer` asked for calls "of this edition, or of an edition made from
   it", which the database could answer from no index: it opened the stored request of all

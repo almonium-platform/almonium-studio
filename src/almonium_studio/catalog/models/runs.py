@@ -44,6 +44,7 @@ class PipelineRun(TimestampedModel):
         CHARACTER_CAST = "character_cast", "Who’s Who"
         SOURCE_QA = "source_qa", "Source text QA"
         SOURCE_CHECK = "source_check", "Whose text it is"
+        CROSS_CHECK = "cross_check", "Beside other copies"
         TRANSLATE = "translate", "Translation"
         TRANSLATE_READER = "translate_reader", "Reader note translation"
         TRANSLATE_METADATA = "translate_metadata", "Metadata translation"

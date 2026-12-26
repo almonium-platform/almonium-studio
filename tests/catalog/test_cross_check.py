@@ -1,0 +1,284 @@
+"""A new book is laid beside other copies of it, where there are any."""
+
+import io
+import json
+from urllib.error import URLError
+
+import pytest
+from django.core.management import call_command
+
+from almonium_studio.catalog.content_hashes import _edition_content_hash
+from almonium_studio.catalog.models import (
+    Chapter,
+    ContentBlock,
+    Edition,
+    PipelineRun,
+    WaitingJob,
+    Work,
+)
+from almonium_studio.sources import cross_check
+from almonium_studio.sources.tasks import cross_check_text
+from tests.catalog.test_text_compare import OURS, THEIRS, _book, _text
+
+pytestmark = pytest.mark.django_db
+
+SECOND = "Nobody in the village had ever seen the sea before."
+GUTENBERG = {
+    "kind": "GUTENBERG",
+    "language": "en",
+    "translation": False,
+    "pageUrl": "https://www.gutenberg.org/ebooks/1",
+    "downloadUrl": "https://www.gutenberg.org/ebooks/1.epub3.images",
+}
+WIKISOURCE = {
+    **GUTENBERG,
+    "kind": "WIKISOURCE",
+    "pageUrl": "https://en.wikisource.org/wiki/The_Road",
+    "downloadUrl": "https://ws-export.wmcloud.org/?lang=en&page=The_Road&format=epub-3",
+}
+
+
+def _edition(work, slug, lines, **fields):
+    edition = Edition.objects.create(
+        work=work,
+        slug=slug,
+        title="The Road",
+        author="A. Smith",
+        language="en",
+        status=Edition.Status.READY,
+        **fields,
+    )
+    chapter = Chapter.objects.create(edition=edition, sequence=1, title="I")
+    for place, (block_id, text) in enumerate(_book(*lines), 1):
+        ContentBlock.objects.create(
+            edition=edition,
+            chapter=chapter,
+            block_id=block_id,
+            sequence=place,
+            block_type="paragraph",
+            text=text,
+            sentences=[{"id": f"{block_id}.s1", "start": 0, "end": len(text)}],
+        )
+    return edition
+
+
+@pytest.fixture
+def source(settings, monkeypatch):
+    settings.AI_PLANS = "claude-code,codex"
+    settings.CROSS_CHECK_SEATS = "claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium"
+    monkeypatch.setenv("ALMONIUM_API_URL", "https://api.example.test/v1")
+    monkeypatch.setattr("almonium_studio.sources.tasks.cross_check_text.delay", lambda run: None)
+    work = Work.objects.create(slug="road", title="The Road", author="A. Smith")
+    return _edition(work, "road-en-original", [OURS, SECOND])
+
+
+def _library(monkeypatch, listed, texts):
+    """What the catalogue lists, and what each copy holds."""
+
+    class Verdict:
+        catalog_work_id = "7"
+
+    monkeypatch.setattr(
+        "almonium_studio.publishing.publication.check_rights", lambda edition: Verdict
+    )
+    monkeypatch.setattr(
+        cross_check, "urlopen", lambda url, timeout: io.BytesIO(json.dumps(listed).encode())
+    )
+
+    def read(copy, language):
+        text = texts[copy["page"]]
+        if isinstance(text, Exception):
+            raise text
+        return text
+
+    monkeypatch.setattr(cross_check, "_read", read)
+
+
+def _models(monkeypatch, **said):
+    """Each model's verdict of every place, by the plan it runs on."""
+
+    asked = []
+
+    def ask(request, *, pipeline_run=None):
+        asked.append(request)
+        verdict, read = said[request["seat"].split(":")[0].replace("-", "_")]
+        if verdict == "held":
+            return {"status": "held"}
+        numbers = [int(line.split(".")[0]) for line in request["input"].splitlines() if "⟦" in line]
+        rows = [
+            {"id": n, "verdict": verdict, "read": read, "why": "No such word."} for n in numbers
+        ]
+        return {"status": "completed", "text": json.dumps({"verdicts": rows})}
+
+    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask", ask)
+    return asked
+
+
+def _run(source):
+    run = cross_check.queue_check(source)
+    cross_check_text(str(run.pk))
+    run.refresh_from_db()
+    return run
+
+
+MISPRINT, VARIANT = ("misprint", "wood"), ("variant", "bols")
+
+
+def test_a_misprint_both_models_see_is_corrected_in_a_fresh_book(source, monkeypatch):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    asked = _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+
+    run = _run(source)
+
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS
+    assert "chairs of ⟦bols⟧ and waited" in asked[0]["input"]
+    assert run.status == PipelineRun.Status.SUCCEEDED
+    assert run.summary["checked"] and run.summary["corrected"] == 1
+    assert run.input_hash == _edition_content_hash(source)
+    assert cross_check.latest(source) == run
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        {"claude_code": MISPRINT, "codex": VARIANT},
+        # a wording no copy has does not go in, whoever proposes it
+        {"claude_code": ("misprint", "oak"), "codex": ("misprint", "oak")},
+    ],
+)
+def test_one_other_edition_needs_both_models_and_its_own_wording(source, monkeypatch, said):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, **said)
+
+    run = _run(source)
+
+    assert source.blocks.get(block_id="c1.p13").text == OURS
+    assert [row["correct"] for row in run.summary["findings"]] == [False]
+
+
+def test_two_editions_that_agree_need_one_model(source, monkeypatch):
+    first = _text(THEIRS, SECOND).replace("bridge number oak", "path number oak")
+    second = _text(THEIRS, SECOND).replace("house pine", "barn pine")
+    other = second.replace("house fir", "barn fir")
+    _library(
+        monkeypatch,
+        [GUTENBERG, WIKISOURCE],
+        {
+            GUTENBERG["pageUrl"]: first.replace("bridge number elder", "path number elder"),
+            WIKISOURCE["pageUrl"]: other,
+        },
+    )
+    _models(monkeypatch, claude_code=MISPRINT, codex=VARIANT)
+
+    run = _run(source)
+
+    assert [copy["edition"] for copy in run.summary["copies"]] == [1, 2]
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS
+
+
+@pytest.mark.parametrize(
+    "listed, texts",
+    [
+        ([], {}),
+        ([{**GUTENBERG, "translation": True}, {**GUTENBERG, "language": "de"}], {}),
+        ([{**GUTENBERG, "kind": "STANDARD_EBOOKS"}], {}),
+        ([GUTENBERG], {GUTENBERG["pageUrl"]: RuntimeError("The library is down.")}),
+        ([GUTENBERG], {GUTENBERG["pageUrl"]: _text(OURS, SECOND)}),
+    ],
+    ids=["none", "not the original", "not to be asked", "cannot be had", "our own edition"],
+)
+def test_a_book_without_another_edition_goes_on_as_it_is(source, monkeypatch, listed, texts):
+    _library(monkeypatch, listed, texts)
+    asked = _models(monkeypatch)
+
+    run = _run(source)
+
+    assert run.status == PipelineRun.Status.SUCCEEDED
+    assert not run.summary["checked"] and not asked
+    assert not cross_check.open_question(source)
+
+
+def test_a_catalogue_that_does_not_answer_stops_nothing(source, monkeypatch):
+    _library(monkeypatch, [], {})
+
+    def down(url, timeout):
+        raise URLError("down")
+
+    monkeypatch.setattr(cross_check, "urlopen", down)
+
+    assert _run(source).status == PipelineRun.Status.SUCCEEDED
+
+
+def test_a_finished_book_is_only_reported_until_someone_applies_it(source, monkeypatch, capsys):
+    _edition(
+        source.work,
+        "road-en-b1",
+        [OURS, SECOND],
+        edition_type=Edition.EditionType.ADAPTATION,
+        source_edition=source,
+    )
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+    _run(source)
+    assert source.blocks.get(block_id="c1.p13").text == OURS
+
+    call_command("cross_check", source.slug)
+    assert "+ c1.p13" in capsys.readouterr().out
+    assert source.blocks.get(block_id="c1.p13").text == OURS
+
+    call_command("cross_check", source.slug, "--apply")
+    out = capsys.readouterr().out
+    assert "corrected: 1" in out and "read the same places in road-en-b1" in out
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS
+
+
+def test_a_word_put_in_is_put_in_once(source):
+    row = {"block": "c1.p13", "start": 3, "ours": "", "read": "had", "before": "He "}
+    row |= {"after": "sat down", "correct": True}
+    run = PipelineRun.objects.create(
+        edition=source,
+        stage=PipelineRun.Stage.CROSS_CHECK,
+        idempotency_key="x",
+        processor_version=cross_check.VERSION,
+        input_hash=_edition_content_hash(source),
+        summary={"findings": [row]},
+    )
+
+    assert [cross_check.apply(run, but=run) for _ in range(2)] == [1, 0]
+    assert source.blocks.get(block_id="c1.p13").text.startswith("He had sat down")
+
+
+def test_a_plan_that_is_used_up_is_asked_again_later(source, monkeypatch):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=("held", ""))
+
+    run = _run(source)
+
+    assert run.status == PipelineRun.Status.QUEUED
+    assert WaitingJob.objects.exists()
+    assert source.blocks.get(block_id="c1.p13").text == OURS
+
+
+def test_a_production_waits_for_it_and_goes_on_without_it(source, settings, monkeypatch):
+    from almonium_studio.productions import production
+
+    settings.SOURCE_CHECK_SEAT = ""
+    monkeypatch.setattr(
+        "almonium_studio.difficulty.chapter_analysis.queue_analysis", lambda edition: None
+    )
+    run, state = PipelineRun(edition=source), {"starts": {}}
+    assert "beside other copies" in production._source(run, state, "B1")[1]
+
+    check = cross_check.latest(source)
+    check.status = PipelineRun.Status.FAILED
+    check.save()
+    assert "beside other copies" not in production._source(run, state, "B1")[-1]
+
+
+def test_a_private_upload_a_level_and_a_studio_without_both_plans_are_not_checked(source, settings):
+    assert cross_check.applies(source)
+    settings.AI_PLANS = "claude-code"
+    assert not cross_check.applies(source)
+    settings.AI_PLANS = "claude-code,codex"
+    source.work.visibility = Work.Visibility.PRIVATE
+    assert not cross_check.applies(source)
