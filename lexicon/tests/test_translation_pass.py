@@ -44,6 +44,10 @@ def test_a_translation_is_held_to_the_form_of_the_languages_own_entries():
     assert out("es", verb, "el/la")[0] == out("pl", verb, "u kogoś/do kogoś")[0] == out("en", verb, "big; large")[0] == "hard"
     assert out("en", verb, "depend on sb/sth") is None and out("ru", verb, "искать кого/что") is None and out("pl", verb, "czekać na kogoś/coś") is None
     assert out("es", {**verb, "kind": "abbreviation"}, "C/") is None
+    # one place stays one: its preposition said twice, a question after it, the kinds of word a place takes
+    for reader, text in (("ru", "думать о ком/о чём"), ("en", "how are things with sb/sth?"), ("fr", "traiter qqn de + nom/adj"), ("de", "jmdn./etw. suchen")):
+        assert out(reader, verb, text) is None, text
+    assert out("ru", verb, "думать о ком/про что")[0] == out("fr", verb, "grand/gros")[0] == "hard"
     # what is asked about once more
     assert out("en", verb, "come with someone") == ("soft", "an open place written as a full word")
     assert out("de", verb, "bei jemandem sein")[0] == out("uk", verb, "комусь потрібно")[0] == "soft"

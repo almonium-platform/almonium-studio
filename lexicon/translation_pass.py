@@ -444,6 +444,18 @@ def said_whole(text):
     return text[-1:] in "?!"
 
 
+# "о ком/о чём", as the Russian frame rule itself writes the prepositional: one place, its preposition said twice
+REPEATED = re.compile(r"(?<!\w)(\w+) (\w+)/\1 (\w+)")
+
+
+def one_place(reader, token):
+    """Whether a token with a slash is one open place and not two translations: "sb/sth", "кого/что", and after a
+    plus sign the kinds of word a place takes ("+ nom/adj")."""
+    token = token.rstrip(",:?!")
+    named = ingest_v4.OPEN_PLACES.get(reader, "").split("|")
+    return bool(ingest_v4._slot(reader, token)) or all(mark in named or mark.rstrip(".") in named for mark in token.split("/"))
+
+
 def out_of_form(reader, item, text):
     """Why a text is not written as that language's entries write a headword or a frame: ("hard", why) for what no
     entry may hold, ("soft", why) for what is asked about once more and then stands, or None. item is the lexeme
@@ -453,7 +465,7 @@ def out_of_form(reader, item, text):
     if ";" in text:
         return "hard", "two alternatives in one text"
     tokens = text.split()
-    if "/" in text and item.get("kind") != "abbreviation" and not all(ingest_v4._slot(reader, token.rstrip(",:")) for token in tokens if "/" in token):
+    if "/" in text and item.get("kind") != "abbreviation" and not all(one_place(reader, token) for token in REPEATED.sub(r"\1 \2/\3", text).split() if "/" in token):
         return "hard", "alternatives joined by a slash: each is a translation of its own"
     if len(tokens) < 2 or said_whole(text):
         return None
