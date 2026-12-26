@@ -453,7 +453,7 @@ def _put_in_place(edition: Edition, fetched, used: dict, refused: list[dict]) ->
         fetched.path.unlink(missing_ok=True)
 
 
-def take_text_from(edition_id: str, library: str) -> str:
+def take_text_from(edition_id: str, library: str, *, again: bool = False) -> str:
     """Put a named library's text of the book in place of the one stored, on a person's word.
 
     ``replace_source_text`` acts when the source check found the stored file not to be the
@@ -463,7 +463,8 @@ def take_text_from(edition_id: str, library: str) -> str:
     know the text, the edition and its address stay, readers have the old text until the new
     one has passed its source check, and a book with levels or translations made from it is
     refused. The stored text is not written down as refused: nothing was found wrong with
-    it. Returns what was done.
+    it. ``again`` fetches the library's text anew for a book that has it already, after the
+    download learned to read that library better. Returns what was done.
     """
 
     from almonium_studio.sources.source_download import (
@@ -476,14 +477,21 @@ def take_text_from(edition_id: str, library: str) -> str:
     record = getattr(edition, "source_download", None)
     if record is None or record.status != SourceDownload.Status.DOWNLOADED:
         return "not a downloaded book"
-    if record.source_kind == library:
+    if record.source_kind == library and not again:
         return "its text is from there already"
     if edition.working_copy or edition.derived_editions.exists():
         return "levels or translations were made from it"
     if edition.cefr_level and edition.cefr_level_source != Edition.LevelSource.ANALYSIS:
         # a level a person chose stays, and a text with a level is not published by itself
         return "its level was set by hand: clear it first"
-    text = next((text for text in other_texts(edition) if text["source_kind"] == library), None)
+    if record.source_kind == library:
+        text = {
+            "download_url": record.download_url,
+            "source_kind": record.source_kind,
+            "source_page_url": record.source_page_url,
+        }
+    else:
+        text = next((text for text in other_texts(edition) if text["source_kind"] == library), None)
     if text is None:
         return "the catalogue knows no text of it there"
     try:

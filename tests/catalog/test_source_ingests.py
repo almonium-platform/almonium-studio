@@ -1020,6 +1020,14 @@ def test_a_book_takes_a_named_librarys_text_though_nothing_is_wrong_with_its_fil
     assert (edition.cefr_level, edition.cefr_level_source) == (None, "")
     assert queued == [("pipeline", str(edition.id))]
 
+    # a book that has the library's text keeps it, unless it is asked for anew
+    assert sources_tasks.take_text_from(str(edition.id), "ilibrary").startswith("its text is")
+    queued.clear()
+    _ilibrary_web(monkeypatch)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert sources_tasks.take_text_from(str(edition.id), "ilibrary", again=True) == ILIBRARY
+    assert queued == [("pipeline", str(edition.id))]
+
     # a level a person chose is theirs to clear
     Edition.objects.filter(pk=edition.pk).update(cefr_level="B2", cefr_level_source="editor")
     assert "by hand" in sources_tasks.take_text_from(str(edition.id), "gutenberg")
@@ -1693,6 +1701,33 @@ def test_an_ilibrary_stanza_is_read_as_lines_and_a_stage_direction_as_a_paragrap
         "Анна. Помираю, вот...",
         "Солнце всходит и заходит...",
     ]
+
+
+def test_an_ilibrary_dash_set_tight_after_a_stop_gets_its_space(monkeypatch) -> None:
+    # the printed editions set "Очумелов.— Ребята"; "?" and "!" have the space in the same texts
+    said = (
+        "<z><o></o>&#151; Так ты кусаться? &#151; слышит вдруг Очумелов.&#151; Ребята, не пущай!"
+        " Насчет дров с Митрий Митричем,&#151; и вдруг эта подлая;&#151; тоскую,&nbsp;&mdash; да."
+        " В 1859—1861 годах.</z>"
+    )
+    pages = {
+        ILIBRARY: _ilibrary_index(1),
+        "https://ilibrary.ru/text/96/p.1/index.html": _ilibrary_page(
+            "<h3>I</h3>" + said + "<z><o></o>Слышен собачий визг.</z>" * 40
+        ),
+    }
+    _ilibrary_web(monkeypatch, pages)
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="khameleon-ru-orig", work_slug="khameleon")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert (
+        "— Так ты кусаться? — слышит вдруг Очумелов. — Ребята, не пущай! Насчет дров с Митрий "
+        "Митричем, — и вдруг эта подлая; — тоскую, — да. В 1859—1861 годах."
+    ) in [block.text for block in book.blocks]
 
 
 def test_an_ilibrary_page_is_one_chapter_whatever_headings_stand_inside_it(monkeypatch) -> None:

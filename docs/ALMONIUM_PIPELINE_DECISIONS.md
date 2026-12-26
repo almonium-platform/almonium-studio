@@ -5973,6 +5973,14 @@ where the source check found the stored file not to be the book (`replace_source
   `--from` refuses such a book and says so.
 - The stored text is not written into `SourceDownload.refused`: nothing was found wrong
   with it, and the cross-check may still read it as another copy.
+- **A dash set tight after a stop gets its space** (`ilibrary._TIGHT_DASH`). The printed
+  editions ilibrary.ru follows set "слышит вдруг Очумелов.— Ребята" and "Митричем,— и вдруг",
+  with no space between a full stop or comma and the dash; after "?" and "!" the same texts
+  have the space. Found in the first book swapped (Хамелеон: 19 places in 940 words). On a
+  screen it reads as a slip, and a sentence is not seen to end at a full stop with no space
+  after it, so the download writes the space. A dash between two words or two years
+  ("1859—1861") is left as it is. `fetch_another_text --from ilibrary --again` fetches a
+  book anew that was brought in before the rule.
 
 Tests: `tests/catalog/test_source_ingests.py`,
 `test_a_book_takes_a_named_librarys_text_though_nothing_is_wrong_with_its_file`.

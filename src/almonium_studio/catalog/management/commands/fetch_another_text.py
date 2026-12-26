@@ -32,6 +32,12 @@ class Command(BaseCommand):
             help="take this library's text of the book though nothing is wrong with the file",
         )
 
+        parser.add_argument(
+            "--again",
+            action="store_true",
+            help="with --from: fetch the library's text anew for a book that has it already",
+        )
+
     def handle(self, *args, **options):
         for slug in options["slugs"]:
             try:
@@ -39,7 +45,8 @@ class Command(BaseCommand):
             except Edition.DoesNotExist as error:
                 raise CommandError(f"No edition is called {slug}.") from error
             if options["library"]:
-                self.stdout.write(f"{slug}: {take_text_from(str(edition.id), options['library'])}")
+                said = take_text_from(str(edition.id), options["library"], again=options["again"])
+                self.stdout.write(f"{slug}: {said}")
                 self.stdout.flush()
                 continue
             if edition.status == Edition.Status.PUBLISHED:

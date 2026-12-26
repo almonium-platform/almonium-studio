@@ -2044,7 +2044,8 @@ is asked for one book at a time, and prints for each the address it took or why 
   published by itself, so the command leaves it.
 - **"not fetched: ..."**: the library did not answer; run the command again later. A book
   whose text is from the library already answers "its text is from there already", so a list
-  can be run twice.
+  can be run twice. `--again` fetches it anew all the same, for a book brought in before the
+  download learned to read that library better.
 
 What follows by itself: the address and the place on the shelf stay, readers have the old text
 until the new one has passed its source check (`gate.shelf_check_blocker`), and the summary is

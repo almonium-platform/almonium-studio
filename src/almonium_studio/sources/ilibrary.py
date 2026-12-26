@@ -48,6 +48,12 @@ _HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 # direction
 _TAKEN = (*_HEADINGS, "z", "v", "pm", "st")
 _BLOCK = re.compile(r"<(/?)(z|st|h[1-6])\b[^>]*>", re.IGNORECASE)
+# The printed editions the site follows set a dash tight after a full stop or a comma
+# ("слышит вдруг Очумелов.— Ребята", 19 times in the 940 words of Хамелеон), a habit of
+# metal type. On a screen it reads as a slip, and a sentence does not end where a full stop
+# has no space after it: the dash gets the space it has after "?" and "!" in the same texts.
+# (the ";" that ends "&nbsp;" is no semicolon)
+_TIGHT_DASH = re.compile(r"([.,:!?…]|(?<!&nbsp)(?<!&#160);)(&#151;|&mdash;|—)")
 
 
 def work(url_path: str) -> tuple[str, int | None] | None:
@@ -163,7 +169,7 @@ def _page(page: bytes, number: int, title: str) -> list[str]:
         raise ValueError(f"page {number} has no text")
     start = raw.find(">", start) + 1
     end = raw.find("<iframe", start)
-    body = raw[start : end if end >= 0 else None]
+    body = _TIGHT_DASH.sub(r"\1 \2", raw[start : end if end >= 0 else None])
     notes = ""
     foot = body.find('<div class="fns"')
     if foot >= 0:
