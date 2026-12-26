@@ -2646,6 +2646,14 @@ unanswered, and the run that came to ask found the record and asked nothing (ein
 count now takes such a record as the answer (`settle_v4.standing`); one that passed a finding over is counted
 as "no answer" and not asked again.
 
+**A corrected word left its own form behind.** A noun's forms may be transcribed too, and one of them is
+spelt as the word itself (the nominative; in Polish technikum, every case of the singular). A change of the
+word's transcription did not reach it, so the entry said /tɛx.ˈɲi.kum/ of the word and /ˈtɛxɲikum/ of its
+nominative. Counted over the answers of that day: 119 such forms, 102 of them German (Abscheulichkeit,
+Allgemeinheit), 15 English. `ingest_v4.apply_decisions` now gives a form spelt as the word the word's new
+transcription where it had the old one, also in an entry corrected before. A form spelt otherwise has a
+transcription of its own, which no decision speaks of: the plural technika stays as written.
+
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
 second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.

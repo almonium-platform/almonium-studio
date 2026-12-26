@@ -162,6 +162,20 @@ def test_a_fact_decided_once_is_not_asked_about_again_until_another_dictionary_c
     assert settle_v4.still_open([whole], [{**stress, "verdict": "keep"}]) == [whole]  # the stress alone said nothing of the sounds
 
 
+def test_a_form_spelt_as_the_word_is_transcribed_as_the_word_is_after_a_change():
+    forms = lambda: [{"form": "technikum", "features": {"Number": "Sing"}, "ipa": {"pl-PL": "/ˈtɛxɲikum/"}},  # noqa: E731
+                     {"form": "technika", "features": {"Number": "Plur"}, "ipa": {"pl-PL": "/ˈtɛxɲika/"}}]
+    changed = {"fact": "stressed syllable", "lexeme": 0, "variety": "pl-PL", "was": "/ˈtɛxɲikum/", "verdict": "change", "now": "/tɛx.ˈɲi.kum/", "verified": True}
+    for said in ("/ˈtɛxɲikum/", "/tɛx.ˈɲi.kum/"):  # the word's own line still as it was, and corrected by an earlier run
+        entry = {"headword": "technikum", "lexemes": [{"lemma": "technikum", "pos": "NOUN", "pronunciations": [{"variety": "pl-PL", "ipa": said}],
+                                                      "forms": forms(), "senses": []}]}
+        assert ingest_v4.apply_decisions("pl", entry, [changed]) == (2 if said == changed["was"] else 1)
+        lexeme = entry["lexemes"][0]
+        assert lexeme["pronunciations"][0]["ipa"] == "/tɛx.ˈɲi.kum/"
+        assert [f["ipa"]["pl-PL"] for f in lexeme["forms"]] == ["/tɛx.ˈɲi.kum/", "/ˈtɛxɲika/"]  # another spelling is another transcription
+        assert ingest_v4.apply_decisions("pl", entry, [changed]) == 0  # once
+
+
 def test_an_entry_whose_very_question_is_on_file_is_not_waiting_for_an_answer(tmp_path, monkeypatch):
     monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
     (tmp_path / "es").mkdir()

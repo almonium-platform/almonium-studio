@@ -471,6 +471,15 @@ def apply_decisions(lang, entry, decisions):
                     if decision.get("reading"):
                         said["reading"] = decision["reading"]
                     done += 1
+            # A form spelt as the word itself (the nominative, the row of every case of a noun that does not
+            # change) is the same word said the same way: where it was transcribed as the word was, it is
+            # transcribed as the word is now. Whether the word's own line still has the old value is no matter:
+            # an entry corrected before this was written has the form left behind.
+            for form in lexeme.get("forms") or []:
+                said = form.get("ipa")
+                if form.get("form") == lexeme.get("lemma") and isinstance(said, dict) and said.get(decision.get("variety")) == decision["was"]:
+                    said[decision["variety"]] = decision["now"]
+                    done += 1
             settle_sounds(lang, lexeme)
     return done
 
