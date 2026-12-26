@@ -180,11 +180,11 @@ def at(mapping, key):
 
 @register.filter
 def series_slot(provider):
-    """A provider's fixed colour slot on the Spending charts."""
+    """A series' fixed colour slot on the Spending charts."""
 
-    from almonium_studio.spending.spending_report import SERIES
+    from almonium_studio.spending.spending_report import SLOTS
 
-    return SERIES.index(provider) + 1 if provider in SERIES else 0
+    return SLOTS.get(provider, 0)
 
 
 @register.filter

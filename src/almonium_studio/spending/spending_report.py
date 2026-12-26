@@ -5,6 +5,12 @@ OpenAI API and the plans, the offline alignment runs for Modal. Money the owner 
 OpenAI API, Modal) and the plans' calls valued at API prices are charted apart: the plans
 are an order of magnitude larger and would flatten the bills on a shared axis.
 
+The plans are drawn on from three places: this server's jobs (this ledger), the jobs of the
+owner's machine in its own ledger (``JobUse``) and the owner's chats (``ChatUse``). The page
+counts all three, in the ledger's own dollars (a plan call is stored at the plan's share of
+its list price, ``ai/pricing.py``), and charts them by plan and by place. The caps count this
+ledger alone (``spending/budgets.py``): they hold this server's calls and nothing else.
+
 Buckets are UTC days, ISO weeks (from Monday) and calendar months, as the caps count them.
 """
 
@@ -19,9 +25,10 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncDay, TruncMonth, TruncWeek
 from django.utils import timezone
 
-from almonium_studio.catalog.models import AIRun, PipelineRun
+from almonium_studio.ai.pricing import PLAN_SHARE_OF_LIST
+from almonium_studio.catalog.models import AIRun, ChatUse, JobUse, PipelineRun
 from almonium_studio.processing import remote_embeddings
-from almonium_studio.spending import budgets
+from almonium_studio.spending import budgets, chat_use
 from almonium_studio.spending.spend import format_usd, purpose_label
 
 # Fixed order, fixed colour slot: a provider keeps its colour on every chart and period.
@@ -36,6 +43,12 @@ LEGEND = {
     "codex": "Codex plan",
     "antigravity": "Gemini plan",
 }
+# Where a plan's calls ran: the same dollars as the three plans', cut the other way.
+SERVER_JOBS, LAPTOP_JOBS, CHATS = "server-jobs", "laptop-jobs", "chats"
+ORIGINS = (SERVER_JOBS, LAPTOP_JOBS, CHATS)
+LEGEND.update({SERVER_JOBS: "Server jobs", LAPTOP_JOBS: "Laptop jobs", CHATS: "Chats"})
+# a series' colour slot: the providers hold the first five, the places the next three
+SLOTS = {name: slot for slot, name in enumerate(SERIES + ORIGINS, start=1)}
 PERIODS = {
     "day": ("Days", 30, TruncDay),
     "week": ("Weeks", 12, TruncWeek),
@@ -77,7 +90,9 @@ def _label(start: datetime, period: str) -> str:
 class Bucket:
     start: datetime
     label: str
-    values: dict[str, Decimal] = field(default_factory=lambda: dict.fromkeys(SERIES, ZERO))
+    values: dict[str, Decimal] = field(
+        default_factory=lambda: dict.fromkeys(SERIES + ORIGINS, ZERO)
+    )
 
     def total(self, providers=SERIES) -> Decimal:
         return sum((self.values[p] for p in providers), ZERO)
@@ -103,6 +118,57 @@ def _modal_runs(since: datetime | None = None):
         yield updated_at, Decimal(str(usd or "0")), int(calls or 0)
 
 
+def _plan_usd(provider: str, list_usd: Decimal | None) -> Decimal:
+    """A list price in the ledger's dollars: the plan's share of it."""
+
+    share = PLAN_SHARE_OF_LIST.get(provider)
+    return list_usd * share if share and list_usd is not None else ZERO
+
+
+def _jobs_elsewhere(since: datetime, *by: str, **annotations):
+    """Another machine's ledger since ``since``, summed by ``by``; ``usd`` in this ledger's
+    dollars."""
+
+    rows = (
+        JobUse.objects.filter(hour__gte=since)
+        .annotate(**annotations)
+        .values("provider", *by)
+        .annotate(
+            all_calls=Sum("calls"),
+            tokens_in=Sum("input_tokens"),
+            tokens_out=Sum("output_tokens"),
+            listed=Sum("list_usd"),
+        )
+    )
+    for row in rows:
+        row["usd"] = _plan_usd(row["provider"], row["listed"])
+        yield row
+
+
+def _chats(since: datetime, *by: str, **annotations):
+    """The owner's chats since ``since``, summed by ``by`` and model, priced the same way."""
+
+    rows = (
+        ChatUse.objects.filter(hour__gte=since)
+        .annotate(**annotations)
+        .values("provider", "model", *by)
+        .annotate(all_replies=Sum("replies"), **{f"all_{n}": Sum(n) for n in chat_use.TOKEN_FIELDS})
+    )
+    for row in rows:
+        tokens = {name: row[f"all_{name}"] or 0 for name in chat_use.TOKEN_FIELDS}
+        row["tokens"] = sum(tokens.values())
+        row["usd"] = _plan_usd(row["provider"], chat_use.list_usd(row["model"], **tokens))
+        yield row
+
+
+def outside_this_ledger(since: datetime) -> Decimal:
+    """What the plans were drawn on from outside this ledger: other machines' jobs and chats."""
+
+    return sum(
+        (row["usd"] for rows in (_jobs_elsewhere(since), _chats(since)) for row in rows), ZERO
+    )
+
+
 def buckets(period: str, now: datetime | None = None) -> list[Bucket]:
     """The last N days, weeks or months, oldest first, every provider in each."""
 
@@ -119,8 +185,20 @@ def buckets(period: str, now: datetime | None = None) -> list[Bucket]:
     for row in rows:
         provider = row["model_configuration__provider"]
         bucket = found.get(_floor(row["bucket"], period))
-        if bucket is not None and provider in bucket.values:
+        if bucket is not None and provider in SERIES:
             bucket.values[provider] += row["usd"] or ZERO
+            if provider in PLANS:
+                bucket.values[SERVER_JOBS] += row["usd"] or ZERO
+    step = {"bucket": trunc("hour", tzinfo=UTC)}
+    for origin, rows in (
+        (LAPTOP_JOBS, _jobs_elsewhere(starts[0], "bucket", **step)),
+        (CHATS, _chats(starts[0], "bucket", **step)),
+    ):
+        for row in rows:
+            bucket = found.get(_floor(row["bucket"], period))
+            if bucket is not None and row["provider"] in PLANS:
+                bucket.values[row["provider"]] += row["usd"]
+                bucket.values[origin] += row["usd"]
     billed = remote_embeddings.billed_by_day(starts[0])
     if billed is not None:  # Modal's own bill, every environment together
         for day, usd in billed.items():
@@ -150,7 +228,7 @@ def totals(now: datetime | None = None) -> list[dict]:
     for name, since in spans:
         values = {provider: budgets.spent(provider, since) for provider in PLANS + ("openai",)}
         values["modal"] = budgets.spent("modal", since)
-        plans = sum(values[plan] for plan in PLANS)
+        plans = sum(values[plan] for plan in PLANS) + outside_this_ledger(since)
         out.append(
             {
                 "name": name,
@@ -188,6 +266,7 @@ def breakdown(since: datetime) -> list[dict]:
         {
             "provider": row["model_configuration__provider"],
             "purpose": purpose_label(row["model_configuration__purpose"]),
+            "where": "server",
             "model": row["model_configuration__model"],
             "calls": row["calls"],
             "tokens": f"{(row['input_tokens'] or 0) + (row['output_tokens'] or 0):,}",
@@ -195,12 +274,37 @@ def breakdown(since: datetime) -> list[dict]:
         }
         for row in rows
     ]
+    lines += [
+        {
+            "provider": row["provider"],
+            "purpose": purpose_label(row["purpose"]),
+            "where": row["machine"],
+            "model": row["model"],
+            "calls": row["all_calls"] or 0,
+            "tokens": f"{(row['tokens_in'] or 0) + (row['tokens_out'] or 0):,}",
+            "usd": row["usd"],
+        }
+        for row in _jobs_elsewhere(since, "machine", "purpose", "model")
+    ]
+    lines += [
+        {
+            "provider": row["provider"],
+            "purpose": "Chats",
+            "where": row["machine"],
+            "model": row["model"],
+            "calls": row["all_replies"] or 0,
+            "tokens": f"{row['tokens']:,}",
+            "usd": row["usd"],
+        }
+        for row in _chats(since, "machine")
+    ]
     modal = list(_modal_runs(since))
     if modal:
         lines.append(
             {
                 "provider": "modal",
                 "purpose": "Sentence alignment embeddings",
+                "where": "",
                 "model": "GPU",
                 "calls": sum(calls for _, _, calls in modal),
                 "tokens": None,
@@ -289,10 +393,7 @@ def chart(series: list[Bucket], providers: tuple[str, ...]) -> dict:
                 # counted from the newest, so the latest bucket is always labelled
                 "show_label": (len(series) - 1 - index) % every == 0,
                 "total": format_usd(bucket.total(providers)),
-                "parts": [
-                    (SERIES.index(p) + 1, LEGEND[p], format_usd(bucket.values[p]))
-                    for p in providers
-                ],
+                "parts": [(SLOTS[p], LEGEND[p], format_usd(bucket.values[p])) for p in providers],
             }
         )
     ticks = [
@@ -308,7 +409,7 @@ def chart(series: list[Bucket], providers: tuple[str, ...]) -> dict:
         "label_y": HEIGHT - 8,
         "ticks": ticks,
         "columns": columns,
-        "providers": [(p, LEGEND[p], SERIES.index(p) + 1) for p in providers],
+        "providers": [(p, LEGEND[p], SLOTS[p]) for p in providers],
         "empty": peak <= 0,
     }
 
@@ -324,15 +425,18 @@ def report(period: str) -> dict:
         "totals": totals(),
         "billed_chart": chart(series, BILLED),
         "plans_chart": chart(series, PLANS),
+        "origins_chart": chart(series, ORIGINS),
         "rows": [
             {
                 "label": bucket.label,
                 "values": [format_usd(bucket.values[p]) for p in SERIES],
                 "plans": format_usd(bucket.plans),
+                "origins": [format_usd(bucket.values[origin]) for origin in ORIGINS],
             }
             for bucket in reversed(series)
         ],
         "series_names": [LEGEND[p] for p in SERIES],
+        "origin_names": [LEGEND[origin] for origin in ORIGINS],
         "breakdown": breakdown(since),
         "caps": budgets.overview(),
         "month": budgets.month_start(),

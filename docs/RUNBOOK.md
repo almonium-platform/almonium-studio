@@ -1527,6 +1527,15 @@ and opened it lists each job with where it ran, its model and its share
   If the laptop's database cannot be read, the chats are sent alone and the jobs kept stay.
   `--days 150` once reaches the ledger's past.
 
+- **The charts above count them too.** The plan bars, the totals at the top, the table of
+  days and "What it went on" add the laptop's jobs and the chats to this ledger's calls, and
+  a second chart, "Plans, by where the calls ran", cuts the same dollars into server jobs,
+  laptop jobs and chats (`spending/spending_report.py`, `ORIGINS`). These are the ledger's
+  own dollars: a plan call counts at the plan's share of its list price
+  (`PLAN_SHARE_OF_LIST`), so a day there is seventeen to thirty-three times smaller than the same day in
+  the week table, which is at list price. The monthly caps count this ledger alone
+  (`budgets.spent`): a cap holds this server's calls, and what ran elsewhere is not held
+  against it.
 - **A week is the meter's own**, not a calendar week: it starts where the readings show the
   meter starting again (its reset time moved by more than a day, or the percent fell by more
   than `week_use.FALL`, 15 points). Plans are reset at irregular times and sometimes early,

@@ -6,6 +6,14 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- The Spending charts count what was drawn on the plans outside this ledger. The laptop's own
+  jobs and the owner's chats were shown only under "Where each account's week went"; the
+  plan bars, the totals, the table of days and "What it went on" still read this ledger
+  alone, so a day the laptop wrote 81,000 entries stood at two fifths of its height. They are
+  added in the ledger's own dollars (the plan's share of the list price), a second chart
+  cuts the plans by where the calls ran (server jobs, laptop jobs, chats), and "What it went
+  on" has a Where column. The monthly caps are unchanged: they count this server's calls.
+  Runbook, "Where a plan's week went".
 - A Standard Ebooks book is fetched from its makers' GitHub (`sources/standard_ebooks.py`). It is
   the first library for English, and their site had begun to answer a page with a token: 15
   imports of December asked it first and took Gutenberg's text without a word. Their own pages

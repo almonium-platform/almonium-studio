@@ -234,8 +234,16 @@ def spending_view(request: HttpRequest) -> HttpResponse:
         ),
         (
             "Plans, valued at API prices",
-            "Calls on the owner's Claude, Codex and Gemini plans, at what the API would charge.",
+            "Everything drawn on the owner's Claude, Codex and Gemini plans: this server's "
+            "jobs, the laptop's own jobs and the owner's chats.",
             context["plans_chart"],
+        ),
+        (
+            "Plans, by where the calls ran",
+            "The same dollars as the chart above, by place: this server's jobs, the jobs the "
+            "laptop's own Studio ran, and the owner's chats. The laptop sends its sums every "
+            "hour.",
+            context["origins_chart"],
         ),
     ]
     return render(request, "catalog/spending.html", context)

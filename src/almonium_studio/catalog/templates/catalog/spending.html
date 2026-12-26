@@ -56,9 +56,9 @@
   <summary><span class="summary-title">Every {{ period }}, as a table</span></summary>
   <div class="spend-table-wrap">
   <table class="ops-table spend-table">
-    <thead><tr><th scope="col">{{ period|capfirst }}</th>{% for name in series_names %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Plans valued</th></tr></thead>
+    <thead><tr><th scope="col">{{ period|capfirst }}</th>{% for name in series_names %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Plans valued</th>{% for name in origin_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
     <tbody>
-      {% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for value in row.values %}<td>{{ value }}</td>{% endfor %}<td>{{ row.plans }}</td></tr>{% endfor %}
+      {% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for value in row.values %}<td>{{ value }}</td>{% endfor %}<td>{{ row.plans }}</td>{% for value in row.origins %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
     </tbody>
   </table>
   </div>
@@ -69,9 +69,9 @@
   {% if breakdown %}
   <div class="spend-table-wrap">
   <table class="ops-table spend-table">
-    <thead><tr><th scope="col">Provider</th><th scope="col">Job</th><th scope="col">Model</th><th scope="col">Calls</th><th scope="col">Tokens</th><th scope="col">Cost</th></tr></thead>
+    <thead><tr><th scope="col">Provider</th><th scope="col">Job</th><th scope="col">Where</th><th scope="col">Model</th><th scope="col">Calls</th><th scope="col">Tokens</th><th scope="col">Cost</th></tr></thead>
     <tbody>
-      {% for line in breakdown %}<tr><td>{{ line.provider_name }}{% if line.tag %} <small class="muted">{{ line.tag }}</small>{% endif %}</td><td>{{ line.purpose }}</td><td>{{ line.model|model_name }}</td><td>{{ line.calls }}</td><td>{% if line.tokens is not None %}{{ line.tokens }}{% else %}—{% endif %}</td><td><strong>{{ line.usd_label }}</strong></td></tr>{% endfor %}
+      {% for line in breakdown %}<tr><td>{{ line.provider_name }}{% if line.tag %} <small class="muted">{{ line.tag }}</small>{% endif %}</td><td>{{ line.purpose }}</td><td>{{ line.where|default:"—" }}</td><td>{{ line.model|model_name }}</td><td>{{ line.calls }}</td><td>{% if line.tokens is not None %}{{ line.tokens }}{% else %}—{% endif %}</td><td><strong>{{ line.usd_label }}</strong></td></tr>{% endfor %}
     </tbody>
   </table>
   </div>

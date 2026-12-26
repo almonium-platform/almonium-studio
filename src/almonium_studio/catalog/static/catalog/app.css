@@ -1001,7 +1001,7 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .chunk.is-lit { background: var(--tint); box-shadow: 0 0 0 2px var(--edge); text-decoration: none; }
 
 /* Spending page: provider colours are fixed slots of the validated categorical palette */
-:root { --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #8b5fd1; }
+:root { --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #8b5fd1; --series-6: #4b8f1a; --series-7: #d9478a; --series-8: #0b93b0; }
 .spend-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1rem 0; }
 .spend-tile { display: flex; flex-direction: column; gap: .15rem; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
 .spend-tile-name { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -1032,6 +1032,9 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .spend-series-3 { fill: var(--series-3); background: var(--series-3); }
 .spend-series-4 { fill: var(--series-4); background: var(--series-4); }
 .spend-series-5 { fill: var(--series-5); background: var(--series-5); }
+.spend-series-6 { fill: var(--series-6); background: var(--series-6); }
+.spend-series-7 { fill: var(--series-7); background: var(--series-7); }
+.spend-series-8 { fill: var(--series-8); background: var(--series-8); }
 .spend-table-wrap { overflow-x: auto; }
 .week-use-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin: .8rem 0 .2rem; font-size: .85rem; }
 .week-use-pick label { display: flex; align-items: center; gap: .5rem; }
