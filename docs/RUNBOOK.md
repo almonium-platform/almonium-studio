@@ -2023,6 +2023,35 @@ page there.
   (number, title and author as the site writes them, the author's years) and start a catalogue
   import.
 
+## A book whose text another library has better (26 December 2026)
+
+A book's file is the book, but another library has it cleaner: the Russian classics brought in
+from Wikisource (several printings on a page, pre-reform spelling, chapters cut at every
+heading) and the same works at ilibrary.ru. In the web container:
+
+```bash
+python manage.py fetch_another_text <original> [<original> ...] --from ilibrary
+```
+
+It takes the books one after another (`take_text_from` in `sources/tasks.py`), so the library
+is asked for one book at a time, and prints for each the address it took or why it did not:
+
+- **"the catalogue knows no text of it there"**: the backend's catalogue lists no text of the
+  work from that library (for ilibrary.ru, its `catalog/ilibrary.tsv`). The book stays as it is.
+- **"levels or translations were made from it"**: never replaced. Paid text hangs on its
+  paragraphs.
+- **"its level was set by hand: clear it first"**: a text with a level a person chose is not
+  published by itself, so the command leaves it.
+- **"not fetched: ..."**: the library did not answer; run the command again later. A book
+  whose text is from the library already answers "its text is from there already", so a list
+  can be run twice.
+
+What follows by itself: the address and the place on the shelf stay, readers have the old text
+until the new one has passed its source check (`gate.shelf_check_blocker`), and the summary is
+written again from the new words while the old one stays up. The pitch is kept. A level the
+old chapters' reading gave the book is cleared, and the chapters have no readings: start the
+level reading again from the edition's page once the new text is on the shelf.
+
 ## A corrected level still shows its old text to readers (26 December 2026)
 
 A published level whose paragraphs were rewritten is held back until its meaning check has

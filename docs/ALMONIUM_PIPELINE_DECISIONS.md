@@ -5949,6 +5949,34 @@ from, checks it against the print, and marks each work as in the public domain.
   programming; the texts of authors long dead are nobody's. The book's source link goes to the
   work's page there.
 
+
+## A better text for a book that is on the shelf (26 December 2026)
+
+The owner, on the 45 Russian books brought in from Wikisource before ilibrary.ru was a
+source: "yeah swap them for better quality text". Until then another text was fetched only
+where the source check found the stored file not to be the book (`replace_source_text`).
+
+- `fetch_another_text <original> --from <library>` (`take_text_from` in `sources/tasks.py`)
+  puts the named library's text in place of a file nothing is wrong with. The catalogue has
+  to list the text; the edition, its address and its place on the shelf stay; readers have
+  the old text until the new one has passed its source check. A book with levels or
+  translations made from it is refused, as it is by `replace_source_text`.
+- **What was paid for the old text.** The pitch is made from the title, author and year, not
+  the text, and is kept. The summary is keyed on the book's words, so it is written again by
+  the summary job, and the old one stays up meanwhile. The level reading belongs to the old
+  chapters: the new ones have none until the book is read again.
+- **The level goes with the chapters it was read from** (`_put_in_place`, both ways of
+  replacing a text). A level set by a reading is cleared when the text is replaced, so the
+  new text is "a text nobody has judged" and is published once its check has answered
+  (`gate.publishes_as_arrived`). Before, the level stayed, and a replaced book that had been
+  read would not have been published again by anything. A level a person chose is theirs:
+  `--from` refuses such a book and says so.
+- The stored text is not written into `SourceDownload.refused`: nothing was found wrong
+  with it, and the cross-check may still read it as another copy.
+
+Tests: `tests/catalog/test_source_ingests.py`,
+`test_a_book_takes_a_named_librarys_text_though_nothing_is_wrong_with_its_file`.
+
 ## A translation carries the title its readers know (26 December 2026)
 
 A sweep of the 370 translated titles found about two dozen that were ours and not the published

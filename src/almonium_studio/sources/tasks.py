@@ -356,9 +356,7 @@ def replace_source_text(self, edition_id: str) -> str:
     Returns what was done.
     """
 
-    from django.core.files import File
-
-    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING
     from almonium_studio.sources.source_download import (
         DownloadRefused,
         DownloadUnavailable,
@@ -405,10 +403,34 @@ def replace_source_text(self, edition_id: str) -> str:
             "%s: its file is not the book and there is no other text: %s", edition.slug, reason
         )
         return "no other text"
+    _put_in_place(edition, fetched, used, refused)
+    logger.warning("%s is now made from %s: %s", edition.slug, used["download_url"], reason)
+    return used["download_url"]
+
+
+def _put_in_place(edition: Edition, fetched, used: dict, refused: list[dict]) -> None:
+    """Store a fetched file as the edition's text and have the pipeline read it.
+
+    The level a reading of the old chapters gave the book goes with them: the new text is
+    on the shelf as a text nobody has judged, which is what lets it be published once its
+    source check has answered (``gate.publishes_as_arrived``). Before 26 December 2026 the
+    level stayed, and a replaced book that had been read was never published again.
+    """
+
+    from django.core.files import File
+
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
+
+    record = edition.source_download
     try:
         with fetched.path.open("rb") as stream, transaction.atomic():
             edition.source_file.save(f"source{fetched.path.suffix}", File(stream), save=False)
-            edition.save(update_fields=["source_file", "updated_at"])
+            changed = ["source_file", "updated_at"]
+            if edition.cefr_level_source == Edition.LevelSource.ANALYSIS:
+                edition.cefr_level = None
+                edition.cefr_level_source = ""
+                changed += ["cefr_level", "cefr_level_source"]
+            edition.save(update_fields=changed)
             record.refused = refused
             record.fallbacks = [
                 text for text in record.fallbacks if text["download_url"] != used["download_url"]
@@ -425,11 +447,60 @@ def replace_source_text(self, edition_id: str) -> str:
             edition.warnings.filter(
                 code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
             ).delete()
+            edition_id = str(edition.id)
             transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=False))
     finally:
         fetched.path.unlink(missing_ok=True)
-    logger.warning("%s is now made from %s: %s", edition.slug, used["download_url"], reason)
-    return used["download_url"]
+
+
+def take_text_from(edition_id: str, library: str) -> str:
+    """Put a named library's text of the book in place of the one stored, on a person's word.
+
+    ``replace_source_text`` acts when the source check found the stored file not to be the
+    book. This is for a file that is the book where another library has it better: Russian
+    classics from Wikisource (pages that hold several printings, pre-reform spelling,
+    chapters cut at every heading) and the same works at ilibrary.ru. The catalogue has to
+    know the text, the edition and its address stay, readers have the old text until the new
+    one has passed its source check, and a book with levels or translations made from it is
+    refused. The stored text is not written down as refused: nothing was found wrong with
+    it. Returns what was done.
+    """
+
+    from almonium_studio.sources.source_download import (
+        DownloadRefused,
+        DownloadUnavailable,
+        download,
+    )
+
+    edition = Edition.objects.select_related("work", "source_download").get(id=edition_id)
+    record = getattr(edition, "source_download", None)
+    if record is None or record.status != SourceDownload.Status.DOWNLOADED:
+        return "not a downloaded book"
+    if record.source_kind == library:
+        return "its text is from there already"
+    if edition.working_copy or edition.derived_editions.exists():
+        return "levels or translations were made from it"
+    if edition.cefr_level and edition.cefr_level_source != Edition.LevelSource.ANALYSIS:
+        # a level a person chose stays, and a text with a level is not published by itself
+        return "its level was set by hand: clear it first"
+    text = next((text for text in other_texts(edition) if text["source_kind"] == library), None)
+    if text is None:
+        return "the catalogue knows no text of it there"
+    try:
+        fetched = download(text["download_url"], text["source_kind"])
+    except (DownloadRefused, DownloadUnavailable) as error:
+        return f"not fetched: {error}"
+    if said := _unreadable(fetched.path, edition, text["download_url"]):
+        fetched.path.unlink(missing_ok=True)
+        record.refused = [
+            *record.refused,
+            {"download_url": text["download_url"], "reason": said[:500]},
+        ]
+        record.save(update_fields=["refused", "updated_at"])
+        return f"not a book: {said}"
+    _put_in_place(edition, fetched, text, list(record.refused))
+    logger.warning("%s is now made from %s: asked for by hand", edition.slug, text["download_url"])
+    return text["download_url"]
 
 
 def queue_source_download(edition_id: str, *, live: bool) -> None:

@@ -978,6 +978,60 @@ def test_a_published_book_gets_another_text_in_its_place_under_the_same_address(
     assert "levels or translations" in sources_tasks.replace_source_text.run(str(edition.id))
 
 
+def test_a_book_takes_a_named_librarys_text_though_nothing_is_wrong_with_its_file(
+    monkeypatch, queued, django_capture_on_commit_callbacks
+) -> None:
+    from django.core.management import call_command
+
+    from almonium_studio.sources import cross_check
+
+    monkeypatch.setattr(
+        "almonium_studio.sources.source_shape.report_shape", lambda url, verdict: None
+    )
+    known: list[dict] = []
+    monkeypatch.setattr(cross_check, "copies_known", lambda edition: known)
+    edition = create()
+    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(EPUB_BYTES)})
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+    # published, and read: the level is the one a reading of this file's chapters gave
+    Edition.objects.filter(pk=edition.pk).update(
+        status=Edition.Status.PUBLISHED, cefr_level="B2", cefr_level_source="analysis"
+    )
+    slug = Edition.objects.get(pk=edition.pk).slug
+    queued.clear()
+
+    # the catalogue knows no text of the book there: the file stays
+    assert "knows no text" in sources_tasks.take_text_from(str(edition.id), "ilibrary")
+    assert sources_tasks.take_text_from(str(edition.id), "gutenberg").startswith("its text is")
+
+    known.append({"kind": "ilibrary", "page": ILIBRARY, "url": ILIBRARY})
+    _ilibrary_web(monkeypatch)
+    with django_capture_on_commit_callbacks(execute=True):
+        call_command("fetch_another_text", edition.slug, "--from", "ilibrary")
+    edition.refresh_from_db()
+    record = SourceDownload.objects.get(edition=edition)
+    assert edition.slug == slug and edition.source_file.name.endswith(".epub")
+    assert (record.source_kind, record.download_url) == ("ilibrary", ILIBRARY)
+    # nothing was wrong with the file that went, so it is not written down as refused
+    assert record.refused == []
+    # the level went with the chapters it was read from: the new text is published as a
+    # text nobody has judged, once its source check has answered
+    assert (edition.cefr_level, edition.cefr_level_source) == (None, "")
+    assert queued == [("pipeline", str(edition.id))]
+
+    # a level a person chose is theirs to clear
+    Edition.objects.filter(pk=edition.pk).update(cefr_level="B2", cefr_level_source="editor")
+    assert "by hand" in sources_tasks.take_text_from(str(edition.id), "gutenberg")
+    Edition.objects.filter(pk=edition.pk).update(cefr_level=None, cefr_level_source="")
+
+    # and a book with a level made from it is left alone
+    Edition.objects.create(
+        work=edition.work, source_edition=edition, slug="frankenstein-b1", edition_type="adaptation"
+    )
+    assert "levels or translations" in sources_tasks.take_text_from(str(edition.id), "gutenberg")
+
+
 def test_a_text_with_no_paragraphs_and_no_other_fails_with_the_reason(
     monkeypatch, queued, tmp_path
 ) -> None:

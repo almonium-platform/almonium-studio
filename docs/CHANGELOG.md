@@ -15,6 +15,12 @@ keeps only what is open. Cross-repository work names its repository.
   levels. The check answers of 19 levels, made on the laptop in autumn, were brought over
   (1,610 rows): 180,183 of their 1,735,096 words are left to read. Decisions, "A published
   level's readers keep their page until new wording is checked".
+- A book on the shelf can take a better text from a named library though nothing is wrong
+  with its file: `fetch_another_text <original> --from ilibrary` (`take_text_from`). Same
+  address, the old text stays until the new one passes its source check, books with levels
+  or translations are refused. A level a reading gave the book is cleared with the chapters
+  it was read from, in both ways of replacing a text; before, such a book would not have been
+  published again. Decisions, "A better text for a book that is on the shelf".
 - Russian classics can come from ilibrary.ru, a library that takes its texts from academic
   editions and has every chapter on a page of its own: a new kind of download that fetches a
   work's pages one by one, half a second apart, and packs them into the file the import reads,
