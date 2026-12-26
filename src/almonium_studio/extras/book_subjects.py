@@ -349,7 +349,8 @@ def describe(run, book):
         ]
         gone = {row["code"] for row in struck}
         left = {field: [c for c in codes if c not in gone] for field, codes in fields.items()}
-        struck_all.extend(struck)
+        # one struck in both rounds is written down once
+        struck_all.extend(row for row in struck if row not in struck_all)
         missing = [phrase for phrase in review.missing if phrase][:3]
         run.summary.update(checker=by, missing=missing)
         if repairs == MAX_REPAIRS or (left["kind"] and not missing):

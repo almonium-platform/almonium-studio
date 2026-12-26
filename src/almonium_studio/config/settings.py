@@ -565,10 +565,11 @@ BOOK_PITCH_CHECKERS = [
     if seat.strip()
 ]
 # What every public work is about, in the codes of the Thema subject list
-# (extras/book_subjects.py). The quarter-hour pass asks only where this is on; a work named
-# to `describe_books` is asked about wherever the list is loaded. The writer is a seat as the
-# gateway writes one, Claude Code's model when empty; the checkers are the pitches'.
-BOOK_SUBJECTS_AUTO = env_bool("BOOK_SUBJECTS_AUTO", False)
+# (extras/book_subjects.py). The quarter-hour pass asks where the summaries are written,
+# unless this says otherwise; a work named to `describe_books` is asked about wherever the
+# list is loaded. The writer is a seat as the gateway writes one, Claude Code's model when
+# empty; the checkers are the pitches'.
+BOOK_SUBJECTS_AUTO = env_bool("BOOK_SUBJECTS_AUTO", BOOK_SUMMARIES_AUTO)
 BOOK_SUBJECTS_WRITER = os.getenv("BOOK_SUBJECTS_WRITER", "")
 # Book sentences as dictionary examples (dictionary/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:

@@ -6144,9 +6144,13 @@ interest `5*` and style `6*`. A filter added later reads codes the books already
   5.6, with web search), judges each code by itself and may only strike.
 - **One correction** (`MAX_REPAIRS` = 1), when no kind is left or the checker names something
   no code covers.
-- **At once** (`AT_ONCE` = 6), on the quarter-hour pass, where `BOOK_SUBJECTS_AUTO` is on. It
-  is off by default: a few books are asked about by name (`describe_books`) and read by the
-  owner before every work is.
+- **At once** (`AT_ONCE` = 6), on the quarter-hour pass, where `BOOK_SUBJECTS_AUTO` is on; it
+  follows `BOOK_SUMMARIES_AUTO`, so it runs where the one library lives.
+- **The trial** (27 December, twelve works by name, `describe_books`): all given codes, USD
+  0.25 in the ledger, 2.1 cents a work. The checker named something missing for every work,
+  so every work took the correction; it added a true code in seven of the nine compared and
+  is kept. What the checker still finds missing afterwards is mostly what the list has no
+  code for (vampires, a man on the run) and is only written down (`summary["missing"]`).
 - **The list is not ours.** It is loaded unchanged from EDItEUR's file into `SubjectHeading`
   and is not in the repository; filter names in the clients are our own.
 

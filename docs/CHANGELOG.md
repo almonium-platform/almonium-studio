@@ -15,9 +15,15 @@ keeps only what is open. Cross-repository work names its repository.
   kind of book, its themes, how it is written, where and when it is set. Claude answers once
   a work from the whole of the list literature is described by; a second model on another
   plan judges each code and a struck one is dropped. The list is EDItEUR's and is loaded
-  from their file (`load_subject_list`), not kept here. The pass is off until a trial of a
-  few books has been read (`BOOK_SUBJECTS_AUTO`); `describe_books <work-slug> ...` asks by
-  name. The codes go to Almonium (`PUT /internal/books/subjects`, almonium-be `3e0f737a`).
+  from their file (`load_subject_list`), not kept here. `describe_books <work-slug> ...`
+  asks by name. The codes go to Almonium (`PUT /internal/books/subjects`, almonium-be
+  `3e0f737a`).
+- The trial: twelve works asked by name on production, all given codes, USD 0.25 in the
+  ledger (2.1 cents a work: the writer's long instructions are read from the cache after the
+  first book, 130 thousand of 132 thousand tokens). Every work took the one correction, and
+  it added a true code in seven of the nine compared (*Anaconda* went from "novella" to
+  "short stories"). The pass was then switched on where the summaries are written
+  (`BOOK_SUBJECTS_AUTO` follows `BOOK_SUMMARIES_AUTO`).
 - Instructions too long for one command-line argument go to the Claude CLI in a file
   (`claude_code_provider`, `LONGEST_INSTRUCTIONS` = 100,000 bytes).
 

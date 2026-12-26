@@ -27,7 +27,8 @@ What a work is about, in Thema's codes (`docs/BOOK_SUBJECTS.md`). The list is lo
 server, in the web container: `python manage.py load_subject_list` (it fetches EDItEUR's own
 file; a path may be given instead). It pays nothing.
 
-The quarter-hour pass asks about every public work only where `BOOK_SUBJECTS_AUTO` is on. To
+The quarter-hour pass asks about every public work where `BOOK_SUBJECTS_AUTO` is on (it
+follows `BOOK_SUMMARIES_AUTO`). To
 ask about named works now, wherever the list is loaded (two model calls a work, a few cents):
 `python manage.py describe_books <work-slug> [<work-slug> ...]`. To read what works were
 given, with what the checker struck and found missing: `python manage.py describe_books --show`.

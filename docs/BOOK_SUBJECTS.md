@@ -90,7 +90,8 @@ sends them all again.
 ## Running it
 
 - The quarter-hour pass asks about every public work that has no codes, six at
-  a time, only where `BOOK_SUBJECTS_AUTO` is on. It is off unless set.
+  a time, where `BOOK_SUBJECTS_AUTO` is on. It follows `BOOK_SUMMARIES_AUTO`
+  unless set, so it runs where the one library lives and not on the laptop.
 - `python manage.py describe_books <work-slug> ...` asks about the named works
   now, wherever the list is loaded: for a trial of a few books, and for a
   refused work.
