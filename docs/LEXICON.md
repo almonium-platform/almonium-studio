@@ -2671,6 +2671,29 @@ asked about by the run after. Counted before it ran: 195 entries (German 156, Du
 Polish 6, Ukrainian 4, Italian 1). The questions of five languages were read first; that is how the syllable
 without a vowel was found.
 
+**A form with a stress of its own is written by a model and read by a second (the same evening).** `carried`
+gives nothing for a form that is stressed by a rule of its own, and after the Polish sounds were corrected that
+was most of what was left: alkaloid is /al.ka.ˈlɔ.it/ and its genitive alkaloidu still /alka.ˈlɔjdu/, where the
+corrected sound makes a syllable and the stress moves with it. No source prints such a form, so (the owner's
+yes, 26 December 2026) a model writes it, held by two things. Code says the sounds: every sound the correction
+changed is changed in the form as far as the form is the word (`settle_v4.resounded`: alkalɔidu), not where the
+form has parted from the word, and not a sound added or dropped just there (lazania gained a j that lazanii
+had). The finding lists those sounds, and the answer is kept only if it is exactly them, with one primary
+stress and one vowel to every syllable (`well_made`). Then a model of another family (`SECOND`, GPT through
+the gateway) is given the word as corrected, the form and the sounds, not what the entry had and not the first
+answer, and writes the form too (`second_reading`): the change stands only where both put the stress on the
+same syllable of as many. Either may say the sounds are not the form's (a vowel long only under the stress:
+German Inhibitor, Inhibitoren; the first model kept that one in the trial). What they do not agree on is on
+file as disputed and applied nowhere. A form of two or more syllables that is stressed as the word was before
+its stress was corrected, and has no stressed spelling of its own, is asked about the same way with its own
+sounds (missverstehen, missverstand). It is the same fact, "transcription of a form", with `must` (the sounds)
+in place of `proposal`, and the decision says `written` and what the second model wrote (`second`); ingest
+applies it as it applies a carried one. Where the gateway holds the second model's calls nothing is written
+down and the form waits (`SECOND_HELD`), while the entry's other questions are asked; a run with no gateway
+asks about no such form. Counted before it ran: 114 forms in 44 entries (Polish 107, German 5, Dutch 2). The
+first model's half was tried on 29 of them without writing a record: all 29 answers were well made. The rule
+first doubled a sound in six forms (terroryście with three r); reading the questions found it.
+
 **The second look read copies that are published nowhere.** A word written under two of its spellings is
 published under one (`ingest_v4.find_duplicates`: урожай is served as врожай, akasa as akasha), and ingest drops
 the other copy. The second look read the entries without that, asked about the copies too, and their answers

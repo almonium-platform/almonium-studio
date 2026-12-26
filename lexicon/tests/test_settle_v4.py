@@ -250,6 +250,129 @@ def test_a_form_whose_own_stressed_spelling_says_otherwise_is_not_carried(monkey
     assert [lead["proposal"] for lead in settle_v4.leads_of("uk", entry, {})] == ["/tsu.ˈkɔ.ru/"]
 
 
+def test_the_sounds_of_a_form_follow_the_words_correction_as_far_as_the_form_is_the_word():
+    resounded = settle_v4.resounded
+    assert resounded("/al.ˈkalɔjt/", "/al.ka.ˈlɔ.it/", "/alka.ˈlɔjdu/") == "alkalɔidu"  # whatever the form's own stress and dots
+    assert resounded("/bu.ˈlijiŋk/", "/ˈbu.liŋk/", "/buli.ˈjiŋɡu/") == "buliŋɡu"  # sounds dropped
+    assert resounded("/pɛtɛrs.ˈburski/", "/pɛ.tɛrz.ˈbur.skʲi/", "/pɛtɛrs.ˈburst͡sɨ/") == "pɛtɛrzburst͡sɨ"  # only the change that lies where the form is the word
+    assert resounded("/bɛxa.ˈvjɔrɨsm/", "/bɛ.xa.ˈvjɔ.rɨzm/", "/bɛxavjɔ.ˈrɨzmu/") == "bɛxavjɔrɨzmu"  # the form had the sound already
+    assert resounded("/la.ˈzaɲa/", "/la.ˈzaɲ.ja/", "/la.ˈzaɲ.ji/") == "lazaɲji"  # a sound added just where the form parts from the word: it has it
+    assert resounded("/tɛrɔ.ˈrɨsta/", "/tɛr.rɔ.ˈrɨ.sta/", "/tɛr.rɔ.ˈrɨɕt͡ɕɛ/") == "tɛrrɔrɨɕt͡ɕɛ"  # one of two r added: the form had both
+    assert resounded("/tʂʂɛ.ˈpɔtat͡ɕ/", "/tʂɛ.ˈpɔ.tat͡ɕ/", "/tʂɛ.ˈpɔ.t͡ʂɛ/") == "tʂɛpɔt͡ʂɛ"  # one of two ʂ dropped: the form had one
+    assert resounded("/tʂʂɛ.ˈpɔtat͡ɕ/", "/tʂɛ.ˈpɔ.tat͡ɕ/", "/ˈtʂʂɛpɔt͡ʂ/") == "tʂɛpɔt͡ʂ"  # and this one had two
+    assert resounded("/t͡sɛllu.ˈlitis/", "/t͡sɛ.lu.ˈli.tis/", "/t͡sɛlluli.ˈtisu/") == "t͡sɛlulitisu"
+    assert resounded("/ˈpa.la.bɾa/", "/pa.ˈla.bɾa/", "/ˈpa.la.bɾas/") == "palabɾas"  # the stress alone: the sounds stay
+    assert resounded("/ˈabkd/", "/ˈaxyd/", "/ˈabz/") is None  # a change half in the form's own part
+    assert resounded("/ˈpa.la.bɾa/", "/pa.ˈla.bɾa/", "/ˈpa.la.bɾas/ ~ /pa.la.ˈbɾas/") is None
+
+
+def alkaloid():
+    """alkaloid as it is in its file once its own transcription has been corrected: the genitive still with the old sound."""
+    return {"headword": "alkaloid", "lexemes": [{"lemma": "alkaloid", "pos": "NOUN", "grammar": {"gender": "Masc"},
+                                                "pronunciations": [{"variety": "pl-PL", "ipa": "/al.ka.ˈlɔ.it/"}],
+                                                "forms": [{"form": "alkaloidu", "features": {"Case": "Gen"}, "ipa": {"pl-PL": "/alka.ˈlɔjdu/"}},
+                                                          {"form": "alkaloidy", "features": {"Number": "Plur"}, "ipa": {"pl-PL": "/al.ka.lɔ.ˈi.dɨ/"}}],
+                                                "senses": [{"definition": "związek", "example": "e", "cefr": "C1"}]}]}
+
+
+def test_a_form_with_a_stress_of_its_own_is_written_by_a_model_and_kept_only_where_a_second_writes_it_so(tmp_path, monkeypatch):
+    import argparse
+    import review_v4
+    changed = {"fact": "sounds", "lexeme": 0, "variety": "pl-PL", "was": "/al.ˈkalɔjt/", "verdict": "change", "now": "/al.ka.ˈlɔ.it/", "verified": True}
+    monkeypatch.setattr(ingest_v4, "_settled", {"pl": {"alkaloid": [changed]}})
+    monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
+    entry = alkaloid()
+    lead, = settle_v4.leads_of("pl", entry, {})  # alkaloidy has the word's sounds: nothing to ask
+    assert (lead["fact"], lead["was"], lead["proposal"], lead["must"], lead["form"]) == ("transcription of a form", "/alka.ˈlɔjdu/", None, "alkalɔidu", "alkaloidu")
+    asked = settle_v4.question("pl", "alkaloid", entry, [lead])
+    assert ("1. Word 1, the pl-PL transcription of the form alkaloidu (Case Gen). The entry has /alka.ˈlɔjdu/. It was written when the word's own transcription "
+            "was /al.ˈkalɔjt/, which has since been corrected to /al.ka.ˈlɔ.it/. With that correction the form's sounds are, in order: alkalɔidu.") in asked
+    assert "whose finding lists the form's sounds" in settle_v4.system_prompt("pl", written=True) and "lists the form's sounds" not in settle_v4.system_prompt("pl", follows=True)
+    # the second model sees the word as corrected and the sounds, not what the entry had
+    blind = settle_v4.second_question("pl", entry, [lead])
+    assert blind == "1. The word alkaloid, NOUN, said /al.ka.ˈlɔ.it/ (pl-PL). Its form alkaloidu (Case Gen). The form's sounds, in order: alkalɔidu."
+    # code first: the sounds it worked out and no other, one vowel to a syllable, one stress
+    decide = lambda value: settle_v4.decide("pl", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": value, "why": "penultimate"}]}, {})[0]  # noqa: E731
+    assert (decide("/al.ka.lɔ.ˈi.du/")["verified"], decide("/al.ka.lɔ.ˈi.du/")["written"]) == (True, True)
+    assert decide("/al.ˈka.lɔj.du/")["verified"] is False  # the old sound
+    assert decide("/alka.lɔ.ˈi.du/")["verified"] is False  # a syllable boundary left out
+    assert decide("/al.ka.lɔ.i.du/")["verified"] is False  # no stress
+    assert decide("/alka.ˈlɔjdu/")["verdict"] == "keep" and decide("/al.ka.ˈlɔj.du/")["verdict"] == "keep"  # the entry's own given back, also with other dots, is no change
+
+    # then the second model, through the gateway: kept where it puts the stress on the same syllable of as many
+    a = argparse.Namespace(dry=False, model="m", effort="medium")
+    monkeypatch.setenv("ALMONIUM_GATEWAY_URL", "http://studio.test/api/v1")
+    monkeypatch.setattr(settle_v4, "SECOND_HELD", [])
+    seats = []
+
+    def gateway(second):
+        def ask(seat, user, system=None, schema=None, **_):
+            seats.append(seat)
+            if seat.startswith("claude:"):
+                return {"decisions": [{"n": 1, "verdict": "change", "value": "/al.ka.lɔ.ˈi.du/", "why": "penultimate"}]}, {"cost_usd": 0.02}
+            if isinstance(second, Exception):
+                raise second
+            return {"forms": [{"n": 1, "ipa": second}]}, {"cost_usd": 0.01, "account": "codex"}
+        return ask
+
+    def run(second):
+        for old in tmp_path.glob("pl/*.json"):
+            old.unlink()
+        monkeypatch.setattr(review_v4, "ask_gateway", gateway(second))
+        outcome = settle_v4.settle_one(a, "pl", {}, "alkaloid", entry, [lead])
+        records = [json.loads(f.read_text(encoding="utf-8")) for f in tmp_path.glob("pl/*.json")]
+        return outcome, (records[0] if records else None)
+    outcome, record = run("/al.ka.lɔ.ˈi.du/")
+    decision, = record["decisions"]
+    assert outcome == "asked" and seats == ["claude:m:medium", settle_v4.SECOND]
+    assert (decision["now"], decision["second"], decision["verified"]) == ("/al.ka.lɔ.ˈi.du/", "/al.ka.lɔ.ˈi.du/", True)
+    assert record["total_cost_usd"] == 0.03 and record["second"]["seat"] == settle_v4.SECOND
+    assert run("/al.ka.ˈlɔ.i.du/")[1]["decisions"][0]["verified"] is False  # another syllable stressed
+    assert run("/al.ka.ˈlɔi.du/")[1]["decisions"][0]["verified"] is False  # a syllable fewer
+    assert run("/al.ka.lɔj.ˈi.du/")[1]["decisions"][0]["verified"] is False  # other sounds
+    assert run("")[1]["decisions"][0]["verified"] is False  # the sounds are not the form's, says the second
+    assert run("/a.lka.lɔ.ˈi.du/")[1]["decisions"][0]["verified"] is True  # where a consonant goes is the first model's to say
+    assert run(RuntimeError("no answer"))[0] == "error" and not list(tmp_path.glob("pl/*.json"))  # nothing written down: asked again, the first answer found again
+    # the gateway holds the second model: nothing is written down, and no other written form is asked about in the run
+    assert run(review_v4.Wall("codex is used up"))[0] == "later" and settle_v4.SECOND_HELD
+    del seats[:]
+    assert settle_v4.settle_one(a, "pl", {}, "alkaloid", entry, [lead]) == "later" and seats == []
+    # an agreed transcription is written into the form by ingest, and the form is then no finding
+    monkeypatch.setattr(settle_v4, "SECOND_HELD", [])
+    decision = run("/al.ka.lɔ.ˈi.du/")[1]["decisions"][0]
+    assert ingest_v4.apply_decisions("pl", entry, [decision]) == 1 and entry["lexemes"][0]["forms"][0]["ipa"] == {"pl-PL": "/al.ka.lɔ.ˈi.du/"}
+    assert settle_v4.leads_of("pl", entry, {}) == []
+    # without a gateway there is no second model to ask: the form waits
+    monkeypatch.delenv("ALMONIUM_GATEWAY_URL")
+    monkeypatch.delenv("ALMONIUM_GATEWAY", raising=False)
+    assert settle_v4.settle_one(a, "pl", {}, "alkaloid", alkaloid(), [lead]) == "later"
+
+
+def test_a_form_stressed_as_the_word_was_is_asked_about_unless_it_has_one_syllable_or_a_stressed_spelling(monkeypatch):
+    changed = {"fact": "stressed syllable", "lexeme": 0, "variety": "de-DE", "was": "/ˌmɪs.fɛɐ.ˈʃteː.ən/", "verdict": "change", "now": "/ˈmɪs.fɛɐ.ˌʃteː.ən/", "verified": True}
+    monkeypatch.setattr(ingest_v4, "_settled", {"de": {"missverstehen": [changed]}})
+    entry = {"headword": "missverstehen", "lexemes": [{"lemma": "missverstehen", "pos": "VERB", "pronunciations": [{"variety": "de-DE", "ipa": "/ˈmɪs.fɛɐ.ˌʃteː.ən/"}],
+                                                       "forms": [{"form": "missverstand", "features": {"Tense": "Past"}, "ipa": {"de-DE": "/ˌmɪs.fɛɐ.ˈʃtant/"}}],
+                                                       "senses": [{"definition": "falsch auffassen", "example": "e", "cefr": "B1"}]}]}
+    lead, = settle_v4.leads_of("de", entry, {})
+    assert (lead["proposal"], lead["must"]) == (None, "mɪsfɛɐʃtant")  # its own sounds: the stress is the question
+    same = settle_v4.decide("de", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "/ˌmɪs.fɛɐ.ˈʃtant/", "why": "?"}]}, {})[0]
+    assert same["verdict"] == "keep"
+    moved = settle_v4.decide("de", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "/ˈmɪs.fɛɐ.ˌʃtant/", "why": "as the verb"}]}, {})[0]
+    assert (moved["verdict"], moved["verified"]) == ("change", True)
+    entry["lexemes"][0]["forms"][0]["reading"] = "missverstánd"  # a stressed spelling of its own says where the stress is
+    assert settle_v4.leads_of("de", entry, {}) == []
+    del entry["lexemes"][0]["forms"][0]["reading"]
+    entry["lexemes"][0]["forms"][0]["ipa"] = {"de-DE": "/ˌmɪs.fɛɐ.ʃtɛ.ˈheː/"}  # stressed elsewhere than the word was: its own
+    assert settle_v4.leads_of("de", entry, {}) == []
+    one = {"fact": "stressed syllable", "lexeme": 0, "variety": "uk-UA", "was": "/ˈpax.ʋa/", "verdict": "change", "now": "/pax.ˈʋa/", "verified": True}
+    monkeypatch.setattr(ingest_v4, "_settled", {"uk": {"пахва": [one]}})
+    armpit = {"headword": "пахва", "lexemes": [{"lemma": "пахва", "pos": "NOUN", "pronunciations": [{"variety": "uk-UA", "ipa": "/pax.ˈʋa/"}],
+                                               "forms": [{"form": "пахв", "features": {"Case": "Gen"}, "ipa": {"uk-UA": "/ˈpaxʋ/"}}],
+                                               "senses": [{"definition": "заглибина", "example": "e", "cefr": "B2"}]}]}
+    assert settle_v4.leads_of("uk", armpit, {}) == []  # one syllable: its stress is nowhere else
+
+
 def test_a_word_published_under_its_other_spelling_is_not_looked_at_and_a_lexeme_has_the_place_ingest_gives_it(tmp_path, monkeypatch):
     out = tmp_path / "out"
     folder = out / "cc-claude-opus-5-6-v4" / "es"

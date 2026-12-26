@@ -37,6 +37,12 @@ no question about a word goes to a model before it answered. The calls go throug
 ALMONIUM_GATEWAY_URL is set, as the writers' and the repair's do. What stands is written to
 out/settle-state/summary.json for the studio's Entries page; state.json beside it is this machine's memory.
 Neither is shared: the decisions are (out/review-settle), and every machine counts them for itself.
+
+One fact has no source to be held against: the transcription of an inflected form that a corrected word left
+behind (follow_leads). Where code can work the whole transcription out (carried) the answer is yes or no. Where
+it can say the form's sounds only (resounded), the model writes the transcription, code holds it to those sounds
+(well_made), and a model of another family writes the same form blind (second_reading): it stands where the two
+agree on the syllables and the stress.
 """
 import argparse
 import hashlib
@@ -52,6 +58,7 @@ import time
 import unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 from pathlib import Path
 
 HERE = Path("lexicon")
@@ -110,18 +117,35 @@ FOLLOWS = ('For the transcription of an inflected form that was written before t
            'transcription the finding shows can be put in.\n')
 
 
+WRITTEN = ('For the transcription of an inflected form whose finding lists the form\'s sounds: "change" gives the form\'s whole transcription in '
+           '"value", in this dictionary\'s notation: those sounds in that order and no other, a dot at every syllable boundary, and the stress mark '
+           'before the syllable this form is stressed on, which a rule of its own may put elsewhere than the word\'s (a Polish form of one more '
+           'syllable; German Direktor, Direktoren). "keep" when the entry\'s transcription of the form is right as it stands, or when the listed '
+           'sounds are not what the form is said with: a vowel that is long or full only under the stress is not so in a form stressed elsewhere.\n')
+
+
+# A transcription a model wrote for a form, with no source to hold it against, is read a second time by a model of
+# another family that sees neither the first answer nor what the entry had (second_reading).
+SECOND = "codex:gpt-6.2-astra:medium"
+SECOND_SCHEMA = {"type": "object", "required": ["forms"], "additionalProperties": False, "properties": {"forms": {"type": "array", "items": {
+    "type": "object", "required": ["n", "ipa"], "additionalProperties": False, "properties": {"n": {"type": "integer"}, "ipa": {"type": "string"}}}}}}
+SECOND_PROMPT = """You transcribe inflected forms of words of {name} for a learner's dictionary. For each numbered form you are given the word it is a form of, the word's transcription, the form and its sounds in order. Write the form's transcription: exactly those sounds in that order and no other, between slashes, with a dot at every syllable boundary and the primary stress mark ˈ before the syllable this form is stressed on. A form may be stressed on another syllable than the word: decide it from what you know of {name}, for this form of this word. Put a secondary stress mark ˌ only where the form has one. Where the sounds given are not the sounds this form is said with (a vowel that is long or full only under the stress, in a form stressed elsewhere), give "" for it.
+Return JSON only: {{"forms": [{{"n": 1, "ipa": "/.../"}}]}}"""
+SECOND_HELD = []  # why the gateway holds the second model's calls, once it has said so: the run asks about no other written form
+
+
 ACCENT = ('For a word accent, a change gives 1 (the acute accent) or 2 (the grave accent) in "value", as Svensk ordbok marks the word; where the entry '
           'has none, that is the accent to put in. Keep what the entry has where it is right, and keep "none" where the word is said with either.\n')
 
 
-def system_prompt(lang, plural=False, forms=False, follows=False, accent=False):
+def system_prompt(lang, plural=False, forms=False, follows=False, accent=False, written=False):
     """The instructions. The sentence on a second plural is there only when a plural is asked about, and the ones
-    on a form's stress and on a form's transcription only when a form is, so that the other questions are the
-    questions they were and their answers are not bought again."""
+    on a form's stress and on a form's transcription (worked out, or to be written) only when a form is, so that
+    the other questions are the questions they were and their answers are not bought again."""
     reading = (f'Where the stress changes and the entry gives a stressed spelling beside the transcription, give the new one in "reading": '
                f"{READING[lang]}.\n") if lang in READING else ""
     return PROMPT.format(name=LANG_NAME[lang], sounds=" ".join(sounds_v4(v, PROMPT_VERSION) for v in VARIETIES[lang]),
-                         reading=reading + (PLURAL if plural else "") + (FORMS if forms else "") + (FOLLOWS if follows else "") + (ACCENT if accent else ""))
+                         reading=reading + (PLURAL if plural else "") + (FORMS if forms else "") + (FOLLOWS if follows else "") + (WRITTEN if written else "") + (ACCENT if accent else ""))
 
 
 # English stresses many words differently in its two standards (ballet, garage, the halves of a compound:
@@ -208,11 +232,47 @@ def carried(was, now, form):
     return "/" + "".join(("." if at in starts else "") + n_marks.get(at, "") + sign for at, sign in enumerate(sounds)) + "/"
 
 
+def resounded(was, now, form):
+    """The sounds of a form once the word's own transcription went from was to now: each sound the correction
+    changed is changed in the form too, as far as the form is the word (Polish alkaloid, /al.ˈkalɔjt/ corrected
+    to /al.ka.ˈlɔ.it/: alkaloidu, /alka.ˈlɔjdu/, has the sounds alkalɔidu). The sounds only: where the form's
+    syllables part and where its stress falls is not known by this, and is asked (follow_leads). A change where
+    the form is no longer the word is not the form's (the word's last sound is often another in the form), nor
+    is a sound added or dropped just where the form parts from the word: the form was right there already
+    (lazania gained a j, lazanii had it; terrorysta gained an r, terroryście had both). None where a change
+    lies half in the form's own part, or one of the three is not one word laid out."""
+    if any(not (text or "").startswith("/") or not text.endswith("/") or any(sign in text for sign in " ~[") for text in (was, now, form)):
+        return None
+    w, n, f = laid_out(was)[0], laid_out(now)[0], laid_out(form)[0]
+    shared = next((at for at, (one, other) in enumerate(zip(w, f)) if one != other), min(len(w), len(f)))
+    changes = [(kind, from_, to, n[new_from:new_to]) for kind, from_, to, new_from, new_to in SequenceMatcher(None, w, n, autojunk=False).get_opcodes() if kind != "equal"]
+    sounds = f
+    for at, (kind, from_, to, new) in reversed(list(enumerate(changes))):
+        # one of a run of the same sound added or dropped is any of them: it is taken as the last, the nearest to where the form parts
+        until = changes[at + 1][1] if at + 1 < len(changes) else len(w)
+        while kind == "insert" and from_ < until and w[from_] == new[0]:
+            new, from_, to = new[1:] + w[from_], from_ + 1, to + 1
+        while kind == "delete" and to < until and w[from_] == w[to]:
+            from_, to = from_ + 1, to + 1
+        if from_ >= shared:
+            continue
+        if to > shared:
+            return None
+        sounds = sounds[:from_] + new + sounds[to:]
+    return sounds
+
+
 def follow_leads(lang, entry):
     """The forms still transcribed as the word was before a second look corrected the word's own transcription:
-    one finding to each, with what the form is if it is said with the word's stress (carried). The correction is
-    a decision on file that is in the entry by now; a form whose own stressed spelling puts the stress elsewhere
-    than the carried transcription would is left out."""
+    one finding to each. The correction is a decision on file that is in the entry by now. Where the form was
+    the word with another ending, the finding has what the form is if it is said with the word's stress
+    (carried), and the answer is yes or no; a form whose own stressed spelling puts the stress elsewhere than
+    that is left out. Where the form has a stress of its own, or the correction changes its syllables, code can
+    say its sounds only (resounded): the finding has those ("must"), and a model writes the transcription. Such
+    a finding is made of a form that still has a sound the word no longer has, and of a form of more than one
+    syllable that is stressed as the word was and states no stress in a spelling of its own. Whether the
+    sounds are the form's is asked with the rest: a vowel may be long or full only under the stress, and the
+    form may have its stress elsewhere (Inhibitor, Inhibitoren)."""
     leads = []
     lexemes = entry.get("lexemes") or []
     for decision in ingest_v4.settled(lang).get(entry.get("headword"), ()):
@@ -223,14 +283,21 @@ def follow_leads(lang, entry):
                      if p.get("variety") == variety and p.get("ipa") and laid_out(p["ipa"])[::2] == laid_out(decision["now"])[::2]), None)
         for form in (lexeme.get("forms") or []) if said else ():
             has = form["ipa"].get(variety) if isinstance(form.get("ipa"), dict) else None
-            would = carried(decision["was"], said, has) if has and form.get("form") != lexeme.get("lemma") else None
-            if not would or would == has or any(lead["lexeme"] == decision["lexeme"] and lead["variety"] == variety and lead["was"] == has for lead in leads):
+            if not has or form.get("form") == lexeme.get("lemma"):
                 continue
-            if form.get("reading") and check_v4.stress_apart({"reading": form["reading"], "ipa": would}):
+            would, must = carried(decision["was"], said, has), None
+            if not would:
+                must = resounded(decision["was"], said, has)
+                as_the_word_was = not form.get("reading") and witness.nuclei(has) > 1 and laid_out(has)[2] == laid_out(decision["was"])[2] != laid_out(said)[2]
+                if not must or (must == laid_out(has)[0] and not as_the_word_was):
+                    continue
+            if would == has or any(lead["lexeme"] == decision["lexeme"] and lead["variety"] == variety and lead["was"] == has for lead in leads):
+                continue
+            if would and form.get("reading") and check_v4.stress_apart({"reading": form["reading"], "ipa": would}):
                 continue
             leads.append({"fact": FORM_FOLLOWS, "lexeme": decision["lexeme"], "variety": variety, "was": has, "sources": 1, "form": form.get("form"),
-                          "word_was": decision["was"], "word_now": said, "proposal": would,
-                          "detail": f"{form.get('form')} {variety}: {has}, the word went from {decision['was']} to {said}: {would}"})
+                          "word_was": decision["was"], "word_now": said, "proposal": would, **({"must": must} if must else {}),
+                          "detail": f"{form.get('form')} {variety}: {has}, the word went from {decision['was']} to {said}: {would or 'its sounds ' + must}"})
     return leads
 
 
@@ -321,6 +388,12 @@ def question(lang, headword, entry, leads):
         if lead["fact"] == FORM_FOLLOWS:
             form = next(f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if isinstance(f.get("ipa"), dict) and f["ipa"].get(lead["variety"]) == lead["was"])
             which = ", ".join(f"{k} {v}" for k, v in (form.get("features") or {}).items())
+            if lead.get("must"):
+                lines.append(f"{n}. Word {lead['lexeme'] + 1}, the {lead['variety']} transcription of the form {form.get('form')}" + (f" ({which})" if which else "")
+                             + f". The entry has {lead['was']}" + (f", and spells the form with its stress {form['reading']}" if form.get("reading") else "")
+                             + f". It was written when the word's own transcription was {lead['word_was']}, which has since been corrected to "
+                             f"{lead['word_now']}. With that correction the form's sounds are, in order: {lead['must']}.")
+                continue
             lines.append(f"{n}. Word {lead['lexeme'] + 1}, the {lead['variety']} transcription of the form {form.get('form')}" + (f" ({which})" if which else "")
                          + f". The entry has {lead['was']}: the word's own transcription as it was, {lead['word_was']}, with the form's ending. The word's has "
                          f"since been corrected to {lead['word_now']}. Said with the word's stress the form is {lead['proposal']}.")
@@ -348,6 +421,17 @@ def quarrels(lang, entry, lead, table):
 RULE = 3
 
 
+def well_made(ipa, sounds):
+    """Whether a transcription a model wrote for a form is those sounds and no other, laid out as the dictionary
+    lays a word out: between slashes, one primary stress, and one vowel to every syllable, so that no syllable
+    boundary is left out and none stands where there is no syllable."""
+    if not re.fullmatch(r"/[^/\s~\[\]]+/", ipa or "") or ipa.count("ˈ") != 1:
+        return False
+    said, starts, _ = laid_out(ipa)
+    edges = [0, *sorted(starts), len(said)]
+    return said == sounds and all(witness.nuclei(said[at:to]) == 1 for at, to in zip(edges, edges[1:]))
+
+
 def verified(lang, entry, lead, table, before=None):
     """Whether the sources have no quarrel left with the fact a decision changed. Where the stress alone was
     asked about, the sounds were not, and may differ from the sources' in notation only: the change stands
@@ -356,9 +440,11 @@ def verified(lang, entry, lead, table, before=None):
     right change seldom does: a vowel is long, full or reduced by where the stress is (German /ˈʊn.tɐ…ˌtsiːɐ/,
     English imino with /iː/ under the stress), and 430 such changes were set aside as disputed in one morning."""
     if lead["fact"] == FORM_FOLLOWS:
-        # the carried transcription is in the form, and the form's own stressed spelling, where it has one, does not put the stress elsewhere
+        # the carried transcription is in the form, and the form's own stressed spelling, where it has one, does not put the stress elsewhere;
+        # a written one is the sounds code worked out, laid out whole (well_made), and what a second model says of it comes after (settle_one)
         forms = [f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if isinstance(f.get("ipa"), dict) and f["ipa"].get(lead["variety"]) == lead["proposal"]]
-        return bool(forms) and not any(f.get("reading") and check_v4.stress_apart({"reading": f["reading"], "ipa": lead["proposal"]}) for f in forms)
+        return bool(forms) and not any(f.get("reading") and check_v4.stress_apart({"reading": f["reading"], "ipa": lead["proposal"]}) for f in forms) \
+            and ("must" not in lead or well_made(lead["proposal"], lead["must"]))
     if lead["fact"] == witness.FORM_STRESS:
         # the form is stressed as a source prints the spelling, and its transcription, where it has one, on the same syllable
         forms = [f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if witness.unmarked(f.get("reading")) == witness.unmarked(lead["was"])]
@@ -389,7 +475,16 @@ def decide(lang, entry, leads, answer, table):
                     "why": (said.get("why") or "")[:300], "sources": lead.get("sources")}
         if said.get("verdict") == "add" and fact != "plural":
             decision["verdict"] = "change"  # only a plural can be added to
-        if fact == FORM_FOLLOWS and said.get("verdict") in ("change", "add"):
+        if fact == FORM_FOLLOWS and said.get("verdict") in ("change", "add") and lead.get("must"):
+            value = (said.get("value") or "").strip()
+            if not value or laid_out(value)[::2] == laid_out(lead["was"])[::2]:
+                # the entry's own sounds and stress given back, at most with other dots: nothing this question is about changes
+                said = {"verdict": "keep", "why": said.get("why") or "no other transcription given"}
+                decision["verdict"] = "keep"
+            else:
+                lead = {**lead, "proposal": value}  # what the model wrote: held to the sounds code worked out, then read by a second model
+                decision.update(verdict="change", form=lead.get("form"), written=True)
+        elif fact == FORM_FOLLOWS and said.get("verdict") in ("change", "add"):
             said = {**said, "verdict": "change", "value": lead["proposal"]}  # the one value there is: what the word's change makes of the form
             decision.update(verdict="change", form=lead.get("form"))
         if said.get("verdict") in ("change", "add") and said.get("value"):
@@ -511,10 +606,58 @@ def by_gateway(a, asked, system, headword):
                     "account": usage.get("account"), "through": "gateway"}
 
 
+def second_question(lang, entry, leads):
+    """What the second model is asked about the forms a first model wrote a transcription of: the word, its
+    transcription as corrected, the form and the form's sounds. Not what the entry had, and not the first answer."""
+    lines = []
+    for n, lead in enumerate(leads, 1):
+        lexeme = entry["lexemes"][lead["lexeme"]]
+        form = next(f for f in lexeme.get("forms") or [] if isinstance(f.get("ipa"), dict) and f["ipa"].get(lead["variety"]) == lead["was"])
+        which = ", ".join(f"{k} {v}" for k, v in (form.get("features") or {}).items())
+        lines.append(f"{n}. The word {lexeme.get('lemma')}, {lexeme.get('pos')}, said {lead['word_now']} ({lead['variety']}). Its form {form.get('form')}"
+                     + (f" ({which})" if which else "") + f". The form's sounds, in order: {lead['must']}.")
+    return "\n".join(lines)
+
+
+def second_reading(a, lang, headword, entry, leads, decisions):
+    """Has a model of another family write the same forms, blind, and keeps a written transcription only where
+    the two agree on what code cannot work out: how many syllables the form has and which one is stressed. The
+    sounds are the ones code worked out in both, or the second answer says nothing for the first. Marks each
+    decision verified or not and says what the call used; "later" when the gateway holds that model's calls,
+    "error" when it gave no answer: nothing is written down then, and the first answer is found again by the
+    gateway when the entry is next asked about."""
+    import review_v4  # here: only a run that asks needs it
+    seat = getattr(a, "second", None) or SECOND
+    system = SECOND_PROMPT.format(name=LANG_NAME[lang]) + "\nThis dictionary's notation: " + " ".join(sounds_v4(v, PROMPT_VERSION) for v in VARIETIES[lang])
+    try:
+        answer, usage = review_v4.ask_gateway(seat, second_question(lang, entry, leads), system, SECOND_SCHEMA, purpose="lexicon_settle")
+    except review_v4.Wall as held:
+        SECOND_HELD.append(str(held))
+        print(f"the gateway holds the second model's calls: {str(held)[:160]}", flush=True)
+        return "later"
+    except RuntimeError as broken:
+        print(f"no second reading at {headword}: {str(broken)[:160]}", flush=True)
+        return "error"
+    theirs = {one.get("n"): (one.get("ipa") or "").strip() for one in (answer.get("forms") or []) if isinstance(one, dict)}
+    for n, (lead, decision) in enumerate(zip(leads, decisions), 1):
+        second = theirs.get(n) or ""
+        decision["second"] = second
+        decision["verified"] = bool(re.fullmatch(r"/[^/\s~\[\]]+/", second) and laid_out(second)[0] == lead["must"] and witness.stress_place(second)
+                                    and witness.stress_place(second) == witness.stress_place(decision["now"]))
+    return {"seat": seat, "total_cost_usd": usage.get("cost_usd"), "account": usage.get("account")}
+
+
 def settle_one(a, lang, table, headword, entry, leads):
+    through_gateway = bool(os.environ.get("ALMONIUM_GATEWAY_URL") or os.environ.get("ALMONIUM_GATEWAY"))
+    if (SECOND_HELD or not through_gateway) and not a.dry:
+        # a form's transcription is written only where a second model can read it too: through the gateway, while it lets that model answer
+        leads = [lead for lead in leads if not lead.get("must")]
+        if not leads:
+            return "later"
     asked = question(lang, headword, entry, leads)
     system = system_prompt(lang, any(lead["fact"] == "plural" for lead in leads), any(lead["fact"] == witness.FORM_STRESS for lead in leads),
-                           any(lead["fact"] == FORM_FOLLOWS for lead in leads), any(lead["fact"] == witness.ACCENT for lead in leads))
+                           any(lead["fact"] == FORM_FOLLOWS and not lead.get("must") for lead in leads), any(lead["fact"] == witness.ACCENT for lead in leads),
+                           any(lead.get("must") for lead in leads))
     sha = hashlib.sha256((system + "\n" + asked).encode("utf-8")).hexdigest()[:12]
     folder = ingest_v4.SETTLED / lang
     folder.mkdir(parents=True, exist_ok=True)
@@ -524,15 +667,24 @@ def settle_one(a, lang, table, headword, entry, leads):
         return "have"
     if a.dry:
         print(f"--- {lang} {headword}\n{asked}\n", flush=True)
+        if any(lead.get("must") for lead in leads):
+            print(f"--- {lang} {headword}, the second model\n{second_question(lang, entry, [lead for lead in leads if lead.get('must')])}\n", flush=True)
         return "dry"
     t0 = time.time()
     # through the studio's gateway where one is named: the host's (ALMONIUM_GATEWAY_URL) or, on a laptop, a command
     # that picks the plan account (ALMONIUM_GATEWAY, review_v4.GATEWAY); the command line's own login otherwise
-    got = (by_gateway if os.environ.get("ALMONIUM_GATEWAY_URL") or os.environ.get("ALMONIUM_GATEWAY") else by_command)(a, asked, system, headword)
+    got = (by_gateway if through_gateway else by_command)(a, asked, system, headword)
     if isinstance(got, str):
         return got
     answer, used = got
     decisions = decide(lang, entry, leads, answer, table)
+    # a transcription the model wrote and code found well made: a second model writes the form too, and the two have to agree
+    written = [(lead, decision) for lead, decision in zip(leads, decisions) if decision.get("written") and decision.get("verified")]
+    second = second_reading(a, lang, headword, entry, [lead for lead, _ in written], [decision for _, decision in written]) if written else None
+    if isinstance(second, str):
+        return second
+    if second:
+        used = {**used, "total_cost_usd": (used.get("total_cost_usd") or 0) + (second.get("total_cost_usd") or 0), "second": second}
     record = {"headword": headword, "language": lang, "settle_version": SETTLE_VERSION, "question_sha": sha, "model": a.model, "effort": a.effort,
               "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "on": socket.gethostname(), "wall_s": round(time.time() - t0, 1), **used,
               "question": asked, "decisions": decisions}
@@ -659,7 +811,7 @@ def raw_of(lang, headword):
     return found
 
 
-LEADS_MADE_BY = hashlib.sha256("".join([inspect.getsource(part) for part in (leads_of, stress_of, speaks_for_the_place, follow_leads, carried, laid_out, look)]
+LEADS_MADE_BY = hashlib.sha256("".join([inspect.getsource(part) for part in (leads_of, stress_of, speaks_for_the_place, follow_leads, carried, resounded, laid_out, look)]
                                        + [repr(sorted(PLACE_DECIDES_STRESS))]).encode("utf-8")).hexdigest()
 MANY = 3000  # more changed entries than this, and reading the language whole is as quick
 _tables = {}
@@ -733,7 +885,7 @@ def auto(a, today=None, lookup=None):
     """One run of the second look with nobody starting it. Returns the summary it wrote."""
     global FACTS
     FACTS = set(AUTO_FACTS)
-    del HELD[:]
+    del HELD[:], SECOND_HELD[:]
     UNTIL[0] = time.time() + 60 * a.minutes if getattr(a, "minutes", 0) else 0.0
     folder = STATE_FOLDER
     try:
@@ -830,6 +982,7 @@ def main():
     ap.add_argument("--seed", default="2026-11-19")
     ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="medium")
+    ap.add_argument("--second", default=SECOND, help="the seat of the model that reads a written form's transcription a second time, blind")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other")
