@@ -337,13 +337,12 @@ def strip_repeats(run: PipelineRun) -> None:
 
     The import does it for a new book; this is for one that came before the rule, or whose
     other jobs were changing it at the time. Where the clean-up is refused the model sees the
-    book as it is and says that it stands there twice.
+    book as it is and says that it stands there twice. An answer kept from an earlier check
+    of the same run speaks of the text with its copies, so it goes with them.
     """
 
     from almonium_studio.catalog.content_hashes import _edition_content_hash
 
-    if run.summary.get("answer"):
-        return
     try:
         with transaction.atomic():
             gone = repeats.strip(run.edition, but=run)
@@ -357,7 +356,8 @@ def strip_repeats(run: PipelineRun) -> None:
     key = f"{run.edition_id}:{run.input_hash}:source-check:{VERSION}"
     if not PipelineRun.objects.filter(idempotency_key=key).exclude(pk=run.pk).exists():
         run.idempotency_key = key
-    run.summary = {**run.summary, "copies_removed": gone}
+    kept = {name: value for name, value in run.summary.items() if name != "answer"}
+    run.summary = {**kept, "copies_removed": gone}
     run.save(update_fields=["input_hash", "idempotency_key", "summary", "updated_at"])
 
 

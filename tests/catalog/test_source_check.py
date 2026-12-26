@@ -353,7 +353,8 @@ def test_a_line_below_a_picture_is_shown_wherever_it_stands(source):
     assert seventh.count("…\n") >= 2
 
 
-def test_a_second_copy_goes_before_the_model_is_asked(source, monkeypatch):
+@pytest.mark.parametrize("asked_before", [False, True])
+def test_a_second_copy_goes_before_the_model_is_asked(source, monkeypatch, asked_before):
     # the page brought another printing of both chapters, with a word changed here and there
     for number, text in ((4, f"{STORY} The dog {story(2)}"), (5, story(3).replace("x7 ", "x7a "))):
         chapter = Chapter.objects.create(edition=source, sequence=number, title="")
@@ -367,11 +368,16 @@ def test_a_second_copy_goes_before_the_model_is_asked(source, monkeypatch):
         )
     asked = _said(monkeypatch, _completed(_answer(repeated=False, incomplete=False)))
     run = source_check.queue_check(source)
+    if asked_before:
+        # checked before the rule: its old answer speaks of chapters that go now
+        run.summary = {"answer": _answer(repeated=True, incomplete=False)}
+        run.save(update_fields=["summary"])
 
     check_source_text(str(run.pk))
 
     run.refresh_from_db()
     assert run.status == "succeeded" and run.summary["copies_removed"] == 2
+    assert len(asked) == 1 and not run.summary["answer"]["repeated"]
     assert list(source.chapters.order_by("sequence").values_list("sequence", flat=True)) == [
         0,
         1,
