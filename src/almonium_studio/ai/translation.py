@@ -172,7 +172,10 @@ RULES
 - Write each exactly as on the book: its article, its spelling, the capitals
   {target_language_name} titles take. Leave out a subtitle that most editions leave out, and
   keep one that belongs to the title.
-- A translation that kept the original title is a published title like any other.
+- Some translations keep the original title, more of them since a film or a series was released
+  under it. Give the original title only when {target_language_name} readers have no other name
+  for the work in general use. When a translated title is as well known, or was the usual one
+  for generations, "title" is the translated one and the original goes in "other_titles".
 - The title of a film, a play or a retelling does not count, nor does the title of another work
   or of a collection that only contains this one. When the work is itself a collection, answer
   for the collection: the title of one story in it is not the collection's.

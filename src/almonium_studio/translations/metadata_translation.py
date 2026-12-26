@@ -64,7 +64,7 @@ VERSION = "metadata-translation-v1"
 TITLE_PAGE_PROMPT = ("literary-title-page", 2)
 CHAPTER_SUMMARY_PROMPT = ("literary-chapter-summary", 1)
 # A question of its own, so it is no part of what a title page is keyed by.
-ACCEPTED_TITLE_PROMPT = ("literary-accepted-title", 1)
+ACCEPTED_TITLE_PROMPT = ("literary-accepted-title", 2)
 # What the run's summary says when nobody could be asked; the timer asks again.
 NOT_ANSWERED = "not answered"
 TITLE_PAGE_WARNING = "translation_title_page"
@@ -528,13 +528,17 @@ def _accepted_title(edition, run, title_page, provider) -> dict:
     others = answer.other_titles
     if named and answer.certainty == "unsure":
         named, others = "", [named, *others]
-    title, held = known_titles.accepted(edition.language, title_page.author, ours, named, others)
     found = {
         "title_named": answer.title,
         "title_certainty": answer.certainty,
         "titles_compared": answer.other_titles,
-        "title_records": held,
     }
+    settled = known_titles.accepted(edition.language, title_page.author, ours, named, others)
+    if settled is None:
+        # the model's answer is kept, so only the library is asked again
+        return {**found, "title_check": NOT_ANSWERED}
+    title, held = settled
+    found["title_records"] = held
     if known_titles.same(title, ours):
         return {**found, "title_check": "known" if named or held else "no published title"}
     source = (

@@ -5994,7 +5994,7 @@ century), *Der Schimmelreiter* in French as "Le Cavalier au cheval blanc". The p
 asked for the established title; the model answers from memory and nothing checked it.
 
 - **The title is a question of its own** (the owner's idea, the same day), put by
-  `metadata_translation._accepted_title` with the prompt `literary-accepted-title` v1: under
+  `metadata_translation._accepted_title` with the prompt `literary-accepted-title` v2: under
   which title is this work known in this language, and how sure are you. The model is not shown
   our title, and may answer that it knows of no translation. The title page's own title is used
   only then.
@@ -6004,17 +6004,26 @@ asked for the established title; the model answers from memory and nothing check
   `gpt-6.2-sol` for 3; Opus for none, and the corrected title for 22, the other seven being
   titles that compete with it. So a separate question to the same model would not have done.
 - **The national library decides where there is one** (`translations/known_titles.py`): Spain,
-  France, Germany, through their open catalogues. What the model remembers is counted, and ours
-  beside it. Under `KNOWN_TITLE_RECORDS = 6` its other titles are counted too (at most
-  `MAX_OTHER_TITLES = 6`).
-- **When another title wins there**: the first has no records and the other has one; or the
-  other has twice as many and at least `CLEAR_LEAD = 3` more. A shorter form of a title is never
-  counted against one that has books, because it is found wherever the longer one is. When the
-  library knows none of them, or does not answer, or there is none for the language, what the
-  model remembers goes before our translation, unless it says "unsure".
+  France, Germany, through their open catalogues. Our title stays unless the one the model
+  names has twice as many records and at least `CLEAR_LEAD = 3` more, or ours has none. A
+  shorter form of our title is never counted against it, because it is found wherever the longer
+  one is. The model's other titles (at most `MAX_OTHER_TITLES = 6`) are counted only when the
+  library has fewer than three records of the one it names. When the library knows none of them,
+  or there is none for the language, what the model remembers goes before our translation,
+  unless it says "unsure".
+- **Two mistakes of the first version, the same evening.** It kept the model's title unless ours
+  was far ahead, so *Der Hund von Baskerville* (92 records) would have become "Der Hund der
+  Baskervilles" (62); and its prompt said an original title kept in translation counts like any
+  other, so Opus answered "Little Women" and "Bleak House" in German, which new editions do
+  bear since the films. Prompt v2 asks for the translated title wherever one is in general use.
+  Replayed on the 20 Spanish, French and German titles corrected that day, rule and prompt give
+  17 as they were settled and three other published titles.
+- **All 360 translations were asked that day** and changed nothing by themselves. The owner and
+  the assistant went through the 32 disagreements; those titles are settled, changed or kept.
 - **A question nobody answered holds nothing back.** The title page's title is used, the run's
   summary says so (`title_check: not answered`), and the timer asks again a day later, for a week
-  (`retry_unanswered`). Only that question is paid for then.
+  (`retry_unanswered`). Only that question is paid for then; when it was the library that did not
+  answer, nothing is.
 - **`Edition.title_settled`** says in one line why a title is right. It is set when the check
   replaced a title and when a person changes the title or the author in the metadata form.
   While it is set, making the title page again rewrites only the blurb; before this, a

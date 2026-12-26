@@ -92,8 +92,14 @@ def test_a_library_that_does_not_answer_says_nothing():
         # the model remembers one book, and everybody else calls it as we do
         ({"El conventillo": 1, "El cortijo": 30}, ("El cortijo", 30)),
         ({"El conventillo": 8, "El cortijo": 30}, ("El cortijo", 30)),
-        # another of the titles it names has the books
+        # a lead that is not clear leaves ours
+        ({"El conventillo": 9, "El cortijo": 6}, ("El cortijo", 6)),
+        ({"El conventillo": 12, "El cortijo": 6}, ("El conventillo", 12)),
+        # another of the titles it names has the books, and the first has hardly any
         ({"Las casas de vecindad": 5}, ("Las casas de vecindad", 5)),
+        ({"Las casas de vecindad": 9, "El conventillo": 1}, ("Las casas de vecindad", 9)),
+        # a side title never goes before the one that was named, however many it has
+        ({"Las casas de vecindad": 90, "El conventillo": 4}, ("El conventillo", 4)),
     ],
 )
 def test_the_library_decides_between_what_is_remembered_and_ours(monkeypatch, counts, expected):
@@ -104,6 +110,21 @@ def test_the_library_decides_between_what_is_remembered_and_ours(monkeypatch, co
     )
 
     assert found == expected
+
+
+def test_a_title_both_agree_on_is_not_weighed_against_the_others(monkeypatch):
+    asked = shelf(monkeypatch, {"El cortijo": 2, "Las casas de vecindad": 90})
+
+    found = known_titles.accepted(
+        "es", "Aluísio Azevedo", "El cortijo", "El Cortijo", ["Las casas de vecindad"]
+    )
+
+    assert (found, len(asked)) == (("El cortijo", 2), 1)
+
+
+def test_a_silent_library_settles_nothing():
+    # tests/conftest.py refuses every call
+    assert known_titles.accepted("es", "Aluísio Azevedo", "El cortijo", "Otro", []) is None
 
 
 def test_without_a_library_what_is_remembered_stands():
@@ -212,6 +233,7 @@ def test_the_title_readers_know_replaces_the_translated_one(monkeypatch, spanish
 
 
 def test_a_remembered_title_no_library_was_asked_about_says_who_is_sure_of_it(spanish):
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
     run = named(spanish, Provider(certainty="sure"))
 
     assert spanish.title == "El conventillo"
@@ -229,7 +251,8 @@ def test_a_remembered_title_no_library_was_asked_about_says_who_is_sure_of_it(sp
         (Provider(certainty="unsure"), "no published title"),
     ],
 )
-def test_a_title_nothing_speaks_against_stays(spanish, provider, check):
+def test_a_title_nothing_speaks_against_stays(monkeypatch, spanish, provider, check):
+    shelf(monkeypatch, {})
     run = named(spanish, provider)
 
     assert spanish.title == "El cortijo"
@@ -249,12 +272,18 @@ def test_a_question_nobody_answered_holds_nothing_back_and_is_asked_again(
         finished_at=run.finished_at - timedelta(days=1, hours=1)
     )
     assert [again.pk for again in retry_unanswered()] == [run.pk]
+    # the library is silent this time: what the model said is kept, and nothing is settled
     provider = Provider()
     run_metadata_translation(str(run.id), provider=provider)
+    spanish.refresh_from_db()
+    run.refresh_from_db()
+    assert (spanish.title, run.summary["title_check"]) == ("El cortijo", "not answered")
 
+    shelf(monkeypatch, {"El conventillo": 7})
+    run_metadata_translation(str(queue_metadata_translation(str(spanish.id)).id), provider=provider)
     spanish.refresh_from_db()
     assert spanish.title == "El conventillo"
-    # the title page had its answer and is not paid for twice
+    # neither the title page nor the title was paid for twice
     assert provider.asked == ["accepted_title"]
     assert queue_metadata_translation(str(spanish.id)).status == "succeeded"
 

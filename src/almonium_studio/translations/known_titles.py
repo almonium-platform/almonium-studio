@@ -24,10 +24,9 @@ logger = logging.getLogger(__name__)
 USER_AGENT = "Almonium/1.0 (https://almonium.com)"
 TIMEOUT_SECONDS = 10
 
-# From this many records on, the title is one readers know, and only ours is counted beside it.
-KNOWN_TITLE_RECORDS = 6
 # Another title takes the place of one that has records only with twice as many of its own
-# and this many more, so that a tie or a single stray record changes nothing.
+# and this many more, so that a tie or a single stray record changes nothing. A title the
+# model names with fewer records than this is one its other titles are counted against.
 CLEAR_LEAD = 3
 # How many other titles are looked up at the most.
 MAX_OTHER_TITLES = 6
@@ -119,17 +118,36 @@ def accepted(language: str, author: str, ours: str, named: str, others: list[str
     """The title to give the edition, and the records it has where a library was asked.
 
     ``named`` is the title the model remembers, "" when it knows of no published one, and
-    ``ours`` the one on the translated title page. The library decides between them and the
-    others where it answers; where it does not, or knows none of them, what the model
-    remembers goes before what was translated.
+    ``ours`` the one on the translated title page. In a language without a library the
+    model's answer stands by itself. In one with a library:
+
+    - ours stays unless ``named`` has a clear lead over it (``better_title``);
+    - the model's other titles are asked about only when the library hardly knows ``named``.
+      Counted always, a famous side title wins: *L'Ange bleu*, the film's, has more records
+      than *Professeur Unrat*;
+    - when the library knows none of them, what the model remembers goes before a translation.
+
+    ``None`` when the library there is did not answer: nothing is settled, and it is asked again.
     """
 
     title = named or ours
-    held = records(language, author, title)
-    if held is None:
+    if language not in LIBRARIES or not _words(ours) or not surname(author):
         return title, None
-    rivals = [ours] if held >= KNOWN_TITLE_RECORDS else [ours, *others]
-    return better_title(language, author, title, held, rivals) or (title, held)
+    held = records(language, author, ours)
+    if held is None:
+        return None
+    if held and same(ours, named):
+        return ours, held
+    known = records(language, author, named) if named else 0
+    if known is None:
+        return None
+    if known and (not held or better_title(language, author, ours, held, [named])):
+        title, held = named, known
+    elif held:
+        title = ours
+    if known >= CLEAR_LEAD:
+        return title, held
+    return better_title(language, author, title, held, others) or (title, held)
 
 
 def same(one: str, other: str) -> bool:
