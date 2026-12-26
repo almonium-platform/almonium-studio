@@ -173,6 +173,21 @@ def test_no_model_alone_takes_out_a_tenth_of_a_book(source, monkeypatch):
     assert "Title page." not in question
 
 
+def test_a_book_whose_story_is_a_small_part_of_it_was_not_read_right(source, monkeypatch, caplog):
+    # Mumu stood on the shelf with the whole story as front matter and the notes as its chapter
+    _said(monkeypatch, _completed(_answer(story_start="c3.p1", story_end="c3.p1")))
+
+    check_source_text(str(source_check.queue_check(source).pk))
+
+    assert source_check.story_share(source) < source_check.MIN_STORY_SHARE
+    held = source.warnings.get(code=source_check.STORY_WARNING)
+    assert held.severity == "warning" and "hold" in held.message and "% of the text" in held.message
+    assert held.message in source_check.open_question(source)  # so no production starts
+    assert source.slug in caplog.text
+    source.refresh_from_db()
+    assert source.status == Edition.Status.REVIEW
+
+
 def test_an_answer_that_names_no_story_changes_nothing(source, monkeypatch):
     _said(monkeypatch, _completed(_answer(_item("c0.p1"), story_start="c9.p9")))
 

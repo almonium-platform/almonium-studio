@@ -421,10 +421,10 @@ def process_normalized_edition(self, edition_id: str) -> None:
             except Exception:
                 logger.exception("Could not queue %s for edition %s", label, edition.id)
         edition.refresh_from_db()
-        # a book brought in for the shelf alone is not checked now; the production that is
-        # started for it later asks the check before anything is paid (production.py)
-        shelf_only = SourceDownload.objects.filter(edition=edition, shelf_only=True).exists()
-        if not shelf_only and source_check.applies(edition):
+        # every public book is read for where its story starts and ends, one brought in for
+        # the shelf alone too: until 26 December 2026 those waited for a production, and 64
+        # stood on the shelf with their chapters marked by a guess from the titles
+        if source_check.applies(edition):
             try:
                 source_check.queue_check(edition)
             except Exception:

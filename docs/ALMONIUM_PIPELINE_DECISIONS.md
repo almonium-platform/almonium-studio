@@ -5290,3 +5290,34 @@ production was held as "started 2 times" with most of the book never asked for. 
 
 Translations do not have this yet: `translations/ai_translation.py` asks for whole chapters of
 one writer, and met one refusal on 24 December 2026, which a later try got past.
+
+## Every book is read for where its story is, and one with no story is stopped (26 December 2026)
+
+An import marks each chapter as the story or the matter around it by a guess from its title.
+One model call per book (`source_check`) then says where the story starts and ends, and that
+answer stands over the guess. A book brought in for the shelf alone was never sent to it: the
+call was kept for the first production. On 26 December 64 of 218 published originals had not
+been read, and among them:
+
+- *Муму*: the story, untitled, marked as front matter; the editor's notes its one chapter
+  (0% of the text marked as story);
+- *Just So Stories*: nine of twelve stories marked as front matter (46%);
+- *Дубровский*: chapter I, folded under "ТОМ ПЕРВЫЙ", marked as front matter;
+- *Вечера на хуторе близ Диканьки*: two prefaces and no story, 2,794 words.
+
+Of the 154 books the model had read, the smallest share of text in story chapters was 69% (*Le
+Dernier Jour d'un condamné*, with Hugo's preface).
+
+So, in `sources/tasks.py`, every public original is sent to the check when it comes in. A call
+is about 23,000 tokens in and 1,200 out. Three rules stand on the measure:
+
+- `STORY_SHARE = 0.60` (`sources/source_shape.py`): at import, a guess that leaves less than
+  this as story is noted on the edition and the source is ranked down;
+- `MIN_STORY_SHARE = 0.50` (`sources/source_check.py`): after the check, less than this is the
+  review item `story_not_found` and an ERROR in the log; no production starts while it is open;
+- a guide is not written while a book's check is queued or running
+  (`extras/book_summaries.py`), since the check takes text out and the guide would be paid for
+  again.
+
+What the check reports as missing or out of order (`problems` in its run) is still only kept,
+not acted on.

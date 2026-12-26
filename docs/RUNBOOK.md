@@ -853,6 +853,18 @@ progress, and one where an edition would lose its status, a level or a chapter d
 message names the edition and the chapter, and nothing has been changed. It counts the words and
 publishes again by itself. What was removed is in the summary of the edition's newest `ingest` run.
 
+Every public original is checked when it comes in, a book brought in for the shelf alone
+included (since 26 December 2026; until then those waited for their first production). A guide
+is not written while a book's check is queued or running.
+
+After the check, a book whose story chapters hold under half its text (`MIN_STORY_SHARE = 0.50`
+in `sources/source_check.py`) gets the review item `story_not_found` and an ERROR in the log
+that names it. No production starts for it while the item is open. Mark its chapters with
+`chapter_roles`, or recut it with `recut_source`, then resolve the item. At import the same
+measure is a note only: "the story is N% of the text" under `STORY_SHARE = 0.60`
+(`sources/source_shape.py`), because the import guesses from titles and the check is what
+decides.
+
 `SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
 is asked and productions do not wait.
 

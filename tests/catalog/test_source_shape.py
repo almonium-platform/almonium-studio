@@ -85,6 +85,13 @@ def test_a_title_page_is_not_a_book():
     assert unreadable(metrics(chapters=1, body_chapters=1, chars=4_981)) is None
 
 
+def test_a_story_that_is_under_half_the_text_was_marked_wrong():
+    # Just So Stories: nine of its twelve stories guessed to be front matter
+    assert judge(metrics(story_share=0.46))[1] == ["the story is 46% of the text"]
+    # Le Dernier Jour d'un condamné has Hugo's long preface, and is a book
+    assert judge(metrics(story_share=0.69)) == ("ok", [])
+
+
 def test_a_book_with_no_body_chapter_is_suspect():
     assert judge(metrics(body_chapters=0, largest_body_share=None))[0] == "suspect"
 

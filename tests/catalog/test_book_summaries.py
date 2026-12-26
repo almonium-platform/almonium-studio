@@ -178,6 +178,17 @@ def test_same_words_keep_the_guide_whatever_else_changes(edition, settings):
     assert [c["sequence"] for c in page["chapters"]] == [0, 4]
 
 
+def test_a_book_being_checked_for_what_is_not_its_authors_waits(edition):
+    # the check takes text out, and a guide written before it would be paid for again
+    check = PipelineRun.objects.create(
+        edition=edition, stage="source_check", status="running", idempotency_key="check"
+    )
+    assert books.dispatch_due() is None
+    check.status = "succeeded"
+    check.save()
+    assert books.dispatch_due() == edition.slug
+
+
 def test_held_review_resumes_without_rebuying_draft(edition):
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [

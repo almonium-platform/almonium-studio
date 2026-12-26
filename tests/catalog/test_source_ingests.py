@@ -910,7 +910,7 @@ def test_a_text_brought_in_for_the_shelf_alone_goes_there_without_a_level(queued
     assert awaiting_levels([edition.id]) == set()
 
 
-def test_a_text_brought_in_for_the_shelf_alone_is_not_sent_to_the_source_check(
+def test_a_text_brought_in_for_the_shelf_alone_is_sent_to_the_source_check_too(
     monkeypatch, queued
 ) -> None:
     from almonium_studio.sources import source_check
@@ -923,10 +923,14 @@ def test_a_text_brought_in_for_the_shelf_alone_is_not_sent_to_the_source_check(
     for task in (tasks.analyze_edition_lexicon, tasks.analyze_edition_source_quality):
         monkeypatch.setattr(task, "delay", lambda edition_id: None)
 
-    sources_tasks.process_normalized_edition.run(str(shelf_only().id))
-    assert asked == []
+    # until 26 December 2026 it was not, and 64 stood on the shelf with their chapters marked
+    # by a guess from the titles: Mumu with its story as front matter
+    edition = shelf_only()
+    sources_tasks.process_normalized_edition.run(str(edition.id))
+    assert asked == [edition.slug]
+    asked.clear()
 
-    # a text a reader opened is still checked
+    # as a text a reader opened is
     Edition.objects.all().delete()
     Work.objects.all().delete()
     sources_tasks.process_normalized_edition.run(str(arrived().id))

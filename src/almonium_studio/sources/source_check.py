@@ -15,6 +15,7 @@ for this before it reads or writes anything.
 from __future__ import annotations
 
 import json
+import logging
 import uuid
 from datetime import timedelta
 from itertools import pairwise
@@ -28,10 +29,17 @@ from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
 from almonium_studio.sources.text_cleanup import Cleaning, clean
 
+logger = logging.getLogger(__name__)
+
 VERSION = "source-check-v1"
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 STALL = timedelta(minutes=30)
 WARNING_CODE = "source_not_the_authors"
+# Once the model has said where the story starts and ends, a book with less than this share of
+# its text in story chapters, or none, was not read right: the smallest of 154 books checked by
+# 26 December 2026 had 69%. Nothing is made from it until someone has looked.
+STORY_WARNING = "story_not_found"
+MIN_STORY_SHARE = 0.50
 # What a model alone may take out of a book: more than this share of its words, or a longer
 # stretch than this inside the story, is for a person to decide.
 MAX_SHARE = 0.10
@@ -367,12 +375,52 @@ def act(run: PipelineRun, answer: dict) -> None:
         "problems": answer["problems"],
     }
     run.save()
-    if unsure and edition.status == Edition.Status.READY:
+    lost = _story_lost(edition, run)
+    if (unsure or lost) and edition.status == Edition.Status.READY:
         Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.REVIEW)
+
+
+def story_share(edition: Edition) -> float | None:
+    """The share of the edition's text that stands in chapters marked as the story."""
+
+    from django.db.models import Sum
+    from django.db.models.functions import Length
+
+    from almonium_studio.sources.source_shape import story_share as share
+
+    sizes = dict(
+        edition.blocks.exclude(block_type__in=("heading", "image", "separator"))
+        .values_list("chapter__analysis_role")
+        .annotate(chars=Sum(Length("text")))
+    )
+    return share(sizes.get("body", 0), sum(sizes.values()))
+
+
+def _story_lost(edition: Edition, run: PipelineRun) -> bool:
+    """Say it, loudly, when the chapters marked as the story are a small part of the book."""
+
+    share = story_share(edition)
+    edition.warnings.filter(code=STORY_WARNING, resolved_at=None).delete()
+    if share is None or share >= MIN_STORY_SHARE:
+        return False
+    message = (
+        f"The chapters marked as the story hold {share:.0%} of the text, where a book has at "
+        f"least {MIN_STORY_SHARE:.0%}. The chapters were cut or marked wrong; nothing is made "
+        "from this book until they are right (chapter_roles, recut_source)."
+    )
+    QAWarning.objects.create(
+        edition=edition,
+        pipeline_run=run,
+        code=STORY_WARNING,
+        severity=QAWarning.Severity.WARNING,
+        message=message,
+    )
+    logger.error("%s: %s", edition.slug, message)
+    return True
 
 
 def open_question(edition: Edition) -> str:
     """What the check left for a person, or an empty string once it is settled."""
 
-    items = edition.warnings.filter(code=WARNING_CODE, resolved_at=None)
+    items = edition.warnings.filter(code__in=(WARNING_CODE, STORY_WARNING), resolved_at=None)
     return " ".join(items.values_list("message", flat=True))

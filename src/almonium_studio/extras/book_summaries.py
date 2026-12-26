@@ -417,6 +417,14 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
             *originals().order_by("-published_at", "slug"),
         ]
     stamped = keys(editions)
+    # a book being read for what is not its author's has its words changed by that reading
+    being_checked = set(
+        PipelineRun.objects.filter(
+            stage=PipelineRun.Stage.SOURCE_CHECK,
+            status__in=[STATUS.QUEUED, STATUS.RUNNING],
+            edition__in=[e.id for e in editions if e.id in stamped],
+        ).values_list("edition_id", flat=True)
+    )
     previous = {
         (r.edition_id, r.input_hash): r
         for r in runs.filter(input_hash__in=[k for k, _ in stamped.values()])
@@ -437,7 +445,7 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
     editions.sort(key=lambda e: e.id not in pending)
     started, waiting = [], 0
     for e in editions:
-        if e.id not in stamped:
+        if e.id not in stamped or e.id in being_checked:
             continue
         key, _ = stamped[e.id]
         version = VERSION if is_original(e) else TRANSLATION

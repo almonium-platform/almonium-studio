@@ -46,6 +46,11 @@ LOPSIDED_SHARE = 0.40
 # own short sections (Zarathustra's aphorisms), this share of them is a cut gone wrong.
 TINY_CHAPTER_CHARS = 400
 TINY_CHAPTER_SHARE = 0.25
+# A story that is less than this share of the text was marked wrong: of the books a model had
+# read for where their story starts and ends by 26 December 2026, the smallest was 69% (Le
+# Dernier Jour d'un condamné, with Hugo's long preface). Guessed from titles, Mumu came out
+# at 0% (the story untitled, its editor's notes the one "chapter") and Just So Stories at 46%.
+STORY_SHARE = 0.60
 # Less text than this is a title page, a list of editions or a book of pictures, not a book.
 MIN_BOOK_CHARS = 2_000
 # Prose whose paragraphs are the lines of the print: enough of them to tell, none longer than
@@ -116,6 +121,12 @@ def verse_shape(verse: list[str], words: int) -> dict[str, Any]:
         ),
         "verse_lower_start_share": round(lower / len(lines), 3),
     }
+
+
+def story_share(body_chars: int, chars: int) -> float | None:
+    """The share of a book's text that stands in chapters marked as the story."""
+
+    return round(body_chars / chars, 3) if chars else None
 
 
 def unreadable(metrics: dict[str, Any]) -> str | None:
@@ -233,6 +244,7 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
         "body_chapters": len(body),
         "chars": sum(chapter["chars"] for chapter in ordered),
         "body_chars": body_chars,
+        "story_share": story_share(body_chars, sum(chapter["chars"] for chapter in ordered)),
         "largest_body_share": (
             round(max(chapter["chars"] for chapter in body) / body_chars, 3)
             if body and body_chars
@@ -268,6 +280,9 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
         reasons.append(
             "matter pages counted as body: " + ", ".join(metrics["matter_titles_in_body"][:3])
         )
+    share = metrics.get("story_share")
+    if body and share is not None and share < STORY_SHARE:
+        reasons.append(f"the story is {share:.0%} of the text")
     tiny = metrics["tiny_body_chapters"]
     if body and tiny / body > TINY_CHAPTER_SHARE:
         reasons.append(f"{tiny} of {body} body chapters under {TINY_CHAPTER_CHARS} characters")
