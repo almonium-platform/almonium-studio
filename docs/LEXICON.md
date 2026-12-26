@@ -2439,9 +2439,15 @@ changes nothing, `in_place.py` leaves the files as they are, and the pass is not
 entry is derived again but the nine. The 26 the list is silent on (senioortje, tramhaltje, nazi'tje, droontje,
 levensgenieterje) stay as Wiktionary gives them: no source we can ask says otherwise.
 
-The list could check every Dutch diminutive, not only the 62: it is the authority the readers were standing in
-for. That is 11,400 questions to a public service, so it waits for the owner's word, and for a look at whether
-the Instituut voor de Nederlandse Taal gives the list as a download (not checked).
+The list has since checked every Dutch diminutive, not only the 62 (the owner's word, 26 December 2026):
+`diminutive_pass.py rarity official --all` asks it about each noun that carries one, half a second apart, three
+hours for the lot, and keeps what it was told in `~/.cache/almonium-diminutive-rarity/` so a second run asks
+nothing again. Of 11,387 forms the list has 7,609 as written. For 3,693 it has the noun and names no diminutive,
+and for 50 it does not have the noun; both stay, as above. For 35 it names other diminutives than ours: 16 of
+those the entry said already, and 19 were taken off in 19 entries, with the official form put in where none
+remained (wig: wigje, plafond: plafondje, vergrootglas: vergrootglaasje, anekdote: anekdotetje, meid: meidje,
+pinguïn: pinguïnnetje, nomade: nomaadje). A second run changes nothing. Whether the Instituut voor de
+Nederlandse Taal gives the list as a download was not looked at; the answers on disk made it unnecessary.
 
 ### The check against sources reaches Dutch, Polish and Ukrainian (26 December 2026)
 
