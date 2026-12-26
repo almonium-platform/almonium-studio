@@ -8,6 +8,10 @@ document, its headings the chapter's name, its footnotes kept with it.
 
 The owner asked for a better source of Russian books on 26 December 2026: Wikisource's Братья
 Карамазовы came in as 259 chapters, 105 of them a few lines; from here it is its 97 pages.
+
+Some works are only there as a part of a collection: Тарас Бульба is pages 3 to 14 of Миргород.
+A link to the page a part starts on (``/text/<number>/p.<n>/index.html``) is that part alone;
+the contents page says where it ends.
 """
 
 from __future__ import annotations
@@ -21,7 +25,7 @@ from ebooklib import epub
 
 HOST = "ilibrary.ru"
 ENCODING = "windows-1251"
-INDEX_PATH = re.compile(r"^/text/(\d{1,7})/index\.html$")
+WORK_PATH = re.compile(r"^/text/(\d{1,7})/(?:p\.(\d{1,4})/)?index\.html$")
 # War and Peace is 361 pages; a contents page that lists more than this is not one book.
 MAX_PAGES = 600
 MAX_PAGE_BYTES = 3 * 1024 * 1024
@@ -37,11 +41,21 @@ _HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 _TAKEN = (*_HEADINGS, "z", "v", "pm")
 
 
-def text_number(url_path: str) -> str | None:
-    """The library's number for the work a contents page is of."""
+def work(url_path: str) -> tuple[str, int | None] | None:
+    """The library's number for the work a link is to, and the page a part of it starts on.
 
-    match = INDEX_PATH.match(url_path)
-    return match.group(1) if match else None
+    A contents page is the whole work and has no such page; a page of text is the part of a
+    collection that starts there.
+    """
+
+    match = WORK_PATH.match(url_path)
+    if not match:
+        return None
+    return match.group(1), int(match.group(2)) if match.group(2) else None
+
+
+def index_path(number: str) -> str:
+    return f"/text/{number}/index.html"
 
 
 def page_count(index: bytes, number: str) -> int:
@@ -55,11 +69,48 @@ def page_path(number: str, page: int) -> str:
     return f"/text/{number}/p.{page}/index.html"
 
 
-def pack(index: bytes, pages: list[bytes], book: Path) -> None:
-    """Write the work's pages as an EPUB, a document for each page."""
+def span(index: bytes, number: str, first: int | None) -> tuple[int, int, str]:
+    """The first and last page to fetch, and the part's name when it is one part.
+
+    The contents page lists its lines by depth: a part runs from its line to the next line
+    that is no deeper. Тарас Бульба, on page 3 of Миргород, ends before Вий on page 15.
+    """
+
+    count = page_count(index, number)
+    if first is None:
+        return 1, count, ""
+    lines = _contents(index, number)
+    at = next((place for place, line in enumerate(lines) if line[1] == first), None)
+    if at is None:
+        raise ValueError(f"the contents page has no part that starts on page {first}")
+    depth, _, name = lines[at]
+    later = [page for deep, page, _ in lines[at + 1 :] if deep <= depth and page > first]
+    return first, (later[0] - 1 if later else count), name
+
+
+def _contents(index: bytes, number: str) -> list[tuple[int, int, str]]:
+    """The lines of the contents page: how deep, which page, what name."""
+
+    soup = BeautifulSoup(index.decode(ENCODING, "replace"), "html.parser")
+    lines = []
+    for row in soup.select(".toc tr"):
+        deep = row.find(class_=re.compile(r"^l\d$"))
+        link = row.find("a", href=re.compile(rf"^/text/{number}/p\.\d+/index\.html$"))
+        if deep is None or link is None:
+            continue
+        page = int(re.search(r"/p\.(\d+)/", link["href"]).group(1))
+        lines.append((int(deep["class"][0][1:]), page, _text(link)))
+    return lines
+
+
+def pack(index: bytes, pages: list[bytes], book: Path, name: str = "") -> None:
+    """Write the work's pages as an EPUB, a document for each page.
+
+    ``name`` is the part's, when the pages are one part of a collection.
+    """
 
     contents = BeautifulSoup(index.decode(ENCODING, "replace"), "html.parser")
-    title = _text(contents.find("h1")) or "Untitled"
+    title = name or _text(contents.find("h1")) or "Untitled"
     author = _text(contents.find(class_="author"))
     made = epub.EpubBook()
     made.set_identifier(f"ilibrary:{title}")
@@ -70,7 +121,7 @@ def pack(index: bytes, pages: list[bytes], book: Path) -> None:
     documents = []
     for number, page in enumerate(pages, start=1):
         document = epub.EpubHtml(title=f"p{number}", file_name=f"p{number}.xhtml", lang="ru")
-        document.content = f"<html><body>{_page(page, number)}</body></html>"
+        document.content = f"<html><body>{_page(page, number, title)}</body></html>"
         made.add_item(document)
         documents.append(document)
     made.spine = documents
@@ -78,7 +129,7 @@ def pack(index: bytes, pages: list[bytes], book: Path) -> None:
     epub.write_epub(str(book), made)
 
 
-def _page(page: bytes, number: int) -> str:
+def _page(page: bytes, number: int, title: str) -> str:
     """One page's text as XHTML: headings, paragraphs, verse, then its footnotes."""
 
     raw = page.decode(ENCODING, "replace")
@@ -93,10 +144,16 @@ def _page(page: bytes, number: int) -> str:
     if foot >= 0:
         notes, body = body[foot:], body[:foot]
     soup = BeautifulSoup(body, "html.parser")
-    # the line that says where in the book the page is, the book's own title over its first
-    # page, and the link that opens an extract
-    for furniture in soup.select("#thdr, script, .ex_sref, .author, .title"):
+    # the line that says where in the book the page is, the author's name, and the link that
+    # opens an extract
+    for furniture in soup.select("#thdr, script, .ex_sref, .author"):
         furniture.decompose()
+    # the book's own title over its first page, with what is printed under it ("Роман в
+    # четырех частях с эпилогом"), is not a chapter's name; a story's title over its first
+    # page in a collection is
+    for over in soup.select(".title"):
+        if _text(over.find(_HEADINGS) or over).casefold() == title.casefold():
+            over.decompose()
     for mark in soup.find_all("fn"):
         mark.replace_with(NavigableString(f"[{mark.get_text(strip=True)}]"))
     letters = _letters(soup.get_text())

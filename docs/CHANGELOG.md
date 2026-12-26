@@ -11,7 +11,9 @@ keeps only what is open. Cross-repository work names its repository.
   work's pages one by one, half a second apart, and packs them into the file the import reads,
   with the chapters' names, the footnotes and the verse. A page with text the packer would
   leave out stops the book. Братья Карамазовы reads as 101 chapters where Wikisource's copy
-  gave 259, 105 of them a few lines. Decisions, "Russian classics from ilibrary.ru".
+  gave 259, 105 of them a few lines. A work that is there only inside a collection (Тарас
+  Бульба in Миргород) is fetched as that part alone, under its own name. Decisions, "Russian
+  classics from ilibrary.ru".
 - An import list can be given the day it is brought in by itself. Nothing of it is fetched
   before; from that day the factory's timer brings it in within a quarter of an hour, and a
   book refused on its day is an error in the log. Made for Місто, free in Ukraine on

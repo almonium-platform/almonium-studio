@@ -159,8 +159,11 @@ def check_download_url(url: str, source_kind: str) -> None:
             )
         return
     if source_kind == SourceDownload.Kind.ILIBRARY:
-        if not ilibrary.text_number(parts.path) or parts.query:
-            raise DownloadRefused("An ilibrary.ru link is /text/<number>/index.html.")
+        if not ilibrary.work(parts.path) or parts.query:
+            raise DownloadRefused(
+                "An ilibrary.ru link is /text/<number>/index.html, or "
+                "/text/<number>/p.<page>/index.html for one part of a collection."
+            )
         return
     if source_kind == SourceDownload.Kind.UKRLIB:
         number = query.get("tid") or [""]
@@ -339,8 +342,8 @@ def _ilibrary_book(url: str, *, urlopen, patience: tuple[int, int], pause: bool)
         finally:
             page.path.unlink(missing_ok=True)
 
-    number = ilibrary.text_number(urlsplit(url).path)
-    index = fetch(url)
+    number, part = ilibrary.work(urlsplit(url).path)
+    index = fetch(f"https://{ilibrary.HOST}{ilibrary.index_path(number)}")
     count = ilibrary.page_count(index, number)
     if not count:
         raise DownloadRefused("The ilibrary.ru contents page lists no page of text.")
@@ -349,15 +352,19 @@ def _ilibrary_book(url: str, *, urlopen, patience: tuple[int, int], pause: bool)
             f"The ilibrary.ru contents page lists {count} pages; one book has at most "
             f"{ilibrary.MAX_PAGES}."
         )
+    try:
+        first, last, name = ilibrary.span(index, number, part)
+    except ValueError as error:
+        raise DownloadRefused(f"The ilibrary.ru pages are not a book: {error}") from error
     pages = []
-    for page in range(1, count + 1):
-        if pause and page > 1:
+    for page in range(first, last + 1):
+        if pause and page > first:
             _pause(ilibrary.PAGE_PAUSE_SECONDS)
         pages.append(fetch(f"https://{ilibrary.HOST}{ilibrary.page_path(number, page)}"))
     with tempfile.NamedTemporaryFile(suffix=".epub", delete=False) as temporary:
         path = Path(temporary.name)
     try:
-        ilibrary.pack(index, pages, path)
+        ilibrary.pack(index, pages, path, name)
     except ValueError as error:
         path.unlink(missing_ok=True)
         raise DownloadRefused(f"The ilibrary.ru pages are not a book: {error}") from error

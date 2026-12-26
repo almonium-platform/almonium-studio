@@ -5878,13 +5878,21 @@ comes from, and both forbid a program to fetch their downloads (`robots.txt`). i
 from, checks it against the print, and marks each work as in the public domain.
 
 - **A new kind of download, `SourceDownload.Kind.ILIBRARY`.** The library has no file of a
-  whole book. A work is a contents page, `https://ilibrary.ru/text/<number>/index.html`
-  (`ilibrary.INDEX_PATH`), and a page for each chapter, `/text/<number>/p.<n>/index.html`, in
+  whole book. A work is a contents page, `https://ilibrary.ru/text/<number>/index.html`,
+  and a page for each chapter, `/text/<number>/p.<n>/index.html`, in
   windows-1251. The download fetches the contents page, then the pages it lists, one by one,
   and packs them into the EPUB the import reads (`sources/ilibrary.py`, `pack`): a page is a
   document, its headings the chapter's name ("IV. Третий сын Алеша" from a number and a name
   on two lines), its footnotes kept with the page, verse kept as verse. Only that host and
   those addresses are fetched.
+- **A part of a collection is a book of its own.** Тарас Бульба and Вий are there only as
+  pages of Миргород, Ночь перед Рождеством as a page of Вечера на хуторе близ Диканьки. A link
+  to the page a part starts on, `/text/<number>/p.<n>/index.html` (`ilibrary.WORK_PATH`), is
+  that part alone: the contents page lists its lines by depth, and the part runs from its line
+  to the next line that is no deeper (`ilibrary.span`). It takes the part's name as its title.
+  The title printed over a story's first page stays a heading in the whole collection and is
+  dropped where it is the book's own title. Tried on Тарас Бульба: pages 3 to 14 of Миргород,
+  12 chapters, 37,444 words.
 - **`PAGE_PAUSE_SECONDS = 0.5`** between two pages when nobody waits for the book. The library
   is one person's site; a book of a hundred pages takes about a minute and a half. A reader
   opening a book that is not kept yet is not made to wait the pauses, and gets the patience

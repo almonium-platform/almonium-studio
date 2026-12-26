@@ -1534,7 +1534,8 @@ ILIBRARY_NOTES = (
 ILIBRARY_PAGES = {
     ILIBRARY: _ilibrary_index(2),
     "https://ilibrary.ru/text/96/p.1/index.html": _ilibrary_page(
-        '<div class="author">Иван Тургенев</div><div class="title"><h1>Отцы и дети</h1></div>'
+        '<div class="author">Иван Тургенев</div>'
+        '<div class="title"><h1>Отцы и дети</h1><div class="subtitle">Роман</div></div>'
         '<span class="dedication">Посвящается памяти Белинского</span>'
         "<h3>I</h3>" + "<z><o></o>— Что, Петр, не видать еще? — спрашивал барин.</z>" * 40
     ),
@@ -1577,7 +1578,7 @@ def test_an_ilibrary_book_is_fetched_page_by_page_and_read_by_its_chapters(monke
     texts = [block.text for block in book.blocks]
     # a chapter's number and name are one heading, and the book's title over its first
     # page is not one more
-    assert "II. Приезд" in texts and "Отцы и дети" not in texts
+    assert "II. Приезд" in texts and "Отцы и дети" not in texts and "Роман" not in texts
     # words outside a paragraph are kept: the dedication, a letter's signature
     assert "Посвящается памяти Белинского" in texts and "Раб и враг Д. Карамазов»." in texts
     notes = [block for block in book.blocks if block.type.value == "footnote"]
@@ -1596,6 +1597,87 @@ def test_a_reader_waiting_for_an_ilibrary_book_is_not_made_to_wait_between_pages
     fetched.path.unlink(missing_ok=True)
 
     assert waits == []
+
+
+def _ilibrary_collection() -> dict[str, bytes]:
+    """Миргород in small: a page of its own, a story of two chapters, a story of one page."""
+
+    def line(depth: int, page: int, name: str) -> str:
+        return (
+            f'<tr><td><div class=l{depth}><div class="d2"><p>'
+            f'<a href="/text/96/p.{page}/index.html" target="_top">{name}</a></p></div></div>'
+            f'</td><td class=go><a href="/text/96/p.{page}/index.html">&raquo;</a></td></tr>'
+        )
+
+    lines = (
+        line(0, 1, "<b>Миргород</b>")
+        + line(0, 2, "Тарас Бульба")
+        + line(1, 2, "I")
+        + line(1, 3, "II")
+        + line(0, 4, "Вий")
+    )
+    index = (
+        '<html><body><div id="text"><div class="author">Николай Гоголь</div>'
+        f'<h1>Миргород</h1><div class="toc"><table>{lines}</table></div></div>'
+        f"{'<!-- pad -->' * 120}</body></html>"
+    ).encode("windows-1251")
+    said = "<z><o></o>— А поворотись-ка, сын! Экой ты смешной какой!</z>" * 40
+    address = "https://ilibrary.ru/text/96/p.{}/index.html".format
+    return {
+        ILIBRARY: index,
+        address(1): _ilibrary_page('<div class="title"><h1>Миргород</h1></div>' + said),
+        address(2): _ilibrary_page(
+            '<div class="author"><z><o></o>Николай Гоголь</z></div>'
+            '<div class="title"><h1>Тарас Бульба</h1></div><h2>I</h2>' + said
+        ),
+        address(3): _ilibrary_page("<h2>II</h2>" + said),
+        address(4): _ilibrary_page('<div class="title"><h1>Вий</h1></div>' + said),
+    }
+
+
+def test_a_part_of_an_ilibrary_collection_is_fetched_alone_under_its_own_name(monkeypatch) -> None:
+    # Тарас Бульба is there only as pages of Миргород; the contents page says where it ends
+    seen = _ilibrary_web(monkeypatch, _ilibrary_collection())
+    part = "https://ilibrary.ru/text/96/p.2/index.html"
+
+    fetched = source_download.download(part, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="bulba-ru-orig", work_slug="bulba")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert [request.full_url for request in seen] == [
+        ILIBRARY,
+        part,
+        "https://ilibrary.ru/text/96/p.3/index.html",
+    ]
+    assert book.edition.title == "Тарас Бульба"
+    headings = [block.text for block in book.blocks if block.type.value == "heading"]
+    # the story's title over its first page is the book's title here, not a chapter's name
+    assert headings == ["I", "II"]
+    assert "Николай Гоголь" not in [block.text for block in book.blocks]
+
+
+def test_a_whole_ilibrary_collection_keeps_the_title_over_each_story(monkeypatch) -> None:
+    seen = _ilibrary_web(monkeypatch, _ilibrary_collection())
+
+    fetched = source_download.download(ILIBRARY, "ilibrary")
+    try:
+        book = ingest_source(fetched.path, edition_slug="mirgorod-ru-orig", work_slug="mirgorod")
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert len(seen) == 5
+    assert book.edition.title == "Миргород"
+    headings = [block.text for block in book.blocks if block.type.value == "heading"]
+    assert headings == ["Тарас Бульба", "I", "II", "Вий"]
+
+
+def test_an_ilibrary_part_the_contents_page_does_not_list_is_refused(monkeypatch) -> None:
+    _ilibrary_web(monkeypatch, _ilibrary_collection())
+
+    with pytest.raises(DownloadRefused, match="no part that starts on page 9"):
+        source_download.download("https://ilibrary.ru/text/96/p.9/index.html", "ilibrary")
 
 
 def test_an_ilibrary_page_with_text_the_packer_does_not_take_is_refused(monkeypatch) -> None:
@@ -1637,15 +1719,14 @@ def test_ilibrary_pages_that_are_no_book_are_refused(monkeypatch, pages, reason)
 @pytest.mark.parametrize(
     "overrides",
     [
-        # a chapter's page, not the contents page the book is fetched from
-        {"download_url": "https://ilibrary.ru/text/96/p.1/index.html"},
+        {"download_url": "https://ilibrary.ru/text/96/p.1/"},
         {"download_url": "https://ilibrary.ru/author/turgenev/index.html"},
         {"download_url": ILIBRARY + "?next=x"},
         {"download_url": ILIBRARY.replace("ilibrary.ru", "ilibrary.example")},
         {"source_page_url": "https://elsewhere.example/text/96/index.html"},
     ],
 )
-def test_an_ilibrary_link_that_is_not_a_contents_page_is_refused(overrides) -> None:
+def test_an_ilibrary_link_that_is_not_a_work_or_a_part_of_one_is_refused(overrides) -> None:
     response = APIClient().post(
         ENDPOINT, body(**{**ILIBRARY_BODY, **overrides}), format="json", **HEADERS
     )

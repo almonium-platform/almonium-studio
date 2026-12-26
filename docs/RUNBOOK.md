@@ -1994,9 +1994,14 @@ A Russian classic from ilibrary.ru is fetched page by page, a page for each chap
 packed into one file; the edition's page says "ilibrary.ru" and links to the work's contents
 page there.
 
-- **"An ilibrary.ru link is /text/<number>/index.html"**: the link was a chapter's page
-  (`/p.1/index.html`), an author's page, or carried a parameter. The work's number is in the
-  address of any of its pages.
+- **"An ilibrary.ru link is /text/<number>/index.html, or /text/<number>/p.<page>/index.html
+  for one part of a collection"**: the link was an author's page or carried a parameter. The
+  work's number is in the address of any of its pages. A link to a page of text takes the
+  part of the collection that starts on that page (Тарас Бульба is
+  `/text/1070/p.3/index.html`, pages 3 to 14 of Миргород), not the whole work.
+- **"the contents page has no part that starts on page N"**: the collection's contents page
+  lists no line for that page. Open the contents page and take the page the part's name
+  links to.
 - **"The ilibrary.ru contents page lists no page of text"** or **"lists N pages; one book has
   at most 600"** (`ilibrary.MAX_PAGES`): the number is not a work's, or the site's contents
   page changed its links. Open the address in a browser.
