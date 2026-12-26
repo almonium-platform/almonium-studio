@@ -113,6 +113,7 @@ LANGUAGE_CODE = "en-us"
 # Storage stays UTC.
 TIME_ZONE = os.getenv("TIME_ZONE", "Europe/Kyiv")
 USE_I18N = True
+FORMAT_MODULE_PATH = ["almonium_studio.config.formats"]
 USE_TZ = True
 
 STATIC_URL = "/static/"

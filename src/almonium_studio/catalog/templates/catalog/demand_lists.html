@@ -27,7 +27,7 @@
         <div><strong><bdi>{{ word.headword }}</bdi></strong> <span class="dd-tag">{{ word.language }}</span>
           {% if word.headword != word.query %}<small>From “<bdi>{{ word.query }}</bdi>”</small>{% endif %}
         </div>
-        <small>{{ word.approved_by }} · {{ word.approved_at|utc|date:"j M Y · H:i" }} UTC</small>
+        <small>{{ word.approved_by }} · {{ word.approved_at|utc|date:"j M Y H:i" }} UTC</small>
         <details class="dd-decision">
           <summary>Remove</summary>
           <form method="post" action="{% url 'catalog:demand-remove' word.pk %}?language={{ selected }}&amp;page={{ page.number }}">

@@ -9,7 +9,6 @@
     <span>For example: pride-and-prejudice.epub</span>
     <small>ELTeC TEI P5 documents are supported too</small>
     {{ form.source_file }}
-    <small data-file-name>No file selected</small>
   </label>
   {{ form.source_file.errors }}
   {{ form.non_field_errors }}
@@ -22,16 +21,13 @@
       {% for field in form.override_fields %}<label><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</label>{% endfor %}
     </div>
   </details>
-  <button class="button" type="submit">Queue ingestion</button>
+  <button class="button form-submit" type="submit">Queue ingestion</button>
 </form>
 <script>
   const zone = document.querySelector('[data-drop-zone]');
   const input = document.querySelector('[data-drop-input]');
-  const label = document.querySelector('[data-file-name]');
-  const showName = () => { label.textContent = input.files.length ? input.files[0].name : 'No file selected'; };
-  input.addEventListener('change', showName);
   for (const event of ['dragenter', 'dragover']) zone.addEventListener(event, e => { e.preventDefault(); zone.classList.add('dragging'); });
   for (const event of ['dragleave', 'drop']) zone.addEventListener(event, e => { e.preventDefault(); zone.classList.remove('dragging'); });
-  zone.addEventListener('drop', e => { input.files = e.dataTransfer.files; showName(); });
+  zone.addEventListener('drop', e => { input.files = e.dataTransfer.files; });
 </script>
 {% endblock %}

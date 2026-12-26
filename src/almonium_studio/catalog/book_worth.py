@@ -129,9 +129,14 @@ def rows() -> list[dict]:
                 "original": original,
                 "words": original.word_count,
                 "levels": sorted(
-                    e.cefr_level or "?"
+                    e.cefr_level
                     for e in own
-                    if e.edition_type == Edition.EditionType.ADAPTATION
+                    if e.edition_type == Edition.EditionType.ADAPTATION and e.cefr_level
+                ),
+                # Written, and no level confirmed for them: still at work, or not reached.
+                "unconfirmed": sum(
+                    e.edition_type == Edition.EditionType.ADAPTATION and not e.cefr_level
+                    for e in own
                 ),
                 "translations": sum(e.edition_type in TRANSLATIONS for e in own),
                 "published": original.status == Edition.Status.PUBLISHED,

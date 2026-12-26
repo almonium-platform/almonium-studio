@@ -44,7 +44,12 @@ def _since(editions, moment) -> dict[str, int]:
 
 
 def release_rows(edition: Edition) -> list[dict[str, Any]]:
-    """One row per place this edition has been released to, local first."""
+    """One row per place this edition can be released to, local first.
+
+    A target of an old promotion that is no longer configured is not a place any more:
+    nothing can be sent there, so it is neither behind nor offered a button. What went there
+    stays in the panel's list of promotions.
+    """
 
     from almonium_studio.publishing.gate import publication_stale
     from almonium_studio.publishing.promotion import promotion_chain, promotion_targets
@@ -94,10 +99,6 @@ def release_rows(edition: Edition) -> list[dict[str, Any]]:
         "-created_at"
     )
     names = [target.name for target in promotion_targets()]
-    for run in promotions:
-        name = run.summary.get("target")
-        if name and name not in names:
-            names.append(name)
     chain = promotion_chain(edition)
     for name in names:
         runs = [run for run in promotions if run.summary.get("target") == name]
@@ -189,13 +190,13 @@ def listing_release_state(editions) -> dict[Any, ListingReleaseState]:
     """Where each listed edition stands, in a few queries for the whole list.
 
     Metadata is behind when no successful publish run carries the current
-    publication key. A promotion token exists for every configured target,
-    and for any target an edition has ever been promoted to, on every edition
-    that is approved (ready or published) or has a promotion run: before
-    approval there is nothing to promote and a token would only suggest
-    otherwise. A target is behind when the edition or its source changed after
-    the last successful bundle to it. Only the direct source is checked here;
-    the edition page walks the whole chain.
+    publication key. A promotion token exists for every configured target on
+    every edition that is approved (ready or published) or has a promotion run
+    there: before approval there is nothing to promote and a token would only
+    suggest otherwise. A target that is no longer configured has no token. A
+    target is behind when the edition or its source changed after the last
+    successful bundle to it. Only the direct source is checked here; the edition
+    page walks the whole chain.
     """
 
     from almonium_studio.publishing.gate import publication_input_hash
@@ -250,8 +251,9 @@ def listing_release_state(editions) -> dict[Any, ListingReleaseState]:
         by_target = runs.get(edition.id, {})
         approved = edition.status in (Edition.Status.READY, Edition.Status.PUBLISHED)
         if approved or by_target:
-            names = configured + [name for name in by_target if name not in configured]
-            for name in names:
+            for name in configured:
+                if not approved and name not in by_target:
+                    continue
                 state.tokens.append(_token(edition, name, by_target.get(name, []), changed))
         states[edition.id] = state
     return states

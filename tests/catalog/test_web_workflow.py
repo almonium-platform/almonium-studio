@@ -584,7 +584,7 @@ def test_edition_detail_collapses_long_sections_and_limits_processing_history(cl
     assert "next-step-resolve" in content
     assert "Resolve the 1 remaining review item, then approve." in content
     assert "run-bar" not in content
-    assert "2 AI calls · $0.0225 · 7500 in / 2000 out" in content
+    assert "2 AI calls · $0.02 · 7 500 in / 2 000 out" in content
     assert content.count('class="run-note run-spend"') == 1
 
     PipelineRun.objects.create(

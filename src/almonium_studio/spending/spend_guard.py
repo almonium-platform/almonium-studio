@@ -284,11 +284,14 @@ def latest_report() -> SpendGuardReport | None:
 def summary_line(report: SpendGuardReport) -> str:
     """One line for the dashboard: what was paid twice in the window, and what stands."""
 
+    def many(count: int, noun: str) -> str:
+        return f"{count} {noun}{'' if count == 1 else 's'}"
+
     parts = [
-        f"{report.new_duplicate_calls} call(s) paid twice (${report.new_duplicate_usd:.2f})"
+        f"{many(report.new_duplicate_calls, 'call')} paid twice (${report.new_duplicate_usd:.2f})"
         f" in {report.window_hours} h",
-        f"{report.twin_editions} twin edition(s)",
-        f"{report.reasked_windows} window(s) re-asked",
+        many(report.twin_editions, "twin edition"),
+        f"{many(report.reasked_windows, 'window')} re-asked",
     ]
     retries = report.report.get("retry_calls", 0)
     if retries:
@@ -302,11 +305,11 @@ def summary_line(report: SpendGuardReport) -> str:
     if lost:
         sent = Decimal(report.report.get("cut_off_sent_usd") or "0")
         parts.append(
-            f"{lost} call(s) cut off with their worker (at least ${sent:.2f} already sent)"
+            f"{many(lost, 'call')} cut off with their worker (at least ${sent:.2f} already sent)"
         )
     modal = report.report.get("modal_embeddings") or {}
     if modal.get("runs"):
-        part = f"Modal GPU ${Decimal(modal['usd']):.2f} over {modal['runs']} alignment run(s)"
+        part = f"Modal GPU ${Decimal(modal['usd']):.2f} over {many(modal['runs'], 'alignment run')}"
         if Decimal(modal["failed_usd"]) > 0:
             part += f", ${Decimal(modal['failed_usd']):.2f} in failed runs"
         parts.append(part)

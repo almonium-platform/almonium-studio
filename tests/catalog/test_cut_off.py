@@ -117,9 +117,7 @@ def test_the_guard_counts_lost_calls_by_day_and_prices_what_they_sent(monkeypatc
     assert sum(day["sent_tokens"] for day in found["cut_off_days"]) == 4000
     assert found["cut_off_unfinished"] == 1
     assert found["cut_off_work"] == [{"work": "adaptation", "model": "writer on codex", "calls": 1}]
-    assert "2 call(s) cut off with their worker (at least $3.00 already sent)" in summary_line(
-        report
-    )
+    assert "2 calls cut off with their worker (at least $3.00 already sent)" in summary_line(report)
     assert report.clean  # two lost calls are a stopped worker, not an alarm
 
 

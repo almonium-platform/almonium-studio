@@ -33,12 +33,14 @@ class EditionUploadForm(forms.Form):
     work = forms.ModelChoiceField(
         queryset=Work.objects.filter(visibility="public").order_by("title"),
         required=False,
+        empty_label="A new work",
         help_text=(
             "Required for a translation or abridgement of a work already in the "
             "catalogue; the new edition joins it and is read on its own."
         ),
     )
     cefr_level = forms.ChoiceField(
+        label="CEFR level",
         choices=(CEFR_PENDING_CHOICE, *Edition.CEFRLevel.choices),
         required=False,
         help_text="Current editorial estimate; needed before publication, not before upload.",
@@ -82,6 +84,7 @@ class EditionUploadForm(forms.Form):
         widget=forms.NumberInput(attrs={"placeholder": "1813"}),
     )
     cover_url = forms.URLField(
+        label="Cover URL",
         max_length=1000,
         required=False,
         assume_scheme="https",
@@ -162,6 +165,7 @@ class EditionMetadataForm(forms.Form):
     edition_title = forms.CharField(max_length=500)
     language = forms.ChoiceField(choices=LANGUAGE_CHOICES)
     cefr_level = forms.ChoiceField(
+        label="CEFR level",
         choices=(CEFR_PENDING_CHOICE, *Edition.CEFRLevel.choices),
         required=False,
         help_text=(

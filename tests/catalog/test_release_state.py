@@ -67,6 +67,12 @@ def published():
     return original, adapted
 
 
+@pytest.fixture
+def staging(monkeypatch):
+    monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TARGETS", "staging=https://staging.example")
+    monkeypatch.setenv("ALMONIUM_STUDIO_PROMOTION_TOKEN_STAGING", "t")
+
+
 def promote(edition, target, status="succeeded", when=LONG_AGO):
     run = PipelineRun.objects.create(
         edition=edition,
@@ -116,7 +122,7 @@ def test_local_row_is_current_until_published_metadata_changes(published):
     assert listing_release_state([adapted])[adapted.id].metadata_behind is True
 
 
-def test_promotion_target_falls_behind_when_the_chain_changes(published, monkeypatch):
+def test_promotion_target_falls_behind_when_the_chain_changes(published, staging):
     original, adapted = published
     promote(adapted, "staging")
     rows = {row["target"]: row for row in release_rows(adapted)}
@@ -151,7 +157,7 @@ def test_configured_targets_and_pending_or_failed_promotions_are_listed(publishe
     original, adapted = published
     monkeypatch.setattr(
         "almonium_studio.publishing.promotion.promotion_targets",
-        lambda: [type("T", (), {"name": "production"})()],
+        lambda: [type("T", (), {"name": name})() for name in ("production", "staging")],
     )
     promote(adapted, "staging", status="failed", when=timezone.now())
     promote(adapted, "production", status="queued", when=timezone.now())
@@ -163,6 +169,24 @@ def test_configured_targets_and_pending_or_failed_promotions_are_listed(publishe
     assert tokens(adapted) == [("production", "queued"), ("staging", "failed")]
     (state,) = listing_release_state([adapted]).values()
     assert state.tokens[1].title.startswith("The last promotion to staging failed")
+
+
+def test_a_target_that_is_no_longer_configured_is_history_only(client, published, monkeypatch):
+    """Staging stopped being a target; its old promotions asked for a button that did nothing."""
+
+    monkeypatch.delenv("ALMONIUM_STUDIO_PROMOTION_TARGETS", raising=False)
+    original, adapted = published
+    promote(adapted, "staging")
+    correct(adapted)
+    assert [row["target"] for row in release_rows(adapted)] == ["here"]
+    assert tokens(adapted) == []
+
+    client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
+    page = client.get(reverse("catalog:edition-detail", args=[adapted.id]))
+    assert page.context["release_behind"] == 0
+    html = page.content.decode()
+    assert "Promote to staging" not in html
+    assert "to staging" in html  # the promotion stays in the panel's list
 
 
 def test_tokens_wait_for_approval_unless_something_already_went_out(published, monkeypatch):
@@ -184,7 +208,7 @@ def test_tokens_wait_for_approval_unless_something_already_went_out(published, m
     assert tokens(adapted) == [("staging", "current")]
 
 
-def test_edition_page_and_dashboard_flag_what_is_behind(client, published):
+def test_edition_page_and_dashboard_flag_what_is_behind(client, published, staging):
     original, adapted = published
     promote(adapted, "staging")
     correct(adapted)
@@ -294,7 +318,7 @@ def test_the_catalogue_catches_a_target_up_on_everything_it_is_behind_on(
     )
     client.force_login(get_user_model().objects.create_user(username="staff", is_staff=True))
     dashboard = client.get(reverse("catalog:dashboard")).content.decode()
-    assert "3 to promote (3 new)" in dashboard
+    assert "3 to promote, all new" in dashboard
     assert "Promote 3 to staging" in dashboard
 
     # The original was promoted without publication and corrected since; the

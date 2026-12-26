@@ -53,7 +53,7 @@
 </div>
 
 <details class="panel collapsible-panel spend-table-panel">
-  <summary><span class="summary-title">Every {{ period }}, as a table</span></summary>
+  <summary><span class="summary-title">Every {{ period }}, as a table</span><span class="summary-meta">{{ span }}</span></summary>
   <div class="spend-table-wrap">
   <table class="ops-table spend-table">
     <thead><tr><th scope="col">{{ period|capfirst }}</th>{% for name in series_names %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Plans</th>{% for name in origin_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
@@ -107,7 +107,7 @@
       </tbody>
     </table>
     </div>
-    {% else %}<p class="muted">Nothing in the ledger or the chats for this week.</p>{% endif %}
+    {% else %}<p class="muted">No job or chat of this week is on record.</p>{% endif %}
   </details>
   {% endfor %}
   {% empty %}<p class="muted">{% if week_use.until %}No meter readings for these weeks.{% else %}No meter readings yet.{% endif %}</p>

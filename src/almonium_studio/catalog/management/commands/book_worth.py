@@ -31,6 +31,7 @@ class Command(BaseCommand):
                             "year": row["work"].publication_year,
                             "words": row["words"],
                             "levels": row["levels"],
+                            "unconfirmed": row["unconfirmed"],
                             "translations": row["translations"],
                             "spent": str(row["spent"]),
                             "published": row["published"],

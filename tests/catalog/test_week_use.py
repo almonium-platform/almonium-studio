@@ -168,9 +168,9 @@ def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
         for line in last.lines
     ] == [
         ("Chats", "yoga", "claude-fable-5-2", 10, Decimal(400), 36),
-        ("Lexicon entry", "server", "claude-opus-5-6", 1, Decimal(300), 27),
-        ("Lexicon entry", "yoga", "claude-opus-5-6", 50, Decimal(200), 18),
-        ("Lexicon entry", "laptop worker", "claude-opus-5-6", 1, Decimal(110), 10),
+        ("Dictionary entry", "server", "claude-opus-5-6", 1, Decimal(300), 27),
+        ("Dictionary entry", "yoga", "claude-opus-5-6", 50, Decimal(200), 18),
+        ("Dictionary entry", "laptop worker", "claude-opus-5-6", 1, Decimal(110), 10),
         ("Translation cefr", "server", "claude-opus-5-6", 1, Decimal(100), 9),
         ("Chats", "yoga", "gpt-9-nova", 10, None, None),
     ]
@@ -187,7 +187,7 @@ def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
 
     assert (this.end, this.percent, this.usd) == (None, 40, Decimal(90))
     assert [(line.label, line.where) for line in this.lines] == [
-        ("Lexicon entry", "server"),
+        ("Dictionary entry", "server"),
         ("Chats", "yoga"),
     ]
 
@@ -383,7 +383,7 @@ def test_the_spending_page_shows_each_accounts_weeks(client):
     page = client.get(reverse("catalog:spending")).content.decode()
     assert "Where each account's week went" in page
     assert "claude-family" in page and "<strong>55%</strong> of the week" in page
-    assert "Fable 20%" in page and "Lexicon entry" in page and "$100.00" in page
+    assert "Fable 20%" in page and "Dictionary entry" in page and "$100.00" in page
     assert "· server jobs 100%" in page and '<th scope="col">Where</th>' in page
     assert 'name="until"' in page and "Latest" not in page
     yesterday = str((now - timedelta(days=1)).date())

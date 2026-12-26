@@ -429,7 +429,7 @@ def test_the_removed_books_page_shows_what_a_purge_left_behind() -> None:
     assert "DMCA 12" in page
     assert "auditor" in page
     # The ledger row the purge kept is summed against the tombstone it points at.
-    assert "$1.5000" in page
+    assert "$1.50" in page
 
 
 def test_the_removed_books_page_is_staff_only() -> None:

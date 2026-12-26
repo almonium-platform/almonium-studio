@@ -55,7 +55,7 @@ def queue_floor_probe(request: HttpRequest, edition_id: str) -> HttpResponse:
         messages.success(
             request,
             f"{run.summary['target_level']} probe queued on "
-            f"{len(run.summary['chapters'])} chapter(s): each is generated, judged blind "
+            f"{len(run.summary['chapters'])} chapters: each is generated, judged blind "
             "and audited for fidelity. The verdict appears on the ladder.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)
@@ -75,7 +75,7 @@ def queue_fidelity_audit(request: HttpRequest, edition_id: str) -> HttpResponse:
         messages.success(
             request,
             f"Fidelity audit {run.get_status_display().lower()}: {run.summary['chapters']} "
-            "chapter(s) read beside the source. Each finding can be applied or dismissed.",
+            "chapters read beside the source. Each finding can be applied or dismissed.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)
 
@@ -105,7 +105,8 @@ def apply_fidelity_findings_view(request: HttpRequest, edition_id: str) -> HttpR
     else:
         messages.success(
             request,
-            f"Applied {count} fidelity suggestion(s) as audited revisions; sentence, vocabulary "
+            f"Applied {count} fidelity suggestion{'' if count == 1 else 's'} as audited "
+            "revisions; sentence, vocabulary "
             "and difficulty refresh are queued, and the audit needs running again on the "
             "changed chapters.",
         )
@@ -128,7 +129,10 @@ def dismiss_fidelity_findings_view(request: HttpRequest, edition_id: str) -> Htt
     except ValueError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"Dismissed {count} fidelity finding(s) as acceptable wording.")
+        messages.success(
+            request,
+            f"Dismissed {count} fidelity finding{'' if count == 1 else 's'} as acceptable wording.",
+        )
     return redirect("catalog:edition-detail", edition_id=edition.id)
 
 

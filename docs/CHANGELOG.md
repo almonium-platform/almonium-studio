@@ -20,6 +20,21 @@ keeps only what is open. Cross-repository work names its repository.
   that have their codes
   (`docs/BOOK_SUBJECTS.md`, "Places are on today's map"). Some Russian classics carried the
   Russian Empire alone and no country.
+- Every Studio page was opened with real data, folded and unfolded, on a desktop and a phone,
+  and what had gone wrong over the last months was put right; the look is the same. Six newer
+  pages (why each book is here, the book queues, imports to look at, Who's Who) had no layout
+  of their own and now use the common one. Controls take the page's font, small grey text is
+  dark enough to read, long numbers have separators, dates are written one way
+  (`config/formats`), and tables scroll inside their panel on a phone.
+- Wrong statements on those pages: Operations called every dictionary call "Outside call" on a
+  "Removed book"; a failed level was called a failed translation; an audit whose text had not
+  changed said chapters had been edited; "Paired review workspace" on a level led to a 404;
+  a release target that is no longer configured kept its "Promote" button.
+- The slow pages ask the database less. The ledger is indexed by date and the runs by stage
+  and date (migration `0120`); a list reads its editions' word counts and spelling in two
+  queries instead of two a book (`catalog/counts_ahead.py`); the month's spending is one sum.
+  On the laptop: Operations from 8.8 s to 1, Spending from 8.2 to 2.5, the dashboard from 6.6
+  to 3, a book page with 283 findings from 13.6 to 6.
 - The plan meters are read every 5 minutes, not every 15 (almonium-infra `a9bd4ab`, the
   `planner` loop; the factory pass stays at 15). "Balanced" routing follows the last reading,
   and after the reset of 26 December a quarter of an hour of Codex calls went to one account.

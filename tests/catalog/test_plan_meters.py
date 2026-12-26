@@ -366,3 +366,19 @@ def test_elevenlabs_shows_on_dashboard_as_readonly_monthly_meter_and_skips_routi
     assert f"{renews:%a} {renews.day} {renews:%b}" in page
     assert "Read-only meter" in page
     assert 'name="provider" value="elevenlabs"' not in page
+
+
+@pytest.mark.parametrize(
+    ("provider", "account", "label"),
+    [
+        ("codex", ".codex", "Codex"),
+        ("codex", ".codex-2", "Codex-2"),
+        ("claude-code", "claude-family", "Claude-family"),
+        ("claude-code", "claude-almo", "Claude-almo"),
+        ("antigravity", "antigravity-cli", "Gemini"),
+    ],
+)
+def test_the_dashboard_tells_two_accounts_of_one_plan_apart(provider, account, label):
+    reading(provider, account, 10)
+
+    assert plan_meters()[0].short_label == label

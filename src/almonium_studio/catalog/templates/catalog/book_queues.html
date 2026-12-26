@@ -1,37 +1,47 @@
 {% extends "catalog/base.html" %}
 {% block title %}Book queues · Almonium Studio{% endblock %}
 {% block content %}
-<div class="page-heading"><h1>Book queues</h1></div>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow"><a href="{% url 'catalog:dashboard' %}">Public catalogue</a></p>
+    <h1>Book queues</h1>
+    <p class="muted">Lists of books prepared for one goal, to look over before anything is started.</p>
+  </div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'catalog:imports-to-look-at' %}">Imports to look at</a></div>
+</div>
 <section class="panel">
   <h2>Prepared queues</h2>
-  {% for queue in queues %}
-    <p><a href="{% url 'catalog:book-queue' queue.pk %}">{{ queue.name }}</a> · {{ queue.get_goal_display }} · {{ queue.member_count }} book{{ queue.member_count|pluralize }}</p>
-  {% empty %}<p>No queues prepared yet.</p>{% endfor %}
+  {% if queues %}
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>Queue</th><th>Goal</th><th class="num">Books</th><th>Prepared</th></tr></thead>
+    <tbody>{% for queue in queues %}<tr><td><a href="{% url 'catalog:book-queue' queue.pk %}">{{ queue.name }}</a></td><td>{{ queue.get_goal_display }}</td><td class="num">{{ queue.member_count }}</td><td class="nowrap muted">{{ queue.created_at }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No queues prepared yet.</p>{% endif %}
 </section>
 <form method="post" class="panel form-panel">
   {% csrf_token %}
   <h2>Prepare a queue</h2>
   <p class="muted">Save a book list for review. Preparing a queue starts no jobs.</p>
-  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
   <div class="form-grid">
-    <label>Name<input name="name" maxlength="160" required value="{{ request.POST.name }}"></label>
-    <label>Goal<select name="goal">{% for key, label in goals %}<option value="{{ key }}"{% if request.POST.goal == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>Sources<select name="selection" id="selection"><option value="rule">Match the goal now</option><option value="pick"{% if request.POST.selection == 'pick' %} selected{% endif %}>Pick books by hand</option></select></label>
+    <label><span>Name</span><input name="name" maxlength="160" required value="{{ request.POST.name }}"></label>
+    <label><span>Goal</span><select name="goal">{% for key, label in goals %}<option value="{{ key }}"{% if request.POST.goal == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label><span>Sources</span><select name="selection" id="selection"><option value="rule">Match the goal now</option><option value="pick"{% if request.POST.selection == 'pick' %} selected{% endif %}>Pick books by hand</option></select></label>
   </div>
   <div id="choices" class="book-picker">
     <h3>Books to bring into Studio</h3>
-    <div class="book-search"><label>Search the product catalogue by title or author <input id="catalogue-query" type="search" maxlength="200"></label>
+    <div class="book-search"><label><span>Search the product catalogue by title or author</span><input id="catalogue-query" type="search" maxlength="200"></label>
     <button type="button" id="lookup" class="button button-secondary">Search catalogue</button></div>
     <p id="lookup-status" aria-live="polite"></p><div id="hits" class="book-hits"></div>
-    <div id="chosen">{% for token, row in chosen %}<label><input type="checkbox" id="pick-{{ row.id }}" name="catalogue" checked value="{{ token }}"> {{ row.title }} — {{ row.author }}</label>{% endfor %}</div>
-    <label>External references (optional)<input name="identifiers" value="{{ request.POST.identifiers }}" placeholder="Wikidata QID or gutenberg:123, separated by spaces"></label>
+    <div id="chosen">{% for token, row in chosen %}<label class="book-pick"><input type="checkbox" id="pick-{{ row.id }}" name="catalogue" checked value="{{ token }}"> {{ row.title }} — {{ row.author }}</label>{% endfor %}</div>
+    <label class="field"><span>External references (optional)</span><input name="identifiers" value="{{ request.POST.identifiers }}" placeholder="Wikidata QID or gutenberg:123, separated by spaces"></label>
     <section id="local-editions"><h3>Already in Studio</h3>
-    <label>Find a title, author, or edition <input type="search" id="search"></label>
+    <label class="field"><span>Find a title, author or edition</span><input type="search" id="search"></label>
     <div class="book-picks">
-      {% for e in sources %}<label class="book-pick"><input type="checkbox" name="edition" value="{{ e.pk }}"{% if e.pk|stringformat:"s" in picked_ids %} checked{% endif %}> {{ e.work.title }} — {{ e.work.author }} · {{ e.slug }}</label>{% endfor %}
+      {% for e in sources %}<label class="book-pick"><input type="checkbox" name="edition" value="{{ e.pk }}"{% if e.pk|stringformat:"s" in picked_ids %} checked{% endif %}> {{ e.work.title }} <span class="muted">{{ e.work.author }} · {{ e.language|upper }}</span><code class="edition-slug">{{ e.slug }}</code></label>{% endfor %}
     </div></section>
   </div>
-  <button class="button">Prepare queue</button>
+  <button class="button form-submit" type="submit">Prepare queue</button>
 </form>
 <script>
   const choices = document.querySelector('#choices');
@@ -42,7 +52,7 @@
   document.querySelector('#search').addEventListener('input', event => {
     const text = event.target.value.trim().toLocaleLowerCase();
     for (const row of choices.querySelectorAll('label:has(input[name=edition])')) {
-      row.style.display = row.textContent.toLocaleLowerCase().includes(text) ? 'block' : 'none';
+      row.hidden = !row.textContent.toLocaleLowerCase().includes(text);
     }
   });
   const goal = document.querySelector('[name=goal]');

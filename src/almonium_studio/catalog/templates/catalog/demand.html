@@ -63,7 +63,7 @@
         <tr>
           <td><bdi>{{ row.query }}</bdi></td><td>{{ row.name }}</td>
           <td><span class="dd-tag dd-{{ row.outcome }}">{{ row.label }}</span></td>
-          <td>{{ row.requesters }}</td><td>{{ row.misses }}</td><td>{{ row.last|utc|date:"j M · H:i" }}</td>
+          <td>{{ row.requesters }}</td><td>{{ row.misses }}</td><td>{{ row.last|utc|date:"j M H:i" }}</td>
           <td class="dd-decision">
             {% if row.listed %}
               <a class="dd-tag dd-APPROVED" href="{% url 'catalog:demand-lists' %}?language={{ row.language }}">Listed · <bdi>{{ row.listed }}</bdi></a>

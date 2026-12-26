@@ -5,17 +5,17 @@
 <div class="page-heading catalogue-heading">
   <div><p class="eyebrow">Editorial catalogue</p><h1>Public books</h1></div>
   <div class="catalogue-actions">
-    {% if meters %}
-    <a class="plan-meters-inline" href="#plans" data-open-plans title="The AI this machine can call: open for the switches">
-        {% for meter in meters %}<span class="plan-meter-inline{% if meter.stale %} plan-meter-stale{% endif %}{% if meter.paused %} plan-meter-paused{% endif %}{% if meter.in_use %} plan-meter-in-use{% endif %}"{% if meter.in_use %} title="In use now: {{ meter.used_by|join:', ' }}"{% endif %}>{{ meter.short_label }} <span class="run-bar"><span style="width:{{ meter.week_percent }}%"></span></span>{{ meter.week_percent }}%{% if meter.paused %} ⏸{% endif %}</span>{% endfor %}
-    </a>
-    {% endif %}
-    <a class="button button-secondary" href="{% url 'catalog:book-worth' %}">Why each book is here</a>
-    <a class="button button-secondary" href="{% url 'catalog:book-queues' %}">Book queues</a>
-    <a class="button button-secondary" href="{% url 'catalog:imports-to-look-at' %}">Imports to look at</a>
-    <a class="button" href="{% url 'catalog:upload' %}">Upload source</a>
+    <a class="button button-small button-secondary" href="{% url 'catalog:book-worth' %}">Why each book is here</a>
+    <a class="button button-small button-secondary" href="{% url 'catalog:book-queues' %}">Book queues</a>
+    <a class="button button-small button-secondary" href="{% url 'catalog:imports-to-look-at' %}">Imports to look at</a>
+    <a class="button button-small" href="{% url 'catalog:upload' %}">Upload source</a>
   </div>
 </div>
+{% if meters %}
+<a class="plan-meters-inline" href="#plans" data-open-plans title="The AI this machine can call: open for the switches">
+  {% for meter in meters %}<span class="plan-meter-inline{% if meter.stale %} plan-meter-stale{% endif %}{% if meter.paused %} plan-meter-paused{% endif %}{% if meter.in_use %} plan-meter-in-use{% endif %}"{% if meter.in_use %} title="In use now: {{ meter.used_by|join:', ' }}"{% endif %}>{{ meter.short_label }} <span class="run-bar"><span style="width:{{ meter.week_percent }}%"></span></span>{{ meter.week_percent }}%{% if meter.paused %} ⏸{% endif %}</span>{% endfor %}
+</a>
+{% endif %}
 
 <div class="catalogue" {% live_catalogue "public" %}>
   <form class="catalogue-filters" method="get" action="">
@@ -23,6 +23,7 @@
       {% for tab in catalogue.tabs %}<a class="catalogue-tab{% if tab.active %} is-active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}<span>{{ tab.count_label }}</span></a>{% endfor %}
     </nav>
     {% if not catalogue.search %}<input type="hidden" name="tab" value="{{ catalogue.tab }}">{% endif %}
+    <div class="catalogue-choices">
     <label class="catalogue-select"><span>Sort</span>
       <select name="sort" data-catalogue-sort>
         {% for key, label in catalogue.sorts %}<option value="{{ key }}"{% if key == catalogue.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -41,6 +42,7 @@
       </select>
     </label>
     <input class="catalogue-search" type="search" name="q" value="{{ catalogue.search }}" placeholder="Title or author" aria-label="Search title or author">
+    </div>
   </form>
 
   <div class="catalogue-line spend-guard{% if guard and not guard.clean %} spend-guard-waste{% endif %}">
@@ -86,7 +88,7 @@
       {% endif %}
       <form method="post" action="{% url 'catalog:factory-switch' %}">{% csrf_token %}<input type="hidden" name="action" value="{% if factory.switch.only_started %}everything{% else %}only-started{% endif %}"><button class="button button-small button-secondary" type="submit" title="{% if factory.switch.only_started %}Let the factory and the production buttons begin new books again, and productions begin every level and language they name{% else %}Begin nothing new: no book, no production, no level or language nothing has started yet. The step each book is on, and every level or language started and stopped part way, is finished; held books can still be started again{% endif %}">{% if factory.switch.only_started %}Allow new work{% else %}Finish started work only{% endif %}</button></form>
       {% if factory.held %}
-      <form method="post" action="{% url 'catalog:factory-switch' %}">{% csrf_token %}<input type="hidden" name="action" value="start-held"><button class="button button-small" type="submit" title="Books whose last production was stopped by a circumstance (a plan's allowance, a step that broke too often, a worker that died) and not by the book. Each goes on from what it has; nothing written is paid for again." onclick="return confirm('Start {{ factory.held }} held book(s) again? They use the Codex and Claude plans.')">Start {{ factory.held }} held book{{ factory.held|pluralize }} again · AI</button></form>
+      <form method="post" action="{% url 'catalog:factory-switch' %}">{% csrf_token %}<input type="hidden" name="action" value="start-held"><button class="button button-small" type="submit" title="Books whose last production was stopped by a circumstance (a plan's allowance, a step that broke too often, a worker that died) and not by the book. Each goes on from what it has; nothing written is paid for again." onclick="return confirm('Start {{ factory.held }} held book{{ factory.held|pluralize }} again? They use the Codex and Claude plans.')">Start {{ factory.held }} held book{{ factory.held|pluralize }} again · AI</button></form>
       {% endif %}
       {% if factory.queue %}
       <form method="post" action="{% url 'catalog:factory-switch' %}">{% csrf_token %}<input type="hidden" name="action" value="pause-books"><button class="button button-small button-secondary" type="submit" title="Start nothing new for any book under way; steps already running finish and are kept">Pause every book</button></form>
@@ -109,7 +111,7 @@
     <summary class="book-queue-head">
       <span class="book-queue-count"><strong>Entries · {{ entry_writers.on }} writer{{ entry_writers.on|pluralize }} on</strong>{% if entry_writers.off %} · {{ entry_writers.off }} off{% endif %}</span>
       {% if entry_writers.on %}<span class="status status-succeeded">Writing</span>{% endif %}
-      {% if entries %}<span class="book-queue-tick" title="Summed {{ entries.built_at|date:'j F H:i' }} by the host's timer">{{ entries.totals.entries }} entries · {{ entries.totals.last_day }} in the last day{% if entries.stale %} · stale{% endif %}</span>{% endif %}
+      {% if entries %}<span class="book-queue-tick" title="Summed {{ entries.built_at|date:'j F H:i' }} by the host's timer">{{ entries.totals.entries|thousands }} entries · {{ entries.totals.last_day|thousands }} in the last day{% if entries.stale %} · stale{% endif %}</span>{% endif %}
     </summary>
     <div class="entry-writers">
       {% include "catalog/_entry_writers.html" with back="dashboard" %}
@@ -209,7 +211,7 @@
   <details class="book-queue" id="sync"{% if sync.has_pull or sync.has_error %} open{% endif %}>
     <summary class="book-queue-head">
       <strong>Release</strong>
-      <span class="book-queue-tick">{% if sync.publish_total or sync.publish_queued %}Here: {% if sync.publish_total %}{{ sync.publish_total }} to publish ({% if sync.publish_ready %}{{ sync.publish_ready }} ready{% endif %}{% if sync.publish_ready and sync.publish_stale %}, {% endif %}{% if sync.publish_stale %}{{ sync.publish_stale }} stale{% endif %}){% else %}all published{% endif %}{% if sync.publish_queued %} · {{ sync.publish_queued }} queued{% endif %}{% if sync.targets %} · {% endif %}{% endif %}{% for item in sync.targets %}{{ item.target }}: {% if item.total %}{{ item.total }} to promote ({% if item.new %}{{ item.new }} new{% endif %}{% if item.new and item.behind_total %}, {% endif %}{% if item.behind_total %}{{ item.behind_total }} behind{% endif %}){% else %}up to date{% endif %}{% if item.queued %} · {{ item.queued }} queued{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+      <span class="book-queue-tick">{% if sync.publish_total or sync.publish_queued %}Here: {% if sync.publish_total %}{{ sync.publish_total }} to publish{% if sync.publish_ready and sync.publish_stale %} ({{ sync.publish_ready }} ready, {{ sync.publish_stale }} with old metadata){% elif sync.publish_stale %}, all with old metadata{% endif %}{% else %}all published{% endif %}{% if sync.publish_queued %} · {{ sync.publish_queued }} queued{% endif %}{% if sync.targets %} · {% endif %}{% endif %}{% for item in sync.targets %}{{ item.target }}: {% if item.total %}{{ item.total }} to promote{% if item.new and item.behind_total %} ({{ item.new }} new, {{ item.behind_total }} behind){% elif item.new %}, all new{% else %}, all behind{% endif %}{% else %}up to date{% endif %}{% if item.queued %} · {{ item.queued }} queued{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
       {% if sync.has_newer %}<span class="status status-review">Pull before pushing</span>{% elif sync.has_pull %}<span class="status status-review">Available to pull</span>{% elif sync.has_error %}<span class="status status-failed">Check failed</span>{% endif %}
     </summary>
     {% if sync.publish_total or sync.publish_queued %}
@@ -217,15 +219,15 @@
       {% if sync.publish_total %}
       <form method="post" action="{% url 'catalog:publish-ready' %}">{% csrf_token %}<button class="button button-small" type="submit" title="Queue publication to this environment's Almonium for every ready edition (and any published edition with stale metadata), sources first.">Publish {{ sync.publish_total }} to Almonium</button></form>
       {% endif %}
-      <small class="muted">{% if sync.publish_total %}{% if sync.publish_ready %}{{ sync.publish_ready }} ready{% endif %}{% if sync.publish_ready and sync.publish_stale %}, {% endif %}{% if sync.publish_stale %}{{ sync.publish_stale }} metadata behind{% endif %} here.{% endif %}{% if sync.publish_queued %} {{ sync.publish_queued }} publication{{ sync.publish_queued|pluralize }} already queued.{% endif %}</small>
+      <small class="muted">{% if sync.publish_total %}{% if sync.publish_ready %}{{ sync.publish_ready }} ready and not published yet{% endif %}{% if sync.publish_ready and sync.publish_stale %}; {% endif %}{% if sync.publish_stale %}{{ sync.publish_stale }} published with old metadata{% endif %}.{% endif %}{% if sync.publish_queued %} {{ sync.publish_queued }} publication{{ sync.publish_queued|pluralize }} already queued.{% endif %}</small>
     </div>
     {% endif %}
     {% for item in sync.targets %}
     <div class="book-queue-actions">
       {% if item.total %}
-      <form method="post" action="{% url 'catalog:promotion-sync' %}">{% csrf_token %}<input type="hidden" name="target" value="{{ item.target }}"><input type="hidden" name="action" value="promote-all"><button class="button button-small" type="submit" title="Bundle and push every ready or published edition {{ item.target }} does not have yet, is behind on, or last failed for. New editions publish on {{ item.target }} by default."{% if item.remote and item.remote.newer_on_target %} onclick="return confirm('{{ item.target }} has {{ item.remote.newer_on_target|length }} edition(s) edited more recently than here. Promote {{ item.total }} edition(s) to {{ item.target }} anyway?')"{% endif %}>Promote {{ item.total }} to {{ item.target }}</button></form>
+      <form method="post" action="{% url 'catalog:promotion-sync' %}">{% csrf_token %}<input type="hidden" name="target" value="{{ item.target }}"><input type="hidden" name="action" value="promote-all"><button class="button button-small" type="submit" title="Bundle and push every ready or published edition {{ item.target }} does not have yet, is behind on, or last failed for. New editions publish on {{ item.target }} by default."{% if item.remote and item.remote.newer_on_target %} onclick="return confirm('{{ item.target }} has {{ item.remote.newer_on_target|length }} edition{{ item.remote.newer_on_target|length|pluralize }} edited more recently than here. Promote {{ item.total }} edition{{ item.total|pluralize }} to {{ item.target }} anyway?')"{% endif %}>Promote {{ item.total }} to {{ item.target }}</button></form>
       {% if item.new and item.behind_total %}
-      <form method="post" action="{% url 'catalog:promotion-sync' %}">{% csrf_token %}<input type="hidden" name="target" value="{{ item.target }}"><input type="hidden" name="action" value="promote-behind"><button class="button button-small button-secondary" type="submit" title="Only catch up the {{ item.behind_total }} edition(s) {{ item.target }} already has that changed or failed; leave the {{ item.new }} never-promoted edition(s) here.">Update {{ item.behind_total }} existing</button></form>
+      <form method="post" action="{% url 'catalog:promotion-sync' %}">{% csrf_token %}<input type="hidden" name="target" value="{{ item.target }}"><input type="hidden" name="action" value="promote-behind"><button class="button button-small button-secondary" type="submit" title="Only catch up the {{ item.behind_total }} edition{{ item.behind_total|pluralize }} {{ item.target }} already has that changed or failed; leave the {{ item.new }} never promoted here.">Update {{ item.behind_total }} existing</button></form>
       {% endif %}
       {% endif %}
       <form method="post" action="{% url 'catalog:promotion-sync' %}">{% csrf_token %}<input type="hidden" name="target" value="{{ item.target }}"><input type="hidden" name="action" value="check"><button class="button button-small button-secondary" type="submit" title="Ask {{ item.target }} what reviewed editions it holds, to see whether anything needs to be pulled before pushing.">Check {{ item.target }}</button></form>

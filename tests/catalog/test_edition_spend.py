@@ -35,6 +35,7 @@ def test_format_usd_keeps_fractions_of_a_cent_visible() -> None:
     assert format_usd(None) == "$0"
     assert format_usd(Decimal("4.375829")) == "$4.38"
     assert format_usd(Decimal("0.000609")) == "$0.0006"
+    assert format_usd(Decimal("1035.114")) == "$1,035.11"
 
 
 def test_edition_and_work_spend_sum_the_ledger_including_removed_editions() -> None:

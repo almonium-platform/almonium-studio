@@ -22,6 +22,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.spending.spend import purpose_label
 
 pytestmark = pytest.mark.django_db
 
@@ -242,7 +243,7 @@ def test_the_entries_tab_shows_the_dictionary_by_language_and_by_writer(
 
     assert "German" in page and "Opus-5.5 · v4 190" in page and "Fable-5.2 · v4 10" in page
     assert "definition too short or long 6%" in page
-    assert "800 <small>of 1000 (20% done)</small>" in page
+    assert "800 <small>of 1 000 (20% done)</small>" in page
     assert "claude-opus-5-5" in page and "$0.0315" in page and "stale" not in page
 
 
@@ -424,7 +425,7 @@ def test_calls_a_plan_turned_away_are_counted_in_one_line_and_not_listed(client,
     assert "turned away 6 times in the last hour" in page
     assert "every open Claude account refused" not in page
     assert page.count("cut off halfway") == 1
-    assert "last hour: 1 calls" in page
+    assert "last hour: 1 call," in page
 
 
 def test_claude_weekly_share_uses_the_account_that_served_the_call(
@@ -443,5 +444,21 @@ def test_claude_weekly_share_uses_the_account_that_served_the_call(
 
     page = _page(client)
     assert "0.50% wk" in page and "1.00% wk" in page
-    assert "claude-family last hour: 1 calls, about 0.50%" in page
-    assert "claude-almo last hour: 1 calls, about 1.00%" in page
+    assert "claude-family last hour: 1 call, about 0.50%" in page
+    assert "claude-almo last hour: 1 call, about 1.00%" in page
+
+
+def test_a_call_outside_the_books_says_what_it_was_asked_for(client, staff):
+    """Every dictionary call was listed as "Outside call" on a "Removed book"."""
+
+    configuration = ModelConfiguration.objects.create(
+        name="syllables", provider="claude-code", model="m", purpose="lexicon_syllables"
+    )
+    call = _call(None, None, prompt="outside-call", status=AIRun.Status.SUCCEEDED)
+    AIRun.objects.filter(pk=call.pk).update(model_configuration=configuration)
+
+    page = _page(client)
+
+    assert purpose_label("lexicon_syllables") in page
+    assert "Dictionary" in page
+    assert "Removed book</" not in page and "Outside call" not in page

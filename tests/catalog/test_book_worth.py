@@ -91,3 +91,19 @@ def test_the_page_shows_the_marks_and_saves_a_change(admin_client, client):
 
     detail = admin_client.get(reverse("catalog:edition-detail", args=[good.pk])).content.decode()
     assert "no more spending" not in detail
+
+
+def test_a_level_nobody_confirmed_is_counted_and_never_shown_as_a_question_mark():
+    original = book("marner")
+    for level in ("B1", None):
+        Edition.objects.create(
+            work=original.work,
+            slug=f"marner-en-{level}",
+            language="en",
+            edition_type="adaptation",
+            cefr_level=level,
+        )
+
+    (row,) = book_worth.rows()
+
+    assert (row["levels"], row["unconfirmed"]) == (["B1"], 1)

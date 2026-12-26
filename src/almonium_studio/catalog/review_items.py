@@ -164,7 +164,9 @@ def review_item(edition: Edition, warning: QAWarning) -> dict:
         item["links"].append(
             {"label": "Read beside the source", "url": _reader_url(edition, 1, changes=True)}
         )
-        if edition.supports_parallel_reading and edition.source_edition_id:
+        # The workspace pairs a text that did not come from the original here; for one that did
+        # it answers 404, and "Read beside the source" is that text's paired view.
+        if edition.inferred_alignment_source is not None:
             item["links"].append(
                 {
                     "label": "Paired review workspace",

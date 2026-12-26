@@ -2,21 +2,14 @@
 {% load catalog_extras %}
 {% block title %}Who’s Who · {{ edition.title }}{% endblock %}
 {% block content %}
-<style>
-.cast-page { max-width: 920px; margin-inline: auto; }
-.cast-page fieldset { border: 1px solid var(--border, #cbd5e1); border-radius: .5rem; padding: 1rem; margin: 1rem 0; min-width: 0; }
-.cast-page label:not(.checkbox-label) { display: grid; gap: .3rem; margin-bottom: .65rem; }
-.cast-page select, .cast-page textarea, .cast-page input:not([type="checkbox"]) { width: 100%; }
-.cast-page .checkbox-label { margin-top: .6rem; white-space: normal; }
-.cast-page .cast-quote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .75rem; }
-.cast-page .cast-publish { margin: 1rem 0; }
-.cast-page .cast-preview li { margin-bottom: .6rem; }
-@media (max-width: 600px) { .cast-page .cast-quote { grid-template-columns: 1fr; gap: 0; } }
-</style>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow"><a href="{% url 'catalog:edition-detail' edition.id %}">{{ edition.title }}</a></p>
+    <h1>Who’s Who</h1>
+    <p class="muted">What a reader is reminded of about each character, and from which chapter on.</p>
+  </div>
+</div>
 <div class="cast-page">
-  <p><a href="{% url 'catalog:edition-detail' edition.id %}">← {{ edition.title }}</a></p>
-  <h1>Who’s Who</h1>
-
   {% if blocked %}<p class="message warning">{{ blocked }}</p>{% endif %}
   {% if active %}
     <p class="message">Cast generation {{ run.get_status_display|lower }}. <a href="{% url 'catalog:character-cast' edition.id %}">Refresh status</a></p>
@@ -43,14 +36,14 @@
     </datalist>
     <section class="panel">
       <h2>Preview by reading progress</h2>
-      <form method="get">
+      <form class="filter-bar" method="get">
         <label>Last chapter finished
           <select name="through">
             <option value="">Select chapter</option>
             {% for chapter in chapters %}<option value="{{ chapter.sequence }}"{% if through == chapter.sequence %} selected{% endif %}>{{ chapter.sequence }} · {{ chapter.title|default:"Untitled" }}</option>{% endfor %}
           </select>
         </label>
-        <button class="button button-secondary" type="submit">Preview draft</button>
+        <button class="button button-small button-secondary" type="submit">Preview draft</button>
       </form>
       {% if through is not None %}
         <ul class="cast-preview">
@@ -79,8 +72,8 @@
         <form method="post" action="{% url 'catalog:save-character-cast' edition.id %}">
           {% csrf_token %}<input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="index" value="{{ card.index }}">
           {% for update in card.updates %}{% include "catalog/character_cast_update.html" with update=update update_index=forloop.counter0 %}{% endfor %}
-          <details><summary>Add a later update</summary>{% include "catalog/character_cast_update.html" %}</details>
-          <div class="actions">
+          <details class="cast-later"><summary>Add a later update</summary>{% include "catalog/character_cast_update.html" %}</details>
+          <div class="button-row">
             <button class="button button-secondary" type="submit" name="action" value="save">Save character</button>
             <button class="button button-secondary" type="submit" name="action" value="remove">Remove character from draft</button>
           </div>
@@ -88,7 +81,7 @@
       </details>
     {% endfor %}
     <details class="panel collapsible-panel">
-      <summary>Add a character</summary>
+      <summary><span class="summary-title">Add a character</span></summary>
       <form method="post" action="{% url 'catalog:save-character-cast' edition.id %}">
         {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
         {% include "catalog/character_cast_update.html" %}

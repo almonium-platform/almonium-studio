@@ -152,7 +152,7 @@ def test_the_dashboard_shows_the_newest_report_and_runs_the_guard_on_request(
 
     record_report()
     page = client.get(reverse("catalog:dashboard")).content.decode()
-    assert "0 call(s) paid twice" in page and "spend-guard-waste" not in page
+    assert "0 calls paid twice" in page and "spend-guard-waste" not in page
 
     ran = []
     monkeypatch.setattr(

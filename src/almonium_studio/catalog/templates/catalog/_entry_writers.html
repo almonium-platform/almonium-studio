@@ -2,8 +2,8 @@
 {% load catalog_extras %}
     <p class="muted">Each writer runs the entry writer (<code>lexicon/</code>) on one account (a Claude account, or Google's plan as <code>antigravity-cli</code>, which serves Gemini 4 Carbon and Claude Opus), for one language, from one headword list, on the owner's machine. A writer stops while its account is paused in the plans panel. Start and Pause take effect within a minute (the host timer <code>almonium-lexicon-writers.timer</code>); a writer that reaches the end of its list switches itself off. A writer waits out the plan's limits by itself. Pause at % is the five-hour session of a Claude account; Google's plan has no such stop.</p>
     {% if writers %}
-    <table class="ops-table">
-      <thead><tr><th>Language</th><th>List</th><th>Done</th><th>Account</th><th>Model</th><th>Workers</th><th>Pause at</th><th>Wanted</th><th>On the host</th><th>Last line</th><th></th></tr></thead>
+    <div class="table-scroll"><table class="ops-table writers-table">
+      <thead><tr><th>Language</th><th>List</th><th>Done</th><th>Account</th><th>Model</th><th>Workers</th><th>Pause at</th><th>Wanted</th><th>On the host</th><th>Last line</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
       <tbody>
         {% for w in writers %}
           <tr>
@@ -17,7 +17,7 @@
             <td>{{ w.pause_at_percent }}%</td>
             <td>{% if w.running %}<strong>on</strong>{% else %}off{% endif %}</td>
             <td>{{ w.state|default:"not seen yet" }}{% if w.checked_at %}<br><small>{{ w.checked_at|date:"H:i" }}</small>{% endif %}</td>
-            <td><small>{{ w.last_line|default:"–" }}</small></td>
+            <td class="writer-last"><small title="{{ w.last_line }}">{{ w.last_line|default:"–" }}</small></td>
             <td>
               <form method="post" action="{% url 'catalog:lexicon-writer' %}" class="ops-inline">
                 {% csrf_token %}<input type="hidden" name="writer" value="{{ w.id }}"><input type="hidden" name="back" value="{{ back }}">
@@ -28,14 +28,14 @@
           </tr>
         {% endfor %}
       </tbody>
-    </table>
+    </table></div>
     {% else %}
       <p class="muted">No writer is set up.</p>
     {% endif %}
     {% if entries.lists %}
     <details class="ops-list-meters">
       <summary>Lists: how deep each goes and how much of it is written <small class="muted">(counted {{ entries.built_at|date:"H:i" }}{% if entries.stale %}, stale{% endif %})</small></summary>
-      <table class="ops-table">
+      <div class="table-scroll"><table class="ops-table">
         <thead><tr><th>Language</th><th>List</th><th>Done</th><th>Words</th><th>Left</th><th>Frequency, top to deepest (Zipf)</th></tr></thead>
         <tbody>
           {% for meter in entries.lists %}
@@ -49,7 +49,7 @@
             </tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
     </details>
     {% endif %}
     <form method="post" action="{% url 'catalog:lexicon-writer' %}" class="ops-writer-form">
@@ -62,8 +62,8 @@
       <label>Effort <select name="effort">{% for e in writer_choices.efforts %}<option {% if e == "high" %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
       <label>Workers <input type="number" name="workers" value="2" min="1" max="{{ writer_choices.max_workers }}"></label>
       <label>Pause at % <input type="number" name="pause_at_percent" value="100" min="1" max="100"></label>
-      <label><input type="checkbox" name="start" value="1" checked> start now</label>
-      <button class="button button-small">Add writer</button>
+      <label class="checkbox-label"><input type="checkbox" name="start" value="1" checked> Start now</label>
+      <button class="button button-small" type="submit">Add writer</button>
     </form>
 
     {% if entries.machines %}
@@ -77,14 +77,14 @@
         {% for outcome in entries.repair.outcomes %}<li>{{ outcome.count }} {{ outcome.label }}</li>{% endfor %}
       </ul>
       {% if entries.repair.missing %}
-      <table class="ops-table">
+      <div class="table-scroll"><table class="ops-table">
         <thead><tr><th>Word</th><th>Written by</th><th>Stands</th><th>What is wrong</th></tr></thead>
         <tbody>
           {% for word in entries.repair.missing %}
           <tr><td>{{ word.language|upper }} <strong>{{ word.headword }}</strong></td><td>{{ word.writer }}</td><td>{{ word.state }}</td><td class="muted">{{ word.why }}</td></tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
       {% endif %}
     </details>
     {% endif %}
@@ -101,14 +101,14 @@
       </ul>
       {% if entries.sources.disputed %}
       <p class="muted">Disputed: the model proposed a change and the sources do not have it either. Nothing was changed.</p>
-      <table class="ops-table">
+      <div class="table-scroll"><table class="ops-table">
         <thead><tr><th>Word</th><th>Fact</th><th>The entry has</th><th>Proposed</th><th>Why</th></tr></thead>
         <tbody>
           {% for word in entries.sources.disputed %}
           <tr><td>{{ word.language|upper }} <strong>{{ word.headword }}</strong></td><td>{{ word.fact }}</td><td>{{ word.was }}</td><td>{{ word.now }}</td><td class="muted">{{ word.why }}</td></tr>
           {% endfor %}
         </tbody>
-      </table>
+      </table></div>
       {% endif %}
     </details>
     {% endif %}

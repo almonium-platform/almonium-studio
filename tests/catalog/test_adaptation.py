@@ -181,7 +181,7 @@ def test_applied_pilot_review_item_points_at_the_replaced_chapter(application, c
     panel = content[content.index('id="text-corrections"') :]
     assert '<p class="word-diff change-diff">' in panel
     assert "<del>" in panel and "<ins>" in panel
-    assert "<code>adaptation_chapter_replaced</code>" in content
+    assert 'title="adaptation_chapter_replaced"' in content
     link = f'<a href="{reader}?chapter=1&amp;{parallel.replace("&", "&amp;")}">'
     assert f"{link}Read Chapter I beside the source</a>" in content
     assert 'id="text-corrections"' in content
@@ -239,7 +239,8 @@ def test_legacy_review_item_recovers_the_pilot_from_its_message(application):
     assert "requeue_held" in guidance
     links = {link["label"]: link["url"] for link in item["links"]}
     assert links["Read beside the source"] == f"{reader}?chapter=1&{parallel}"
-    assert links["Paired review workspace"] == reverse("catalog:alignment-review", args=[target.id])
+    # The alignment workspace pairs texts that share no paragraphs; for a level it answers 404.
+    assert "Paired review workspace" not in links
 
 
 @pytest.mark.parametrize(

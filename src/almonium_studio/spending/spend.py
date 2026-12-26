@@ -66,6 +66,26 @@ PURPOSE_LABELS = {
     "sentence_adjudication": "Sentence alignment adjudication",
     "import_metadata": "Metadata detection",
     "description": "Description",
+    # calls asked over the gateway's outside door: the dictionary's own work, and the covers
+    "lexicon_entry": "Dictionary entry",
+    "lexicon_review": "Check of a dictionary entry",
+    "lexicon_review_rule": "Rule for checking entries",
+    "lexicon_repair": "Repair of a dictionary entry",
+    "lexicon_settle": "Doubted fact in an entry",
+    "lexicon_syllables": "Syllables of an entry",
+    "lexicon_translation": "Translation of an entry",
+    "lexicon_translation_judge": "Check of an entry's translation",
+    "lexicon_book_enrichment": "Dictionary gaps of a book",
+    "lexicon_book_recheck": "Second look at a book's gaps",
+    "book_senses": "Senses of a book's words",
+    "book_examples": "Examples from books",
+    "discover_resolution": "Sense in a sentence",
+    "cover_choice": "Cover choice",
+    "cover_check": "Cover check",
+    "cover_queries": "Cover search",
+    "publication_year": "Year of publication",
+    "source_check": "Source check",
+    "cross_check": "Comparison with other copies",
 }
 
 
@@ -81,7 +101,7 @@ def format_usd(value) -> str:
         return "$0"
     if amount < Decimal("0.01"):
         return f"${amount.quantize(Decimal('0.0001'))}"
-    return f"${amount.quantize(Decimal('0.01'))}"
+    return f"${amount.quantize(Decimal('0.01')):,}"
 
 
 def _lines(runs) -> list[dict[str, Any]]:

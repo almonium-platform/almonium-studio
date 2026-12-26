@@ -14,7 +14,7 @@
 {% if withdrawing %}
 <section class="panel withdrawals">
   <h2>Withdrawals in flight</h2>
-  <p class="muted">Almonium was asked to stop serving these books. The text and the source file go only once it confirms, so a request that stays here has not completed — open the edition to see its processing history or ask again.</p>
+  <p class="muted">Almonium was asked to stop serving these books. The text and the source file go only once it confirms, so a request that stays here has not completed; open the edition to see its processing history or ask again.</p>
   {% for edition in withdrawing %}
     <div class="run-row">
       <span>
@@ -44,9 +44,9 @@
       <div><dt>Removed</dt><dd>{{ tombstone.purged_at }}</dd></div>
       <div><dt>By</dt><dd>{{ tombstone.purged_by|default:"A removed account" }}</dd></div>
       <div><dt>Published</dt><dd>{% if tombstone.was_published %}Withdrawn from Almonium{% else %}Never published{% endif %}</dd></div>
-      <div><dt>Words</dt><dd>{{ tombstone.word_count }}</dd></div>
+      <div><dt>Words</dt><dd>{{ tombstone.word_count|thousands }}</dd></div>
       <div><dt>AI runs</dt><dd>{{ tombstone.ai_run_count }}</dd></div>
-      <div><dt>AI spend</dt><dd>${{ tombstone.ai_cost_usd|default_if_none:0|floatformat:4 }}</dd></div>
+      <div><dt>AI spend</dt><dd>{{ tombstone.ai_cost_usd|usd }}</dd></div>
     </dl>
     {% if tombstone.notes %}<p class="tombstone-notes">{{ tombstone.notes }}</p>{% endif %}
     {% if syncing and tombstone.spread or syncing and tombstone.removed_on or syncing and tombstone.copies_kept %}

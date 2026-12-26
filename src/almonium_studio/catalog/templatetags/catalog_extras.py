@@ -18,6 +18,14 @@ def thousands(value):
 
 
 @register.filter
+def code_words(value):
+    """A stored code as words: ``image_without_source`` as "Image without source"."""
+
+    text = str(value or "").replace("_", " ").replace("-", " ").strip()
+    return text[:1].upper() + text[1:]
+
+
+@register.filter
 def model_name(value):
     """A model, or several joined, named the short way: ``claude-opus-5-5`` as ``opus-5.5``."""
 

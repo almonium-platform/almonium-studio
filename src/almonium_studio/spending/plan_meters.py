@@ -104,9 +104,9 @@ class PlanMeter:
 
     @property
     def short_label(self) -> str:
-        """The provider, numbered when it is a second seat: Codex, Codex-2, Claude."""
+        """The provider, and which of its accounts: Codex, Codex-2, Claude-almo."""
 
-        seat = re.search(r"-(\d+)$", self.account)
+        seat = re.search(r"^\.?(?:claude|codex)-(\w+)$", self.account)
         return f"{self.provider_label}-{seat.group(1)}" if seat else self.provider_label
 
     @staticmethod
@@ -283,10 +283,12 @@ def plan_meters(*, include_archived: bool = False) -> list[PlanMeter]:
     )
 
 
-def archived_plan_meters() -> list[PlanMeter]:
-    """Archived plan accounts, ready to be restored from the dashboard."""
+def archived_plan_meters(every: list[PlanMeter] | None = None) -> list[PlanMeter]:
+    """Archived plan accounts, ready to be restored from the dashboard. ``every`` is what
+    ``plan_meters(include_archived=True)`` answered, where the caller has it."""
 
-    meters = [meter for meter in plan_meters(include_archived=True) if meter.archived]
+    every = plan_meters(include_archived=True) if every is None else every
+    meters = [meter for meter in every if meter.archived]
     seen = {(meter.provider, meter.account) for meter in meters}
     for about in PlanAccount.objects.filter(archived=True):
         if (about.provider, about.account) in seen:

@@ -1,16 +1,22 @@
 {% extends "catalog/base.html" %}
 {% block title %}Imports to look at · Almonium Studio{% endblock %}
 {% block content %}
-<p><a href="{% url 'catalog:dashboard' %}">Public books</a> · <a href="{% url 'catalog:book-queues' %}">Book queues</a></p>
-<div class="page-heading"><div><h1>Imports to look at</h1><p>{{ books }} book{{ books|pluralize }} in the last {{ days }} day{{ days|pluralize }}, by what is wrong and by the library the text came from</p></div></div>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow"><a href="{% url 'catalog:dashboard' %}">Public catalogue</a></p>
+    <h1>Imports to look at</h1>
+    <p class="muted">{{ books }} book{{ books|pluralize }} in the last {{ days }} day{{ days|pluralize }}, by what is wrong and by the library the text came from</p>
+  </div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'catalog:book-queues' %}">Book queues</a></div>
+</div>
+<form class="filter-bar" method="get" action="">
+  <label>Imports of the last <select name="days">{% for span in spans %}<option value="{{ span }}"{% if span == days %} selected{% endif %}>{% if span == 3650 %}ten years (all){% else %}{{ span }} day{{ span|pluralize }}{% endif %}</option>{% endfor %}</select></label>
+  <button class="button button-small" type="submit">Show</button>
+</form>
 <section class="panel">
   <p class="muted">Every import is measured as it is stored, a file that is no book is refused, and the source check says what it doubts. This page puts those notes side by side. One book with a reason may be the book; several books of one library with the same reason are a fault in how that library is read, and worth mending once in the code. A book is listed under each reason it has.</p>
-  <form method="get" action="">
-    <label>Imports of the last <select name="days">{% for span in spans %}<option value="{{ span }}"{% if span == days %} selected{% endif %}>{% if span == 3650 %}ten years (all){% else %}{{ span }} day{{ span|pluralize }}{% endif %}</option>{% endfor %}</select></label>
-    <button type="submit">Show</button>
-  </form>
   {% if groups %}
-  <ul>
+  <ul class="reason-list">
     {% for group in groups %}<li><a href="#{{ group.reason }}">{{ group.label }}</a>: {{ group.count }} book{{ group.count|pluralize }}{% for row in group.libraries %}{% if forloop.first %} ({% endif %}{{ row.label }} {{ row.books|length }}{% if forloop.last %}){% else %}, {% endif %}{% endfor %}</li>{% endfor %}
   </ul>
   {% else %}
@@ -21,7 +27,7 @@
 <section class="panel">
   <h2>Said as a pattern</h2>
   <p class="muted">When {{ pattern_books }} books of one library have the same reason within a day, one error is logged for all of them, and the alert "An import fault shared by several books" sends it. A library and a reason are said once a day.</p>
-  <ul>{% for pattern in patterns %}<li><small>{{ pattern.told_at|date:"j M Y H:i" }}</small> · {{ pattern.said }}</li>{% endfor %}</ul>
+  <ul class="reason-list">{% for pattern in patterns %}<li><small>{{ pattern.told_at|date:"j M Y H:i" }}</small> · {{ pattern.said }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% for group in groups %}
@@ -29,19 +35,19 @@
   <h2>{{ group.label }} <small class="muted">· {{ group.count }} book{{ group.count|pluralize }}</small></h2>
   {% for row in group.libraries %}
   <h3>{{ row.label }} <small class="muted">· {{ row.books|length }}</small></h3>
-  <table>
-    <thead><tr><th>Book</th><th>What was found</th><th>When</th>{% if group.waved %}<th></th>{% endif %}</tr></thead>
+  <div class="table-scroll"><table class="data-table import-faults">
+    <thead><tr><th>Book</th><th>What was found</th><th>When</th>{% if group.waved %}<th><span class="visually-hidden">Decision</span></th>{% endif %}</tr></thead>
     <tbody>
     {% for fault in row.books %}
     <tr>
-      <td><a href="{% url 'catalog:edition-detail' fault.edition.pk %}">{{ fault.edition.title|default:fault.edition.slug }}</a><br><small>{{ fault.edition.author }} · {{ fault.edition.language }} · {{ fault.edition.get_status_display }}</small></td>
+      <td><a href="{% url 'catalog:edition-detail' fault.edition.pk %}">{{ fault.edition.title|default:fault.edition.slug }}</a><small class="muted">{{ fault.edition.author }} · {{ fault.edition.language|upper }} · {{ fault.edition.get_status_display }}</small></td>
       <td>{{ fault.said|linebreaksbr }}</td>
-      <td><small>{{ fault.at|date:"j M Y H:i" }}</small></td>
-      {% if group.waved %}<td><form method="post" action="{% url 'catalog:import-looked-at' fault.edition.pk %}">{% csrf_token %}<input type="hidden" name="days" value="{{ days }}"><button type="submit" class="button button-secondary" title="Its chapters are right as they are: take the book off this page">Looked at, it is right</button></form></td>{% endif %}
+      <td class="nowrap muted">{{ fault.at|date:"j M Y H:i" }}</td>
+      {% if group.waved %}<td><form method="post" action="{% url 'catalog:import-looked-at' fault.edition.pk %}">{% csrf_token %}<input type="hidden" name="days" value="{{ days }}"><button type="submit" class="button button-small button-secondary" title="Its chapters are right as they are: take the book off this page">Looked at, it is right</button></form></td>{% endif %}
     </tr>
     {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% endfor %}
 </section>
 {% endfor %}

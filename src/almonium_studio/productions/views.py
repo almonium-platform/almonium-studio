@@ -68,7 +68,8 @@ def factory_switch_view(request: HttpRequest) -> HttpResponse:
             pause_book(row["edition"].id, note=f"Paused by {request.user}")
         messages.info(
             request,
-            f"{len(rows)} book(s) paused; steps already running finish, nothing new starts.",
+            f"{len(rows)} book{'' if len(rows) == 1 else 's'} paused; "
+            "steps already running finish, nothing new starts.",
         )
     elif action == "resume-books":
         for row in factory.queue():
@@ -91,7 +92,8 @@ def factory_switch_view(request: HttpRequest) -> HttpResponse:
         started = requeue_held()
         messages.info(
             request,
-            f"{len(started)} held book(s) started again; each goes on from what it has.",
+            f"{len(started)} held book{'' if len(started) == 1 else 's'} started again; "
+            "each goes on from what it has.",
         )
     else:
         messages.error(request, "Choose start or pause.")

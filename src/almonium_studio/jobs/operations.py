@@ -30,6 +30,8 @@ from almonium_studio.catalog.models import AIRun, LexiconWriter, PipelineRun, Pl
 from almonium_studio.dictionary import lexicon_writers
 from almonium_studio.dictionary.lexicon_status import lexicon_status
 from almonium_studio.jobs.activity import ACTIVE_STATUSES, _fingerprint
+from almonium_studio.spending import outside_calls
+from almonium_studio.spending.spend import purpose_label
 
 PAGE = 200
 FILTERS = {
@@ -49,6 +51,7 @@ MODEL_NAMES = {
     "claude-sonnet-5-5": "Sonnet",
     "claude-fable-5-1": "Fable",
     "gpt-6-astra": "Astra",
+    "gpt-6.2-astra": "Astra",
     "gpt-6.1-sol": "Sol",
     "gpt-6-sol": "Sol",
 }
@@ -70,6 +73,8 @@ PROMPT_NAMES = {
     "contextual-glosses": "Write notes",
     "modernisation-edition-advice": "Advise on modernising",
 }
+# Calls that belong to no edition, by how their purpose begins.
+OUTSIDE_FIELDS = {"lexicon": "Dictionary", "cover": "Covers", "discover": "Dictionary"}
 PROGRESS = re.compile(r"\s*\(\d+%\)")
 
 
@@ -88,10 +93,25 @@ def _running_filter(now: datetime) -> Q:
     ) & (Q(pipeline_run__isnull=True) | Q(pipeline_run__status__in=ACTIVE_STATUSES))
 
 
-def _operation(prompt: str, stage: str | None) -> str:
+def _operation(prompt: str, stage: str | None, purpose: str = "") -> str:
+    if prompt == outside_calls.PROMPT_NAME and purpose:
+        # The caller's own prompt: only what it was asked for says what the call did.
+        return purpose_label(purpose)
     if prompt == "chapter-analysis":
         return "Grade a source chapter" if stage == "chapter_analysis" else "Judge difficulty"
     return PROMPT_NAMES.get(prompt) or prompt.replace("-", " ").capitalize()
+
+
+def _subject(row: dict) -> str:
+    """What the call was about: its book, or for work outside the books its field."""
+
+    title = row["edition__title"] or row["tombstone__title"]
+    if title:
+        return title
+    if row["prompt_template__name"] != outside_calls.PROMPT_NAME:
+        return "Removed book"
+    purpose = row["model_configuration__purpose"]
+    return next((name for start, name in OUTSIDE_FIELDS.items() if purpose.startswith(start)), "")
 
 
 def _account_names() -> dict[tuple[str, str], str]:
@@ -204,6 +224,7 @@ def _calls(now: datetime, *, chosen: str, work: str, before: datetime | None) ->
             "tombstone__title",
             "model_configuration__provider",
             "model_configuration__model",
+            "model_configuration__purpose",
             "prompt_template__name",
             "pipeline_run__stage",
             "pipeline_run__status",
@@ -247,12 +268,16 @@ def _call_lines(rows: list[dict], now: datetime) -> list[dict]:
             {
                 "kind": "call",
                 "at": row["created_at"],
-                "book": row["edition__title"] or row["tombstone__title"] or "Removed book",
+                "book": _subject(row),
                 "edition_id": row["edition_id"],
                 "work_id": row["edition__work_id"],
                 "level": row["level"] or pilot.get("level") or "",
                 "chapter": row["chapter"] or pilot.get("chapter") or "",
-                "text": _operation(row["prompt_template__name"], row["pipeline_run__stage"]),
+                "text": _operation(
+                    row["prompt_template__name"],
+                    row["pipeline_run__stage"],
+                    row["model_configuration__purpose"],
+                ),
                 "plan": PLAN_NAMES.get(provider, provider),
                 "provider": provider,
                 "model": MODEL_NAMES.get(
