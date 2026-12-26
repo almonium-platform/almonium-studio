@@ -2694,6 +2694,25 @@ asks about no such form. Counted before it ran: 114 forms in 44 entries (Polish 
 first model's half was tried on 29 of them without writing a record: all 29 answers were well made. The rule
 first doubled a sound in six forms (terroryście with three r); reading the questions found it.
 
+**Polish and Dutch had no syllable dots (27 December 2026).** Reading those forms showed that the old ones had
+a dot only before the stress mark (/alka.ˈlɔjdu/), and so had their words: both languages were first written
+from a one-line rule that did not ask for the dots (`prompting.PRONUNCIATION_V4`, prompt v4.19), and the one
+dot is ingest's (`ingest_v4.dotted`). Prompt v4.30 gave both the symbol list and its conventions, and entries
+written since have the dots (0 of 89 without), but no pass went over the entries written before: 32,519 Polish
+and 26,325 Dutch entries, 157,177 transcriptions, where every other language has under ten such entries.
+`syllable_pass.py` is that pass. It collects each transcription once for each spelling (119,448), a model
+returns it with the dots (Opus, low effort, 80 to a call, through the gateway), and code takes an answer only
+if it is the transcription it was given with dots added and nothing else: the same signs in the same order,
+every dot and stress mark where it was, no dot inside an affricate or before a length mark, and one vowel to
+every syllable of every word (`accepts`). Where two vowel letters stand side by side the number of syllables is
+a judgement, a diphthong to one reader and two syllables to another (6,864 of them, mostly Dutch): those go to
+a second model that does not see the first answer (`check`), and the dots are written only where it counts as
+many syllables in every word; where a consonant goes is the first model's to say. `apply` writes into the
+entries' own files and leaves a file alone that a rule would then read otherwise or the dictionary's check
+would keep out. A transcription is the same value to the second look whatever its dots (`settle_v4.answers`),
+so nothing decided about a Polish or Dutch transcription is asked again. A transcription that is wrong in some
+other way stays wrong here: this pass can add dots only.
+
 **The second look read copies that are published nowhere.** A word written under two of its spellings is
 published under one (`ingest_v4.find_duplicates`: урожай is served as врожай, akasa as akasha), and ingest drops
 the other copy. The second look read the entries without that, asked about the copies too, and their answers

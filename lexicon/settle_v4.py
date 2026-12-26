@@ -291,7 +291,9 @@ def follow_leads(lang, entry):
                 as_the_word_was = not form.get("reading") and witness.nuclei(has) > 1 and laid_out(has)[2] == laid_out(decision["was"])[2] != laid_out(said)[2]
                 if not must or (must == laid_out(has)[0] and not as_the_word_was):
                     continue
-            if would == has or any(lead["lexeme"] == decision["lexeme"] and lead["variety"] == variety and lead["was"] == has for lead in leads):
+            if would and laid_out(would)[::2] == laid_out(has)[::2]:
+                continue  # the form has those sounds and that stress: where its dots stand is not the word's correction
+            if any(lead["lexeme"] == decision["lexeme"] and lead["variety"] == variety and lead["was"] == has for lead in leads):
                 continue
             if would and form.get("reading") and check_v4.stress_apart({"reading": form["reading"], "ipa": would}):
                 continue
@@ -358,8 +360,12 @@ def answers(decision, lead):
     its stress too; one about the stress alone said nothing of the sounds."""
     asked = "sounds" if lead["fact"] == "transcription" else lead["fact"]
     same_fact = decision.get("fact") == asked or (asked == "stressed syllable" and decision.get("fact") == "sounds")
+    # A transcription is the same value whatever its syllable dots: syllable_pass.py put dots into every Polish and
+    # Dutch transcription written without them, and what was decided about one of them is decided still.
+    same_value = decision.get("was") == lead["was"] or (asked in ("sounds", "stressed syllable", FORM_FOLLOWS) and isinstance(decision.get("was"), str)
+                                                       and decision["was"].replace(".", "") == lead["was"].replace(".", ""))
     return (same_fact and decision.get("lexeme") == lead["lexeme"] and decision.get("variety") == lead.get("variety")
-            and decision.get("was") == lead["was"] and (decision.get("sources") or 1) >= (lead.get("sources") or 1))
+            and same_value and (decision.get("sources") or 1) >= (lead.get("sources") or 1))
 
 
 def still_open(leads, decisions):

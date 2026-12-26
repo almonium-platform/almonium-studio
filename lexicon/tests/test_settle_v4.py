@@ -162,6 +162,14 @@ def test_a_fact_decided_once_is_not_asked_about_again_until_another_dictionary_c
     assert settle_v4.still_open([whole], [{**stress, "verdict": "keep"}]) == [whole]  # the stress alone said nothing of the sounds
 
 
+def test_a_decision_about_a_transcription_stands_when_the_transcription_has_its_syllable_dots_since():
+    kept = {"fact": "stressed syllable", "lexeme": 0, "variety": "pl-PL", "was": "/abdɨ.ˈkat͡sja/", "verdict": "keep", "sources": 1}
+    lead = {"fact": "stressed syllable", "lexeme": 0, "variety": "pl-PL", "was": "/ab.dɨ.ˈka.t͡sja/", "sources": 1}
+    assert settle_v4.answers(kept, lead) and settle_v4.still_open([lead], [kept]) == []
+    assert not settle_v4.answers(kept, {**lead, "was": "/ab.ˈdɨ.ka.t͡sja/"})  # another stress is another value
+    assert not settle_v4.answers({**kept, "fact": "plural", "was": "a.b"}, {**lead, "fact": "plural", "was": "ab"})  # only of a transcription
+
+
 def test_a_form_spelt_as_the_word_is_transcribed_as_the_word_is_after_a_change():
     forms = lambda: [{"form": "technikum", "features": {"Number": "Sing"}, "ipa": {"pl-PL": "/ˈtɛxɲikum/"}},  # noqa: E731
                      {"form": "technika", "features": {"Number": "Plur"}, "ipa": {"pl-PL": "/ˈtɛxɲika/"}}]
