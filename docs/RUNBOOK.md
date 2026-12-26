@@ -1651,6 +1651,14 @@ From a shell, `manage.py book_worth list` prints every book with its figures as 
 names no public book stops the load before anything is written. The reasons are the keys of
 `book_worth.TAGS`.
 
+### A book served as "book-7"
+
+An address is written from the title in Latin letters (`titles.address_of`): Cyrillic and Greek
+are romanised, Ukrainian by its own readings. A book imported before 26 December 2026 whose
+title had no Latin letter was named `book` or `book-N`. `manage.py readdress` lists those and
+what each would be called; `--apply` renames the work and its editions, takes each published
+edition off Almonium under the old address and publishes it again under the new one.
+
 ### Prepared book queues
 
 Open **Public catalogue → Book queues** to save a named list for review. Choose

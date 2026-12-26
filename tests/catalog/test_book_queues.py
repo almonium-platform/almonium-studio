@@ -296,3 +296,42 @@ def test_the_lists_page_brings_in_and_shows_what_came_of_each_book(
         response = client.post(reverse("catalog:book-queue-bring-in", args=[queue.pk]))
     assert response.status_code == 302
     assert "Arriving" in client.get(reverse("catalog:book-queue", args=[queue.pk])).content.decode()
+
+
+def test_a_book_served_as_book_n_gets_an_address_from_its_title(monkeypatch):
+    work = Work.objects.create(
+        title="Преступление и наказание", slug="book-28", author="Writer", original_language="ru"
+    )
+    source = Edition.objects.create(
+        work=work, slug="book-28-ru-original", language="ru", status=Edition.Status.PUBLISHED
+    )
+    level = Edition.objects.create(
+        work=work,
+        slug="book-28-ru-original-b1",
+        language="ru",
+        source_edition=source,
+        edition_type=Edition.EditionType.ADAPTATION,
+    )
+    sent = []
+    monkeypatch.setattr(
+        "almonium_studio.catalog.management.commands.readdress.withdraw_from_almonium",
+        lambda edition: sent.append(("down", edition.slug)),
+    )
+    monkeypatch.setattr(
+        "almonium_studio.catalog.management.commands.readdress.publish_edition.run",
+        lambda pk: sent.append(("up", Edition.objects.get(pk=pk).slug)),
+    )
+
+    call_command("readdress")
+    assert Work.objects.get(pk=work.pk).slug == "book-28" and not sent
+
+    call_command("readdress", "--apply")
+    source.refresh_from_db(), level.refresh_from_db()
+    assert Work.objects.get(pk=work.pk).slug == "prestuplenie-i-nakazanie"
+    assert source.slug == "prestuplenie-i-nakazanie-ru-original"
+    assert level.slug == "prestuplenie-i-nakazanie-ru-original-b1"
+    assert source.status == Edition.Status.READY  # until the publication that follows
+    assert sent == [
+        ("down", "book-28-ru-original"),
+        ("up", "prestuplenie-i-nakazanie-ru-original"),
+    ]

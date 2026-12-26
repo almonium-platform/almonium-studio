@@ -24,3 +24,17 @@ def test_an_elision_capitalises_the_word_after_it_but_a_contraction_does_not():
 def test_an_author_keeps_a_lower_case_particle():
     assert calm_title("JULES VERNE") == "Jules Verne"
     assert calm_title("HONORÉ DE BALZAC") == "Honoré de Balzac"
+
+
+def test_an_address_is_written_in_latin_letters_from_cyrillic_and_greek():
+    from almonium_studio.titles import address_of
+
+    assert address_of("Преступление и наказание", "ru") == "prestuplenie-i-nakazanie"
+    assert address_of("Мёртвые души", "ru") == "myortvye-dushi"
+    # Ukrainian reads г, и and і its own way
+    assert (
+        address_of("Хіба ревуть воли, як ясла повні?", "uk") == "khiba-revut-voly-yak-yasla-povni"
+    )
+    assert address_of("Кайдашева сім'я", "uk") == "kaydasheva-simya"
+    assert address_of("Η Φόνισσα", "el") == "i-fonissa"
+    assert address_of("Die Verwandlung", "de") == "die-verwandlung"

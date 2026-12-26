@@ -62,3 +62,45 @@ def calm_title(title: str) -> str:
         return word[0].upper() + word[1:]
 
     return _WORD.sub(capitalise, lowered)
+
+
+# Latin letters for the scripts whose titles would otherwise leave nothing for an address:
+# "Преступление и наказание" slugified to "" and the book was served as "book-28". The tables
+# are the plain reader's romanisation, not a scholar's: an address is typed and read aloud.
+_CYRILLIC = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "zh",
+    "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
+    "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts",
+    "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu",
+    "я": "ya",
+}  # fmt: skip
+# Ukrainian reads four of those letters otherwise and has four of its own.
+_UKRAINIAN = _CYRILLIC | {
+    "г": "h", "ґ": "g", "е": "e", "є": "ye", "и": "y", "і": "i", "ї": "yi", "щ": "shch",
+    "'": "", "’": "", "ʼ": "",
+}  # fmt: skip
+_GREEK = {
+    "α": "a", "β": "v", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "i", "θ": "th",
+    "ι": "i", "κ": "k", "λ": "l", "μ": "m", "ν": "n", "ξ": "x", "ο": "o", "π": "p",
+    "ρ": "r", "σ": "s", "ς": "s", "τ": "t", "υ": "y", "φ": "f", "χ": "ch", "ψ": "ps",
+    "ω": "o",
+}  # fmt: skip
+
+
+def address_of(title: str, language: str = "") -> str:
+    """A title as the Latin-letter slug of an address; empty when nothing of it can be written."""
+
+    import unicodedata
+
+    from django.utils.text import slugify
+
+    letters = _UKRAINIAN if language[:2].lower() == "uk" else _CYRILLIC
+    written = []
+    # accents come off first, so that "ό" finds its letter and "й", "ё", "ї" keep theirs
+    for letter in unicodedata.normalize("NFC", title.lower()):
+        if letter in letters:
+            written.append(letters[letter])
+            continue
+        bare = unicodedata.normalize("NFD", letter)[0]
+        written.append(_GREEK.get(bare, letter))
+    return slugify("".join(written))

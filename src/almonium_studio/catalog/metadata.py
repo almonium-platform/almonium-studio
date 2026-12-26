@@ -19,7 +19,6 @@ from typing import Any
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from django.utils.text import slugify
 
 from almonium_studio import __version__
 from almonium_studio.ai import gateway
@@ -46,7 +45,7 @@ from almonium_studio.catalog.models import (
 from almonium_studio.ingest.epub_cover import has_cover
 from almonium_studio.languages import LANGUAGES, normalize_language_code
 from almonium_studio.models import EditionMetadata
-from almonium_studio.titles import calm_title
+from almonium_studio.titles import address_of, calm_title
 
 logger = logging.getLogger(__name__)
 
@@ -452,7 +451,9 @@ def _finalize_slugs(edition: Edition, provenance: dict[str, str]) -> None:
         and provenance.get("work_slug") != PROVENANCE_USER
         and work.title
     ):
-        work.slug = _unique_slug(Work, slugify(work.title), exclude_id=work.id)
+        work.slug = _unique_slug(
+            Work, address_of(work.title, work.original_language), exclude_id=work.id
+        )
     if (
         edition.slug.startswith(PROVISIONAL_SLUG_PREFIX)
         and provenance.get("edition_slug") != PROVENANCE_USER
