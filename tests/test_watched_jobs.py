@@ -319,6 +319,23 @@ def _plans_tasks() -> dict:
     return {name.rsplit(".", 1)[1]: app.tasks[name] for name in names}
 
 
+def test_a_plan_that_refuses_is_not_logged_as_a_fault_of_the_job():
+    """Celery logs what a task ``throws`` at INFO; anything else is an error and alerts."""
+
+    import logging
+    from types import SimpleNamespace
+
+    from celery.app.trace import get_log_policy
+
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+
+    raised = SimpleNamespace(internal=False)
+    for name, task in _plans_tasks().items():
+        for refusal in (AllowanceUsedUp("the week is used up"), NetworkDown("no route")):
+            assert get_log_policy(task, raised, refusal).severity == logging.INFO, name
+        assert get_log_policy(task, raised, ValueError("a fault")).severity == logging.ERROR, name
+
+
 def test_every_job_of_the_plans_queue_is_watched_or_named_here_with_its_reason():
     """A new long job that nobody watches stays "running" for ever when a release stops it."""
 

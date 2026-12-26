@@ -2,12 +2,26 @@ from __future__ import annotations
 
 import os
 
-from celery import Celery
+from celery import Celery, Task
 from celery.signals import celeryd_after_setup, worker_ready
+
+from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "almonium_studio.config.settings")
 
-app = Celery("almonium_studio")
+
+class StudioTask(Task):
+    """Every job here. A plan that refuses, or a provider that cannot be reached, is the
+    plan's state and no fault of the job: the job has recorded it and is started again when
+    the plan answers, and "AI plan used up" is the alert for it. Celery logs these as
+    "raised expected" at INFO, without a traceback, so "Studio logging errors" is left for
+    faults: on 25 December 2026 it fired on 220 jobs a used-up Codex week had refused.
+    """
+
+    throws = (AllowanceUsedUp, NetworkDown)
+
+
+app = Celery("almonium_studio", task_cls=StudioTask)
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 # The tasks live with what they do. Each keeps the name it had in catalog/tasks.py
