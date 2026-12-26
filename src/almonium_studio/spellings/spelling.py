@@ -89,6 +89,7 @@ import json
 
 from django.db import IntegrityError, transaction
 
+from almonium_studio.catalog import counts_ahead
 from almonium_studio.catalog.models import Edition, EditionArtifact, QAWarning
 from almonium_studio.processing import spelling
 
@@ -435,6 +436,9 @@ def _a(name: str) -> str:
 def recorded(edition: Edition) -> dict | None:
     """The count of the text as it stands, or None when it has not been counted."""
 
+    ahead = counts_ahead.read(edition)
+    if ahead is not None:
+        return ahead.spelling
     return (
         edition.artifacts.filter(kind=EditionArtifact.Kind.SPELLING, is_current=True)
         .values_list("payload", flat=True)

@@ -195,3 +195,17 @@ def test_a_cap_must_be_dollars(client, ledger):
     client.post(reverse("catalog:set-budgets"), {"cap-openai": "-3"})
     client.post(reverse("catalog:set-budgets"), {"cap-openai": "lots"})
     assert not ProviderBudget.objects.exists()
+
+
+def test_every_provider_read_at_once_costs_what_each_costs_alone(ledger):
+    call, _modal = ledger
+    call("openai", "1.25")
+    call("openai", "0.75", days_ago=40)
+    call("codex", "2.00")
+    call("newcomer", "0.10")
+    call("idle", "0")
+
+    together = budgets.spent_by_provider()
+
+    assert together == {name: budgets.spent(name) for name in ("openai", "codex", "newcomer")}
+    assert "idle" not in {line.provider for line in budgets.overview()}

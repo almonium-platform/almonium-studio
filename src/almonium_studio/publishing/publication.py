@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 
+from almonium_studio.catalog import counts_ahead
 from almonium_studio.catalog.models import Edition, EditionArtifact
 from almonium_studio.levels.adaptation_floor import reached_levels
 from almonium_studio.spellings.spelling import published_spelling, spelling_updated
@@ -201,6 +202,9 @@ def withdraw_from_almonium(edition: Edition) -> bool:
 def vocabulary_profile(edition: Edition) -> dict[str, Any] | None:
     """How large a vocabulary this edition's text asks for; None until its words are counted."""
 
+    ahead = counts_ahead.read(edition)
+    if ahead is not None:
+        return ahead.vocabulary
     return (
         edition.artifacts.filter(kind=EditionArtifact.Kind.WORD_COUNTS, is_current=True)
         .values_list("payload__profile", flat=True)

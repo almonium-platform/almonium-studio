@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from django.conf import settings
-from django.db.models import Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from almonium_studio.ai.cli_calls import BudgetReached
@@ -96,6 +96,24 @@ def spent(provider: str, since: datetime | None = None) -> Decimal:
     return total or Decimal("0")
 
 
+def spent_by_provider(since: datetime | None = None) -> dict[str, Decimal]:
+    """``spent`` for every provider with a call that cost something, in one reading of the
+    ledger. A provider of the ledger that is not in it has cost nothing."""
+
+    return {
+        row["model_configuration__provider"]: row["usd"] or Decimal("0")
+        for row in AIRun.objects.filter(
+            created_at__gte=since or month_start(), imported_answer=False
+        )
+        .order_by()
+        .values("model_configuration__provider")
+        .annotate(
+            usd=Sum("estimated_cost_usd"), costly=Count("id", filter=~Q(estimated_cost_usd=0))
+        )
+        if row["costly"]
+    }
+
+
 def cap(provider: str) -> Decimal | None:
     """The monthly cap the owner set, or for Modal the free credits' default."""
 
@@ -160,16 +178,12 @@ def overview() -> list[Line]:
     """Every provider's month: what it cost and its cap, money first."""
 
     since = month_start()
-    known = set(PROVIDERS) | set(
-        AIRun.objects.filter(created_at__gte=since, imported_answer=False)
-        .exclude(estimated_cost_usd=0)
-        .values_list("model_configuration__provider", flat=True)
-        .distinct()
-    )
+    ledger = spent_by_provider(since)
     lines = []
-    for provider in known:
+    for provider in set(PROVIDERS) | set(ledger):
         name, metered = PROVIDERS.get(provider, (provider, True))
-        lines.append(Line(provider, name, metered, spent(provider, since), cap(provider)))
+        usd = spent("modal", since) if provider == "modal" else ledger.get(provider, Decimal("0"))
+        lines.append(Line(provider, name, metered, usd, cap(provider)))
     return sorted(lines, key=lambda line: (not line.metered, line.name))
 
 

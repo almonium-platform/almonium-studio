@@ -10,13 +10,32 @@ from almonium_studio.alignment.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import Edition, EditionArtifact
 
 
-def pair_hash(primary, secondary):
+def _hashed_side(block):
     # Include segmentation itself: changing the NLP version/boundaries cannot reuse spans.
-    data = [
-        [str(b.id), b.text, b.sentences, str(b.align_group), b.edition.language]
-        for b in (primary, secondary)
-    ]
-    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+    return json.dumps(
+        [
+            str(block.id),
+            block.text,
+            block.sentences,
+            str(block.align_group),
+            block.edition.language,
+        ],
+        sort_keys=True,
+    )
+
+
+def pair_hash(primary, secondary):
+    return pair_hashes(primary, secondary)[0]
+
+
+def pair_hashes(primary, secondary):
+    """The pair's hash read from either side: (primary first, secondary first)."""
+
+    first, second = _hashed_side(primary), _hashed_side(secondary)
+    return tuple(
+        hashlib.sha256(f"[{one}, {other}]".encode()).hexdigest()
+        for one, other in ((first, second), (second, first))
+    )
 
 
 def canonical_root(edition):
@@ -34,11 +53,18 @@ def _blocks(edition, read):
 
     if read is not None and edition.id in read:
         return read[edition.id]
-    blocks = list(
-        edition.blocks.select_related("chapter", "edition").order_by(
-            "chapter__sequence", "sequence"
-        )
-    )
+    # The edition and the chapters are given to the blocks here: joined to the query, both
+    # would be sent and built again for every paragraph of a book.
+    chapters = {chapter.id: chapter for chapter in edition.chapters.all()}
+    ordered = edition.blocks.order_by("chapter__sequence", "sequence")
+    if read is not None:
+        # Whoever reads a whole family of editions compares their words, not how they are set.
+        ordered = ordered.defer("attributes", "source_ref")
+    blocks = list(ordered)
+    for block in blocks:
+        block.edition = edition
+        if block.chapter_id in chapters:
+            block.chapter = chapters[block.chapter_id]
     if read is not None:
         read[edition.id] = blocks
     return blocks
@@ -211,8 +237,8 @@ def _joins(origin, editions, pairs, own, wanted, compact):
         if block is not None:
             legs[index] = (
                 block,
-                (pair_hash(block, p), pair_hash(p, block)),
-                (pair_hash(block, s), pair_hash(s, block)),
+                pair_hashes(block, p),
+                pair_hashes(block, s),
             )
     if compact:
         artifacts = {}
@@ -265,7 +291,7 @@ def _reading(edition, other, behind=False, *, compact=False):
     pairs = inherited_pairs(edition, other)
     if not pairs:
         return None
-    own = [(pair_hash(p, s), pair_hash(s, p)) for p, s in pairs]
+    own = [pair_hashes(p, s) for p, s in pairs]
     artifacts = _direct_alignments(
         edition, other, [digest for both in own for digest in both], compact
     )
@@ -348,7 +374,7 @@ def _reader_groups(row):
 
 
 def aligned_data(artifacts, primary, secondary):
-    return _oriented(artifacts, pair_hash(primary, secondary), pair_hash(secondary, primary))
+    return _oriented(artifacts, *pair_hashes(primary, secondary))
 
 
 def _oriented(artifacts, forward, backward):

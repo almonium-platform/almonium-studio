@@ -18,6 +18,7 @@ from django.conf import settings
 
 from almonium_studio.alignment.offline_sentence_alignment import (
     available_models,
+    digest_of,
     processor_version,
     queue_alignment,
     runs_of_pair,
@@ -27,7 +28,7 @@ from almonium_studio.alignment.parallel_content import (
     canonical_root,
     common_origin,
     inherited_pairs,
-    pair_hash,
+    pair_hashes,
 )
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun
 from almonium_studio.spending import estimates
@@ -66,12 +67,12 @@ def latest_run(edition, other):
     return runs_of_pair(edition.id, other.id).first()
 
 
-def _is_for_this_text(run, edition, other, pairs, read):
+def _is_for_this_text(run, edition, other, digests, read):
     """Whether the job was queued for the text and sentences the pair has now."""
 
     if run.edition_id != edition.id:
-        pairs = inherited_pairs(other, edition, read)
-    return run.input_hash == text_digest(pairs)
+        return run.input_hash == text_digest(inherited_pairs(other, edition, read))
+    return run.input_hash == digest_of([forward for forward, _backward in digests])
 
 
 def pair_status(edition, other, read=None):
@@ -98,13 +99,21 @@ def pair_status(edition, other, read=None):
         status["badge"] = BADGES[status["state"]]
         return status
     versions = [processor_version(model) for model in available_models()]
-    digests = [(pair_hash(p, s), pair_hash(s, p)) for p, s in pairs]
-    rows = EditionArtifact.objects.filter(
-        kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
-        edition__in=[edition, other],
-        processor_version__in=versions,
-        input_hash__in=[digest for both in digests for digest in both],
-    ).values_list("input_hash", "is_current")
+    digests = [pair_hashes(p, s) for p, s in pairs]
+    wanted = {digest for both in digests for digest in both}
+    # Every alignment of the two editions, sifted here: naming a long book's fifteen thousand
+    # hashes in the query takes several times as long.
+    rows = [
+        (digest, is_current)
+        for digest, is_current in EditionArtifact.objects.filter(
+            kind=EditionArtifact.Kind.SENTENCE_ALIGNMENT,
+            edition__in=[edition, other],
+            processor_version__in=versions,
+        )
+        .order_by()
+        .values_list("input_hash", "is_current")
+        if digest in wanted
+    ]
     current_hashes = {digest for digest, is_current in rows if is_current}
     retired_hashes = {digest for digest, is_current in rows if not is_current}
     embed_chars = 0
@@ -123,7 +132,7 @@ def pair_status(edition, other, read=None):
         embed_chars, model or settings.NLP_EMBEDDING_MODEL
     )
     # Whether the last job was for the text and sentences the pair has now.
-    status["same_text"] = bool(run) and _is_for_this_text(run, edition, other, pairs, read)
+    status["same_text"] = bool(run) and _is_for_this_text(run, edition, other, digests, read)
     if status["same_text"] and run.status in (
         PipelineRun.Status.QUEUED,
         PipelineRun.Status.RUNNING,

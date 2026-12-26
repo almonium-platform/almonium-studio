@@ -19,7 +19,8 @@ from __future__ import annotations
 from hashlib import sha256
 
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models import Count, Max
+from django.db.models import Count, Max, TextField
+from django.db.models.functions import MD5, Cast
 from django.http import HttpRequest, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404
 
@@ -83,7 +84,11 @@ def work_activity(work: Work) -> dict:
     return {
         "fingerprint": _fingerprint(
             _editions(editions),
-            runs.order_by("id").values_list("id", "status", "progress", "summary", "error"),
+            # The summaries are hashed in the database: a book's runs hold megabytes of them,
+            # and every open page asks this every few seconds.
+            runs.order_by("id")
+            .annotate(said=MD5(Cast("summary", TextField())))
+            .values_list("id", "status", "progress", "said", "error"),
             [(ai_calls["count"], ai_calls["latest"])],
         ),
         "active": _active(runs),

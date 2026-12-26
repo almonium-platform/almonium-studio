@@ -104,7 +104,10 @@ class PipelineRun(TimestampedModel):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["status", "created_at"])]
+        indexes = [
+            models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["stage", "created_at"], name="catalog_run_stage_created_idx"),
+        ]
 
     @property
     def reads_its_edition(self) -> bool:
@@ -347,6 +350,8 @@ class AIRun(TimestampedModel):
 
     class Meta:
         ordering = ["-created_at"]
+        # Operations and Spending read the ledger by date: the newest calls, one month's sum.
+        indexes = [models.Index(fields=["created_at"], name="catalog_airun_created_idx")]
 
     USAGE_FIELDS = (
         "input_tokens",

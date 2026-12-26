@@ -89,7 +89,13 @@ def _pairs(primary_id, secondary_id):
 def text_digest(pairs):
     """The fingerprint of the text and sentences a job is queued for."""
 
-    return hashlib.sha256(json.dumps([pair_hash(p, s) for p, s in pairs]).encode()).hexdigest()
+    return digest_of([pair_hash(p, s) for p, s in pairs])
+
+
+def digest_of(hashes):
+    """``text_digest`` for a caller that holds the pairs' hashes already."""
+
+    return hashlib.sha256(json.dumps(hashes).encode()).hexdigest()
 
 
 @transaction.atomic

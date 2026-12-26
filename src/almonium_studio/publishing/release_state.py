@@ -19,6 +19,7 @@ from typing import Any
 from django.db.models import Max
 from django.utils import timezone
 
+from almonium_studio.catalog import counts_ahead
 from almonium_studio.catalog.models import (
     ContentBlockRevision,
     Edition,
@@ -242,6 +243,7 @@ def listing_release_state(editions) -> dict[Any, ListingReleaseState]:
             changed[row["edition_id"]] = max(
                 changed.get(row["edition_id"], row["last"]), row["last"]
             )
+    counts_ahead.read_for([edition for edition in editions if edition.id in published])
     states: dict[Any, ListingReleaseState] = {}
     for edition in editions:
         state = ListingReleaseState()

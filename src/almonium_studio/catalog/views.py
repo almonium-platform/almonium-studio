@@ -93,6 +93,8 @@ from almonium_studio.translations.tasks import prepare_translation, translate_ed
 @staff_member_required
 def dashboard(request: HttpRequest) -> HttpResponse:
     catalogue = catalogue_page(request.GET, catalogue_groups(Work.Visibility.PUBLIC))
+    every_meter = plan_meters(include_archived=True)
+    meters = [meter for meter in every_meter if not meter.archived]
     return render(
         request,
         "catalog/dashboard.html",
@@ -100,8 +102,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             "catalogue": catalogue,
             "groups": catalogue.groups,
             "summary": catalogue.summary,
-            "meters": (meters := plan_meters()),
-            "archived_meters": archived_plan_meters(),
+            "meters": meters,
+            "archived_meters": archived_plan_meters(every_meter),
             "routing": plan_routing(meters),
             "key_providers": key_providers(),
             "guard": _guard_context(),

@@ -41,7 +41,9 @@ def _targets(edition) -> set:
     }
     targets.update(
         value
-        for value in edition.blocks.values_list("attributes__adaptation__target_level", flat=True)
+        for value in edition.blocks.order_by()
+        .values_list("attributes__adaptation__target_level", flat=True)
+        .distinct()
         if value
     )
     return targets

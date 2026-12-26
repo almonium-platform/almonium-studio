@@ -189,6 +189,29 @@ def test_a_target_that_is_no_longer_configured_is_history_only(client, published
     assert "to staging" in html  # the promotion stays in the panel's list
 
 
+def test_a_list_reads_the_counts_of_its_editions_once(
+    published, django_assert_max_num_queries, monkeypatch
+):
+    """The key of a listed edition is the key it has alone, and more books ask no more queries."""
+
+    original, adapted = published
+    for edition in published:
+        for kind, payload in (
+            ("word_counts", {"profile": {"wordsFor95": 3000}}),
+            ("spelling", {"spelling": "en-US", "counts": {"en-US": 9}}),
+        ):
+            EditionArtifact.objects.create(
+                edition=edition, kind=kind, input_hash=kind, processor_version="v", payload=payload
+            )
+    alone = {e.id: publication_input_hash(e) for e in Edition.objects.all()}
+    listed = list(Edition.objects.select_related("work", "source_edition"))
+    states = listing_release_state(listed)
+    with django_assert_max_num_queries(0):
+        assert {e.id: publication_input_hash(e) for e in listed} == alone
+    # Published before their words were counted, so both are behind.
+    assert all(state.metadata_behind for state in states.values())
+
+
 def test_tokens_wait_for_approval_unless_something_already_went_out(published, monkeypatch):
     original, adapted = published
     monkeypatch.setattr(

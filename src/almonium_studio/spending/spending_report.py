@@ -227,7 +227,8 @@ def totals(now: datetime | None = None) -> list[dict]:
     ]
     out = []
     for name, since in spans:
-        values = {provider: budgets.spent(provider, since) for provider in PLANS + ("openai",)}
+        ledger = budgets.spent_by_provider(since)
+        values = {provider: ledger.get(provider, ZERO) for provider in PLANS + ("openai",)}
         values["modal"] = budgets.spent("modal", since)
         plans = sum(values[plan] for plan in PLANS) + outside_this_ledger(since)
         out.append(
