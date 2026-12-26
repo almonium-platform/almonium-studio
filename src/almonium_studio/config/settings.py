@@ -308,7 +308,8 @@ PRODUCTION_TRANSLATION_TIER = os.getenv("PRODUCTION_TRANSLATION_TIER", "codex")
 # name a plan seat, e.g. codex:gpt-6.2-astra.
 ADAPTATION_GENERATOR = os.getenv("ADAPTATION_GENERATOR", "")
 # Who writes a passage of a level or a translation that its writer refuses or cannot write
-# (ai/second_writer.py), as a seat of another provider. Used only where its plan is signed in; empty means nobody.
+# (ai/second_writer.py), as a seat of another provider. Used only where its plan
+# is signed in; empty means nobody.
 SECOND_WRITER = os.getenv("SECOND_WRITER", "claude-code:claude-opus-5-6")
 # Who writes the marginal notes (contextual glosses), as a seat. Empty means the API's quality
 # model. The owner's machine and production name codex:gpt-6.2-astra.
