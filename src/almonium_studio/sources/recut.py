@@ -246,6 +246,10 @@ def apply_recut(plan: RecutPlan) -> PipelineRun:
             ):
                 ContentBlock.objects.filter(pk=block.pk).update(sequence=position)
         Chapter.objects.filter(pk__in=[chapter.pk for chapter in old]).delete()
+    # what the source check doubted about the old chapters was said of chapters that are gone
+    from almonium_studio.sources.source_check import chapters_cut_again
+
+    chapters_cut_again(plan.source)
     return PipelineRun.objects.create(
         edition=plan.source,
         stage=PipelineRun.Stage.INGEST,

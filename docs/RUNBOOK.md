@@ -1959,3 +1959,11 @@ it reads the notes the import, the refused downloads and the source check have w
   file that is no book was refused as before, a suspect shape is on the shelf if it was
   brought in for the shelf. Mend the reader and read the books again; do not start paid work
   on books of that library until then.
+- **"The source check doubts the chapter division"** (`chapters_doubted`): the model that
+  reads each new book's outline said the chapters are not the book's own. The book is on the
+  shelf if it was brought in for it; no level, translation, level reading, summary or pitch
+  is started ("The N chapter(s) are perhaps not the book's own division" is the reason a
+  production gives). Open the book. If the chapters are wrong, mend the reader and run
+  `recut_source <slug> --apply`, which takes the note with the old chapters. If they are
+  right, resolve the note under the book's review items. Books checked before 26 December
+  2026 were not asked this and are not asked again.

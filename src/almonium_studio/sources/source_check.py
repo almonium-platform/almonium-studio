@@ -10,6 +10,12 @@ last chapters and every short line below a picture, never the whole book. What i
 taken out in place (``text_cleanup``), what it doubts becomes a review item, and the chapters
 before and after the story are marked as the matter around it. A production waits
 for this before it reads or writes anything.
+
+Since 26 December 2026 it also says whether the chapters are the book's own division. The
+question rode in on the outline the model already reads. An answer given before that day has
+no word on it and is taken as it stands: a book is asked once per text (``latest`` finds its
+check by the text's hash, never by the wording of the question), so no checked book is asked
+again for the new question.
 """
 
 from __future__ import annotations
@@ -33,6 +39,9 @@ from almonium_studio.sources.text_cleanup import Cleaning, clean
 
 logger = logging.getLogger(__name__)
 
+# Part of the name a check that has not answered yet is found by (``queue_check``). It did
+# not change with the question about the chapters (26 December 2026): a check queued under
+# the old name would have been queued, and asked, a second time under a new one.
 VERSION = "source-check-v2"
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 STALL = timedelta(minutes=30)
@@ -46,6 +55,12 @@ STORY_WARNING = "story_not_found"
 # близ Диканьки: two prefaces and no story). Another text of the book is fetched in its place
 # where there is one (tasks.replace_source_text).
 NOT_WHOLE_WARNING = "source_not_whole"
+# The chapters are not the book's own division, the model says: a novel in one chapter, thirty
+# "chapters" of a few lines, names that are no chapter names. The text is the book's, so it
+# goes to the shelf; nothing is paid for on it until the chapters are right or someone has
+# said they are (26 December 2026: two ELTeC novels came in as one and three chapters, and
+# were found by a person who happened to look).
+CHAPTERS_WARNING = "chapters_doubted"
 MIN_STORY_SHARE = 0.50
 # What a model alone may take out of a book: more than this share of its words, or a longer
 # stretch than this inside the story, is for a person to decide.
@@ -98,7 +113,18 @@ twice does not make it true.
 - incomplete: true when most of the work is not in the file: only prefaces or a contents list \
 without the texts, a collection without its stories. A missing dedication, epigraph, part \
 heading, note or single story does not make it true, and neither does a work its author left \
-unfinished."""
+unfinished.
+- chapters_plausible: false when the chapters you were shown cannot be this book's own \
+division: a long novel as one chapter or two, dozens of "chapters" of a few lines each where \
+the book has none such, chapter titles that are plainly no chapter titles (a sentence of the \
+story, a page number, a name from a dialogue, the publisher's line), a known book with far \
+more or far fewer chapters than it has. Leave it true for a short story or a novella in one \
+piece, a book in a few parts, a collection of many short tales, poems, letters, aphorisms or \
+diary entries, a play in acts or scenes, chapters without titles, and chapters marked "(the \
+chapter before goes on)": those were cut by length in a text its author did not divide. Leave \
+it true when you are not sure.
+- chapters_note: when chapters_plausible is false, what is wrong, in under 20 words; \
+otherwise empty."""
 
 
 def _object(**properties) -> dict:
@@ -127,6 +153,8 @@ SCHEMA = _object(
     problems={"type": "array", "items": _TEXT},
     repeated=_YES_NO,
     incomplete=_YES_NO,
+    chapters_plausible=_YES_NO,
+    chapters_note=_TEXT,
 )
 
 
@@ -169,6 +197,7 @@ def outline(edition: Edition) -> str:
         lines.append(
             f"\n== chapter {chapter.sequence} | title: {chapter.title or '(none)'} | "
             f"{sum(len(block.text.split()) for block in blocks)} words | {len(blocks)} blocks"
+            + (" | (the chapter before goes on)" if chapter.continues else "")
         )
         left_out = False
         for place, block in enumerate(blocks):
@@ -429,9 +458,10 @@ def act(run: PipelineRun, answer: dict) -> None:
     run.save()
     lost = _story_lost(edition, run)
     not_whole = _not_whole(edition, run, answer)
-    if (unsure or lost or not_whole) and edition.status == Edition.Status.READY:
+    doubted = _chapters_doubted(edition, run, answer)
+    if (unsure or lost or not_whole or doubted) and edition.status == Edition.Status.READY:
         Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.REVIEW)
-    if lost or not_whole:
+    if lost or not_whole or doubted:
         from almonium_studio.sources import import_faults
 
         import_faults.look_for_patterns()
@@ -468,6 +498,38 @@ def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:
 
     transaction.on_commit(lambda: replace_source_text.delay(str(edition.pk)))
     return True
+
+
+def _chapters_doubted(edition: Edition, run: PipelineRun, answer: dict) -> bool:
+    """Write it on the book when the model says its chapters are not the book's own division.
+
+    An answer from before the question was asked has no word on it and says nothing here.
+    """
+
+    edition.warnings.filter(code=CHAPTERS_WARNING, resolved_at=None).delete()
+    if answer.get("chapters_plausible", True):
+        return False
+    chapters = edition.chapters.count()
+    QAWarning.objects.create(
+        edition=edition,
+        pipeline_run=run,
+        code=CHAPTERS_WARNING,
+        severity=QAWarning.Severity.WARNING,
+        message=(
+            f"The {chapters} chapter(s) are perhaps not the book's own division: "
+            f"{(answer.get('chapters_note') or 'the check gave no reason').strip()} The text "
+            "is the book's and may stand on the shelf; no level, translation, level reading, "
+            "summary or pitch is made until the chapters are cut right (recut_source) or this "
+            "is marked as resolved."
+        )[:2000],
+    )
+    return True
+
+
+def chapters_cut_again(edition: Edition) -> int:
+    """The book's chapters were cut anew: what was doubted about the old ones goes."""
+
+    return edition.warnings.filter(code=CHAPTERS_WARNING, resolved_at=None).delete()[0]
 
 
 def story_share(edition: Edition) -> float | None:
@@ -512,19 +574,23 @@ def _story_lost(edition: Edition, run: PipelineRun) -> bool:
 def unsound(edition: Edition) -> str:
     """Why nothing is paid for on this text as it stands, or an empty string.
 
-    The file is not the book, its story was not found, or it cannot be read as one. A level
-    reading, a summary and a pitch ask this first (26 December 2026: judges read and
-    summaries were written on Russian books that held their text two to four times, after
-    this check had said so). A doubt about one passage is not this: it holds a production
-    (``open_question``) and nothing else.
+    The file is not the book, its story was not found, it cannot be read as one, or its
+    chapters are perhaps not the book's own. A level reading, a summary and a pitch ask this
+    first (26 December 2026: judges read and summaries were written on Russian books that
+    held their text two to four times, after this check had said so). A doubt about one
+    passage is not this: it holds a production (``open_question``) and nothing else.
     """
+
+    found = edition.warnings.filter(code__in=unsound_codes(), resolved_at=None).first()
+    return found.message if found else ""
+
+
+def unsound_codes() -> tuple[str, ...]:
+    """The notes that say nothing is paid for on a text as it stands."""
 
     from almonium_studio.sources.source_shape import UNREADABLE_WARNING
 
-    found = edition.warnings.filter(
-        code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
-    ).first()
-    return found.message if found else ""
+    return (NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING, CHAPTERS_WARNING)
 
 
 def being_read(edition: Edition) -> bool:
@@ -541,6 +607,7 @@ def open_question(edition: Edition) -> str:
     """What the check left for a person, or an empty string once it is settled."""
 
     items = edition.warnings.filter(
-        code__in=(WARNING_CODE, STORY_WARNING, NOT_WHOLE_WARNING), resolved_at=None
+        code__in=(WARNING_CODE, STORY_WARNING, NOT_WHOLE_WARNING, CHAPTERS_WARNING),
+        resolved_at=None,
     )
     return " ".join(items.values_list("message", flat=True))

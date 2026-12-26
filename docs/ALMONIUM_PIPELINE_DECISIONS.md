@@ -5778,6 +5778,27 @@ book's page, where nobody reads it.
   one line would not have reached anybody. The rule "An import fault shared by several books"
   (`almonium-infra`, `grafana/alerting/rules-warning.json`) fires on one line that starts
   "Import pattern:".
+- **The source check is asked about the chapters too** (`chapters_plausible`,
+  `chapters_note` in its answer). It already reads every chapter's title and length, so the
+  question costs no second call: is this the book's own division, or a novel in one chapter,
+  dozens of "chapters" of a few lines, titles that are no chapter titles? It is told to say
+  yes when unsure, and that a short story in one piece, a collection of short tales, a play
+  in scenes and chapters marked "(the chapter before goes on)" (cut by length,
+  `Chapter.continues`) are right. A no is a note on the book
+  (`source_check.CHAPTERS_WARNING = "chapters_doubted"`). It holds what is paid for: no
+  level or translation (`open_question`), no level reading, summary or pitch (`unsound`).
+  It never holds the text: `gate.shelf_check_blocker` does not read it, so a book brought in
+  for the shelf goes there. It goes when the book is cut again (`recut_source`), when its
+  text is checked again and the answer is yes, or when someone marks it resolved on the
+  book's page. Three of one library in a day are said as a pattern like any other reason.
+- **No checked book is asked again for it.** A check is found by the hash of the book's text
+  (`source_check.latest`), not by the wording of the question, and `VERSION` stays
+  `"source-check-v2"`: it is part of the name a check that has not answered yet is found by,
+  and a new name would have queued those a second time. An answer from before has no word on
+  the chapters and says nothing against its book. 290 checks had answered on production
+  when this was released; `test_a_book_checked_before_the_question_about_chapters_is_not_asked_again`
+  holds it.
+
 
 ## UkrLib texts, and chapter numbers typed in Cyrillic (26 December 2026)
 

@@ -278,3 +278,20 @@ def test_a_fault_asks_for_one_look_however_many_books_have_one(monkeypatch):
         "almonium_studio.jobs.waiting.once", lambda *a, **k: (_ for _ in ()).throw(RuntimeError())
     )
     import_faults.look_for_patterns()
+
+
+def test_chapters_the_source_check_doubts_are_listed_and_counted_as_a_pattern(admin_client, caplog):
+    doubted = [book(slug) for slug in ("mefistofel", "zillia", "tini")]
+    for edition in doubted:
+        note(
+            edition, "The 1 chapter(s) are perhaps not the book's own division: one chapter.",
+            code="chapters_doubted", severity=QAWarning.Severity.WARNING,
+        )  # fmt: skip
+
+    assert {fault.reason for fault in import_faults.faults()} == {"chapters_doubted"}
+    (pattern,) = import_faults.tell_patterns()
+    assert (pattern.library, pattern.reason, len(pattern.books)) == ("eltec", "chapters_doubted", 3)
+    page = admin_client.get(reverse("catalog:imports-to-look-at")).content.decode()
+    assert "The source check doubts the chapter division</a>: 3 books (ELTeC 3)" in page
+    # it holds paid work, so it is settled on the book's page and not waved through here
+    assert reverse("catalog:import-looked-at", args=[doubted[0].pk]) not in page

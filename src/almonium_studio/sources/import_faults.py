@@ -32,7 +32,12 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.sources import source_shape
-from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING, WARNING_CODE
+from almonium_studio.sources.source_check import (
+    CHAPTERS_WARNING,
+    NOT_WHOLE_WARNING,
+    STORY_WARNING,
+    WARNING_CODE,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +73,7 @@ REASONS = {
     "one_big_chapter": "One chapter holds much of the book",
     "tiny_chapters": "Many chapters of a few lines",
     "matter_in_story": "A contents list or a preface counted as the story",
+    CHAPTERS_WARNING: "The source check doubts the chapter division",
     NAMELESS_NOTE: "Chapters without a name",
     WARNING_CODE: "Text that is perhaps not the author's",
     "other": "Another reason",
@@ -75,7 +81,13 @@ REASONS = {
 # The notes a person can only wave through here: nothing else reads them. What the source
 # check doubts holds paid work, and is settled on the book's own page, beside its text.
 NOTES = (source_shape.SHAPE_NOTE, NAMELESS_NOTE)
-DOUBTS = (WARNING_CODE, NOT_WHOLE_WARNING, STORY_WARNING, source_shape.UNREADABLE_WARNING)
+DOUBTS = (
+    WARNING_CODE,
+    NOT_WHOLE_WARNING,
+    STORY_WARNING,
+    CHAPTERS_WARNING,
+    source_shape.UNREADABLE_WARNING,
+)
 
 
 @dataclass(frozen=True)

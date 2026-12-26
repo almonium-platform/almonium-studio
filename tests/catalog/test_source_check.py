@@ -410,3 +410,149 @@ def test_a_long_passage_printed_twice_is_said(
 
     held = source.warnings.get(code=source_check.NOT_WHOLE_WARNING)
     assert "of its text twice" in held.message
+
+
+def _shelf_only(source):
+    from almonium_studio.catalog.models import SourceDownload
+
+    SourceDownload.objects.create(
+        edition=source,
+        external_id=source.work_id,
+        source_kind="eltec",
+        source_page_url="https://example.org/road",
+        download_url="https://example.org/road.xml",
+        status=SourceDownload.Status.DOWNLOADED,
+        shelf_only=True,
+    )
+    return Edition.objects.select_related("work", "source_download").get(pk=source.pk)
+
+
+def test_chapters_that_are_not_the_books_own_hold_paid_work_and_never_the_shelf(
+    source, monkeypatch
+):
+    # Записки кирпатого Мефістофеля came from ELTeC as one chapter of 73,168 words
+    from almonium_studio.difficulty.chapter_analysis import queue_analysis
+    from almonium_studio.extras.book_summaries import sound
+    from almonium_studio.productions.production import Held, _source
+    from almonium_studio.publishing import gate
+
+    source = _shelf_only(source)
+    doubted = _answer(chapters_plausible=False, chapters_note="A novel of 23 chapters as one.")
+    _said(monkeypatch, _completed(doubted))
+
+    check_source_text(str(source_check.queue_check(source).pk))
+
+    held = source.warnings.get(code=source_check.CHAPTERS_WARNING)
+    assert held.severity == "warning" and held.resolved_at is None
+    assert held.message.startswith(
+        "The 4 chapter(s) are perhaps not the book's own division: A novel of 23 chapters as one."
+    )
+    # the text goes to the shelf: the note is no reason to keep it back
+    assert gate.shelf_check_blocker(source) == ""
+    assert "division" not in gate.publication_blocker(source)
+    # and nothing is paid for on it: no level or translation, no level reading, no summary
+    with pytest.raises(Held, match="not the book's own division"):
+        _source(PipelineRun(edition=source), {"starts": {}, "log": []}, "B1")
+    assert source_check.unsound(source) == held.message
+    with pytest.raises(ValueError, match="The level reading is not started on this text"):
+        queue_analysis(str(source.pk))
+    assert not sound(Edition.objects.filter(pk=source.pk)).exists()
+
+    # marked as resolved on the book's page, the book is held no longer
+    source.warnings.filter(pk=held.pk).update(resolved_at=timezone.now())
+    assert source_check.unsound(source) == "" and source_check.open_question(source) == ""
+    assert sound(Edition.objects.filter(pk=source.pk)).exists()
+
+
+def test_a_check_of_the_text_as_it_is_now_takes_the_old_doubt_with_it(source, monkeypatch):
+    _said(monkeypatch, _completed(_answer(chapters_plausible=False, chapters_note="One chapter.")))
+    check_source_text(str(source_check.queue_check(source).pk))
+    assert source.warnings.filter(code=source_check.CHAPTERS_WARNING).count() == 1
+
+    # the text changed and is checked again; this time the chapters are the book's
+    ContentBlock.objects.filter(edition=source, block_id="c2.p3").update(text="THE END.")
+    _said(monkeypatch, _completed(_answer(chapters_plausible=True, chapters_note="")))
+    check_source_text(str(source_check.queue_check(source).pk))
+
+    assert not source.warnings.filter(code=source_check.CHAPTERS_WARNING).exists()
+
+
+def test_a_book_checked_before_the_question_about_chapters_is_not_asked_again(source, monkeypatch):
+    # 172 books had been checked when the question was added (26 December 2026). Their answers
+    # have no word on the chapters, as ``_answer()`` here has none.
+    from almonium_studio.productions.production import _source
+    from almonium_studio.publishing import gate
+
+    old = _answer(_item("c0.p1"))
+    assert "chapters_plausible" not in old
+    asked = _said(monkeypatch, _completed(old))
+    check_source_text(str(source_check.queue_check(source).pk))
+    source = _shelf_only(source)
+    checked = source.pipeline_runs.get(stage=PipelineRun.Stage.SOURCE_CHECK)
+    assert checked.status == PipelineRun.Status.SUCCEEDED and len(asked) == 1
+    assert checked.processor_version == source_check.VERSION == "source-check-v2"
+
+    def never(request, *, pipeline_run=None):
+        raise AssertionError("A checked book was asked again.")
+
+    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask", never)
+    queued = []
+    monkeypatch.setattr(source_check, "queue_check", lambda edition: queued.append(edition))
+
+    # its check is found by the text's hash, whatever the question was when it was asked
+    assert source_check.latest(source) == checked
+    # nothing that waits for a check waits, and nothing asks for a new one
+    assert gate.shelf_check_blocker(source) == ""
+    state = {"starts": {}, "log": []}
+
+    class PastTheCheck(Exception):
+        pass
+
+    def reading(edition_id):
+        raise PastTheCheck
+
+    # a production goes straight past the check, to the book's level reading
+    monkeypatch.setattr("almonium_studio.difficulty.chapter_analysis.queue_analysis", reading)
+    with pytest.raises(PastTheCheck):
+        _source(PipelineRun(edition=source), state, "B1")
+    assert "source check" not in state["starts"] and queued == []
+    check_source_text(str(checked.pk))  # sent again by a late message: it has answered
+    # and an answer without the new word says nothing against the book
+    assert source_check.unsound(source) == "" and source_check.open_question(source) == ""
+    assert not source.warnings.filter(code=source_check.CHAPTERS_WARNING).exists()
+    assert source.pipeline_runs.filter(stage=PipelineRun.Stage.SOURCE_CHECK).count() == 1
+
+
+def test_a_check_waiting_since_before_the_question_is_neither_doubled_nor_paid_twice(
+    source, monkeypatch
+):
+    # queued before the release, under the name the old code gave it
+    waiting = source_check.queue_check(source)
+    digest = _edition_content_hash(source)
+    assert waiting.idempotency_key == f"{source.pk}:{digest}:source-check:source-check-v2"
+    assert source_check.queue_check(source) == waiting  # the new code finds it, not a second
+
+    # one that had its answer already and was stopped before it acted on it keeps that answer
+    waiting.summary = {"answer": _answer(_item("c0.p1"))}
+    waiting.save(update_fields=["summary"])
+    asked = _said(monkeypatch, {"status": "failed", "error": "must not be asked"})
+
+    check_source_text(str(waiting.pk))
+
+    waiting.refresh_from_db()
+    assert asked == [] and waiting.status == PipelineRun.Status.SUCCEEDED
+    assert not source.warnings.filter(code=source_check.CHAPTERS_WARNING).exists()
+
+
+def test_the_model_is_asked_about_the_chapters_and_told_which_were_cut_by_length(source):
+    Chapter.objects.filter(edition=source, sequence=2).update(continues=True)
+
+    request = source_check._request(source)
+
+    assert {"chapters_plausible", "chapters_note"} <= set(request["schema"]["required"])
+    assert "chapters_plausible: false when the chapters" in request["instructions"]
+    lines = request["input"].splitlines()
+    assert next(line for line in lines if line.startswith("== chapter 2")).endswith(
+        "| (the chapter before goes on)"
+    )
+    assert "goes on" not in next(line for line in lines if line.startswith("== chapter 1"))

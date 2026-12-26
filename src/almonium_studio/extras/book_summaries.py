@@ -99,13 +99,12 @@ def sound(editions):
     """
 
     from almonium_studio.catalog.models import QAWarning
-    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
-    from almonium_studio.sources.source_shape import UNREADABLE_WARNING
+    from almonium_studio.sources.source_check import unsound_codes
 
     return editions.exclude(
-        pk__in=QAWarning.objects.filter(
-            code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
-        ).values("edition_id")
+        pk__in=QAWarning.objects.filter(code__in=unsound_codes(), resolved_at=None).values(
+            "edition_id"
+        )
     )
 
 

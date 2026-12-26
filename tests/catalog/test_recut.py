@@ -114,6 +114,22 @@ def test_a_recut_moves_the_paragraphs_and_the_adaptation_without_rewriting(tmp_p
     assert "+cut-" in run.processor_version
 
 
+def test_a_recut_takes_the_doubt_about_the_old_chapters_with_them(tmp_path, settings):
+    from almonium_studio.catalog.models import QAWarning
+    from almonium_studio.sources.source_check import CHAPTERS_WARNING, WARNING_CODE, unsound
+
+    source, _ = _stored_as_one_chapter(tmp_path, settings)
+    for code in (CHAPTERS_WARNING, WARNING_CODE):
+        QAWarning.objects.create(edition=source, code=code, message="A novel in one chapter.")
+    assert unsound(source)
+
+    apply_recut(plan_recut(source))
+
+    # the doubt about a passage is about the text, which did not change
+    assert list(source.warnings.values_list("code", flat=True)) == [WARNING_CODE]
+    assert not unsound(source)
+
+
 def test_a_file_whose_text_changed_is_not_recut(tmp_path, settings):
     source, _ = _stored_as_one_chapter(tmp_path, settings)
     ContentBlock.objects.filter(edition=source, block_type="paragraph").update(text="Rewritten.")

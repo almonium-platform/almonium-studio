@@ -21,6 +21,10 @@ keeps only what is open. Cross-repository work names its repository.
   ("Import pattern: 3 books from ELTeC in a day with one fault, ..."), once a day for a library
   and a reason, and an alert of its own sends it (`almonium-infra`): the alert on Studio errors
   needs more than five lines in a quarter of an hour.
+- The source check also says whether a new book's chapters are the book's own division (a
+  novel in one chapter, dozens of "chapters" of a few lines). A no is a note that holds the
+  book's paid work and never its place on the shelf. It rides in the call the check already
+  makes; the 290 checks that had answered are not asked again.
 - One writer of a book's text at a time, by one lock for the book. The writers were kept
   apart by an agreed order of row locks that nothing held; reading every place that locks
   found seven more out of it. A transaction that changes or locks a book's paragraphs or
