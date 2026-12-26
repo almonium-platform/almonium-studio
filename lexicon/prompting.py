@@ -42,7 +42,9 @@ SCHEMA_PATH = HERE / ("entry.schema.v4.json" if SCHEMA_VERSION == "4" else "entr
 WRITER_SUFFIX = "-v4" if SCHEMA_VERSION == "4" else ""
 # What ingest writes into an entry's file and no writer returns (ingest_v4.identified): the identifier of a lexeme
 # and of a sense, the number that tells homographs apart, and the identifiers an earlier version of the entry had.
-SET_BY_INGEST = {"entry": ("retired_lexemes",), "lexeme": ("id", "homograph", "retired"), "sense": ("id",)}
+# A sense's translations stand with them: a pass of its own writes them into the file (translation_pass.py), no
+# writer is asked for them, and an entry given them is not an entry written again.
+SET_BY_INGEST = {"entry": ("retired_lexemes",), "lexeme": ("id", "homograph", "retired"), "sense": ("id", "translations")}
 
 
 def writer_schema(schema=None):

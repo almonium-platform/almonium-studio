@@ -143,6 +143,48 @@ def test_no_writer_is_asked_for_an_id_and_a_file_may_hold_one():
     assert list(jsonschema.Draft202012Validator(asked).iter_errors(named))
 
 
+def test_no_writer_is_asked_for_translations_and_an_entry_given_them_is_not_written_again():
+    import jsonschema
+
+    import in_place
+    import prompting
+
+    whole = json.loads((Path(__file__).resolve().parents[1] / "entry.schema.v4.json").read_text(encoding="utf-8"))
+    assert "translations" not in prompting.writer_schema(whole)["$defs"]["sense"]["properties"]
+    raw = ingest_v4.identified("en", entry("camp", lexeme("camp", pronunciations=[{"variety": "en-US", "ipa": "/kæmp/"}])))
+    translated = json.loads(json.dumps(raw))
+    translated["lexemes"][0]["senses"][0]["translations"] = {"de": [{"text": "Lager"}, {"text": "Zeltlager", "when": "mit Zelten"}], "uk": [{"text": "табір"}]}
+    assert not list(jsonschema.Draft202012Validator(whole).iter_errors(translated))
+    assert ingest_v4.raw_sha_of(translated) == ingest_v4.raw_sha_of(raw)  # a review of the entry still holds for it
+    # the rules that keep a file in today's shape leave them as they are, and so does a second ingest
+    assert in_place.shaped("en", translated)[0] == translated
+    assert ingest_v4.identified("en", translated) == translated
+    # and the clean entry, which is what is published, holds them
+    clean = ingest_v4.clean_entry("en", translated, META)
+    assert clean["lexemes"][0]["senses"][0]["translations"] == translated["lexemes"][0]["senses"][0]["translations"]
+    for wrong in ({}, {"de": []}, {"German": [{"text": "Lager"}]}, {"de": [{"when": "mit Zelten"}]}, {"de": [{"text": "Lager", "exact": True}]}):
+        translated["lexemes"][0]["senses"][0]["translations"] = wrong
+        assert list(jsonschema.Draft202012Validator(whole).iter_errors(translated)), wrong
+
+
+def test_a_word_written_again_keeps_the_translations_of_a_sense_whose_definition_stands():
+    lager = {"de": [{"text": "Lager"}]}
+    first = ingest_v4.identified("en", entry("camp", lexeme("camp", senses=[
+        sense("a place where people live in tents for a short time"),
+        sense("a guarded place where prisoners are kept by force")])))
+    for s in first["lexemes"][0]["senses"]:
+        s["translations"] = lager
+    first = ingest_v4.clean_entry("en", first, META)
+    a, b = [s["id"] for s in first["lexemes"][0]["senses"]]
+    rewritten = entry("camp", lexeme("camp", senses=[
+        sense("a guarded place where prisoners are kept by force"),      # the same words: its translations stand
+        sense("a place where people live in tents for a short while")]))  # reworded: the same sense, translated anew
+    second = ingest_v4.identified("en", rewritten, first)
+    kept, reworded = second["lexemes"][0]["senses"]
+    assert (kept["id"], reworded["id"]) == (b, a)
+    assert kept["translations"] == lager and "translations" not in reworded
+
+
 # ---------------------------------------------------------------- leaks and duplicates
 
 

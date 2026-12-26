@@ -76,6 +76,8 @@ def published():
     del sense["properties"]["from"]  # a note of the evidence pipeline's; ingest drops it
     sense["properties"].update({
         "id": UUID,
+        # no writer is asked for them (prompting.SET_BY_INGEST); the translation pass writes them into the file
+        "translations": json.loads(WRITTEN.read_text(encoding="utf-8"))["$defs"]["sense"]["properties"]["translations"],
         "patterns": {"type": "array", "minItems": 1, "items": closed(["frame", "parts"], {
             "frame": {"type": "string", "minLength": 2},
             "parts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/part"}}}),

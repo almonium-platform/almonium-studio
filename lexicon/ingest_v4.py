@@ -1235,7 +1235,8 @@ def identified(lang, raw, previous=None, duplicates=None):
     ingest had it, and the clean entries were shared between the machines for that alone). One the file has is
     kept, whatever was rewritten around it. A lexeme or a sense without one (a word written again, a sense added)
     takes the identifier of the one it matches in previous, the clean entry this machine last derived, if there is
-    one, and a new one otherwise. A sense previous had and the entry has no more is listed under the lexeme's
+    one, and a new one otherwise; with the identifier it takes that sense's translations, if its definition is the
+    same word for word. A sense previous had and the entry has no more is listed under the lexeme's
     "retired", a lexeme under the entry's "retired_lexemes", so what hangs on it can follow. A lexeme that is not
     the headword's, or is written under another headword (duplicates), has no identifier: one it had is retired.
 
@@ -1282,6 +1283,10 @@ def identified(lang, raw, previous=None, duplicates=None):
                 sense_uid = sense_id(uid, f"{sense.get('definition')}|#{suffix}")
             seen.add(sense_uid)
             senses[k] = {"id": sense_uid, **{key: value for key, value in sense.items() if key != "id"}}
+            # a word written again says nothing of translations: the sense keeps the ones it had while its
+            # definition stands word for word, and a sense reworded is translated anew (translation_pass.py)
+            if n in same and same[n].get("translations") and "translations" not in sense and norm(same[n].get("definition")) == norm(sense.get("definition")):
+                senses[k]["translations"] = same[n]["translations"]
         retired = by_id([{"id": s["id"], "definition": s.get("definition")} for s in gone], lexeme.get("retired"), (before or {}).get("retired"))
         lexemes[index] = {"id": uid, "homograph": homograph, **{key: value for key, value in lexeme.items() if key not in SET_BY_INGEST["lexeme"]},
                           **({"retired": retired} if retired else {})}

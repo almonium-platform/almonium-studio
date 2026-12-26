@@ -1751,6 +1751,38 @@
       "type": "string"
      },
      "description": "The spellings that carry this sense, when not all of the lemma's spellings do."
+    },
+    "translations": {
+     "type": "object",
+     "minProperties": 1,
+     "propertyNames": {
+      "pattern": "^[a-z]{2,3}$"
+     },
+     "additionalProperties": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "items": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "text": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80
+        },
+        "when": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 80
+        }
+       }
+      }
+     },
+     "description": "What a bilingual dictionary would print for this sense in each language a reader may know, keyed by that language (de, uk), the most usual first: a word, or the short phrase a dictionary gives where the language has no single word. when says, in the reader's language, when this translation is the one to use, where the translations given are not interchangeable or one is narrower than the sense. Added to the entry's file by a step of its own (translation_pass.py), after the entry is written: a sense keeps its translations while its definition stands as it was, and loses them when it is reworded."
     }
    }
   },

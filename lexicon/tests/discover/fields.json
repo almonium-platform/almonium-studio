@@ -242,6 +242,9 @@
     "sense.grammar.valency_also": "пересохнуть / senses.0.grammar.valency_also"
   },
   "unsupported": {
-    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label."
+    "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
+    "sense.translations": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show.",
+    "sense.translations.text": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show.",
+    "sense.translations.when": "No written entry has a translation yet: the translation pass has not filled any. The dictionary service answers them as a sense's glosses, which both clients show."
   }
 }

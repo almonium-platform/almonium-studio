@@ -5023,7 +5023,8 @@ Designed in November, before the witness existed. Where each step stands on 19 N
    words, so the candidates are free; a call picks the sense in the English entry. A translation is
    a link where the other entry exists and plain text where it does not. *Not built.* WordNet and
    the Open Multilingual Wordnet, which link senses across languages by concept, are not loaded.
-5. **Reader-language glosses**: deferred. Old ones are kept under `out/carry/`.
+5. **Reader-language glosses**: a sense's `translations`, since 26 December 2026 ("Translations of senses").
+   The glosses of the first dictionary were removed on 17 December.
 
 What runs when. The gate runs before a word is written. Audit, ingest, witness and second look
 run afterwards over every entry there is, as often as wanted, and judge each entry by itself.
@@ -5242,6 +5243,65 @@ This part is about the product backend and the dictionary service, and stays in 
 This part is about the product backend and the dictionary service, and stays in the backend's
 `docs/LEXICON.md` under the same heading.
 
+## Translations of senses
+
+*26 December 2026.* A sense may hold `translations`: for each language a reader may know, one to three
+words or short phrases a bilingual dictionary would print for that sense, the most usual first, each with
+an optional `when` in the reader's language ("von Personen", "про факти") where the translations are not
+interchangeable or one is narrower than the sense.
+
+```json
+"translations": {"de": [{"text": "wissen"}], "pl": [{"text": "umieć", "when": "umiejętność"}, {"text": "znać", "when": "język, przedmiot"}]}
+```
+
+**What was decided, and what was not built.** The owner's first idea was a link from a translation to the
+other language's sense. GPT 6.3 Astra replayed the cheap way of making such links (two senses that name
+each other's word) on the first dictionary's English and German glosses: of 8,598 senses whose German word
+had an entry, 29% linked to one sense, 28% to several, 43% were not named back, and at least 4 of 100
+links it read were wrong (*room* for improvement with *Raum* of a building). Plain words do what the
+product lacks (a translation line, the right translation for the sense a reader tapped) and answer "how do
+I say *know* in German" by a search over them, so the owner chose the plain pass. A link can be added to
+an item later; nothing here forbids it.
+
+**How the key lives.**
+
+- No writer is asked for it (`prompting.SET_BY_INGEST`), a review's `raw_sha` is taken without it, and the
+  rules that keep a file in today's shape set it aside (`in_place.shaped`).
+- A word written again keeps the translations of a sense whose definition stands word for word, and a
+  sense that was reworded loses them and is translated anew (`ingest_v4.identified`).
+- The dictionary service reads them into `lexicon.sense_gloss` (one row a translation, `rank` by place,
+  `used_when`) at each publication and answers them as the sense's `glosses`; the backend hands Discover
+  the reader's language with `when`. The clients do not show `when` yet.
+- Machine translation of the bare word was not considered further: it gives every sense of *bank* the same
+  word.
+
+**The trial** (`translation_pass.py`: collect, ask, judge, report; nothing is written into an entry yet).
+496 senses of English, German and Polish words, half from lexemes with a sense of A1 to B1 and a few known
+hard words (*know*, *miss*, *kennen*, *ręka*), each translated into the nine other languages in one call of
+about 25 senses. Every translation was then read, unsigned and shuffled, by Claude Fable 5.2 and Claude
+Opus 5.6.
+
+| | Opus 5.6 | Sonnet 5.6 |
+|---|---|---|
+| Translations | 7,298 | 7,029 |
+| Faulted by both judges | 0.84% | 1.11% |
+| Called wrong by both | 0.16% | 0.17% |
+| First choices faulted by both | 0.43% | 0.52% |
+| With a `when` | 19.1% | 15.7% |
+| List price, a thousand senses | $7.00 | $3.80 |
+
+The two writers give the same first word in 84.1% of the 4,464 places, so a rule that keeps only what two
+writers agree on would discard good answers. The judges are both Claude: GPT was not asked (both Codex
+accounts were paused that day) and Gemini's judging was queued for when its allowance returned. What goes
+wrong: slang and rare words (*przymknięcie*, an arrest, as French *coffrage*), grammar words with no
+equivalent (the auxiliary *have* as Russian *быть*), and one broken character, which code can refuse.
+Against the first dictionary's glosses, where a sense's definition is still the same (10 senses, 28
+places), Opus gave the old word every time, 26 times first.
+
+Counts for the fill, from the laptop's clean entries: 763,484 senses, of them 140,489 at A1 to B1. A sense
+costs about 306 tokens of answer for nine languages. Not built: the step that writes the answers into the
+files, and which senses come first.
+
 ## Decisions
 
 - Opus at high effort writes. Low effort lost a blind comparison to the old entries 9:17; Haiku
@@ -5300,9 +5360,9 @@ This part is about the product backend and the dictionary service, and stays in 
   *Bänke* and *Banken*, *за́мок* and *замо́к*): what a reader hears and what the forms hang on.
   Splitting by origin would ask a writer for etymology, and get it wrong.
 - es-ES writes *ll* as /ʝ/, as nearly all of Spain says it; the separate /ʎ/ is not marked.
-- Glosses are not bought for now. The sheet has the definition in the word's own language. A reader
-  who cannot read that yet needs a translation line; today the lookup asks a translation provider
-  only when the lexicon has nothing, so showing it beside a lexicon entry is part of the backend work.
+- Glosses were not bought until 26 December 2026: the sheet had the definition in the word's own language
+  and, for a reader who cannot read that yet, nothing. They are a sense's `translations` now ("Translations of
+  senses").
 - The audit accepts the weak vowels of *happy* and *situation* in English and the short close
   vowels of unstressed German syllables (*marginal*, *voran*), which the writers use of their own
   accord and rightly (`"also"` in the inventory files). That took the entries with a sound outside

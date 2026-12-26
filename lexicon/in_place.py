@@ -45,8 +45,9 @@ OUT = ingest_v4.OUT
 
 def shaped(lang, entry, phrases=None):
     """(the entry as it should stand in its file, what the rules did). A form a rule ties to one sense names it by
-    its number, as a writer does. The identifiers ingest wrote into the file (ingest_v4.identified) are no rule's
-    to read or change: they are set aside while the rules run and put back as they were."""
+    its number, as a writer does. The identifiers ingest wrote into the file (ingest_v4.identified) and a sense's
+    translations (translation_pass.py) are no rule's to read or change: they are set aside while the rules run and
+    put back as they were."""
     new, done = copy.deepcopy(entry), Counter()
     for lexeme in new.get("lexemes") or []:
         if not isinstance(lexeme, dict):
@@ -55,6 +56,7 @@ def shaped(lang, entry, phrases=None):
         if any(not isinstance(sense, dict) for sense in senses):
             continue  # not an entry a writer of v4 wrote: the repair step's
         own = [sense.pop("id", None) for sense in senses]
+        translated = [sense.pop("translations", None) for sense in senses]
         for n, sense in enumerate(senses, 1):
             sense["id"] = f"#{n}"
         done.update(ingest_v4.settle_lexeme(lang, lexeme, phrases))
@@ -64,6 +66,8 @@ def shaped(lang, entry, phrases=None):
         for n, uid in enumerate(own):
             if uid is not None:
                 lexeme["senses"][n] = {"id": uid, **lexeme["senses"][n]}
+            if translated[n] is not None:
+                lexeme["senses"][n]["translations"] = translated[n]
         for form in lexeme.get("forms") or []:
             if isinstance(form, dict) and "sense_ids" in form:
                 form["senses"] = sorted({*(form.get("senses") or []), *(int(i[1:]) for i in form.pop("sense_ids"))})
