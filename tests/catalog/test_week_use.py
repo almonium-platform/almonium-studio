@@ -154,6 +154,55 @@ def test_jobs_and_chats_stand_under_the_week_and_account_they_drew_on():
 
 
 @pytest.mark.django_db
+def test_an_earlier_week_can_be_picked_by_day_or_stepped_back_to():
+    week = timedelta(days=7)
+    # six weeks of one account, and three of another that began later
+    for n in range(6):
+        start = MONDAY - 5 * week + n * week
+        reading("claude-family", start + timedelta(minutes=5), 0, start + week)
+        reading("claude-family", start + timedelta(days=6), 10 + n, start + week)
+        call("claude-family", start + timedelta(days=2), "3.00")
+    for n in range(3):
+        start = MONDAY - 2 * week + n * week + timedelta(days=2)
+        reading("codex-home", start + timedelta(minutes=5), 0, start + week, provider="codex")
+        reading("codex-home", start + timedelta(days=4), 50 + n, start + week, provider="codex")
+    now = MONDAY + timedelta(days=6, hours=12)
+
+    def shown(page, account):
+        weeks = [a["weeks"] for a in page["accounts"] if a["account"] == account]
+        return [week.percent for week in weeks[0]] if weeks else []
+
+    latest = week_use.page(None, now)
+    assert shown(latest, "claude-family") == [15, 14, 13, 12]
+    assert shown(latest, "codex-home") == [52, 51, 50]
+    assert (latest["until"], latest["day"], latest["later"]) == (None, None, None)
+    # one step back stops where the account that reaches back least stops
+    assert latest["earlier"] == (MONDAY - 2 * week + timedelta(days=2)).isoformat()
+
+    back = week_use.page(latest["earlier"], now)
+    assert shown(back, "claude-family") == [13, 12, 11, 10]
+    assert shown(back, "codex-home") == []
+    # the week picked is read whole, to its end, with its calls
+    newest = back["accounts"][0]["weeks"][0]
+    assert (newest.start, newest.end, newest.usd) == (MONDAY - 2 * week, MONDAY - week, 100)
+    assert back["earlier"] is None  # the readings begin with the oldest week shown
+    # four weeks on would be past today: "Latest" is the way forward
+    assert back["later"] is None
+    long_ago = week_use.page("2026-11-12", now)
+    assert week_use.picked(long_ago["later"]) == long_ago["until"] + 4 * week
+
+    # a day names the week it lies in, for every account
+    day = week_use.page("2026-12-10", now)
+    assert shown(day, "claude-family") == [14, 13, 12, 11]
+    assert shown(day, "codex-home") == [51, 50]
+    assert str(day["day"]) == "2026-12-10" and day["later"] is None
+
+    # nonsense, or a day still to come, is the latest weeks
+    assert week_use.page("soon", now)["until"] is None
+    assert week_use.page("2027-03-01", now)["until"] is None
+
+
+@pytest.mark.django_db
 def test_a_machine_sending_again_replaces_its_hours_and_no_one_elses():
     hour = MONDAY + timedelta(days=1)
     first = {
@@ -246,6 +295,15 @@ def test_the_spending_page_shows_each_accounts_weeks(client):
     assert "claude-family" in page and "<strong>55%</strong> of the week" in page
     assert "Fable 20%" in page and "Lexicon entry" in page and "$100.00" in page
     assert "jobs 100%, chats 0%" in page
+    assert 'name="until"' in page and "Latest" not in page
+    yesterday = str((now - timedelta(days=1)).date())
+    picked = client.get(reverse("catalog:spending"), {"until": yesterday})
+    assert "<strong>55%</strong> of the week" in picked.content.decode()
+    assert "Latest" in picked.content.decode()
+    before = client.get(
+        reverse("catalog:spending"), {"until": str((start - timedelta(days=2)).date())}
+    )
+    assert "No meter readings for these weeks." in before.content.decode()
 
 
 # The laptop's counter ------------------------------------------------------------------------

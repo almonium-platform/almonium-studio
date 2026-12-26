@@ -223,7 +223,7 @@ def spending_view(request: HttpRequest) -> HttpResponse:
     from almonium_studio.spending.spending_report import report
 
     context = report(request.GET.get("by", "day"))
-    context["week_use"] = week_use.report()
+    context["week_use"] = week_use.page(request.GET.get("until"))
     context["charts"] = [
         (
             "OpenAI API and Modal",

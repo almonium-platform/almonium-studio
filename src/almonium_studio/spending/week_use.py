@@ -36,6 +36,9 @@ from almonium_studio.spending.spend import purpose_label
 # account the page shows
 SPAN_DAYS = 35
 WEEKS_SHOWN = 4
+# a meter's week is seven days at most: this far past the moment asked for, the week that
+# holds it has ended and is read whole
+WEEK_AND_A_DAY = timedelta(days=8)
 # A fall of the meter by more than this is a new week; a reading may wobble by a point.
 FALL = 15
 RESET_MOVED = timedelta(days=1)
@@ -152,10 +155,10 @@ def meter_weeks(readings) -> list[Week]:
     return [week for week in weeks if week.whole]
 
 
-def _weeks(since: datetime) -> dict[tuple[str, str], list[Week]]:
+def _weeks(since: datetime, to: datetime) -> dict[tuple[str, str], list[Week]]:
     readings: dict[tuple[str, str], list] = {}
     rows = (
-        PlanMeterReading.objects.filter(created_at__gte=since)
+        PlanMeterReading.objects.filter(created_at__gte=since, created_at__lt=to)
         .order_by("created_at")
         .values_list(
             "provider", "account", "created_at", "week_percent", "fable_week_percent", "resets_at"
@@ -191,16 +194,25 @@ def _add(lines: dict, key: tuple, line: Line, calls: int, usd: Decimal | None) -
         kept.usd += usd
 
 
-def report(now: datetime | None = None) -> list[dict]:
-    """Each plan account with its last weeks, newest first, and what each week went on."""
+def report(now: datetime | None = None, until: datetime | None = None) -> list[dict]:
+    """Each plan account with its last weeks, newest first, and what each week went on.
+
+    With ``until``, the weeks that began before that moment: the one that holds it and the
+    ones before it.
+    """
 
     now = now or timezone.now()
-    since = now - timedelta(days=SPAN_DAYS)
-    weeks = _weeks(since)
+    until = min(until or now, now)
+    since = until - timedelta(days=SPAN_DAYS)
+    to = until + WEEK_AND_A_DAY
+    weeks = {
+        account: [week for week in its if week.start < until]
+        for account, its in _weeks(since, to).items()
+    }
     lines: dict[int, dict[tuple, Line]] = {}
 
     runs = (
-        AIRun.objects.filter(created_at__gte=since, imported_answer=False)
+        AIRun.objects.filter(created_at__gte=since, created_at__lt=to, imported_answer=False)
         .exclude(plan_account="")
         .annotate(hour=TruncHour("created_at"))
         .values(
@@ -230,7 +242,7 @@ def report(now: datetime | None = None) -> list[dict]:
         )
 
     chats = (
-        ChatUse.objects.filter(hour__gte=since)
+        ChatUse.objects.filter(hour__gte=since, hour__lt=to)
         .values("hour", "provider", "account", "model", "machine")
         .annotate(
             calls=Sum("replies"),
@@ -275,3 +287,55 @@ def report(now: datetime | None = None) -> list[dict]:
                 }
             )
     return accounts
+
+
+def picked(written: str | None) -> datetime | None:
+    """The moment a page address asks for: a day (its end, here) or a moment; none if neither."""
+
+    written = (written or "").strip()
+    if not written:
+        return None
+    try:
+        if len(written) == 10:
+            day = datetime.strptime(written, "%Y-%m-%d")
+            return timezone.make_aware(day) + timedelta(days=1)
+        moment = datetime.fromisoformat(written)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else timezone.make_aware(moment)
+
+
+def page(written: str | None, now: datetime | None = None) -> dict:
+    """The section as the Spending page shows it: the weeks asked for and the way to others."""
+
+    now = now or timezone.now()
+    until = picked(written)
+    if until is not None and until >= now:
+        until = None
+    accounts = report(now, until)
+    # Each account's weeks are its own, so one step back goes to where the account that
+    # reaches back least stops: nobody's week is passed over.
+    oldest = [account["weeks"][-1].start for account in accounts]
+    earlier = max(oldest) if oldest else None
+    if earlier is not None and not _weeks_before(earlier):
+        earlier = None
+    later = None
+    if until is not None:
+        later = until + timedelta(days=7 * WEEKS_SHOWN)
+        later = later if later < now else None
+    return {
+        "accounts": accounts,
+        "until": until,
+        # the day the date field shows: the last day the weeks shown began on or before
+        "day": timezone.localtime(until - timedelta(seconds=1)).date() if until else None,
+        "today": timezone.localtime(now).date(),
+        "earlier": earlier.isoformat() if earlier else None,
+        "later": later.isoformat() if later else None,
+    }
+
+
+def _weeks_before(moment: datetime) -> bool:
+    """Whether any account has a week that began before the moment."""
+
+    found = _weeks(moment - timedelta(days=SPAN_DAYS), moment)
+    return any(week.start < moment for its in found.values() for week in its)

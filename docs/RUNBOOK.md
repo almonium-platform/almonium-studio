@@ -1452,6 +1452,11 @@ owner's own chats, as the laptop counts them. A week reads "100% of the week, $1
   counted by the hour, so a week's edge is exact to the hour. The last `WEEKS_SHOWN` (4)
   weeks of the last `SPAN_DAYS` (35) days are shown; a week already under way at the oldest
   reading is left out.
+- **Another week** is picked above the accounts: a day in "Weeks up to" shows, for every
+  account, the week that day lies in and the ones before it; "Earlier weeks" steps back to
+  where the account that reaches back least stops, so nobody's week is passed over;
+  "Latest" returns. The address keeps the choice (`?until=2026-12-16#weeks`). Readings,
+  ledger and chats are kept without limit, so any week the readings hold can be shown.
 - **The chats** are Claude Code and Codex sessions on the owner's machine. Their logs hold
   the tokens of every reply; `./chat-use-for-production` there adds them up by hour, account
   and model and pipes the sums over SSH to `manage.py record_chat_use` in production's web

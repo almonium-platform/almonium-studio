@@ -81,7 +81,15 @@
 <section class="panel" id="weeks">
   <h2>Where each account's week went</h2>
   <p class="muted">Each plan account's own weeks, from one start of its meter to the next: the Studio's jobs from the ledger and the owner's chats as the laptop counted them, both at API prices. A week that bought far fewer dollars a point than the account's other weeks holds use that is in neither.</p>
-  {% for account in week_use %}
+  <form class="week-use-pick" method="get" action="{% url 'catalog:spending' %}#weeks">
+    <input type="hidden" name="by" value="{{ period }}">
+    <label>Weeks up to <input type="date" name="until" value="{{ week_use.day|date:'Y-m-d' }}" max="{{ week_use.today|date:'Y-m-d' }}" aria-label="Show the weeks up to this day"></label>
+    <button class="button button-small" type="submit">Show</button>
+    {% if week_use.earlier %}<a href="?by={{ period }}&amp;until={{ week_use.earlier|urlencode:'' }}#weeks">‹ Earlier weeks</a>{% endif %}
+    {% if week_use.later %}<a href="?by={{ period }}&amp;until={{ week_use.later|urlencode:'' }}#weeks">Later weeks ›</a>{% endif %}
+    {% if week_use.until %}<a href="?by={{ period }}#weeks">Latest</a>{% endif %}
+  </form>
+  {% for account in week_use.accounts %}
   <h3 class="week-use-account">{{ account.account }} <span class="muted">· {{ account.provider }}</span></h3>
   {% for week in account.weeks %}
   <details class="week-use"{% if forloop.first %} open{% endif %}>
@@ -102,7 +110,7 @@
     {% else %}<p class="muted">Nothing in the ledger or the chats for this week.</p>{% endif %}
   </details>
   {% endfor %}
-  {% empty %}<p class="muted">No meter readings yet.</p>
+  {% empty %}<p class="muted">{% if week_use.until %}No meter readings for these weeks.{% else %}No meter readings yet.{% endif %}</p>
   {% endfor %}
 </section>
 
