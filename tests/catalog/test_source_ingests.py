@@ -713,6 +713,73 @@ def test_a_text_with_no_paragraphs_gives_way_to_the_next(
     assert reported == [(GUTENBERG_EPUB, "suspect")]  # the catalogue ranks the file down
 
 
+def _title_page_epub(tmp_path) -> bytes:
+    import os
+
+    from ebooklib import epub
+
+    book = epub.EpubBook()
+    book.set_identifier("urn:test:title-page")
+    book.set_title("Contes du temps passé")
+    book.set_language("fr")
+    book.add_author("Charles Perrault")
+    # the tales are engravings: a picture to a page, and no word of them in the file
+    plate = epub.EpubItem(file_name="plate.png", media_type="image/png", content=os.urandom(60_000))
+    book.add_item(plate)
+    items = []
+    for number, tale in enumerate(["Contes du temps passé", "Cendrillon", "Le Petit Poucet"]):
+        item = epub.EpubHtml(title=tale, file_name=f"t{number}.xhtml", lang="fr")
+        item.content = f"<h2>{tale}</h2><p><img src='plate.png'/></p><p></p>"
+        book.add_item(item)
+        items.append(item)
+    book.add_item(epub.EpubNcx())
+    book.add_item(epub.EpubNav())
+    book.spine = ["nav", *items]
+    path = tmp_path / "title-page.epub"
+    epub.write_epub(path, book)
+    data = path.read_bytes()
+    assert len(data) > source_download.MIN_BYTES
+    return data
+
+
+def test_a_stored_title_page_is_dropped_and_the_next_text_fetched(
+    monkeypatch, queued, django_capture_on_commit_callbacks, tmp_path
+) -> None:
+    from django.core.management import call_command
+
+    # stored and published before a file with hardly any text was refused
+    edition = create(fallbacks=[FALLBACK])
+    monkeypatch.setattr(
+        "almonium_studio.sources.source_shape.report_shape", lambda url, verdict: None
+    )
+    page = _title_page_epub(tmp_path)
+    real, refuses = sources_tasks._unreadable, []
+    monkeypatch.setattr(
+        sources_tasks, "_unreadable", lambda *args: real(*args) if refuses else None
+    )
+    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(page), STANDARD: FakeResponse(EPUB_BYTES)})
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+    edition.refresh_from_db()
+    assert edition.source_file and edition.source_download.source_kind == "gutenberg"
+    Edition.objects.filter(pk=edition.pk).update(status="ready", keep_unpublished=True)
+    queued.clear()
+    refuses.append(True)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        call_command("fetch_another_text", edition.slug)
+    edition.refresh_from_db()
+    assert not edition.source_file and not edition.keep_unpublished
+    assert queued == [("download", str(edition.id))]
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+
+    edition.refresh_from_db()
+    edition.source_download.refresh_from_db()
+    assert edition.source_file and edition.source_download.source_kind == "standard_ebooks"
+    assert queued[-1] == ("pipeline", str(edition.id))
+
+
 def test_a_text_with_no_paragraphs_and_no_other_fails_with_the_reason(
     monkeypatch, queued, tmp_path
 ) -> None:

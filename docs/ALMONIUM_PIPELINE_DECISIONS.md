@@ -5236,3 +5236,28 @@ been started again after five minutes since 25 December (`jobs/watch.py`).
 
 Test: `test_a_small_job_of_a_text_is_closed_minutes_after_its_worker_stopped`
 (`tests/catalog/test_janitor.py`).
+
+## A file with hardly any text is no book (26 December 2026)
+
+Two books came in from Wikisource on 25 December as a title page and nothing else, were
+published as they arrived and stood on the shelf for hours until they were taken down by hand:
+Perrault's tales from the 1842 Curmer edition, whose pages are engravings, text included (54
+words, 284 characters), and a page listing the editions of Verga's *Vita dei campi* (133 words,
+837 characters). The import had seen it ("1 of 1 body chapters under 400 characters") and said
+so in a note that stops nothing.
+
+`source_shape.unreadable` now also refuses a text under `MIN_BOOK_CHARS = 2000` characters. Of
+the 77 sources measured on production that day the two broken ones were the only ones under it;
+the shortest real book, *The Tale of Peter Rabbit*, has 4,981. What follows is what already
+followed for a file of printed lines:
+
+- a download refuses the file, tells Almonium to rank it down, and takes the next text the
+  request named; with none left the edition fails with the reason;
+- a file handed in, or stored before the rule, gets the `source_unreadable` review item;
+- an edition with that item open is not published (`publication_blocker`). Until now a text
+  that goes to the shelf as it arrived was published with every warning open, this one too.
+
+`fetch_another_text <edition>` drops a stored file that is no book and runs the download again.
+No model is asked anywhere in this: a book brought in for the shelf alone is not sent to the
+source check (the one model call that reads where a book's text starts and ends), and a count
+of characters needs none.

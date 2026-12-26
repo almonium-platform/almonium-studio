@@ -864,6 +864,20 @@ that fails with "Protected block changed" on a block that is no verse says it of
 in the library. A download never gets this far: it refuses such a file and takes the next
 library's text.
 
+A file with hardly any text is refused the same way (`MIN_BOOK_CHARS = 2000` in
+`sources/source_shape.py`, since 26 December 2026): a title page, a page listing a work's
+editions, an edition whose pages are pictures. A handed-in or already stored file gets the
+`source_unreadable` item, and an edition with that item open is not published, a text that goes
+to the shelf as it arrived included. For a book stored before the rule:
+
+```bash
+python manage.py fetch_another_text <original>
+```
+
+It drops the stored file and what was built from it and runs the download again, which refuses
+that file and takes the next text the request named. With no other text the edition fails and
+the download record says why. It spends nothing and refuses a published edition.
+
 An ERROR "Kept text no import rule had a place for" names markup the import does not know. The
 words are in the book, as paragraphs where they stood; give the markup a rule in
 `ingest/common.py` or `ingest/tei.py` so that the next book gets the right kind of block.

@@ -19,6 +19,13 @@ two line breaks part its paragraphs, and inside one every line of the 1888 print
 the file. It was read as 4,572 stanzas, 86% of the novel, and published so; a level may not
 rewrite verse, so none could be written. The reader of the file was taught that markup, and a
 novel that still comes out as verse is ``unreadable`` too.
+
+And a file can hold no book at all. On 25 December 2026 two came in from Wikisource with a
+title page and nothing else: Perrault's tales in the 1842 Curmer edition, whose pages are
+engravings, text included (54 words: a note and the list of tales), and a page listing the
+editions of Verga's Vita dei campi (133 words). Both were published and stood on the shelf
+for hours until someone noticed. The smallest real book the library held that day, The Tale
+of Peter Rabbit, has 4,981 characters; a text under ``MIN_BOOK_CHARS`` is ``unreadable``.
 """
 
 from __future__ import annotations
@@ -39,6 +46,8 @@ LOPSIDED_SHARE = 0.40
 # own short sections (Zarathustra's aphorisms), this share of them is a cut gone wrong.
 TINY_CHAPTER_CHARS = 400
 TINY_CHAPTER_SHARE = 0.25
+# Less text than this is a title page, a list of editions or a book of pictures, not a book.
+MIN_BOOK_CHARS = 2_000
 # Prose whose paragraphs are the lines of the print: enough of them to tell, none longer than
 # a line and a bit, and hardly one ending where a sentence does. Verse set a line to a
 # paragraph ends its lines on punctuation far more often than this; real prose nearly always.
@@ -112,9 +121,17 @@ def verse_shape(verse: list[str], words: int) -> dict[str, Any]:
 def unreadable(metrics: dict[str, Any]) -> str | None:
     """Why this text cannot be a book as it stands, or None.
 
-    Its paragraphs are lines of print, or its prose is set as verse, a printed line to a line.
+    It holds hardly any text, its paragraphs are lines of print, or its prose is set as verse,
+    a printed line to a line.
     """
 
+    chars = metrics.get("chars")
+    if chars is not None and chars < MIN_BOOK_CHARS:
+        return (
+            f"The file holds hardly any text: {chars:,} characters, where the shortest book "
+            f"has over {MIN_BOOK_CHARS:,}. It is a title page or a list of editions, or its "
+            "pages are pictures of the print."
+        )
     paragraphs = metrics.get("paragraphs") or 0
     long_chars = metrics.get("long_paragraph_chars")
     ending = metrics.get("sentence_end_share")
@@ -256,7 +273,9 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
         reasons.append(f"{tiny} of {body} body chapters under {TINY_CHAPTER_CHARS} characters")
     if said := unreadable(metrics):
         reasons.append(
-            f"{metrics['verse_lines']:,} lines of prose set as verse"
+            f"hardly any text: {chars:,} characters"
+            if chars < MIN_BOOK_CHARS
+            else f"{metrics['verse_lines']:,} lines of prose set as verse"
             if "as verse" in said
             else f"{metrics['paragraphs']:,} paragraphs that are lines of print"
         )

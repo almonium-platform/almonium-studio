@@ -55,6 +55,29 @@ def reset_for_reingest(edition: Edition) -> list[str]:
     return purged
 
 
+@transaction.atomic
+def reset_for_another_text(edition: Edition) -> list[str]:
+    """Drop the file an ingest stored and what was built from it, so the download runs again.
+
+    For a book whose stored file turned out to be no book (``source_shape.unreadable``): the
+    download refuses that file now and takes the next text the request named, or fails the
+    edition with the reason where there is none. The caller queues
+    ``tasks.download_source_edition`` once this commits.
+    """
+
+    purged = reset_for_reingest(edition)
+    record = edition.source_download
+    edition.source_file.delete(save=False)
+    edition.source_sha256 = ""
+    # it was taken down for the text it had; the one that comes goes to the shelf as any does
+    edition.keep_unpublished = False
+    edition.save(update_fields=["source_file", "source_sha256", "keep_unpublished", "updated_at"])
+    record.status = SourceDownload.Status.PENDING
+    record.error = ""
+    record.save(update_fields=["status", "error", "updated_at"])
+    return purged
+
+
 def _purge_derived(edition: Edition) -> list[str]:
     purged: list[str] = []
     for derived in list(edition.derived_editions.all()):

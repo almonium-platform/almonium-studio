@@ -87,6 +87,12 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
         publishable.add(Edition.Status.REVIEW)
     if edition.status not in publishable:
         return "Only ready editions can be published."
+    from almonium_studio.sources.source_shape import UNREADABLE_WARNING
+
+    # a text asked for and waited for goes out with its warnings open, never this one
+    unreadable = edition.warnings.filter(code=UNREADABLE_WARNING, resolved_at=None).first()
+    if unreadable:
+        return unreadable.message
     if edition.reader_supplements is None:
         from almonium_studio.levels.adaptation_quality import adaptation_blocker
 

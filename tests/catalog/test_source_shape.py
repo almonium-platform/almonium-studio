@@ -76,6 +76,15 @@ def test_many_tiny_chapters_are_a_cut_gone_wrong():
     assert reasons == ["29 of 51 body chapters under 400 characters"]
 
 
+def test_a_title_page_is_not_a_book():
+    # Perrault's tales came in as 284 characters: the 1842 edition's pages are engravings
+    page = metrics(chapters=1, body_chapters=1, chars=284, body_chars=284, largest_body_share=1.0)
+    assert unreadable(page).startswith("The file holds hardly any text: 284 characters")
+    assert judge(page)[1][-1] == "hardly any text: 284 characters"
+    # The Tale of Peter Rabbit is the shortest book on the shelf
+    assert unreadable(metrics(chapters=1, body_chapters=1, chars=4_981)) is None
+
+
 def test_a_book_with_no_body_chapter_is_suspect():
     assert judge(metrics(body_chapters=0, largest_body_share=None))[0] == "suspect"
 
@@ -252,9 +261,16 @@ def test_a_file_handed_in_that_cannot_be_read_waits_for_someone(tmp_path):
     assert held.severity == QAWarning.Severity.WARNING and held.resolved_at is None
     assert held.message.startswith("The file sets its prose as verse: 100% of the words")
     assert "another source" in held.message
+    # and it is not published, even where a text goes to the shelf as it arrived
+    from almonium_studio.publishing.gate import publication_blocker
+
+    Work.objects.filter(pk=work.pk).update(visibility=Work.Visibility.PUBLIC)
+    Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.READY)
+    edition = Edition.objects.select_related("work").get(pk=edition.pk)
+    assert publication_blocker(edition) == held.message
     # a book of real paragraphs gets its note and nothing to wait for
     (tmp_path / "plain").mkdir()
-    plain = _book(tmp_path / "plain", ["<h2>I</h2>" + "<p>Words enough. More words.</p>" * 40])
+    plain = _book(tmp_path / "plain", ["<h2>I</h2>" + "<p>Words enough. More words.</p>" * 100])
     other = Edition.objects.create(work=work, slug="plain-pt", title="Plain", language="pt")
     record_shape(other, ingest_epub(plain, edition_slug="plain-pt", work_slug="maias"), "b" * 64)
     assert list(other.warnings.values_list("code", flat=True)) == ["source_shape"]
