@@ -5950,6 +5950,24 @@ from, checks it against the print, and marks each work as in the public domain.
   work's page there.
 
 
+## The plan meters are read every 5 minutes (27 December 2026)
+
+The owner, watching two Codex accounts spend unevenly under "balanced": "let's make it more
+granular, 3-5 minutes". "Balanced" follows the last stored reading of each account
+(`plan_pause.week_used`), and the `planner` container stored one every 15 minutes. After the
+reset of 26 December, 22:33 UTC, one reading had codex-family at 1% and codex-home at 6%:
+every call went to codex-family until the next reading at 22:44 (21% against 9%).
+
+- The planner's loop now runs `plan_meter --record` every 5 minutes and `factory_tick` every
+  15, as before (almonium-infra `a9bd4ab`, Studio `app-compose.yaml.j2`; it holds from the
+  Studio release after it). Each reading starts the Codex and Claude programs once an
+  account, a few seconds of one core.
+- Nothing else reads the interval: a meter is "stale" after an hour (`PlanMeter.stale`), and
+  the alert "AI plan cannot be read" fires after 45 minutes without a reading. Its
+  description in Grafana still says 15 minutes.
+- Not done: asking the meter before each call. One reading takes seconds and starts a
+  program; a production makes hundreds of calls a minute.
+
 ## A better text for a book that is on the shelf (26 December 2026)
 
 The owner, on the 45 Russian books brought in from Wikisource before ilibrary.ru was a

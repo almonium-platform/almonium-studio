@@ -384,7 +384,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   why and goes on to the wanted queue.
   A book opened in the factory's own environment is taken first and made
   where it is (2 December 2026): production runs a `plans` worker and a
-  `planner` loop (plan meter, then factory tick, every 15 minutes) on the
+  `planner` loop (plan meter every 5 minutes, factory tick every 15) on the
   sign-ins under `~/.local/share/almonium-factory-pilot` on the host, with
   `FACTORY_WANTED_QUEUE=false` so it makes only opened books, two at a time
   (`FACTORY_MAX_PRODUCTIONS=2`, every `*_WORKERS` setting 1). The `plans` worker
@@ -2036,6 +2036,26 @@ page there.
 - **A work the table does not have**: add its line to the backend's `catalog/ilibrary.tsv`
   (number, title and author as the site writes them, the author's years) and start a catalogue
   import.
+
+## Calls go to one account though the plan is "balanced" (27 December 2026)
+
+"Balanced" sends each call to the account with the least of its week used **by the last
+reading** (`plan_pause.call_order`, `week_used`), not by what the account says this second.
+The `planner` container takes the readings: `plan_meter --record` every 5 minutes (15 until
+27 December 2026; the loop is in almonium-infra, Studio `app-compose.yaml.j2`). Between two
+readings every call goes to the account that read lower, so the accounts even out in swings
+of that length. Right after a reset one may read 1% and the other 6%, and the first takes
+everything until the next reading.
+
+- The readings: `PlanMeterReading` rows, or the dashboard's meters ("read N minutes ago").
+- A reading by hand, in the newest `almonium_studio_plans_prod_r<time>` container:
+  `python manage.py plan_meter --record`.
+- The provider's meter may itself answer with the week before a reset for some minutes
+  after it: on 26 December 2026 one account answered 4% with a new reset date, then 84% with
+  the old one, then 6% again. Two readings a few minutes apart with the same new reset date
+  are the reset.
+- To make every account answer at once whatever the meters say, set the plan to "side by
+  side" on the dashboard.
 
 ## A book whose text another library has better (26 December 2026)
 
