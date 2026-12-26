@@ -29,6 +29,7 @@ from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, Pipel
 from almonium_studio.ingest import mark_rows
 from almonium_studio.ingest.common import further_pieces
 from almonium_studio.ingest.epub import ingest_epub
+from almonium_studio.ingest.tei import ingest_tei
 from almonium_studio.models import BlockType, BookArtifact
 
 # A fresh cut that fails to find this share of the stored paragraphs is not the same book cut
@@ -73,7 +74,11 @@ def _plain(text: str) -> str:
 
 
 def read_again(source: Edition) -> tuple[BookArtifact, str]:
-    """The stored file as today's rules read it, kept nowhere, and the file's hash."""
+    """The stored file as today's rules read it, kept nowhere, and the file's hash.
+
+    A TEI file (an ELTeC novel) is read by the TEI import: until 26 December 2026 every file
+    was handed to the EPUB reader, and no book that came as TEI could be cut again.
+    """
 
     suffix = Path(source.source_file.name).suffix.lower() or ".epub"
     digest = hashlib.sha256()
@@ -84,7 +89,8 @@ def read_again(source: Edition) -> tuple[BookArtifact, str]:
                 temporary.write(chunk)
         path = Path(temporary.name)
     try:
-        artifact = ingest_epub(
+        reader = ingest_tei if suffix == ".xml" else ingest_epub
+        artifact = reader(
             path,
             edition_slug=source.slug,
             work_slug=source.work.slug,

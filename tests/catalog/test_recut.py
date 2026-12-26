@@ -8,6 +8,7 @@ from ebooklib import epub
 
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
 from almonium_studio.ingest.epub import ingest_epub
+from almonium_studio.ingest.tei import ingest_tei
 from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.recut import apply_recut, plan_recut
 
@@ -177,3 +178,58 @@ def test_a_stored_row_of_marks_stays_where_it_is_though_the_file_now_reads_as_a_
     assert not plan.unmatched_stored and not plan.material_change
     apply_recut(plan)
     assert source.blocks.get(block_id="c0.x99").text == "* * * * *"
+
+
+def test_a_book_that_came_as_tei_is_cut_again_by_the_tei_reader(tmp_path, settings):
+    # an ELTeC novel: its stored file is no EPUB, and the re-cut handed it to the EPUB reader
+    settings.MEDIA_ROOT = tmp_path / "media"
+    path = tmp_path / "novel.xml"
+    path.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="UKR00001" xml:lang="uk">'
+        "<teiHeader><fileDesc><titleStmt><title>Земля</title><author>Кобилянська</author>"
+        "</titleStmt><publicationStmt><p>ELTeC</p></publicationStmt>"
+        "<sourceDesc><p>x</p></sourceDesc></fileDesc></teiHeader><text><body>"
+        + "".join(
+            f'<div type="chapter"><head>{number}.</head><p>Перший абзац {number}.</p>'
+            f"<p>Другий абзац {number}.</p></div>"
+            for number in ("I", "II", "III")
+        )
+        + "</body></text></TEI>",
+        encoding="utf-8",
+    )
+    work = Work.objects.create(slug="zemlia", title="Земля", author="Ольга Кобилянська")
+    source = Edition.objects.create(
+        work=work, slug="zemlia-uk", title="Земля", author="Ольга Кобилянська", language="uk"
+    )
+    source.source_file.save("source.xml", ContentFile(path.read_bytes()))
+    artifact = ingest_tei(path, edition_slug="zemlia-uk", work_slug="zemlia")
+    glued = artifact.model_copy(
+        update={
+            "blocks": [
+                block.model_copy(update={"chapter": 0, "seq": index, "block_id": f"c0.x{index}"})
+                for index, block in enumerate(artifact.blocks, 1)
+            ]
+        }
+    )
+    run = PipelineRun.objects.create(
+        edition=source,
+        stage="ingest",
+        processor_version="0.2.0",
+        input_hash="",
+        idempotency_key="old-tei-ingest",
+        status="succeeded",
+    )
+    persist_artifact(source, glued, run)
+
+    plan = plan_recut(source)
+
+    assert (plan.old_chapters, plan.new_chapters) == (1, 3)
+    assert plan.matched == plan.stored_text_blocks == 9
+    assert not plan.material_change
+
+    apply_recut(plan)
+
+    chapters = list(source.chapters.order_by("sequence"))
+    assert [chapter.title for chapter in chapters] == ["I.", "II.", "III."]
+    assert [chapter.blocks.count() for chapter in chapters] == [3, 3, 3]
