@@ -139,6 +139,7 @@
   <summary><span class="summary-title">Release</span><span class="summary-meta">{% if release_behind %}Readers are behind in {{ release_behind }} place{{ release_behind|pluralize }}{% elif edition.status == "published" %}Readers have the current edition{% else %}Not yet on Almonium{% endif %}</span></summary>
   <p class="muted">Almonium reads this edition's text from this service live, so a correction reaches readers here at once; only the published metadata can fall behind. Other environments hold the copy the last promotion carried{% if promotion_chain_slugs %}, together with {{ promotion_chain_slugs|join:", " }}, which this edition was generated from,{% endif %} and see nothing newer until this edition is promoted again. The AI spend ledger stays here.</p>
   {% if publish_blocked %}<p class="publish-blocked">{{ publish_blocked }}</p>{% endif %}
+  {% if text_held %}<p class="publish-blocked">{{ text_held }}</p>{% endif %}
   <div class="table-scroll"><table class="release-table">
     <thead><tr><th>Where</th><th>Has</th><th>Since then</th><th>What to do</th></tr></thead>
     <tbody>

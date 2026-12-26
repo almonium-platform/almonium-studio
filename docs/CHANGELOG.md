@@ -6,6 +6,15 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A published level's readers keep the page they have while paragraphs rewritten in it are
+  unread by the meaning check, or a serious finding is open (`gate.text_held`). Until now a
+  rewritten paragraph of a published level reached readers as it was written: five rewrites
+  of the night before stood in four published levels with a serious finding. Studio answers
+  the backend's `kept=1` with 304 and the backend keeps its copy (almonium-be); the sweep
+  queues the check of a level held for unread wording. Held on the day: 11 of 197 published
+  levels. The check answers of 19 levels, made on the laptop in autumn, were brought over
+  (1,610 rows): 180,183 of their 1,735,096 words are left to read. Decisions, "A published
+  level's readers keep their page until new wording is checked".
 - Russian classics can come from ilibrary.ru, a library that takes its texts from academic
   editions and has every chapter on a page of its own: a new kind of download that fetches a
   work's pages one by one, half a second apart, and packs them into the file the import reads,

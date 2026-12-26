@@ -673,40 +673,58 @@ MEANING_CHECK_REST = timedelta(hours=3)
 
 
 def ask_for_missing_meaning_checks() -> list[Edition]:
-    """Queue the meaning check of every ready level that lacks nothing else to be published.
+    """Queue the meaning check of every ready level that lacks nothing else to be published,
+    and of every published level whose readers are kept on an older page for it.
 
     A level's text can change after its check (a passage put back, a spelling corrected), and
-    nobody presses anything here: without this the level would wait unseen.
+    nobody presses anything here: without this the ready level would wait unseen, and the
+    published one would keep its readers on the page they have (``gate.text_held``) for good.
+    The check reads the paragraphs that changed and no others.
     """
 
-    from almonium_studio.levels.fidelity_audit import audit_context, queue_edition_audit
-    from almonium_studio.publishing.gate import MEANING_NOT_CHECKED, publication_blocker
+    from almonium_studio.publishing.gate import (
+        MEANING_NOT_CHECKED,
+        NEW_WORDING_NOT_CHECKED,
+        publication_blocker,
+        text_held,
+    )
 
-    asked = []
-    for edition in Edition.objects.filter(
-        status=Edition.Status.READY,
+    levels = Edition.objects.filter(
         edition_type=Edition.EditionType.ADAPTATION,
         work__visibility=Work.Visibility.PUBLIC,
-        keep_unpublished=False,
         withdrawal_requested_at=None,
-    ).select_related("work", "source_edition"):
+    ).select_related("work", "source_edition")
+    asked = []
+    for edition in levels.filter(status=Edition.Status.READY, keep_unpublished=False):
         if publication_blocker(edition, allow_unpublished_source=True) != MEANING_NOT_CHECKED:
             continue
-        audit = audit_context(edition)
-        state, run = audit["fidelity_audit_state"], audit["fidelity_audit_run"]
-        if state in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
-            continue
-        if state == "failed":
-            if run.updated_at > timezone.now() - MEANING_CHECK_REST:
-                continue
-            logger.error("%s: its meaning check failed: %s", edition.slug, run.error)
-        try:
-            queue_edition_audit(edition.id)
-        except ValueError as error:
-            logger.error("%s: its meaning check cannot be queued: %s", edition.slug, error)
-            continue
-        asked.append(edition)
+        if _ask_for_meaning_check(edition):
+            asked.append(edition)
+    for edition in levels.filter(status=Edition.Status.PUBLISHED, reader_supplements__isnull=True):
+        if text_held(edition) == NEW_WORDING_NOT_CHECKED and _ask_for_meaning_check(edition):
+            asked.append(edition)
     return asked
+
+
+def _ask_for_meaning_check(edition: Edition) -> bool:
+    """Queue the check of this level as it stands, unless one is under way or failed lately."""
+
+    from almonium_studio.levels.fidelity_audit import audit_context, queue_edition_audit
+
+    audit = audit_context(edition)
+    state, run = audit["fidelity_audit_state"], audit["fidelity_audit_run"]
+    if state in (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING):
+        return False
+    if state == "failed":
+        if run.updated_at > timezone.now() - MEANING_CHECK_REST:
+            return False
+        logger.error("%s: its meaning check failed: %s", edition.slug, run.error)
+    try:
+        queue_edition_audit(edition.id)
+    except ValueError as error:
+        logger.error("%s: its meaning check cannot be queued: %s", edition.slug, error)
+        return False
+    return True
 
 
 def publish_ready_automatically() -> list[Edition]:

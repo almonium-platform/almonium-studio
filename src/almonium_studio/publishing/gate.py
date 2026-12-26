@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 
 from django.conf import settings
+from django.db.models import F, Max
 
 from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.metadata import has_provisional_slug
-from almonium_studio.catalog.models import Edition, PipelineRun
+from almonium_studio.catalog.models import Edition, PipelineRun, TextQualityFinding
 from almonium_studio.publishing.publication import vocabulary_profile
 from almonium_studio.spellings.spelling import published_spelling, spelling_updated
 
@@ -88,7 +89,8 @@ def meaning_check_blocker(edition: Edition) -> str:
 
     A level goes to readers once both auditors have read its present text and nothing serious
     is open, as a translation does once both editors have read it (``translation_blocker``).
-    What is published already is not taken back by a later change of its text, and a reading
+    What is published already is not taken back by a later change of its text (its readers
+    keep the page they have until the check has read the change, ``text_held``), and a reading
     copy, or a level adapted elsewhere, has no audit here to ask for. One brought over from
     another Studio waits like any other: it is worked on here, and nearly all of them were
     brought over once (Hemsöborna's B1, published during its check on 25 December 2026).
@@ -110,6 +112,70 @@ def meaning_check_blocker(edition: Edition) -> str:
     if found := audit["fidelity_open_findings"]:
         return f"{found} serious finding(s) of the meaning check are still open."
     return ""
+
+
+NEW_WORDING_NOT_CHECKED = (
+    "Paragraphs were rewritten after the meaning check last read this level: readers keep the "
+    "page they have until it has read them."
+)
+
+
+def text_held(edition: Edition) -> str:
+    """Why a reader keeps the page of this published level as they have it, or an empty string.
+
+    A published level is not taken back, and its text is corrected in place. Until 26 December
+    2026 every rewritten paragraph went to readers as it was written: five paragraphs that the
+    corrections of that night had rewritten stood in four published levels with a serious
+    finding of the check that read them minutes later. Now the page a reader has is kept
+    (``api.reading.keeps_its_page``; the backend holds a copy of every page) while
+
+    - a serious finding of the meaning check is open, or
+    - a paragraph was rewritten or added after the check last finished and the check has not
+      read the level as it stands since.
+
+    Only wording counts. A chapter given another name or cut elsewhere, or a paragraph of the
+    original put right, leaves the check out of date and the level's own words as they were:
+    nothing is kept back for that. A level that was never checked here, a reading copy and a
+    level adapted elsewhere are not held, as in ``meaning_check_blocker``.
+    """
+
+    from almonium_studio.levels.adaptation_quality import adaptation_target
+    from almonium_studio.levels.fidelity_audit import AUDIT_VERSION, FINDING_CODES, audit_context
+
+    if (
+        edition.status != Edition.Status.PUBLISHED
+        or edition.edition_type != Edition.EditionType.ADAPTATION
+        or edition.reader_supplements is not None
+        or not adaptation_target(edition)
+    ):
+        return ""
+    serious = edition.text_quality_findings.filter(
+        status=TextQualityFinding.Status.OPEN, code=FINDING_CODES["material"]
+    ).count()
+    if serious:
+        return (
+            f"{serious} serious finding(s) of the meaning check are open: readers keep the "
+            "page they have until they are put right."
+        )
+    read = edition.pipeline_runs.filter(
+        processor_version=AUDIT_VERSION,
+        summary__kind="edition",
+        status=PipelineRun.Status.SUCCEEDED,
+    ).aggregate(at=Max("finished_at"))["at"]
+    if read is None:
+        return ""
+    rewritten = (
+        edition.block_revisions.filter(created_at__gt=read)
+        .exclude(previous_text=F("revised_text"))
+        .exists()
+    )
+    if not rewritten and not edition.blocks.filter(created_at__gt=read).exists():
+        return ""
+    # a correction written in verbatim, or a clean-up that carried the check over it, leaves
+    # the check standing for the text as it is
+    if audit_context(edition)["fidelity_audit_state"] == "current":
+        return ""
+    return NEW_WORDING_NOT_CHECKED
 
 
 def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = False) -> str:

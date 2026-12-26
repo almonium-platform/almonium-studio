@@ -2016,3 +2016,28 @@ page there.
 - **A work the table does not have**: add its line to the backend's `catalog/ilibrary.tsv`
   (number, title and author as the site writes them, the author's years) and start a catalogue
   import.
+
+## A corrected level still shows its old text to readers (26 December 2026)
+
+A published level whose paragraphs were rewritten is held back until its meaning check has
+read them and found nothing serious (`publishing/gate.py`, `text_held`; Decisions, "A
+published level's readers keep their page until new wording is checked"). The reason stands on
+the edition's page in Studio, under the publish line.
+
+- **"Paragraphs were rewritten after the meaning check last read this level."** The sweep
+  queues the check within a quarter of an hour (`ask_for_missing_meaning_checks`); it reads
+  the changed paragraphs only. To ask at once, in a shell in the planner container:
+  `queue_edition_audit(edition.id)` from `almonium_studio.levels.fidelity_audit`.
+- **"N serious finding(s) of the meaning check are open."** Nothing puts these right by
+  itself outside a production. Start one for the level (`queue_production(source.id, ["B2"],
+  editions={...})`), or put the paragraph right by hand and have the check read it.
+- **Which levels are held.** In a shell: `[e.slug for e in Edition.objects.filter(
+  status="published", edition_type="adaptation") if text_held(e)]`.
+- **The page readers keep** is the backend's copy (`book_text_copy`). Deleting a held
+  level's row there lets its newest wording through, because Studio gives the text as it
+  stands to whoever holds no page. Do not cut a held level's chapters anew before its check
+  is clean: the chapter list follows the text as it stands and the kept page does not.
+- **After a chapter was renamed or cut anew** the check is out of date and nothing is held,
+  since no word of the level changed. Queueing the check then reads nothing and costs
+  nothing, and makes it current again.
+

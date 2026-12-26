@@ -699,7 +699,10 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def blocks(self, request, slug=None):
-        return Response(reading.blocks(self.get_object()))
+        edition = self.get_object()
+        if reading.keeps_its_page(request, edition):
+            return Response(status=status.HTTP_304_NOT_MODIFIED)
+        return Response(reading.blocks(edition))
 
     @action(
         detail=True,
@@ -712,6 +715,8 @@ class PublishedEditionViewSet(viewsets.ReadOnlyModelViewSet):
             other = self.queryset.get(slug=other_slug, work=edition.work)
         except Edition.DoesNotExist as error:
             raise NotFound("Published edition variant not found.") from error
+        if reading.keeps_its_page(request, edition, other):
+            return Response(status=status.HTTP_304_NOT_MODIFIED)
 
         from almonium_studio.alignment.parallel_content import inherited_payload
         from almonium_studio.dictionary.book_senses import reader_spans

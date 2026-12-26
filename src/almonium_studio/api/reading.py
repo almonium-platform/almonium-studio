@@ -15,6 +15,22 @@ from almonium_studio.api.serializers import ContentBlockSerializer
 from almonium_studio.catalog.models import Edition
 
 
+def keeps_its_page(request, *editions: Edition) -> bool:
+    """Whether whoever asks, and holds a page of these editions, is to keep that page.
+
+    The backend keeps a copy of every page it has shown and asks again behind the reader. It
+    says so with ``kept=1``, and is answered 304 while the text of one of the editions is held
+    back (``publishing.gate.text_held``): the page it has is the last one that was let out.
+    Whoever holds no page is given the text as it stands, because there is no older one to give.
+    """
+
+    from almonium_studio.publishing.gate import text_held
+
+    return bool(request.query_params.get("kept")) and any(
+        text_held(edition) for edition in editions
+    )
+
+
 def chapters(edition: Edition) -> list[dict]:
     from almonium_studio.publishing.chapter_names import name_chapters
     from almonium_studio.publishing.public_chapters import public_chapters

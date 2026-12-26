@@ -5957,3 +5957,54 @@ of the paragraph.
 - What such a production cannot put right holds the translation as before, and is not asked
   again until something new is found.
 - The timer takes them `CHECKS_AT_ONCE = 3` at a time, the published ones first.
+
+## A published level's readers keep their page until new wording is checked (26 December 2026)
+
+The owner asked how a level with a serious finding came to be published. It had been published
+clean. The corrections of 25 December rewrote paragraphs in 18 published levels; the meaning
+check read each rewrite minutes later and found something serious in five of them, in four
+levels (*Der Tod in Venedig* B2 two, *Törleß* B2, *The Turn of the Screw* B2, *Anne of Green
+Gables* B1). `meaning_check_blocker` stops a level only on its way to the shelf, and a page is
+not sent at publication: the backend asks Studio for it behind the reader. So every rewritten
+paragraph of a published level reached readers as it was written. The owner: a published level
+keeps its old text until the check of the new wording is clean.
+
+- **The rule** (`publishing/gate.py`, `text_held`). The page of a published level is kept as
+  readers have it while a serious finding of the meaning check is open, or while a paragraph
+  was rewritten or put in after the check last finished and the check does not stand for the
+  text as it is. A correction written in verbatim and a clean-up that carries the check leave
+  it standing, so they hold nothing.
+- **Only wording counts.** A chapter given another name or cut elsewhere, and a paragraph of
+  the original put right, leave the check out of date and the level's words as they were. That
+  holds nothing: on the day 19 published levels had a check out of date, 12 of them with no
+  word of their own changed here.
+- **Where the old page is.** Studio keeps no earlier text. The backend keeps a copy of every
+  page it has shown (`book_text_copy`), of the level alone and of each pair it is in, and that
+  copy is the page readers keep. The backend asks for a page it holds with `kept=1`, and
+  Studio answers 304 (`api/reading.py`, `keeps_its_page`; `PublishedEditionViewSet.blocks`
+  and `.parallel`, a pair when either side is held). Whoever holds no page is given the text
+  as it stands: there is no older one to give.
+- **Nobody has to ask for the check** (`release_state.ask_for_missing_meaning_checks`). The
+  quarter-hour sweep queues the check of a published level held for unread wording, as it
+  does for a ready one; the check reads the changed paragraphs and no others. A level held
+  for a serious finding is not corrected by the sweep: a production does that.
+- **What the page says.** The edition's page in Studio shows the reason under the publish line.
+- **Not held:** a level never checked here, a reading copy, a level adapted elsewhere, and
+  every translation (another change of the same day puts right what the editors find in
+  those). The chapter list and a chapter's words are asked of Studio as before and follow the
+  text as it stands; cutting a held level's chapters anew would set them apart from the kept
+  page until the check is clean.
+- **On the day.** Of 197 published levels the rule held 11: the four above, and seven with
+  paragraphs rewritten or put in after their last check (*Frankenstein* B2, *Tom Sawyer* B1,
+  *The Jungle Book* B1, *Treasure Island* B1, *A Christmas Carol* B2, *Boule de suif* B2, *Great
+  Expectations* B2).
+- **The 19 levels with a check out of date.** Their checks were made on the laptop in autumn
+  and production held almost none of the answers (0 to 581 ledger rows a level), so it counted
+  1,735,096 words as unread. The laptop's 1,712 answers of the two auditors were brought over
+  (`working_copy._import_answers`, 1,610 new rows): 180,183 words in 1,884 paragraphs are left,
+  most of them *Frankenstein* B2 (76,533, read in September by one auditor of another kind)
+  and *Effi Briest* B2 (68,720, respelled since). Five levels have nothing left to read.
+
+Tests: `tests/catalog/test_meaning_check_gate.py` (from
+`test_a_published_level_nobody_rewrote_is_given_as_it_stands`); almonium-be
+`BookTextCopiesTest`, `BookTextCopyStoreTest`, `PublishedBookContentServiceTest`.

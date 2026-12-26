@@ -60,6 +60,7 @@ from almonium_studio.levels.adaptation import TARGET_LEVEL as ADAPTATION_TARGET_
 from almonium_studio.publishing.gate import (
     publication_blocker,
     publication_stale,
+    text_held,
     unpublish_blocker,
 )
 from almonium_studio.publishing.promotion import (
@@ -565,6 +566,7 @@ def _render_edition_detail(
             publication_blocker(edition) if edition.status == Edition.Status.READY else ""
         ),
         "publication_stale": publication_stale(edition),
+        "text_held": text_held(edition),
         "hold_reasons": Edition.HoldReason.choices,
         "unpublish_blocked": (
             unpublish_blocker(edition) if edition.status == Edition.Status.PUBLISHED else ""
