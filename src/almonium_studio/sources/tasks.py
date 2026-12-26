@@ -21,7 +21,7 @@ from almonium_studio.catalog.tasks import (
     split_edition_sentences,
 )
 from almonium_studio.ingest.source import ingest_source, source_format
-from almonium_studio.publishing.gate import publishes_as_arrived
+from almonium_studio.publishing.gate import publishes_as_arrived, shelf_check_blocker
 from almonium_studio.publishing.tasks import publish_edition
 from almonium_studio.sources.import_events import send_private_import_event
 from almonium_studio.sources.intake import persist_artifact
@@ -541,8 +541,17 @@ def process_normalized_edition(self, edition_id: str) -> None:
                 logger.exception("Could not measure the spelling of edition %s", edition.id)
         _finish_normalized_pipeline(edition)
         edition.refresh_from_db()
-        if publishes_as_arrived(edition):
-            # the reader is waiting: on the shelf first, the word lists and checks after
+        # every public book is read for where its story starts and ends, one brought in for
+        # the shelf alone too: until 26 December 2026 those waited for a production, and 64
+        # stood on the shelf with their chapters marked by a guess from the titles
+        if source_check.applies(edition):
+            try:
+                source_check.queue_check(edition)
+            except Exception:
+                logger.exception("Could not queue the source check of edition %s", edition.id)
+        # a reader is waiting: on the shelf first, the word lists and checks after. A text
+        # brought in for the shelf alone waits for the check queued above (shelve_checked).
+        if publishes_as_arrived(edition) and not shelf_check_blocker(edition):
             try:
                 publish_edition.run(edition_id)
             except Exception:
@@ -557,14 +566,6 @@ def process_normalized_edition(self, edition_id: str) -> None:
             except Exception:
                 logger.exception("Could not queue %s for edition %s", label, edition.id)
         edition.refresh_from_db()
-        # every public book is read for where its story starts and ends, one brought in for
-        # the shelf alone too: until 26 December 2026 those waited for a production, and 64
-        # stood on the shelf with their chapters marked by a guess from the titles
-        if source_check.applies(edition):
-            try:
-                source_check.queue_check(edition)
-            except Exception:
-                logger.exception("Could not queue the source check of edition %s", edition.id)
         if edition.work.visibility == Work.Visibility.PRIVATE:
             try:
                 send_private_import_event(edition, progress=100)
@@ -579,6 +580,31 @@ def process_normalized_edition(self, edition_id: str) -> None:
             except Exception:
                 logger.exception("Could not report NLP failure for private import %s", edition.id)
         raise
+
+
+def shelve_checked(edition_id) -> bool:
+    """Send a text brought in for the shelf alone there, now that its check has answered.
+
+    It was held back at the import (``gate.shelf_check_blocker``). One the check found fault
+    with stays off the shelf, with the reason on the edition and in the log.
+    """
+
+    from almonium_studio.publishing.gate import publication_blocker
+
+    edition = Edition.objects.select_related("work", "source_download").get(id=edition_id)
+    download = getattr(edition, "source_download", None)
+    if (
+        download is None
+        or not download.shelf_only
+        or edition.status == Edition.Status.PUBLISHED
+        or not publishes_as_arrived(edition)
+    ):
+        return False
+    if blocked := publication_blocker(edition):
+        logger.error("%s is kept off the shelf: %s", edition.slug, blocked)
+        return False
+    transaction.on_commit(lambda: publish_edition.delay(str(edition.id)))
+    return True
 
 
 CHECK_AGAIN_SECONDS = 60
@@ -627,6 +653,7 @@ def check_source_text(self, run_id: str) -> None:
             if answer is not None:
                 source_check.act(run, answer)
                 cross_check.queue_after(run)
+                shelve_checked(run.edition_id)
                 return
         except Exception as error:
             run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]

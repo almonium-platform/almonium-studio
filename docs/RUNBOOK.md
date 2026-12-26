@@ -1810,3 +1810,16 @@ run is running, and what limits the calls is how many one job makes at a time
 `app-compose.yaml.j2`). A new number holds from the next Studio release, for jobs started
 after it. The queue's unacknowledged count is not waiting work
 (`docs/ALMONIUM_PIPELINE_DECISIONS.md`, "Three calls at a time inside a book job").
+
+## A book brought in for the shelf is not there yet (26 December 2026)
+
+A text brought in with `book_queue bring-in` is published by its source check, not at the
+import (`gate.shelf_check_blocker`). Where it is not on the shelf:
+
+- its source check is queued or waits for a plan (`PipelineRun`, stage `source_check`): it
+  goes to the shelf by itself when the check answers;
+- the check said the file is not the book (`source_not_whole`) or found no story
+  (`story_not_found`): another text is fetched by itself where the catalogue has one;
+  otherwise the reason is on the edition and in the log, and the book needs another source;
+- the download was refused as `unreadable`: hardly any text, lines of print as paragraphs,
+  prose set as verse, or a paragraph over `GIANT_PARAGRAPH_CHARS` (60,000 characters).

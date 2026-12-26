@@ -56,6 +56,11 @@ MIN_BOOK_CHARS = 2_000
 # Prose whose paragraphs are the lines of the print: enough of them to tell, none longer than
 # a line and a bit, and hardly one ending where a sentence does. Verse set a line to a
 # paragraph ends its lines on punctuation far more often than this; real prose nearly always.
+# A paragraph longer than this is a chapter that lost its paragraph breaks. Of 242 originals
+# on the shelf on 26 December 2026 the longest real one had 29,823 characters (Der Prozess);
+# Герой нашего времени came from Wikisource with whole chapters as one paragraph, the longest
+# 137,500 characters, and was published so. No reader, judge or writer can do anything with it.
+GIANT_PARAGRAPH_CHARS = 60_000
 WRAPPED_MIN_PARAGRAPHS = 200
 WRAPPED_LONG_PARAGRAPH_CHARS = 100
 WRAPPED_SENTENCE_END_SHARE = 0.25
@@ -88,9 +93,15 @@ def paragraph_shape(texts: list[str]) -> dict[str, Any]:
 
     lengths = sorted(len(text) for text in texts)
     if not lengths:
-        return {"paragraphs": 0, "long_paragraph_chars": None, "sentence_end_share": None}
+        return {
+            "paragraphs": 0,
+            "long_paragraph_chars": None,
+            "longest_paragraph_chars": None,
+            "sentence_end_share": None,
+        }
     return {
         "paragraphs": len(lengths),
+        "longest_paragraph_chars": lengths[-1],
         # the 90th percentile: a book of real paragraphs has many far past a line's width
         "long_paragraph_chars": lengths[min(len(lengths) - 1, len(lengths) * 9 // 10)],
         "sentence_end_share": round(
@@ -132,8 +143,8 @@ def story_share(body_chars: int, chars: int) -> float | None:
 def unreadable(metrics: dict[str, Any]) -> str | None:
     """Why this text cannot be a book as it stands, or None.
 
-    It holds hardly any text, its paragraphs are lines of print, or its prose is set as verse,
-    a printed line to a line.
+    It holds hardly any text, its paragraphs are lines of print, a chapter of it is one
+    paragraph, or its prose is set as verse, a printed line to a line.
     """
 
     chars = metrics.get("chars")
@@ -142,6 +153,12 @@ def unreadable(metrics: dict[str, Any]) -> str | None:
             f"The file holds hardly any text: {chars:,} characters, where the shortest book "
             f"has over {MIN_BOOK_CHARS:,}. It is a title page or a list of editions, or its "
             "pages are pictures of the print."
+        )
+    longest = metrics.get("longest_paragraph_chars")
+    if longest is not None and longest > GIANT_PARAGRAPH_CHARS:
+        return (
+            f"The file lost its paragraph breaks: one paragraph has {longest:,} characters, "
+            f"where the longest in a real book has under {GIANT_PARAGRAPH_CHARS:,}."
         )
     paragraphs = metrics.get("paragraphs") or 0
     long_chars = metrics.get("long_paragraph_chars")
@@ -290,6 +307,8 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
         reasons.append(
             f"hardly any text: {chars:,} characters"
             if chars < MIN_BOOK_CHARS
+            else f"a paragraph of {metrics['longest_paragraph_chars']:,} characters"
+            if "paragraph breaks" in said
             else f"{metrics['verse_lines']:,} lines of prose set as verse"
             if "as verse" in said
             else f"{metrics['paragraphs']:,} paragraphs that are lines of print"

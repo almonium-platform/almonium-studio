@@ -5584,3 +5584,31 @@ nine published originals had their text two, three or four times.
   have under 4%; Hauff's Märchen-Almanach had 20%, its frame story gathered in one chapter
   beside its places between the tales.
 - Private uploads are left as they are.
+
+## A text for the shelf alone waits for its source check (26 December 2026)
+
+The owner: "before full import (well, dry one too) we definitely, always need one AI sanity
+step". The step existed (`sources/source_check.py`: one model reads every chapter's title,
+length, opening and ending, never the whole book) and so did the copy removal above, but a text
+brought in for the shelf alone was published as it arrived and checked afterwards. Ten Russian
+books stood on the shelf with their text two to four times, or with two prefaces and no story,
+while the check that said so had already answered.
+
+- **The rule** (`publishing/gate.py`, `shelf_check_blocker`): a text with
+  `SourceDownload.shelf_only` is not published until the source check of the text as it stands
+  has succeeded, and not at all while it has an open `source_not_whole` or `story_not_found`.
+  The check publishes it when it is done (`sources/tasks.py`, `shelve_checked`); one it finds
+  fault with has another text fetched (`replace_source_text`) or stays off the shelf, with the
+  reason in the log at ERROR.
+- **Not held**: a text a reader is waiting for (`SourceDownload.live`), a book that is on the
+  shelf already, and an environment where no check is queued because the plan is not signed
+  in. A doubt about a single passage (`source_not_the_authors`) does not hold the shelf; it
+  holds a production, as before.
+- **A chapter that is one paragraph** is refused before anything is stored
+  (`sources/source_shape.py`, `GIANT_PARAGRAPH_CHARS` = 60,000): of 242 originals on the shelf
+  the longest real paragraph had 29,823 characters (Der Prozess); Герой нашего времени came
+  with one of 137,500. The download takes the next library's text, as for the other
+  `unreadable` shapes.
+- **Measured and not made a rule**: footnote marks such as `[2]`. 65 of the 242 originals have
+  some, 19 in more than 2% of their paragraphs, good books among them (Carmen 11%, Max
+  Havelaar 9%, Kidnapped 5%). They are a note the author or editor wrote, not a broken file.

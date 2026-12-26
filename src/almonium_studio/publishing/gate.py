@@ -39,6 +39,47 @@ def publishes_as_arrived(edition: Edition) -> bool:
     )
 
 
+CHECK_NOT_DONE = "The source check has to read this text first."
+
+
+def shelf_check_blocker(edition: Edition) -> str:
+    """Why a text brought in for the shelf alone is not there yet, or an empty string.
+
+    Until 26 December 2026 such a text went to the shelf as it arrived and was checked after:
+    ten Russian books stood there with their text two to four times, or with two prefaces and
+    no story, while the check that said so had already answered. Now it waits for the source
+    check of the text as it stands, and stays off the shelf while that check says the file is
+    not the book or its story was not found. A text a reader is waiting for does not wait, and
+    neither does one where no check was queued (an environment without the plan). What is on
+    the shelf already stays: a check that finds fault there has another text fetched.
+    """
+
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
+
+    download = getattr(edition, "source_download", None)
+    if (
+        download is None
+        or not download.shelf_only
+        or download.live
+        or edition.status == Edition.Status.PUBLISHED
+    ):
+        return ""
+    found = edition.warnings.filter(
+        code__in=(NOT_WHOLE_WARNING, STORY_WARNING), resolved_at=None
+    ).first()
+    if found:
+        return found.message
+    checks = edition.pipeline_runs.filter(stage=PipelineRun.Stage.SOURCE_CHECK)
+    if (
+        checks.exists()
+        and not checks.filter(
+            status=PipelineRun.Status.SUCCEEDED, input_hash=_edition_content_hash(edition)
+        ).exists()
+    ):
+        return CHECK_NOT_DONE
+    return ""
+
+
 MEANING_NOT_CHECKED = "The meaning check has to finish reading this level as it stands first."
 
 
@@ -93,6 +134,8 @@ def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = Fa
     unreadable = edition.warnings.filter(code=UNREADABLE_WARNING, resolved_at=None).first()
     if unreadable:
         return unreadable.message
+    if as_arrived and (blocker := shelf_check_blocker(edition)):
+        return blocker
     if edition.reader_supplements is None:
         from almonium_studio.levels.adaptation_quality import adaptation_blocker
 

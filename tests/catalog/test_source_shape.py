@@ -85,6 +85,17 @@ def test_a_title_page_is_not_a_book():
     assert unreadable(metrics(chapters=1, body_chapters=1, chars=4_981)) is None
 
 
+def test_a_chapter_that_is_one_paragraph_is_not_a_book():
+    # Герой нашего времени from Wikisource, 26 December 2026: whole chapters as one paragraph
+    shape = paragraph_shape(["Я ехал на перекладных из Тифлиса. " * 4_000, "Вот и всё."])
+    assert shape["longest_paragraph_chars"] == 136_000
+    reason = unreadable(metrics(**shape))
+    assert reason.startswith("The file lost its paragraph breaks: one paragraph has 13")
+    assert judge(metrics(**shape))[1][-1].startswith("a paragraph of 13")
+    # Der Prozess has the longest real paragraph on the shelf
+    assert unreadable(metrics(**{**shape, "longest_paragraph_chars": 29_823})) is None
+
+
 def test_a_story_that_is_under_half_the_text_was_marked_wrong():
     # Just So Stories: nine of its twelve stories guessed to be front matter
     assert judge(metrics(story_share=0.46))[1] == ["the story is 46% of the text"]
@@ -132,7 +143,12 @@ LINE = "pałuby, która nie wie, czemu nią jest, czemu musi trwać w tej gwałt
 def test_a_book_whose_paragraphs_are_lines_of_print_cannot_be_read():
     # Sklepy cynamonowe from Gutenberg 8119: 2,460 paragraphs, 69 characters, 5% end a sentence
     shape = paragraph_shape([LINE] * 950 + ["narzuconej formie, będącej parodią?"] * 50)
-    assert shape == {"paragraphs": 1000, "long_paragraph_chars": 69, "sentence_end_share": 0.05}
+    assert shape == {
+        "paragraphs": 1000,
+        "long_paragraph_chars": 69,
+        "longest_paragraph_chars": 69,
+        "sentence_end_share": 0.05,
+    }
 
     reason = unreadable(metrics(**shape))
 

@@ -1119,6 +1119,103 @@ def test_a_text_brought_in_for_the_shelf_alone_is_sent_to_the_source_check_too(
     assert asked == ["frankenstein-en-original"]
 
 
+def _check(edition: Edition, status: str, *, of_this_text: bool = True) -> PipelineRun:
+    digest = content_hashes._edition_content_hash(edition) if of_this_text else "0" * 64
+    return PipelineRun.objects.create(
+        edition=edition,
+        stage=PipelineRun.Stage.SOURCE_CHECK,
+        status=status,
+        idempotency_key=f"{edition.id}:{digest}:source-check:{uuid.uuid4().hex[:6]}",
+        processor_version="test",
+        input_hash=digest,
+    )
+
+
+def test_a_text_brought_in_for_the_shelf_alone_waits_for_its_source_check(queued) -> None:
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING
+
+    edition = shelf_only()
+    # no check was queued (an environment without the plan): as it arrives, as before
+    assert gate.shelf_check_blocker(edition) == ""
+
+    # ten Russian books stood on the shelf with their text two to four times, or without
+    # their story, while the check that said so had already answered (26 December 2026)
+    run = _check(edition, PipelineRun.Status.QUEUED)
+    assert gate.publication_blocker(edition) == gate.CHECK_NOT_DONE
+    # a check of a text that has changed since does not count
+    _check(edition, PipelineRun.Status.SUCCEEDED, of_this_text=False)
+    assert gate.publication_blocker(edition) == gate.CHECK_NOT_DONE
+
+    run.status = PipelineRun.Status.SUCCEEDED
+    run.save(update_fields=["status"])
+    assert gate.publication_blocker(edition) == ""
+
+    QAWarning.objects.create(
+        edition=edition,
+        code=NOT_WHOLE_WARNING,
+        severity=QAWarning.Severity.WARNING,
+        message="The file holds the work more than once.",
+    )
+    assert gate.publication_blocker(edition) == "The file holds the work more than once."
+    # what is on the shelf already stays there
+    Edition.objects.filter(id=edition.id).update(status=Edition.Status.PUBLISHED)
+    edition.refresh_from_db()
+    assert gate.shelf_check_blocker(edition) == ""
+
+
+def test_a_text_a_reader_waits_for_does_not_wait_for_its_source_check(queued) -> None:
+    edition = arrived()
+    _check(edition, PipelineRun.Status.QUEUED)
+
+    assert gate.publication_blocker(edition) == ""
+
+
+def test_the_pipeline_keeps_a_shelf_text_back_until_its_check_has_answered(
+    monkeypatch, queued, django_capture_on_commit_callbacks
+) -> None:
+    from almonium_studio.sources import source_check
+    from almonium_studio.sources.source_check import STORY_WARNING
+
+    published: list[str] = []
+    monkeypatch.setattr(source_check, "applies", lambda edition: True)
+    monkeypatch.setattr(
+        source_check, "queue_check", lambda edition: _check(edition, PipelineRun.Status.QUEUED)
+    )
+    monkeypatch.setattr(tasks.split_edition_sentences, "run", lambda edition_id: None)
+    monkeypatch.setattr(publishing_tasks.publish_edition, "run", published.append)
+    monkeypatch.setattr(publishing_tasks.publish_edition, "delay", published.append)
+    for task in (tasks.analyze_edition_lexicon, tasks.analyze_edition_source_quality):
+        monkeypatch.setattr(task, "delay", lambda edition_id: None)
+    edition = shelf_only()
+
+    sources_tasks.process_normalized_edition.run(str(edition.id))
+    assert published == []
+    # asked again before the check is done, it still stays back
+    with django_capture_on_commit_callbacks(execute=True):
+        assert not sources_tasks.shelve_checked(edition.id)
+    assert published == []
+
+    # the check answered and found the story: to the shelf
+    PipelineRun.objects.filter(edition=edition, stage=PipelineRun.Stage.SOURCE_CHECK).update(
+        status=PipelineRun.Status.SUCCEEDED
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        assert sources_tasks.shelve_checked(edition.id)
+    assert published == [str(edition.id)]
+
+    # it answered that the story is not there: kept off the shelf
+    published.clear()
+    QAWarning.objects.create(
+        edition=edition,
+        code=STORY_WARNING,
+        severity=QAWarning.Severity.WARNING,
+        message="The chapters marked as the story hold 3% of the text.",
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        assert not sources_tasks.shelve_checked(edition.id)
+    assert published == []
+
+
 def test_almonium_is_told_the_level_is_provisional_until_one_is_judged(monkeypatch, queued) -> None:
     from almonium_studio.publishing import publication
 
