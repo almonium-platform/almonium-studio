@@ -33,14 +33,29 @@ LABELLED = re.compile(
 )
 
 
+# A roman numeral typed with the Cyrillic letters that look like its own: ELTeC's Захар Беркут
+# heads its chapters "І.", "ІI.", "VІI.", and the first four were taken for front matter.
+CYRILLIC_NUMERAL = str.maketrans("ІіХхСсМм", "IiXxCcMm")
+
+
 def _is_numbered(title: str) -> bool:
     """Whether a title opens with a chapter number: a label word, digits, or a roman numeral."""
 
     title = title.strip()
     if LABELLED.match(title):
         return True
-    first = re.split(r"[\s.:;,\-–—)\]]+", title.lstrip("([-–— "), maxsplit=1)[0] if title else ""
-    return bool(first) and bool(ROMAN.match(first))
+    opening = title.lstrip("([-–— ")
+    first = re.split(r"[\s.:;,\-–—)\]]+", opening, maxsplit=1)[0] if title else ""
+    if not first:
+        return False
+    if ROMAN.match(first):
+        return True
+    # "І знову весна" opens with the word for "and": in Cyrillic letters it is a number only
+    # with a full stop after it, or as the whole title
+    rest = opening[len(first) :]
+    return bool(ROMAN.match(first.translate(CYRILLIC_NUMERAL))) and (
+        rest.startswith(".") or not re.search(r"\w", rest)
+    )
 
 
 # What sits around a story, in the languages the library makes books in.

@@ -6,7 +6,13 @@ import uuid
 
 import pytest
 
-from almonium_studio.catalog.front_matter import Story, chapter_roles, prose_words, remark
+from almonium_studio.catalog.front_matter import (
+    Story,
+    _is_numbered,
+    chapter_roles,
+    prose_words,
+    remark,
+)
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -457,3 +463,29 @@ def test_a_word_of_roman_letters_is_not_a_chapter_number():
 
 def test_polish_footnotes_are_back_matter():
     assert chapter_roles(["Rozdział I", "Rozdział II", "Przypisy:"]) == ["body", "body", "back"]
+
+
+def test_a_roman_numeral_typed_in_cyrillic_letters_is_a_chapter_number():
+    # ELTeC's Захар Беркут: "І." is the Cyrillic letter, so the story was taken to open at "V."
+    # and its first four chapters for front matter
+    titles = ["", "І.", "ІI.", "ІII.", "ІV.", "V.", "VI.", "VІI.", "VIІI.", "ІX.", "", ""]
+
+    prose = [213, 5743, 4297, 9308, 6533, 5700, 7056, 4450, 5102, 2793, 4, 117]
+
+    roles = chapter_roles(titles, book_title="Захар Беркут", author="Іван Франко", prose=prose)
+
+    assert roles[0] == "front"
+    assert roles[1:10] == ["body"] * 9
+
+
+def test_the_word_for_and_is_not_a_chapter_number():
+    # "І" is also "and": a title that opens with it is a title, and no number
+    titles = ["Передмова", "І знову весна", "Хата", "І.", "Примітки"]
+
+    assert [_is_numbered(title) for title in titles] == [
+        False,
+        False,
+        False,
+        True,
+        False,
+    ]

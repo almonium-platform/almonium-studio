@@ -5692,6 +5692,13 @@ Franko's preface apart from the story, the longest paragraph 4,009 characters.
 - **Whose it is.** The texts are in the public domain; the markup is CC BY 4.0, and we keep
   none of it. The page of the file is the book's source, as with every library.
 
+- **Chapter numbers in Cyrillic letters** (`catalog/front_matter.py`, `CYRILLIC_NUMERAL`).
+  Захар Беркут heads its chapters "І.", "ІI.", "VІI." with the Cyrillic letter, so the story
+  was taken to open at "V.", its first four chapters for front matter, and the file was
+  reported to Almonium as suspect in shape (49% story), which ranks a text down. Such a
+  numeral is a chapter number when a full stop follows it or it is the whole title; "І знову
+  весна" opens with the word for "and".
+
 Almonium lists these texts as sources of the works it knows (its `EltecCatalogSource`), by the
 table each collection publishes; only the Ukrainian collection is read so far.
 
