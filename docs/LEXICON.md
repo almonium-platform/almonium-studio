@@ -2607,7 +2607,21 @@ script took its own mark from the file again. Since then a run reads no other la
 (the language keeps the last run's numbers and the next run reads it), keeps its count after every language,
 and takes its own mark once, when it starts (`settle_v4.SELF`). A change to `settle_v4.py`, to a script ingest
 reads or to a table still has every language read whole once, half an hour on the host: put such changes in
-one push.
+one push. Of `settle_v4.py` itself only the functions that make a lead count for that now
+(`settle_v4.LEADS_MADE_BY`): how an answer is asked for, verified or counted can change for nothing.
+
+**A change of the stress alone was verified by the wrong rule, and 424 right answers were set aside.** A run
+that asks about the stress and not the sounds held a change to moving nothing but the stress mark. A right
+change seldom does that: a vowel is long, full or reduced by where the stress is (German
+/ˌʊn.tɐ.ɔ.fi.ˈtsiːɐ/ to /ˈʊn.tɐ.ɔ.fi.ˌtsiːɐ/, where the comparison keeps the length mark under the main
+stress only; English imino with /iː/ once it is stressed). After the first large runs the page showed 494
+disputed changes where the hand runs had 68. The rule is now: the stress agrees with the sources, and they
+contradict no more of the transcription's sounds than they did before the change (`settle_v4.verified`,
+`quarrels`). The answers on file were paid for and stand: each run holds the disputed ones to the rule of
+today once (`settle_v4.reverify`, also `--reverify` by hand, no question asked), and ingest then writes them
+into the entries. Counted on the laptop before it ran: German 197 of 202 stand, English 143 of 150, Italian
+40 of 43, Portuguese 25 of 29. What stays disputed is a change that also moved a sound away from every
+source (allenthalben with an h).
 
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the

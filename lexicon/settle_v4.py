@@ -40,6 +40,7 @@ Neither is shared: the decisions are (out/review-settle), and every machine coun
 """
 import argparse
 import hashlib
+import inspect
 import json
 import os
 import random
@@ -89,9 +90,6 @@ STATE, SUMMARY = "state.json", "summary.json"
 TRIES = 3  # a question that got no answer this many times is left alone, and counted on the page
 HELD = []  # why the gateway holds the calls, once it has said so: the run asks nothing more
 UNTIL = [0.0]  # --minutes: the time after which a run starts no other question and reads no other language (0: none)
-# This script as the run loaded it. Read once: the host's checkout may move while a run is under way, and a mark
-# taken from the file again in the middle of a run matched neither the old script nor the new (26 December 2026).
-SELF = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 PLURAL = ('For a plural there is a third answer, "add": the entry\'s plural is right and the sources\' is a second accepted one (French "cameramen" and '
@@ -232,20 +230,34 @@ def question(lang, headword, entry, leads):
     return "\n".join(lines)
 
 
-def verified(lang, entry, lead, table):
-    """Whether the sources have no quarrel left with the fact a decision changed. Where a run asked about the
-    stress alone, the sounds are not held against the sources (they were not asked about, and may differ in
-    notation only): the change stands when the stress agrees and it moved nothing but the stress."""
+def quarrels(lang, entry, lead, table):
+    """How many sounds of the lead's transcription the sources contradict: none where they agree or state none."""
+    most = 0
+    for finding in witness.findings(lang, entry, table):
+        if finding["fact"] == "sounds" and finding["verdict"] == "differs" and finding["lexeme"] == lead["lexeme"] and finding.get("variety") == lead.get("variety"):
+            most = max(most, len(finding["detail"].rpartition("  [")[2].rstrip("]").split()))
+    return most
+
+
+RULE = 2  # how a change of the stress alone is verified: reverify() holds the older disputed changes to it once
+
+
+def verified(lang, entry, lead, table, before=None):
+    """Whether the sources have no quarrel left with the fact a decision changed. Where the stress alone was
+    asked about, the sounds were not, and may differ from the sources' in notation only: the change stands
+    when the stress agrees and the sources contradict no more of the transcription's sounds than they did in
+    the entry as it was (before). Until 26 December 2026 it had to move nothing but the stress mark, which a
+    right change seldom does: a vowel is long, full or reduced by where the stress is (German /ˈʊn.tɐ…ˌtsiːɐ/,
+    English imino with /iː/ under the stress), and 430 such changes were set aside as disputed in one morning."""
     if lead["fact"] == witness.FORM_STRESS:
         # the form is stressed as a source prints the spelling, and its transcription, where it has one, on the same syllable
         forms = [f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if witness.unmarked(f.get("reading")) == witness.unmarked(lead["was"])]
         return bool(forms) and all(unicodedata.normalize("NFC", f["reading"]) in lead["known"]
                                    and not any(check_v4.stress_apart({"reading": f["reading"], "ipa": ipa}) for ipa in (f.get("ipa") or {}).values()) for f in forms)
     kinds = {"gender"} if lead["fact"] == "gender" else {"plural"} if lead["fact"] == "plural" else {"sounds", "stressed syllable"}
-    if FACTS is not None and lead["fact"] == "stressed syllable" and "sounds" not in FACTS:
+    if lead["fact"] == "stressed syllable" and before is not None:
         kinds = {"stressed syllable"}
-        now = [p.get("ipa") or "" for p in entry["lexemes"][lead["lexeme"]].get("pronunciations") or [] if p.get("variety") == lead.get("variety")]
-        if not any(witness.sounds(lang, ipa, lead.get("variety") or "") == witness.sounds(lang, lead["was"], lead.get("variety") or "") for ipa in now):
+        if quarrels(lang, entry, lead, table) > quarrels(lang, before, lead, table):
             return False
     for finding in witness.findings(lang, entry, table):
         if finding["lexeme"] == lead["lexeme"] and finding["fact"] in kinds and finding["verdict"] == "differs" \
@@ -273,9 +285,39 @@ def decide(lang, entry, leads, answer, table):
             if said.get("ipa") and fact == witness.FORM_STRESS:
                 decision["ipa"] = said["ipa"].strip()
             trial = json.loads(json.dumps(entry))
-            decision["verified"] = bool(ingest_v4.apply_decisions(lang, trial, [decision])) and verified(lang, trial, lead, table)
+            decision["verified"] = bool(ingest_v4.apply_decisions(lang, trial, [decision])) and verified(lang, trial, lead, table, entry)
         decisions.append(decision)
     return decisions
+
+
+def reverify(lang, table):
+    """Holds the changes of a stress that are on file as disputed to the rule of today (RULE), each record once:
+    the answer was paid for and stands, only what a program makes of it is decided again. One that the sources
+    now confirm is marked verified in its record, and ingest writes it into the entry's file like any other.
+    Says how many."""
+    stood, folder = 0, ingest_v4.SETTLED / lang
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else ():
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        again = [d for d in record.get("decisions") or [] if d.get("fact") == "stressed syllable" and d.get("verdict") == "change" and d.get("now") and not d.get("verified")]
+        if not again or record.get("rule", 1) >= RULE:
+            continue
+        raw = raw_of(lang, record.get("headword") or "")
+        if raw and raw[0].get("lexemes"):
+            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(raw[0])), raw[1])
+            for decision in again:
+                trial = json.loads(json.dumps(entry))
+                lead = {key: decision.get(key) for key in ("fact", "lexeme", "variety", "was")}
+                if ingest_v4.apply_decisions(lang, trial, [decision]) and verified(lang, trial, lead, table, entry):
+                    decision["verified"], decision["verified_by_rule"] = True, RULE
+                    stood += 1
+        record["rule"] = RULE
+        part = path.with_name(path.name + ".part")
+        part.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        part.replace(path)
+    return stood
 
 
 def same_question(one, other):
@@ -438,8 +480,10 @@ def listing(lang):
 
 
 def made_with(lang):
-    """The scripts and the tables every lead of a language is made with. When one changes, every entry is read again."""
-    mark = hashlib.sha256((ingest_v4.CODE_MARK + SELF).encode("utf-8"))
+    """The scripts and the tables every lead of a language is made with. When one changes, every entry is read
+    again. Of this script only what makes a lead counts (LEADS_MADE_BY): a change to how an answer is asked for,
+    verified or counted leaves the leads as they are, and reading every language whole is half an hour on the host."""
+    mark = hashlib.sha256((ingest_v4.CODE_MARK + LEADS_MADE_BY).encode("utf-8"))
     tables = (witness.HERE / "wiktionary").glob
     for table in sorted([*tables(f"{lang}.*facts.tsv"), *tables(f"{lang}.*stress.tsv")]):
         mark.update(f"{table.name}\t{table.stat().st_size}\t{table.stat().st_mtime_ns}\n".encode("utf-8"))
@@ -467,6 +511,8 @@ def raw_of(lang, headword):
     return found
 
 
+LEADS_MADE_BY = hashlib.sha256("".join([inspect.getsource(part) for part in (leads_of, stress_of, speaks_for_the_place)]
+                                       + [repr(sorted(PLACE_DECIDES_STRESS))]).encode("utf-8")).hexdigest()
 MANY = 3000  # more changed entries than this, and reading the language whole is as quick
 _tables = {}
 
@@ -574,6 +620,10 @@ def auto(a, today=None, lookup=None):
             print(f"{lang}: not looked at, the run's time is up", flush=True)
             continue
         found = current(lang, keep=not a.dry)
+        if state.setdefault("rule", {}).get(lang, 1) < RULE and not a.dry:
+            stood = reverify(lang, table_of(lang))
+            state["rule"][lang] = RULE
+            print(f"{lang}: {stood} disputed changes of a stress stand by the rule of today", flush=True)
         given_up = {key for key, tries in failed.items() if tries >= TRIES}
         counts, jobs, disputed, cost = standing(lang, found, given_up)
         unasked = 0
@@ -639,8 +689,13 @@ def main():
     ap.add_argument("--day", type=int, default=1000, help="--auto: at most this many questions in a day, over every run")
     ap.add_argument("--lookups", type=int, default=300, help="--auto: at most this many words asked of a source that is asked by the word, one a second")
     ap.add_argument("--minutes", type=int, default=0, help="--auto: start no question later than this many minutes into the run (0: no such limit)")
+    ap.add_argument("--reverify", action="store_true", help="hold the disputed changes of a stress on file to the rule of today, pay nothing (--auto does it once by itself)")
     a = ap.parse_args()
     STOP_FILE = a.stop_file
+    if a.reverify:
+        for lang in a.langs.split(","):
+            print(f"{lang}: {reverify(lang, witness.facts(lang))} disputed changes of a stress stand by the rule of today", flush=True)
+        return
     if a.auto:
         if "--langs" not in sys.argv:
             a.langs = ",".join(ingest_v4.LANGS)

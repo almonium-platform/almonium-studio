@@ -90,10 +90,10 @@ def test_the_same_entry_asks_the_same_question_in_every_run():
     assert len(seen) == 1 and seen != {""}
 
 
-def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_moving_the_stress(monkeypatch):
+def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_no_new_quarrel_about_a_sound(monkeypatch, tmp_path):
     """Polish, Dutch and Ukrainian, 26 December 2026: their sounds still differ from the sources in notation, so the
     first run asked about gender, plural and stress. A sound that differs is then no finding and no reason to
-    dispute a change, but the change may move nothing except the stress."""
+    dispute a change, but the change may not leave the sources with more to say against the sounds than before."""
     entry = word("/ˈpa.le.bɾa/")  # stressed on the first syllable, and with e where the source has a
     assert [lead["fact"] for lead in settle_v4.leads_of("es", entry, TABLE)] == ["transcription"]
     monkeypatch.setattr(settle_v4, "FACTS", {"gender", "plural", "stressed syllable"})
@@ -101,8 +101,30 @@ def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_moving_
     assert [(lead["fact"], "  [" in lead["detail"]) for lead in leads] == [("stressed syllable", False)]
     moved, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈle.bɾa/", "why": "llana"}]}, TABLE)
     assert moved["verified"] is True and moved["fact"] == "stressed syllable"
-    other, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈla.bɾa/", "why": "llana"}]}, TABLE)
-    assert other["verified"] is False  # it changed a sound too, which nobody asked about
+    nearer, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈla.bɾa/", "why": "llana"}]}, TABLE)
+    assert nearer["verified"] is True  # it changed a sound too, to the one the sources have
+    other, = settle_v4.decide("es", entry, leads, {"decisions": [{"n": 1, "verdict": "change", "value": "/pa.ˈle.bɾo/", "why": "llana"}]}, TABLE)
+    assert other["verified"] is False  # a second sound the sources do not have, which nobody asked about
+    # German: the length mark goes with the stress, so a change that moves the stress moves it too, and stands
+    german = {"Unteroffizier": (set(), [(set(), "[ˈʊntɐʔɔfiˌt͡siːɐ̯]", False)], set(), {"the English Wiktionary"})}
+    officer = {"headword": "Unteroffizier", "lexemes": [{"lemma": "Unteroffizier", "pos": "NOUN", "pronunciations": [{"variety": "de-DE", "ipa": "/ˌʊn.tɐ.ɔ.fi.ˈtsiːɐ/"}],
+                                                        "senses": [{"definition": "d", "example": "e", "cefr": "B2"}]}]}
+    lead, = settle_v4.leads_of("de", officer, german)
+    change = {"decisions": [{"n": 1, "verdict": "change", "value": "/ˈʊn.tɐ.ɔ.fi.ˌtsiːɐ/", "why": "Duden"}]}
+    stands, = settle_v4.decide("de", officer, [lead], change, german)
+    assert lead["fact"] == "stressed syllable" and stands["verified"] is True
+    # one such change on file as disputed, by the rule of before, is held to today's once, without a question
+    monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
+    monkeypatch.setattr(settle_v4, "raw_of", lambda lang, headword: (officer, {}))
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, entry, meta: entry)
+    (tmp_path / "de").mkdir()
+    record = tmp_path / "de" / "Unteroffizier.abc.json"
+    record.write_text(json.dumps({"headword": "Unteroffizier", "decisions": [{**stands, "verified": False}, {**stands, "now": "/ˌʊn.tɐ.ˈɔ.fi.tsiːɐ/", "verified": False}]}), encoding="utf-8")
+    assert settle_v4.reverify("de", german) == 1
+    first, second = json.loads(record.read_text(encoding="utf-8"))["decisions"]
+    assert first["verified"] is True and first["verified_by_rule"] == 2 and second["verified"] is False  # the other is still where no source has it
+    assert settle_v4.reverify("de", german) == 0  # once
+    assert settle_v4.made_with("de") == settle_v4.made_with("de") and len(settle_v4.LEADS_MADE_BY) == 64
     assert settle_v4.leads_of("es", word("/pa.ˈle.bɾa/"), TABLE) == []  # the sounds alone are not asked about
     monkeypatch.setattr(settle_v4, "FACTS", {"gender"})
     assert [lead["fact"] for lead in settle_v4.leads_of("es", word("/ˈpa.le.bɾa/", gender="Masc"), TABLE)] == ["gender"]
