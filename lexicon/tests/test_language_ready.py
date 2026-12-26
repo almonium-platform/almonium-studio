@@ -51,3 +51,18 @@ def test_the_check_against_sources_runs_for_every_written_language():
     is compared as it is written."""
     for lang in prompting.TARGET_LANGUAGES:
         assert witness.sounds(lang, "/ˈa.ba/", prompting.VARIETIES[lang][0]) and witness.sounds(lang, "[aˈba] ~ [ˈaba]")
+
+
+def test_every_language_says_what_tells_a_learner_how_a_word_is_said_and_the_writers_go_by_it():
+    assert set(prompting.PRONUNCIATION_GUIDE) == set(prompting.LANG_NAME)
+    assert set(prompting.PRONUNCIATION_GUIDE.values()) == {"transcription", "stress", "spelling", "reading"}
+    for lang, guide in prompting.PRONUNCIATION_GUIDE.items():
+        form_rule = prompting.fill_v4(prompting.FORM_SOUND_V4, lang, prompting.PROMPT_VERSION)
+        if guide == "stress":
+            # the stressed spelling is asked of the headword and of a form, and a form carries nothing else
+            assert "carries a reading" in prompting.STRESS_V4[lang], lang
+            assert "reading" in form_rule and "no ipa" in form_rule, lang
+        elif lang in prompting.STRESS_V4:
+            assert "reading" not in prompting.STRESS_V4[lang], lang  # Swedish: an accent number, not a stressed spelling
+        if guide == "reading":
+            assert '"reading"' in prompting.PRONUNCIATION_V4[lang] or "reading" in form_rule, lang

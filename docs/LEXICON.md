@@ -3252,6 +3252,48 @@ order of their codes (ADV, INTJ, NOUN, VERB) and moved the first one in 14,687 o
 entry's order since its commit c24eb11 (`lexeme.position`). The sentence makes the order something asked for, so
 that the service can rely on it.
 
+### Prompt v4.34: what tells a learner how a word is said, one table (27 December 2026)
+
+Whether a learner needs a transcription depends on the language, and until this day nothing said so in one place:
+Russian's form rule said "and no ipa", Ukrainian's and Italian's did not, and the apps showed a transcription
+wherever an entry had one. `prompting.PRONUNCIATION_GUIDE` is that place now, one value a language:
+
+| value | what it means | languages |
+|---|---|---|
+| `transcription` | the spelling does not say how the word is said, so the transcription is what is shown | English, German, French, Portuguese, Dutch, Swedish |
+| `stress` | the spelling says all but where the stress falls, so the word with its stress marked is enough (the `reading` that `STRESS_V4` asks for: рука́, àncora) | Ukrainian, Russian, Italian |
+| `spelling` | the spelling says it for nearly every word | Spanish, Polish, Turkish, Korean |
+| `reading` | the word is written in a script that does not say its sound and is read in another | Japanese (kana), Chinese (pinyin) |
+
+The values were mine and were read blind the same day by GPT-6.2 and Opus 5.6, each asked the question without
+my answers. The three of us agreed on nine languages. Korean is theirs against my "transcription". French, German,
+Dutch and Turkish were two to one; German and Dutch could only be "transcription" whatever the vote, since their
+entries carry no stressed spelling to lead with.
+
+Three things read the table:
+
+- **The writers.** A language whose value is `stress` gives a listed form its `reading` and no `ipa`
+  (`FORM_SOUND_V4`; `tests/test_language_ready.py` holds the rule to the table). v4.34 says so for Ukrainian and
+  Italian, and shows the Ukrainian writer its example entries without the 15 form transcriptions they had
+  (`gold/v4.34/uk.json`), which is why 45% of Ukrainian forms came with one. The other ten prompts are v4.33's.
+- **The written entries.** `form_sounds.unneeded`, one of the rules `in_place.py` runs, takes the `ipa` off a form
+  of such a language that carries its reading or has one syllable. A form of more syllables with a transcription
+  and no reading keeps it, since nothing else says its stress. The headword's transcription is never touched.
+  Counted before the run, on the laptop's copy: 28,881 form transcriptions in 8,334 Ukrainian files and 3,247 in
+  1,178 Italian files, and no other change in those files. What they were is in the data repository's history.
+- **The dictionary service and the apps.** `published_schema.py` writes the table into the service
+  (`src/main/resources/lexicon/pronunciation-guide.json`, beside the schema; a test fails when it is stale), and
+  every answer names its language's value as `pronunciationGuide`. The apps lead with what it names and keep the
+  transcription one tap away; none of them keeps a list of languages.
+
+Not changed, and said here so that nobody thinks it was overlooked: Polish forms (64,842 of 150,520 carry a
+transcription, though the rule asks for one only "when the stress or stem changes unexpectedly") and Turkish forms
+(the rule asks for one on every form, for the stress the endings move). Both languages are `spelling` for a
+learner; what a writer should give their forms is a separate question.
+
+A new language gets its value before it is written (`language_ready.py` lists the table as a part no language may
+lack).
+
 ## How long a new entry waits to be published (25 December 2026)
 
 A written entry reaches the dictionary by the host's publish pass (`lexicon/host/publish-entries`): ingest derives

@@ -45,6 +45,7 @@ PARTS = {
     ("prompting.py", "REGIONS"): (MUST, "the varieties a spelling, form or sense may be tagged with: the backend's LanguageVariety for the language"),
     ("prompting.py", "REGION_EXAMPLES_V4"): (MUST, "one example of a word that differs between the varieties, or the sentence that says there is one standard"),
     ("prompting.py", "FORMS_V4"): (MUST, "which forms an entry lists: the ones a learner cannot build by rule"),
+    ("prompting.py", "PRONUNCIATION_GUIDE"): (MUST, "what tells a learner how a word is said: transcription, stress (the stressed spelling), spelling or reading. The writers, the dictionary service and the apps go by it; have a second model answer it blind"),
     ("prompting.py", "FORM_SOUND_V4"): (MUST, "which forms get a transcription of their own: where the sound cannot be read off the spelling"),
     ("prompting.py", "FRAME_PLACES_V4"): (MUST, "how an open place of a frame is written (sb, sth; jmdn., etw.): the marks ingest_v4.SLOTS reads"),
     ("prompting.py", "COLLOCATIONS_V4"): (MUST, "what counts as a collocation in the language, with examples"),
@@ -133,6 +134,8 @@ PARTS = {
 ELSEWHERE = (
     ("almonium-lexicon", "src/main/java/com/almonium/lexicon/model/enums/LanguageVariety.java", MUST,
      "the dictionary service's LanguageVariety: released first, or publication is refused", "{variety}"),
+    ("almonium-lexicon", "src/main/resources/lexicon/pronunciation-guide.json", MUST,
+     "the dictionary service's copy of PRONUNCIATION_GUIDE (published_schema.py writes it)", '"{lang}"'),
     ("almonium-be", "src/main/java/com/almonium/analyzer/translator/model/enums/LanguageVariety.java", MUST,
      "the backend's LanguageVariety", "{variety}"),
     ("almonium-be", "src/main/resources/tts-voices.json", MUST, "the backend's voice for the variety", "{variety}"),

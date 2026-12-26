@@ -110,3 +110,9 @@ def test_the_schema_offered_for_download_says_nothing_of_how_an_entry_was_made()
 def test_the_services_download_is_the_one_derived_from_the_writers_schema():
     # stale after a change to the schema: run lexicon/published_schema.py
     assert published_schema.PUBLIC.read_text(encoding="utf-8") == published_schema.public_text()
+
+
+@beside
+def test_the_services_copy_of_what_tells_a_learner_how_a_word_is_said_is_the_writers_table():
+    # stale after a change to prompting.PRONUNCIATION_GUIDE: run lexicon/published_schema.py
+    assert published_schema.GUIDE.read_text(encoding="utf-8") == published_schema.guide_text()

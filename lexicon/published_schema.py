@@ -6,16 +6,16 @@ dropped. The service validates every publication against the file this module wr
 src/main/resources/lexicon/entry.schema.json in its repository, so the two cannot drift: the file is derived from
 the writers' schema by code, and a test fails when it is stale.
 
-Usage: published_schema.py   (needs almonium-lexicon checked out beside this repository; rewrites the service's two
-       files: the schema it validates a publication against, and the one it serves for download beside the Lexicon
-       API page, see public())
+Usage: published_schema.py   (needs almonium-lexicon checked out beside this repository; rewrites the service's three
+       files: the schema it validates a publication against, the one it serves for download beside the Lexicon
+       API page, see public(), and pronunciation-guide.json, what tells a learner how a word of each language is said)
 """
 import json, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from prompting import writer_schema  # noqa: E402
+from prompting import PRONUNCIATION_GUIDE, writer_schema  # noqa: E402
 
 WRITTEN = HERE / "entry.schema.v4.json"
 # the dictionary service's repository, checked out beside this one
@@ -23,6 +23,10 @@ SERVICE = HERE.resolve().parents[1] / "almonium-lexicon"
 PUBLISHED = SERVICE / "src" / "main" / "resources" / "lexicon" / "entry.schema.json"
 # what the service serves at /public/lexicon/schema, for the Lexicon API page's download: see public()
 PUBLIC = PUBLISHED.with_name("entry.public.schema.json")
+
+# what tells a learner how a word of each language is said (prompting.PRONUNCIATION_GUIDE): the service names it in
+# every answer, so that an app leads with the right thing without a list of languages of its own
+GUIDE = PUBLISHED.with_name("pronunciation-guide.json")
 
 UUID = {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
 TEXT = {"type": "string", "minLength": 1}
@@ -125,9 +129,13 @@ def public_text():
     return json.dumps(public(), ensure_ascii=False, indent=1) + "\n"
 
 
+def guide_text():
+    return json.dumps(PRONUNCIATION_GUIDE, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
 if __name__ == "__main__":
     if not PUBLISHED.parent.is_dir():
         raise SystemExit(f"{SERVICE} is not checked out: the schema is written into the dictionary service's repository")
-    for path, written in ((PUBLISHED, text()), (PUBLIC, public_text())):
+    for path, written in ((PUBLISHED, text()), (PUBLIC, public_text()), (GUIDE, guide_text())):
         path.write_text(written, encoding="utf-8")
         print(f"wrote {path}")

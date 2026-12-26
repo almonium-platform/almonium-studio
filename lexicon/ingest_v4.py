@@ -58,7 +58,7 @@ import note_links  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
-from prompting import SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
+from prompting import PRONUNCIATION_GUIDE, SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
 LANGS = TARGET_LANGUAGES
@@ -1184,6 +1184,8 @@ def _settle_once(lang, lexeme, phrases):
     done["initials_set"] += bool(initial.settle(lang, lexeme))
     done["readings_coded"] += said_when.settle(lang, lexeme)
     done["forms_given_their_sound"] += form_sounds.settle(lang, lexeme)
+    if PRONUNCIATION_GUIDE.get(lang) == "stress":
+        done["form_transcriptions_taken_off"] += form_sounds.unneeded(lexeme)
     note_fields.split(lexeme)
     done["note_clauses_read_into_fields"] += note_forms.settle(lang, lexeme)
     done["note_clauses_read_into_fields"] += note_fields.settle(lang, lexeme)
@@ -1506,7 +1508,7 @@ def scripts_used():
 # 2026 the whole file counted, and one sentence of the Dutch prompt (v4.32) had the host derive 469,000 entries.
 # A name a script here newly reads of it goes into one of these two lists (test_ingest_v4 holds them to it).
 READ_OF_PROMPTING = ("TARGET_LANGUAGES", "PILOT_LANGUAGES", "WRITER_PREFERENCE", "SET_BY_INGEST", "LANG_NAME", "VARIETIES",
-                     "UN_REGIONS", "SPOKEN_FOR", "WRITER_SUFFIX", "SCHEMA_VERSION")
+                     "UN_REGIONS", "SPOKEN_FOR", "WRITER_SUFFIX", "SCHEMA_VERSION", "PRONUNCIATION_GUIDE")
 READ_OF_PROMPTING_CODE = ("writer_schema", "writer_rank", "dictionary_folders")
 # Read of it too, and no part of an entry: where the files are, and the prompts of the paid steps (the review, the
 # repair, the measurement), whose answers reach an entry as files of their own.
