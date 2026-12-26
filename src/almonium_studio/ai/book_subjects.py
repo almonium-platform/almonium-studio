@@ -134,9 +134,12 @@ This time you are also given the codes you gave before (`candidate`), what a che
 each one it struck (`struck`), and what it found no code for (`missing`, in plain words).
 Give the book's codes again, all of them, in the same lists: leave out or replace what was
 struck where the checker is right, and give a code from the lists for what is missing where
-the lists have one and it is true of the book. Where a place or a time was struck as too
-narrow, give the broader one that holds: the country for the city, the century for the
-decade. Keep what was not struck."""
+the lists have one and it is true of the book. Keep what was not struck.
+
+`broader` gives, for each place or time that was struck, the codes above it in the list,
+the nearest first. Where the checker struck one as too narrow, give in its stead the nearest
+of those that holds for the whole book: the country for the city, the century for the
+decade. A story does not lose its country because one city was too narrow for it."""
 
 CHECK = """You check the subject codes another model gave a book, for a reading app whose
 readers filter its library by them. The codes come from Thema, the subject list the book

@@ -6146,7 +6146,9 @@ interest `5*` and style `6*`. A filter added later reads codes the books already
   given was struck, or the checker names something no code covers.
 - **Places on today's map** (27 December, after the first hundred works): the present-day
   place first, a state that no longer exists second and beside it; the checker keeps a
-  present-day country for a story set before that state existed. Some Russian classics had
+  present-day country for a story set before that state existed; the correction names the
+  codes above each struck place or time (`broader`), so a city too narrow for the story is
+  answered with its country. Some Russian classics had
   been given the Russian Empire alone and were found under no country. `VERSION` is not
   raised for it: the codes given stand, and the works without a country are asked about
   again by name (`describe_books --again`).

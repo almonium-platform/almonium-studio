@@ -274,7 +274,16 @@ def test_a_story_whose_only_place_is_struck_is_asked_about_once_more(sent):
         subjects.generate(run.id)
         asked = [call.args[0] for call in provider.return_value.respond.call_args_list]
     assert len(asked) == 4
-    assert json.loads(asked[2]["input"])["struck"] == [{"code": "1FMN-ID-J", "why": "Because."}]
+    again = json.loads(asked[2]["input"])
+    assert again["struck"] == [{"code": "1FMN-ID-J", "why": "Because."}]
+    # the steps up from the island are named for the writer, the nearest first
+    assert again["broader"] == {
+        "1FMN-ID-J": [
+            {"code": "1FMN", "heading": "Indonesia"},
+            {"code": "1FM", "heading": "South East Asia"},
+            {"code": "1F", "heading": "Asia"},
+        ]
+    }
     # the country stands where the island did not
     assert sent[0]["codes"] == ["FBC", "1FMN", "3MNQ"]
 
@@ -295,6 +304,8 @@ def test_what_the_checker_misses_is_asked_for_once_more_and_checked_again(sent):
     again = json.loads(asked[2]["input"])
     assert again["struck"] == [{"code": "1DDN", "why": "Because."}]
     assert again["missing"] == ["set in Java"] and again["candidate"]["places"] == ["1DDN"]
+    # the list as loaded here has nothing above the Netherlands to offer
+    assert again["broader"] == {}
     assert asked[2]["instructions"].startswith(asked[0]["instructions"])
     assert sent[0]["codes"] == ["FBC", "1FMN-ID-J"]
     run.refresh_from_db()

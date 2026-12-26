@@ -15,7 +15,9 @@ keeps only what is open. Cross-repository work names its repository.
   the rest.
 - Book subjects: a story's place is given as it is on today's map first, and a state that no
   longer exists beside it; a work whose every place or time was struck is asked about once
-  more; `describe_books --again` asks about named works that have their codes
+  more, and is given the codes above each struck place or time, so a city too narrow for
+  the story is answered with its country; `describe_books --again` asks about named works
+  that have their codes
   (`docs/BOOK_SUBJECTS.md`, "Places are on today's map"). Some Russian classics carried the
   Russian Empire alone and no country.
 - The plan meters are read every 5 minutes, not every 15 (almonium-infra `a9bd4ab`, the

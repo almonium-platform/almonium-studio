@@ -312,6 +312,28 @@ def shown(fields, listed):
     ]
 
 
+def broader(struck, fields, listed):
+    """The codes above each struck place or time in the list, the nearest first.
+
+    The writer drops a city that was struck as too narrow, and the country went with it; here
+    the steps up are named for it. The top of a list ("Europe" stays, the bare "1" does not)
+    is left out.
+    """
+
+    above = {}
+    for row in struck:
+        code = row["code"]
+        if code not in fields["places"] and code not in fields["periods"]:
+            continue
+        steps, parent = [], listed[code].parent
+        while parent in listed and len(parent) > 1:
+            steps.append({"code": parent, "heading": listed[parent].heading})
+            parent = listed[parent].parent
+        if steps:
+            above[code] = steps
+    return above
+
+
 def describe(run, book):
     """The work's codes by field, as the checker left them.
 
@@ -375,7 +397,13 @@ def describe(run, book):
             writer(),
             "book_subjects",
             rules + copy.REWRITE,
-            {**book, "candidate": fields, "struck": struck, "missing": missing},
+            {
+                **book,
+                "candidate": fields,
+                "struck": struck,
+                "missing": missing,
+                "broader": broader(struck, fields, listed),
+            },
             copy.Tags,
             cached=True,
         )

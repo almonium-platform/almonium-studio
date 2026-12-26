@@ -74,10 +74,11 @@ plans queue.
 story happens in, so the present-day place comes first, and a state that no
 longer exists (the Russian Empire, Austria-Hungary) is given second, beside it.
 The checker does not strike a present-day country for a story set before that
-state existed. A city struck as too narrow is answered with the country in the
-correction. (Rules of 27 December, after the first hundred works: some were
-given the empire alone, and one lost both its cities and with them its
-country.)
+state existed. In the correction the writer is given, for each place or time
+that was struck, the codes above it in the list (`broader`), so a city struck
+as too narrow is answered with its country and not dropped. (Rules of 27
+December, after the first hundred works: some were given the empire alone, and
+one lost both its cities and with them its country.)
 
 A work ends with codes, or refused (`PipelineRun` of stage `book_subjects`,
 status `failed`, error `Subjects refused: ...`) when the writer does not know
