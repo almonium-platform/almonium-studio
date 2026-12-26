@@ -59,7 +59,8 @@ Usage (from the studio repository root):
   diminutive_pass.py rarity ask third --through codex [--model gpt-6.3-astra]
   diminutive_pass.py rarity apply [--dry-run]      (LEXICON_DIMINUTIVE_PASS_DIR names the work folder)
   diminutive_pass.py rarity settle [--dry-run]
-  diminutive_pass.py rarity official [--dry-run]   (asks woordenlijst.org once for each noun, one a second)
+  diminutive_pass.py rarity official [--all] [--dry-run]   (asks woordenlijst.org once for each noun, one a second;
+                                                   --all: every diminutive, not only the ones called wrong)
 """
 import argparse, copy, html, io, json, os, random, re, subprocess, sys, time, urllib.parse, urllib.request
 from collections import Counter, defaultdict
@@ -638,14 +639,26 @@ def official(nouns, fetch=asked_of_the_list, pause=1.0):
     once; a noun the list did not answer for is not kept and is asked again by the next run."""
     path = WORK / "official.json"
     known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    for noun in sorted(set(nouns) - set(known)):
-        try:
-            known[noun] = official_of(fetch(noun), noun)
-        except OSError as e:
-            print(f"  {noun}: {type(e).__name__}: {str(e)[:100]}", flush=True)
-            continue
-        path.write_text(json.dumps(known, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        time.sleep(pause)
+
+    def keep():
+        part = path.with_suffix(".json.part")
+        part.write_text(json.dumps(known, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        part.replace(path)
+    waiting = sorted(set(nouns) - set(known))
+    try:
+        for n, noun in enumerate(waiting, 1):
+            try:
+                known[noun] = official_of(fetch(noun), noun)
+            except OSError as e:
+                print(f"  {noun}: {type(e).__name__}: {str(e)[:100]}", flush=True)
+                continue
+            if n % 50 == 0:  # every answer was written at once until the list was asked for 11,000 nouns
+                keep()
+                print(f"  asked the list for {n:,} of {len(waiting):,} nouns", flush=True)
+            time.sleep(pause)
+    finally:
+        if waiting:
+            keep()
     return known
 
 
@@ -672,14 +685,16 @@ def without(entry, item, named):
     return new
 
 
-def official_rarity(dry_run=False, fetch=asked_of_the_list, pause=1.0):
+def official_rarity(dry_run=False, fetch=asked_of_the_list, pause=1.0, every=False):
     """Hold every form two of the three readers call wrong against the word list, take off the ones it does not
-    have among the noun's diminutives, and list them all in wrong-checked.json."""
+    have among the noun's diminutives, and list them all in wrong-checked.json. With every, each diminutive the
+    readers were shown is held against the list, whatever they said of it (all-checked.json): the readers are no
+    source for "this form is wrong", and the list named another diminutive for forms none of them doubted."""
     read = [readings(reader) for reader in READERS]
     flagged = []
     for key in sorted(set().union(*read)):
         uses = [reader[key][1] if key in reader else None for reader in read]
-        if uses.count("wrong") >= 2:
+        if every or uses.count("wrong") >= 2:
             flagged.append((next(reader[key][0] for reader in read if key in reader), uses))
     known = official([item["noun"] for item, _ in flagged], fetch, pause)
     counts, changes, checked = Counter(), defaultdict(list), []
@@ -696,10 +711,10 @@ def official_rarity(dry_run=False, fetch=asked_of_the_list, pause=1.0):
         else:
             verdict = "the list names other diminutives"
             changes[item["file"]].append((item, named))
-        counts[f"called wrong by two or three: {verdict}"] += 1
+        counts[f"{'every form' if every else 'called wrong by two or three'}: {verdict}"] += 1
         checked.append({**item, "readers": uses, "official": named, "verdict": verdict})
     counts["forms taken off" if not dry_run else "forms that would be taken off"] = _written(changes, dry_run, counts, without)
-    (WORK / "wrong-checked.json").write_text(json.dumps(checked, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (WORK / ("all-checked.json" if every else "wrong-checked.json")).write_text(json.dumps(checked, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return +counts
 
 
@@ -716,7 +731,11 @@ if __name__ == "__main__":
     q.add_argument("--effort", default="medium")
     q.add_argument("--workers", type=int, default=6)
     for name in ("apply", "settle", "official"):
-        r.add_parser(name).add_argument("--dry-run", action="store_true")
+        step = r.add_parser(name)
+        step.add_argument("--dry-run", action="store_true")
+        if name == "official":
+            step.add_argument("--all", action="store_true", help="every diminutive, not only those two readers call wrong (11,000 nouns: three hours)")
+            step.add_argument("--pause", type=float, default=1.0, help="seconds between two questions to the word list")
     b = sub.add_parser("build")
     b.add_argument("--from", dest="folder", help="a folder that holds Dutch.jsonl already, instead of streaming it")
     p = sub.add_parser("apply")
@@ -733,7 +752,8 @@ if __name__ == "__main__":
         batches, cost = ask(a.reader, model, a.effort, a.workers, through=ask_codex if a.through == "codex" else ask_claude)
         print(f"{a.reader}: {len(list((WORK / a.reader).glob('*.json')))} of {batches} batches answered; ${cost:.2f} at list price in this run")
     elif a.step == "rarity":
-        for name, n in sorted({"apply": apply_rarity, "settle": settle_rarity, "official": official_rarity}[a.part](a.dry_run).items()):
+        counts = official_rarity(a.dry_run, pause=a.pause, every=a.all) if a.part == "official" else {"apply": apply_rarity, "settle": settle_rarity}[a.part](a.dry_run)
+        for name, n in sorted(counts.items()):
             print(f"{LANG} {name}: {n:,}")
     else:
         counts, shown = run(a.dry_run, a.show)

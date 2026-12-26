@@ -336,3 +336,13 @@ def test_a_form_the_readers_call_wrong_is_taken_off_only_where_the_list_names_ot
     checked = {c["form"]: (c["verdict"], c["official"]) for c in json.loads((diminutive_pass.WORK / "wrong-checked.json").read_text(encoding="utf-8"))}
     assert checked["affairtje"] == ("the list names other diminutives", ["affairetje"]) and checked["muitje"] == ("the list has no such noun", None)
     assert diminutive_pass.official_rarity(fetch=fetch, pause=0)["forms left: the entry says so already, or no longer lists the form"] == 3
+    # every form held against the list, not only the doubted ones: huis is asked about now, and a form no reader
+    # doubted goes where the list names others
+    has["huis"] = [("huis", "NOU-C(gender=n)", ["huisje"])]
+    has["wiel"] = [("wiel", "NOU-C(gender=n)", ["wieltje"])]
+    del asked[:]
+    (diminutive_pass.WORK / "official.json").write_text(json.dumps({noun: None for noun in ("muide",)}), encoding="utf-8")
+    counts = diminutive_pass.official_rarity(fetch=fetch, pause=0, every=True)
+    assert "huis" in asked and counts["every form: the list has the form"] >= 2 and counts["forms taken off"] == 1
+    assert forms_of(folder, "wiel") == [{"form": "wieltje", "features": DIM}] and forms_of(folder, "huis") == [{"form": "huisje", "features": DIM}]
+    assert (diminutive_pass.WORK / "all-checked.json").is_file()
