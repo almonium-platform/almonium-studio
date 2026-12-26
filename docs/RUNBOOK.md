@@ -883,7 +883,8 @@ most of it (`incomplete`). Either is the review item `source_not_whole` and an E
 log, and another text of the book is fetched in its place by itself (`replace_source_text` in
 `sources/tasks.py`): the texts the request named first, then the ones the catalogue knows, six
 at most. The edition, its address and its place on the shelf stay, and readers have the old
-text until the new one is published. The new text is checked like any other, and a text that
+text until the new one is published. Nothing is trimmed in a file that is not the book. The
+new text is checked like any other, and a text that
 was replaced is kept in `SourceDownload.refused` and not fetched for that book again. Two
 cases are only logged and left: a book with levels or translations made from it, and a book
 with no other text. By hand: `python manage.py fetch_another_text <original>`.

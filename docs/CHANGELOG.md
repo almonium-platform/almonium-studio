@@ -11,6 +11,18 @@ keeps only what is open. Cross-repository work names its repository.
   imports of December asked it first and took Gutenberg's text without a word. Their own pages
   and invisible joiners stay out, and a chapter's number and name are one heading. A first
   library that gives no book is now an ERROR in the log. The cross-check uses their copy too.
+- A file that is not the book no longer becomes one, and one already on the shelf is replaced
+  where it stands (`fb07f53`, `73ce055`, `23421aa`; migration `0111`). *Les Contes de ma mère
+  l'Oye* had arrived as a title page and was stopped by hand with a note. Now a file with
+  under `MIN_BOOK_CHARS = 2_000` characters of text is refused at download and the next text
+  is tried; the source check reads shelf-only books too and stops one whose story is under
+  half of its text (`story_not_found`); and it says whether the file holds the work more than
+  once or lacks most of it (`source-check-v2`, `source_not_whole`), on which another text is
+  fetched onto the same edition, so the address stays (`replace_source_text`). Checked on
+  every published original that day: eleven were not the book (nine Russian Wikisource pages
+  holding two to four editions, two with the stories missing); three of them had another text.
+  Runbook, the source check; pipeline decisions, "A file that is not the book is replaced
+  where it stands".
 - What follows a change of an edition's text (its sentences, word counts and text checks)
   can run on the servers that lend processors. These jobs call no model and open no file, and
   ran on andromeda alone: 202 word counts of 142 levels took 1.3 of its four processors for

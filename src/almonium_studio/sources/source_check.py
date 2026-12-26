@@ -355,9 +355,13 @@ def act(run: PipelineRun, answer: dict) -> None:
     from almonium_studio.catalog.content_hashes import _edition_content_hash
 
     edition = Edition.objects.select_related("work").get(pk=run.edition_id)
-    cleaning, unsure = decide(edition, answer)
-    clean(edition, cleaning, apply=True, but=run)
-    edition.refresh_from_db()
+    # A file that is not the book is replaced, or waits for a person: nothing in it is trimmed.
+    # (A trim that a published book refuses would otherwise fail the run before it said so.)
+    whole = not (answer.get("repeated") or answer.get("incomplete"))
+    cleaning, unsure = decide(edition, answer) if whole else (Cleaning(reason="not the book"), [])
+    if whole:
+        clean(edition, cleaning, apply=True, but=run)
+        edition.refresh_from_db()
     for item in unsure:
         block = edition.blocks.filter(block_id=item.get("first")).first()
         QAWarning.objects.create(

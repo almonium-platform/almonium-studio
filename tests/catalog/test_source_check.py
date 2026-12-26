@@ -196,6 +196,11 @@ def test_a_file_that_is_not_the_book_has_another_text_fetched(
     monkeypatch.setattr(
         "almonium_studio.sources.tasks.replace_source_text.delay", lambda pk: fetched.append(pk)
     )
+    trimmed = []
+    trim = source_check.clean
+    monkeypatch.setattr(
+        source_check, "clean", lambda *given, **how: trimmed.append(1) or trim(*given, **how)
+    )
     answer = _answer(repeated=True, incomplete=False, problems=["The story appears four times."])
     _said(monkeypatch, _completed(answer))
 
@@ -206,6 +211,7 @@ def test_a_file_that_is_not_the_book_has_another_text_fetched(
     assert held.message == "The file holds the work more than once. The story appears four times."
     assert held.message in source_check.open_question(source)  # so no production starts
     assert fetched == [str(source.pk)]
+    assert not trimmed  # nothing is trimmed in a file that is not the book
 
     # a missing dedication is a problem to read about, not a reason to change the book's text
     source.warnings.all().delete()
@@ -215,6 +221,7 @@ def test_a_file_that_is_not_the_book_has_another_text_fetched(
         check_source_text(str(source_check.queue_check(source).pk))
     assert not source.warnings.filter(code=source_check.NOT_WHOLE_WARNING).exists()
     assert fetched == [str(source.pk)]
+    assert trimmed
 
 
 def test_an_answer_that_names_no_story_changes_nothing(source, monkeypatch):
