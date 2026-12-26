@@ -5166,8 +5166,16 @@ description. Both Codex accounts were used up, so Claude Sonnet checked. The ans
 kept by content, so the job did not pay for those books again.
 
 **What it does not cover.** Only English, the interface's one language. A work without a
-published original, a reader's own upload and a work marked "no more spending" (8 that day)
-get none. The story told is not compared with the text: the checker confirms it on the web.
+published original and a reader's own upload get none. The story told is not compared with
+the text: the checker confirms it on the web.
+
+**The first run and two changes after it (26 December 2026).** All 185 works then allowed got
+an approved pitch in about 45 minutes for $3.25 by the ledger; five refused after two
+corrections passed with two more (`repair_book_pitch <work-slug>`, `MORE_ROUNDS` = 2). The
+8 works marked "no more spending" were left out at first; the owner, the same day: "do them
+too, they are already there so, even more so. We need to sell this." `books()` no longer
+leaves them out: the mark stops productions, and a book on the shelf is pitched whatever
+else is made for it.
 
 ## A guide gets four repairs, not two (26 December 2026)
 

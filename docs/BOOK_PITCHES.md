@@ -63,7 +63,9 @@ paid for.
   stopped by a release or held by a plan replays the drafts and verdicts it
   has and pays for the next one only.
 - **One pitch a work**, filed under the published original it has
-  (`books`). A work the owner closed to paid work (`no_spending`) gets none.
+  (`books`). A work the owner closed to paid work (`no_spending`) gets one
+  too (since 26 December 2026): it is on the shelf whatever else is made for
+  it, and a pitch costs about two cents.
 - The pitch kept on Almonium stays until a newer one is approved.
 
 ## When it runs

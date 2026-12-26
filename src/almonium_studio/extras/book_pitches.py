@@ -89,13 +89,14 @@ def checker():
 def books():
     """The published original each public work is pitched from, one a work.
 
-    A work the owner closed to paid work (``no_spending``) gets none.
+    A work the owner closed to paid work (``no_spending``) gets one too: the book is on the
+    shelf whatever else is made for it, and a pitch is what gets it opened.
     """
 
     from almonium_studio.extras.book_summaries import originals
 
     first = {}
-    for edition in originals().filter(work__no_spending=False).order_by("-published_at", "slug"):
+    for edition in originals().order_by("-published_at", "slug"):
         first.setdefault(edition.work_id, edition)
     return list(first.values())
 

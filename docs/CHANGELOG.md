@@ -28,6 +28,8 @@ keeps only what is open. Cross-repository work names its repository.
   second model looks every claim up on the web, a rejected one is corrected twice at most,
   and only an approved one is sent to Almonium (`PUT /internal/books/pitches`). Six are
   written side by side (`book_pitches.AT_ONCE`); the dashboard's "Queues" shows what waits.
+- A work closed to paid work (`no_spending`) gets a pitch too (`book_pitches.books`): the
+  owner's word, the book is on the shelf already and the pitch is what sells it.
 - A refused pitch is given two more corrections by name: `repair_book_pitch <work-slug> ...`
   (`book_pitches.again`, `MORE_ROUNDS = 2`). What it had is read from the answers kept.
 - A claude-code seat may search the web (`:search`, until now Codex only): the CLI is given

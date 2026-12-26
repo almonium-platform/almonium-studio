@@ -266,7 +266,7 @@ def test_a_pitch_almonium_did_not_take_is_not_approved_and_is_sent_again(sent, m
     assert len(sent) == 1 and pitches.approved()
 
 
-def test_one_pitch_a_work_a_few_at_a_time_and_none_where_nothing_may_be_spent(sent, monkeypatch):
+def test_one_pitch_a_work_a_few_at_a_time(sent, monkeypatch):
     monkeypatch.setattr(pitches, "AT_ONCE", 2)
     first = book()
     Edition.objects.create(
@@ -283,7 +283,6 @@ def test_one_pitch_a_work_a_few_at_a_time_and_none_where_nothing_may_be_spent(se
         Edition.objects.filter(pk=other.pk).update(
             published_at=timezone.now() - timedelta(days=2 + number)
         )
-    book("closed", no_spending=True)
     book("mine", owner_id="01956ce3-1111-7000-8000-000000000001")
     draft_only = book("unpublished")
     Edition.objects.filter(pk=draft_only.pk).update(status="ready")
@@ -299,6 +298,11 @@ def test_one_pitch_a_work_a_few_at_a_time_and_none_where_nothing_may_be_spent(se
     assert Edition.objects.get(slug="later-1-nl").pipeline_runs.get().status == "queued"
     waits.refresh_from_db()
     assert (waits.waiting, waits.under_way) == (0, 2)
+
+
+def test_a_book_closed_to_paid_work_is_pitched_all_the_same(sent):
+    book("closed", no_spending=True)
+    assert pitches.dispatch_all_due() == ["closed"]
 
 
 def test_the_pitch_kept_stays_until_a_new_one_is_approved(sent):
