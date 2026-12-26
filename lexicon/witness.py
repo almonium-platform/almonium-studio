@@ -140,7 +140,7 @@ FIRST_VOWEL = re.compile("[aeiouyɑɐɒæɛɜəɪʏʊøœɔʌ][\u0300-\u036f]*[a
 NO_WORD_STRESS = {"fr"}  # French stresses the end of a phrase, not a syllable of the word: the mark our list asks for says nothing
 SOURCE_NAMES = {"cmudict": "CMUdict", "britfone": "Britfone", "openrussian": "OpenRussian", "native": "the language's own Wiktionary",
                 "taalunie": "the Taalunie's word list", "frwiktionary": "the French Wiktionary", "ruwiktionary": "the Russian Wiktionary",
-                "plwiktionary": "the Polish Wiktionary", "dewiktionary": "the German Wiktionary"}
+                "plwiktionary": "the Polish Wiktionary", "dewiktionary": "the German Wiktionary", "folkets": "Folkets lexikon"}
 OPTIONAL = re.compile(r"\(([^()]*)\)|⁽([^⁽⁾]*)⁾")
 # Where a sound that differs is, more often than not, another accepted way of saying the word and not a fault,
 # by a hand count of sixty such words: English, whose dictionaries give two or three ways for one word in ten
@@ -192,6 +192,27 @@ def unmarked(text):
 def form_spellings(entry):
     """The forms of an entry that state their stress, as they are spelt without the mark: what stressed_forms is asked for."""
     return {unmarked(form["reading"]) for lexeme in entry.get("lexemes") or [] for form in lexeme.get("forms") or [] if form.get("reading")}
+
+
+ACCENT = "word accent"
+_accents = {}
+
+
+def accents(lang):
+    """(word -> {part of speech: the word accents a dictionary gives it}, the dictionaries' names), from every
+    <lang>.<name>.accent.tsv (open_sources.py: Folkets lexikon for Swedish). Read once."""
+    key = (str(HERE), lang)
+    if key not in _accents:
+        table, names = {}, set()
+        for path in sorted((HERE / "wiktionary").glob(f"{lang}.*.accent.tsv")):
+            names.add(SOURCE_NAMES.get(path.name.split(".")[1], "another source"))
+            with path.open(encoding="utf-8") as f:
+                for line in f:
+                    row = line.rstrip("\n").split("\t")
+                    if len(row) == 3:
+                        table.setdefault(row[0], {}).setdefault(row[1], set()).update(int(one) for one in row[2].split(",") if one.isdigit())
+        _accents[key] = (table, names)
+    return _accents[key]
 
 
 def stressed_forms(lang, wanted):
@@ -374,6 +395,22 @@ def findings(lang, entry, table, stress=None):
                               "detail": f"{lemma}: {reading}, {' and '.join(sorted(printed[1]))}: {', '.join(sorted(printed[0]))}",
                               "sources": len(printed[1]), "lexeme": at, "was": form["reading"], "known": sorted(printed[0])})
         known = table.get(lemma) or table.get(plain(lemma))
+        # The word accent (Swedish): what a dictionary that marks it gives the word in this part of speech, and the
+        # mark an edition of Wiktionary writes into a transcription (/²ɡamːal/). An entry that gives none where
+        # they give one differs too: it was left out by a writer who was not sure.
+        listed, whose_accent = accents(lang)
+        given = set((listed.get(lemma) or listed.get(plain(lemma)) or {}).get(lexeme.get("pos"), ()))
+        marks = {2 if "²" in ipa else 1 for _, ipa, _ in (known[1] if known else ()) if WORD_ACCENT.search(ipa)}
+        names = sorted((whose_accent if given else set()) | ({"Wiktionary"} if marks else set()))
+        asked = set()
+        for p in (lexeme.get("pronunciations") or []) if (given or marks) and " " not in lemma else ():
+            ipa, variety = p.get("ipa") or "", p.get("variety") or ""
+            if nuclei(ipa.strip("/[]")) < 2 or (variety, ipa) in asked or plain(p.get("spelling") or lemma) != plain(lemma):
+                continue
+            asked.add((variety, ipa))
+            found.append({"fact": ACCENT, "verdict": "agrees" if p.get("accent") in given | marks else "differs",
+                          "detail": f"{lemma} {variety}: accent {p.get('accent') or 'none'}, {' and '.join(names)}: {' or '.join(str(one) for one in sorted(given | marks))}",
+                          "sources": len(names), "lexeme": at, "variety": variety, "was": str(p.get("accent") or "none"), "of": ipa})
         if not known or " " in lemma:
             continue
         genders, heard, plurals, sources = known
@@ -452,12 +489,13 @@ def survey(lang, show, leads):
         return None
     counts, differing, pairs = defaultdict(Counter), defaultdict(list), Counter()
     raw, kept = ingest_v4.load_raw(lang), ingest_v4.kept(lang)
+    copies = ingest_v4.find_duplicates(raw, ingest_v4.zipf_of(lang))[0]  # a word under two headwords is published under one
     stress = stressed_forms(lang, set().union(*(form_spellings(written) for written, _ in raw.values()))) or None
     for headword in sorted(raw):
         written, meta = raw[headword]
         if not written.get("lexemes"):
             continue
-        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)  # as it is published
+        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta, duplicates=copies.get(headword))  # as it is published
         for finding in findings(lang, entry, table, stress):
             fact, verdict, detail, sources = finding["fact"], finding["verdict"], finding["detail"], finding["sources"]
             counts[fact][verdict] += 1

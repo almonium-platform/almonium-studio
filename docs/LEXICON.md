@@ -2654,6 +2654,50 @@ Allgemeinheit), 15 English. `ingest_v4.apply_decisions` now gives a form spelt a
 transcription where it had the old one, also in an entry corrected before. A form spelt otherwise has a
 transcription of its own, which no decision speaks of: the plural technika stays as written.
 
+**A form spelt otherwise is asked about (the same afternoon).** That last sentence left 331 forms in 215 entries
+transcribed as their word had been before its correction: Allgemeinheit /al.ɡə.ˈmaɪn.haɪt/ with a plural
+/ˈal.ɡə.maɪn.haɪ.tən/. What such a form would be with the word's new stress is worked out, not asked
+(`settle_v4.carried`): the word's new sounds, syllables and marks as far as the form is the word, the form's own
+ending from there; nothing where the form's marks stood elsewhere than the word's, where it parts from the word
+before the word's last syllable, or where a syllable would be left without a vowel (Ukrainian пахва́, пахв).
+Whether the form is said so is not a thing a program knows: German Direktor was corrected to /di.ˈʁɛk.toːɐ/ and
+its plural /di.ʁɛk.ˈtoː.ʁən/ was right all along, and a Polish form of one more syllable moves its stress by
+itself. So each such form is one finding of the second look (`follow_leads`, the fact "transcription of a form",
+in `AUTO_FACTS`): the question shows the word as it was and is, the form as it is and as it would be, and the
+answer is change or keep. A change puts in the worked-out transcription and nothing else, whatever value the
+answer names; a form whose own stressed spelling puts the stress elsewhere is not asked about at all. The
+finding is made from the decision on file once it is in the entry, so a word corrected tomorrow has its forms
+asked about by the run after. Counted before it ran: 195 entries (German 156, Dutch 12, Portuguese 10, English 6,
+Polish 6, Ukrainian 4, Italian 1). The questions of five languages were read first; that is how the syllable
+without a vowel was found.
+
+**The second look read copies that are published nowhere.** A word written under two of its spellings is
+published under one (`ingest_v4.find_duplicates`: урожай is served as врожай, akasa as akasha), and ingest drops
+the other copy. The second look read the entries without that, asked about the copies too, and their answers
+had no lexeme to land on: four corrections stood as "being written" for good, and in an entry whose first
+lexeme is such a copy every later lexeme was counted one place off from where `in_place.current` counts it. An
+entry is now read as it is published (`settle_v4.copies_of`, kept with what a whole reading found in
+`out/settle-state/<lang>.json`; `witness.py`'s survey does the same).
+
+**The Swedish word accent has a source: Folkets lexikon.** KTH's Swedish-English dictionary (CC BY-SA 2.5, one
+file of 14.6 MB, `open_sources.SOURCES`) carries Lexin's pronunciations, which put "²" before a word said with
+the grave accent and nothing before one said with the acute. `open_sources.folkets` reads the one-word headwords
+of two or more syllables into `wiktionary/sv.folkets.accent.tsv` (word, part of speech, accents: 12,460 lines).
+Verbs are left out, because a verb is transcribed there in its present tense (komma as kommer, acute, where the
+infinitive is grave), and the accent is held against a lexeme of the same part of speech only (regel has both:
+the rule and the bolt). `witness.findings` holds a pronunciation's `accent` against it and against the mark an
+edition of Wiktionary writes into a transcription (/²ɡamːal/; 1,264 Swedish words of the English edition have
+one), as the fact "word accent"; an entry that gives none where a source gives one differs too, since the writer
+leaves the accent out when not sure. The second look asks (`AUTO_FACTS`), the answer is 1 or 2, and ingest sets
+it on the pronunciation it was asked of. As with every source, nothing is copied from it into an entry. It was
+said that morning that no open source marks the accent; that was wrong, the search had not reached Lexin. Of
+the 113 Swedish entries of that day 17 pronunciations could be compared and one differed (wc): most are
+abbreviations. Not covered: the accent of verbs.
+
+A hand run of the second look on a laptop can go through the studio's gateway too: with `ALMONIUM_GATEWAY` set
+to a command that picks the plan account (the translation fill's wrapper), `settle_v4.py` asks through it and
+not through the command line's own login.
+
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
 second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.

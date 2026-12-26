@@ -136,7 +136,7 @@ def test_a_run_can_ask_about_the_stress_alone_and_then_holds_a_change_to_no_new_
     # one such change on file as disputed, by the rule of before, is held to today's once, without a question
     monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
     monkeypatch.setattr(settle_v4, "raw_of", lambda lang, headword: (officer, {}))
-    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, entry, meta: entry)
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, entry, meta, duplicates=None: entry)
     (tmp_path / "de").mkdir()
     record = tmp_path / "de" / "Unteroffizier.abc.json"
     record.write_text(json.dumps({"headword": "Unteroffizier", "decisions": [{**stands, "verified": False}, {**stands, "now": "/ˌʊn.tɐ.ˈɔ.fi.tsiːɐ/", "verified": False}]}), encoding="utf-8")
@@ -174,6 +174,132 @@ def test_a_form_spelt_as_the_word_is_transcribed_as_the_word_is_after_a_change()
         assert lexeme["pronunciations"][0]["ipa"] == "/tɛx.ˈɲi.kum/"
         assert [f["ipa"]["pl-PL"] for f in lexeme["forms"]] == ["/tɛx.ˈɲi.kum/", "/ˈtɛxɲika/"]  # another spelling is another transcription
         assert ingest_v4.apply_decisions("pl", entry, [changed]) == 0  # once
+
+
+def test_a_form_transcribed_as_the_word_was_is_carried_to_the_words_new_stress_or_left_alone():
+    carried = settle_v4.carried
+    assert carried("/ˈal.ɡə.maɪn.haɪt/", "/al.ɡə.ˈmaɪn.haɪt/", "/ˈal.ɡə.maɪn.haɪ.tən/") == "/al.ɡə.ˈmaɪn.haɪ.tən/"  # the ending has its own syllable
+    assert carried("/a.tseːt.al.de.ˈhyːt/", "/a.ˈtseːt.al.de.ˌhyːt/", "/a.tseːt.al.de.ˈhyː.də/") == "/a.ˈtseːt.al.de.ˌhyː.də/"  # the word's last sound is another in the form
+    assert carried("/kə.ˈlɛn.dʒɪn/", "/ˈkæl.ən.dʒɪn/", "/kə.ˈlɛn.dʒɪnz/") == "/ˈkæl.ən.dʒɪnz/"  # the word's sounds changed too
+    assert carried("/ˈpɔ.ni/", "/pɔ.ˈniː/", "/ˈpɔ.nis/") == "/pɔ.ˈniːs/"  # also at its end
+    assert carried("/a.ˈmuɲit͡sja/", "/a.mu.ˈɲi.t͡sja/", "/a.ˈmuɲit͡sji/") == "/a.mu.ˈɲi.t͡sji/"  # the word's syllables, where the form had none
+    assert carried("/vʲid.ˈnɔ.ʋɪ.tɪ/", "/vʲid.nɔ.ˈʋɪ.tɪ/", "/vʲid.ˈnɔ.ʋɪʃ/") == "/vʲid.nɔ.ˈʋɪʃ/"  # no syllable where the form has none
+    assert carried("/bi.ˈvɑk/", "/ˈbi.vɑk/", "/bi.ˈvɑkə(n)/") == "/ˈbi.vɑkə(n)/"
+    assert carried("/ʋɪ.pɛ.ˈrɛ.dʒɛ.nʲːa/", "/ˈʋɪ.pɛ.rɛ.dʒɛ.nʲːa/", "/ʋɪ.pɛ.ˈrɛ.dʒɛnʲ/") == "/ˈʋɪ.pɛ.rɛ.dʒɛnʲ/"  # no syllable without a vowel
+    assert carried("/ˈmɔʎ.ʎe/", "/ˈmoʎ.ʎe/", "/ˈmɔʎ.ʎi/") == "/ˈmoʎ.ʎi/"  # a sound alone
+    assert carried("/di.ʁɛk.ˈtoːɐ/", "/di.ˈʁɛk.toːɐ/", "/di.ʁɛk.ˈtoː.ʁən/") == "/di.ˈʁɛk.toː.ʁən/"  # worked out all the same: whether Direktoren is said so is asked
+    for was, now, form in (("/ɪn.hi.ˈbiː.toːɐ/", "/ɪn.ˈhiː.bi.toːɐ/", "/ɪn.hi.bi.ˈtoː.ʁən/"),  # the form was stressed elsewhere than the word
+                           ("/ɦɛr.ˈɪnvuːrə(n)/", "/ˈɦɛr.ɪn.ˌvuː.rə(n)/", "/ɦɛr.ˈɪnɣəvuːrt/"),  # it parts from the word in the middle
+                           ("/ˈtaː.lɪp/", "/ta.ˈliːp/", "/ˈtaː.li.baːn/"),  # the change reaches into the part where the form is not the word
+                           ("/ˈpax.ʋa/", "/pax.ˈʋa/", "/ˈpaxʋ/"),  # the stressed syllable is not in the form
+                           ("/kɔ.ˈmi.rɛtsʲ/", "/kɔ.mi.ˈrɛtsʲ/", "/kɔ.ˈmir.tsʲi/"),  # nor is its vowel
+                           ("/ˈpa.la.bɾa/", "/ˈpa.la.bɾa/", "/ˈpa.la.bɾas/"),  # nothing changed
+                           ("/ˈpa.la.bɾa/", "/pa.ˈla.bɾa/", "/ˈpa.la.bɾas/ ~ /pa.la.ˈbɾas/")):
+        assert carried(was, now, form) is None, form
+
+
+def general():
+    """Allgemeinheit as it is in its file once its own transcription has been corrected: the plural still as the word was."""
+    return {"headword": "Allgemeinheit", "lexemes": [{"lemma": "Allgemeinheit", "pos": "NOUN", "grammar": {"gender": "Fem"},
+                                                     "pronunciations": [{"variety": "de-DE", "ipa": "/al.ɡə.ˈmaɪn.haɪt/"}],
+                                                     "forms": [{"form": "Allgemeinheiten", "features": {"Number": "Plur"}, "ipa": {"de-DE": "/ˈal.ɡə.maɪn.haɪ.tən/"}},
+                                                               {"form": "Allgemeinheit", "features": {"Case": "Gen"}, "ipa": {"de-DE": "/al.ɡə.ˈmaɪn.haɪt/"}}],
+                                                     "senses": [{"definition": "alle", "example": "e", "cefr": "B2"}]}]}
+
+
+def test_a_form_the_corrected_word_left_behind_is_asked_about_and_only_the_carried_transcription_can_be_put_in(monkeypatch):
+    changed = {"fact": "stressed syllable", "lexeme": 0, "variety": "de-DE", "was": "/ˈal.ɡə.maɪn.haɪt/", "verdict": "change", "now": "/al.ɡə.ˈmaɪn.haɪt/", "verified": True}
+    monkeypatch.setattr(ingest_v4, "_settled", {"de": {"Allgemeinheit": [changed]}})
+    entry = general()
+    lead, = settle_v4.leads_of("de", entry, {})
+    assert (lead["fact"], lead["was"], lead["proposal"], lead["form"]) == ("transcription of a form", "/ˈal.ɡə.maɪn.haɪ.tən/", "/al.ɡə.ˈmaɪn.haɪ.tən/", "Allgemeinheiten")
+    asked = settle_v4.question("de", "Allgemeinheit", entry, [lead])
+    assert ("1. Word 1, the de-DE transcription of the form Allgemeinheiten (Number Plur). The entry has /ˈal.ɡə.maɪn.haɪ.tən/: the word's own transcription as it "
+            "was, /ˈal.ɡə.maɪn.haɪt/, with the form's ending. The word's has since been corrected to /al.ɡə.ˈmaɪn.haɪt/. Said with the word's stress the form is "
+            "/al.ɡə.ˈmaɪn.haɪ.tən/.") in asked
+    assert "Direktoren" in settle_v4.system_prompt("de", follows=True) and "Direktoren" not in settle_v4.system_prompt("de", forms=True)
+    # the answer is yes or no: whatever value comes with a yes, the carried transcription is what is put in
+    right, = settle_v4.decide("de", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "/something.ˈelse/", "why": "same stem stress"}]}, {})
+    assert (right["now"], right["verified"], right["form"]) == ("/al.ɡə.ˈmaɪn.haɪ.tən/", True, "Allgemeinheiten")
+    left, = settle_v4.decide("de", entry, [lead], {"decisions": [{"n": 1, "verdict": "keep", "why": "its own stress"}]}, {})
+    assert left["verdict"] == "keep" and "now" not in left
+    assert settle_v4.still_open([lead], [left]) == [] and settle_v4.still_open([lead], [right]) == []  # asked once, either way
+    assert ingest_v4.apply_decisions("de", entry, [right]) == 1
+    assert [f["ipa"]["de-DE"] for f in entry["lexemes"][0]["forms"]] == ["/al.ɡə.ˈmaɪn.haɪ.tən/", "/al.ɡə.ˈmaɪn.haɪt/"]
+    assert settle_v4.leads_of("de", entry, {}) == [] and ingest_v4.apply_decisions("de", entry, [right]) == 0  # once
+    # nothing is asked while the word's correction is not in the entry yet, nor in a run that asks about other facts only
+    before = general()
+    before["lexemes"][0]["pronunciations"][0]["ipa"] = "/ˈal.ɡə.maɪn.haɪt/"
+    assert settle_v4.leads_of("de", before, {}) == []
+    monkeypatch.setattr(settle_v4, "FACTS", {"gender"})
+    assert settle_v4.leads_of("de", general(), {}) == []
+    monkeypatch.setattr(settle_v4, "FACTS", set(settle_v4.AUTO_FACTS))
+    assert len(settle_v4.leads_of("de", general(), {})) == 1
+
+
+def test_a_form_whose_own_stressed_spelling_says_otherwise_is_not_carried(monkeypatch):
+    changed = {"fact": "stressed syllable", "lexeme": 0, "variety": "uk-UA", "was": "/ˈtsu.kɔr/", "verdict": "change", "now": "/tsu.ˈkɔr/", "verified": True}
+    monkeypatch.setattr(ingest_v4, "_settled", {"uk": {"цукор": [changed]}})
+    entry = sugar(plural="цу́кри", ipa="/ˈtsu.krɪ/")
+    entry["lexemes"][0]["pronunciations"] = [{"variety": "uk-UA", "ipa": "/tsu.ˈkɔr/", "reading": "цуко́р"}]
+    entry["lexemes"][0]["forms"][0]["form"], entry["lexemes"][0]["forms"][0]["ipa"] = "цукор", {"uk-UA": "/ˈtsu.kɔr/"}  # spelt as the word: ingest's, not a question
+    assert settle_v4.leads_of("uk", entry, {}) == []
+    entry["lexemes"][0]["forms"][0].update(form="цукору", reading="цу́кору", ipa={"uk-UA": "/ˈtsu.kɔ.ru/"})
+    assert settle_v4.leads_of("uk", entry, {}) == []  # цу́кору is its own word for where the stress is
+    entry["lexemes"][0]["forms"][0]["reading"] = "цуко́ру"
+    assert [lead["proposal"] for lead in settle_v4.leads_of("uk", entry, {})] == ["/tsu.ˈkɔ.ru/"]
+
+
+def test_a_word_published_under_its_other_spelling_is_not_looked_at_and_a_lexeme_has_the_place_ingest_gives_it(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    folder = out / "cc-claude-opus-5-6-v4" / "es"
+    folder.mkdir(parents=True)
+    said = lambda lemma, gender, spellings=(): {"lemma": lemma, "pos": "NOUN", "grammar": {"gender": gender}, "pronunciations": [],  # noqa: E731
+                                               "spellings": [{"text": text} for text in spellings],
+                                               "senses": [{"definition": "sonido o grupo de sonidos con significado", "example": "e", "cefr": "A1"}]}
+    # palavra is another spelling of palabra and is written under both: one of the two is published, the other is its alias
+    (folder / "palabra.json").write_text(json.dumps({"headword": "palabra", "lexemes": [said("palabra", "Masc", ["palavra"])]}), encoding="utf-8")
+    (folder / "palavra.json").write_text(json.dumps({"headword": "palavra", "lexemes": [said("palavra", "Masc", ["palabra"]), said("palavra", "Neut")]}), encoding="utf-8")
+    monkeypatch.setattr(ingest_v4, "OUT", out)
+    monkeypatch.setattr(settle_v4, "STATE_FOLDER", tmp_path / "own")
+    monkeypatch.setattr(ingest_v4, "zipf_of", lambda lang: {"palabra": 5.0, "palavra": 1.0})
+    table = {**TABLE, "palavra": TABLE["palabra"]}
+    monkeypatch.setattr(settle_v4.witness, "facts", lambda lang: table)
+    settle_v4._tables.clear()
+    monkeypatch.setattr(settle_v4, "_copies", {})
+    found = {headword: (entry, leads) for headword, entry, leads in settle_v4.current("es")}
+    assert settle_v4.copies_of("es", "palavra") == {0: "palabra"} and settle_v4.copies_of("es", "palabra") == {}
+    assert [lead["fact"] for lead in found["palabra"][1]] == ["gender"]  # the published one is asked about
+    # the copy is not: what is left of palavra is its second word, at the place in_place.current counts it at
+    entry, leads = found["palavra"]
+    assert [lexeme["grammar"]["gender"] for lexeme in entry["lexemes"]] == ["Neut"] and [(lead["fact"], lead["lexeme"], lead["was"]) for lead in leads] == [("gender", 0, "Neut")]
+    monkeypatch.setattr(settle_v4, "_copies", {})  # another run: the copies are remembered with what was found
+    assert settle_v4.copies_of("es", "palavra") == {0: "palabra"}
+
+
+def test_a_swedish_word_accent_no_source_has_is_asked_about_and_set_on_the_pronunciation_it_was_asked_of(tmp_path, monkeypatch):
+    import witness
+    monkeypatch.setattr(witness, "HERE", tmp_path)
+    (tmp_path / "wiktionary").mkdir()
+    (tmp_path / "wiktionary" / "sv.folkets.accent.tsv").write_text("flicka\tNOUN\t2\n", encoding="utf-8")
+    entry = {"headword": "flicka", "lexemes": [{"lemma": "flicka", "pos": "NOUN", "grammar": {"gender": "Com"}, "senses": [{"definition": "ung kvinna", "example": "e", "cefr": "A1"}],
+                                              "pronunciations": [{"variety": "sv-SE", "ipa": "/ˈflɪkːa/", "accent": 1}]}]}
+    lead, = settle_v4.leads_of("sv", entry, {})
+    assert (lead["fact"], lead["was"], lead["of"], lead["sources"]) == ("word accent", "1", "/ˈflɪkːa/", 1)
+    asked = settle_v4.question("sv", "flicka", entry, [lead])
+    assert "1. Word 1, the word accent of the sv-SE pronunciation /ˈflɪkːa/. The entry has 1. The sources (Folkets lexikon) have 2." in asked
+    assert "Svensk ordbok" in settle_v4.system_prompt("sv", accent=True) and "the acute accent" not in settle_v4.system_prompt("sv")
+    right, = settle_v4.decide("sv", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "2", "why": "flicka has the grave accent"}]}, {})
+    assert (right["now"], right["of"], right["verified"]) == ("2", "/ˈflɪkːa/", True)
+    wrong, = settle_v4.decide("sv", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "3", "why": "?"}]}, {})
+    assert wrong["verified"] is False  # no such accent: nothing is set, and the record is on file as disputed
+    assert ingest_v4.apply_decisions("sv", entry, [right]) == 1 and entry["lexemes"][0]["pronunciations"][0]["accent"] == 2
+    assert ingest_v4.apply_decisions("sv", entry, [right]) == 0 and settle_v4.leads_of("sv", entry, {}) == []
+    del entry["lexemes"][0]["pronunciations"][0]["accent"]  # none given: asked about too, and filled
+    missing, = settle_v4.leads_of("sv", entry, {})
+    assert missing["was"] == "none" and "The entry has none." in settle_v4.question("sv", "flicka", entry, [missing])
+    filled, = settle_v4.decide("sv", entry, [missing], {"decisions": [{"n": 1, "verdict": "change", "value": "2", "why": "grave"}]}, {})
+    assert filled["verified"] is True and ingest_v4.apply_decisions("sv", entry, [filled]) == 1 and entry["lexemes"][0]["pronunciations"][0]["accent"] == 2
 
 
 def test_an_entry_whose_very_question_is_on_file_is_not_waiting_for_an_answer(tmp_path, monkeypatch):
@@ -219,7 +345,7 @@ def test_the_automatic_run_asks_within_its_limits_and_never_twice(tmp_path, monk
     first = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1"] and first["asked_today"] == 2  # two a run
     assert first["languages"]["es"] == {"differ": 5, "being written": 2, "corrected": 2, "waiting": 3, "unasked": 0}
-    assert first["facts"] == ["gender", "plural", "stress of a form", "stressed syllable"] and first["cost_usd"] == 0.04
+    assert first["facts"] == ["gender", "plural", "stress of a form", "stressed syllable", "transcription of a form", "word accent"] and first["cost_usd"] == 0.04
     second = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1", "palabra2"] and second["asked_today"] == 3  # three a day
     assert settle_v4.auto(a, today="2026-12-26")["total"]["waiting"] == 2 and len(asked) == 3
@@ -246,7 +372,7 @@ def test_only_an_entry_whose_own_file_changed_is_read_again(tmp_path, monkeypatc
     write(other, "roto", {"error": "no answer"})
     monkeypatch.setattr(ingest_v4, "OUT", out)
     monkeypatch.setattr(settle_v4, "STATE_FOLDER", tmp_path / "own")
-    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, meta: raw)
+    monkeypatch.setattr(ingest_v4, "clean_entry", lambda lang, raw, meta, duplicates=None: raw)
     monkeypatch.setattr(settle_v4.witness, "facts", lambda lang: TABLE)
     settle_v4._tables.clear()
     whole, single = [], []

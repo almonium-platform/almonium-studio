@@ -43,9 +43,9 @@ pitch accents are mostly Kyoto's and Osaka's and are not taken.
 import argparse
 import csv
 import gzip
+import html
 import json
 import re
-import html
 import sys
 import time
 import unicodedata
@@ -258,6 +258,46 @@ def native(lang, path, meanings=None, edition=None):
     return genders, said, plurals, stressed
 
 
+# Languages with a word accent that neither the spelling nor a plain transcription shows (Swedish anden: the
+# duck with the acute accent, 1, the spirit with the grave, 2), and the file of a dictionary that marks it.
+WORD_ACCENT = {"sv": "folkets_sv_en_public.xml"}
+SYLLABLE = re.compile("[aeiouyåäö]+", re.I)
+
+
+# Folkets lexikon's word classes as the entries name them. Verbs are left out: a verb is transcribed there in its
+# present tense (komma as kommer, which has the acute accent; the infinitive has the grave).
+FOLKETS_CLASS = {"nn": "NOUN", "jj": "ADJ", "ab": "ADV", "pp": "ADP", "pn": "PRON", "kn": "CCONJ", "sn": "SCONJ", "in": "INTJ", "rg": "NUM", "pm": "PROPN"}
+
+
+def folkets(path):
+    """(word, part of speech) -> the word accents Folkets lexikon gives it ({1}, {2}, or both where two words
+    are spelt so: regel, the rule and the bolt), for the one-word headwords of two or more syllables. Folkets
+    lexikon is KTH's Swedish-English dictionary (CC BY-SA 2.5), with the pronunciations of Lexin: "²" before a
+    word said with the grave accent (²A:be:se:bo:k), nothing before one said with the acute. It is read as
+    lines, not as XML: one <word> and one <phonetic> a line."""
+    accents, word = defaultdict(set), None
+    with open(path, encoding="utf-8") as lines:
+        for line in lines:
+            if line.startswith("<word "):
+                tag = line.partition(">")[0]
+                spelt, kind = re.search(r'\bvalue="([^"]*)"', tag), re.search(r'\bclass="([^"]*)"', tag)
+                word = (html.unescape(spelt.group(1)).strip(), FOLKETS_CLASS.get(kind.group(1))) if spelt and kind else None
+            said = re.search(r'<phonetic\b[^>]*?\bvalue="([^"]*)"', line)
+            if not said or not word or not word[1] or " " in word[0]:
+                continue
+            said = html.unescape(said.group(1)).strip()
+            if said and " " not in said and len(SYLLABLE.findall(said)) > 1:
+                accents[word].add(2 if said[0] == "²" else 1)
+    return accents
+
+
+def write_accents(name, accents):
+    """word, part of speech, its accents: one line each."""
+    path = HERE / "wiktionary" / name
+    put(path, "".join(f"{word}\t{pos}\t{','.join(str(one) for one in sorted(accents[word, pos]))}\n" for word, pos in sorted(accents)))
+    print(f"{len(accents)} words with a word accent -> {path}")
+
+
 def japanese_readings(path):
     """spelling -> the readings the Japanese Wiktionary gives it, in hiragana: the forms it marks as how the word is read."""
     readings = defaultdict(set)
@@ -412,7 +452,8 @@ def write_stress(name, stressed):
 SOURCES = {"cmudict.dict": "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict",
            "britfone.main.3.0.1.csv": "https://raw.githubusercontent.com/JoseLlarena/Britfone/master/britfone.main.3.0.1.csv",
            **{f"{kind}.csv": f"https://raw.githubusercontent.com/Badestrand/russian-dictionary/master/{kind}.csv" for kind in ("nouns", "verbs", "adjectives", "others")},
-           **{f"{lang}-extract.jsonl.gz": f"https://kaikki.org/dictionary/downloads/{lang}/{lang}-extract.jsonl.gz" for lang in (*OWN, "ja")}}
+           **{f"{lang}-extract.jsonl.gz": f"https://kaikki.org/dictionary/downloads/{lang}/{lang}-extract.jsonl.gz" for lang in (*OWN, "ja")},
+           "folkets_sv_en_public.xml": "https://folkets-lexikon.csc.kth.se/folkets/folkets_sv_en_public.xml"}
 
 
 def fetch(folder, names=None):
@@ -490,6 +531,8 @@ def main():
                 if stressed:
                     write_stress(f"{lang}.{edition}wiktionary.stress.tsv", stressed)
                 write_facts(f"{lang}.{edition}wiktionary.facts.tsv", said, genders, plurals=plurals)
+    if (folder / WORD_ACCENT["sv"]).exists():  # the last table written: the host's set-up takes it as the sign that all were
+        write_accents("sv.folkets.accent.tsv", folkets(folder / WORD_ACCENT["sv"]))
 
 
 if __name__ == "__main__":

@@ -366,3 +366,34 @@ def test_a_table_built_again_with_nothing_new_is_left_as_it_was_and_lists_no_wor
     assert path.stat().st_mtime == 1 and "(as it was)" in capsys.readouterr().out
     open_sources.write_facts("xx.native.facts.tsv", genders={"dom": {"Masc"}, "okno": {"Neut"}})
     assert path.stat().st_mtime != 1
+
+
+def test_the_swedish_word_accent_is_held_against_a_dictionary_that_marks_it_and_against_the_mark_in_a_transcription(tmp_path, monkeypatch):
+    import open_sources
+    source = tmp_path / "folkets.xml"
+    source.write_text('<word class="nn" lang="sv" value="flicka"><translation value="girl" />\n<phonetic soundFile="flicka.swf" value="²flIk:a" />\n</word>\n'
+                      '<word value="komma" lang="sv" class="vb">\n<phonetic value="kÅm:er" soundFile="kommer.swf" />\n</word>\n'
+                      '<word class="nn" lang="sv" value="komma">\n<phonetic soundFile="komma.swf" value="²kÅm:a" />\n</word>\n'
+                      '<word class="nn" lang="sv" value="regel">\n<phonetic value="rE:gel" />\n</word>\n<word class="nn" lang="sv" value="regel">\n<phonetic value="²rE:gel" />\n</word>\n'
+                      '<word class="nn" lang="sv" value="hus">\n<phonetic value="hu:s" />\n</word>\n<word class="nn" lang="sv" value="à la carte">\n<phonetic value="alakAr+t:" />\n</word>\n',
+                      encoding="utf-8")
+    accents = open_sources.folkets(source)  # a verb is transcribed in its present tense there and is left out; so are one syllable and two words
+    assert dict(accents) == {("flicka", "NOUN"): {2}, ("komma", "NOUN"): {2}, ("regel", "NOUN"): {1, 2}}
+    monkeypatch.setattr(open_sources, "HERE", tmp_path)
+    monkeypatch.setattr(witness, "HERE", tmp_path)
+    (tmp_path / "wiktionary").mkdir()
+    open_sources.write_accents("sv.folkets.accent.tsv", accents)
+
+    def girl(accent=None, pos="NOUN", lemma="flicka", ipa="/ˈflɪkːa/"):
+        return {"headword": lemma, "lexemes": [{"lemma": lemma, "pos": pos, "pronunciations": [{"variety": "sv-SE", "ipa": ipa, **({"accent": accent} if accent else {})}], "senses": []}]}
+    of = lambda entry, table=None: [(f["verdict"], f["was"], f["sources"]) for f in witness.findings("sv", entry, table or {}) if f["fact"] == "word accent"]  # noqa: E731
+    assert of(girl(2)) == [("agrees", "2", 1)] and of(girl(1)) == [("differs", "1", 1)]
+    assert of(girl()) == [("differs", "none", 1)]  # left out by a writer who was not sure, and a dictionary has it
+    assert of(girl(1, pos="VERB")) == []  # the noun's accent says nothing of a verb spelt so
+    assert of(girl(1, lemma="regel", ipa="/ˈreːɡɛl/")) == [("agrees", "1", 1)]  # the rule and the bolt: either
+    assert of(girl(1, lemma="hus", ipa="/ˈhʉːs/")) == [] and of(girl(1, lemma="gammal", ipa="/ˈɡamːal/")) == []  # one syllable; a word no source has
+    wiktionary = {"gammal": (set(), [(set(), "/²ɡamːal/", False)], set(), {"the English Wiktionary"}), "flicka": (set(), [(set(), "/²flɪkːa/", False)], set(), {"the English Wiktionary"})}
+    assert of(girl(1, lemma="gammal", ipa="/ˈɡamːal/"), wiktionary) == [("differs", "1", 1)]  # the mark an edition writes into its transcription
+    finding, = [f for f in witness.findings("sv", girl(1), wiktionary) if f["fact"] == "word accent"]
+    assert finding["sources"] == 2 and finding["detail"] == "flicka sv-SE: accent 1, Folkets lexikon and Wiktionary: 2" and finding["of"] == "/ˈflɪkːa/"
+

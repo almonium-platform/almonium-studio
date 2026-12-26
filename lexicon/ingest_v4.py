@@ -464,6 +464,17 @@ def apply_decisions(lang, entry, decisions):
                     else:
                         form.pop("ipa", None)
                     done += 1
+        elif decision["fact"] == "word accent":  # witness.ACCENT: 1 or 2, on the pronunciation it was asked of
+            for said in (lexeme.get("pronunciations") or []) if decision["now"] in ("1", "2") else ():
+                if said.get("variety") == decision.get("variety") and said.get("ipa") == decision.get("of") and str(said.get("accent") or "none") == decision["was"]:
+                    said["accent"] = int(decision["now"])
+                    done += 1
+        elif decision["fact"] == "transcription of a form":  # settle_v4.FORM_FOLLOWS: a form the corrected word left behind
+            for form in lexeme.get("forms") or []:
+                said = form.get("ipa")
+                if isinstance(said, dict) and said.get(decision.get("variety")) == decision["was"]:
+                    said[decision["variety"]] = decision["now"]
+                    done += 1
         else:  # a transcription: its sounds or its stressed syllable
             for said in lexeme.get("pronunciations") or []:
                 if said.get("variety") == decision.get("variety") and said.get("ipa") == decision["was"]:

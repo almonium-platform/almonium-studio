@@ -82,7 +82,9 @@ A transcription is changed only for a different sound or a different stressed sy
 Return JSON only: {{"decisions": [{{"n": 1, "verdict": "change", "value": "...", "why": "..."}}, {{"n": 2, "verdict": "keep", "why": "..."}}]}}"""
 STOP_FILE = ""
 FACTS = None  # --facts: the kinds of fact asked about, where a run is not to ask about all of them
-AUTO_FACTS = frozenset(("gender", "plural", "stressed syllable", witness.FORM_STRESS))  # what --auto asks about
+# A form still transcribed as the word was before its own transcription was corrected (carried, follow_leads)
+FORM_FOLLOWS = "transcription of a form"
+AUTO_FACTS = frozenset(("gender", "plural", "stressed syllable", witness.FORM_STRESS, FORM_FOLLOWS, witness.ACCENT))  # what --auto asks about
 # This machine's memory of its looks and what it tells the studio's page. Not in out/review-settle: that folder is
 # shared by the sync, and a file two machines both write every ten minutes cannot be (lexicon_data_sync.OWN).
 STATE_FOLDER = ingest_v4.OUT / "settle-state"
@@ -101,14 +103,25 @@ FORMS = ('For the stress of an inflected form, a change gives that form in "valu
          'a dictionary of the language prints it too, for this form of this word: the sources may show only another form that is spelt the same.\n')
 
 
-def system_prompt(lang, plural=False, forms=False):
-    """The instructions. The sentence on a second plural is there only when a plural is asked about, and the one
-    on a form's stress only when a form is, so that the other questions are the questions they were and their
-    answers are not bought again."""
+FOLLOWS = ('For the transcription of an inflected form that was written before the word\'s own transcription was corrected: "change" when the form '
+           'is said with the word\'s stress, so that the transcription the finding works out for it is the right one; "keep" when the form is '
+           'stressed by a rule of its own and the entry\'s transcription of it is right (German Direktor, Direktoren; a Polish form of one more '
+           'syllable; a Russian or Ukrainian form whose stress moves to the ending), or when neither is right. Give no value: nothing but the '
+           'transcription the finding shows can be put in.\n')
+
+
+ACCENT = ('For a word accent, a change gives 1 (the acute accent) or 2 (the grave accent) in "value", as Svensk ordbok marks the word; where the entry '
+          'has none, that is the accent to put in. Keep what the entry has where it is right, and keep "none" where the word is said with either.\n')
+
+
+def system_prompt(lang, plural=False, forms=False, follows=False, accent=False):
+    """The instructions. The sentence on a second plural is there only when a plural is asked about, and the ones
+    on a form's stress and on a form's transcription only when a form is, so that the other questions are the
+    questions they were and their answers are not bought again."""
     reading = (f'Where the stress changes and the entry gives a stressed spelling beside the transcription, give the new one in "reading": '
                f"{READING[lang]}.\n") if lang in READING else ""
     return PROMPT.format(name=LANG_NAME[lang], sounds=" ".join(sounds_v4(v, PROMPT_VERSION) for v in VARIETIES[lang]),
-                         reading=reading + (PLURAL if plural else "") + (FORMS if forms else ""))
+                         reading=reading + (PLURAL if plural else "") + (FORMS if forms else "") + (FOLLOWS if follows else "") + (ACCENT if accent else ""))
 
 
 # English stresses many words differently in its two standards (ballet, garage, the halves of a compound:
@@ -142,9 +155,89 @@ def stress_of(lang, entries):
     return witness.stressed_forms(lang, wanted) or None
 
 
+MARKS = "ˈˌ"
+
+
+def laid_out(ipa):
+    """(the sounds, where a syllable begins, where a stress mark stands) of a transcription between slashes: the
+    places are counted in sounds, so that two transcriptions are compared whatever their dots."""
+    sounds, starts, marks = "", set(), {}
+    for sign in ipa.strip("/"):
+        if sign == ".":
+            starts.add(len(sounds))
+        elif sign in MARKS:
+            marks[len(sounds)] = sign
+            starts.add(len(sounds))
+        else:
+            sounds += sign
+    return sounds, starts - {0}, marks
+
+
+def carried(was, now, form):
+    """The transcription of a form once the word's own went from was to now, where the form was transcribed as
+    the word with another ending (German /ˈal.ɡə.maɪn.haɪt/, /ˈal.ɡə.maɪn.haɪ.tən/; the word corrected to
+    /al.ɡə.ˈmaɪn.haɪt/ gives /al.ɡə.ˈmaɪn.haɪ.tən/): the word's new sounds, syllables and stress as far as the
+    form is the word, the form's own from there. None where that is not what the form was: its marks stood
+    elsewhere than the word's, it parts from the word before the word's last syllable, or the change reaches
+    into the part where it is not the word. Whether the form is said so is not known by this: a form may be
+    stressed by a rule of its own (Direktor, Direktoren), and that is asked."""
+    if any(not (text or "").startswith("/") or not text.endswith("/") or any(sign in text for sign in " ~[") for text in (was, now, form)):
+        return None  # two words, two ways of saying it, or a narrower transcription beside: not one word laid out
+    (w, w_starts, w_marks), (n, n_starts, n_marks), (f, f_starts, f_marks) = laid_out(was), laid_out(now), laid_out(form)
+    if not w_marks or f_marks != w_marks or (n_marks == w_marks and n == w):
+        return None
+    shared = next((at for at, (one, other) in enumerate(zip(w, f)) if one != other), min(len(w), len(f)))
+    same_end = next((at for at, (one, other) in enumerate(zip(reversed(w), reversed(n))) if one != other), min(len(w), len(n)))
+    shift = len(n) - len(w)
+    if shared < max(w_starts | {0}) or shared + shift < max(n_starts | {0}) or len(w) - same_end > shared:
+        return None
+    own = {at for at in f_starts if at >= shared or at > max(w_starts | {0})}  # the syllables of the form's own ending
+    if any(at < len(w) - same_end for at in own):
+        return None
+    starts = {at for at in n_starts if at < shared + shift} | {at + shift for at in own}
+    if any(at and at not in starts for at in n_marks):
+        return None
+    sounds = n[:shared + shift] + f[shared:]
+    # A syllable of the word that has no vowel in the form (the ending the form lacks: випереджен·ня, випереджень)
+    # is no syllable there and goes with the one before; a stressed one leaves the stress nowhere to be (пахва́, пахв).
+    for at in sorted(starts | {0}):
+        if not witness.nuclei(sounds[at:min((later for later in starts if later > at), default=len(sounds))]):
+            if at in n_marks or not at:
+                return None
+            starts.discard(at)
+    return "/" + "".join(("." if at in starts else "") + n_marks.get(at, "") + sign for at, sign in enumerate(sounds)) + "/"
+
+
+def follow_leads(lang, entry):
+    """The forms still transcribed as the word was before a second look corrected the word's own transcription:
+    one finding to each, with what the form is if it is said with the word's stress (carried). The correction is
+    a decision on file that is in the entry by now; a form whose own stressed spelling puts the stress elsewhere
+    than the carried transcription would is left out."""
+    leads = []
+    lexemes = entry.get("lexemes") or []
+    for decision in ingest_v4.settled(lang).get(entry.get("headword"), ()):
+        if decision.get("fact") not in ("sounds", "stressed syllable") or decision.get("verdict") != "change" or not 0 <= decision.get("lexeme", -1) < len(lexemes):
+            continue
+        lexeme, variety = lexemes[decision["lexeme"]], decision.get("variety")
+        said = next((p["ipa"] for p in lexeme.get("pronunciations") or []
+                     if p.get("variety") == variety and p.get("ipa") and laid_out(p["ipa"])[::2] == laid_out(decision["now"])[::2]), None)
+        for form in (lexeme.get("forms") or []) if said else ():
+            has = form["ipa"].get(variety) if isinstance(form.get("ipa"), dict) else None
+            would = carried(decision["was"], said, has) if has and form.get("form") != lexeme.get("lemma") else None
+            if not would or would == has or any(lead["lexeme"] == decision["lexeme"] and lead["variety"] == variety and lead["was"] == has for lead in leads):
+                continue
+            if form.get("reading") and check_v4.stress_apart({"reading": form["reading"], "ipa": would}):
+                continue
+            leads.append({"fact": FORM_FOLLOWS, "lexeme": decision["lexeme"], "variety": variety, "was": has, "sources": 1, "form": form.get("form"),
+                          "word_was": decision["was"], "word_now": said, "proposal": would,
+                          "detail": f"{form.get('form')} {variety}: {has}, the word went from {decision['was']} to {said}: {would}"})
+    return leads
+
+
 def leads_of(lang, entry, table, stress=None):
     """What is asked about one entry: the facts no source has, one finding to a transcription (its stress and its
-    sounds are one question). An English or German sound alone is not asked: it is mostly another accepted way."""
+    sounds are one question). An English or German sound alone is not asked: it is mostly another accepted way.
+    And the forms a corrected word left behind (follow_leads)."""
     asked, seen = [], {}
     for finding in witness.findings(lang, entry, table, stress):
         if finding["verdict"] != "differs" or (finding["fact"] == "sounds" and lang in witness.ACCEPTED_VARIANTS):
@@ -158,11 +251,13 @@ def leads_of(lang, entry, table, stress=None):
             seen[key]["fact"] = "transcription"
             continue
         lead = {k: finding.get(k) for k in ("fact", "lexeme", "variety", "was", "detail", "sources")}
-        if "known" in finding:
-            lead["known"] = finding["known"]
+        for more in ("known", "of"):
+            if more in finding:
+                lead[more] = finding[more]
         asked.append(lead)
         if key:
             seen[key] = lead
+    asked += follow_leads(lang, entry)
     if FACTS is None:
         return asked
     # a run that leaves the sounds out asks about the stress alone, also of a transcription whose sounds differ too
@@ -223,7 +318,14 @@ def question(lang, headword, entry, leads):
                          + f". The entry has {lead['was']}" + (f", transcribed {', '.join(form['ipa'].values())}" if form.get("ipa") else "")
                          + f". For a form spelt so the sources ({lead['detail'].partition(', ')[2].partition(': ')[0]}) print {', '.join(lead['known'])}.")
             continue
-        what = {"gender": "the gender", "plural": "the plural", "stressed syllable": f"the stressed syllable of the {lead['variety']} transcription",
+        if lead["fact"] == FORM_FOLLOWS:
+            form = next(f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if isinstance(f.get("ipa"), dict) and f["ipa"].get(lead["variety"]) == lead["was"])
+            which = ", ".join(f"{k} {v}" for k, v in (form.get("features") or {}).items())
+            lines.append(f"{n}. Word {lead['lexeme'] + 1}, the {lead['variety']} transcription of the form {form.get('form')}" + (f" ({which})" if which else "")
+                         + f". The entry has {lead['was']}: the word's own transcription as it was, {lead['word_was']}, with the form's ending. The word's has "
+                         f"since been corrected to {lead['word_now']}. Said with the word's stress the form is {lead['proposal']}.")
+            continue
+        what = {"gender": "the gender", "plural": "the plural", witness.ACCENT: f"the word accent of the {lead.get('variety')} pronunciation {lead.get('of')}", "stressed syllable": f"the stressed syllable of the {lead['variety']} transcription",
                 "sounds": f"the sounds of the {lead['variety']} transcription", "transcription": f"the {lead['variety']} transcription, its stress and its sounds"}[lead["fact"]]
         whose, _, theirs = lead["detail"].partition(", ")[2].partition(": ")
         theirs, _, pairs = theirs.partition("  [")
@@ -251,12 +353,16 @@ def verified(lang, entry, lead, table, before=None):
     the entry as it was (before). Until 26 December 2026 it had to move nothing but the stress mark, which a
     right change seldom does: a vowel is long, full or reduced by where the stress is (German /ˈʊn.tɐ…ˌtsiːɐ/,
     English imino with /iː/ under the stress), and 430 such changes were set aside as disputed in one morning."""
+    if lead["fact"] == FORM_FOLLOWS:
+        # the carried transcription is in the form, and the form's own stressed spelling, where it has one, does not put the stress elsewhere
+        forms = [f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if isinstance(f.get("ipa"), dict) and f["ipa"].get(lead["variety"]) == lead["proposal"]]
+        return bool(forms) and not any(f.get("reading") and check_v4.stress_apart({"reading": f["reading"], "ipa": lead["proposal"]}) for f in forms)
     if lead["fact"] == witness.FORM_STRESS:
         # the form is stressed as a source prints the spelling, and its transcription, where it has one, on the same syllable
         forms = [f for f in entry["lexemes"][lead["lexeme"]].get("forms") or [] if witness.unmarked(f.get("reading")) == witness.unmarked(lead["was"])]
         return bool(forms) and all(unicodedata.normalize("NFC", f["reading"]) in lead["known"]
                                    and not any(check_v4.stress_apart({"reading": f["reading"], "ipa": ipa}) for ipa in (f.get("ipa") or {}).values()) for f in forms)
-    kinds = {"gender"} if lead["fact"] == "gender" else {"plural"} if lead["fact"] == "plural" else {"sounds", "stressed syllable"}
+    kinds = {lead["fact"]} if lead["fact"] in ("gender", "plural", witness.ACCENT) else {"sounds", "stressed syllable"}
     if lead["fact"] == "stressed syllable" and before is not None:
         kinds = {"stressed syllable"}
         if quarrels(lang, entry, lead, table) > quarrels(lang, before, lead, table):
@@ -280,10 +386,15 @@ def decide(lang, entry, leads, answer, table):
                     "why": (said.get("why") or "")[:300], "sources": lead.get("sources")}
         if said.get("verdict") == "add" and fact != "plural":
             decision["verdict"] = "change"  # only a plural can be added to
+        if fact == FORM_FOLLOWS and said.get("verdict") in ("change", "add"):
+            said = {**said, "verdict": "change", "value": lead["proposal"]}  # the one value there is: what the word's change makes of the form
+            decision.update(verdict="change", form=lead.get("form"))
         if said.get("verdict") in ("change", "add") and said.get("value"):
             decision["now"] = unicodedata.normalize("NFC", said["value"].strip()) if fact == witness.FORM_STRESS else said["value"].strip()
             if said.get("reading"):
                 decision["reading"] = said["reading"].strip()
+            if "of" in lead:
+                decision["of"] = lead["of"]
             if said.get("ipa") and fact == witness.FORM_STRESS:
                 decision["ipa"] = said["ipa"].strip()
             trial = json.loads(json.dumps(entry))
@@ -308,7 +419,7 @@ def reverify(lang, table):
             continue
         raw = raw_of(lang, record.get("headword") or "")
         if raw and raw[0].get("lexemes"):
-            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(raw[0])), raw[1])
+            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(raw[0])), raw[1], duplicates=copies_of(lang, record.get("headword") or ""))
             for decision in again:
                 trial = json.loads(json.dumps(entry))
                 lead = {key: decision.get(key) for key in ("fact", "lexeme", "variety", "was")}
@@ -398,7 +509,8 @@ def by_gateway(a, asked, system, headword):
 
 def settle_one(a, lang, table, headword, entry, leads):
     asked = question(lang, headword, entry, leads)
-    system = system_prompt(lang, any(lead["fact"] == "plural" for lead in leads), any(lead["fact"] == witness.FORM_STRESS for lead in leads))
+    system = system_prompt(lang, any(lead["fact"] == "plural" for lead in leads), any(lead["fact"] == witness.FORM_STRESS for lead in leads),
+                           any(lead["fact"] == FORM_FOLLOWS for lead in leads), any(lead["fact"] == witness.ACCENT for lead in leads))
     sha = hashlib.sha256((system + "\n" + asked).encode("utf-8")).hexdigest()[:12]
     folder = ingest_v4.SETTLED / lang
     folder.mkdir(parents=True, exist_ok=True)
@@ -410,7 +522,9 @@ def settle_one(a, lang, table, headword, entry, leads):
         print(f"--- {lang} {headword}\n{asked}\n", flush=True)
         return "dry"
     t0 = time.time()
-    got = (by_gateway if os.environ.get("ALMONIUM_GATEWAY_URL") else by_command)(a, asked, system, headword)
+    # through the studio's gateway where one is named: the host's (ALMONIUM_GATEWAY_URL) or, on a laptop, a command
+    # that picks the plan account (ALMONIUM_GATEWAY, review_v4.GATEWAY); the command line's own login otherwise
+    got = (by_gateway if os.environ.get("ALMONIUM_GATEWAY_URL") or os.environ.get("ALMONIUM_GATEWAY") else by_command)(a, asked, system, headword)
     if isinstance(got, str):
         return got
     answer, used = got
@@ -425,17 +539,36 @@ def settle_one(a, lang, table, headword, entry, leads):
     return "asked"
 
 
+_copies = {}  # language -> {headword: {the place of a lexeme: the headword that has it}}, as the last whole reading found them
+
+
+def copies_of(lang, headword):
+    """The lexemes of a written entry that ingest drops because the word is published under another of its
+    spellings (ingest_v4.find_duplicates: урожай is served as врожай), as the last whole reading of the language
+    found them. An entry is looked at as it is published, so nothing is asked about such a copy, and a lexeme
+    has the place in_place.current gives it when a decision is written. Until 26 December 2026 the copies were
+    read too: their answers could be written nowhere and were counted as being written for ever."""
+    if lang not in _copies:
+        try:
+            _copies[lang] = json.loads((STATE_FOLDER / f"{lang}.json").read_text(encoding="utf-8")).get("copies") or {}
+        except (OSError, json.JSONDecodeError):
+            _copies[lang] = {}
+    return {int(place): other for place, other in (_copies[lang].get(headword) or {}).items()}
+
+
 def look(lang, table):
     """(how many entries the language has, [(headword, the entry as published, its leads)]) for every entry with a
     fact no source has."""
     raw, found, entries = ingest_v4.load_raw(lang), [], 0
+    _copies[lang] = {headword: {str(place): other for place, other in places.items()}
+                     for headword, places in ingest_v4.find_duplicates(raw, ingest_v4.zipf_of(lang))[0].items() if places}
     stress = stress_of(lang, (written for written, _ in raw.values()))
     for headword in sorted(raw):
         written, meta = raw[headword]
         if not written.get("lexemes"):
             continue
         entries += 1
-        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)
+        entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta, duplicates=copies_of(lang, headword))
         leads = leads_of(lang, entry, table, stress)
         if leads:
             found.append((headword, entry, leads))
@@ -496,7 +629,7 @@ def made_with(lang):
     verified or counted leaves the leads as they are, and reading every language whole is half an hour on the host."""
     mark = hashlib.sha256((ingest_v4.CODE_MARK + LEADS_MADE_BY).encode("utf-8"))
     tables = (witness.HERE / "wiktionary").glob
-    for table in sorted([*tables(f"{lang}.*facts.tsv"), *tables(f"{lang}.*stress.tsv")]):
+    for table in sorted([*tables(f"{lang}.*facts.tsv"), *tables(f"{lang}.*stress.tsv"), *tables(f"{lang}.*.accent.tsv")]):
         mark.update(f"{table.name}\t{table.stat().st_size}\t{table.stat().st_mtime_ns}\n".encode("utf-8"))
     return mark.hexdigest()[:16]
 
@@ -522,7 +655,7 @@ def raw_of(lang, headword):
     return found
 
 
-LEADS_MADE_BY = hashlib.sha256("".join([inspect.getsource(part) for part in (leads_of, stress_of, speaks_for_the_place)]
+LEADS_MADE_BY = hashlib.sha256("".join([inspect.getsource(part) for part in (leads_of, stress_of, speaks_for_the_place, follow_leads, carried, laid_out, look)]
                                        + [repr(sorted(PLACE_DECIDES_STRESS))]).encode("utf-8")).hexdigest()
 MANY = 3000  # more changed entries than this, and reading the language whole is as quick
 _tables = {}
@@ -554,6 +687,7 @@ def current(lang, keep=True):
             return {}
     known, files, made = kept(f"{lang}.json"), listing(lang), made_with(lang)
     found = known.get("found") or {}
+    _copies[lang] = known.get("copies") or {}
     if known.get("made_with") == made and known.get("signature") == signature(files):
         return [(headword, entry, leads) for headword, (entry, leads) in sorted(found.items())]
     before = kept(f"{lang}.files.json")
@@ -569,7 +703,7 @@ def current(lang, keep=True):
                 fresh[headword] = raw
         stress = stress_of(lang, (written for written, _ in fresh.values()))
         for headword, (written, meta) in fresh.items():
-            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)
+            entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta, duplicates=copies_of(lang, headword))
             if leads := leads_of(lang, entry, table_of(lang), stress):
                 found[headword] = [entry, leads]
     if keep:
@@ -579,7 +713,8 @@ def current(lang, keep=True):
 
 def remember(lang, files, made, found):
     STATE_FOLDER.mkdir(parents=True, exist_ok=True)
-    for name, said in ((f"{lang}.files.json", files), (f"{lang}.json", {"made_with": made, "signature": signature(files), "found": found})):
+    for name, said in ((f"{lang}.files.json", files),
+                       (f"{lang}.json", {"made_with": made, "signature": signature(files), "found": found, "copies": _copies.get(lang) or {}})):
         part = STATE_FOLDER / (name + ".part")
         part.write_text(json.dumps(said, ensure_ascii=False), encoding="utf-8")
         part.replace(STATE_FOLDER / name)
@@ -694,7 +829,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other")
-    ap.add_argument("--facts", default="", help="ask only about these: gender, plural, stress, sounds, forms (the stress of a form; comma-separated; all when not given)")
+    ap.add_argument("--facts", default="", help="ask only about these: gender, plural, stress, sounds, forms (the stress of a form), carried (a form's transcription after the word's was corrected), accent (the Swedish word accent); comma-separated; all when not given")
     ap.add_argument("--auto", action="store_true", help="the run of the timer: every written language; gender, plural, stress and the stress of each form; only what changed, within the limits")
     ap.add_argument("--calls", type=int, default=20, help="--auto: at most this many questions in this run")
     ap.add_argument("--day", type=int, default=1000, help="--auto: at most this many questions in a day, over every run")
@@ -712,7 +847,7 @@ def main():
             a.langs = ",".join(ingest_v4.LANGS)
         auto(a)
         return
-    FACTS = {{"stress": "stressed syllable", "forms": witness.FORM_STRESS}.get(name, name) for name in a.facts.split(",") if name} or None
+    FACTS = {{"stress": "stressed syllable", "forms": witness.FORM_STRESS, "carried": FORM_FOLLOWS, "accent": witness.ACCENT}.get(name, name) for name in a.facts.split(",") if name} or None
     take = dict((part.split(":")[0], int(part.split(":")[1])) for part in a.take.split(",") if part)
     for lang in a.langs.split(","):
         table = witness.facts(lang)
