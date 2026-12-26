@@ -10,7 +10,7 @@ reasons, and the levels below it are not attempted.
 
 The languages asked for do not depend on the levels and are made beside them, on a track of
 their own that moves on every tick the levels' track does: each is translated, read by the
-two editors, corrected where both stand behind a correction, its paragraph rewritten once
+two editors, corrected where both stand behind a correction, its paragraph rewritten
 where no replacement could correct a serious finding both stand behind (and read again), and
 signed off unless such a finding is still left.
 
@@ -1710,9 +1710,9 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
     A finding both auditors stand behind that names no replacement, whose words cannot be
     found as one piece, or whose correction would break the sentence it goes into, is given to
     the adapter to rewrite the paragraph for its meaning; the audit reads that again too. A
-    paragraph is rewritten once for its minor findings and once for its serious ones, so one
-    that a minor finding sent to the adapter can still be put right if that went wrong; and
-    minor findings alone never use the last round.
+    paragraph is rewritten for its serious findings in every round that finds one, because a
+    rewrite can bring a new one, and once at most for its minor ones; minor findings alone
+    never use the last round.
     """
 
     from almonium_studio.catalog.findings import apply_fidelity_findings
@@ -1752,11 +1752,10 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
         findings = [f for f in open_findings(edition) if not f.writes_a_correction]
     repaired = state.setdefault("repaired", {}).setdefault(level, [])
     polished = state.setdefault("polished", {}).setdefault(level, [])
-    agreed = [
-        finding
-        for finding in findings
-        if backed(finding.evidence) and finding.stable_block_id not in repaired
-    ]
+    # Until 26 December 2026 a paragraph was rewritten once for what was serious in it, however
+    # many rounds were left. The Great Gatsby's B1 was held on one whose rewrite had put right
+    # one serious finding and brought another, with three of its five rounds unused.
+    agreed = [finding for finding in findings if backed(finding.evidence)]
     stuck = [finding for finding in agreed if finding.code == "fidelity_material"]
     if stuck or rounds + 1 < SETTLE_ROUNDS:
         stuck += [
@@ -1764,7 +1763,7 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
             for finding in agreed
             if finding.code == "fidelity_minor"
             and finding.block is not None
-            and finding.stable_block_id not in polished
+            and finding.stable_block_id not in (*polished, *repaired)
         ]
     if not stuck and not applied:
         return ("goto", "verdict", "No corrections left to apply.")
@@ -1777,7 +1776,7 @@ def _settle(run: PipelineRun, state: dict, level: str) -> tuple:
         outcome = repair_chapter(edition, chapter, chapter_findings)
         changed += outcome["changed"]
         serious = {f.stable_block_id for f in chapter_findings if f.code == "fidelity_material"}
-        repaired.extend(sorted(serious))
+        repaired.extend(sorted(serious - set(repaired)))
         polished.extend(sorted({f.stable_block_id for f in chapter_findings} - serious))
     if not changed and not applied:
         return (
@@ -2029,7 +2028,8 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
 
     The editors report only serious findings, so what is left open and backed by both is a
     defect nobody could correct by replacing its span: its paragraph is rewritten for its
-    meaning once and read again, and what is still left holds the translation. A finding one
+    meaning and read again, SETTLE_ROUNDS times at most while the rewrites change something,
+    and what is still left holds the translation. A finding one
     editor raised and the other refused is left for a person and holds nothing.
     """
 
@@ -2071,18 +2071,21 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
         for finding in open_findings(edition)
         if finding.code == "fidelity_material" and backed(finding.evidence)
     ]
-    # what no replacement could put right has its paragraph rewritten for its meaning, once per
-    # paragraph (carried across restarts), and the editors read it again; what they still both
-    # stand behind after that holds the translation
+    # what no replacement could put right has its paragraph rewritten for its meaning, and the
+    # editors read it again: a rewrite can bring a serious finding of its own. ``repaired``
+    # names a paragraph once for each rewrite (carried across restarts); what the editors still
+    # both stand behind after SETTLE_ROUNDS of them holds the translation
     repaired = state.setdefault("repaired", {}).setdefault(language, [])
     stuck = [
         finding
         for finding in left
-        if getattr(finding.block, "chapter_id", None) and finding.stable_block_id not in repaired
+        if getattr(finding.block, "chapter_id", None)
+        and repaired.count(finding.stable_block_id) < SETTLE_ROUNDS
     ]
     if stuck:
         from almonium_studio.levels.adaptation_wording import repair_translation_chapter
 
+        first = any(finding.stable_block_id not in repaired for finding in stuck)
         by_chapter: dict = {}
         for finding in stuck:
             by_chapter.setdefault(finding.block.chapter_id, []).append(finding)
@@ -2091,14 +2094,16 @@ def _corrections(run: PipelineRun, state: dict, language: str) -> tuple:
             chapter = edition.chapters.get(pk=chapter_id)
             changed += repair_translation_chapter(edition, chapter, chapter_findings)["changed"]
             repaired.extend(sorted({finding.stable_block_id for finding in chapter_findings}))
-        # read again even where nothing was rewritten: a paragraph put right earlier keeps its
-        # finding until the editors see it, and only they can say that it is right now
-        return (
-            "goto",
-            "review",
-            f"{changed} paragraph(s) rewritten for their meaning, as both editors asked; "
-            f"the editors read the chapters of {len(stuck)} finding(s) again.",
-        )
+        # read again even where nothing was rewritten the first time: a paragraph put right
+        # earlier keeps its finding until the editors see it, and only they can say that it is
+        # right now. A later try that changes nothing has nothing for them to read.
+        if changed or first:
+            return (
+                "goto",
+                "review",
+                f"{changed} paragraph(s) rewritten for their meaning, as both editors asked; "
+                f"the editors read the chapters of {len(stuck)} finding(s) again.",
+            )
     if left:
         raise Held(
             f"{len(left)} serious finding(s) both editors stand behind could not be corrected "

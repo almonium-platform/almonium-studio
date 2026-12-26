@@ -1289,6 +1289,22 @@ def test_a_finding_no_replacement_can_place_has_its_translated_paragraph_rewritt
     assert run.summary["repaired"]["uk"] == ["c1.p7"]
 
 
+@pytest.mark.parametrize(("changed", "rewrites"), [(1, 5), (0, 2)])
+def test_a_translated_paragraph_is_rewritten_again_while_that_changes_something(
+    translating, monkeypatch, changed, rewrites
+):
+    """As a level's is: a rewrite can bring a serious finding of its own."""
+
+    world = translating
+    run = run_to_the_end(
+        _unplaceable_translation_finding(world, monkeypatch, fixes=False, changed=changed)
+    )
+
+    assert world.calls.count("rewrite 1 [7]") == rewrites
+    assert run.summary["repaired"]["uk"] == ["c1.p7"] * rewrites
+    assert run.status == "failed" and "serious finding(s)" in run.error
+
+
 def test_a_reading_of_rewritten_chapters_has_its_own_starts(translating, monkeypatch):
     """A first reading that needed both its starts leaves the reading after a rewrite its own."""
 
@@ -1328,16 +1344,6 @@ def test_a_reading_of_rewritten_chapters_has_its_own_starts(translating, monkeyp
     )
     run = run_to_the_end(run)
     assert run.status == "succeeded" and run.summary["outcomes"]["uk"]["outcome"] == "ready"
-
-
-def test_a_paragraph_is_rewritten_once_and_what_is_still_agreed_holds_it(translating, monkeypatch):
-    world = translating
-    run = run_to_the_end(_unplaceable_translation_finding(world, monkeypatch, fixes=False))
-
-    # rewritten once, read again, and the finding still stands: held, not rewritten for ever
-    assert world.calls.count("rewrite 1 [7]") == 1
-    assert run.status == "failed"
-    assert "could not be corrected" in run.error
 
 
 def test_a_serious_finding_both_editors_stand_behind_that_cannot_be_placed_holds_it(translating):
@@ -1414,7 +1420,6 @@ def test_a_serious_agreed_finding_with_no_replacement_has_its_paragraph_rewritte
 
     assert any(call.startswith("repair") for call in world.calls)
     assert run.status == "succeeded"
-    # the paragraph is rewritten once; a finding on it that comes back is not rewritten again
     assert run.summary["repaired"]["B2"] == ["c1.p7"]
     assert chapter.edition.block_revisions.count() == 0  # the fake wrote nothing itself
 
@@ -1451,6 +1456,56 @@ def test_one_round_writes_in_corrections_and_rewrites_the_other_paragraphs(world
     assert run.summary["settled"]["B2"] == 1
     assert run.summary["repaired"]["B2"] == ["c1.p2"]
     assert run.status == "succeeded"
+
+
+@pytest.mark.parametrize(("comes_back", "rewrites", "status"), [(2, 3, "succeeded"), (99, 5, None)])
+def test_a_rewrite_that_brings_a_new_serious_finding_is_put_right_too(
+    world, monkeypatch, comes_back, rewrites, status
+):
+    """The Great Gatsby's B1 was held on one paragraph with three of its five rounds unused:
+    its one rewrite had put right one finding and brought another."""
+
+    from almonium_studio.levels import adaptation_wording
+
+    repair, tries = adaptation_wording.repair_chapter, []
+
+    def brings_another(edition, chapter, findings):
+        tries.append([f.id for f in findings])
+        outcome = repair(edition, chapter, findings)
+        if len(tries) <= comes_back:
+            world.findings = [
+                finding(2, backed_by_both=True, can_apply=False, block=findings[0].block)
+            ]
+        return outcome
+
+    monkeypatch.setattr(adaptation_wording, "repair_chapter", brings_another)
+    run = settled_with(
+        world, lambda block: [finding(2, backed_by_both=True, can_apply=False, block=block)]
+    )
+
+    # as often as there are rounds, and no more
+    assert tries == [[2]] * rewrites
+    assert run.summary["settled"]["B2"] == rewrites
+    assert run.summary["repaired"]["B2"] == ["c1.p2"]
+    if status:
+        assert run.status == status
+
+
+def test_a_rewrite_that_changes_nothing_ends_the_rounds(world, monkeypatch):
+    from almonium_studio.levels import adaptation_wording
+
+    tries = []
+
+    def changes_nothing(edition, chapter, findings):
+        tries.append(chapter.sequence)
+        return {"changed": 0, "skipped": []}
+
+    monkeypatch.setattr(adaptation_wording, "repair_chapter", changes_nothing)
+    settled_with(
+        world, lambda block: [finding(2, backed_by_both=True, can_apply=False, block=block)]
+    )
+
+    assert tries == [1]
 
 
 def test_the_last_round_still_rewrites_what_is_serious_beside_a_correction(world):
