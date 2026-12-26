@@ -543,6 +543,11 @@ BOOK_SUMMARIES_AUTO = env_bool("BOOK_SUMMARIES_AUTO", False)
 # model than the writer and searches the web for every claim (":search"); the first in this
 # list whose plan answers is asked, so a used-up Codex week does not stop the pitches.
 BOOK_PITCHES_AUTO = env_bool("BOOK_PITCHES_AUTO", BOOK_SUMMARIES_AUTO)
+# The two models asked for a work's year of first publication when the catalogue has none
+# (productions/publication_year.py); empty for Claude Code's model and GPT.
+PUBLICATION_YEAR_SEATS = [
+    seat.strip() for seat in os.getenv("PUBLICATION_YEAR_SEATS", "").split(",") if seat.strip()
+]
 BOOK_PITCH_WRITER = os.getenv("BOOK_PITCH_WRITER", "")
 BOOK_PITCH_CHECKERS = [
     seat.strip()

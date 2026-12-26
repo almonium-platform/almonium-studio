@@ -186,6 +186,12 @@ def almonium(monkeypatch):
     downloads: list[str] = []
 
     def post(path, payload, *, failure):
+        if path == "/internal/books/catalog/years":
+            answer = answers.get("year:" + payload["catalogWorkId"])
+            if isinstance(answer, Exception):
+                raise answer
+            answers.setdefault("years", []).append(payload)
+            return {"publicationYear": payload["publicationYear"], "taken": True}
         assert path == "/internal/books/factory/shelf"
         answer = answers[payload["catalogWorkId"]]
         if isinstance(answer, Exception):
@@ -232,6 +238,141 @@ def test_bringing_a_list_in_starts_shelf_only_downloads_and_keeps_what_was_refus
     with django_capture_on_commit_callbacks(execute=True):
         bring_in(queue)
     assert SourceDownload.objects.count() == 1
+
+
+def yearless_list(*ids):
+    from almonium_studio.productions.book_queues import prepare
+
+    return prepare(
+        "No year in the catalogue",
+        "import",
+        [],
+        books=[
+            {
+                "kind": "catalogue",
+                "id": pk,
+                "title": "Ревизор",
+                "author": "Nikolai Gogol",
+                "language": "ru",
+                "year": None,
+            }
+            for pk in ids
+        ],
+    )
+
+
+def test_a_work_with_no_year_waits_for_the_models_then_is_brought_in_with_theirs(
+    almonium, monkeypatch, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions import publication_year
+    from almonium_studio.productions.book_queues import bring_in, shelf_progress
+
+    answers, _ = almonium
+    answers["a"] = reservation()
+    said = [(None, publication_year.WAITING)]
+    monkeypatch.setattr(publication_year, "find", lambda ref: said[0])
+    queue = yearless_list("a")
+
+    # the models have not answered: nothing is asked of Almonium and the book is not refused
+    with django_capture_on_commit_callbacks(execute=True):
+        assert bring_in(queue) == {}
+    assert not SourceDownload.objects.exists()
+    assert [state for _, _, state in shelf_progress(queue)] == [""]
+
+    said[0] = (1836, "")
+    with django_capture_on_commit_callbacks(execute=True):
+        bring_in(queue)
+    assert answers["years"] == [{"catalogWorkId": "a", "publicationYear": 1836}]
+    assert SourceDownload.objects.count() == 1
+
+
+def test_a_year_the_models_or_almonium_do_not_stand_behind_keeps_the_book_out(
+    almonium, monkeypatch, django_capture_on_commit_callbacks
+):
+    from almonium_studio.catalog.models import SourceDownload
+    from almonium_studio.productions import publication_year
+    from almonium_studio.productions.book_queues import bring_in
+    from almonium_studio.publishing.publication import PublicationRefused
+
+    answers, _ = almonium
+    answers["year:b"] = PublicationRefused("The year 1952 does not fit the author's life.")
+    found = {"a": (None, "The models asked disagree: 1836 and 1842."), "b": (1952, "")}
+    monkeypatch.setattr(publication_year, "find", lambda ref: found[ref["id"]])
+    queue = yearless_list("a", "b")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        outcomes = bring_in(queue)
+
+    assert outcomes["catalogue:a"] == {"refused": "The models asked disagree: 1836 and 1842."}
+    assert outcomes["catalogue:b"] == {"refused": "The year 1952 does not fit the author's life."}
+    assert not SourceDownload.objects.exists()
+
+
+def test_the_year_stands_only_when_two_models_are_sure_of_the_same_one(monkeypatch):
+    from almonium_studio.productions import publication_year
+    from almonium_studio.productions.publication_year import WAITING, Year, find
+
+    said = {}
+    monkeypatch.setattr(
+        publication_year,
+        "seats",
+        lambda: ["claude-code:claude-opus-5-6:medium", "codex:gpt:medium"],
+    )
+    monkeypatch.setattr(publication_year, "_answer", lambda request: said[request["seat"][:5]])
+    ref = {"id": "a", "title": "Ревизор", "author": "Nikolai Gogol", "language": "ru", "year": None}
+
+    said.update(claud=Year(year=1836, sure=True), codex=None)
+    assert find(ref) == (None, WAITING)
+    said.update(codex=Year(year=1836, sure=True))
+    assert find(ref) == (1836, "")
+    said.update(codex=Year(year=1842, sure=True))
+    assert find(ref)[0] is None and "1836 and 1842" in find(ref)[1]
+    said.update(codex=Year(year=None, sure=False))
+    assert find(ref)[0] is None and "not sure" in find(ref)[1]
+
+
+def test_a_question_nobody_answered_yet_is_sent_to_the_plan_workers(monkeypatch):
+    from almonium_studio.productions import publication_year
+    from almonium_studio.spending import outside_calls
+
+    sent = []
+    monkeypatch.setattr(outside_calls, "queue", sent.append)
+    ref = {"id": "a", "title": "Ревизор", "author": "Nikolai Gogol", "language": "ru", "year": None}
+
+    assert publication_year.find(ref) == (None, publication_year.WAITING)
+
+    assert [request["seat"].split(":")[0] for request in sent] == ["claude-code", "codex"]
+    assert all(request["purpose"] == "publication_year" for request in sent)
+    assert '"Ревизор"' in sent[0]["input"] and "instructions" in sent[0]
+
+
+def test_the_catalogue_import_is_started_and_read_from_a_shell(monkeypatch, capsys):
+    from django.core.management import call_command
+
+    from almonium_studio.catalog.management.commands import catalogue_import
+
+    asked = []
+    run = {
+        "state": "RUNNING",
+        "startedAt": "2026-12-26T03:40:00Z",
+        "finishedAt": None,
+        "works": 0,
+        "titles": 0,
+        "linked": 0,
+        "error": None,
+    }
+    monkeypatch.setattr(
+        catalogue_import,
+        "_signed_post",
+        lambda path, payload, *, failure: asked.append(path) or run,
+    )
+
+    call_command("catalogue_import")
+    call_command("catalogue_import", "--last")
+
+    assert asked == ["/internal/books/catalog/import", "/internal/books/catalog/import/last"]
+    assert "RUNNING · started 2026-12-26T03:40:00Z · finished not yet" in capsys.readouterr().out
 
 
 def test_a_call_starts_no_more_than_its_limit_and_the_next_goes_on(

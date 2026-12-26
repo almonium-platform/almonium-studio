@@ -5417,3 +5417,15 @@ for a book read afresh, and the old text is served until the new one is publishe
 Nothing paid is thrown away by itself: a book with levels or translations made from it is
 logged and left. Most Russian originals have no second text (1 of 45 on that day), so for
 them the item stays open until the import learns to take one edition from such a page.
+
+## The year of a book is asked when it is brought in, never for the whole catalogue (26 December 2026)
+
+Wikidata has no year for 232,673 of the catalogue's 370,754 works. Asking a model about
+each would be 230,000 questions for books nobody may ever open, and the author's year of
+death in the year's place would print a false year on the book. So the year is asked only
+for a book on a list that is being brought in: two models that do not share a maker
+(`PUBLICATION_YEAR_SEATS`), the year standing only when both are sure and say the same one
+(`publication_year.find`), and Almonium checking it against the author's life
+(`CatalogYears`: not before the author was 10, not more than 50 years after the death).
+A book whose year does not pass stays out with the reason on its list. The owner asked for
+the on-demand pass and not a full one.

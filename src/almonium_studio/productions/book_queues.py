@@ -159,10 +159,13 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
 
     ``limit`` is how many downloads are started in one call, so a library is not asked for
     a thousand files at once; books already started or refused do not count toward it, and
-    a second call goes on where the first stopped. A reference by Wikidata or Gutenberg
-    number is skipped: only a catalogue work can be reserved.
+    a second call goes on where the first stopped. A work the catalogue lists with no year
+    is asked about first (``publication_year``): it is left for the next call while the
+    models answer, and refused when they are not sure of one year. A reference by Wikidata
+    or Gutenberg number is skipped: only a catalogue work can be reserved.
     """
 
+    from almonium_studio.productions import publication_year
     from almonium_studio.publishing.publication import (
         PublicationError,
         PublicationRefused,
@@ -189,6 +192,20 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
             outcomes[key] = {"refused": "Only a catalogue work can be brought in this way."}
             continue
         try:
+            # The catalogue lists the work with no year, and Almonium shelves none without one:
+            # two models are asked for it, and the book waits for a later call while they answer.
+            if "year" in ref and ref["year"] is None:
+                year, why = publication_year.find(ref)
+                if why == publication_year.WAITING:
+                    continue
+                if year is None:
+                    outcomes[key] = {"refused": why}
+                    continue
+                _signed_post(
+                    publication_year.PATH,
+                    {"catalogWorkId": ref["id"], "publicationYear": year},
+                    failure="The year could not be recorded",
+                )
             reserved = _signed_post(
                 SHELF_PATH, {"catalogWorkId": ref["id"]}, failure="The work could not be reserved"
             )

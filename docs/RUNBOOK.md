@@ -1759,3 +1759,27 @@ enter a Wikidata work QID or `gutenberg:NUMBER` (the specific Gutenberg text);
 the command accepts these with `--reference`. External IDs are stored as
 supplied references. Resolving them, choosing a downloadable text and checking
 its rights belong to import, after queue preparation.
+
+## A book the catalogue lists with no year, and a catalogue import from a shell (26 December 2026)
+
+Almonium's catalogue has no year of first publication for almost two works in three
+(Wikidata gives none), and it shelves no work without one. `book_queue bring-in` now asks
+for the year itself, only for the books of the list in hand
+(`productions/publication_year.py`):
+
+1. A reference whose `year` is null sends one question to each of two models
+   (`PUBLICATION_YEAR_SEATS`, by default Claude Code's model and GPT, constant
+   `publication_year.VERSION = "publication-year-v1"`). The questions go to the plan
+   workers; the call does not wait, and the book shows as waiting.
+2. The next `bring-in` call finds the two answers. When both are sure of the same year, it is
+   told to Almonium (`POST /internal/books/catalog/years`), which checks it against the
+   author's life and keeps it, and the book is brought in as any other.
+3. When a model is not sure, the two disagree, or Almonium refuses the year, the book is
+   "Not brought in" with that reason, and stays on its list for a person.
+
+So a list with such books needs `bring-in` run twice, a minute or two apart. An answer is
+kept and found again by its content, so the second run pays nothing.
+
+`python manage.py catalogue_import` starts Almonium's catalogue import, the same one the
+/ops button starts, and `catalogue_import --last` says how the latest went. Run it in the
+web container; it needs no operator session.
