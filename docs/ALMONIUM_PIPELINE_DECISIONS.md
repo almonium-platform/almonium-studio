@@ -3334,7 +3334,7 @@ written as soon as it has its own answer (`title_page_written` in the run's summ
 (`CHAPTER_ATTEMPTS = 2`) and the others go on; an `AllowanceUsedUp` or `NetworkDown` is not
 asked twice and ends the asking for that run. The run succeeds and lists the chapters left out
 in `chapters_failed`; they show no description, never one that failed its check.
-`factory_tick` calls `retry_missing_summaries()`, which queues the newest such run again
+`factory_tick` calls `retry_unanswered()` (until 26 December 2026 `retry_missing_summaries()`), which queues the newest such run again
 `RETRY_MISSING_AFTER = 1 day` after it finished, for `RETRY_MISSING_FOR = 7 days` after it was
 first made, only where `FACTORY_ENABLED` is on and `FACTORY_LIVE_FROM` is empty; only the
 missing chapters are paid for. The language check is given the source's language, as the
@@ -5993,23 +5993,34 @@ Brown* as "La inocencia del padre Brown" (Spain has read "El candor del padre Br
 century), *Der Schimmelreiter* in French as "Le Cavalier au cheval blanc". The prompt already
 asked for the established title; the model answers from memory and nothing checked it.
 
-- **The title is looked up before it is stored** (`translations/known_titles.py`), in the open
-  catalogue of the national library of Spain, France or Germany. Other languages have no such
-  library here, and their titles stay as the model gives them.
-- **`KNOWN_TITLE_RECORDS = 6`**: a title with that many records is accepted and nothing else is
-  asked. Under it the model is asked once for the titles published translations have borne
-  (prompt `literary-other-titles` v1, at most `MAX_OTHER_TITLES = 6`), and each is counted.
-- **When another title wins**: ours has no records and it has one; or it has twice as many as
-  ours and at least `CLEAR_LEAD = 3` more. A shorter form of our title is never counted against
-  one that has books, because it is found wherever the longer one is.
-- **A check that cannot be made holds nothing back.** The library or the model not answering
-  keeps the title and is written in the run's summary (`title_check`).
+- **The title is a question of its own** (the owner's idea, the same day), put by
+  `metadata_translation._accepted_title` with the prompt `literary-accepted-title` v1: under
+  which title is this work known in this language, and how sure are you. The model is not shown
+  our title, and may answer that it knows of no translation. The title page's own title is used
+  only then.
+- **Another model answers it**: `ACCEPTED_TITLE_SEAT`, `claude-code:claude-opus-5-6:medium`;
+  empty turns the question off. On the 29 titles that had to be corrected, `gpt-5.6-terra`, which
+  translates the title page, gave our wrong title again for 12 when asked this very question;
+  `gpt-6.2-sol` for 3; Opus for none, and the corrected title for 22, the other seven being
+  titles that compete with it. So a separate question to the same model would not have done.
+- **The national library decides where there is one** (`translations/known_titles.py`): Spain,
+  France, Germany, through their open catalogues. What the model remembers is counted, and ours
+  beside it. Under `KNOWN_TITLE_RECORDS = 6` its other titles are counted too (at most
+  `MAX_OTHER_TITLES = 6`).
+- **When another title wins there**: the first has no records and the other has one; or the
+  other has twice as many and at least `CLEAR_LEAD = 3` more. A shorter form of a title is never
+  counted against one that has books, because it is found wherever the longer one is. When the
+  library knows none of them, or does not answer, or there is none for the language, what the
+  model remembers goes before our translation, unless it says "unsure".
+- **A question nobody answered holds nothing back.** The title page's title is used, the run's
+  summary says so (`title_check: not answered`), and the timer asks again a day later, for a week
+  (`retry_unanswered`). Only that question is paid for then.
 - **`Edition.title_settled`** says in one line why a title is right. It is set when the check
   replaced a title and when a person changes the title or the author in the metadata form.
   While it is set, making the title page again rewrites only the blurb; before this, a
   corrected title was overwritten the next time the source's blurb changed.
-- The new question is no part of the title page's key, so no finished translation is asked for
-  again.
+- The question is no part of the title page's key, so no finished title page is asked for again.
+  Its answer is kept under what was asked, not under the model, and stands when the model changes.
 
 ## A mistake found after a translation's last check is put right too (26 December 2026)
 

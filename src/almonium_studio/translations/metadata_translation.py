@@ -27,23 +27,24 @@ from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_output_language
 from almonium_studio.ai.seats import Seat
 from almonium_studio.ai.translation import (
+    ACCEPTED_TITLE_OUTPUT_SCHEMA,
+    ACCEPTED_TITLE_SYSTEM_PROMPT,
+    ACCEPTED_TITLE_USER_TEMPLATE,
     CHAPTER_SUMMARY_OUTPUT_SCHEMA,
     CHAPTER_SUMMARY_SYSTEM_PROMPT,
     CHAPTER_SUMMARY_USER_TEMPLATE,
-    OTHER_TITLES_OUTPUT_SCHEMA,
-    OTHER_TITLES_SYSTEM_PROMPT,
-    OTHER_TITLES_USER_TEMPLATE,
     TITLE_PAGE_OUTPUT_SCHEMA,
     TITLE_PAGE_SYSTEM_PROMPT,
     TITLE_PAGE_USER_TEMPLATE,
+    AcceptedTitle,
     ChapterSummaryTranslation,
-    OtherTitles,
     TitlePageTranslation,
 )
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
     EditionArtifact,
+    ModelConfiguration,
     PipelineRun,
     PromptTemplate,
     QAWarning,
@@ -62,15 +63,17 @@ logger = logging.getLogger(__name__)
 VERSION = "metadata-translation-v1"
 TITLE_PAGE_PROMPT = ("literary-title-page", 2)
 CHAPTER_SUMMARY_PROMPT = ("literary-chapter-summary", 1)
-# Asked only for a title the national library hardly knows, so it is no part of what a title
-# page is keyed by.
-OTHER_TITLES_PROMPT = ("literary-other-titles", 1)
+# A question of its own, so it is no part of what a title page is keyed by.
+ACCEPTED_TITLE_PROMPT = ("literary-accepted-title", 1)
+# What the run's summary says when nobody could be asked; the timer asks again.
+NOT_ANSWERED = "not answered"
 TITLE_PAGE_WARNING = "translation_title_page"
 KIND = EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
 # How often one chapter's descriptions are asked for in one run: the first time and, when
 # the answer fails its check or the call breaks, once more by itself.
 CHAPTER_ATTEMPTS = 2
-# How long after a run left chapters without their descriptions the timer asks for them again.
+# How long after a run left chapters without their descriptions, or the title without an
+# answer, the timer asks for them again.
 RETRY_MISSING_AFTER = timedelta(days=1)
 # How long after a run was first made the timer goes on asking. A chapter that still has no
 # descriptions a week on is not going to get them from one more call a day; the run's
@@ -281,7 +284,8 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
     if run.status == PipelineRun.Status.SUCCEEDED:
         # The source may have reverted to an earlier summary since this run finished.
         current = translated_summaries(edition)
-        if all(
+        named = edition.title_settled or run.summary.get("title_check") != NOT_ANSWERED
+        if named and all(
             (item["source_chapter_id"], digest(item["descriptions"])) in current
             for item in plan["chapters"]
         ):
@@ -316,13 +320,15 @@ def queue_for_translations_of(source: Edition) -> list[PipelineRun]:
     return runs
 
 
-def retry_missing_summaries() -> list[PipelineRun]:
-    """Ask again for the chapter descriptions a finished run left out; the timer's pass.
+def retry_unanswered() -> list[PipelineRun]:
+    """Ask again for what a finished run left out; the timer's pass.
+
+    That is a chapter's descriptions, or the title the work is known under.
 
     Only the newest run of an edition, only ``RETRY_MISSING_AFTER`` after it finished, and
     for ``RETRY_MISSING_FOR`` after it was first made.
     The run is queued again as it is: the title page and every chapter that has its
-    descriptions are found again, and only the chapters without them are paid for.
+    descriptions are found again, and only what is missing is paid for.
 
     Only where the library is kept, like ``production.check_translations``.
     """
@@ -333,8 +339,8 @@ def retry_missing_summaries() -> list[PipelineRun]:
         stage=PipelineRun.Stage.TRANSLATE_METADATA, processor_version=VERSION
     )
     due = metadata_runs.filter(
+        Q(summary__has_key="chapters_failed") | Q(summary__title_check=NOT_ANSWERED),
         status=PipelineRun.Status.SUCCEEDED,
-        summary__has_key="chapters_failed",
         finished_at__lt=timezone.now() - RETRY_MISSING_AFTER,
         created_at__gte=timezone.now() - RETRY_MISSING_FOR,
         edition__status__in=[
@@ -385,8 +391,8 @@ def _check_language(edition, result) -> None:
     takes for another language, a close neighbour of the edition's among them, fails.
     """
 
-    if isinstance(result, OtherTitles):
-        return  # titles are too short to tell a language by, and each is looked up
+    if isinstance(result, AcceptedTitle):
+        return  # a title is too short to tell a language by, and many keep the original's
     validate_output_language(
         result.descriptions
         if isinstance(result, ChapterSummaryTranslation)
@@ -465,56 +471,82 @@ def _title_page(edition, run, plan, configuration, template, provider):
     return _call(edition, run, key, configuration, template, body, TitlePageTranslation, provider)
 
 
-def _known_title(edition, run, plan, configuration, title_page, provider) -> dict:
-    """The title the national library has most books under, when it is not the one given.
+def _accepted_title(edition, run, title_page, provider) -> dict:
+    """The title published translations of this work bear, asked by itself.
 
-    What the check found, for the run's summary; ``title`` is in it only when another title
-    takes the place of the model's. A library or a plan that does not answer leaves the
-    model's title as it is: a missing check never holds a translation back.
+    The model that translates the title page translates the title too, whatever its prompt
+    says, so another one is asked what the work is called, is shown no title of ours, and may
+    answer that it knows of none. The national library, where there is one, has the last word
+    (``known_titles.accepted``).
+
+    What was found, for the run's summary; ``title`` is in it only when it is not the one on
+    the title page. A plan that does not answer leaves that one: a missing check never holds
+    a translation back, and the timer asks again (``retry_unanswered``).
     """
 
-    if edition.title_settled or edition.language not in known_titles.LIBRARIES:
+    if edition.title_settled or not settings.ACCEPTED_TITLE_SEAT.strip():
         return {}
-    language, title, author = edition.language, title_page.title.strip(), title_page.author
-    held = known_titles.records(language, author, title)
-    if held is None:
-        return {"title_check": "not answered"}
-    found = {"title_check": "known", "title_records": held}
-    if held >= known_titles.KNOWN_TITLE_RECORDS:
-        return found
-    template = _template(
-        *OTHER_TITLES_PROMPT,
-        OTHER_TITLES_SYSTEM_PROMPT,
-        OTHER_TITLES_USER_TEMPLATE,
-        OTHER_TITLES_OUTPUT_SCHEMA,
+    seat = gateway.route(settings.ACCEPTED_TITLE_SEAT)
+    effort = seat.effort or "medium"
+    configuration, _ = ModelConfiguration.objects.get_or_create(
+        name=f"accepted-title-{seat.provider}-{seat.model}-{effort}-v1",
+        defaults={
+            "provider": seat.provider,
+            "model": seat.model,
+            "purpose": "literary_translation",
+            "parameters": {"reasoning_effort": effort},
+        },
     )
+    template = _template(
+        *ACCEPTED_TITLE_PROMPT,
+        ACCEPTED_TITLE_SYSTEM_PROMPT,
+        ACCEPTED_TITLE_USER_TEMPLATE,
+        ACCEPTED_TITLE_OUTPUT_SCHEMA,
+    )
+    naming = {**_naming(edition), "original_title": edition.source_edition.title}
     body = _response_request(
-        configuration.model,
-        template.system_prompt.format(**_naming(edition)),
-        template.user_template.format(title=title, original_title=plan["title_page"]["title"]),
-        "other-titles",
-        schema_name="other_titles",
+        seat.model,
+        template.system_prompt.format(**naming),
+        template.user_template.format(**naming),
+        "accepted-title",
+        schema_name="accepted_title",
         schema=template.output_schema,
     )["body"]
-    key = f"{edition.id}:{digest([title, plan['title_page_hash']])}:other-titles"
+    body["reasoning"] = {"effort": effort}
+    # by what is asked and not by who answers: an answer stands when the model changes
+    key = f"{edition.id}:{digest([template.version, body['input']])}:accepted-title"
     try:
-        _, others = _call(edition, run, key, configuration, template, body, OtherTitles, provider)
+        if reason := gateway.unavailable(seat):
+            raise ValueError(reason)
+        _, answer = _call(
+            edition, run, key, configuration, template, body, AcceptedTitle, provider(seat)
+        )
     except Exception:  # noqa: BLE001 - the title page is in hand, and it is what was paid for
-        logger.warning("%s: no other titles to compare", edition.slug, exc_info=True)
-        return {**found, "title_check": "not answered"}
-    better = known_titles.better_title(language, author, title, held, others.titles)
-    if better is None:
-        return {**found, "title_check": "kept", "titles_compared": others.titles}
-    other, number = better
-    library = known_titles.LIBRARIES[language][0]
+        logger.warning("%s: nobody said what its title is", edition.slug, exc_info=True)
+        return {"title_check": NOT_ANSWERED}
+    ours, named = title_page.title.strip(), answer.title.strip()
+    others = answer.other_titles
+    if named and answer.certainty == "unsure":
+        named, others = "", [named, *others]
+    title, held = known_titles.accepted(edition.language, title_page.author, ours, named, others)
+    found = {
+        "title_named": answer.title,
+        "title_certainty": answer.certainty,
+        "titles_compared": answer.other_titles,
+        "title_records": held,
+    }
+    if known_titles.same(title, ours):
+        return {**found, "title_check": "known" if named or held else "no published title"}
+    source = (
+        f"{known_titles.LIBRARIES[edition.language][0]} has {held} under it"
+        if held
+        else f"{seat.model} is {answer.certainty} of it"
+    )
     return {
+        **found,
         "title_check": "replaced",
-        "title_records": number,
-        "titles_compared": others.titles,
-        "title": other.strip()[:500],
-        "title_settled": f"{library} has {number} under this title and {held} under “{title}”."[
-            :500
-        ],
+        "title": title.strip()[:500],
+        "title_settled": f"The title of the published translations, not “{ours}”: {source}."[:500],
     }
 
 
@@ -664,10 +696,12 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
         if _plan_hash(plan) != run.input_hash:
             raise ValueError("The source changed; a new run was queued for it.")
         configuration, _ = _configuration("quality")
+        # a test's provider answers every question of the run
+        title_provider = (lambda _: provider) if provider else gateway.provider
         provider = provider or gateway.SmallCall(Seat(configuration.provider, configuration.model))
         title_template, summary_template = _templates()
         _, title_page = _title_page(edition, run, plan, configuration, title_template, provider)
-        known = _known_title(edition, run, plan, configuration, title_page, provider)
+        known = _accepted_title(edition, run, title_page, title_provider)
         _name_edition(run, edition.id, title_page, known)
         # A retry or a reverted summary can reuse a completed translation even
         # when the original AI ledger wasn't copied along with the edition.
@@ -706,7 +740,7 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
             edition.artifacts.filter(id__in=selected, is_current=False).update(is_current=True)
             # The run has done what it could: the title page is in, and the chapters that
             # have their descriptions show them. The chapters it names as failed have none;
-            # the timer asks for them again (``retry_missing_summaries``), and so does any
+            # the timer asks for them again (``retry_unanswered``), and so does any
             # later queueing, which finds a succeeded run without all its chapters.
             run.status = PipelineRun.Status.SUCCEEDED
             run.progress = 100

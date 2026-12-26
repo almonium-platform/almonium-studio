@@ -46,8 +46,10 @@ class Command(BaseCommand):
         # chapter descriptions a translation's metadata run left out are asked for again; a
         # failure here must not cost the pass its books either
         try:
-            if again := metadata_translation.retry_missing_summaries():
-                self.stdout.write(f"chapter descriptions asked again for {len(again)} edition(s)")
+            if again := metadata_translation.retry_unanswered():
+                self.stdout.write(
+                    f"titles or chapter descriptions asked again for {len(again)} edition(s)"
+                )
         except Exception:
             logger.exception("The retry of missing chapter descriptions failed")
         try:

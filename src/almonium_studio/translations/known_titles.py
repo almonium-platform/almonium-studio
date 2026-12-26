@@ -1,14 +1,15 @@
-"""Whether readers know a work under the title a translated edition is given.
+"""Which title a translated edition bears: the one its published translations have.
 
-The model that names a translation is told to use the title the work is established under,
-and answers from memory. It is mostly right, and when it is not nothing in the answer shows
-it: *O Cortiço* came back in Spanish as "El cortijo", a farmhouse, and *The Innocence of
-Father Brown* as "La inocencia del padre Brown", which Spain has read as "El candor del
-padre Brown" for a century. A national library keeps a copy of every book its country
-publishes, so the number of records under a title says whether anybody ever printed it.
+The model that translates a title page is told to use the title the work is established
+under, and translates it all the same: *O Cortiço* came back in Spanish as "El cortijo", a
+farmhouse, and *The Innocence of Father Brown* as "La inocencia del padre Brown", which Spain
+has read as "El candor del padre Brown" for a century. So the title is a question of its own,
+put to another model that is shown no title of ours (``metadata_translation._accepted_title``),
+and what it remembers is counted here. A national library keeps a copy of every book its
+country publishes, so the number of records under a title says whether anybody printed it.
 
-Only Spanish, French and German have such a library here. A title in another language is
-left as the model gave it.
+Only Spanish, French and German have such a library here. In another language the model's
+answer stands by itself.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ logger = logging.getLogger(__name__)
 USER_AGENT = "Almonium/1.0 (https://almonium.com)"
 TIMEOUT_SECONDS = 10
 
-# From this many records on, the title is one readers know and no other is looked for.
+# From this many records on, the title is one readers know, and only ours is counted beside it.
 KNOWN_TITLE_RECORDS = 6
 # Another title takes the place of one that has records only with twice as many of its own
 # and this many more, so that a tie or a single stray record changes nothing.
@@ -98,7 +99,7 @@ def better_title(language: str, author: str, title: str, held: int, others: list
 
     counted = []
     for other in others[:MAX_OTHER_TITLES]:
-        if _words(other).casefold() == _words(title).casefold():
+        if not _words(other) or same(other, title):
             continue
         # A shorter form of the same title is found wherever the longer one is, so its count
         # says nothing against a title that has books of its own.
@@ -112,3 +113,26 @@ def better_title(language: str, author: str, title: str, held: int, others: list
     if held and (number < 2 * held or number < held + CLEAR_LEAD):
         return None
     return other, number
+
+
+def accepted(language: str, author: str, ours: str, named: str, others: list[str]):
+    """The title to give the edition, and the records it has where a library was asked.
+
+    ``named`` is the title the model remembers, "" when it knows of no published one, and
+    ``ours`` the one on the translated title page. The library decides between them and the
+    others where it answers; where it does not, or knows none of them, what the model
+    remembers goes before what was translated.
+    """
+
+    title = named or ours
+    held = records(language, author, title)
+    if held is None:
+        return title, None
+    rivals = [ours] if held >= KNOWN_TITLE_RECORDS else [ours, *others]
+    return better_title(language, author, title, held, rivals) or (title, held)
+
+
+def same(one: str, other: str) -> bool:
+    """Whether two titles are the same words, however their signs and capitals are written."""
+
+    return _words(one).casefold() == _words(other).casefold()

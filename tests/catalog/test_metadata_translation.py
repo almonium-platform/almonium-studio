@@ -35,7 +35,7 @@ from almonium_studio.translations import metadata_translation
 from almonium_studio.translations.metadata_translation import (
     queue_for_translations_of,
     queue_metadata_translation,
-    retry_missing_summaries,
+    retry_unanswered,
     run_metadata_translation,
     title_page_current,
 )
@@ -47,6 +47,7 @@ pytestmark = pytest.mark.django_db
 def configured(settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "test-model"
+    settings.ACCEPTED_TITLE_SEAT = ""  # tests/catalog/test_known_titles.py asks it
     monkeypatch.setattr(
         "almonium_studio.translations.tasks.translate_edition_metadata.delay", lambda _: None
     )
@@ -564,28 +565,28 @@ def test_the_timer_asks_a_day_later_for_the_chapters_a_run_left_out(source, ukra
     analysed(source, 2, ["The expedition waits."])
     run = queue_metadata_translation(str(ukrainian.id))
     run_metadata_translation(run.id, provider=Provider(fail_chapter=2))
-    assert retry_missing_summaries() == []
+    assert retry_unanswered() == []
 
     long_ago = timezone.now() - metadata_translation.RETRY_MISSING_AFTER - timedelta(minutes=1)
     PipelineRun.objects.filter(pk=run.pk).update(finished_at=long_ago)
     settings.FACTORY_ENABLED = False
-    assert retry_missing_summaries() == []
+    assert retry_unanswered() == []
     settings.FACTORY_ENABLED = True
     # a run a week old has had its tries: the timer does not ask for ever
     made = run.created_at
     PipelineRun.objects.filter(pk=run.pk).update(
         created_at=timezone.now() - metadata_translation.RETRY_MISSING_FOR - timedelta(hours=1)
     )
-    assert retry_missing_summaries() == []
+    assert retry_unanswered() == []
     PipelineRun.objects.filter(pk=run.pk).update(created_at=made)
-    [queued] = retry_missing_summaries()
+    [queued] = retry_unanswered()
     assert queued.id == run.id and queued.status == PipelineRun.Status.QUEUED
 
     provider = Provider()
     run_metadata_translation(run.id, provider=provider)
     assert provider.calls == ["chapter_summary"]
     PipelineRun.objects.filter(pk=run.pk).update(finished_at=long_ago)
-    assert retry_missing_summaries() == []
+    assert retry_unanswered() == []
 
 
 def test_the_language_check_is_told_the_language_the_text_came_from(source, ukrainian, monkeypatch):

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -56,15 +57,18 @@ class TitlePageTranslation(BaseModel):
 TITLE_PAGE_OUTPUT_SCHEMA = TitlePageTranslation.model_json_schema()
 
 
-class OtherTitles(BaseModel):
-    """The titles a work's published translations have borne in one language."""
+class AcceptedTitle(BaseModel):
+    """The title a work goes by in one language, as its published translations bear it."""
 
     model_config = ConfigDict(extra="forbid")
 
-    titles: list[str]
+    # empty when no published translation is known
+    title: str
+    other_titles: list[str]
+    certainty: Literal["sure", "likely", "unsure"]
 
 
-OTHER_TITLES_OUTPUT_SCHEMA = OtherTitles.model_json_schema()
+ACCEPTED_TITLE_OUTPUT_SCHEMA = AcceptedTitle.model_json_schema()
 
 
 class ChapterSummaryTranslation(BaseModel):
@@ -153,24 +157,37 @@ Description:
 {description}
 """
 
-OTHER_TITLES_SYSTEM_PROMPT = """You are a cataloguer of {target_language_name} translations of \
-{source_language_name} literature.
-A library's catalogue has few or no books under a title proposed for the {target_language_name}
-edition of "{work_title}" by {author}{year_clause}. Name the titles under which translations of this
-work have been published in {target_language_name}. Each one is looked up in that catalogue.
+ACCEPTED_TITLE_SYSTEM_PROMPT = """You are a cataloguer of {target_language_name} translations of \
+world literature.
+You are asked under which title one work is known to {target_language_name} readers. This is a
+question of record, not of translation: you report what stands on the covers of published
+translations, and you never translate the title yourself.
 
 RULES
-- Give only titles a published {target_language_name} translation of this very work has borne,
-  the most usual first, six at the most. A film's or an adaptation's title does not count.
-- Write each exactly as on the book, with its article and without a subtitle that editions leave
-  out.
-- Never translate the title yourself, and never invent one. Return an empty list when you know
-  of none.
+- "title" is the title most published {target_language_name} translations of this very work bear,
+  the one a bookshop, a library and a school reading list give it now. When several compete,
+  choose the one in the widest use today.
+- "other_titles" are the other titles its published translations have borne, the most usual
+  first, five at the most.
+- Write each exactly as on the book: its article, its spelling, the capitals
+  {target_language_name} titles take. Leave out a subtitle that most editions leave out, and
+  keep one that belongs to the title.
+- A translation that kept the original title is a published title like any other.
+- The title of a film, a play or a retelling does not count, nor does the title of another work
+  or of a collection that only contains this one. When the work is itself a collection, answer
+  for the collection: the title of one story in it is not the collection's.
+- "certainty" is "sure" when you remember published books under this title, "likely" when you
+  remember the title and not the books, and "unsure" when you do neither.
+- Leave "title" empty when you know of no published translation. An empty answer is a good
+  answer; an invented title is the one mistake that matters here.
 
 Return only the required structured result."""
 
-OTHER_TITLES_USER_TEMPLATE = """Proposed title: {title}
-Original title: {original_title}
+ACCEPTED_TITLE_USER_TEMPLATE = """Work: {original_title}
+Author: {author}
+Written in: {source_language_name}{year_clause}
+
+Under which title is it known in {target_language_name}?
 """
 
 CHAPTER_SUMMARY_SYSTEM_PROMPT = """You are a literary translator working from \

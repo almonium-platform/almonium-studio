@@ -65,6 +65,7 @@ PROMPT_NAMES = {
     "literary-translation-final-wording": "Word a translation correction",
     "literary-chapter-summary": "Summarise a chapter",
     "literary-title-page": "Translate the title page",
+    "literary-accepted-title": "Find the title readers know",
     "private-import-metadata": "Read an import's metadata",
     "contextual-glosses": "Write notes",
     "modernisation-edition-advice": "Advise on modernising",

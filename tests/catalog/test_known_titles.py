@@ -1,18 +1,20 @@
-"""A translated title is looked up in the national library before it is stored."""
+"""A translated edition bears the title its published translations have."""
 
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
-from almonium_studio.catalog.models import Edition, Work
+from almonium_studio.catalog.models import AIRun, Edition, PipelineRun, Work
 from almonium_studio.translations import known_titles
 from almonium_studio.translations.metadata_translation import (
     queue_metadata_translation,
+    retry_unanswered,
     run_metadata_translation,
     title_page_current,
 )
@@ -81,6 +83,36 @@ def test_a_library_that_does_not_answer_says_nothing():
     assert known_titles.records("uk", "Aluísio Azevedo", "Трущоби") is None
 
 
+@pytest.mark.parametrize(
+    ("counts", "expected"),
+    [
+        # the library knows neither: what the model remembers goes before a translation
+        ({}, ("El conventillo", 0)),
+        ({"El conventillo": 9}, ("El conventillo", 9)),
+        # the model remembers one book, and everybody else calls it as we do
+        ({"El conventillo": 1, "El cortijo": 30}, ("El cortijo", 30)),
+        ({"El conventillo": 8, "El cortijo": 30}, ("El cortijo", 30)),
+        # another of the titles it names has the books
+        ({"Las casas de vecindad": 5}, ("Las casas de vecindad", 5)),
+    ],
+)
+def test_the_library_decides_between_what_is_remembered_and_ours(monkeypatch, counts, expected):
+    shelf(monkeypatch, counts)
+
+    found = known_titles.accepted(
+        "es", "Aluísio Azevedo", "El cortijo", "El conventillo", ["Las casas de vecindad"]
+    )
+
+    assert found == expected
+
+
+def test_without_a_library_what_is_remembered_stands():
+    def title(named):
+        return known_titles.accepted("uk", "Aluísio Azevedo", "Хутір", named, [])[0]
+
+    assert (title("Трущоби"), title("")) == ("Трущоби", "Хутір")
+
+
 @pytest.fixture
 def spanish(db, settings, monkeypatch):
     settings.OPENAI_API_KEY = "fake"
@@ -111,18 +143,24 @@ def spanish(db, settings, monkeypatch):
 
 
 class Provider:
-    def __init__(self, others=("El conventillo",)):
-        self.asked, self.others = [], list(others)
+    def __init__(self, named="El conventillo", certainty="likely", others=()):
+        self.asked, self.named = [], named
+        self.certainty, self.others = certainty, list(others)
 
     def respond(self, body):
         name = body["text"]["format"]["name"]
         self.asked.append(name)
-        if name == "other_titles":
-            if not self.others:
+        if name == "accepted_title":
+            if self.named is None:
                 raise RuntimeError("provider down")
-            assert "Proposed title: El cortijo" in body["input"]
-            assert "Original title: O Cortiço" in body["input"]
-            result = {"titles": self.others}
+            assert "Work: O Cortiço" in body["input"]
+            # it is not shown the title it would otherwise agree with
+            assert "cortijo" not in body["input"] + body["instructions"]
+            result = {
+                "title": self.named,
+                "other_titles": self.others,
+                "certainty": self.certainty,
+            }
         else:
             result = {
                 "title": "El cortijo",
@@ -152,40 +190,83 @@ def named(edition, provider):
     return run
 
 
-def test_the_title_the_book_was_published_under_replaces_the_models(monkeypatch, spanish):
+@pytest.fixture(autouse=True)
+def asked_on_the_api(settings):
+    settings.ACCEPTED_TITLE_SEAT = "openai:other-model:low"
+
+
+def test_the_title_readers_know_replaces_the_translated_one(monkeypatch, spanish):
     shelf(monkeypatch, {"El conventillo": 7})
     provider = Provider()
 
     run = named(spanish, provider)
 
     assert spanish.title == "El conventillo"
-    assert "7 under this title and 0 under “El cortijo”" in spanish.title_settled
+    assert "not “El cortijo”: the national library of Spain has 7" in spanish.title_settled
     assert run.summary["title_check"] == "replaced"
-    assert provider.asked == ["title_page", "other_titles"]
+    assert provider.asked == ["title_page", "accepted_title"]
     assert title_page_current(spanish)
+    asked = AIRun.objects.get(prompt_template__name="literary-accepted-title")
+    assert asked.model_configuration.model == "other-model"
+    assert asked.request_payload["body"]["reasoning"] == {"effort": "low"}
 
 
-def test_a_title_the_library_knows_is_asked_about_no_further(monkeypatch, spanish):
-    asked = shelf(monkeypatch, {"El cortijo": known_titles.KNOWN_TITLE_RECORDS})
-    provider = Provider()
+def test_a_remembered_title_no_library_was_asked_about_says_who_is_sure_of_it(spanish):
+    run = named(spanish, Provider(certainty="sure"))
 
+    assert spanish.title == "El conventillo"
+    assert "other-model is sure of it" in spanish.title_settled
+    assert run.summary["title_records"] is None
+
+
+@pytest.mark.parametrize(
+    ("provider", "check"),
+    [
+        # the same words: the title page's stay as they are written
+        (Provider(named="El Cortijo", certainty="sure"), "known"),
+        # it knows of no translation, or only guesses
+        (Provider(named="", certainty="unsure"), "no published title"),
+        (Provider(certainty="unsure"), "no published title"),
+    ],
+)
+def test_a_title_nothing_speaks_against_stays(spanish, provider, check):
     run = named(spanish, provider)
 
     assert spanish.title == "El cortijo"
     assert not spanish.title_settled
-    assert run.summary["title_check"] == "known"
-    assert (len(asked), provider.asked) == (1, ["title_page"])
+    assert run.summary["title_check"] == check
 
 
-@pytest.mark.parametrize("silent", ["library", "model"])
-def test_a_check_that_cannot_be_made_keeps_the_translation_going(monkeypatch, spanish, silent):
-    if silent == "model":
-        shelf(monkeypatch, {})
+def test_a_question_nobody_answered_holds_nothing_back_and_is_asked_again(
+    monkeypatch, settings, spanish
+):
+    run = named(spanish, Provider(named=None))
+    assert (spanish.title, run.summary["title_check"]) == ("El cortijo", "not answered")
 
-    run = named(spanish, Provider(others=()))
+    settings.FACTORY_ENABLED, settings.FACTORY_LIVE_FROM = True, ""
+    assert retry_unanswered() == []  # not the same day
+    PipelineRun.objects.filter(pk=run.pk).update(
+        finished_at=run.finished_at - timedelta(days=1, hours=1)
+    )
+    assert [again.pk for again in retry_unanswered()] == [run.pk]
+    provider = Provider()
+    run_metadata_translation(str(run.id), provider=provider)
 
-    assert spanish.title == "El cortijo"
-    assert run.summary["title_check"] == "not answered"
+    spanish.refresh_from_db()
+    assert spanish.title == "El conventillo"
+    # the title page had its answer and is not paid for twice
+    assert provider.asked == ["accepted_title"]
+    assert queue_metadata_translation(str(spanish.id)).status == "succeeded"
+
+
+def test_with_no_model_named_nothing_is_asked(settings, spanish):
+    settings.ACCEPTED_TITLE_SEAT = ""
+    provider = Provider()
+
+    run = named(spanish, provider)
+
+    assert (spanish.title, provider.asked) == ("El cortijo", ["title_page"])
+    assert "title_check" not in run.summary
 
 
 def test_a_settled_title_and_author_stay_when_the_title_page_is_made_again(client, spanish):
