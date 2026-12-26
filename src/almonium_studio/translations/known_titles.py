@@ -1,0 +1,114 @@
+"""Whether readers know a work under the title a translated edition is given.
+
+The model that names a translation is told to use the title the work is established under,
+and answers from memory. It is mostly right, and when it is not nothing in the answer shows
+it: *O Cortiço* came back in Spanish as "El cortijo", a farmhouse, and *The Innocence of
+Father Brown* as "La inocencia del padre Brown", which Spain has read as "El candor del
+padre Brown" for a century. A national library keeps a copy of every book its country
+publishes, so the number of records under a title says whether anybody ever printed it.
+
+Only Spanish, French and German have such a library here. A title in another language is
+left as the model gave it.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+
+import requests
+
+logger = logging.getLogger(__name__)
+
+USER_AGENT = "Almonium/1.0 (https://almonium.com)"
+TIMEOUT_SECONDS = 10
+
+# From this many records on, the title is one readers know and no other is looked for.
+KNOWN_TITLE_RECORDS = 6
+# Another title takes the place of one that has records only with twice as many of its own
+# and this many more, so that a tie or a single stray record changes nothing.
+CLEAR_LEAD = 3
+# How many other titles are looked up at the most.
+MAX_OTHER_TITLES = 6
+
+LIBRARIES = {
+    "es": (
+        "the national library of Spain",
+        "https://catalogo.bne.es/view/sru/34BNE_INST",
+        {"version": "1.2", "recordSchema": "marcxml", "maximumRecords": "0"},
+        'alma.title="{title}" and alma.creator="{author}"',
+    ),
+    "fr": (
+        "the national library of France",
+        "https://catalogue.bnf.fr/api/SRU",
+        {"version": "1.2", "maximumRecords": "0"},
+        'bib.author all "{author}" and bib.title adj "{title}" and bib.language any "fre"',
+    ),
+    "de": (
+        "the national library of Germany",
+        "https://services.dnb.de/sru/dnb",
+        {"version": "1.1", "recordSchema": "oai_dc", "maximumRecords": "1"},
+        'tit="{title}" and per="{author}" and spr=ger',
+    ),
+}
+
+_RECORDS = re.compile(r"numberOfRecords>(\d+)<")
+_NAME_ENDINGS = re.compile(
+    r"\([^)]*\)|,? (?:fils|père|hijo|padre|der Jüngere|der Ältere)$", re.IGNORECASE
+)
+
+
+def surname(author: str) -> str:
+    """The word a catalogue files the author under."""
+
+    return (_NAME_ENDINGS.sub("", author).split() or [""])[-1]
+
+
+def _words(text: str) -> str:
+    """A title as a search takes it: one kind of apostrophe, and no signs."""
+
+    text = re.sub(r"[’‘ʼ]", "'", text)
+    return " ".join(re.sub(r"[^\w' -]+", " ", text).split())
+
+
+def records(language: str, author: str, title: str) -> int | None:
+    """How many records the library has under this title and author, None when it cannot say."""
+
+    if language not in LIBRARIES or not _words(title) or not surname(author):
+        return None
+    _, address, parameters, query = LIBRARIES[language]
+    asked = query.format(title=_words(title), author=_words(surname(author)))
+    try:
+        answer = requests.get(
+            address,
+            params={"operation": "searchRetrieve", **parameters, "query": asked},
+            headers={"User-Agent": USER_AGENT},
+            timeout=TIMEOUT_SECONDS,
+        )
+        answer.raise_for_status()
+    except requests.RequestException:
+        logger.warning("The %s title catalogue did not answer", language, exc_info=True)
+        return None
+    found = _RECORDS.search(answer.text)
+    return int(found[1]) if found else None
+
+
+def better_title(language: str, author: str, title: str, held: int, others: list[str]):
+    """The title most books were published under, as (title, records), or None to keep ours."""
+
+    counted = []
+    for other in others[:MAX_OTHER_TITLES]:
+        if _words(other).casefold() == _words(title).casefold():
+            continue
+        # A shorter form of the same title is found wherever the longer one is, so its count
+        # says nothing against a title that has books of its own.
+        if held and _words(other).casefold() in _words(title).casefold():
+            continue
+        if number := records(language, author, other):
+            counted.append((number, other))
+    if not counted:
+        return None
+    number, other = max(counted, key=lambda pair: pair[0])
+    if held and (number < 2 * held or number < held + CLEAR_LEAD):
+        return None
+    return other, number

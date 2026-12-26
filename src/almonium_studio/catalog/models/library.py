@@ -219,6 +219,11 @@ class Edition(TimestampedModel):
     # automatic publication of ready editions (release_state.publish_ready_automatically)
     # leaves it alone. This environment's own; it does not travel.
     keep_unpublished = models.BooleanField(default=False)
+    # Why a translation's title and author are the right ones, in one line: a person set them,
+    # or the national library has the book under them. While it says something, making the
+    # title page again leaves both as they are (translations/metadata_translation.py).
+    # Nullable for the reason given at ``spelling_updated``.
+    title_settled = models.CharField(max_length=500, null=True, blank=True, editable=False)
     # Why it was taken down, for whoever opens Studio later: a reason the catalogue can show
     # and one line in a person's words. Written with the unpublishing or after it, cleared
     # when the edition is published again; this environment's own, like the switch above.

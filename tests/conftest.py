@@ -34,6 +34,18 @@ def no_worker_told_to_finish(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_library_is_asked(monkeypatch):
+    """No test looks a title up in a real library; one about the lookup answers it itself."""
+
+    from almonium_studio.translations import known_titles
+
+    def refuse(*args, **kwargs):
+        raise known_titles.requests.ConnectionError("no library in a test")
+
+    monkeypatch.setattr(known_titles.requests, "get", refuse)
+
+
+@pytest.fixture(autouse=True)
 def no_remembered_vectors():
     """Fake embeddings from one test must not answer for the same text in the next."""
 

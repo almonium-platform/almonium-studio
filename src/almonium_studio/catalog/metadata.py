@@ -296,6 +296,7 @@ def confirm_metadata(
     owns_work = _edition_owns_work(edition)
     provenance = dict(work.metadata_provenance)
     language_changed = False
+    named = (edition.title, edition.author)
     if title is not None and title.strip():
         edition.title = calm_title(title.strip())[:500]
         if owns_work and work_title is None:
@@ -309,6 +310,8 @@ def confirm_metadata(
         if owns_work:
             work.author = edition.author
         provenance["author"] = PROVENANCE_USER
+    if edition.is_parallel_translation and named != (edition.title, edition.author):
+        edition.title_settled = "Set by hand."
     if description is not None and owns_work:
         # A blurb left blank is not a decision: the model may still write one.
         work.description = description.strip()
@@ -379,6 +382,7 @@ def confirm_metadata(
                 "slug",
                 "title",
                 "author",
+                "title_settled",
                 "description",
                 "language",
                 "cefr_level",

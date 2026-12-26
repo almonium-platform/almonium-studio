@@ -30,10 +30,14 @@ from almonium_studio.ai.translation import (
     CHAPTER_SUMMARY_OUTPUT_SCHEMA,
     CHAPTER_SUMMARY_SYSTEM_PROMPT,
     CHAPTER_SUMMARY_USER_TEMPLATE,
+    OTHER_TITLES_OUTPUT_SCHEMA,
+    OTHER_TITLES_SYSTEM_PROMPT,
+    OTHER_TITLES_USER_TEMPLATE,
     TITLE_PAGE_OUTPUT_SCHEMA,
     TITLE_PAGE_SYSTEM_PROMPT,
     TITLE_PAGE_USER_TEMPLATE,
     ChapterSummaryTranslation,
+    OtherTitles,
     TitlePageTranslation,
 )
 from almonium_studio.catalog.models import (
@@ -45,6 +49,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
 )
 from almonium_studio.levels.adaptation import digest, record_response
+from almonium_studio.translations import known_titles
 from almonium_studio.translations.ai_translation import (
     _configuration,
     _response_request,
@@ -57,6 +62,9 @@ logger = logging.getLogger(__name__)
 VERSION = "metadata-translation-v1"
 TITLE_PAGE_PROMPT = ("literary-title-page", 2)
 CHAPTER_SUMMARY_PROMPT = ("literary-chapter-summary", 1)
+# Asked only for a title the national library hardly knows, so it is no part of what a title
+# page is keyed by.
+OTHER_TITLES_PROMPT = ("literary-other-titles", 1)
 TITLE_PAGE_WARNING = "translation_title_page"
 KIND = EditionArtifact.Kind.CHAPTER_SUMMARY_TRANSLATION
 # How often one chapter's descriptions are asked for in one run: the first time and, when
@@ -377,6 +385,8 @@ def _check_language(edition, result) -> None:
     takes for another language, a close neighbour of the edition's among them, fails.
     """
 
+    if isinstance(result, OtherTitles):
+        return  # titles are too short to tell a language by, and each is looked up
     validate_output_language(
         result.descriptions
         if isinstance(result, ChapterSummaryTranslation)
@@ -455,6 +465,59 @@ def _title_page(edition, run, plan, configuration, template, provider):
     return _call(edition, run, key, configuration, template, body, TitlePageTranslation, provider)
 
 
+def _known_title(edition, run, plan, configuration, title_page, provider) -> dict:
+    """The title the national library has most books under, when it is not the one given.
+
+    What the check found, for the run's summary; ``title`` is in it only when another title
+    takes the place of the model's. A library or a plan that does not answer leaves the
+    model's title as it is: a missing check never holds a translation back.
+    """
+
+    if edition.title_settled or edition.language not in known_titles.LIBRARIES:
+        return {}
+    language, title, author = edition.language, title_page.title.strip(), title_page.author
+    held = known_titles.records(language, author, title)
+    if held is None:
+        return {"title_check": "not answered"}
+    found = {"title_check": "known", "title_records": held}
+    if held >= known_titles.KNOWN_TITLE_RECORDS:
+        return found
+    template = _template(
+        *OTHER_TITLES_PROMPT,
+        OTHER_TITLES_SYSTEM_PROMPT,
+        OTHER_TITLES_USER_TEMPLATE,
+        OTHER_TITLES_OUTPUT_SCHEMA,
+    )
+    body = _response_request(
+        configuration.model,
+        template.system_prompt.format(**_naming(edition)),
+        template.user_template.format(title=title, original_title=plan["title_page"]["title"]),
+        "other-titles",
+        schema_name="other_titles",
+        schema=template.output_schema,
+    )["body"]
+    key = f"{edition.id}:{digest([title, plan['title_page_hash']])}:other-titles"
+    try:
+        _, others = _call(edition, run, key, configuration, template, body, OtherTitles, provider)
+    except Exception:  # noqa: BLE001 - the title page is in hand, and it is what was paid for
+        logger.warning("%s: no other titles to compare", edition.slug, exc_info=True)
+        return {**found, "title_check": "not answered"}
+    better = known_titles.better_title(language, author, title, held, others.titles)
+    if better is None:
+        return {**found, "title_check": "kept", "titles_compared": others.titles}
+    other, number = better
+    library = known_titles.LIBRARIES[language][0]
+    return {
+        "title_check": "replaced",
+        "title_records": number,
+        "titles_compared": others.titles,
+        "title": other.strip()[:500],
+        "title_settled": f"{library} has {number} under this title and {held} under “{title}”."[
+            :500
+        ],
+    }
+
+
 def _chapter(edition, run, item, spec, configuration, template, provider):
     naming = _naming(edition)
     body = _response_request(
@@ -526,24 +589,35 @@ def _chapter_asked_twice(edition, run, item, spec, configuration, template, prov
     return None, failure
 
 
-def _name_edition(run: PipelineRun, edition_id, title_page: TitlePageTranslation) -> None:
+def _name_edition(
+    run: PipelineRun, edition_id, title_page: TitlePageTranslation, known: dict | None = None
+) -> None:
     """Write the translated title, author and blurb, and say in the run that they are in.
 
     This is done as soon as the title page has its own answer. The chapter descriptions
     are many small calls, and one of them failing must not keep the edition's name back.
+    A title and an author somebody settled stay: only the blurb is written again.
     """
+
+    known = known or {}
 
     with transaction.atomic():
         edition = Edition.objects.select_for_update(no_key=True).get(pk=edition_id)
         if _plan_hash(_plan(edition)) != run.input_hash:
             raise ValueError("The source changed during metadata translation.")
-        edition.title = title_page.title.strip()[:500]
-        edition.author = title_page.author.strip()[:300]
+        if not edition.title_settled:
+            edition.title = known.get("title") or title_page.title.strip()[:500]
+            edition.author = title_page.author.strip()[:300]
+            edition.title_settled = known.get("title_settled")
         edition.description = title_page.description.strip()
-        edition.save(update_fields=["title", "author", "description", "updated_at"])
+        edition.save(
+            update_fields=["title", "author", "title_settled", "description", "updated_at"]
+        )
         edition.warnings.filter(code=TITLE_PAGE_WARNING, resolved_at=None).delete()
         run.summary = {
             **run.summary,
+            **{name: known[name] for name in known if name.startswith("title_")},
+            **{name: known[name] for name in ("titles_compared",) if name in known},
             "title_page_written": True,
             "title": edition.title,
             "author": edition.author,
@@ -593,7 +667,8 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
         provider = provider or gateway.SmallCall(Seat(configuration.provider, configuration.model))
         title_template, summary_template = _templates()
         _, title_page = _title_page(edition, run, plan, configuration, title_template, provider)
-        _name_edition(run, edition.id, title_page)
+        known = _known_title(edition, run, plan, configuration, title_page, provider)
+        _name_edition(run, edition.id, title_page, known)
         # A retry or a reverted summary can reuse a completed translation even
         # when the original AI ledger wasn't copied along with the edition.
         saved = translated_summaries(edition, include_inactive=True)

@@ -56,6 +56,17 @@ class TitlePageTranslation(BaseModel):
 TITLE_PAGE_OUTPUT_SCHEMA = TitlePageTranslation.model_json_schema()
 
 
+class OtherTitles(BaseModel):
+    """The titles a work's published translations have borne in one language."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    titles: list[str]
+
+
+OTHER_TITLES_OUTPUT_SCHEMA = OtherTitles.model_json_schema()
+
+
 class ChapterSummaryTranslation(BaseModel):
     """A chapter's reader-facing descriptions, one per analysed window, in order."""
 
@@ -140,6 +151,26 @@ Target language: {target_language}
 
 Description:
 {description}
+"""
+
+OTHER_TITLES_SYSTEM_PROMPT = """You are a cataloguer of {target_language_name} translations of \
+{source_language_name} literature.
+A library's catalogue has few or no books under a title proposed for the {target_language_name}
+edition of "{work_title}" by {author}{year_clause}. Name the titles under which translations of this
+work have been published in {target_language_name}. Each one is looked up in that catalogue.
+
+RULES
+- Give only titles a published {target_language_name} translation of this very work has borne,
+  the most usual first, six at the most. A film's or an adaptation's title does not count.
+- Write each exactly as on the book, with its article and without a subtitle that editions leave
+  out.
+- Never translate the title yourself, and never invent one. Return an empty list when you know
+  of none.
+
+Return only the required structured result."""
+
+OTHER_TITLES_USER_TEMPLATE = """Proposed title: {title}
+Original title: {original_title}
 """
 
 CHAPTER_SUMMARY_SYSTEM_PROMPT = """You are a literary translator working from \

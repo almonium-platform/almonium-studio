@@ -5916,3 +5916,29 @@ from, checks it against the print, and marks each work as in the public domain.
 - The site states no licence for reuse. Its footer claims the selection, the design and the
   programming; the texts of authors long dead are nobody's. The book's source link goes to the
   work's page there.
+
+## A translation carries the title its readers know (26 December 2026)
+
+A sweep of the 370 translated titles found about two dozen that were ours and not the published
+translation's: *O Cortiço* in Spanish as "El cortijo" (a farmhouse), *The Innocence of Father
+Brown* as "La inocencia del padre Brown" (Spain has read "El candor del padre Brown" for a
+century), *Der Schimmelreiter* in French as "Le Cavalier au cheval blanc". The prompt already
+asked for the established title; the model answers from memory and nothing checked it.
+
+- **The title is looked up before it is stored** (`translations/known_titles.py`), in the open
+  catalogue of the national library of Spain, France or Germany. Other languages have no such
+  library here, and their titles stay as the model gives them.
+- **`KNOWN_TITLE_RECORDS = 6`**: a title with that many records is accepted and nothing else is
+  asked. Under it the model is asked once for the titles published translations have borne
+  (prompt `literary-other-titles` v1, at most `MAX_OTHER_TITLES = 6`), and each is counted.
+- **When another title wins**: ours has no records and it has one; or it has twice as many as
+  ours and at least `CLEAR_LEAD = 3` more. A shorter form of our title is never counted against
+  one that has books, because it is found wherever the longer one is.
+- **A check that cannot be made holds nothing back.** The library or the model not answering
+  keeps the title and is written in the run's summary (`title_check`).
+- **`Edition.title_settled`** says in one line why a title is right. It is set when the check
+  replaced a title and when a person changes the title or the author in the metadata form.
+  While it is set, making the title page again rewrites only the blurb; before this, a
+  corrected title was overwritten the next time the source's blurb changed.
+- The new question is no part of the title page's key, so no finished translation is asked for
+  again.
