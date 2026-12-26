@@ -82,9 +82,10 @@ def test_the_dots_are_written_into_every_place_that_has_the_transcription(tmp_pa
     assert result() == {"alkaloid": ["/al.ka.ˈlɔ.it/", "/al.ka.ˈlɔj.du/"], "asteroida": ["/astɛ.ˈrɔida/"], "matka": ["/ˈmat.ka/", "/ˈmatki/"]}
     assert counts["a judgement the second model has not read yet"] == 1 and counts["transcriptions dotted"] == 2
     assert counts["refused: the answer is not the transcription with dots added, or leaves a syllable unmarked"] == 1
-    # the second model counts four syllables where the first counted three: asteroida stays as it was
-    name = next(p.name for p in batches if "asteroida" in p.read_text(encoding="utf-8"))
-    n = next(n for n, i in enumerate(json.loads((work / "batches" / name).read_text(encoding="utf-8"))["items"], 1) if i["word"] == "asteroida")
+    # the second model has batches of its own, of the judgements only; it counts four syllables where the first counted three: asteroida stays
+    (second,) = sorted((work / "batches-second").glob("*.json"))
+    assert [i["word"] for i in json.loads(second.read_text(encoding="utf-8"))["items"]] == ["asteroida"]
+    name, n = second.name, 1
     (work / "second" / name).write_text(json.dumps({"answer": {"items": [{"n": n, "ipa": "/a.stɛ.ˈrɔ.i.da/"}]}}), encoding="utf-8")
     assert syllable_pass.apply(["pl"])["the second model counts other syllables"] == 1 and result()["asteroida"] == ["/astɛ.ˈrɔida/"]
     (work / "second" / name).write_text(json.dumps({"answer": {"items": [{"n": n, "ipa": "/as.tɛ.ˈrɔi.da/"}]}}), encoding="utf-8")

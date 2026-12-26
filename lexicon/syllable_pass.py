@@ -12,7 +12,8 @@ written before, in their own files.
             and transcription, in batches
   ask       each batch to a model through the studio's gateway: it returns each transcription with the dots
   check     the transcriptions in which the number of syllables is a judgement (two vowel letters side by side:
-            a diphthong, or two syllables) to a second model that does not see the first one's answers
+            a diphthong, or two syllables), in batches of their own, to a second model that does not see the
+            first one's answers
   apply     an answer is written into every pronunciation and form that has the transcription it was given for,
             where it adds dots and changes nothing else, leaves one vowel to every syllable, and, for a
             transcription that was checked, the second model counts as many syllables in every word. A file a
@@ -54,6 +55,7 @@ Return each transcription with a dot at every syllable boundary inside a word, a
 One vowel or one diphthong to a syllable. Two vowels side by side that are said apart are two syllables and take a dot between them; a diphthong takes none. Divide a compound or a prefixed word at its joint where the language does (Dutch bloedarmoede is bloed, armoede), and a group of consonants between two vowels as a dictionary of {name} divides it. If a transcription is wrong in some other way, still add only the dots.
 
 Return JSON only: {{"items": [{{"n": 1, "ipa": "/.../"}}]}}"""
+FOLDER = {"first": "batches", "second": "batches-second"}  # each model's batches; its answers are under its own name
 PLAIN = re.compile(r"[\u0300-\u036fːˑ]")  # what stands on or after a vowel letter without ending it
 
 
@@ -130,8 +132,24 @@ def collect(langs):
         for start in range(0, len(items), BATCH):
             (WORK / "batches" / f"{lang}-{start // BATCH:05d}.json").write_text(
                 json.dumps({"lang": lang, "items": items[start:start + BATCH]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        counts[lang, "to ask, each once"], counts[lang, "of them a judgement"] = len(items), sum(judged(item["ipa"]) for item in items)
+        counts[lang, "to ask, each once"], counts[lang, "of them a judgement"] = len(items), second_batches(lang, items)
     return counts
+
+
+def second_batches(lang, items=None):
+    """Write the second model's batches of a language, the transcriptions that are a judgement by themselves
+    (one in eighty of the Polish ones is: a call for each of the first model's batches would ask about one
+    word). Says how many transcriptions they hold."""
+    if items is None:
+        items = [item for path in sorted((WORK / FOLDER["first"]).glob(f"{lang}-*.json")) for item in json.loads(path.read_text(encoding="utf-8"))["items"]]
+    items = [item for item in items if judged(item["ipa"])]
+    (WORK / FOLDER["second"]).mkdir(parents=True, exist_ok=True)
+    for old in (WORK / FOLDER["second"]).glob(f"{lang}-*.json"):
+        old.unlink()
+    for start in range(0, len(items), BATCH):
+        (WORK / FOLDER["second"] / f"{lang}-{start // BATCH:05d}.json").write_text(
+            json.dumps({"lang": lang, "items": items[start:start + BATCH]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return len(items)
 
 
 def said(entry):
@@ -149,45 +167,41 @@ def said(entry):
                         yield form.get("form") or "", ipa
 
 
-def question(batch, only=None):
-    """The items of a batch, numbered as they stand in it; `only` names the numbers to ask about."""
-    return "\n".join(f"{n}. {item['word']}  {item['ipa']}" for n, item in enumerate(batch["items"], 1) if only is None or n in only)
+def question(batch):
+    """The items of a batch, numbered as they stand in it."""
+    return "\n".join(f"{n}. {item['word']}  {item['ipa']}" for n, item in enumerate(batch["items"], 1))
 
 
 def run(kind, seat, workers, limit=0, langs=None):
-    """Ask every batch that has no answer of this kind yet; the second kind only about the transcriptions that
-    are a judgement. The answers are files, so a run can be stopped. Says what it cost."""
+    """Ask every batch of this kind that has no answer yet. The answers are files, so a run can be stopped. Says
+    what it cost."""
     import review_v4  # here: only a run that asks needs it
     (WORK / kind).mkdir(parents=True, exist_ok=True)
-    names = [path.name for path in sorted((WORK / "batches").glob("*.json"))
+    names = [path.name for path in sorted((WORK / FOLDER[kind]).glob("*.json"))
              if not (WORK / kind / path.name).exists() and (langs is None or path.name.partition("-")[0] in langs)]
     held = []
 
     def one(name):
         if held:
             return 0
-        batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
-        only = {n for n, item in enumerate(batch["items"], 1) if judged(item["ipa"])} if kind == "second" else None
-        if only is not None and not only:
-            answer, usage = {"items": []}, {}
-        else:
-            try:
-                answer, usage = review_v4.ask_gateway(seat, question(batch, only), SYSTEM.format(name=LANG_NAME.get(batch["lang"], batch["lang"])), ANSWER,
-                                                      purpose="lexicon_syllables", prompt_cache=True)
-            except review_v4.Wall as wall:
-                held.append(str(wall))
-                print(f"  the gateway holds the calls: {str(wall)[:160]}", flush=True)
-                return 0
-            except Exception as e:  # one batch that fails does not end the run
-                print(f"  {name}: {type(e).__name__}: {str(e)[:120]}", flush=True)
-                return 0
+        batch = json.loads((WORK / FOLDER[kind] / name).read_text(encoding="utf-8"))
+        try:
+            answer, usage = review_v4.ask_gateway(seat, question(batch), SYSTEM.format(name=LANG_NAME.get(batch["lang"], batch["lang"])), ANSWER,
+                                                  purpose="lexicon_syllables", prompt_cache=True)
+        except review_v4.Wall as wall:
+            held.append(str(wall))
+            print(f"  the gateway holds the calls: {str(wall)[:160]}", flush=True)
+            return 0
+        except Exception as e:  # one batch that fails does not end the run
+            print(f"  {name}: {type(e).__name__}: {str(e)[:120]}", flush=True)
+            return 0
         (WORK / kind / name).write_text(json.dumps({"seat": seat, "answer": answer, "usage": usage}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         given = {i.get("n"): i.get("ipa") for i in answer.get("items") or [] if isinstance(i, dict)}
         if kind == "first":
             good = sum(accepts(item["ipa"], given.get(n)) for n, item in enumerate(batch["items"], 1))
             print(f"  first {name}: {good} of {len(batch['items'])} dotted and nothing else changed, ${usage.get('cost_usd') or 0:.3f}", flush=True)
         else:
-            print(f"  second {name}: {len(given)} of {len(only)} read, ${usage.get('cost_usd') or 0:.3f}", flush=True)
+            print(f"  second {name}: {len(given)} of {len(batch['items'])} read, ${usage.get('cost_usd') or 0:.3f}", flush=True)
         return usage.get("cost_usd") or 0
 
     with ThreadPoolExecutor(workers) as pool:
@@ -198,7 +212,7 @@ def answers(kind):
     """{(language, spelling, transcription): what the model returned for it} over every answered batch of a kind."""
     got = {}
     for path in sorted((WORK / kind).glob("*.json")):
-        batch = json.loads((WORK / "batches" / path.name).read_text(encoding="utf-8"))
+        batch = json.loads((WORK / FOLDER[kind] / path.name).read_text(encoding="utf-8"))
         given = {i.get("n"): i.get("ipa") for i in json.loads(path.read_text(encoding="utf-8"))["answer"].get("items") or [] if isinstance(i, dict)}
         for n, item in enumerate(batch["items"], 1):
             if n in given:
@@ -297,8 +311,11 @@ def main():
             print(f"{lang}: {count} {what}")
     elif a.step in ("ask", "check"):
         kind = "first" if a.step == "ask" else "second"
+        for lang in a.langs.split(",") if kind == "second" else ():
+            if not any((WORK / FOLDER[kind]).glob(f"{lang}-*.json")):  # collected before the second model had batches of its own
+                second_batches(lang)
         cost = run(kind, a.seat or (FIRST if kind == "first" else SECOND), a.workers, a.limit, a.langs.split(","))
-        print(f"{kind}: ${cost:.2f}; {len(list((WORK / kind).glob('*.json')))} of {len(list((WORK / 'batches').glob('*.json')))} batches answered")
+        print(f"{kind}: ${cost:.2f}; {len(list((WORK / kind).glob('*.json')))} of {len(list((WORK / FOLDER[kind]).glob('*.json')))} batches answered")
     else:
         for what, count in sorted(apply(a.langs.split(","), a.dry_run).items()):
             print(f"{count:>7}  {what}")
