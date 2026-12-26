@@ -5502,15 +5502,35 @@ stood half read until someone started them by hand:
   seconds, the same tries): no retry is spent and the run is not counted as taken back from
   a dead worker. `HandedOver` is not an `Exception`, because every job closes its run as
   failed on one.
-- **Which jobs** (the three that held workers that morning): the chapter analysis
+- **Which jobs first** (the three that held workers that morning): the chapter analysis
   (`analyze_edition_chapters`, by chapter; it gives its lease up so the next worker need not
   wait ten minutes for it), the fidelity audit (`audit_edition_fidelity`, by chapter or
   window) and a level's writing (`adapt_book`, by window). Each already found its paid work
   again by content when started again; nothing new is stored.
-- **Not yet**: the translation on a plan (`translate_edition_on_plan` is not under
-  `watched`), its review, the summaries, the pitches, the glosses and the alignment finish
-  whole on the worker that began them. A new long job gets a `leave_if_asked()` between its
-  pieces and runs under `watched`.
+- **The other long jobs, the same day** (the owner: "make them all use our best-practice
+  wrappers, same flow, so that there's no code duplication, so that they are retried safely,
+  not overpaying"). Over three days a translation took up to 215 minutes and the floor
+  probe and the review are several long calls each; every other job of the queue ends
+  within minutes (a book's summaries 25 at most, an alignment 12).
+  - A translation written call by call (`translate_edition_on_plan`, and
+    `translate_edition_inline` on the API) runs under `watched` in one place
+    (`translations/tasks.py`, `_written_here`). Told to finish, it waits for the chapters in
+    flight, keeps them, asks for no further one and puts its `AIRun` back to "queued"; the
+    worker the job is sent to takes it at once (not after `DIRECT_RUN_STALL` = 45 minutes)
+    and asks only for the chapters that are missing. The production sees a translation
+    being written and counts no start. What follows the writing (the split into sentences,
+    the review) is started by the job that wrote the last chapter, never by one that found
+    the translation in another worker's hands; that one looks again after `watch.SILENT`.
+  - The review of a translation (`review_edition_translation`) finishes the windows it has
+    begun and puts its run back to "queued" (`handover.put_back`); the editors' answers are
+    found again by the window's text.
+  - The floor probe (`run_floor_probe`) stops between its chapters and, inside one, between
+    the writing, the judges' reading, a revision and the audit.
+  - `handover.put_back` is the one place a run is given up; `watched` uses it too.
+- **Still whole**: the summaries, the pitches, the glosses and the alignment finish on the
+  worker that began them; none is longer than a release's patience. A new long job runs
+  under `watched`, finds its paid work again by content, and calls `leave_if_asked()`
+  between its pieces.
 - `plans_finishing_max` went from 3 to 8 the same morning (almonium-infra), for the jobs
   that still finish whole.
 

@@ -51,6 +51,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
 )
 from almonium_studio.ingest import mark_rows
+from almonium_studio.jobs import handover
 from almonium_studio.languages import LANGUAGES
 from almonium_studio.spellings.spelling import respell_written, writer_note
 
@@ -808,6 +809,20 @@ def _count_one_writer(ai_run: AIRun, seat: Seat, lines, *, discounted: bool) -> 
     )
 
 
+def _leave_to_the_next_worker(ai_run: AIRun) -> None:
+    """Give up an attempt whose worker was told to finish, with the chapters it has.
+
+    The run is not ended, so nothing is counted yet and its chapters keep their tokens, as
+    those of an attempt whose worker stopped do. It goes back to "queued": the job sent to
+    another worker takes it at once and not after ``DIRECT_RUN_STALL``, and the production
+    sees a translation that is being written and counts no start.
+    """
+
+    AIRun.objects.filter(id=ai_run.id, status=AIRun.Status.SUBMITTED).update(
+        status=AIRun.Status.QUEUED, updated_at=timezone.now()
+    )
+
+
 def _wait_for_the_plan(ai_run: AIRun, refusal: Exception) -> None:
     """End an attempt a plan or the network cut short, with the refusal's own words.
 
@@ -1129,9 +1144,16 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     # which refused the translation and counted a start against the book: 42 of November's
     # 77 refused translations.
     refused: list[Exception] = []
+    # A worker told to finish at a release (jobs/handover.py) does the same: the chapters
+    # in flight are waited for and kept, no further one is asked for, and the translation is
+    # left to the worker the job is sent to, which asks only for the rest.
+    leaving: list[bool] = []
 
     def ask(request: dict[str, Any], writer: Seat = seat) -> dict[str, Any] | None:
-        if refused:
+        if refused or leaving:
+            return None
+        if handover.asked():
+            leaving.append(True)
             return None
         try:
             return gateway.direct_line(callers[writer], request)
@@ -1157,7 +1179,7 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         for line in pool.map(ask, again):
             if line is not None:
                 keep(_with_usage_of(line, lines[line["custom_id"]]))
-    if second and not refused:
+    if second and not refused and not leaving:
         for request in requests:
             custom_id = request["custom_id"]
             if custom_id in lines and not _usable(lines[custom_id], manifest, edition):
@@ -1176,6 +1198,9 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     if refused:
         _wait_for_the_plan(ai_run, refused[0])
         raise refused[0]
+    if leaving:
+        _leave_to_the_next_worker(ai_run)
+        raise handover.HandedOver
     complete_translation_batch(
         ai_run, [lines[request["custom_id"]] for request in requests], discounted=False
     )

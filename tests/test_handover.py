@@ -25,12 +25,12 @@ class _Task:
 
 
 @pytest.fixture
-def files(tmp_path, monkeypatch):
+def flag_files(tmp_path, monkeypatch):
     monkeypatch.setattr(handover.tempfile, "gettempdir", lambda: str(tmp_path))
     return tmp_path
 
 
-def test_nobody_was_told_anything_until_the_worker_is_told_to_finish(files):
+def test_nobody_was_told_anything_until_the_worker_is_told_to_finish(flag_files):
     assert not handover.asked()
     handover.leave_if_asked()
 
@@ -46,7 +46,7 @@ def test_nobody_was_told_anything_until_the_worker_is_told_to_finish(files):
     assert not handover.asked()
 
 
-def test_a_job_in_a_process_the_worker_started_hears_it_too(files):
+def test_a_job_in_a_process_the_worker_started_hears_it_too(flag_files):
     handover._file(os.getppid()).touch()
 
     assert handover.asked()

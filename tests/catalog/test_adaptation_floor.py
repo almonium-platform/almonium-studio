@@ -2675,6 +2675,40 @@ def test_an_audit_another_worker_makes_is_waited_for_and_a_dead_workers_is_made_
     assert auditor.calls == 1
 
 
+def test_a_probe_whose_worker_is_told_to_finish_is_ended_by_another_and_pays_once(
+    source, monkeypatch
+):
+    run = queue_probe(source.id, "B2")
+    generator, judge, auditor = Generator(), Judge("B2"), Auditor()
+
+    def told(when):
+        monkeypatch.setattr(handover, "asked", when)
+        # jobs/watch.py puts the run back for the worker the job is sent to
+        PipelineRun.objects.filter(pk=run.pk, status="running").update(status="queued")
+
+    # the worker is told to finish while the first chapter is being written
+    told(lambda: generator.calls >= 1)
+    with pytest.raises(handover.HandedOver):
+        run_probe(run.id, provider=generator, judge=judge, auditor=auditor)
+    assert (generator.calls, judge.calls, auditor.calls) == (1, 0, 0)
+    run.refresh_from_db()
+    assert run.status == "running" and not run.error
+
+    # the next one is told while the judge reads that chapter: it does not write it again
+    told(lambda: judge.calls >= 1)
+    with pytest.raises(handover.HandedOver):
+        run_probe(run.id, provider=generator, judge=judge, auditor=auditor)
+    assert (generator.calls, judge.calls, auditor.calls) == (1, 1, 0)
+
+    # and the third audits it and makes the two chapters nobody had begun
+    told(lambda: False)
+    run_probe(run.id, provider=generator, judge=judge, auditor=auditor)
+    assert (generator.calls, judge.calls, auditor.calls) == (3, 3, 3)
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.summary["verdict"] == "passed"
+    assert len(run.summary["results"]) == 3
+
+
 def test_a_probe_whose_chapter_another_worker_writes_does_not_fail(source, monkeypatch):
     from almonium_studio.jobs.causes import StillRunning
 

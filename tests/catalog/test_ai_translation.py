@@ -827,6 +827,45 @@ def test_a_plan_that_refuses_part_way_makes_the_translation_wait_and_fails_no_ch
     assert edition.blocks.get(block_id="c3.p1").text == "Дощ сумно стукав у шибки."
 
 
+def test_a_worker_told_to_finish_leaves_the_chapters_it_has_not_asked_for_to_the_next(
+    monkeypatch, settings
+) -> None:
+    """A release is no answer about a chapter either: the one in flight is kept, the run is
+    anybody's again, and the worker the job goes to asks only for the rest."""
+
+    from almonium_studio.jobs import handover
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
+
+    settings.CODEX_WORKERS = 1
+    _, edition, translator = _two_chapters()
+    status = edition.status
+    writer = translator(second_fails=False)
+    # the worker is told to finish while the first chapter is being written
+    monkeypatch.setattr(handover, "asked", lambda: bool(writer.asked))
+
+    with pytest.raises(handover.HandedOver):
+        run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=writer)
+
+    assert writer.asked == [1]
+    run = AIRun.objects.get(edition=edition)
+    # not failed and not refused: queued, which the next worker takes without waiting
+    assert run.status == "queued" and not run.error
+    assert "invalid_outputs" not in run.response_payload
+    assert list(run.response_payload["direct_lines"]) == ["chapter-1"]
+    edition.refresh_from_db()
+    assert edition.status == status and not edition.blocks.exists()
+
+    monkeypatch.setattr(handover, "asked", lambda: False)
+    run = run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=writer)
+
+    # the first chapter is not paid for a second time, and is counted once
+    assert writer.asked == [1, 2]
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.output_tokens == 2 * 1100
+    assert edition.blocks.get(block_id="c1.h1").text == "Розділ I"
+    assert edition.blocks.get(block_id="c2.p1").text.startswith("Дощ сумно стукав")
+
+
 def _two_chapters():
     """A source of two chapters, its Ukrainian translation, and a provider that says which
     chapter it was asked for and can be told to leave the second one empty."""

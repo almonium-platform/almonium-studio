@@ -265,6 +265,78 @@ def test_a_translation_reading_in_other_hands_is_looked_at_again(monkeypatch, se
     assert not WaitingJob.objects.exists()
 
 
+@pytest.mark.django_db
+def test_a_reading_whose_worker_is_told_to_finish_is_sent_to_another(monkeypatch, settings):
+    from almonium_studio.jobs.handover import HandedOver
+    from almonium_studio.translations import tasks, translation_review
+
+    def told(*args, **kwargs):
+        raise HandedOver
+
+    settings.TRANSLATION_REVIEW_WORKERS = 1
+    monkeypatch.setattr(translation_review, "review_translation", told)
+
+    tasks.review_edition_translation.run("an-edition", [3])
+
+    wait = WaitingJob.objects.get()
+    assert (wait.task, wait.arguments) == (
+        tasks.review_edition_translation.name,
+        ["an-edition", [3]],
+    )
+    assert wait.due_at <= timezone.now() + timedelta(seconds=1)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("job", ["translate_edition_on_plan", "translate_edition_inline"])
+def test_what_follows_a_translation_is_started_by_the_job_that_wrote_its_last_chapter(
+    job, monkeypatch
+):
+    from types import SimpleNamespace
+
+    from almonium_studio.catalog.models import AIRun
+    from almonium_studio.jobs.handover import HandedOver
+    from almonium_studio.translations import ai_translation, tasks, translation_jobs
+
+    task = getattr(tasks, job)
+    followed, became = [], []
+    for module in (tasks, translation_jobs):
+        monkeypatch.setattr(module, "continue_after_translation", followed.append)
+    for later in ("analyze_edition_lexicon", "analyze_edition_source_quality"):
+        monkeypatch.setattr(getattr(tasks, later), "delay", lambda *a: None)
+
+    def writing(*args, **kwargs):
+        outcome = became.pop(0)
+        if outcome is HandedOver:
+            raise HandedOver
+        return SimpleNamespace(status=outcome, id="a-run")
+
+    monkeypatch.setattr(ai_translation, "run_translation_inline", writing)
+    args = ["an-edition", "codex"]
+
+    # this worker was told to finish: the job goes to another at once, and nothing follows
+    became.append(HandedOver)
+    task.run(*args)
+    wait = WaitingJob.objects.get()
+    assert (wait.task, wait.arguments) == (task.name, args)
+    assert wait.due_at <= timezone.now() + timedelta(seconds=1)
+    assert followed == []
+
+    # another worker is writing it: it is looked at again once that one would have fallen
+    # silent, and a job that only found it busy starts nothing
+    WaitingJob.objects.all().delete()
+    became.append(AIRun.Status.SUBMITTED)
+    task.run(*args)
+    wait = WaitingJob.objects.get()
+    assert timedelta(minutes=4) < wait.due_at - timezone.now() <= watch.SILENT
+    assert followed == []
+
+    # written to its end here
+    WaitingJob.objects.all().delete()
+    became.append(AIRun.Status.SUCCEEDED)
+    task.run(*args)
+    assert followed == ["an-edition"] and not WaitingJob.objects.exists()
+
+
 def test_a_reading_is_taken_over_as_soon_as_its_note_brings_the_job_back():
     from almonium_studio.translations import translation_review
 
@@ -273,14 +345,16 @@ def test_a_reading_is_taken_over_as_soon_as_its_note_brings_the_job_back():
     assert translation_review.TAKEN_OVER_AFTER <= watch.SILENT
 
 
+# What a job calls to be watched: ``watched`` itself, or the one way a translation is written
+# (translations/tasks.py), which is under it.
+WATCHES = {"watched", "_written_here"}
+
 # Jobs of the plans queue that are not watched, and why.
 NOT_WATCHED = {
     # a tick: short, and the clock sends the next one whatever became of this one
     "produce_edition",
-    # the writing of a translation: its production starts it again (DIRECT_RUN_STALL), and
-    # what follows the writing must not be started by a job that only found it busy
-    "translate_edition_on_plan",
-    "translate_edition_inline",
+    # hands the writing of a translation to translate_edition_inline, which is watched, or
+    # to a Batch at the provider that is asked after by itself
     "prepare_translation",
     # these wait on a Batch at the provider and ask again by themselves
     "prepare_ai_alignment",
@@ -374,7 +448,8 @@ def test_every_job_of_the_plans_queue_is_watched_or_named_here_with_its_reason()
         name
         for name, task in tasks.items()
         for node in ast.walk(ast.parse(inspect.getsource(inspect.unwrap(task.run)).lstrip()))
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "watched"
+        # a translation's two jobs are watched in the one place that writes it
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in WATCHES
     }
     assert {"audit_edition_fidelity", "analyze_edition_chapters", "check_source_text"} <= watched
     unwatched = set(tasks) - watched

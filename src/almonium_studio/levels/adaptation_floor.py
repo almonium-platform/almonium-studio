@@ -24,6 +24,7 @@ from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, Pipel
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
 from almonium_studio.jobs.causes import StillRunning
+from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels.adaptation import (
     B1_VERSION,
     MAX_BLOCKS,
@@ -153,6 +154,7 @@ def judged_pilot(
             raise GenerationFailed(f"generation failed. {detail}") from error
         if pilot.status != PipelineRun.Status.SUCCEEDED:
             raise GenerationFailed(f"generation {pilot.status}. {pilot.error}".strip())
+        leave_if_asked()
         return pilot, assess_pilot(pilot.id, provider=judge)
 
     pilot, assessment = generate()
@@ -161,12 +163,17 @@ def judged_pilot(
         # one judge reading the chapter at the level is enough; it is not written again
         if holds(assessment, level):
             break
+        leave_if_asked()
         revised, reassessment = generate(level_feedback(assessment, level))
         # a revision no judge reads easier than the easiest read the first is not an
         # improvement; the first stands
         if LEVELS.index(lowest_reading(reassessment)) < LEVELS.index(lowest_reading(assessment)):
             first = first or {"pilot_id": str(pilot.id), "level": assessment["max_level"]}
             pilot, assessment = revised, reassessment
+    # A worker told to finish stops between the writing, the judges' reading, a revision
+    # and the audit (jobs/handover.py): each is kept under its text, and the probe started
+    # again by another worker finds them and asks only for what is missing.
+    leave_if_asked()
     return {
         "pilot": pilot,
         "assessment": assessment,
@@ -402,6 +409,7 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
         # the three chapters the probe was queued with; a probe run again starts from them
         entries = [entry for entry in run.summary["chapters"] if not entry.get("extra")]
         for entry in entries:
+            leave_if_asked()
             title = entry["title"] or f"chapter {entry['sequence']}"
             chapter = source.chapters.get(pk=entry["id"])
             try:

@@ -47,7 +47,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun, WaitingJob
 from almonium_studio.jobs.causes import StillRunning, left_behind
-from almonium_studio.jobs.handover import HandedOver
+from almonium_studio.jobs.handover import HandedOver, put_back
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +208,5 @@ def _give_on(name: str, arguments: list, tries: int, run_id, *, seconds: int = 0
     from almonium_studio.jobs import waiting
 
     if run_id is not None:
-        PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
-            status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
-        )
+        put_back(run_id)
     waiting.later(name, arguments, seconds=seconds, tries=tries)

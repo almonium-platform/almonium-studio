@@ -301,6 +301,50 @@ def test_a_review_started_again_does_not_pay_twice_for_a_second_opinion():
     assert edition.text_quality_findings.count() == 1
 
 
+def test_a_review_whose_worker_is_told_to_finish_is_ended_by_another_and_pays_once(monkeypatch):
+    from almonium_studio.jobs import handover
+    from tests.catalog.test_ai_translation import _two_chapters
+
+    _, edition, translator = _two_chapters()
+    run_translation_inline(str(edition.id), tier="codex", provider=translator(second_fails=False))
+
+    class InTheFirstChapter(FakeReviewer):
+        """Finds what it finds in the chapter that has the paragraph."""
+
+        def respond(self, body):
+            found, reading = self.issues, body["text"]["format"]["name"]
+            if reading not in ("second_opinion", "adjudication", "final_wording"):
+                self.issues = found if "c1.p2" in body["input"] else []
+            try:
+                return super().respond(body)
+            finally:
+                self.issues = found
+
+    opus = FakeReviewer([])
+    outside = InTheFirstChapter([issue("побачив завершення", "узрів завершення")])
+    providers = {"claude-code": opus, "codex": outside}
+    # the worker is told to finish while the first chapter is being read
+    monkeypatch.setattr(handover, "asked", lambda: bool(opus.bodies))
+
+    with pytest.raises(handover.HandedOver):
+        review_translation(str(edition.id), providers=providers)
+
+    # the chapter in hand was read by both and the finding got its second opinion; the other
+    # chapter was not begun, and the review is anybody's again and did not fail
+    assert (len(opus.bodies), len(outside.bodies)) == (2, 1)
+    run = PipelineRun.objects.get(idempotency_key__contains="translation-review")
+    assert run.status == PipelineRun.Status.QUEUED and not run.error
+    assert not edition.text_quality_findings.exists()
+
+    monkeypatch.setattr(handover, "asked", lambda: False)
+    again = review_translation(str(edition.id), providers=providers)
+
+    # the worker it went to reads the second chapter only, and files what both found
+    assert again.pk == run.pk and again.status == PipelineRun.Status.SUCCEEDED
+    assert (len(opus.bodies), len(outside.bodies)) == (3, 2)
+    assert edition.text_quality_findings.count() == 1
+
+
 def test_a_call_that_failed_after_the_model_answered_is_in_the_ledger():
     from almonium_studio.ai.cli_calls import CallFailed
     from almonium_studio.catalog.models import AIRun

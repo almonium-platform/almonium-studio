@@ -18,6 +18,12 @@ window's writing), and a job started again finds it by its content. So the job n
 - ``watched`` (``jobs/watch.py``) catches it: the run goes back to "queued" and the job is
   sent again at once, to a worker that takes new jobs. It is no failure and no retry.
 
+A long job is written the same way, whatever it makes: it runs under ``watched``, it finds
+what it paid for again by its content, it calls ``leave_if_asked()`` between its pieces, and
+where it keeps a run of its own it gives that up as it leaves (``put_back``, or what its
+record needs). The chapter analysis, the fidelity audit, a level's writing, the floor probe,
+a translation and its review do.
+
 ``HandedOver`` is not an ``Exception``: the jobs close a run as failed on any ``Exception``,
 and this is not one of the things that can go wrong with the work.
 """
@@ -60,6 +66,22 @@ def leave_if_asked() -> None:
 
     if asked():
         raise HandedOver
+
+
+def put_back(run_id) -> None:
+    """Give a run up, so that the worker the job is sent to takes it at once.
+
+    A job claims a run that is queued; one left "running" would look like another worker's
+    until it had been silent for long enough.
+    """
+
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import PipelineRun
+
+    PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
+        status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
+    )
 
 
 @worker_shutting_down.connect

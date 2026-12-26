@@ -53,6 +53,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
+from almonium_studio.jobs.handover import HandedOver, leave_if_asked, put_back
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.jobs.watch import SILENT
 from almonium_studio.levels.fidelity_audit import (
@@ -810,6 +811,9 @@ def review_translation(
         covered = read_by_both(edition, panel)
 
         def window_findings(window: dict) -> tuple[list[dict], set[str]]:
+            # a worker told to finish reads the windows it has begun and leaves the others
+            # (jobs/handover.py); an editor's answer is found again by the window's text
+            leave_if_asked()
             blocks = window["data"]["blocks"]
             unread = [pair for pair in blocks if _pair_key(pair) not in covered]
             texts = {pair["block_id"]: pair["adapted"] for pair in blocks}
@@ -876,6 +880,10 @@ def review_translation(
             run.progress = 100
             run.finished_at = timezone.now()
             run.save(update_fields=["summary", "status", "progress", "finished_at", "updated_at"])
+    except HandedOver:
+        # given up, so that the worker the job is sent to need not wait TAKEN_OVER_AFTER
+        put_back(run.id)
+        raise
     except Exception as error:
         PipelineRun.objects.filter(pk=run.id).update(
             status=PipelineRun.Status.FAILED,

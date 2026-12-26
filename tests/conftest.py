@@ -13,6 +13,23 @@ def no_resting_plan_accounts():
 
 
 @pytest.fixture(autouse=True)
+def no_worker_told_to_finish(request, monkeypatch):
+    """A test's job runs in no worker, so none was told to finish; a test says when one is.
+
+    The real question looks for a file (jobs/handover.py), and a job that asks it between
+    calls made in threads lets another thread run there: tests that count on the order of
+    their fake calls saw another order two runs in three.
+    """
+
+    if "flag_files" in request.fixturenames:
+        # tests/test_handover.py asks the real question, of a directory of its own
+        return
+    from almonium_studio.jobs import handover
+
+    monkeypatch.setattr(handover, "asked", lambda: False)
+
+
+@pytest.fixture(autouse=True)
 def no_remembered_vectors():
     """Fake embeddings from one test must not answer for the same text in the next."""
 

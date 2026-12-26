@@ -26,9 +26,12 @@ keeps only what is open. Cross-repository work names its repository.
   two hours, and three releases each removed the worker before them with its jobs. Now the
   chapter analysis, the fidelity audit and a level's writing finish the piece in hand (a
   chapter, a window) and give the rest to a worker that takes new jobs
-  (`jobs/handover.py`); what is paid is found again by its content, as after any stop. The
-  translation, the summaries and the alignment still finish whole. Decisions, "A job leaves
-  a worker that is told to finish".
+  (`jobs/handover.py`); what is paid is found again by its content, as after any stop. So
+  do a translation written call by call (the chapters in flight are kept, the next worker
+  asks only for the rest, and no start is counted against the book), its review and the
+  floor probe. The translation's two jobs are now sent again by themselves when their
+  worker stops, as the others are. The summaries and the alignment, which take minutes,
+  still finish whole. Decisions, "A job leaves a worker that is told to finish".
 - The Spending page says what a plan's dollars are. Its charts, tiles and caps called them
   "valued at API prices", and they never were: a plan call is counted at the plan's share of
   its API price (Claude 3%, Codex 6%, Gemini 3%, `PLAN_SHARE_OF_LIST`), so the same day read
