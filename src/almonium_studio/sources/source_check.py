@@ -27,6 +27,7 @@ from django.utils import timezone
 from almonium_studio.ai import gateway
 from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.sources import repeats
 from almonium_studio.sources.text_cleanup import Cleaning, clean
 
@@ -346,6 +347,8 @@ def strip_repeats(run: PipelineRun) -> None:
     try:
         with transaction.atomic():
             gone = repeats.strip(run.edition, but=run)
+    except StillRunning:
+        raise
     except ValueError:
         logger.exception("%s: its second copies could not be taken out.", run.edition.slug)
         return

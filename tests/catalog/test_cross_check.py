@@ -334,3 +334,39 @@ def test_the_two_checks_of_a_text_do_not_wait_for_each_other(source):
     assert busy(source.work_id, but=second)
     PipelineRun.objects.filter(pk=second.pk).update(status=PipelineRun.Status.RUNNING)
     assert busy(source.work_id, but=first)
+
+
+def test_a_book_another_job_takes_up_meanwhile_is_corrected_later(source, monkeypatch):
+    """The two models were asked and paid when the correction met another job of the book."""
+
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+    begun = []
+    verdicts = cross_check._verdicts
+
+    def meanwhile(run, places):
+        begun.append(
+            PipelineRun.objects.create(
+                edition=source,
+                stage=PipelineRun.Stage.LEXICAL,
+                processor_version="lexical",
+                idempotency_key="meanwhile",
+                status=PipelineRun.Status.RUNNING,
+            )
+        )
+        return verdicts(run, places)
+
+    monkeypatch.setattr(cross_check, "_verdicts", meanwhile)
+    run = _run(source)
+
+    assert run.status == PipelineRun.Status.QUEUED and not run.error
+    assert WaitingJob.objects.filter(arguments=[str(run.pk)]).exists()
+    assert source.blocks.get(block_id="c1.p13").text != THEIRS
+
+    begun[0].delete()
+    monkeypatch.setattr(cross_check, "_verdicts", verdicts)
+    cross_check_text(str(run.pk))
+
+    run.refresh_from_db()
+    assert run.status == PipelineRun.Status.SUCCEEDED and run.summary["corrected"] == 1
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS

@@ -61,6 +61,7 @@ from almonium_studio.dictionary import book_senses
 from almonium_studio.difficulty.chapter_projections import reckon_book
 from almonium_studio.extras import character_cast
 from almonium_studio.ingest.common import BLOCK_PREFIX
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.processing.text_edits import (
     Edit,
     applied,
@@ -172,7 +173,7 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
     if source.edition_type != Edition.EditionType.ORIGINAL:
         raise ValueError(f"{source.slug} is not an original; clean its source instead.")
     if busy(source.work_id, but=but):
-        raise ValueError("The work has a queued or running job.")
+        raise StillRunning("Another job of the work")
     ours = dict(source.blocks.values_list("block_id", "chapter__sequence"))
     pieces = [block for head, tails, _ in cleaning.joins for block in (head, *tails)]
     tails = {tail for _, found, _ in cleaning.joins for tail in found}

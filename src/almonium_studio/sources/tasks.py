@@ -21,6 +21,7 @@ from almonium_studio.catalog.tasks import (
     split_edition_sentences,
 )
 from almonium_studio.ingest.source import ingest_source, source_format
+from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.publishing.gate import publishes_as_arrived, shelf_check_blocker
 from almonium_studio.publishing.tasks import publish_edition
 from almonium_studio.sources.import_events import send_private_import_event
@@ -638,7 +639,9 @@ def check_source_text(self, run_id: str) -> None:
     if busy(run.edition.work_id, but=run):
         waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
         return
-    # started again if its worker stops under it (jobs/watch.py)
+    # Started again if its worker stops under it, and sent again by the watch itself where
+    # another job of the book is in the way (jobs/watch.py): only a closed plan is held here.
+    closed = False
     with watched(self, [run_id], run_id) as ours:
         if not ours:
             return
@@ -655,13 +658,17 @@ def check_source_text(self, run_id: str) -> None:
                 cross_check.queue_after(run)
                 shelve_checked(run.edition_id)
                 return
+        except StillRunning:
+            # another job of the book began meanwhile: this one waits, its answers are kept
+            raise
         except Exception as error:
             run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
             run.save(update_fields=["status", "error", "updated_at"])
             raise
-        run.status = PipelineRun.Status.QUEUED
+        run.status, closed = PipelineRun.Status.QUEUED, True
         run.save(update_fields=["status", "updated_at"])
-    waiting.hold(self, [run_id], plan=source_check.waits_for(), seconds=PLAN_AGAIN_SECONDS)
+    if closed:
+        waiting.hold(self, [run_id], plan=source_check.waits_for(), seconds=PLAN_AGAIN_SECONDS)
 
 
 @shared_task(
@@ -688,6 +695,7 @@ def cross_check_text(self, run_id: str) -> None:
     if busy(run.edition.work_id, but=run):
         waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
         return
+    held = ""
     with watched(self, [run_id], run_id) as ours:
         if not ours:
             return
@@ -698,6 +706,9 @@ def cross_check_text(self, run_id: str) -> None:
         run.save(update_fields=["status", "started_at", "updated_at"])
         try:
             held = cross_check.check(run)
+        except StillRunning:
+            # another job of the book began meanwhile: this one waits, its answers are kept
+            raise
         except Exception as error:
             run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
             run.save(update_fields=["status", "error", "updated_at"])
@@ -706,4 +717,5 @@ def cross_check_text(self, run_id: str) -> None:
             return
         run.status = PipelineRun.Status.QUEUED
         run.save(update_fields=["status", "updated_at"])
-    waiting.hold(self, [run_id], plan=held, seconds=PLAN_AGAIN_SECONDS)
+    if held:
+        waiting.hold(self, [run_id], plan=held, seconds=PLAN_AGAIN_SECONDS)

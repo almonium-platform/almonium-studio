@@ -673,11 +673,11 @@ def test_a_book_at_work_is_left_as_it_was(book, capsys):
         edition=original, stage="adapt", status="running", idempotency_key="at-work"
     )
 
-    with pytest.raises(ValueError, match="queued or running"):
+    with pytest.raises(ValueError, match="already running"):
         mend([level], apply=True)
     call_command("mend_spelling", "--apply")
 
-    assert "judged-en: left as it was: The work has a queued or running job." in (
+    assert "judged-en: left as it was: Another job of the work is already running" in (
         capsys.readouterr().out
     )
     assert _texts(level) == before

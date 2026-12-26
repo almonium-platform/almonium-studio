@@ -319,7 +319,7 @@ def test_a_book_at_work_or_all_foreign_is_left_alone(family):
     with pytest.raises(ValueError, match="Nothing would be left"):
         clean(original, Cleaning(reason="test", remove=every), apply=True)
     PipelineRun.objects.create(edition=level, stage="adapt", status="running", idempotency_key="x")
-    with pytest.raises(ValueError, match="queued or running"):
+    with pytest.raises(ValueError, match="already running"):
         clean(original, Cleaning(reason="test", remove={"c4.p1"}), apply=True)
 
 
