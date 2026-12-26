@@ -2530,9 +2530,15 @@ definition bought the answer twice). It is asked about once more only when a dic
 the word then has it now and contradicts it too. The 918 decisions of the morning answer every lead Dutch,
 Polish and Ukrainian have: nothing of theirs is asked again.
 
-**The limits, which the page states.** Twenty questions a run (`SECOND_LOOKS` in `host/repair-entries`) and
-1,000 a day (`--day`); the gateway's own switches hold the calls like any others, and a run that is told so
-asks nothing more. A question that got no answer three times is left alone and counted.
+**The limits, which the page states.** 1,500 questions a run and 6,000 a day, six side by side, none started
+later than 35 minutes into a run (`SECOND_LOOKS`, `A_DAY`, `SIDE_BY_SIDE`, `MINUTES` in `host/repair-entries`;
+the unit ends a run at one hour). They were twenty a run and 1,000 a day for the first three runs; the owner
+had them lifted the same day so that the first 3,000 questions would not take three days. An ordinary day
+brings some tens of questions, so the limits stand only against a fault that makes a question of every entry.
+The gateway's own switches hold the calls like any others, and a run that is told so asks nothing more. A
+question that got no answer three times is left alone and counted. The calls go to the plan account the
+dashboard's order names first: on the first day every one was answered by `claude-almo`, 6.6 seconds a
+question at the median.
 
 **A source asked by the word.** The Taalunie's list has no file to load. `open_sources.BY_WORD` names it
 for Dutch: a run asks it for the words of the open leads, 300 words a run at one a second, keeps the

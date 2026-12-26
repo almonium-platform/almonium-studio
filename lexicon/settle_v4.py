@@ -30,7 +30,7 @@ contradicts it too: that is new evidence, and the question shows it.
 --auto is the same second look with nobody starting it (the host's repair job runs it after the mending, see
 host/repair-entries): every written language, gender, plural and stressed syllable only (a sound alone is too
 often notation), an entry read again only when its own file changed (the whole language only when a script or a
-table did, and nothing at all when no file did), at most --calls questions a run and --day a day. Where a language has a source that is asked word by word
+table did, and nothing at all when no file did), at most --calls questions a run and --day a day, none started later than --minutes into the run. Where a language has a source that is asked word by word
 (open_sources.BY_WORD: the Taalunie's list for Dutch), that source is asked first, --lookups words a run, and
 no question about a word goes to a model before it answered. The calls go through the studio's gateway when
 ALMONIUM_GATEWAY_URL is set, as the writers' and the repair's do. What stands is written to
@@ -84,6 +84,7 @@ STATE_FOLDER = ingest_v4.OUT / "settle-state"
 STATE, SUMMARY = "state.json", "summary.json"
 TRIES = 3  # a question that got no answer this many times is left alone, and counted on the page
 HELD = []  # why the gateway holds the calls, once it has said so: the run asks nothing more
+UNTIL = [0.0]  # --minutes: the time after which a run starts no other question (0: none)
 
 
 PLURAL = ('For a plural there is a third answer, "add": the entry\'s plural is right and the sources\' is a second accepted one (French "cameramen" and '
@@ -295,6 +296,8 @@ def by_gateway(a, asked, system, headword):
     import review_v4  # here: only a run that asks needs it
     if HELD:
         return "held"
+    if UNTIL[0] and time.time() > UNTIL[0]:
+        return "later"  # the run's time is up: the next run asks
     try:
         answer, usage = review_v4.ask_gateway(f"claude:{a.model}:{a.effort}", asked, system, SCHEMA, purpose="lexicon_settle", prompt_cache=True)
     except review_v4.Wall as held:
@@ -487,6 +490,7 @@ def auto(a, today=None, lookup=None):
     global FACTS
     FACTS = set(AUTO_FACTS)
     del HELD[:]
+    UNTIL[0] = time.time() + 60 * a.minutes if getattr(a, "minutes", 0) else 0.0
     folder = STATE_FOLDER
     try:
         state = json.loads((folder / STATE).read_text(encoding="utf-8"))
@@ -571,6 +575,7 @@ def main():
     ap.add_argument("--calls", type=int, default=20, help="--auto: at most this many questions in this run")
     ap.add_argument("--day", type=int, default=1000, help="--auto: at most this many questions in a day, over every run")
     ap.add_argument("--lookups", type=int, default=300, help="--auto: at most this many words asked of a source that is asked by the word, one a second")
+    ap.add_argument("--minutes", type=int, default=0, help="--auto: start no question later than this many minutes into the run (0: no such limit)")
     a = ap.parse_args()
     STOP_FILE = a.stop_file
     if a.auto:

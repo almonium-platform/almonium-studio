@@ -240,3 +240,19 @@ def test_an_american_source_alone_says_nothing_against_a_british_stress():
     assert [(lead["variety"], lead["fact"]) for lead in settle_v4.leads_of("en", entry, american)] == [("en-US", "stressed syllable")]
     unnamed = {"nearsighted": (set(), [(set(), "/ˈnɪəsaɪtɪd/", False)], set(), {"the English Wiktionary"})}
     assert [lead["variety"] for lead in settle_v4.leads_of("en", entry, unnamed)] == ["en-US", "en-GB"]  # named for no place: of either
+
+
+def test_a_run_starts_no_question_once_its_time_is_up(tmp_path, monkeypatch):
+    import review_v4
+    a, _, _ = automatic(tmp_path, monkeypatch, [(f"palabra{n}", word("/pa.ˈla.bɾa/", gender="Masc")) for n in range(3)])
+    a.minutes, a.calls, clock, asked = 10, 3, [1000.0], []
+
+    def answer(seat, user, system, schema, **_):
+        asked.append(seat)
+        clock[0] += 601  # the first answer takes the run past its ten minutes
+        return {"decisions": [{"n": 1, "verdict": "keep", "why": "w"}]}, {"cost_usd": 0.001}
+    monkeypatch.setenv("ALMONIUM_GATEWAY_URL", "http://studio.test/api/v1")
+    monkeypatch.setattr(review_v4, "ask_gateway", answer)
+    monkeypatch.setattr(settle_v4.time, "time", lambda: clock[0])
+    said = settle_v4.auto(a, today="2026-12-26")
+    assert asked == ["claude:m:medium"] and said["asked_today"] == 1 and said["total"]["waiting"] == 2  # the rest at the next run

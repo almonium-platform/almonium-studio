@@ -25,7 +25,12 @@ HOME = Path("/home/almonium/lexicon")
 CHECKOUT = HOME / "almonium-studio"
 PYTHON = str(HOME / "venv" / "bin" / "python")
 CALLS = "20"  # paid calls a run at most; repair_v4.py holds a day to 100
-SECOND_LOOKS = "20"  # questions about a contradicted fact a run at most; settle_v4.py holds a day to 1,000
+# Questions about a contradicted fact: a run at most, a day at most, side by side, and the minutes into a run
+# after which no other is started (the unit ends a run at one hour). Twenty a run and a thousand a day on the
+# first morning; the owner had the limits lifted the same day so that the first 3,000 would not take three days
+# ("for initial ingestion let's lift them and get it done today", 26 December 2026). An ordinary day brings
+# some tens, so these stand only against a fault that makes a question of every entry.
+SECOND_LOOKS, A_DAY, SIDE_BY_SIDE, MINUTES = "1500", "6000", "6", "35"
 
 
 def run(*command, env=None, cwd=None):
@@ -50,7 +55,8 @@ def main():
     command = ["nice", "-n", "15", PYTHON, "lexicon/repair_v4.py"] + (["--mend", CALLS] if paid else [])
     failed = 0
     # without a gateway the second look still counts, and still asks the sources that are asked by the word
-    for command in (command, ["nice", "-n", "15", PYTHON, "lexicon/settle_v4.py", "--auto", "--calls", SECOND_LOOKS if paid else "0"]):
+    for command in (command, ["nice", "-n", "15", PYTHON, "lexicon/settle_v4.py", "--auto", "--calls", SECOND_LOOKS if paid else "0",
+                                       "--day", A_DAY, "--workers", SIDE_BY_SIDE, "--minutes", MINUTES]):
         done = run(*command, cwd=CHECKOUT, env=env)
         print((done.stdout or "").strip()[-2000:])
         if done.returncode != 0:
