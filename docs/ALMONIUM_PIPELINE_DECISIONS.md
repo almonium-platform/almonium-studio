@@ -5760,3 +5760,21 @@ book's page, where nobody reads it.
   settled on the book's own page, beside its text; the button is not offered for it.
 - The latest measurement of a book speaks for it: one read again after the rule was mended
   leaves the page by itself.
+- **A fault that several books share is said once, as an error** (`import_faults.tell_patterns`).
+  `PATTERN_BOOKS = 3` public originals of one library with the same reason inside
+  `PATTERN_SPAN = 24 hours` are logged as one line that starts "Import pattern:" and names the
+  library, the reason, the count and the books. A library and a reason are said once in that
+  span (`ImportPattern`, one row for a library, a reason and a day), so the fourth book of the
+  day says nothing; a book is counted once however often it is fetched or read again, and a
+  book that was counted in what was said is not counted on a later day. Two books can be
+  chance. A doubt of the source check about one passage (`source_not_the_authors`) is never a
+  pattern: most Gutenberg books have a title page or a note the check is not sure of.
+- **Where it is looked for.** A failed download, a finished or failed ingest of a public book
+  and a source check that found the file wrong each ask for one look
+  `PATTERN_WAIT_SECONDS = 300` later (`waiting.once`, so a list of twelve books asks once), and
+  the job `tell_import_patterns` counts. It runs in a worker and not in the clock: the alert
+  reads only lines marked ERROR, and the clock's lines carry no level.
+- **The alert.** "Studio logging errors" fires on more than five errors in fifteen minutes, so
+  one line would not have reached anybody. The rule "An import fault shared by several books"
+  (`almonium-infra`, `grafana/alerting/rules-warning.json`) fires on one line that starts
+  "Import pattern:".

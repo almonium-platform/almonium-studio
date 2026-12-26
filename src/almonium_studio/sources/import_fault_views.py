@@ -35,6 +35,8 @@ def imports_to_look_at(request):
             "books": len({fault.edition.pk for fault in found}),
             "days": days,
             "spans": SPANS,
+            "patterns": import_faults.told(days),
+            "pattern_books": import_faults.PATTERN_BOOKS,
         },
     )
 

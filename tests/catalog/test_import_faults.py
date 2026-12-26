@@ -178,3 +178,103 @@ def test_the_page_groups_by_reason_and_library_and_a_look_takes_a_book_off(admin
         "No import of the last 1 day has anything"
         not in admin_client.get(url, {"days": 1}).content.decode()
     )
+
+
+SMALL = "Shape suspect: 5 body chapter(s) of 12; the story is 49% of the text"
+
+
+def errors(caplog):
+    return [record.getMessage() for record in caplog.records if record.levelname == "ERROR"]
+
+
+def test_three_books_of_one_library_with_one_reason_are_said_once(caplog):
+    from almonium_studio.catalog.models import ImportPattern
+
+    first, second = book("berkut"), book("tini")
+    note(first, SMALL), note(second, SMALL)
+    note(book("carol", "gutenberg", language="en"), SMALL)  # another library's book
+    assert import_faults.tell_patterns() == [] and errors(caplog) == []  # two can be chance
+
+    third = book("zemlia")
+    note(third, SMALL)
+    (pattern,) = import_faults.tell_patterns()
+
+    assert (pattern.library, pattern.reason) == ("eltec", "small_story")
+    assert set(pattern.books) == {str(first.pk), str(second.pk), str(third.pk)}
+    (said,) = errors(caplog)
+    assert said.startswith(
+        'Import pattern: 3 books from ELTeC in a day with one fault, "The story is a small '
+        'part of the text": berkut-uk, tini-uk, zemlia-uk.'
+    )
+    assert "/imports-to-look-at/?days=1#small_story" in said
+
+    # the fourth book of the day, and a book read again, say nothing more
+    note(book("stezhky"), SMALL), note(first, SMALL)
+    assert import_faults.tell_patterns() == []
+    assert len(errors(caplog)) == 1 and ImportPattern.objects.count() == 1
+
+
+def test_books_already_said_are_not_counted_again_on_a_later_day(caplog):
+    now = timezone.now()
+    known = [book(slug) for slug in ("berkut", "tini", "zemlia")]
+    for edition in known:
+        note(edition, SMALL)
+    assert len(import_faults.tell_patterns(now)) == 1
+
+    # the next day the three are read again and are still wrong, and one new book comes in
+    tomorrow = now + timedelta(hours=30)
+    for edition in (*known, book("stezhky")):
+        fresh = note(edition, SMALL)
+        QAWarning.objects.filter(pk=fresh.pk).update(created_at=tomorrow - timedelta(hours=1))
+    assert import_faults.tell_patterns(tomorrow) == []
+
+    # two more new ones make three that were never said
+    for slug in ("voly", "zillia"):
+        fresh = note(book(slug), SMALL)
+        QAWarning.objects.filter(pk=fresh.pk).update(created_at=tomorrow - timedelta(hours=1))
+    (again,) = import_faults.tell_patterns(tomorrow)
+
+    assert len(again.books) == 3 and len(errors(caplog)) == 2
+    assert errors(caplog)[1].startswith("Import pattern: 3 books from ELTeC")
+
+
+def test_a_doubt_about_a_passage_is_about_its_book_and_no_pattern(caplog):
+    for slug in ("one", "two", "three"):
+        note(
+            book(slug, "gutenberg", language="en"), "Perhaps not the author's text (editor).",
+            code="source_not_the_authors", severity=QAWarning.Severity.WARNING,
+        )  # fmt: skip
+
+    assert import_faults.tell_patterns() == [] and errors(caplog) == []
+
+
+def test_title_pages_from_one_library_are_a_pattern_and_the_page_shows_it(admin_client, caplog):
+    for slug in ("intermezzo", "marusia", "khrest"):
+        book(slug, "wikisource", failed=NO_TEXT)
+
+    (pattern,) = import_faults.tell_patterns()
+
+    assert (pattern.library, pattern.reason) == ("wikisource", "hardly_any_text")
+    page = admin_client.get(reverse("catalog:imports-to-look-at")).content.decode()
+    assert "Said as a pattern" in page
+    assert "Import pattern: 3 books from Wikisource in a day with one fault" in page
+
+
+def test_a_fault_asks_for_one_look_however_many_books_have_one(monkeypatch):
+    from almonium_studio.catalog.models import WaitingJob
+    from almonium_studio.sources import tasks
+
+    for slug in ("intermezzo", "marusia", "khrest"):
+        edition = book(slug, "wikisource")
+        tasks._fail_download(edition, edition.source_download, NO_TEXT)
+
+    wait = WaitingJob.objects.get()
+    assert wait.task == import_faults.PATTERN_TASK == tasks.tell_import_patterns.name
+    assert wait.due_at > timezone.now() + timedelta(seconds=import_faults.PATTERN_WAIT_SECONDS - 5)
+    # the job the clock then sends says the pattern
+    assert tasks.tell_import_patterns.run() == 1 and tasks.tell_import_patterns.run() == 0
+    # a count that cannot be asked for never costs the import
+    monkeypatch.setattr(
+        "almonium_studio.jobs.waiting.once", lambda *a, **k: (_ for _ in ()).throw(RuntimeError())
+    )
+    import_faults.look_for_patterns()

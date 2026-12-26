@@ -671,3 +671,33 @@ class SourceShape(TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.title or self.source_url}: {self.verdict}"
+
+
+class ImportPattern(models.Model):
+    """A fault that several imports of one library shared within a day, said once.
+
+    One book with a suspect shape may be the book; three of one library with the same reason
+    are a fault in how that library is read. ``sources/import_faults.tell_patterns`` logs one
+    error for it and writes this row, so that the fourth book of the day, and the same books
+    read again tomorrow, do not say it a second time.
+    """
+
+    library = models.CharField(max_length=40)
+    reason = models.CharField(max_length=100)
+    # the day it was said, in UTC: one row for a library and a reason on a day
+    day = models.DateField()
+    # the ids of the editions that were counted
+    books = models.JSONField(default=list)
+    said = models.TextField()
+    told_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-told_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["library", "reason", "day"], name="one_import_pattern_a_day"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.library}: {self.reason} ({len(self.books)} books, {self.day})"

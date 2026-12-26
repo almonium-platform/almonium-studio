@@ -1936,3 +1936,10 @@ it reads the notes the import, the refused downloads and the source check have w
   found"**: these hold the book's paid work; settle them on the book's page.
 - **"The file holds hardly any text" under Wikisource**: the page that was asked for is a
   title page or a list of editions. The text is on another page; give the book that address.
+- **The alert "An import fault shared by several books"**: three books (`PATTERN_BOOKS`) of
+  one library had the same reason within a day. The line names them; the page shows them
+  under "Said as a pattern" and under the reason. It is said once a day for a library and a
+  reason, so look at the page for how many there are by now. Nothing was stopped by it: a
+  file that is no book was refused as before, a suspect shape is on the shelf if it was
+  brought in for the shelf. Mend the reader and read the books again; do not start paid work
+  on books of that library until then.

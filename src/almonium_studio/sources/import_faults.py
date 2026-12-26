@@ -20,9 +20,17 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, SourceDownload, Work
+from almonium_studio.catalog.models import (
+    Edition,
+    ImportPattern,
+    PipelineRun,
+    QAWarning,
+    SourceDownload,
+    Work,
+)
 from almonium_studio.sources import source_shape
 from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING, WARNING_CODE
 
@@ -31,6 +39,17 @@ logger = logging.getLogger(__name__)
 # How far back the page looks unless it is asked for more, in days.
 LOOK_BACK_DAYS = 30
 NAMELESS_NOTE = "chapters_without_a_name"
+# This many books of one library with one reason inside ``PATTERN_SPAN`` are said as a
+# pattern: two can be chance, and on 26 December 2026 the day's eleven ELTeC novels would
+# have said theirs at the third.
+PATTERN_BOOKS = 3
+PATTERN_SPAN = timedelta(hours=24)
+# How long after a fault is written the patterns are looked for, in seconds: the books of
+# one list come in minutes apart, and one look then counts them together.
+PATTERN_WAIT_SECONDS = 300
+PATTERN_TASK = "almonium_studio.catalog.tasks.tell_import_patterns"
+# The line starts with this, so that an alert can be set on it alone.
+PATTERN_OPENING = "Import pattern:"
 UPLOAD = "upload"
 # What each reason is called on the page, in the order the page shows them: first the files
 # that are no book, then the chapters cut wrong, then what the source check doubts.
@@ -254,3 +273,85 @@ def looked_at(edition: Edition, user=None) -> int:
     return edition.warnings.filter(code__in=NOTES, resolved_at=None).update(
         resolved_at=timezone.now(), resolved_by=user if getattr(user, "pk", None) else None
     )
+
+
+# A doubt about one passage is about that book: most Gutenberg books have a title page or a
+# note the check is not sure of, and three of them in a day say nothing about the library.
+NO_PATTERN = frozenset({WARNING_CODE})
+
+
+def look_for_patterns() -> None:
+    """Called where a fault was just written: have the patterns looked for, once, in a while.
+
+    However many books ask inside ``PATTERN_WAIT_SECONDS``, one job looks (``waiting.once``).
+    It runs in a worker, whose log lines carry their level: the clock's own do not, and the
+    alert reads only lines marked as errors.
+    """
+
+    from almonium_studio.jobs import waiting
+
+    try:
+        with transaction.atomic():
+            waiting.once(PATTERN_TASK, [], seconds=PATTERN_WAIT_SECONDS)
+    except Exception:  # counting faults must never fail the import that had one
+        logger.exception("Could not ask for the import patterns to be looked for.")
+
+
+def tell_patterns(now: datetime | None = None) -> list[ImportPattern]:
+    """Log one error for each fault that several imports of one library share; what was said.
+
+    Counted are the books with the reason inside the last ``PATTERN_SPAN``, each once however
+    often it was fetched or read again. A library and a reason are said once in that span,
+    and a book that was counted in what was said is not counted again on a later day: reading
+    yesterday's three books again says nothing new.
+    """
+
+    now = now or timezone.now()
+    since = now - PATTERN_SPAN
+    shared: dict[tuple[str, str], list[Fault]] = {}
+    for fault in faults(since):
+        if fault.reason not in NO_PATTERN:
+            shared.setdefault((fault.library, fault.reason), []).append(fault)
+    told = []
+    for (library, reason), found in sorted(shared.items()):
+        if len(found) < PATTERN_BOOKS:
+            continue
+        before = ImportPattern.objects.filter(library=library, reason=reason)
+        if before.filter(told_at__gt=since).exists():
+            continue
+        counted = {book for books in before.values_list("books", flat=True) for book in books}
+        fresh = sorted(
+            (fault for fault in found if str(fault.edition.pk) not in counted),
+            key=lambda fault: fault.at,
+        )
+        if len(fresh) < PATTERN_BOOKS:
+            continue
+        names = ", ".join(fault.edition.slug for fault in fresh[:8])
+        more = f" and {len(fresh) - 8} more" if len(fresh) > 8 else ""
+        said = (
+            f"{PATTERN_OPENING} {len(fresh)} books from {library_label(library)} in a day with "
+            f'one fault, "{REASONS.get(reason, reason)}": {names}{more}. The fault is probably '
+            "in how this library's files are read, not in the books. See Imports to look at "
+            f"(/imports-to-look-at/?days=1#{reason})."
+        )
+        try:
+            with transaction.atomic():
+                pattern = ImportPattern.objects.create(
+                    library=library,
+                    reason=reason,
+                    day=now.date(),
+                    books=[str(fault.edition.pk) for fault in fresh],
+                    said=said,
+                    told_at=now,
+                )
+        except IntegrityError:  # another worker said it this very moment
+            continue
+        logger.error("%s", said)
+        told.append(pattern)
+    return told
+
+
+def told(days: int) -> list[ImportPattern]:
+    """The patterns that were said in the last ``days`` days, the newest first."""
+
+    return list(ImportPattern.objects.filter(told_at__gte=timezone.now() - timedelta(days=days)))

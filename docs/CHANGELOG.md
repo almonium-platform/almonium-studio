@@ -12,6 +12,10 @@ keeps only what is open. Cross-repository work names its repository.
   page counts them by reason and by the library the text came from, so that a fault many books of
   one library share shows as one line with a count, not as a note on each book that nobody
   opened. Decisions, "Import faults are counted together".
+- Three books of one library with the same import fault within a day are logged as one error
+  ("Import pattern: 3 books from ELTeC in a day with one fault, ..."), once a day for a library
+  and a reason, and an alert of its own sends it (`almonium-infra`): the alert on Studio errors
+  needs more than five lines in a quarter of an hour.
 - One writer of a book's text at a time, by one lock for the book. The writers were kept
   apart by an agreed order of row locks that nothing held; reading every place that locks
   found seven more out of it. A transaction that changes or locks a book's paragraphs or

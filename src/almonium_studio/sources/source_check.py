@@ -431,6 +431,10 @@ def act(run: PipelineRun, answer: dict) -> None:
     not_whole = _not_whole(edition, run, answer)
     if (unsure or lost or not_whole) and edition.status == Edition.Status.READY:
         Edition.objects.filter(pk=edition.pk).update(status=Edition.Status.REVIEW)
+    if lost or not_whole:
+        from almonium_studio.sources import import_faults
+
+        import_faults.look_for_patterns()
 
 
 def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:

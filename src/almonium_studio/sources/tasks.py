@@ -25,6 +25,7 @@ from almonium_studio.ingest.source import ingest_source, source_format
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.publishing.gate import publishes_as_arrived, shelf_check_blocker
 from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources import import_faults
 from almonium_studio.sources.import_events import send_private_import_event
 from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.source_shape import UNREADABLE_WARNING, record_shape
@@ -126,6 +127,8 @@ def process_source_edition(self, edition_id: str) -> None:
                     "updated_at",
                 ]
             )
+        if edition.work.visibility == Work.Visibility.PUBLIC:
+            import_faults.look_for_patterns()
     except Exception as error:
         edition.status = Edition.Status.FAILED
         edition.save(update_fields=["status", "updated_at"])
@@ -138,6 +141,8 @@ def process_source_edition(self, edition_id: str) -> None:
                 send_private_import_event(edition, progress=run.progress, error=run.error)
             except Exception:
                 logger.exception("Could not report failure for private import %s", edition.id)
+        else:
+            import_faults.look_for_patterns()
         raise
     finally:
         temporary_path.unlink(missing_ok=True)
@@ -466,6 +471,14 @@ def _fail_download(edition: Edition, record: SourceDownload, reason: str) -> Non
         edition.status = Edition.Status.FAILED
         edition.save(update_fields=["status", "updated_at"])
     logger.warning("Download for edition %s failed: %s", edition.id, reason)
+    import_faults.look_for_patterns()
+
+
+@shared_task(name="almonium_studio.catalog.tasks.tell_import_patterns", acks_late=True)
+def tell_import_patterns() -> int:
+    """Say each fault that several imports of one library share, once (import_faults.py)."""
+
+    return len(import_faults.tell_patterns())
 
 
 def retry_source_download(edition: Edition) -> bool:

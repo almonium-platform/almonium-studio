@@ -17,6 +17,13 @@
   <p>No import of the last {{ days }} day{{ days|pluralize }} has anything to look at.</p>
   {% endif %}
 </section>
+{% if patterns %}
+<section class="panel">
+  <h2>Said as a pattern</h2>
+  <p class="muted">When {{ pattern_books }} books of one library have the same reason within a day, one error is logged for all of them, and the alert "An import fault shared by several books" sends it. A library and a reason are said once a day.</p>
+  <ul>{% for pattern in patterns %}<li><small>{{ pattern.told_at|date:"j M Y H:i" }}</small> · {{ pattern.said }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 {% for group in groups %}
 <section class="panel" id="{{ group.reason }}">
   <h2>{{ group.label }} <small class="muted">· {{ group.count }} book{{ group.count|pluralize }}</small></h2>
