@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-27
 
+- Decision, no code: paid writing starts with the first chapter of a level, not a whole
+  book; a level comes before a translation; English is set beside every non-English original
+  and no other pair is made ahead of a reader's asking; a human translation that is free to
+  use is taken before a machine one is written. Decisions, "What is made first: a first
+  chapter at a level, and English beside the original"; runbook, "Before queueing paid
+  writing for a book". Not built: the one-chapter production and the reader's request for
+  the rest.
 - Book subjects: a story's place is given as it is on today's map first, and a state that no
   longer exists beside it; a work whose every place or time was struck is asked about once
   more; `describe_books --again` asks about named works that have their codes

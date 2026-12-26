@@ -6162,3 +6162,63 @@ interest `5*` and style `6*`. A filter added later reads codes the books already
 
 Tests: `tests/catalog/test_book_subjects.py`; almonium-be `BookSubjectsControllerTest`,
 `BookEditionRepositoryTest`.
+
+## What is made first: a first chapter at a level, and English beside the original (27 December 2026)
+
+**The need.** Until today a book chosen for paid work got all of it: every chapter at B2 and
+at B1, and translations into several languages. Nobody reads the library yet, so every such
+choice was a guess, and a wrong guess cost a whole book. The owner, 27 December: "4 books
+with ch1 done is a better net cast than 1 book (which may be badly chosen) with full
+adaptation"; "side-translations are probably less interesting and harder to get (scale like
+n^2 fast): UK-ES only works for Ukrainians learning Spanish, but Spanish B1 works for every
+intermediate Spanish learner"; "English translations are the safest choice overall"; "human
+translations exist and rival us ... adaptations are rare".
+
+**The rule.** It says what is queued, by a person or a session, in this order.
+
+- **A book arrives in one of three depths.** Text only (the "dry import": the original and
+  its source check, `SourceDownload.shelf_only`). Text with everything read from it (the
+  "full import": summary, pitch, subjects, the level the original is at), and no level or
+  translation written. Then paid writing, which is the rest of this rule.
+- **A level starts as one chapter.** The first chapter of the story, at B2 or B1, is written
+  and judged, and published as a sample; the rest of the book is written when readers ask
+  for it. Four books with a first chapter cost about what one whole book costs and say
+  which of the four is wanted.
+  - Only where the book has at least five chapters. A shorter book is written whole: one
+    chapter of three is most of it.
+  - The first chapter of the story, not a preface, a dedication or a translator's note.
+  - A chapter that does not reach its level is kept and not published, as a level is today.
+- **Some books stay whole.** The levels published by this day (202 of the 219 written) are
+  the full examples; a new whole book is the owner's choice, by name.
+- **A level comes before a translation.** A level of a Spanish book serves every learner of
+  Spanish. A translation serves only readers of the language it is in.
+- **English beside every non-English original, and nothing else by default.** English is the
+  one language most readers share. A translation between two other languages (Ukrainian to
+  Spanish) serves one group of readers, and the pairs grow as the square of the languages,
+  so it is made when a reader asks for it (the edition bought once, almonium-be
+  `EditionPurchase`), never ahead of them.
+- **A human translation before a machine one.** Where a translation that is free to use
+  exists it is brought in and set beside the original; a machine translation is written only
+  where none is. Human translations are what readers trust and what others already offer;
+  levels are what almost nobody has, and they are where the paid work goes.
+
+**What stood on this day** (production, the library's own books): 263 originals, 219 levels
+(B2 117, B1 86; 15.1 million words), 442 machine translations (126 into English, 316 into
+German, Spanish, French, Ukrainian, Portuguese and Italian) and one human translation. In the
+ledger, at plan prices, the levels are USD 83, the translations into English USD 38 and into
+other languages USD 38, of USD 365 for all book work. The 316 stay published; no more are
+queued.
+
+**Not built.** Today the rule is kept by whoever queues the work.
+
+- A production writes whole books. Its first step already writes and judges one chapter
+  (`levels/adaptation_floor.queue_probe`), but that chapter is the one that fits the trial's
+  size limits (`levels/adaptation.fits_one_pilot`), not the first, and a level is published
+  when the whole book is written.
+- Nothing shows a reader a level that holds one chapter, and nothing takes "the rest of this
+  book" as a request.
+- `produce --languages` takes any language; nothing refuses a pair without English.
+- Nobody looks for a free human translation before a machine one is queued.
+
+**Unchanged.** A translation is never given levels. A source over `LONG_BOOK_WORDS` waits
+for the owner's yes. Text that was paid for is kept.

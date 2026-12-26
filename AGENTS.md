@@ -215,6 +215,12 @@ seams between them were not.
   without it: say the book's word count and ask. Os Maias (211,819 words)
   has its answer: its B2 is finished off and no B1 is made (the owner,
   25 December 2026).
+- What is queued, and in what order, is decided (the owner, 27 December 2026;
+  `docs/ALMONIUM_PIPELINE_DECISIONS.md`, "What is made first"): the first
+  chapter of a level before a whole book, a level before a translation,
+  English beside a non-English original and no other pair unless a reader
+  asked, a free human translation before a machine one. Whole books and
+  other pairs are the owner's choice, by name.
 
 ## Working agreement
 

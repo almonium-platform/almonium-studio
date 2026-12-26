@@ -2114,3 +2114,16 @@ the edition's page in Studio, under the publish line.
   since no word of the level changed. Queueing the check then reads nothing and costs
   nothing, and makes it current again.
 
+
+## Before queueing paid writing for a book (27 December 2026)
+
+The order is in the decisions document, "What is made first: a first chapter at a level, and
+English beside the original". In short:
+
+- A level before a translation; one chapter of a level before a whole book (not built yet:
+  `produce --levels` writes the whole book, so until it is, start whole levels only for
+  books the owner names).
+- `produce <slug> --languages en` for a non-English original that has no English beside it,
+  after looking for a human translation that is free to use. No other language unless a
+  reader asked for it.
+- A source over 120,000 words needs the owner's yes either way.
