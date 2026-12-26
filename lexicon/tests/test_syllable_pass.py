@@ -91,3 +91,9 @@ def test_the_dots_are_written_into_every_place_that_has_the_transcription(tmp_pa
     (work / "second" / name).write_text(json.dumps({"answer": {"items": [{"n": n, "ipa": "/as.tɛ.ˈrɔi.da/"}]}}), encoding="utf-8")
     assert syllable_pass.apply(["pl"])["transcriptions dotted"] == 1 and result()["asteroida"] == ["/a.stɛ.ˈrɔi.da/"]  # the first model's dots
     assert syllable_pass.apply(["pl"])["files changed"] == 0  # once
+    # a second round: what was asked is set aside, and only what is still without dots is collected
+    written.update({word: json.loads((folder / f"{word}.json").read_text(encoding="utf-8")) for word in written})
+    counts = syllable_pass.collect(["pl"])
+    assert counts["pl", "to ask, each once"] == 1 and (work / "round-1" / "first").is_dir() and not (work / "first").exists()
+    assert "matki" in syllable_pass.question(json.loads((work / "batches" / "pl-00000.json").read_text(encoding="utf-8")))
+    assert syllable_pass.answers("first") == {}

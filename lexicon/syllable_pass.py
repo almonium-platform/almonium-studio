@@ -9,7 +9,7 @@ of both get the symbol list and its conventions and write the dots; this pass pu
 written before, in their own files.
 
   collect   every transcription of a written entry with a syllable boundary left out, once for each spelling
-            and transcription, in batches
+            and transcription, in batches; run again after apply, it starts a round over what is left
   ask       each batch to a model through the studio's gateway: it returns each transcription with the dots
   check     the transcriptions in which the number of syllables is a judgement (two vowel letters side by side:
             a diphthong, or two syllables), in batches of their own, to a second model that does not see the
@@ -113,7 +113,16 @@ def accepts(old, new):
 
 
 def collect(langs):
-    """Write the batches: every transcription that wants dots, once for each spelling it stands on."""
+    """Write the batches: every transcription that wants dots, once for each spelling it stands on. Where a round
+    was asked before, its batches and answers are set aside first (round-1, round-2, ...): an answer is read
+    by the place of its item in its batch, and what was applied of that round is in the entries. So a second
+    round asks again about what the first left: the answers code refused and the ones the models differed on."""
+    if any(any((WORK / kind).glob("*.json")) for kind in FOLDER):
+        aside = WORK / f"round-{1 + len(list(WORK.glob('round-*')))}"
+        aside.mkdir(parents=True)
+        for name in (*FOLDER, *FOLDER.values()):
+            if (WORK / name).is_dir():
+                (WORK / name).rename(aside / name)
     (WORK / "batches").mkdir(parents=True, exist_ok=True)
     counts = Counter()
     for lang in langs:
