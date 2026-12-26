@@ -19,6 +19,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
+from almonium_studio.jobs import handover
 from almonium_studio.levels.adaptation import queue_pilot, run_pilot
 from almonium_studio.levels.adaptation_floor import (
     ASKED_OTHERWISE,
@@ -2614,3 +2615,31 @@ def test_a_translated_paragraph_both_editors_fault_is_rewritten_for_its_meaning(
     assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he had already gone."
     revision = adaptation.blocks.get(block_id="c1.b1").revisions.latest("created_at")
     assert "both editors" in revision.notes
+
+
+def test_a_worker_told_to_finish_leaves_the_windows_it_has_not_begun_to_the_next(
+    adaptation, monkeypatch
+):
+    run = queue_edition_audit(adaptation.id)
+    auditor = Auditor([MATERIAL, MINOR])
+    # the worker is told to finish while the first window is being audited
+    monkeypatch.setattr(handover, "asked", lambda: auditor.calls >= 1)
+
+    with pytest.raises(handover.HandedOver):
+        run_edition_audit(run.id, provider=auditor)
+
+    # the window in hand was audited; no other was begun and the audit did not fail
+    assert auditor.calls == 1
+    run.refresh_from_db()
+    assert run.status == "running" and not run.error
+
+    # jobs/watch.py puts the run back for the worker the job is sent to
+    PipelineRun.objects.filter(pk=run.pk).update(status="queued")
+    monkeypatch.setattr(handover, "asked", lambda: False)
+    run_edition_audit(run.id, provider=auditor)
+
+    # which audits the three windows that were left, and files what all four found
+    assert auditor.calls == 4
+    run.refresh_from_db()
+    assert run.status == "succeeded"
+    assert run.summary["review"]["counts"] == {"material": 1, "minor": 1, "uncertain": 0}

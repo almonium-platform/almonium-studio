@@ -32,6 +32,8 @@ app.conf.imports = (
     "almonium_studio.dictionary.tasks",
     "almonium_studio.difficulty.tasks",
     "almonium_studio.extras.tasks",
+    # no task: a worker told to finish says so to its jobs (jobs/handover.py)
+    "almonium_studio.jobs.handover",
     # no task: the question every worker answers about its places (jobs/servers.py)
     "almonium_studio.jobs.servers",
     "almonium_studio.levels.tasks",

@@ -56,6 +56,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.jobs.causes import ALREADY_RUNNING
+from almonium_studio.jobs.handover import HandedOver, leave_if_asked
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
 LEASE_DURATION = timedelta(minutes=10)
@@ -775,6 +776,7 @@ def analyze_chapters(run_id: str, *, provider=None) -> None:
         refresh_projections(run_id, token=token)
         results = []
         for window in plan["windows"]:
+            leave_if_asked()
             _current_plan(run, spec)
             _update_run(run, token, status=PipelineRun.Status.RUNNING)
             ai_run = _attempt(run, window, spec, configuration, prompt, provider)
@@ -789,6 +791,14 @@ def analyze_chapters(run_id: str, *, provider=None) -> None:
             refresh_projections(run_id, token=token)
         _current_plan(run, spec)
         _update_run(run, token, status=PipelineRun.Status.SUCCEEDED, finished_at=timezone.now())
+    except HandedOver:
+        # This worker was told to finish (jobs/handover.py). The chapters read are kept under
+        # their text; the run is given up, so that the worker the job is sent to takes it at
+        # once and not when the lease has run out.
+        PipelineRun.objects.filter(id=run.id, summary__lease=token).update(
+            status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
+        )
+        raise
     except Exception as error:
         PipelineRun.objects.filter(id=run.id, summary__lease=token).update(
             status=(
@@ -867,6 +877,8 @@ def _read_with_judges(run: PipelineRun, token: str, spec: dict, plan: dict, prov
     workers = max(1, settings.DIFFICULTY_JUDGE_WORKERS)
 
     def read(chapter_id: str) -> tuple[str, list[dict]]:
+        # a worker told to finish reads the chapters it has begun and leaves the others
+        leave_if_asked()
         try:
             return chapter_id, judge_verdicts(edition, chapters[chapter_id], provider=provider)
         finally:

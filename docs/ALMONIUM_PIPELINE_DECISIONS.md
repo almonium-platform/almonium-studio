@@ -5483,3 +5483,33 @@ stood half read until someone started them by hand:
   `TAKEN_BACK_AT_MOST` = 3 times a run. The two-hour sweep only closed it.
 - **The source check then refused the book**, because a chapter whose reading had failed would be
   shown as out of date instead. It has nothing to lose, so it no longer counts.
+
+## A job leaves a worker that is told to finish (26 December 2026)
+
+- **The rule**: a job is written so that any worker can take the rest of it at the next
+  piece. The owner, that morning: "we need to design all our jobs to be easily scalable - we
+  have 3 servers, we have tons of releases", and "maximum granularity in tasks, we already
+  fingerprint and hand over lots of it".
+- **What happened**: a release tells the earlier `plans` workers to take nothing new and
+  finish. A job there is a whole step of a book (every chapter read by the judges, an hour
+  and more), so the worker stayed that long. Three of them held the three places allowed to
+  finish on altair for over two hours, and three releases in twenty minutes (05:33, 05:50,
+  05:53 Kyiv) each removed the worker before them with its jobs.
+- **How** (`jobs/handover.py`): the worker leaves a file when Celery tells it to stop
+  (`worker_shutting_down`). A job calls `leave_if_asked()` before each piece; the pieces in
+  hand are finished and kept, the next raises `HandedOver`. `watched` (`jobs/watch.py`) puts
+  the run back to "queued" and has the clock send the job at once (`waiting.later`, 0
+  seconds, the same tries): no retry is spent and the run is not counted as taken back from
+  a dead worker. `HandedOver` is not an `Exception`, because every job closes its run as
+  failed on one.
+- **Which jobs** (the three that held workers that morning): the chapter analysis
+  (`analyze_edition_chapters`, by chapter; it gives its lease up so the next worker need not
+  wait ten minutes for it), the fidelity audit (`audit_edition_fidelity`, by chapter or
+  window) and a level's writing (`adapt_book`, by window). Each already found its paid work
+  again by content when started again; nothing new is stored.
+- **Not yet**: the translation on a plan (`translate_edition_on_plan` is not under
+  `watched`), its review, the summaries, the pitches, the glosses and the alignment finish
+  whole on the worker that began them. A new long job gets a `leave_if_asked()` between its
+  pieces and runs under `watched`.
+- `plans_finishing_max` went from 3 to 8 the same morning (almonium-infra), for the jobs
+  that still finish whole.

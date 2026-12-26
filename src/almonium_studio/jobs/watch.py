@@ -23,6 +23,10 @@ hand, and the janitor would only have closed them as failed after two hours.
 
 A run taken back ``TAKEN_BACK_AT_MOST`` times is closed as left behind instead: a job that
 takes its worker down every time (out of memory, say) must not be started for ever.
+
+A worker told to finish at a release does not keep a long job to its end: the job stops
+before its next piece (``jobs/handover.py``), and ``watched`` puts its run back to "queued"
+and has it sent again at once.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun, WaitingJob
 from almonium_studio.jobs.causes import left_behind
+from almonium_studio.jobs.handover import HandedOver
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +162,33 @@ def watched(task, args: list, run_id=None, *, take: bool = True, every: float = 
     thread.start()
     try:
         yield True
+    except HandedOver:
+        # the worker was told to finish and the job stopped before its next piece
+        # (jobs/handover.py): the run is anybody's again and the job is sent at once
+        done.set()
+        thread.join()
+        _give_on(name, arguments, tries, run_id)
     finally:
         done.set()
         thread.join()
         WaitingJob.objects.filter(task=name, key=_note_key(arguments)).delete()
+
+
+def _give_on(name: str, arguments: list, tries: int, run_id) -> None:
+    """Put the run back for whoever takes the job next, and have the job sent now.
+
+    The clock sends it (``waiting.later``) within its half minute, with the tries it had:
+    being handed on is not a retry, and not one of the times a run was taken back from a
+    worker that stopped.
+    """
+
+    from almonium_studio.jobs import waiting
+
+    if run_id is not None:
+        PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
+            status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
+        )
+    waiting.later(name, arguments, seconds=0, tries=tries)
+    logger.info(
+        "%s%s is handed to another worker: this one was told to finish.", name, tuple(arguments)
+    )

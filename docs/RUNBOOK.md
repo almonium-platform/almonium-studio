@@ -647,6 +647,10 @@ a lost lock no longer stops a book"):
   A finishing worker keeps the delayed messages it holds until it exits.
   Since 25 December 2026 nothing on the plans queue waits that way: the clock
   sends the productions' ticks and the jobs that asked to be run again later.
+- Since 26 December 2026 a chapter analysis, a fidelity audit and a level's writing do not
+  stay with a finishing worker: each finishes the chapter or window in hand and is sent on
+  (`jobs/handover.py`; the old worker logs "is handed to another worker"). To see that a
+  worker was told: `docker exec <worker> ls /tmp | grep almonium-studio-finishing`.
 - A judge's reading of a chapter left by a dead worker is free again after
   five minutes (`pilot_difficulty.ABANDONED`); a whole reading of a book after
   ten (`chapter_analysis.LEASE_DURATION`). The job's message comes back by

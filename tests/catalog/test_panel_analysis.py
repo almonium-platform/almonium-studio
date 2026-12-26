@@ -19,6 +19,7 @@ from almonium_studio.difficulty.chapter_analysis import (
     edition_spec,
     queue_analysis,
 )
+from almonium_studio.jobs import handover
 
 pytestmark = pytest.mark.django_db
 
@@ -1041,3 +1042,30 @@ def test_a_reading_that_broke_off_before_the_windows_had_names_of_their_own_is_t
 
     assert len(judges.bodies) == read
     assert verdict["max_level"] == "B2"
+
+
+def test_a_worker_told_to_finish_leaves_the_chapters_it_has_not_begun_to_the_next(
+    edition, monkeypatch
+):
+    first = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    # the worker is told to finish while the judges read the first chapter
+    monkeypatch.setattr(handover, "asked", lambda: bool(first.bodies))
+    run = queue_analysis(str(edition.id))
+
+    with pytest.raises(handover.HandedOver):
+        analyze_chapters(str(run.id), provider=first)
+
+    # both judges finished the chapter in hand; the second chapter was not begun
+    assert len(first.bodies) == 2
+    run.refresh_from_db()
+    # the run is given up at once, not when its lease runs out, and it did not fail
+    assert run.status == PipelineRun.Status.QUEUED and not run.error
+
+    monkeypatch.setattr(handover, "asked", lambda: False)
+    second = Judges({"claude-opus-5-5": "B2", "gpt-6.1-sol": "C1"})
+    analyze_chapters(str(run.id), provider=second)
+
+    # the worker the job was sent to reads the chapter that was left, and only that
+    assert len(second.bodies) == 2
+    run.refresh_from_db()
+    assert run.status == PipelineRun.Status.SUCCEEDED

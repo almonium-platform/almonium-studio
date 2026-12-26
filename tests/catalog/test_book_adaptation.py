@@ -7,7 +7,15 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
+from almonium_studio.catalog.models import (
+    AIRun,
+    Chapter,
+    ContentBlock,
+    Edition,
+    PipelineRun,
+    Work,
+)
+from almonium_studio.jobs import handover
 from almonium_studio.levels.book_adaptation import book_plan, queue_book, run_book
 
 pytestmark = pytest.mark.django_db
@@ -684,3 +692,30 @@ def test_a_chapter_written_whole_is_asked_of_the_second_writer_when_refused(sour
     assert [model for model, _ in provider.asked] == ["test-model", SECOND]
     # asked for once more, neither is paid for a second time
     assert write().id == pilot.id and len(provider.asked) == 2
+
+
+def test_a_worker_told_to_finish_leaves_the_rest_of_the_book_to_the_next(source, monkeypatch):
+    run = queue_book(source.id, target_level="B1")
+    first = Provider()
+    # the worker is told to finish while the first window is being written
+    monkeypatch.setattr(handover, "asked", lambda: first.calls >= 1)
+
+    with pytest.raises(handover.HandedOver):
+        run_book(run.id, provider=first)
+
+    # the window in hand was written and kept; no other was begun, and nothing failed
+    assert first.calls == 1
+    run.refresh_from_db()
+    assert run.status == "running" and not run.edition.blocks.exists()
+    assert not AIRun.objects.filter(status="failed").exists()
+
+    # jobs/watch.py puts the run back for the worker the job is sent to
+    PipelineRun.objects.filter(pk=run.pk).update(status="queued")
+    monkeypatch.setattr(handover, "asked", lambda: False)
+    second = Provider()
+    run_book(run.id, provider=second)
+
+    # which buys the three windows that were left, not the one written
+    assert second.calls == 3
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.edition.blocks.count() == 4

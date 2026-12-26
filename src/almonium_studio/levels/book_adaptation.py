@@ -19,6 +19,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
+from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels import adaptation
 from almonium_studio.levels.adaptation import (
     MAX_BLOCKS,
@@ -287,6 +288,9 @@ def probe_chapters(source, target_level) -> dict[str, dict]:
 
 
 def _generate(child_id):
+    # a worker told to finish writes the windows it has begun and leaves the others
+    # (jobs/handover.py); a window written is found again by its text
+    leave_if_asked()
     close_old_connections()
     try:
         run_pilot(child_id)
@@ -301,6 +305,7 @@ def _run_children(children, provider, workers: int) -> None:
     if provider is not None:
         # Fake providers stay on the test DB connection; CI never calls the network.
         for child in children:
+            leave_if_asked()
             # the child's run records its failure; _collect reads it
             with contextlib.suppress(Exception):
                 run_pilot(child.id, provider=provider)
@@ -464,6 +469,7 @@ def run_book(run_id, *, provider=None):
         # ADAPTATION_WRITE_WORKERS requests in flight; stop launching batches after any failure.
         workers = max(1, settings.ADAPTATION_WRITE_WORKERS)
         for start in range(0, total, workers):
+            leave_if_asked()
             source.refresh_from_db()
             if book_plan(source)["source_hash"] != plan["source_hash"]:
                 raise ValueError(

@@ -55,6 +55,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
 )
 from almonium_studio.jobs.causes import ALREADY_RUNNING
+from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels.adaptation import (
     PILOT_VERSIONS,
     digest,
@@ -1034,6 +1035,7 @@ def run_edition_audit(run_id, *, provider=None) -> None:
         covered = read_by_all(edition, [spec]) if records else set()
         results = []
         for done, window in enumerate(plan["windows"], 1):
+            leave_if_asked()
             result = _audit_window(
                 run,
                 window,
@@ -1099,6 +1101,9 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
     covered = read_by_all(edition, specs) if records else set()
 
     def read(sequence: int) -> tuple[dict, set[str]]:
+        # a worker told to finish audits the chapters it has begun and leaves the others
+        # (jobs/handover.py); what was read is found again by its text
+        leave_if_asked()
         reads, pairs, seen = [], [], None
         for auditor, plan, (configuration, prompt) in zip(specs, plans, configured, strict=True):
             windows = [w for w in plan["windows"] if w["data"]["chapter_sequence"] == sequence]
