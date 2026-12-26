@@ -79,6 +79,17 @@ LABEL_WORDS = (
     r"|book|livre|libro|buch|tome|band)"
 )
 ROMAN = r"(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
+# A Roman numeral typed on a Cyrillic keyboard: Ukrainian "І" and "Х", "С", "М" look the same
+# in print. UkrLib's Місто numbers its first chapter with the Cyrillic letter and the others
+# with Latin ones; ELTeC's Захар Беркут numbers every chapter so.
+CYRILLIC_NUMERAL = str.maketrans("ІіХхСсМм", "IiXxCcMm")
+_CYRILLIC_NUMERAL_ONLY = re.compile(r"^[-–—(\[\s]*[ІіХхСсМмIVXLCDMivxlcdm]+[-–—.)\]:\s]*$")
+_BARE_NUMBER = re.compile(r"^[-–—(\[\s]*(?P<number>\d{1,3})[-–—.)\]:\s]*$")
+_BARE_ROMAN = re.compile(rf"^[-–—(\[\s]*{ROMAN}[-–—.)\]:\s]*$", re.IGNORECASE)
+# A document whose chapters are numbered in Roman numerals, at least this many of them, and
+# which has fewer than half as many paragraphs that are a bare number: those are page numbers
+# left in the text, not chapters. Кайдашева сім'я on UkrLib has "290" between V and VI.
+ROMAN_CHAPTERS_FOR_PAGE_NUMBERS = 2
 NUMERAL = rf"(?P<numeral>{ROMAN}|\d{{1,3}})"
 # "I.", "-II-", "CAPÍTULO I", "Kapitel 3:" ... and, with a label word, the
 # chapter's own title after a separator: "CAPÍTULO I. Perdido".
@@ -277,8 +288,27 @@ def chapter_headings(root: Tag) -> list[Tag]:
         # Partie" stands over an <h2> "I", and read as a chapter's start it took that
         # chapter's name and left the chapter to the one before
         found = [tag for tag in found if id(tag) not in spelled]
+    found = _without_page_numbers(found)
     times = Counter(normalize_text(tag).casefold() for tag in found)
     return [tag for tag in found if times[normalize_text(tag).casefold()] < REPEATED_HEADING_TIMES]
+
+
+def _without_page_numbers(found: list[Tag]) -> list[Tag]:
+    """Drop the bare numbers among chapters numbered in Roman numerals: they count pages."""
+
+    labels = [tag for tag in found if tag.name not in CHAPTER_HEADING_TAGS]
+    numbers = [tag for tag in labels if _BARE_NUMBER.match(normalize_text(tag))]
+    roman = [tag for tag in labels if _BARE_ROMAN.match(_latin_numeral(normalize_text(tag)))]
+    if len(roman) < ROMAN_CHAPTERS_FOR_PAGE_NUMBERS or not 0 < len(numbers) * 2 < len(roman):
+        return found
+    dropped = {id(tag) for tag in numbers}
+    return [tag for tag in found if id(tag) not in dropped]
+
+
+def _latin_numeral(text: str) -> str:
+    """A numeral typed in Cyrillic look-alikes, in Latin letters; any other text as it is."""
+
+    return text.translate(CYRILLIC_NUMERAL) if _CYRILLIC_NUMERAL_ONLY.match(text) else text
 
 
 # A table holding this share of a document's text is its layout, not a table of data: R.U.R.
@@ -314,7 +344,7 @@ def _is_label(tag: Tag) -> bool:
         return True
     if SPELLED_LABEL.match(text):
         return True
-    match = CHAPTER_LABEL.match(text)
+    match = CHAPTER_LABEL.match(_latin_numeral(text))
     if match is None:
         return False
     numeral = match.group("numeral") or match.group("labelled")

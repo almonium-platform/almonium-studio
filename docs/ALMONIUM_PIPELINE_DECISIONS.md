@@ -5778,3 +5778,41 @@ book's page, where nobody reads it.
   one line would not have reached anybody. The rule "An import fault shared by several books"
   (`almonium-infra`, `grafana/alerting/rules-warning.json`) fires on one line that starts
   "Import pattern:".
+
+## UkrLib texts, and chapter numbers typed in Cyrillic (26 December 2026)
+
+Six Ukrainian school classics came from Wikisource as a title page (the catalogue's link went
+to a page that lists printings), and what Wikisource does hold of them are scans of old
+printings in the spelling of their day. The owner named UkrLib (ukrlib.com.ua), which has the
+school programme in today's spelling.
+
+- **A new kind of download, `SourceDownload.Kind.UKRLIB`.** The site makes an EPUB of a text
+  when asked: `https://www.ukrlib.com.ua/books/getfile.php?tid=<the site's number>&type=2`
+  (`UKRLIB_EPUB_PATH`, `UKRLIB_EPUB_TYPE = "2"`); its page is `/books/printit.php?tid=<number>`.
+  Only that address on that host is fetched, with no other parameter, and no other library's
+  redirect may end there. Which texts there are is the backend's table
+  (`catalog/ukrlib-school.tsv`, its `docs/COPYRIGHT_AND_CATALOGUE.md`).
+- **`UKRLIB_MIN_BYTES = 4 KB`**, where every other library's file must be 24 KB (`MIN_BYTES`).
+  The site's EPUB has no pictures and no fonts: Камінний хрест, 3,000 words, is 15 KB. A file
+  that holds no text is still refused after it is read (`MIN_BOOK_CHARS`).
+- **The site cuts a long text into files of about 125,000 characters, in mid-chapter**, and
+  marks a chapter by a paragraph that is only its number. The EPUB reader already cuts at such
+  paragraphs and joins a file that opens in mid-chapter to the chapter before, so Місто reads as
+  its 28 chapters behind a page of epigraphs.
+- **A chapter number typed in Cyrillic letters is a chapter number**
+  (`chapter_split.CYRILLIC_NUMERAL`, the table the front-matter rule already used). Місто's
+  first chapter of each part is "І" in the Cyrillic letter and the rest are Latin; Кайдашева
+  сім'я has "IХ". Only a paragraph that is a numeral and nothing else is read so: "Сім" is a
+  word.
+- **A bare number among chapters numbered in Roman numerals is a page number**, not a chapter
+  (`ROMAN_CHAPTERS_FOR_PAGE_NUMBERS = 2`: a document with at least two Roman chapter numbers
+  and fewer than half as many bare numbers). Кайдашева сім'я has "290" between V and VI, and it
+  had become a chapter of its own. The number stays in the text, where the source check sees
+  it. Chapters numbered in figures under parts numbered in Roman numerals are untouched: there
+  the figures are the many.
+- **What the site's text does not have is not made up.** Кайдашева сім'я there marks no chapter
+  VIII, so VII and VIII come as one chapter; Маруся has no chapters and is cut by size.
+- The EPUB's own metadata says its material may not be reproduced or used commercially, and the
+  site's pages ask for a link wherever its material is used. The texts taken are of authors
+  dead seventy years; the book's source link is the link the site asks for. The owner knows of
+  the notice (26 December 2026).

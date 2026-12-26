@@ -1918,6 +1918,22 @@ edition's page says "ELTeC" and the stored file is `source.xml`.
   attaches a file to a work it knows by the title and the author's years of birth and death;
   a novel the catalogue does not know is not offered.
 
+## A book from UkrLib (26 December 2026)
+
+An UkrLib text is the EPUB the site makes of it; the edition's page says "UkrLib" and links to
+the text's page on the site.
+
+- **"An UkrLib link is /books/getfile.php?tid=<number>&type=2"**: the link named another kind
+  of file (1 is a PDF, 3 a DOCX), carried another parameter, or was the text's page.
+- **"sent text/html, not an EPUB"**: the site does not know the number. Look the work up on
+  ukrlib.com.ua; its number is in the address of its page (`printit.php?tid=`). The numbers
+  Almonium knows are the backend's `catalog/ukrlib-school.tsv`.
+- **Chapters**: the site marks a chapter by a paragraph that is only its number, and the
+  reader cuts there. A text whose chapters the site does not mark comes cut by size; a number
+  it left out joins two chapters. Neither is mended by hand: the source check names it.
+- **A text the table does not have**: add its line to the backend's table (number, title,
+  author as the site writes the name, the author's years) and start a catalogue import.
+
 ## Imports to look at (26 December 2026)
 
 `/imports-to-look-at/` (the button "Imports to look at" on the public catalogue) lists the

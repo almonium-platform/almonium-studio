@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from almonium_studio.catalog.models import Chapter, Edition, PipelineRun
+from almonium_studio.ingest.chapter_split import CYRILLIC_NUMERAL
 
 # A numbered title is a chapter of the story whatever word follows the number: Wells calls
 # the first chapter of The Time Machine "I Introduction".
@@ -33,9 +34,9 @@ LABELLED = re.compile(
 )
 
 
-# A roman numeral typed with the Cyrillic letters that look like its own: ELTeC's Захар Беркут
-# heads its chapters "І.", "ІI.", "VІI.", and the first four were taken for front matter.
-CYRILLIC_NUMERAL = str.maketrans("ІіХхСсМм", "IiXxCcMm")
+# A roman numeral typed with the Cyrillic letters that look like its own (CYRILLIC_NUMERAL):
+# ELTeC's Захар Беркут heads its chapters "І.", "ІI.", "VІI.", and the first four were taken
+# for front matter.
 
 
 def _is_numbered(title: str) -> bool:

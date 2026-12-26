@@ -70,15 +70,24 @@ WOLNE_LEKTURY_HOSTS = frozenset({"wolnelektury.pl"})
 # is the same file on github.com.
 ELTEC_HOSTS = frozenset({"raw.githubusercontent.com"})
 ELTEC_PAGE_HOST = "github.com"
+# UkrLib (ukrlib.com.ua) makes an EPUB of a text when asked: /books/getfile.php?tid=<the
+# site's number>&type=2. The file has no pictures and no fonts, so a story is far smaller than
+# any other library's book: Камінний хрест, 3,000 words, is 15 KB.
+UKRLIB_HOSTS = frozenset({"www.ukrlib.com.ua"})
+UKRLIB_EPUB_PATH = "/books/getfile.php"
+UKRLIB_EPUB_TYPE = "2"
+UKRLIB_MIN_BYTES = 4 * 1024
 HOSTS = {
     SourceDownload.Kind.GUTENBERG: GUTENBERG_HOSTS,
     SourceDownload.Kind.WIKISOURCE: WIKISOURCE_EXPORT_HOSTS,
     SourceDownload.Kind.STANDARD_EBOOKS: STANDARD_EBOOKS_HOSTS,
     SourceDownload.Kind.WOLNE_LEKTURY: WOLNE_LEKTURY_HOSTS,
     SourceDownload.Kind.ELTEC: ELTEC_HOSTS,
+    SourceDownload.Kind.UKRLIB: UKRLIB_HOSTS,
 }
 # Where an EPUB may be fetched from, redirects included. ELTeC's host is not among them: it
-# serves any GitHub repository, and is followed only for an ELTeC file.
+# serves any GitHub repository, and is followed only for an ELTeC file. Nor is UkrLib's,
+# which is followed only for an UkrLib text.
 ALLOWED_HOSTS = (
     GUTENBERG_HOSTS | WIKISOURCE_EXPORT_HOSTS | STANDARD_EBOOKS_HOSTS | WOLNE_LEKTURY_HOSTS
 )
@@ -145,6 +154,17 @@ def check_download_url(url: str, source_kind: str) -> None:
             raise DownloadRefused(
                 "An ELTeC link is /COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml."
             )
+        return
+    if source_kind == SourceDownload.Kind.UKRLIB:
+        number = query.get("tid") or [""]
+        if (
+            parts.path != UKRLIB_EPUB_PATH
+            or set(query) != {"tid", "type"}
+            or len(number) != 1
+            or not re.fullmatch(r"\d{1,7}", number[0])
+            or query.get("type") != [UKRLIB_EPUB_TYPE]
+        ):
+            raise DownloadRefused("An UkrLib link is /books/getfile.php?tid=<number>&type=2.")
         return
     if source_kind == SourceDownload.Kind.WOLNE_LEKTURY:
         if not WOLNE_LEKTURY_EPUB_PATH.match(parts.path):
@@ -229,6 +249,16 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
     if source_kind == SourceDownload.Kind.ELTEC:
         check_download_url(url, source_kind)
         return _follow(url, ELTEC_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience, tei=True)
+    if source_kind == SourceDownload.Kind.UKRLIB:
+        check_download_url(url, source_kind)
+        return _follow(
+            url,
+            UKRLIB_HOSTS,
+            MAX_BYTES,
+            urlopen=urlopen,
+            patience=patience,
+            smallest=UKRLIB_MIN_BYTES,
+        )
     try:
         return _download(url, source_kind, urlopen=urlopen, patience=patience)
     except DownloadRefused as refused:
@@ -294,8 +324,12 @@ def _follow(
     urlopen,
     patience: tuple[int, int],
     tei: bool = False,
+    smallest: int = MIN_BYTES,
 ) -> Downloaded:
-    """Fetch the file at ``url``, following redirects only among ``hosts``."""
+    """Fetch the file at ``url``, following redirects only among ``hosts``.
+
+    A file under ``smallest`` bytes is not a book.
+    """
 
     urlopen = urlopen or _open
     read_timeout, deadline = patience
@@ -334,7 +368,7 @@ def _follow(
             reason = getattr(error, "reason", error)
             raise DownloadUnavailable(f"{_host(current)} could not be reached: {reason}") from error
         with response:
-            return _store(response, current, started, deadline, limit, tei=tei)
+            return _store(response, current, started, deadline, limit, tei=tei, smallest=smallest)
     raise DownloadRefused(f"{_host(url)} redirected more than {MAX_REDIRECTS} times.")
 
 
@@ -346,6 +380,7 @@ def _store(
     limit: int = MAX_BYTES,
     *,
     tei: bool = False,
+    smallest: int = MIN_BYTES,
 ) -> Downloaded:
     declared = response.headers.get("Content-Length")
     if declared and declared.isdigit() and int(declared) > limit:
@@ -385,7 +420,7 @@ def _store(
         content_type = response.headers.get("Content-Type", "unknown type")
         wanted = "a TEI file" if tei else "an EPUB"
         raise DownloadRefused(f"{_host(url)} sent {content_type}, not {wanted}.")
-    if size < MIN_BYTES:
+    if size < smallest:
         path.unlink(missing_ok=True)
         raise DownloadRefused(
             f"The file is {size // 1024} KB, too small to be a book"

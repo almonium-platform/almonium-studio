@@ -769,6 +769,69 @@ def test_a_lone_section_numeral_does_not_start_a_chapter(tmp_path) -> None:
     assert "II" in [block.text for block in chapters[0]]
 
 
+def test_a_chapter_number_typed_in_cyrillic_letters_starts_a_chapter(tmp_path) -> None:
+    # UkrLib's Місто: the first chapter is "І" in the Cyrillic letter, the others Latin
+    content = (
+        f"<p>\u0406</p><p>{_prose(300)}</p>"
+        f"<p>II</p><p>{_prose(300)}</p>"
+        f"<p>\u0425\u0406.</p><p>{_prose(300)}</p>"
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="misto-uk-orig", work_slug="misto"
+    )
+
+    chapters = _chapters(artifact)
+    assert [chapter[0].text for chapter in chapters.values()] == ["\u0406", "II", "\u0425\u0406."]
+
+
+def test_a_word_in_cyrillic_letters_is_not_a_chapter_number(tmp_path) -> None:
+    # "Мі" and "Сім" are words; only a paragraph that is a numeral and nothing else is one
+    content = (
+        f"<p>I</p><p>{_prose(300)}</p><p>Сім</p><p>{_prose(300)}</p><p>II</p><p>{_prose(300)}</p>"
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="word-uk-orig", work_slug="word"
+    )
+
+    assert [chapter[0].text for chapter in _chapters(artifact).values()] == ["I", "II"]
+
+
+def test_a_page_number_among_roman_chapters_is_not_a_chapter(tmp_path) -> None:
+    # Кайдашева сім'я on UkrLib: "290", left from the printed page, stood between V and VI
+    content = (
+        f"<p>I</p><p>{_prose(300)}</p><p>II</p><p>{_prose(300)}</p>"
+        f"<p>III</p><p>{_prose(200)}</p><p>290</p><p>{_prose(200)}</p>"
+        f"<p>IV</p><p>{_prose(300)}</p>"
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="pages-uk-orig", work_slug="pages"
+    )
+
+    chapters = _chapters(artifact)
+    assert [chapter[0].text for chapter in chapters.values()] == ["I", "II", "III", "IV"]
+    # the number stays in the text, where the source check can see and remove it
+    assert "290" in [block.text for block in chapters[2]]
+
+
+def test_chapters_numbered_in_figures_under_roman_parts_stay_chapters(tmp_path) -> None:
+    content = (
+        f"<p>I</p><p>1</p><p>{_prose(300)}</p><p>2</p><p>{_prose(300)}</p>"
+        f"<p>II</p><p>3</p><p>{_prose(300)}</p><p>4</p><p>{_prose(300)}</p>"
+    )
+
+    artifact = ingest_epub(
+        _one_document_epub(tmp_path, content), edition_slug="parts-uk-orig", work_slug="parts"
+    )
+
+    texts = [block.text for block in artifact.blocks]
+    starts = [chapter[0].text for chapter in _chapters(artifact).values()]
+    assert {"1", "2", "3", "4"} <= set(texts)
+    assert {"2", "4"} <= set(starts)
+
+
 def _sawn_book(tmp_path, *bodies: str):
     book = epub.EpubBook()
     book.set_identifier("sawn")

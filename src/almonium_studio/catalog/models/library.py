@@ -383,6 +383,7 @@ class SourceDownload(TimestampedModel):
         STANDARD_EBOOKS = "standard_ebooks", "Standard Ebooks"
         WOLNE_LEKTURY = "wolne_lektury", "Wolne Lektury"
         ELTEC = "eltec", "ELTeC"
+        UKRLIB = "ukrlib", "UkrLib"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Downloading"

@@ -51,6 +51,9 @@ ELTEC = (
 ELTEC_PAGE = (
     "https://github.com/COST-ELTeC/ELTeC-ukr/blob/master/level1/UKR18831_FrankoZakharBerkut.xml"
 )
+UKRLIB = "https://www.ukrlib.com.ua/books/getfile.php?tid=907&type=2"
+UKRLIB_PAGE = "https://www.ukrlib.com.ua/books/printit.php?tid=907"
+UKRLIB_BODY = {"download_url": UKRLIB, "source_kind": "ukrlib", "source_page_url": UKRLIB_PAGE}
 ELTEC_BODY = {"download_url": ELTEC, "source_kind": "eltec", "source_page_url": ELTEC_PAGE}
 
 
@@ -1417,6 +1420,84 @@ def test_an_eltec_answer_that_is_no_tei_novel_is_refused(monkeypatch, answer, re
 def test_an_eltec_link_outside_the_collections_is_refused(overrides) -> None:
     response = APIClient().post(
         ENDPOINT, body(**{**ELTEC_BODY, **overrides}), format="json", **HEADERS
+    )
+
+    assert response.status_code == 400
+    assert next(iter(overrides)) in response.json()
+    assert not Edition.objects.exists()
+
+
+def test_an_ukrlib_text_is_stored_as_the_epub_the_site_makes(
+    monkeypatch, queued, django_capture_on_commit_callbacks
+) -> None:
+    edition = create(
+        **UKRLIB_BODY, title="Кайдашева сім'я", author="Іван Нечуй-Левицький", language="uk"
+    )
+    # the site sends its EPUB as a file of no named kind
+    answer = FakeResponse(EPUB_BYTES, {"Content-Type": "application/octet-stream"})
+    seen = fake_web(monkeypatch, {UKRLIB: answer})
+
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+
+    assert [request.full_url for request in seen] == [UKRLIB]
+    edition.refresh_from_db()
+    record = edition.source_download
+    record.refresh_from_db()
+    assert record.status == SourceDownload.Status.DOWNLOADED, record.error
+    assert edition.source_file.name.endswith(".epub")
+    assert (record.source_kind, record.source_page_url) == ("ukrlib", UKRLIB_PAGE)
+    assert queued == [("pipeline", str(edition.id))]
+
+
+def test_an_ukrlib_story_far_smaller_than_other_libraries_books_is_taken(monkeypatch) -> None:
+    # Камінний хрест is 15 KB: the site's EPUB has no pictures and no fonts
+    story = b"PK\x03\x04" + b"x" * (15 * 1024)
+    assert len(story) < source_download.MIN_BYTES
+    fake_web(monkeypatch, {UKRLIB: FakeResponse(story)})
+
+    fetched = source_download.download(UKRLIB, "ukrlib")
+    try:
+        assert fetched.size == len(story)
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        # the site answers a page, not a file, for a number it does not know
+        (FakeResponse(b"<html>" + b"x" * 40_000, {"Content-Type": "text/html"}), "not an EPUB"),
+        (FakeResponse(b"PK\x03\x04" + b"x" * 1_000), "too small to be a book"),
+        (
+            http_error(UKRLIB, 302, {"Location": "https://elsewhere.example/book.epub"}),
+            "redirected off the approved hosts",
+        ),
+    ],
+)
+def test_an_ukrlib_answer_that_is_no_book_is_refused(monkeypatch, answer, reason) -> None:
+    fake_web(monkeypatch, {UKRLIB: answer})
+
+    with pytest.raises(DownloadRefused, match=reason):
+        source_download.download(UKRLIB, "ukrlib")
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # the page of the text, not the file
+        {"download_url": UKRLIB_PAGE},
+        # the site's other kinds of file: 1 is a PDF, 3 a DOCX
+        {"download_url": UKRLIB.replace("type=2", "type=1")},
+        {"download_url": UKRLIB.replace("tid=907", "tid=907x")},
+        {"download_url": UKRLIB + "&next=https://elsewhere.example"},
+        {"download_url": UKRLIB.replace("www.ukrlib.com.ua", "ukrlib.example")},
+        {"source_page_url": "https://elsewhere.example/books/printit.php?tid=907"},
+    ],
+)
+def test_an_ukrlib_link_that_is_not_a_text_of_the_site_is_refused(overrides) -> None:
+    response = APIClient().post(
+        ENDPOINT, body(**{**UKRLIB_BODY, **overrides}), format="json", **HEADERS
     )
 
     assert response.status_code == 400

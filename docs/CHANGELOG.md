@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- Ukrainian school classics can come from UkrLib (ukrlib.com.ua), which has them in today's
+  spelling: a new kind of download, the EPUB the site makes of a text, fetched from that one
+  address and nothing else. A chapter number typed in Cyrillic letters ("І", "IХ") is read as
+  one, and a page number left among Roman chapter numbers ("290" in Кайдашева сім'я) is no
+  longer a chapter. Decisions, "UkrLib texts, and chapter numbers typed in Cyrillic".
 - A page for the imports somebody should look at (`/imports-to-look-at/`, the button beside
   "Book queues"). The import measures every book, refuses a file that is no book and has the
   source check say what it doubts, and each of those notes stood on its own book's page. The
