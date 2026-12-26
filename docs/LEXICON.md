@@ -5412,7 +5412,9 @@ an item later; nothing here forbids it.
   sense that was reworded loses them and is translated anew (`ingest_v4.identified`).
 - The dictionary service reads them into `lexicon.sense_gloss` (one row a translation, `rank` by place,
   `used_when`) at each publication and answers them as the sense's `glosses`; the backend hands Discover
-  the reader's language with `when`. The clients do not show `when` yet.
+  the reader's language with `when`. Both clients show the texts as the sense's translation line and, under
+  the sense, a translation that has a `when` with it ("wissen · wie man etwas macht"; web `88f247b2`, mobile
+  `48de389`).
 - Machine translation of the bare word was not considered further: it gives every sense of *bank* the same
   word.
 
@@ -5476,7 +5478,16 @@ two good words, and a second model over every answer would double the price to r
 - Run on the laptop, in the main checkout, where the plans' command lines are; the data sync carries the
   files to the server, whose ingest publishes them.
 
-Not built: the clients show a translation's text and not yet its `when`; the tour has no case for either.
+**The first run**, 26 December 2026, on the laptop. The trial's 495 senses went in first, from the answers
+Opus had given (paid for already), without what two judges or more had faulted: a text called wrong was left
+out, one called poor was left out where the language kept another (104 of 7,278; five stayed as the only
+word for their language). Then `fill --levels A1,A2,B1` over the twelve languages drew 141,269 senses into
+5,578 batches (A1 10,433, A2 37,427, B1 93,409; German 15,482, French 16,051, Polish 15,167, English
+12,489, Swedish 144, Turkish 154), and the asking began with A1. A batch takes under a minute, five are
+asked at a time, and *know* answered its German and Polish translations in the live dictionary four minutes
+after the file was written. The senses above B1, about 620,000, are not drawn yet.
+
+Not built: the tour has no case for a translation or its `when`.
 
 ## Decisions
 
