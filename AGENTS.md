@@ -88,6 +88,12 @@ before changing the shapes, the prompts or the writers.
   there), update the detectors and `EXPECTED` in `lexicon/tour.py`, and
   regenerate `docs/LEXICON_TOUR.md`, the contract of what real entries can
   show in the web and mobile clients (`lexicon/tests/test_tour.py` guards it).
+- A new dictionary language, or a rule one language has and another lacks:
+  run `lexicon/language_ready.py <lang>` first. It is the checklist of every
+  part a language can have (`docs/LEXICON.md`, "Adding a language: what has to
+  exist"; the skill `.claude/skills/add-lexicon-language`). A table that names
+  languages gets a line in `language_ready.PARTS` in the same commit
+  (`lexicon/tests/test_language_ready.py` fails without it).
 
 Do not make another repository depend on this repository's Python internals.
 Cross-service integration uses an explicit HTTP or messaging contract.

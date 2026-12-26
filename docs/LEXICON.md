@@ -2200,24 +2200,51 @@ example, as Polish, Dutch and Ukrainian still do.
 
 ### Adding a language: what has to exist
 
-Every one of these names languages one by one; a language missing from any of them stops a writer or a publication.
+**The checklist is a program, not this page.** `lexicon/language_ready.py <lang>` prints every part a dictionary
+language can have and what the language still lacks, and `lexicon/language_ready.py` alone prints what each written
+language owes. The lexicon names languages one by one in some sixty tables of twenty files; this page listed
+seven steps and was forgotten twice (the frame marks of Polish and Dutch, then the check against sources for five
+languages, which crashed on Dutch until 26 December 2026). Now a test (`tests/test_language_ready.py`) fails when
+a table that names languages is not in `language_ready.PARTS` with what it is for, and when a written language
+lacks a part a writer or a publication stops without. Each part has a stage:
 
-1. `prompting.py`: `LANG_NAME`, `VARIETIES`, `REGIONS`, `REGION_EXAMPLES_V4`, `FORMS_V4`, `FORM_SOUND_V4`,
-   `FRAME_PLACES_V4`, `COLLOCATIONS_V4` (a missing key is a crash), and where the language needs them
-   `ORTHOGRAPHY_V4`, `STRESS_V4`, `LANGUAGE_NOTES_V4`, `POSITIONAL_V4`, `EXTRA_GRAMMAR_V4`, `LIMITS_V4`; then
-   `TARGET_LANGUAGES`. A new prompt version when the template changes, with its hashes pinned in
-   `tests/test_gold.py`.
-2. `inventories/<variety>.json`, or a text in `PRONUNCIATION_V4` for a language not written in IPA.
-3. `check_v4.ARTICLES`, `ingest_v4.OPEN_PLACES` (and `FRAME_PLACES`, `UNMISTAKABLE` where the language has
-   abbreviations for an open place), `lemma_index.KAIKKI`.
-4. The variety tags: `LanguageVariety` in the dictionary service and in the backend (with its `tts-voices.json`),
-   then `repair_v4.BACKEND_VARIETIES`. A language whose tag there is bare (`sv`) cannot be published until it has
-   its country (`sv-SE`).
-5. The studio's `dictionary/lexicon_writers.LANGUAGES`, so that the Entries page offers it.
-6. On the server: `lexicon_languages` in the infra playbook `playbook-setup-lexicon-workspace.yaml`, which builds the
-   Wiktionary index a writer's gate needs, and a word list `headwords/<name>-<lang>.json` in this repository
-   (`core_list.py --langs <lang> --healthy` makes one from the index and the frequency list).
-7. The clients' labels, if the language brings a value they have no word for (`entry-shape.ts` on web and mobile).
+| stage | means | examples |
+|---|---|---|
+| MUST | a writer or a publication stops without it | `LANG_NAME`, `VARIETIES`, `FORMS_V4`, `ingest_v4.SLOTS`, the symbol list, the variety tag in the service and the backend |
+| FIRST | owed before the first long run: it makes the entries right from the start | `ORTHOGRAPHY_V4`, `LANGUAGE_NOTES_V4`, the facts table |
+| AFTER | owed once a few hundred entries are written, because it is read off them | the five example entries, the language's line in `witness.py`, a second source |
+| DECIDE | filled only where the language needs it; none is no fault | `STRESS_V4`, `POSITIONAL_V4`, `DEFINITION_WORDS`, the voices |
+
+The order of the work, each step ending when the command no longer lists its parts:
+
+1. **Decide the varieties and their tags** (`sv-SE`; `nl-NL` and `nl-BE`). The tag goes into `LanguageVariety` of
+   the dictionary service first (released before anything is published), then the backend's (with its
+   `tts-voices.json`), then `repair_v4.BACKEND_VARIETIES`.
+2. **The index and the sources.** `lemma_index.KAIKKI`, then `lemma_index.py --langs <lang>` builds
+   `wiktionary/<lang>.tsv` (the real words a writer's gate needs) and `<lang>.facts.tsv` (gender, plural, sounds).
+   Look for an official or scholarly source of the language beside Wiktionary now, not after the run: a word
+   list of the language's academy, a pronouncing dictionary, the language's own Wiktionary on kaikki.org
+   (`open_sources.py`). Dutch has the Taalunie's list; Wiktionary alone was wrong in about half of the stress
+   disagreements read on 26 December.
+3. **The MUST parts of the prompt** (`prompting.py`) and of the checks (`check_v4.ARTICLES`,
+   `ingest_v4.OPEN_PLACES` and `SLOTS`), and the symbol list `inventories/<variety>.json`.
+4. **A trial of thirty to fifty words** in a scratch `LEXICON_OUT`, read blind by a model of another maker (about
+   $5 at list price). It shows what the language needs of the FIRST and DECIDE parts: write those
+   (`ORTHOGRAPHY_V4`, `LANGUAGE_NOTES_V4`, the forms, and a schema key where a fact would otherwise sit in a
+   note). A fact a program reads gets a key, never a note.
+5. **The five example entries** (`gold/<lang>.json`, `GOLD_SINCE`), made from the trial's entries and reviewed.
+   A new prompt version, its hashes pinned in `tests/test_gold.py`.
+6. **The word list** (`core_list.py --langs <lang> --healthy`, `core_list.ONE_LETTER`), the Studio page's
+   `lexicon_writers.LANGUAGES`, and on the server `lexicon_languages` in the infra playbook (pushing it runs the
+   full workspace setup, which is the intended way).
+7. **`language_ready.py <lang>` shows no MUST and no FIRST.** Then `TARGET_LANGUAGES`, and the first run.
+8. **After the first few hundred entries**: `witness.py --langs <lang>` and the language's lines in its tables,
+   read off the disagreements (a pair of symbols that is the whole difference in dozens of right words is
+   notation, not a fault); `check_v4` for symbols outside the list (`ingest_v4.LISTED_SOUNDS`); a second look at
+   what the sources contradict (`settle_v4.py`). The clients' labels, if the language brought a value they have
+   no word for (`entry-shape.ts` on web and mobile).
+
+A session asked to add a language is given the same steps by the skill `.claude/skills/add-lexicon-language`.
 
 ## Prompt v4.29: Polish, Dutch and Ukrainian get rules of their own (25 December 2026)
 
