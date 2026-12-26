@@ -25,12 +25,15 @@ from django.utils import timezone
 from almonium_studio import ingest_processor_version
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words, story_of
-from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun
+from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, QAWarning
 from almonium_studio.ingest import mark_rows
 from almonium_studio.ingest.common import further_pieces
 from almonium_studio.ingest.epub import ingest_epub
 from almonium_studio.ingest.tei import ingest_tei
 from almonium_studio.models import BlockType, BookArtifact
+from almonium_studio.sources.source_shape import SHAPE_NOTE
+
+NAMELESS_NOTE = "chapters_without_a_name"
 
 # A fresh cut that fails to find this share of the stored paragraphs is not the same book cut
 # differently: the file or the reader changed materially. New paragraphs the old reader skipped
@@ -55,6 +58,7 @@ class RecutPlan:
     continues: set[int] = field(default_factory=set)  # chapters that are only a further piece
     derived: list[Edition] = field(default_factory=list)
     file_sha256: str = ""
+    nameless: str = ""  # what today's reading says of chapters without a name, if anything
 
     @property
     def material_change(self) -> bool:
@@ -203,6 +207,9 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
         (number, titles.get(number, ""), role) for number, role in zip(numbers, roles, strict=True)
     ]
     plan.continues = further_pieces(artifact.blocks)
+    plan.nameless = next(
+        (warning.message for warning in artifact.warnings if warning.code == NAMELESS_NOTE), ""
+    )
     plan.derived = list(Edition.objects.filter(source_edition=source).order_by("created_at"))
     return plan
 
@@ -246,10 +253,22 @@ def apply_recut(plan: RecutPlan) -> PipelineRun:
             ):
                 ContentBlock.objects.filter(pk=block.pk).update(sequence=position)
         Chapter.objects.filter(pk__in=[chapter.pk for chapter in old]).delete()
-    # what the source check doubted about the old chapters was said of chapters that are gone
+    # What the import measured and the source check doubted was said of chapters that are
+    # gone: those notes are settled, so the book leaves the page of imports to look at
+    # (sources/import_faults.py). What today's reading says of nameless chapters is noted anew.
     from almonium_studio.sources.source_check import chapters_cut_again
 
     chapters_cut_again(plan.source)
+    plan.source.warnings.filter(code__in=(SHAPE_NOTE, NAMELESS_NOTE), resolved_at=None).update(
+        resolved_at=timezone.now(), updated_at=timezone.now()
+    )
+    if plan.nameless:
+        QAWarning.objects.create(
+            edition=plan.source,
+            code=NAMELESS_NOTE,
+            severity=QAWarning.Severity.INFO,
+            message=plan.nameless[:2000],
+        )
     return PipelineRun.objects.create(
         edition=plan.source,
         stage=PipelineRun.Stage.INGEST,

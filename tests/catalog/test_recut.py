@@ -116,18 +116,27 @@ def test_a_recut_moves_the_paragraphs_and_the_adaptation_without_rewriting(tmp_p
 
 def test_a_recut_takes_the_doubt_about_the_old_chapters_with_them(tmp_path, settings):
     from almonium_studio.catalog.models import QAWarning
+    from almonium_studio.sources import import_faults
     from almonium_studio.sources.source_check import CHAPTERS_WARNING, WARNING_CODE, unsound
 
     source, _ = _stored_as_one_chapter(tmp_path, settings)
     for code in (CHAPTERS_WARNING, WARNING_CODE):
         QAWarning.objects.create(edition=source, code=code, message="A novel in one chapter.")
+    for code in ("source_shape", "chapters_without_a_name"):
+        QAWarning.objects.create(
+            edition=source, code=code, severity="info", message="Shape suspect: 1 of 1; x"
+        )
     assert unsound(source)
+    assert {fault.reason for fault in import_faults.faults()} >= {"chapters_without_a_name"}
 
     apply_recut(plan_recut(source))
 
     # the doubt about a passage is about the text, which did not change
-    assert list(source.warnings.values_list("code", flat=True)) == [WARNING_CODE]
+    open_notes = source.warnings.filter(resolved_at=None)
+    assert list(open_notes.values_list("code", flat=True)) == [WARNING_CODE]
     assert not unsound(source)
+    # what was measured of the old chapters is settled, and the book leaves the page for it
+    assert {fault.reason for fault in import_faults.faults()} == {WARNING_CODE}
 
 
 def test_a_file_whose_text_changed_is_not_recut(tmp_path, settings):

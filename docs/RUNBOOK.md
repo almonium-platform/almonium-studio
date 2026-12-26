@@ -1962,7 +1962,9 @@ it reads the notes the import, the refused downloads and the source check have w
 - **Several books of one library under one reason**: the fault is in how that library's files
   are read. Open two of the books, find what they share, mend the reader, and read the stored
   files again (`recut_source` for a book with levels, `reingest_source` for one without). A
-  book whose new measurement is sound leaves the page by itself.
+  book whose new measurement is sound leaves the page by itself, and so does one that was
+  cut again: a re-cut settles what was noted of the old chapters. Look at the chapter counts
+  the command prints; they are the check that the cut is right now.
 - **One book under a reason**: open it. If its chapters are right as they are (a collection of
   short tales), "Looked at, it is right" takes it off. The button is there only for the
   measured shape and for chapters without a name.

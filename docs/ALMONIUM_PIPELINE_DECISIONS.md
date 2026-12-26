@@ -5759,7 +5759,11 @@ book's page, where nobody reads it.
   tales has many short chapters, rightly. What the source check doubts holds paid work and is
   settled on the book's own page, beside its text; the button is not offered for it.
 - The latest measurement of a book speaks for it: one read again after the rule was mended
-  leaves the page by itself.
+  leaves the page by itself. A re-cut (`recut_source --apply`) settles the notes that spoke of
+  the old chapters (the measured shape, chapters without a name, the source check's doubt
+  about the division) and notes anew which chapters have no name now. On the first day three
+  of the five ELTeC rows under "Chapters without a name" were notes from before those books
+  were cut again.
 - **A fault that several books share is said once, as an error** (`import_faults.tell_patterns`).
   `PATTERN_BOOKS = 3` public originals of one library with the same reason inside
   `PATTERN_SPAN = 24 hours` are logged as one line that starts "Import pattern:" and names the
