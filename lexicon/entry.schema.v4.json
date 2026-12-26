@@ -1763,26 +1763,46 @@
       "minItems": 1,
       "maxItems": 3,
       "items": {
-       "type": "object",
-       "required": [
-        "text"
-       ],
-       "additionalProperties": false,
-       "properties": {
-        "text": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 80
+       "oneOf": [
+        {
+         "type": "object",
+         "required": [
+          "text"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "text": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80,
+           "description": "A word or fixed phrase as that language's entries write a headword, or a pattern with an open place as they write a frame (come with sb, manquer à qqn, pochodzić z czegoś). The word, phrase or pattern alone: no brackets, no explanation, never two alternatives in one text."
+          },
+          "when": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 80
+          }
+         }
         },
-        "when": {
-         "type": "string",
-         "minLength": 1,
-         "maxLength": 80
+        {
+         "type": "object",
+         "required": [
+          "no_word"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "no_word": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 120,
+           "description": "The language has no word for this sense: it says it by its grammar or not at all (an article, a case, an auxiliary). What it does instead, in the reader's language (celownik, bez przyimka). At most one in a language's list; it may stand beside translations."
+          }
+         }
         }
-       }
+       ]
       }
      },
-     "description": "What a bilingual dictionary would print for this sense in each language a reader may know, keyed by that language (de, uk), the most usual first: a word, or the short phrase a dictionary gives where the language has no single word. when says, in the reader's language, when this translation is the one to use, where the translations given are not interchangeable or one is narrower than the sense. Added to the entry's file by a step of its own (translation_pass.py), after the entry is written: a sense keeps its translations while its definition stands as it was, and loses them when it is reworded."
+     "description": "What a bilingual dictionary would print for this sense in each language a reader may know, keyed by that language (de, uk), the most usual first. Each is held to the form of that language's own entries, so that a program can read it: a word or fixed phrase as a headword is written, a pattern with an open place as a frame is written, or no_word where the language has none. when says, in the reader's language, when this translation is the one to use, where the translations given are not interchangeable or one is narrower than the sense. Added to the entry's file by a step of its own (translation_pass.py), after the entry is written: a sense keeps its translations while its definition stands as it was, and loses them when it is reworded."
     }
    }
   },

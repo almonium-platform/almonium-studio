@@ -16,12 +16,23 @@ into the entries' own files (a sense's `translations`: docs/LEXICON.md, "Transla
             the same definition, is not drawn again, so a second run draws only what is new or was reworded
   ask       each batch to one writer; the answers are kept beside the batches, a writer's under its seat. With
             --apply each answer is written into the entries as it comes. A plan that refuses ends the run
-  apply     write a writer's answers into the entries' files. A second run changes nothing
+  mend      send back, once, what the answers already kept hold out of form (see "Form" below)
+  apply     write a writer's answers into the entries' files. A second run changes nothing. --again writes over
+            what the pass wrote before, where an answer reads otherwise now (after mend, or a changed rule of form)
   judge     every translation any writer gave, shuffled and unsigned, to a judge that names the ones a dictionary
             would not print (poor) and the ones that are not this sense (wrong). Writers who answer after a
             judging are read in a round of their own (--round 2), which holds only the texts no round before has
   report    by writer: how many translations two judges or more faulted, by language, what a sense cost, and how
             often two writers' first choices are the same word
+
+Form. A translation is held to the form of the reader's language's own entries, so that a program can read every
+one (the owner, 26 December 2026: "hold the gloss in the language to the same standards as its own headword in that
+language"): a word or fixed phrase as a headword is written; a pattern with an open place as a frame is written
+(prompting.FRAME_PLACES_V4: sb and sth, qqn and qqch, кого/что); or no_word, with what the language does instead,
+where it has none. Code rewrites what is only another spelling of an open place (jdm., кого-л., an ellipsis
+character), refuses outright what no entry may hold (brackets, a semicolon, alternatives joined by a slash), and
+sends back once what may or may not be right (an open place as a full word, a preposition left hanging after a verb,
+an adjective or a noun, a comma): the second answer stands for those.
 
 A sense is left as it is, and counted under the reason, when the entry no longer has it, it was reworded since it
 was asked about (the next fill draws it again), it has translations already, the repair step has a record of the
@@ -34,7 +45,8 @@ Usage (from the studio repository root; ask and judge are paid, on a plan, throu
   translation_pass.py collect [--langs en,de,pl] [--senses 165]     (LEXICON_TRANSLATION_DIR names the work folder)
   translation_pass.py fill [--langs en,de,...] [--levels A1,A2,B1] [--senses N]
   translation_pass.py ask --seat claude:claude-opus-5-6:medium [--workers 3] [--limit N] [--apply]
-  translation_pass.py apply [--writer claude-claude-opus-5-6-medium] [--dry-run]
+  translation_pass.py mend --seat claude:claude-opus-5-6:medium [--workers 3] [--writer FOLDER]
+  translation_pass.py apply [--writer claude-claude-opus-5-6-medium] [--dry-run] [--again]
   translation_pass.py judge --seat codex:gpt-6.2-astra:medium [--workers 3] [--round 2]
   translation_pass.py report
 """
@@ -50,7 +62,7 @@ import ingest_v4  # noqa: E402
 import note_pass  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import LANG_NAME  # noqa: E402
+from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, fill_v4  # noqa: E402
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_TRANSLATION_DIR", Path.home() / ".cache/almonium-translations/work"))
@@ -60,6 +72,22 @@ EASY = ("A1", "A2", "B1")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # the letters each of the two has and the other lacks: a Ukrainian word with one of Russian's is a Russian word respelled
 NOT_OF = {"uk": "ыэъё", "ru": "іїєґ"}
+# An open place written as a full word, where the language's entries write an abbreviation or a question word
+# (prompting.FRAME_PLACES_V4): in a phrase it is asked about once more, since it may be a word of the phrase.
+FULL_PLACE = {"en": r"something|someone|somebody|someone's|somebody's", "de": r"jemand|jemanden|jemandem|jemandes|etwas",
+              "fr": r"quelqu'un|quelqu’un|quelque chose", "it": r"qualcuno|qualcosa", "pt": r"alguma coisa",
+              "ru": r"\w+-(?:либо|нибудь|то)", "uk": r"\w+-небудь|хтось|когось|комусь|кимось|щось|чогось|чомусь|чимось"}
+# Another dictionary's abbreviation of an open place, never a word of a phrase: rewritten to the question word
+# the language's entries use (кого-л. is кого). The Latin-script ones are ingest_v4.FRAME_PLACES.
+SHORTENED = {"ru": r"(?<!\w)(кто|кого|кому|кем|ком|что|чего|чему|чем|чём)-(?:л|н)\.", "uk": r"(?<!\w)(хто|кого|кому|ким|кім|що|чого|чому|чим|чім)-(?:н|л)\."}
+# The prepositions a verb, an adjective or a noun governs: one left at the end of its translation has lost its place
+# ("pochodzić z" is "pochodzić z czegoś"). Not the words that also close a phrasal verb (up, out, on, in).
+HANGING = {"en": "of to from with at for into onto upon towards against about", "de": "an auf aus bei für gegen mit nach über um unter von vor zu",
+           "fr": "à de sur avec pour contre dans par", "es": "a de en con por para sobre contra", "it": "a di da in con su per",
+           "pt": "a de em com por para sobre contra", "nl": "aan op van voor met naar over om uit bij tot tegen",
+           "pl": "z ze w we na do od o za u po przy nad pod przed", "ru": "в во на с со к ко о об от до за у по из над под при для без",
+           "uk": "в у на з із зі до від за по про при над під для без"}
+GOVERNS = ("VERB", "ADJ", "NOUN")
 BATCH = 25  # senses a call, about; a lexeme is never cut
 # words whose translation is known to depend on the sense, the construction, the aspect or the person
 HARD = {"en": ("know", "miss", "get up", "you", "room", "fare", "bank"),
@@ -67,30 +95,48 @@ HARD = {"en": ("know", "miss", "get up", "you", "room", "fare", "bank"),
         "pl": ("znać", "wiedzieć", "ręka", "czytać", "przeczytać", "nauczycielka", "zamek")}
 GRAMMAR_SHOWN = ("gender", "aspect", "reflexive", "number", "valency", "countability")
 
+FORM = """How each translation is written. A translation is held to the form of that language's own dictionary entries, so that a program can read every one. It is one of three things and nothing else:
+
+1. A word or a fixed phrase, written as the headword of an entry: a noun in the nominative singular without an article (plural only where the word has no singular), a verb in the infinitive, an adjective in its base form; lower case unless the language capitalises the word (German nouns, names). The text holds the word or phrase alone: no brackets, no explanation or example inside it, no label (formal, of people: that is "w"), and never two alternatives in one text (not "el/la", not "big, large": two words are two translations). A formula that is said as a sentence (a greeting, an answer, a question) is written as it is said, with its punctuation: "how are you?", "no, thank you".
+
+2. A pattern with an open place, where the equivalent is a construction or governs a complement: French "manquer à qqn" for English "miss sb". Write every open place the one way that language's entries write it (the list below). Write the place whenever a preposition would otherwise be left hanging after a verb, an adjective or a noun: "pochodzić z czegoś" and not "pochodzić z", "close to sth" for an adjective; a preposition translated by a preposition stays as it is ("next to"). A gap inside a phrase is three full stops: "от ... до ...". Never write an open place as a full word (something, someone, jemandem, quelqu'un) or as another dictionary's abbreviation (jdm., кого-л.), unless that word is itself said in the phrase ("or something").
+
+3. No word. Where the language says this sense by its grammar or does not say it at all (an article, a case ending, an auxiliary, a particle), do not make up a text and do not put a remark in brackets: leave "t" and "w" empty and say in "n", in the reader's language and in a few words, what the language does instead: "wird nicht übersetzt", "celownik, bez przyimka", "передається родовим відмінком". At most one such item a language; it may stand beside real translations (a preposition that is sometimes a word and sometimes a case). In every other item "n" is empty.
+
+How an open place is written, language by language:
+""" + "\n".join(f"- {LANG_NAME[r]} ({r}): {fill_v4(FRAME_PLACES_V4, r, PROMPT_VERSION)}" for r in READERS)
+
 SYSTEM = """You write the translation line of a learner's dictionary.
 
 You are shown words of one language, each with its senses: a definition and an example in the word's own language. For every sense, give what a good bilingual dictionary would print for that sense in each of the other languages listed.
 
-Rules:
+What to give:
 - Translate the sense, not the word. The definition and the example say which meaning is meant; two senses of one word usually need different translations.
 - One to three translations a language, the most usual first. One is enough when it is the plain equivalent. Do not pad with rare synonyms.
-- Dictionary form: a noun in the nominative singular without an article (plural only where the word has no singular), a verb in the infinitive, an adjective in its base form. Lower case unless the language capitalises the word (German nouns, names).
-- The same part of speech where the language has such a word. Where the natural equivalent is a phrase or a construction, give the short phrase a dictionary would print (French "manquer à qqn" for English "miss someone"), not an explanation.
+- The same part of speech where the language has such a word.
 - Keep the register: a colloquial sense gets a colloquial word, a vulgar one a vulgar one, a formal one a formal one, where the language has one.
 - Aspect: into Polish, Russian and Ukrainian from a verb that has an aspect, give the verb of the same aspect; from a language without aspect, give the imperfective first and the perfective second when both are usual.
-- Where the language has no equivalent, give the shortest natural paraphrase. Never leave a language empty, except the word's own language, which is always an empty list.
+- Where the language has a word or phrase only for part of the sense, give the shortest natural phrase a dictionary would print, never an explanation.
 - A name gets the name it has in each language, in that language's script.
 - Portuguese as written in Brazil. Ukrainian words must be Ukrainian, not Russian ones respelled.
-- "w" says when this translation is the one to use, and is empty in most cases. Fill it only when the translations you give for the sense are not interchangeable, or when the translation is narrower than the sense. Write it in the language of the translation (the reader's language), a few words, at most 40 characters: "von Personen", "про факти", "formal".
+- Never leave a language empty, except the word's own language, which is always an empty list.
+
+""" + FORM + """
+
+"w" says when this translation is the one to use, and is empty in most cases. Fill it only when the translations you give for the sense are not interchangeable, or when the translation is narrower than the sense. Write it in the language of the translation (the reader's language), a few words, at most 40 characters: "von Personen", "про факти", "formal".
 
 Answer for every sense you are shown, by the numbers l (the word) and s (the sense)."""
+
+MEND = """Some translations you gave are not in the form above. For each sense below, "given" holds, for the languages concerned only, the whole list you gave; a translation that is not in form says why under "fault".
+
+Give the whole list of each such language again, in form: correct what is at fault, keep the rest as it was, in the same order. A remark in brackets that says the language has no word becomes an item with "n". Two alternatives in one text become two translations (three a language at most). A text that is in form after all (the word named is itself said in the phrase; the comma belongs to a formula) is given again unchanged. Leave every language that is not shown an empty list."""
 
 ANSWER = {"type": "object", "required": ["senses"], "additionalProperties": False, "properties": {"senses": {"type": "array", "items": {
     "type": "object", "required": ["l", "s", "to"], "additionalProperties": False, "properties": {
         "l": {"type": "integer"}, "s": {"type": "integer"},
         "to": {"type": "object", "required": list(READERS), "additionalProperties": False, "properties": {lang: {"type": "array", "items": {
-            "type": "object", "required": ["t", "w"], "additionalProperties": False,
-            "properties": {"t": {"type": "string"}, "w": {"type": "string"}}}} for lang in READERS}}}}}}}
+            "type": "object", "required": ["t", "w", "n"], "additionalProperties": False,
+            "properties": {"t": {"type": "string"}, "w": {"type": "string"}, "n": {"type": "string"}}}} for lang in READERS}}}}}}}
 
 JUDGE = """You check the translation line of a learner's dictionary.
 
@@ -246,8 +292,9 @@ def names(limit=None):
 
 def run(folder, seat, ask_one, workers, limit=None, then=None):
     """Ask every batch that has no answer in the folder yet. The answers are files, so a run can be stopped. A plan
-    that refuses a call ends the run: the batches not yet asked would be refused one by one. then(name, answer) is
-    called with each new answer."""
+    that refuses a call ends the run: the batches not yet asked would be refused one by one. ask_one gives the
+    answer, what it used and, if it likes, more to keep in the file; then(name, answer, more) is called with each
+    new answer."""
     target = WORK / folder / slug(seat)
     target.mkdir(parents=True, exist_ok=True)
     held = threading.Event()
@@ -256,7 +303,8 @@ def run(folder, seat, ask_one, workers, limit=None, then=None):
         if (target / name).exists() or held.is_set():
             return
         try:
-            answer, usage = ask_one(name)
+            answer, usage, *more = ask_one(name)
+            more = more[0] if more else {}
         except review_v4.Wall as wall:
             if not held.is_set():
                 print(f"  {name}: held, and the run ends here: {wall}", flush=True)
@@ -265,12 +313,12 @@ def run(folder, seat, ask_one, workers, limit=None, then=None):
         except Exception as e:  # one batch that fails does not end the run
             print(f"  {name}: {type(e).__name__}: {str(e)[:200]}", flush=True)
             return
-        (target / name).write_text(json.dumps({"seat": seat, "answer": answer, "usage": usage}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (target / name).write_text(json.dumps({"seat": seat, "answer": answer, "usage": usage, **more}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"  {folder} {slug(seat)} {name}: ${usage.get('cost_usd') or 0:.3f}, {usage.get('output')} tokens out"
               + (", found again" if usage.get("found_again") else ""), flush=True)
         if then:
             try:
-                then(name, answer)
+                then(name, answer, more)
             except Exception as e:  # the answer is kept: apply writes it later
                 print(f"  {name}: not written into the entries: {type(e).__name__}: {str(e)[:200]}", flush=True)
 
@@ -280,18 +328,54 @@ def run(folder, seat, ask_one, workers, limit=None, then=None):
 
 
 def ask(seat, workers, limit, apply_too=False):
+    """Ask the batches that have no answer. What an answer holds out of form is sent back at once, once (mended),
+    and both answers are kept in the batch's file."""
     def one(name):
         batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
-        return review_v4.ask_gateway(seat, question(batch), SYSTEM, ANSWER, purpose="lexicon_translation", prompt_cache=True)
+        answer, usage = review_v4.ask_gateway(seat, question(batch), SYSTEM, ANSWER, purpose="lexicon_translation", prompt_cache=True)
+        return answer, usage, {"mend": mended(seat, batch, answer)}
 
-    def write(name, answer):
+    def write(name, answer, more):
         with WRITING:
-            counts = put(json.loads((WORK / "batches" / name).read_text(encoding="utf-8")), answer)
+            counts = put(json.loads((WORK / "batches" / name).read_text(encoding="utf-8")), answer, mend=(more.get("mend") or {}).get("answer"))
         left = sum(n for key, n in counts.items() if key.startswith("senses left"))
         print(f"  {name}: {counts['senses given translations']} senses given {counts['translations']} translations in {counts['files changed']} files"
-              + (f", {left} left" if left else ""), flush=True)
+              + (f", {(more.get('mend') or {}).get('faults')} lists sent back" if more.get("mend") else "") + (f", {left} left" if left else ""), flush=True)
 
     return run("written", seat, one, workers, limit, then=write if apply_too else None)
+
+
+def mend(seat, workers, limit=None, writer=None):
+    """Send back, once, what the answers already kept hold out of form (answers given before the rules of form, or
+    by a run that did not send back). The second answer is kept in the batch's file beside the first; a file that
+    has one, or that says it needs none, is not asked about again. True when a plan refused."""
+    target = WORK / "written" / (writer or slug(seat))
+    held = threading.Event()
+
+    def one(name):
+        path = target / name
+        if held.is_set() or not path.exists():
+            return
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "mend" in data:
+            return
+        try:
+            data["mend"] = mended(seat, json.loads((WORK / "batches" / name).read_text(encoding="utf-8")), data["answer"])
+        except review_v4.Wall as wall:
+            if not held.is_set():
+                print(f"  {name}: held, and the run ends here: {wall}", flush=True)
+            held.set()
+            return
+        except Exception as e:
+            print(f"  {name}: {type(e).__name__}: {str(e)[:200]}", flush=True)
+            return
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        if data["mend"]:
+            print(f"  mend {name}: {data['mend']['faults']} lists sent back, ${data['mend']['usage'].get('cost_usd') or 0:.3f}, {data['mend']['usage'].get('output')} tokens out", flush=True)
+
+    with ThreadPoolExecutor(workers) as pool:
+        list(pool.map(one, names(limit)))
+    return held.is_set()
 
 
 WRITING = threading.Lock()  # one answer at a time is written into the files: two batches may hold senses of one entry
@@ -332,9 +416,10 @@ def refused(text, reader=None, lemma=""):
     if reader is None:
         return None
     if reader in NOT_OF:
-        if not has:
-            return None if norm(text) == norm(lemma) else "no Cyrillic letter"
-        if "\u0301" in unicodedata.normalize("NFD", text) or any(ch.isalpha() and ch > "\u007f" and not cyrillic(ch) for ch in text):
+        if not has:  # a letter of another alphabet is itself (t, ñ)
+            return None if norm(text) == norm(lemma) or len(text) == 1 else "no Cyrillic letter"
+        words = " ".join(token for token in text.split() if len(token) > 1)
+        if "\u0301" in unicodedata.normalize("NFD", words) or any(ch.isalpha() and ch > "\u007f" and not cyrillic(ch) for ch in words):
             return "a stress mark or an accented Latin letter in a Cyrillic word"
         if any(ch in NOT_OF[reader] for ch in text.lower()):
             return "a letter the language does not have"
@@ -343,37 +428,146 @@ def refused(text, reader=None, lemma=""):
     return None
 
 
-def accepted(lang, item, to, told=None):
-    """What one sense's answer gives, as an entry holds it: {reader: [{"text", "when"?}]}, one to three a language,
-    each once. A text code refuses is left out (refused) and counted in told; a when it refuses is left off its
-    translation; a language left with nothing is not named. item is the batch's lexeme."""
-    found, lemma = {}, item["lemma"] if item.get("kind") == "abbreviation" or item.get("pos") == "PROPN" else ""
+def written_as(reader, text):
+    """The text with its open places written the one way the language's entries write them, where code can: another
+    dictionary's abbreviation rewritten (jdm. is jmdm., кого-л. is кого), a gap as three full stops."""
+    text = tidy(text).replace("…", "...")
+    if reader in ingest_v4.FRAME_PLACE:
+        text = ingest_v4.FRAME_PLACE[reader].sub(lambda m: ingest_v4.FRAME_PLACES[reader][m.group(0)], text)
+    if reader in SHORTENED:
+        text = re.sub(SHORTENED[reader], r"\1", text)
+    return text
+
+
+def said_whole(text):
+    """Whether the text is a formula said as a sentence: its punctuation is its own."""
+    return text[-1:] in "?!"
+
+
+def out_of_form(reader, item, text):
+    """Why a text is not written as that language's entries write a headword or a frame: ("hard", why) for what no
+    entry may hold, ("soft", why) for what is asked about once more and then stands, or None. item is the lexeme
+    the sense belongs to."""
+    if re.search(r"[()\[\]]", text):
+        return "hard", "brackets: the text holds the word, phrase or pattern alone"
+    if ";" in text:
+        return "hard", "two alternatives in one text"
+    tokens = text.split()
+    if "/" in text and item.get("kind") != "abbreviation" and not all(ingest_v4._slot(reader, token.rstrip(",:")) for token in tokens if "/" in token):
+        return "hard", "alternatives joined by a slash: each is a translation of its own"
+    if len(tokens) < 2 or said_whole(text):
+        return None
+    if reader in FULL_PLACE and not re.fullmatch(FULL_PLACE[reader], text, re.I) and re.search(rf"(?<![\w'’-])(?:{FULL_PLACE[reader]})(?![\w'’-])", text, re.I):
+        return "soft", "an open place written as a full word"
+    if item.get("pos") in GOVERNS and tokens[-1].lower() in HANGING.get(reader, "").split():
+        return "soft", "a preposition left hanging: its open place is not written"
+    if "," in text and item.get("pos") != "INTJ" and not ingest_v4.OPEN_PLACE[reader].search(text):
+        return "soft", "a comma: two alternatives in one text, or an explanation"
+    return None
+
+
+def read(lang, item, reader, given, told=None):
+    """One language's answer for one sense as an entry holds it, and what is at fault in it:
+    ([{"text", "when"?} or {"no_word"}], [(place in the answer, "hard" or "soft", why)]). One to three translations,
+    each once, and one no_word at most. What code refuses outright (refused, a hard fault) is left out; a soft
+    fault stays in the list. A when code refuses is left off its translation."""
+    kept, faults, seen = [], [], set()
+    lemma = item["lemma"] if item.get("kind") == "abbreviation" or item.get("pos") == "PROPN" else ""
+    for place, raw in enumerate(given or [] if reader != lang else []):
+        text, when, none = written_as(reader, raw.get("t")), tidy(raw.get("w")), tidy(raw.get("n"))
+        if none and not text:
+            if refused(none) or len(none) > 120:
+                faults.append((place, "hard", "no_word: " + (refused(none) or "longer than a few words")))
+            elif not any("no_word" in one for one in kept):
+                kept.append({"no_word": none})
+            continue
+        why = refused(text, reader, lemma)
+        fault = ("hard", why) if why else out_of_form(reader, item, text)
+        if fault:
+            faults.append((place, *fault))
+            if told is not None and fault[0] == "hard":
+                told[f"translations left out: {fault[1]}"] += 1
+        if (fault and fault[0] == "hard") or norm(text) in seen or sum("text" in one for one in kept) == 3:
+            continue
+        seen.add(norm(text))
+        if when and refused(when):
+            when = ""
+            if told is not None:
+                told["a when left off its translation"] += 1
+        kept.append({"text": text, **({"when": when} if when else {})})
+    return kept, faults
+
+
+def accepted(lang, item, to, told=None, again=None):
+    """What one sense's answer gives, as an entry holds it: {reader: the list read of the answer}. again is what
+    the writer gave when a language's list was sent back (mend): it takes the list's place, and what is still out
+    of form in it stands unless no entry may hold it; a list it leaves empty keeps what the first answer had. A
+    language left with nothing is not named. item is the batch's lexeme."""
+    found = {}
     for reader in READERS:
-        kept, seen = [], set()
-        for item in (to.get(reader) or []) if reader != lang else []:
-            text, when = tidy(item.get("t")), tidy(item.get("w"))
-            why = refused(text, reader, lemma)
-            if why and told is not None:
-                told[f"translations left out: {why}"] += 1
-            if why or norm(text) in seen or len(kept) == 3:
-                continue
-            seen.add(norm(text))
-            if when and refused(when):
-                when = ""
-                if told is not None:
-                    told["a when left off its translation"] += 1
-            kept.append({"text": text, **({"when": when} if when else {})})
+        kept, faults = read(lang, item, reader, to.get(reader), told if not (again or {}).get(reader) else None)
+        if faults and (again or {}).get(reader):
+            second, _ = read(lang, item, reader, again[reader], told)
+            kept = second or kept
+            if told is not None:
+                told["lists given again in form" if second else "lists the second answer left empty: the first stands"] += 1
         if kept:
             found[reader] = kept
     return found
 
 
-def with_translations(lang, entry, asked, said, told=None):
+def at_fault(batch, answer):
+    """{(l, s): {reader: [(place, kind, why)]}} for every list of an answer that holds something out of form."""
+    found = {}
+    for sense in answer.get("senses") or []:
+        try:
+            item = batch["items"][sense["l"] - 1]
+            item["senses"][sense["s"] - 1]
+        except (LookupError, TypeError):
+            continue
+        per = {reader: faults for reader in READERS for _, faults in [read(batch["lang"], item, reader, (sense.get("to") or {}).get(reader))] if faults}
+        if per:
+            found[(sense["l"], sense["s"])] = per
+    return found
+
+
+def mend_question(batch, answer, faults):
+    lang = batch["lang"]
+    lines = [f"The words are {LANG_NAME[lang]} ({lang}).", ""]
+    said = {(s["l"], s["s"]): s.get("to") or {} for s in answer.get("senses") or []}
+    for l, item in enumerate(batch["items"], 1):
+        senses = []
+        for s, sense in enumerate(item["senses"], 1):
+            per = faults.get((l, s))
+            if per:
+                why = {reader: {place: reason for place, _, reason in lists} for reader, lists in per.items()}
+                given = {reader: [{"t": raw.get("t", ""), **({"w": raw["w"]} if raw.get("w") else {}), **({"n": raw["n"]} if raw.get("n") else {}),
+                                   **({"fault": why[reader][place]} if place in why[reader] else {})}
+                                  for place, raw in enumerate(said[(l, s)].get(reader) or [])] for reader in per}
+                senses.append({"s": s, "definition": sense["definition"], "example": sense["example"], "given": given})
+        if senses:
+            lines.append(json.dumps({"l": l, "word": item["lemma"], "pos": item["pos"], "senses": senses}, ensure_ascii=False))
+    return "\n".join(lines)
+
+
+def mended(seat, batch, answer):
+    """Send back what an answer holds out of form, once: {"answer", "usage", "faults"} of that second call, or None
+    when the answer is in form. Only the senses and languages concerned are shown."""
+    faults = at_fault(batch, answer)
+    if not faults:
+        return None
+    again, usage = review_v4.ask_gateway(seat, MEND + "\n\n" + mend_question(batch, answer, faults), SYSTEM, ANSWER, purpose="lexicon_translation", prompt_cache=True)
+    return {"answer": again, "usage": usage, "faults": sum(len(lists) for per in faults.values() for lists in per.values())}
+
+
+def with_translations(lang, entry, asked, said, told=None, second=None, again=False):
     """(the entry with the translations an answer gives its senses, how many senses took some, how many
     translations), or None when the answer gives the entry none. asked: the
     batch's items of this entry with their number in the batch, [(l, item)]; said: {(l, s): the answer's "to"}.
     A sense is found by its identifier, and takes the translations only while it has none and still says what
-    the writer was shown."""
+    the writer was shown. second: {(l, s): the "to" of the answer given when lists were sent back}. again: a sense
+    that has translations takes these in their place where they differ (the pass is the only one that writes them:
+    after a rule of form changed, or after lists were sent back)."""
     told = told if told is not None else Counter()
     new, given, texts = copy.deepcopy(entry), 0, 0
     held = {sense.get("id"): sense for lexeme in new.get("lexemes") or [] if isinstance(lexeme, dict)
@@ -385,13 +579,13 @@ def with_translations(lang, entry, asked, said, told=None):
                 told["senses left: the answer has nothing for it"] += 1
             elif sense is None:
                 told["senses left: the entry no longer has the sense"] += 1
-            elif sense.get("translations"):
+            elif sense.get("translations") and not again:
                 told["senses left: translated already"] += 1
             elif norm(sense.get("definition")) != norm(shown_sense["definition"]):
                 told["senses left: reworded since it was asked about"] += 1
-            elif not (found := accepted(lang, item, to, told)) or not takes(found):
+            elif not (found := accepted(lang, item, to, told, (second or {}).get((l, s)))) or not takes(found):
                 told["senses left: the answer gives nothing an entry can hold"] += 1
-            else:
+            elif found != sense.get("translations"):
                 sense["translations"], given, texts = found, given + 1, texts + sum(map(len, found.values()))
     return (new, given, texts) if given else None
 
@@ -404,10 +598,15 @@ def file_of(item):
     return found[1] if found else None
 
 
-def put(batch, answer, dry_run=False):
-    """Write one batch's answer into the entries' files; the counts. Each file is read just before it is written."""
+def by_sense(answer):
+    return {(s.get("l"), s.get("s")): s.get("to") or {} for s in (answer or {}).get("senses") or [] if isinstance(s, dict)}
+
+
+def put(batch, answer, dry_run=False, mend=None, again=False):
+    """Write one batch's answer into the entries' files; the counts. Each file is read just before it is written.
+    mend: the answer given when lists out of form were sent back. again: over what the pass wrote before."""
     counts, lang = Counter(), batch["lang"]
-    said = {(s.get("l"), s.get("s")): s.get("to") or {} for s in answer.get("senses") or [] if isinstance(s, dict)}
+    said, second = by_sense(answer), by_sense(mend)
     files = defaultdict(list)
     for l, item in enumerate(batch["items"], 1):
         files[file_of(item)].append((l, item))
@@ -419,7 +618,7 @@ def put(batch, answer, dry_run=False):
         except (AttributeError, OSError, json.JSONDecodeError):
             counts["senses left: the file is gone"] += total
             continue
-        made = with_translations(lang, entry, asked, said, counts)
+        made = with_translations(lang, entry, asked, said, counts, second, again)
         if not made:
             continue
         new, given, texts = made
@@ -442,8 +641,9 @@ def put(batch, answer, dry_run=False):
     return counts
 
 
-def apply(writer=None, dry_run=False):
-    """Write every answer of one writer into the entries' files; the counts."""
+def apply(writer=None, dry_run=False, again=False):
+    """Write every answer of one writer into the entries' files; the counts. again: over what the pass wrote
+    before, where an answer now reads otherwise."""
     writers = sorted(p.name for p in (WORK / "written").glob("*") if p.is_dir() and any(p.iterdir()))
     if writer is None and len(writers) != 1:
         raise SystemExit(f"name the writer whose answers are written (--writer): {', '.join(writers) or 'nobody has answered'}")
@@ -454,7 +654,8 @@ def apply(writer=None, dry_run=False):
         if path.exists():
             counts["batches"] += 1
             with WRITING:
-                counts.update(put(json.loads((WORK / "batches" / name).read_text(encoding="utf-8")), json.loads(path.read_text(encoding="utf-8"))["answer"], dry_run))
+                data = json.loads(path.read_text(encoding="utf-8"))
+                counts.update(put(json.loads((WORK / "batches" / name).read_text(encoding="utf-8")), data["answer"], dry_run, (data.get("mend") or {}).get("answer"), again))
     if dry_run and "files changed" in counts:
         counts["files that would change"] = counts.pop("files changed")
     return counts
@@ -474,7 +675,7 @@ def written(name):
                     continue
                 for place, item in enumerate(items):
                     if norm(item["t"]):
-                        said[(sense["l"], sense["s"], reader)].append((folder.name, place, item["t"].strip(), item["w"].strip()))
+                        said[(sense["l"], sense["s"], reader)].append((folder.name, place, item["t"].strip(), (item.get("w") or "").strip()))
     return batch, said
 
 
@@ -633,15 +834,17 @@ def main():
     c = sub.add_parser("collect")
     c.add_argument("--langs", default="en,de,pl")
     c.add_argument("--senses", type=int, default=165)
-    for name in ("ask", "judge"):
+    for name in ("ask", "judge", "mend"):
         p = sub.add_parser(name)
         p.add_argument("--seat", required=True)
         p.add_argument("--workers", type=int, default=3)
         p.add_argument("--limit", type=int)
         if name == "judge":
             p.add_argument("--round", type=int, default=1, help="2 and up: only the texts of writers who answered after the judging before")
-        else:
+        elif name == "ask":
             p.add_argument("--apply", action="store_true", help="write each answer into the entries' files as it comes")
+        else:
+            p.add_argument("--writer", help="the folder under written/ whose answers are sent back, when it is not the seat's own")
     f = sub.add_parser("fill")
     f.add_argument("--langs", default=",".join(READERS))
     f.add_argument("--levels", default="", help="A1,A2,B1: only senses of these levels; every level when not given")
@@ -649,6 +852,7 @@ def main():
     a = sub.add_parser("apply")
     a.add_argument("--writer", help="the folder under written/ whose answers are written; not needed when there is one")
     a.add_argument("--dry-run", action="store_true")
+    a.add_argument("--again", action="store_true", help="over what the pass wrote before, where an answer now reads otherwise")
     sub.add_parser("report")
     args = parser.parse_args()
     if args.command == "collect":
@@ -656,11 +860,14 @@ def main():
     elif args.command == "fill":
         fill(args.langs.split(","), tuple(filter(None, args.levels.split(","))), args.senses)
     elif args.command == "apply":
-        for name, n in sorted(apply(args.writer, args.dry_run).items()):
+        for name, n in sorted(apply(args.writer, args.dry_run, args.again).items()):
             print(f"{name}: {n:,}")
     elif args.command == "ask":
         if ask(args.seat, args.workers, args.limit, args.apply):
             sys.exit(3)  # a plan refused: the caller may wait and start again
+    elif args.command == "mend":
+        if mend(args.seat, args.workers, args.limit, args.writer):
+            sys.exit(3)
     elif args.command == "judge":
         judge(args.seat, args.workers, args.limit, args.round)
     else:

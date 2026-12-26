@@ -5392,7 +5392,8 @@ an optional `when` in the reader's language ("von Personen", "про факти"
 interchangeable or one is narrower than the sense.
 
 ```json
-"translations": {"de": [{"text": "wissen"}], "pl": [{"text": "umieć", "when": "umiejętność"}, {"text": "znać", "when": "język, przedmiot"}]}
+"translations": {"de": [{"text": "wissen"}], "pl": [{"text": "umieć", "when": "umiejętność"}, {"text": "znać", "when": "język, przedmiot"}],
+                 "uk": [{"no_word": "не перекладається"}]}
 ```
 
 **What was decided, and what was not built.** The owner's first idea was a link from a translation to the
@@ -5487,7 +5488,49 @@ word for their language). Then `fill --levels A1,A2,B1` over the twelve language
 asked at a time, and *know* answered its German and Polish translations in the live dictionary four minutes
 after the file was written. The senses above B1, about 620,000, are not drawn yet.
 
-Not built: the tour has no case for a translation or its `when`.
+**The form of a translation** (the same day, after reading what the first 7,858 senses had been given). The
+owner: "free text is low value and creating problems down the road ... try to hold the gloss in the language
+to the same standards as its own headword in that language, so that it's always written like 'sth' not
+'something', so that all are uniform and theoretically can be algo'd against". Of the first 109,346
+translations 84% were one word and 82% were spelled as a headword or lemma the dictionary has in that
+language; the rest held what he expected: an open place written each time another way (*come with someone*,
+*von jdm. hören*, *кому-л. нужно что-л.*), a preposition left with nothing after it (*pochodzić z*, 1,810
+of them), a remark in place of a translation (*(не перекладається)*, *(Dativ)*), two answers in one text
+(*el/la*, *big, large*). So a translation is now one of three things, and the writer is given the rule in
+those words:
+
+1. **A word or fixed phrase**, as a headword is written. It can be held against the headwords of its
+   language by equality.
+2. **A pattern with an open place**, as a frame is written, by the same rule per language the entries'
+   writers have (`prompting.FRAME_PLACES_V4`: *come with sb*, *pochodzić z czegoś*, *от ... до ...*). The
+   program that reads a frame into its parts (`ingest_v4.frame_parts`) reads it.
+3. **No word**: `{"no_word": "celownik, bez przyimka"}` in place of a text, where the language says the
+   sense by its grammar or not at all. One at most in a language's list, beside translations or alone. The
+   dictionary service keeps it on the sense by language (`sense.no_word`), apart from the glosses, which
+   other questions read as words, and answers it as the sense's `noWord`; the backend hands Discover the
+   reader's language's, and both clients show it under the sense ("no word · Dativ, ohne Präposition").
+
+Code holds every answer to it (`translation_pass.read`, `out_of_form`):
+
+- **rewritten**, where it is only another spelling: another dictionary's abbreviation of an open place
+  (*jdm.* is *jmdm.*, by the table ingest uses for frames; *кого-л.* is *кого*), an ellipsis character;
+- **refused**, where no entry may hold it: brackets, a semicolon, alternatives joined by a slash (other than
+  two open places: *sb/sth*, *кого/что*), and what was refused before (a broken character, the wrong script);
+- **sent back once**, where it may or may not be right: an open place as a full word (*someone*, *jemandem*,
+  *щось*: it may be a word of the phrase), a preposition at the end of the translation of a verb, an
+  adjective or a noun, a comma outside an interjection or a pattern. The writer is shown only the lists
+  concerned, each fault named, and gives those lists again (`mended`; `ask` does it at once, `mend` for
+  answers kept from before). What the second answer gives stands, unless no entry may hold it; a list it
+  leaves empty keeps what the first had.
+
+`apply --again` writes over what the pass wrote before where an answer now reads otherwise; nothing else
+writes a sense's translations. A `when` stays free text in the reader's language.
+
+Not regulated, on purpose: that a translation be a headword the dictionary has. Some 18% are not, and most
+of those are phrases and words without an entry yet.
+
+Not built: the tour has no case for a translation, its `when` or `no_word`; the schema does not yet refuse
+brackets in a text (the files written before the rule are mended first).
 
 ## Decisions
 

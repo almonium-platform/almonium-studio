@@ -114,6 +114,9 @@ PARTS = {
     ("translation_pass.py", "READERS"): (DECIDE, "the languages a sense is translated into: a language a reader may know, once the dictionary has entries in it"),
     ("translation_pass.py", "HARD"): (DECIDE, "a few words of a language whose translation turns on the sense, for a trial of the translation pass in it"),
     ("translation_pass.py", "NOT_OF"): (DECIDE, "letters a language lacks that a neighbour written in the same script has, so that a translation in the neighbour's spelling is refused"),
+    ("translation_pass.py", "FULL_PLACE"): (DECIDE, "the full words a writer may give for an open place in a translation where the language's entries write an abbreviation: asked about once more"),
+    ("translation_pass.py", "SHORTENED"): (DECIDE, "another dictionary's abbreviation of an open place in a translation, rewritten to the language's own (кого-л. is кого)"),
+    ("translation_pass.py", "HANGING"): (DECIDE, "for a language senses are translated into (READERS): the prepositions a word governs, so that one left at the end of a translation is sent back for its open place"),
     ("gold_candidates.py", "QUESTIONS"): (DECIDE, "what a reviewer of a language on trial is asked beyond the entries"),
     # ---- audio, the tour, books, the Studio page ----
     ("tts_recipe.py", "VOICES"): (DECIDE, "the voices the owner has listened to: a language without one has no clips"),

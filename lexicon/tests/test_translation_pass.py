@@ -30,7 +30,55 @@ def item(*senses, **more):
 
 def to(**given):
     """An answer's "to" for one sense: every language named, the ones not given empty."""
-    return {reader: [{"t": t, "w": w} for t, w in given.get(reader, [])] for reader in translation_pass.READERS}
+    return {reader: [{"t": t, "w": w, "n": ""} for t, w in given.get(reader, [])] for reader in translation_pass.READERS}
+
+
+def test_a_translation_is_held_to_the_form_of_the_languages_own_entries():
+    verb, out = item(), translation_pass.out_of_form
+    # what is only another spelling of an open place is rewritten by code
+    assert translation_pass.written_as("de", "von jdm. hören") == "von jmdm. hören"
+    assert translation_pass.written_as("ru", "кому-л. нужно что-л.") == "кому нужно что"
+    assert translation_pass.written_as("ru", "от … до") == "от ... до" and translation_pass.written_as("en", "tell smb sth.") == "tell sb sth"
+    # what no entry may hold
+    assert out("uk", verb, "(не перекладається)")[0] == out("ru", verb, "крестик (знак поцелуя)")[0] == "hard"
+    assert out("es", verb, "el/la")[0] == out("pl", verb, "u kogoś/do kogoś")[0] == out("en", verb, "big; large")[0] == "hard"
+    assert out("en", verb, "depend on sb/sth") is None and out("ru", verb, "искать кого/что") is None and out("pl", verb, "czekać na kogoś/coś") is None
+    assert out("es", {**verb, "kind": "abbreviation"}, "C/") is None
+    # what is asked about once more
+    assert out("en", verb, "come with someone") == ("soft", "an open place written as a full word")
+    assert out("de", verb, "bei jemandem sein")[0] == out("uk", verb, "комусь потрібно")[0] == "soft"
+    assert out("pl", verb, "pochodzić z") == ("soft", "a preposition left hanging: its open place is not written")
+    assert out("pl", verb, "pochodzić z czegoś") is None and out("en", {**verb, "pos": "ADP"}, "next to") is None and out("en", verb, "get up") is None
+    assert out("en", {**verb, "pos": "ADJ"}, "big, large")[0] == "soft"
+    # and what is in form: one word, a formula said as a sentence, a pattern with a clause, a gap, an interjection's comma
+    for reader, text in (("de", "etwas"), ("en", "something"), ("fr", "quelque chose"), ("en", "how are you?"), ("pl", "wiedzieć, że ..."), ("ru", "от ... до ..."), ("en", "on one's own")):
+        assert out(reader, verb, text) is None, text
+    assert out("fr", {**verb, "pos": "INTJ"}, "non, merci") is None
+
+
+def test_no_word_is_an_item_of_its_own_and_a_list_sent_back_takes_the_place_of_the_first():
+    told = Counter()
+    first = to(uk=[("(не перекладається)", "")], de=[("kommen von", ""), ("stammen", "")], pl=[("pochodzić z", "")], fr=[("venir", "")])
+    assert translation_pass.read("en", item(), "uk", first["uk"]) == ([], [(0, "hard", "brackets: the text holds the word, phrase or pattern alone")])
+    # before anything is sent back: what no entry may hold is left out, what may be right stays
+    assert translation_pass.accepted("en", item(), first, told) == {"de": [{"text": "kommen von"}, {"text": "stammen"}], "pl": [{"text": "pochodzić z"}], "fr": [{"text": "venir"}]}
+    assert told == {"translations left out: brackets: the text holds the word, phrase or pattern alone": 1}
+    batch = {"lang": "en", "items": [item()]}
+    faults = translation_pass.at_fault(batch, {"senses": [{"l": 1, "s": 1, "to": first}]})
+    assert sorted(faults[(1, 1)]) == ["de", "pl", "uk"] and "fr" not in faults[(1, 1)]
+    asked = translation_pass.mend_question(batch, {"senses": [{"l": 1, "s": 1, "to": first}]}, faults)
+    assert '"fault": "a preposition left hanging: its open place is not written"' in asked and "venir" not in asked and "stammen" in asked
+    # the second answer: a list in form takes the first's place; one that is still at fault in a way that may be right stands;
+    # one left empty keeps the first
+    second = {"uk": [{"t": "", "w": "", "n": "не перекладається"}], "de": [{"t": "kommen von + Dat", "w": "", "n": ""}, {"t": "stammen", "w": "", "n": ""}],
+              "pl": [{"t": "pochodzić z", "w": "", "n": ""}], "fr": [{"t": "provenir", "w": "", "n": ""}]}
+    found = translation_pass.accepted("en", item(), first, told := Counter(), second)
+    assert found == {"de": [{"text": "kommen von + Dat"}, {"text": "stammen"}], "uk": [{"no_word": "не перекладається"}], "pl": [{"text": "pochodzić z"}], "fr": [{"text": "venir"}]}
+    assert told == {"lists given again in form": 3} and translation_pass.takes(found)
+    assert translation_pass.accepted("en", item(), first, None, {"de": []})["de"] == [{"text": "kommen von"}, {"text": "stammen"}]
+    # a language may have a word and no word side by side, and one no_word at most
+    both = translation_pass.read("es", item(), "de", [{"t": "zu", "w": "Richtung", "n": ""}, {"t": "", "w": "", "n": "Dativ, ohne Präposition"}, {"t": "", "w": "", "n": "noch einmal"}])
+    assert both == ([{"text": "zu", "when": "Richtung"}, {"no_word": "Dativ, ohne Präposition"}], [])
 
 
 def test_code_refuses_what_is_no_word_of_the_language_and_nothing_else():
@@ -42,6 +90,7 @@ def test_code_refuses_what_is_no_word_of_the_language_and_nothing_else():
     assert refused("виткá рослина", "uk") and refused("ви́кликати", "uk")  # a Latin á, a stress mark
     assert refused("этот", "uk") == "a letter the language does not have" and refused("її", "ru") == "a letter the language does not have"
     assert refused("DVD-диск", "ru") is None
+    assert refused("t", "ru") is None and refused("буква ñ", "ru") is None  # a letter of another alphabet is itself
     # a when may cite the word it is about and mark a stress; only a broken character is refused there
     assert refused("для «mieć na imię»") is None and refused("доконаний вид: ви́кликати") is None and refused("про\ufffd")
 
@@ -146,6 +195,14 @@ def test_an_answer_is_written_into_the_file_in_its_layout_and_not_into_one_the_r
     assert written["lexemes"][0]["senses"][0] == {**entry()["lexemes"][0]["senses"][0], "translations": {"de": [{"text": "wissen"}], "uk": [{"text": "знати", "when": "про факти"}]}}
     assert path.read_text(encoding="utf-8") == json.dumps(written, ensure_ascii=False, indent=1) + "\n"
     assert translation_pass.put(batch, answer) == {"senses left: translated already": 2}
+    # written again over what the pass wrote, where the answer reads otherwise now (a list was sent back)
+    mend = {"senses": [{"l": 1, "s": 2, "to": to(de=[("jmdn. kennen", "")])}]}
+    answer["senses"][1]["to"] = to(de=[("jemanden kennen", "")])
+    assert translation_pass.put(batch, answer, mend=mend, again=True) == {"lists given again in form": 1, "translations": 1, "senses given translations": 1, "files changed": 1}
+    assert json.loads(path.read_text(encoding="utf-8"))["lexemes"][0]["senses"][1]["translations"] == {"de": [{"text": "jmdn. kennen"}]}
+    assert translation_pass.put(batch, answer, mend=mend, again=True) == {"lists given again in form": 1}
+    answer["senses"][1]["to"] = to(de=[("kennen", "")])
+    path.write_text(json.dumps(written), encoding="utf-8")
     # the trial's batches name no file: the one ingest chooses for the headword is written
     del written["lexemes"][0]["senses"][0]["translations"]
     path.write_text(json.dumps(written), encoding="utf-8")

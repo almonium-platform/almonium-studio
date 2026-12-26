@@ -245,6 +245,7 @@
     "sense.grammar.defective": "No written entry says it of one sense yet. The same key on the word is checked on férir, and both clients show a sense's with the same label.",
     "sense.translations": "Entries are being given translations since 26 December 2026 (translation_pass.py fill). The dictionary service answers them as a sense's glosses and both clients show the text as the sense's translation line; no tour case checks it yet.",
     "sense.translations.text": "Entries are being given translations since 26 December 2026 (translation_pass.py fill). The dictionary service answers them as a sense's glosses and both clients show the text as the sense's translation line; no tour case checks it yet.",
-    "sense.translations.when": "Entries are being given translations since 26 December 2026 (translation_pass.py fill), some with a when. The backend hands it to Discover with the gloss and both clients show it under the sense; no tour case checks it yet."
+    "sense.translations.when": "Entries are being given translations since 26 December 2026 (translation_pass.py fill), some with a when. The backend hands it to Discover with the gloss and both clients show it under the sense; no tour case checks it yet.",
+    "sense.translations.no_word": "Entries are being given it since 26 December 2026 (translation_pass.py), where a language has no word for a sense. The backend hands it to Discover and both clients show it under the sense; no tour case checks it yet."
   }
 }
