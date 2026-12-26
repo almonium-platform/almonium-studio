@@ -289,6 +289,17 @@ def test_the_sweep_does_not_ask_twice_or_for_a_finding(published, asked):
     assert asked == []
 
 
+def test_a_serious_finding_put_right_by_hand_is_read_again_by_itself(published, asked):
+    """The four levels of 26 December: the finding stayed open on the rewritten paragraph,
+    the level read as held for the finding, and nothing asked the check to read the fix."""
+
+    _finding(published)
+    _rewrite(published)
+    assert gate.text_held(published).startswith("1 serious finding(s)")
+    release_state.ask_for_missing_meaning_checks()
+    assert asked == [published.id]
+
+
 def test_whoever_holds_a_page_keeps_it_and_whoever_holds_none_is_given_the_text(published, client):
     address = f"/api/v1/public/editions/{published.slug}/blocks/"
     assert client.get(address + "?kept=1").status_code == 200

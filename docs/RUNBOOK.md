@@ -2030,7 +2030,8 @@ the edition's page in Studio, under the publish line.
   `queue_edition_audit(edition.id)` from `almonium_studio.levels.fidelity_audit`.
 - **"N serious finding(s) of the meaning check are open."** Nothing puts these right by
   itself outside a production. Start one for the level (`queue_production(source.id, ["B2"],
-  editions={...})`), or put the paragraph right by hand and have the check read it.
+  editions={...})`), or put the paragraph right by hand (`text_revisions.revise_block_text`);
+  the sweep then has the check read it, and the finding closes when it has.
 - **Which levels are held.** In a shell: `[e.slug for e in Edition.objects.filter(
   status="published", edition_type="adaptation") if text_held(e)]`.
 - **The page readers keep** is the backend's copy (`book_text_copy`). Deleting a held

@@ -5995,7 +5995,9 @@ keeps its old text until the check of the new wording is clean.
 - **Nobody has to ask for the check** (`release_state.ask_for_missing_meaning_checks`). The
   quarter-hour sweep queues the check of a published level held for unread wording, as it
   does for a ready one; the check reads the changed paragraphs and no others. A level held
-  for a serious finding is not corrected by the sweep: a production does that.
+  for a serious finding is not corrected by the sweep: a production does that, or a person.
+  One put right by hand is read again by the sweep like any rewritten paragraph
+  (`gate.new_wording_unchecked`): the finding stays open on the paragraph until then.
 - **What the page says.** The edition's page in Studio shows the reason under the publish line.
 - **Not held:** a level never checked here, a reading copy, a level adapted elsewhere, and
   every translation (another change of the same day puts right what the editors find in

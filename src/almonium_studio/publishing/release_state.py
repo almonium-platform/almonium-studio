@@ -679,14 +679,14 @@ def ask_for_missing_meaning_checks() -> list[Edition]:
     A level's text can change after its check (a passage put back, a spelling corrected), and
     nobody presses anything here: without this the ready level would wait unseen, and the
     published one would keep its readers on the page they have (``gate.text_held``) for good.
-    The check reads the paragraphs that changed and no others.
+    The check reads the paragraphs that changed and no others. A serious finding it leaves
+    open is not put right here: a production does that, or a person.
     """
 
     from almonium_studio.publishing.gate import (
         MEANING_NOT_CHECKED,
-        NEW_WORDING_NOT_CHECKED,
+        new_wording_unchecked,
         publication_blocker,
-        text_held,
     )
 
     levels = Edition.objects.filter(
@@ -701,7 +701,8 @@ def ask_for_missing_meaning_checks() -> list[Edition]:
         if _ask_for_meaning_check(edition):
             asked.append(edition)
     for edition in levels.filter(status=Edition.Status.PUBLISHED, reader_supplements__isnull=True):
-        if text_held(edition) == NEW_WORDING_NOT_CHECKED and _ask_for_meaning_check(edition):
+        # also one held for a serious finding: put right by hand, it is read again here
+        if new_wording_unchecked(edition) and _ask_for_meaning_check(edition):
             asked.append(edition)
     return asked
 

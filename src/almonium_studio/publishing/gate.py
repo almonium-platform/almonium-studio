@@ -120,6 +120,51 @@ NEW_WORDING_NOT_CHECKED = (
 )
 
 
+def _held_level(edition: Edition) -> bool:
+    """Whether this is a published level whose check is made here."""
+
+    from almonium_studio.levels.adaptation_quality import adaptation_target
+
+    return bool(
+        edition.status == Edition.Status.PUBLISHED
+        and edition.edition_type == Edition.EditionType.ADAPTATION
+        and edition.reader_supplements is None
+        and adaptation_target(edition)
+    )
+
+
+def new_wording_unchecked(edition: Edition) -> bool:
+    """Whether a paragraph of this published level was rewritten or put in after the meaning
+    check last finished, and the check does not stand for the text as it is.
+
+    Asked by itself by the sweep (``release_state.ask_for_missing_meaning_checks``): a serious
+    finding put right by hand stays open until the check has read the paragraph again, and
+    nothing else would ask for that reading.
+    """
+
+    from almonium_studio.levels.fidelity_audit import AUDIT_VERSION, audit_context
+
+    if not _held_level(edition):
+        return False
+    read = edition.pipeline_runs.filter(
+        processor_version=AUDIT_VERSION,
+        summary__kind="edition",
+        status=PipelineRun.Status.SUCCEEDED,
+    ).aggregate(at=Max("finished_at"))["at"]
+    if read is None:
+        return False
+    rewritten = (
+        edition.block_revisions.filter(created_at__gt=read)
+        .exclude(previous_text=F("revised_text"))
+        .exists()
+    )
+    if not rewritten and not edition.blocks.filter(created_at__gt=read).exists():
+        return False
+    # a correction written in verbatim, or a clean-up that carried the check over it, leaves
+    # the check standing for the text as it is
+    return audit_context(edition)["fidelity_audit_state"] != "current"
+
+
 def text_held(edition: Edition) -> str:
     """Why a reader keeps the page of this published level as they have it, or an empty string.
 
@@ -131,7 +176,7 @@ def text_held(edition: Edition) -> str:
 
     - a serious finding of the meaning check is open, or
     - a paragraph was rewritten or added after the check last finished and the check has not
-      read the level as it stands since.
+      read the level as it stands since (``new_wording_unchecked``).
 
     Only wording counts. A chapter given another name or cut elsewhere, or a paragraph of the
     original put right, leaves the check out of date and the level's own words as they were:
@@ -139,15 +184,9 @@ def text_held(edition: Edition) -> str:
     level adapted elsewhere are not held, as in ``meaning_check_blocker``.
     """
 
-    from almonium_studio.levels.adaptation_quality import adaptation_target
-    from almonium_studio.levels.fidelity_audit import AUDIT_VERSION, FINDING_CODES, audit_context
+    from almonium_studio.levels.fidelity_audit import FINDING_CODES
 
-    if (
-        edition.status != Edition.Status.PUBLISHED
-        or edition.edition_type != Edition.EditionType.ADAPTATION
-        or edition.reader_supplements is not None
-        or not adaptation_target(edition)
-    ):
+    if not _held_level(edition):
         return ""
     serious = edition.text_quality_findings.filter(
         status=TextQualityFinding.Status.OPEN, code=FINDING_CODES["material"]
@@ -157,25 +196,7 @@ def text_held(edition: Edition) -> str:
             f"{serious} serious finding(s) of the meaning check are open: readers keep the "
             "page they have until they are put right."
         )
-    read = edition.pipeline_runs.filter(
-        processor_version=AUDIT_VERSION,
-        summary__kind="edition",
-        status=PipelineRun.Status.SUCCEEDED,
-    ).aggregate(at=Max("finished_at"))["at"]
-    if read is None:
-        return ""
-    rewritten = (
-        edition.block_revisions.filter(created_at__gt=read)
-        .exclude(previous_text=F("revised_text"))
-        .exists()
-    )
-    if not rewritten and not edition.blocks.filter(created_at__gt=read).exists():
-        return ""
-    # a correction written in verbatim, or a clean-up that carried the check over it, leaves
-    # the check standing for the text as it is
-    if audit_context(edition)["fidelity_audit_state"] == "current":
-        return ""
-    return NEW_WORDING_NOT_CHECKED
+    return NEW_WORDING_NOT_CHECKED if new_wording_unchecked(edition) else ""
 
 
 def publication_blocker(edition: Edition, *, allow_unpublished_source: bool = False) -> str:
