@@ -143,7 +143,8 @@ def busy(work_id, *, but: PipelineRun | None = None) -> bool:
     """Whether a job of the work is queued or running.
 
     ``but`` is the source check's own run: a production stands still until it is done, so
-    neither of the two counts against it.
+    neither of the two counts against it. Nor does a cross-check that has not begun, which
+    itself waits for the source check: each would wait for the other for ever.
     """
 
     from almonium_studio.productions.production import VERSION as PRODUCTION
@@ -151,6 +152,10 @@ def busy(work_id, *, but: PipelineRun | None = None) -> bool:
     active = PipelineRun.objects.filter(edition__work_id=work_id, status__in=_ACTIVE)
     if but is not None:
         active = active.exclude(pk=but.pk).exclude(processor_version=PRODUCTION)
+        if but.stage == PipelineRun.Stage.SOURCE_CHECK:
+            active = active.exclude(
+                stage=PipelineRun.Stage.CROSS_CHECK, status=PipelineRun.Status.QUEUED
+            )
     return active.exists()
 
 

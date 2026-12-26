@@ -20,6 +20,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.sources import cross_check
 from almonium_studio.sources.tasks import cross_check_text
+from almonium_studio.sources.text_cleanup import busy
 from tests.catalog.test_text_compare import OURS, THEIRS, _book, _text
 
 pytestmark = pytest.mark.django_db
@@ -314,3 +315,22 @@ def test_a_private_upload_a_level_and_a_studio_without_both_plans_are_not_checke
     settings.AI_PLANS = "claude-code,codex"
     source.work.visibility = Work.Visibility.PRIVATE
     assert not cross_check.applies(source)
+
+
+def test_the_two_checks_of_a_text_do_not_wait_for_each_other(source):
+    def queued(stage):
+        return PipelineRun.objects.create(
+            edition=source,
+            stage=stage,
+            idempotency_key=stage,
+            processor_version="v",
+            input_hash="x",
+        )
+
+    first = queued(PipelineRun.Stage.SOURCE_CHECK)
+    second = queued(PipelineRun.Stage.CROSS_CHECK)
+
+    assert not busy(source.work_id, but=first)
+    assert busy(source.work_id, but=second)
+    PipelineRun.objects.filter(pk=second.pk).update(status=PipelineRun.Status.RUNNING)
+    assert busy(source.work_id, but=first)
