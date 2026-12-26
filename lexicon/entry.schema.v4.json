@@ -1775,6 +1775,7 @@
            "type": "string",
            "minLength": 1,
            "maxLength": 80,
+           "pattern": "^[^()\\[\\];]+$",
            "description": "A word or fixed phrase as that language's entries write a headword, or a pattern with an open place as they write a frame (come with sb, manquer à qqn, pochodzić z czegoś). The word, phrase or pattern alone: no brackets, no explanation, never two alternatives in one text."
           },
           "when": {

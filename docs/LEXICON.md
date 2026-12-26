@@ -5575,8 +5575,21 @@ writes a sense's translations. A `when` stays free text in the reader's language
 Not regulated, on purpose: that a translation be a headword the dictionary has. Some 18% are not, and most
 of those are phrases and words without an entry yet.
 
-Not built: the tour has no case for a translation, its `when` or `no_word`; the schema does not yet refuse
-brackets in a text (the files written before the rule are mended first).
+**What was written before the rule** (the trial's 495 senses and the fill's first 7,858, all A1) was held to
+it the same day and nothing was asked twice that was in form: the answers kept were read again, the lists at
+fault in 242 batches went back once (`mend`), and `apply --again` wrote 1,777 lists anew in 641 senses of 404
+files. Read in the files afterwards, 127,583 texts in 4,404 files: none holds a bracket, a semicolon or two
+alternatives joined by a slash; 267 items say `no_word`; 31 texts keep what the writer said twice (a comma that
+is the phrase's own: *ten, kto*; *etwas stimmt nicht mit + Dat*). Five translations were left out (three with a
+slash, two in the wrong script) and the rest of their lists stands.
+
+Since then the schema refuses it too (`text` has the pattern `^[^()\[\];]+$`), so the dictionary service
+turns away a publication whose translation holds a bracket or a semicolon, whatever wrote it.
+
+One place stays one place: *о ком/о чём* (the Russian rule's own spelling of the prepositional), *+ nom/adj*
+(the kinds of word a place takes) and *sb/sth?* are not two translations (`one_place`).
+
+Not built: the tour has no case for a translation, its `when` or `no_word`.
 
 ## Decisions
 
