@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from datetime import timedelta
 from types import SimpleNamespace
@@ -1318,3 +1319,147 @@ def test_a_paragraph_the_translator_left_out_is_still_refused() -> None:
             source_edition=source,
             target_language="uk",
         )
+
+
+# -- a chapter its writer will not write ---------------------------------------------------
+
+
+SECOND = "claude-opus-5-6"
+
+
+class _Refusing:
+    """Sends back the headings of a passage that holds one of these paragraphs, with a note, as
+    GPT did all three chapters of Die Verwandlung."""
+
+    name = "codex"
+
+    def __init__(self, refused: dict[str, set[str]]):
+        self.refused, self.asked = refused, []
+
+    def respond(self, body):
+        ids = re.findall(r"\bc\d+\.[a-z]\d+\b", body["input"])
+        self.asked.append((body["model"], ids))
+        blocks = [
+            translated(b, "Розділ" if ".h" in b else "Дощ похмуро стукав у шибки цілу ніч.")
+            for b in ids
+        ]
+        if self.refused.get(body["model"], set()) & set(ids):
+            blocks = [
+                {**b, "note": "Un filtre de contenu a bloqué la traduction."}
+                for b in blocks
+                if ".h" in b["block_id"]
+            ] or [translated(ids[0], "", note="Un filtre de contenu a bloqué la traduction.")]
+        return output_line("chapter", blocks)["response"]["body"]
+
+
+def _refusable(settings):
+    """A book of two chapters, the second of four paragraphs, and its empty translation."""
+
+    from almonium_studio.translations.ai_translation import CODEX_TIER
+
+    settings.AI_PLANS = "claude-code,codex"
+    settings.SECOND_WRITER = f"claude-code:{SECOND}"
+    source = canonical_edition()
+    second = Chapter.objects.create(edition=source, sequence=2, title="Chapter II")
+    for n in range(1, 5):
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=second,
+            block_id=f"c2.p{n}",
+            sequence=n,
+            block_type=ContentBlock.BlockType.PARAGRAPH,
+            text=f"The rain pattered dismally against the panes, {n}.",
+            align_group=uuid.uuid4(),
+        )
+    return create_parallel_translation(
+        source_edition=source, target_language="uk", register="period-faithful", tier=CODEX_TIER
+    )
+
+
+def _translate(edition, provider):
+    from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
+
+    return run_translation_inline(str(edition.id), tier=CODEX_TIER, provider=provider)
+
+
+CHAPTER_TWO = ["c2.p1", "c2.p2", "c2.p3", "c2.p4"]
+
+
+def test_a_chapter_the_translator_refuses_goes_whole_to_the_second_writer(settings) -> None:
+    edition = _refusable(settings)
+    provider = _Refusing({settings.CODEX_TRANSLATION_MODEL: {"c2.p3"}})
+
+    run = _translate(edition, provider)
+
+    first = settings.CODEX_TRANSLATION_MODEL
+    assert sorted(provider.asked) == sorted(
+        [(first, ["c1.h1", "c1.p2"]), (first, CHAPTER_TWO), (SECOND, CHAPTER_TWO)]
+    )
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.output_tokens == 3 * 1100
+    assert "passages" not in run.response_payload
+    models = {
+        b.block_id: b.attributes["translation"]["model"] for b in edition.blocks.order_by("pk")
+    }
+    assert models["c1.p2"] == first and {models[b] for b in CHAPTER_TWO} == {SECOND}
+
+
+def test_where_both_translators_refuse_the_paragraph_is_named_and_only_it_is_asked_again(
+    settings,
+) -> None:
+    edition = _refusable(settings)
+    first = settings.CODEX_TRANSLATION_MODEL
+    provider = _Refusing({first: {"c2.p3"}, SECOND: {"c2.p3"}})
+
+    with pytest.raises(ValueError, match="unusable"):
+        _translate(edition, provider)
+
+    run = edition.ai_runs.get()
+    said = run.response_payload["invalid_outputs"]
+    assert said == {"chapter-2": "No writer could write c2.p3: the writer refused it"}
+    assert not edition.blocks.exists()
+    assert [ids for model, ids in provider.asked if model == SECOND] == [
+        CHAPTER_TWO,
+        ["c2.p1", "c2.p2"],
+        ["c2.p3", "c2.p4"],
+        ["c2.p3"],
+        ["c2.p4"],
+    ]
+    spent = run.output_tokens
+    assert spent == 7 * 1100
+
+    again = _Refusing({first: {"c2.p3"}})
+    run = _translate(edition, again)
+    run.refresh_from_db()
+    assert again.asked == [(SECOND, ["c2.p3"])]
+    # what the first attempt was paid for is counted once
+    assert run.status == "succeeded" and run.output_tokens == spent + 1100
+    assert edition.blocks.filter(chapter__sequence=2).count() == 4
+
+
+def test_a_used_up_second_plan_makes_the_translation_wait_and_keeps_what_is_written(
+    settings,
+) -> None:
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+
+    edition = _refusable(settings)
+    first = settings.CODEX_TRANSLATION_MODEL
+
+    class Full(_Refusing):
+        def respond(self, body):
+            if body["model"] == SECOND:
+                raise AllowanceUsedUp("Allowance used up: every open Claude account refused.")
+            return super().respond(body)
+
+    with pytest.raises(AllowanceUsedUp):
+        _translate(edition, Full({first: {"c2.p3"}}))
+    run = edition.ai_runs.get()
+    assert run.error.startswith("Allowance used up") and run.output_tokens == 2 * 1100
+    assert "invalid_outputs" not in run.response_payload
+
+    again = _Refusing({first: {"c2.p3"}})
+    _translate(edition, again)
+    # the writer that refused is not asked again after the wait either
+    assert again.asked == [(SECOND, CHAPTER_TWO)]
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.output_tokens == 3 * 1100

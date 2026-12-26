@@ -21,6 +21,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, recorded_
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_rewritten_language
 from almonium_studio.ai.seats import Seat
+from almonium_studio.ai.second_writer import with_second
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -56,20 +57,9 @@ def generator_seat() -> Seat:
 
 
 def writers() -> list[Seat]:
-    """Who may write a passage: the adapter, and the model asked where the adapter will not.
+    """Who may write a passage: the adapter, and the model asked where the adapter will not."""
 
-    GPT refused the start of the third chapter of Der Prozess four times (26 December 2026),
-    and the book was held for it. A refusal is one provider's rule, not the text's fault, so
-    the second writer is always another provider's, and is there only where it can be called.
-    """
-
-    first = generator_seat()
-    if not settings.ADAPTATION_SECOND_WRITER:
-        return [first]
-    second = gateway.route(settings.ADAPTATION_SECOND_WRITER)
-    if second.provider == first.provider or gateway.unavailable(second):
-        return [first]
-    return [first, second]
+    return with_second(generator_seat())
 
 
 def written_by_someone(ask, run):

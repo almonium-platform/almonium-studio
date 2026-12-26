@@ -48,6 +48,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+from almonium_studio.ai.second_writer import UNWRITTEN
 from almonium_studio.catalog import book_worth
 from almonium_studio.catalog.models import (
     AIRun,
@@ -1492,7 +1493,7 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
 
 
 def _write(run: PipelineRun, state: dict, level: str) -> tuple:
-    from almonium_studio.levels.book_adaptation import UNWRITTEN, queue_book
+    from almonium_studio.levels.book_adaptation import queue_book
 
     books = state.setdefault("books", {})
     book = PipelineRun.objects.filter(pk=books.get(level)).first() if books.get(level) else None
@@ -1940,10 +1941,14 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
     fresh = writing is not None and writing.updated_at > timezone.now() - DIRECT_RUN_STALL
     if writing is not None and writing.status in ("queued", "submitted") and fresh:
         return ("wait", "The translation is being written.")
+    said = _refused_chapters(writing)
+    if said and UNWRITTEN in said and state["starts"].get(f"translation {language}"):
+        # both writers were asked for the passage; the same question gets the same answer
+        raise Held(said)
     _started(
         state,
         f"translation {language}",
-        last=_refused_chapters(writing),
+        last=said,
         # a call in flight that nobody has touched since: its worker stopped. One still
         # queued may only be waiting for a worker, and is counted as before
         interrupted=writing is not None and writing.status == "submitted",

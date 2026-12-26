@@ -1171,6 +1171,20 @@ def test_a_language_is_translated_read_by_two_editors_corrected_and_signed_off(t
     assert [f.id for f in world.findings] == [2]
 
 
+def test_a_translation_with_a_passage_nobody_would_write_is_held_at_once(translating, monkeypatch):
+    from almonium_studio.productions import production
+
+    said = "the checks refused chapter 2: No writer could write c2.p3: the writer refused it"
+    monkeypatch.setattr(production, "_refused_chapters", lambda writing: said)
+    run = queue_production(translating.source.id, [], languages=["uk"])
+    state = {**run.summary, "starts": {"translation uk": 1}}
+    with pytest.raises(production.Held, match="No writer could write c2.p3"):
+        production._translate(run, state, "uk")
+
+    # started again by a person, with nothing counted yet, it is asked for again
+    assert production._translate(run, {**state, "starts": {}}, "uk")[0] == "wait"
+
+
 def test_a_translation_the_checks_refused_is_held_with_the_chapter_and_the_reason(translating):
     """One refused chapter refuses the whole translation; the hold says which and why."""
 

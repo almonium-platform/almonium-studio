@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import ChapterAdaptation, pilot_prompt
+from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -315,12 +316,6 @@ NO_ANSWER_IN_TIME = "NoAnswerInTime"
 # paragraphs that got no answer in time was asked for whole again at the book's next start, and
 # timed out again: the book was held as "started 2 times" with every other window written.
 PASSAGE_ERRORS = (*adaptation.PASSAGE_ERRORS, NO_ANSWER_IN_TIME)
-# A window asked again over its halves, then its quarters, before its writer is given up on.
-SPLIT_DEPTH = 2
-# What a book's run says first when every writer has failed at a passage. The rest is written
-# by then; the production holds the book with these words and does not start it once more.
-UNWRITTEN = "No writer could write"
-
 HALVES, NEXT_WRITER = "halves", "next writer"
 
 

@@ -524,7 +524,7 @@ SECOND = "claude-opus-5-6"
 @pytest.fixture
 def second_writer(settings):
     settings.AI_PLANS = "claude-code"
-    settings.ADAPTATION_SECOND_WRITER = f"claude-code:{SECOND}"
+    settings.SECOND_WRITER = f"claude-code:{SECOND}"
 
 
 @pytest.mark.parametrize("empty", [False, True])

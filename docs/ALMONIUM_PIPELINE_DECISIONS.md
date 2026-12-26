@@ -5275,7 +5275,7 @@ production was held as "started 2 times" with most of the book never asked for. 
   language. An answer outside the form (`UNREADABLE`) and one that rewrote more than
   `RESTORED_PROTECTED` lines of verse (`PROTECTED_CHANGED`) are treated the same way
   (`ANOTHER_WRITER`).
-- **The writer that refused is not asked again.** `ADAPTATION_SECOND_WRITER` (default
+- **The writer that refused is not asked again.** `SECOND_WRITER` (default
   `claude-code:claude-opus-5-6`) gets that passage whole. If it refuses too, the passage is
   halved down to single paragraphs, so one paragraph does not take its neighbours with it. The
   second writer must be another provider's, and is left out where it cannot be called.
@@ -5288,8 +5288,21 @@ production was held as "started 2 times" with most of the book never asked for. 
 - The paragraphs the second writer wrote are on the book's run (`second_writer`). Probes and
   revisions of a chapter fall back the same way (`written_by_someone`).
 
-Translations do not have this yet: `translations/ai_translation.py` asks for whole chapters of
-one writer, and met one refusal on 24 December 2026, which a later try got past.
+Translations do the same (`translations/ai_translation.py`, `_by_the_second_writer`). GPT had
+refused all three chapters of the French *Die Verwandlung* on 24 December 2026, sending back
+their headings with a note; that translation was then written by Claude, started by hand.
+
+- **A refused chapter is one with no prose and a note** (`_declined`), or an answer outside the
+  form. It is not asked of the same writer again. A chapter that is only mangled is asked for
+  once more, as before, and then goes to the second writer too.
+- **The second writer gets the chapter whole**, then its halves: down to the paragraph when it
+  refuses, `SPLIT_DEPTH` times otherwise. Each block names the model that wrote it.
+- **Every answer is kept on the run** (`response_payload["passages"]`) until the book is
+  written, so a translation started again asks only for the paragraph it lacks.
+- **The chapter is refused by name** when nobody would write a paragraph, and the production is
+  held at once. The other chapters are kept.
+- Both use one setting, `SECOND_WRITER`, and `ai/second_writer.py`. The API's Batch service has
+  no second writer; productions do not use it.
 
 ## Every book is read for where its story is, and one with no story is stopped (26 December 2026)
 

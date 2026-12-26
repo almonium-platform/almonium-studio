@@ -30,6 +30,7 @@ from almonium_studio.ai.output_language import (
     validate_output_language,
 )
 from almonium_studio.ai.seats import Seat
+from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN, with_second
 from almonium_studio.ai.translation import (
     TRANSLATION_OUTPUT_SCHEMA,
     TRANSLATION_SYSTEM_PROMPT,
@@ -55,6 +56,12 @@ from almonium_studio.spellings.spelling import respell_written, writer_note
 
 PROMPT_NAME = "literary-block-translation"
 PROMPT_VERSION = 1
+# What a passage its writer refused is said to have failed of.
+DECLINED = "the writer refused it"
+# Characters of prose from which a passage's language is checked by itself.
+LANGUAGE_TOLD_AT = 400
+# The line of the user prompt the paragraphs stand under (``TRANSLATION_USER_TEMPLATE``).
+SOURCE_BLOCKS_HEADING = "SOURCE BLOCKS"
 
 LOW_CONFIDENCE_WARNING = "translation_low_confidence"
 LENGTH_RATIO_WARNING = "translation_length_ratio"
@@ -584,7 +591,7 @@ def _validate_chapter(
 
 
 def _estimated_cost(
-    configuration: ModelConfiguration,
+    seat: Seat,
     tier: str,
     input_tokens: int,
     cached_input_tokens: int,
@@ -593,7 +600,7 @@ def _estimated_cost(
     discounted: bool,
 ) -> Decimal:
     return gateway.cost(
-        Seat(configuration.provider, configuration.model),
+        seat,
         input_tokens=input_tokens,
         cached_input_tokens=cached_input_tokens,
         output_tokens=output_tokens,
@@ -765,8 +772,19 @@ def _record_chapter_warnings(edition: Edition, summary: dict[str, Any]) -> int:
 
 
 def _count(ai_run: AIRun, lines, *, discounted: bool) -> None:
-    """Add what these answers cost to the run. The caller saves ``USAGE_FIELDS``."""
+    """Add what these answers cost to the run, each at the price of the model that gave it.
+    The caller saves ``USAGE_FIELDS``."""
 
+    by_writer: dict[Seat, list] = {}
+    own = ai_run.model_configuration
+    for line in lines:
+        writer = line.get("written_by") or {"provider": own.provider, "model": own.model}
+        by_writer.setdefault(Seat(writer["provider"], writer["model"]), []).append(line)
+    for seat, theirs in by_writer.items():
+        _count_one_writer(ai_run, seat, theirs, discounted=discounted)
+
+
+def _count_one_writer(ai_run: AIRun, seat: Seat, lines, *, discounted: bool) -> None:
     input_tokens = cached_tokens = output_tokens = reasoning_tokens = 0
     for line in lines:
         usage = ((line.get("response") or {}).get("body") or {}).get("usage") or {}
@@ -780,7 +798,7 @@ def _count(ai_run: AIRun, lines, *, discounted: bool) -> None:
         output_tokens=output_tokens,
         reasoning_tokens=reasoning_tokens,
         estimated_cost_usd=_estimated_cost(
-            ai_run.model_configuration,
+            seat,
             ai_run.request_payload["tier"],
             input_tokens,
             cached_tokens,
@@ -807,13 +825,15 @@ def _wait_for_the_plan(ai_run: AIRun, refusal: Exception) -> None:
             .get(id=ai_run.id)
         )
         lines = (run.response_payload or {}).get("direct_lines") or {}
-        _count(run, lines.values(), discounted=False)
+        passages = (run.response_payload or {}).get("passages") or {}
+        _count(run, [*lines.values(), *passages.values()], discounted=False)
         run.status = AIRun.Status.FAILED
         run.error = str(refusal)[:10000]
         run.finished_at = timezone.now()
         run.response_payload = {
             **run.response_payload,
             "direct_lines": {custom_id: _without_usage(line) for custom_id, line in lines.items()},
+            "passages": {key: _without_usage(line) for key, line in passages.items()},
         }
         run.save(
             update_fields=[
@@ -871,6 +891,8 @@ def _complete_translation_batch_locked(
         response = line.get("response") or {}
         body = response.get("body") or {}
         try:
+            if line.get("unwritten"):
+                raise ValueError(line["unwritten"])
             if response.get("status_code") != 200:
                 raise ValueError(f"Batch request failed with HTTP {response.get('status_code')}")
             translation = ChapterTranslation.model_validate_json(_output_text(body))
@@ -889,7 +911,8 @@ def _complete_translation_batch_locked(
     for custom_id in sorted(set(manifest) - seen):
         invalid[custom_id] = "Batch output omitted this request"
 
-    _count(ai_run, output_lines, discounted=discounted)
+    passages = (ai_run.response_payload or {}).get("passages") or {}
+    _count(ai_run, [*output_lines, *passages.values()], discounted=discounted)
     ai_run.finished_at = timezone.now()
 
     # A partially translated book is not a book. Refuse to materialize one.
@@ -902,6 +925,10 @@ def _complete_translation_batch_locked(
         if kept := ai_run.response_payload.get("direct_lines"):
             ai_run.response_payload["direct_lines"] = {
                 custom_id: _without_usage(line) for custom_id, line in kept.items()
+            }
+        if passages:
+            ai_run.response_payload["passages"] = {
+                key: _without_usage(line) for key, line in passages.items()
             }
         ai_run.save(
             update_fields=[
@@ -1052,7 +1079,13 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     ai_run.status = AIRun.Status.SUBMITTED
     ai_run.provider_request_id = f"direct:{ai_run.id}"
     ai_run.request_payload = {**ai_run.request_payload, "execution": "direct"}
-    ai_run.response_payload = {"batch_status": "direct", "direct_lines": kept}
+    # what was asked past a chapter its writer would not write (``_by_the_second_writer``)
+    passages = dict((ai_run.response_payload or {}).get("passages") or {})
+    ai_run.response_payload = {
+        "batch_status": "direct",
+        "direct_lines": kept,
+        "passages": passages,
+    }
     ai_run.save(
         update_fields=[
             "status",
@@ -1065,19 +1098,29 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
 
     # a retry resumes on the provider the run began on, so its spending stays on one ledger
     seat = Seat(ai_run.model_configuration.provider, ai_run.model_configuration.model)
-    if provider is None:
-        provider = gateway.provider(seat)
-    workers = {
-        "claude-code": settings.CLAUDE_CODE_WORKERS,
-        "codex": settings.CODEX_WORKERS,
-        "antigravity": settings.ANTIGRAVITY_WORKERS,
-    }.get(seat.provider, DIRECT_TRANSLATION_WORKERS)
-    todo = [request for request in requests if request["custom_id"] not in kept]
+    seats = with_second(seat)
+    second = seats[1] if len(seats) > 1 else None
+
+    # a chapter this writer has given up on is the second writer's, in this attempt and the next
+    def given_up(custom_id: str) -> bool:
+        return second is not None and _first_key(manifest[custom_id]) in passages
+
+    callers = {each: provider or gateway.provider(each) for each in seats}
+    todo = [
+        request
+        for request in requests
+        if request["custom_id"] not in kept and not given_up(request["custom_id"])
+    ]
     lines = dict(kept)
 
     def keep(line: dict[str, Any]) -> None:
         lines[line["custom_id"]] = line
         ai_run.response_payload = {**ai_run.response_payload, "direct_lines": lines}
+        ai_run.save(update_fields=["response_payload", "updated_at"])
+
+    def keep_passage(key: str, line: dict[str, Any]) -> None:
+        passages[key] = line
+        ai_run.response_payload = {**ai_run.response_payload, "passages": passages}
         ai_run.save(update_fields=["response_payload", "updated_at"])
 
     # A plan that refused, or a network that is down, is no answer about a chapter: the calls
@@ -1087,31 +1130,49 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     # 77 refused translations.
     refused: list[Exception] = []
 
-    def ask(request: dict[str, Any]) -> dict[str, Any] | None:
+    def ask(request: dict[str, Any], writer: Seat = seat) -> dict[str, Any] | None:
         if refused:
             return None
         try:
-            return gateway.direct_line(provider, request)
+            return gateway.direct_line(callers[writer], request)
         except (AllowanceUsedUp, NetworkDown) as error:
             refused.append(error)
             return None
 
     # Threads only make provider calls; every database write happens on this thread, and
     # each chapter is saved as it arrives.
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    with ThreadPoolExecutor(max_workers=_workers(seat)) as pool:
         for line in pool.map(ask, todo):
             if line is not None:
                 keep(line)
         # One unusable chapter fails the whole translation. A chapter that came back unusable
-        # is asked for once more by itself.
+        # is asked for once more by itself, unless the writer declined it and there is another.
         again = [
             r
             for r in todo
-            if r["custom_id"] in lines and not _usable(lines[r["custom_id"]], manifest, edition)
+            if r["custom_id"] in lines
+            and not _usable(lines[r["custom_id"]], manifest, edition)
+            and not (second and _declined(lines[r["custom_id"]], manifest, edition))
         ]
         for line in pool.map(ask, again):
             if line is not None:
                 keep(_with_usage_of(line, lines[line["custom_id"]]))
+    if second and not refused:
+        for request in requests:
+            custom_id = request["custom_id"]
+            if custom_id in lines and not _usable(lines[custom_id], manifest, edition):
+                # out of the chapters and in among the passages, where it is still counted
+                keep_passage(_first_key(manifest[custom_id]), lines.pop(custom_id))
+        _by_the_second_writer(
+            [request for request in requests if request["custom_id"] not in lines],
+            manifest,
+            edition,
+            second,
+            passages,
+            ask=lambda request: ask(request, second),
+            keep=keep,
+            keep_passage=keep_passage,
+        )
     if refused:
         _wait_for_the_plan(ai_run, refused[0])
         raise refused[0]
@@ -1122,7 +1183,9 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     done = AIRun.objects.select_related("model_configuration").get(id=ai_run.id)
     if done.status == AIRun.Status.SUCCEEDED and "direct_lines" in (done.response_payload or {}):
         done.response_payload = {
-            key: value for key, value in done.response_payload.items() if key != "direct_lines"
+            key: value
+            for key, value in done.response_payload.items()
+            if key not in ("direct_lines", "passages")
         }
         # the run is the translation's record of who wrote it: where most chapters came from
         # another model's run, it names that model, and each block names its own
@@ -1138,6 +1201,180 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         done.model_configuration = _writer_configuration(provider_name, model, own)
         done.save(update_fields=["response_payload", "model_configuration", "updated_at"])
     return ai_run
+
+
+def _workers(seat: Seat) -> int:
+    return {
+        "claude-code": settings.CLAUDE_CODE_WORKERS,
+        "codex": settings.CODEX_WORKERS,
+        "antigravity": settings.ANTIGRAVITY_WORKERS,
+    }.get(seat.provider, DIRECT_TRANSLATION_WORKERS)
+
+
+def _first_key(entry: dict[str, Any]) -> str:
+    """Where the first writer's unusable answer about a chapter is kept."""
+
+    return f"{entry['request'][:16]}:first"
+
+
+def _declined(line: dict[str, Any], manifest: dict[str, Any], edition: Edition) -> bool:
+    """Whether the writer refused the chapter, rather than answering it badly.
+
+    GPT sent back the headings of Die Verwandlung's three chapters and nothing else, each with
+    a note that a content filter had stopped it. It is told by that shape, since the note comes
+    in any language: no prose, and a reason given. An answer outside the form is one too.
+    """
+
+    response = line.get("response") or {}
+    if response.get("status_code") != 200:
+        return False
+    try:
+        blocks = ChapterTranslation.model_validate_json(_output_text(response["body"])).blocks
+    except ValueError:
+        return True
+    prose = set(
+        edition.source_edition.blocks.filter(block_id__in=manifest[line["custom_id"]]["block_ids"])
+        .exclude(block_type__in=[ContentBlock.BlockType.HEADING, ContentBlock.BlockType.SEPARATOR])
+        .values_list("block_id", flat=True)
+    )
+    if not prose or any(block.text.strip() for block in blocks if block.block_id in prose):
+        return False
+    return any(block.note.strip() for block in blocks)
+
+
+def _by_the_second_writer(
+    requests: list[dict[str, Any]],
+    manifest: dict[str, Any],
+    edition: Edition,
+    writer: Seat,
+    passages: dict[str, Any],
+    *,
+    ask,
+    keep,
+    keep_passage,
+) -> None:
+    """Have the chapters the first writer would not or could not write written by the other.
+
+    Each is asked for whole, and where that fails over its halves: down to the paragraph when
+    the writer declines, ``SPLIT_DEPTH`` times when the answer is mangled or late. Every answer
+    is kept as it arrives, so a translation started again asks only for what it lacks. A
+    chapter with a passage nobody would write is kept as unwritten, and names it.
+    """
+
+    by_id = {request["custom_id"]: request for request in requests}
+    rows = {
+        custom_id: {
+            row.block_id: row
+            for row in edition.source_edition.blocks.filter(
+                block_id__in=manifest[custom_id]["block_ids"]
+            )
+        }
+        for custom_id in by_id
+    }
+    said = {"provider": writer.provider, "model": writer.model}
+    written: dict[str, dict[str, dict]] = {custom_id: {} for custom_id in by_id}
+    unwritten: dict[str, list[str]] = {}
+
+    def key(custom_id: str, block_ids: list[str]) -> str:
+        name = f"{writer.provider}:{writer.model}:{block_ids[0]}:{len(block_ids)}"
+        return f"{manifest[custom_id]['request'][:16]}:{name}"
+
+    def entry(custom_id: str, block_ids: list[str]) -> dict[str, Any]:
+        return {**manifest[custom_id], "block_ids": block_ids}
+
+    def failure(custom_id: str, block_ids: list[str], line: dict[str, Any]) -> str | None:
+        """Why the passage is not written, or None with its paragraphs taken."""
+
+        response = line.get("response") or {}
+        if response.get("status_code") != 200:
+            return str((response.get("body") or {}).get("error") or "no answer")
+        if _declined(line, {custom_id: entry(custom_id, block_ids)}, edition):
+            return DECLINED
+        try:
+            answer = ChapterTranslation.model_validate_json(_output_text(response["body"]))
+            # the language of a line or two cannot be told; the whole chapter's is, at the end
+            chars = sum(len(rows[custom_id][block_id].text) for block_id in block_ids)
+            whole = block_ids == manifest[custom_id]["block_ids"]
+            _validate_chapter(
+                answer,
+                entry(custom_id, block_ids),
+                source_edition=edition.source_edition,
+                target_language=edition.language if whole or chars >= LANGUAGE_TOLD_AT else None,
+            )
+        except ValueError as error:
+            return str(error)
+        written[custom_id].update({block.block_id: block.model_dump() for block in answer.blocks})
+        return None
+
+    def splits(block_ids: list[str], depth: int, why: str) -> bool:
+        return len(block_ids) > 1 and (why == DECLINED or depth < SPLIT_DEPTH)
+
+    def to_ask(custom_id: str, block_ids: list[str], depth: int) -> bool:
+        """A failed answer with halves is answered through them; one with none is asked for
+        again by the next start."""
+
+        known = passages.get(key(custom_id, block_ids))
+        why = known and failure(custom_id, block_ids, known)
+        return known is None or bool(why and not splits(block_ids, depth, why))
+
+    pending = [(custom_id, manifest[custom_id]["block_ids"], 0) for custom_id in by_id]
+    with ThreadPoolExecutor(max_workers=_workers(writer)) as pool:
+        while pending:
+            calls = [passage for passage in pending if to_ask(*passage)]
+            asked = [
+                _passage_request(by_id[custom_id], [rows[custom_id][b] for b in ids], writer)
+                for custom_id, ids, _ in calls
+            ]
+            waits = False
+            for (custom_id, block_ids, _), line in zip(calls, pool.map(ask, asked), strict=True):
+                if line is None:
+                    waits = True
+                    continue
+                name = key(custom_id, block_ids)
+                if name in passages:
+                    line = _with_usage_of(line, passages[name])
+                keep_passage(name, {**line, "written_by": said})
+            if waits:
+                # the plan refused, not the writer: the caller makes the translation wait
+                return
+            following = []
+            for custom_id, block_ids, depth in pending:
+                why = failure(custom_id, block_ids, passages[key(custom_id, block_ids)])
+                if why is None:
+                    continue
+                if splits(block_ids, depth, why):
+                    half = len(block_ids) // 2
+                    following += [
+                        (custom_id, block_ids[:half], depth + 1),
+                        (custom_id, block_ids[half:], depth + 1),
+                    ]
+                else:
+                    unwritten.setdefault(custom_id, []).append(f"{', '.join(block_ids)}: {why}")
+            pending = following
+
+    for custom_id in by_id:
+        line = {"custom_id": custom_id, "written_by": said}
+        if custom_id not in unwritten:
+            answer = {"blocks": [written[custom_id][b] for b in manifest[custom_id]["block_ids"]]}
+            content = [{"type": "output_text", "text": json.dumps(answer, ensure_ascii=False)}]
+            # its tokens are on its passages
+            body = {"output": [{"type": "message", "content": content}], "usage": {}}
+            line["response"] = {"status_code": 200, "body": body}
+        else:
+            line["unwritten"] = f"{UNWRITTEN} {'; '.join(unwritten[custom_id])}"
+        keep(line)
+
+
+def _passage_request(
+    request: dict[str, Any], rows: list[ContentBlock], writer: Seat
+) -> dict[str, Any]:
+    """The chapter's request for some of its paragraphs, to another writer."""
+
+    body = request["body"]
+    before, _, _ = body["input"].partition(SOURCE_BLOCKS_HEADING)
+    blocks = "\n".join(render_source_block(row) for row in _shown_to_the_translator(rows))
+    asked = f"{before}{SOURCE_BLOCKS_HEADING}\n{blocks}\n"
+    return {**request, "body": {**body, "model": writer.model, "input": asked}}
 
 
 def _paid_before(
