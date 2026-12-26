@@ -162,6 +162,7 @@ SOURCE_FACTS = {
     "plural": "plural",
     "stressed syllable": "stress",
     "transcription": "stress",
+    "stress of a form": "stress of a form",
 }
 
 
