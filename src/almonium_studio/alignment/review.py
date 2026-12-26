@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
     BlockAlignment,
@@ -209,6 +210,8 @@ def translate_coverage_gap(
     notes: str = "",
 ) -> ContentBlock:
     """Create and align a manually translated target block for a source-only gap."""
+
+    book_lock.take(edition)
 
     source_edition = edition.inferred_alignment_source
     if source_edition is None:

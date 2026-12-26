@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 from django.db import transaction
 from django.utils import timezone
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -59,6 +60,8 @@ def purge_edition(
     out but whose chapters were paid for is refused unless ``force`` (or a
     copyright claim) says so: the next write of the book takes those chapters.
     """
+
+    book_lock.take(edition)
 
     if edition.status == Edition.Status.PUBLISHED and not withdrawn:
         raise ValueError("Withdraw this edition from Almonium before purging it.")

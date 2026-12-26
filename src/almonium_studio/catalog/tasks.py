@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio import __version__
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.models import (
     ContentBlock,
@@ -106,6 +107,7 @@ def split_edition_sentences(edition_id: str) -> None:
                 block.sentences = spans
                 block.updated_at = updated_at
         with transaction.atomic():
+            book_lock.take(edition)
             # Every writer of an edition's blocks takes them in id order first
             # (refresh_projections, the clean-ups). An UPDATE locks rows in the order it
             # finds them, so without this the two met half way and one was aborted: 73

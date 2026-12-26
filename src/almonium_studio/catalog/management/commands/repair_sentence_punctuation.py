@@ -15,6 +15,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import ContentBlock, Edition
 from almonium_studio.processing.punctuation import fold_punctuation
 
@@ -51,6 +52,7 @@ class Command(BaseCommand):
         changed = []
         for item in editions:
             with transaction.atomic():
+                book_lock.take(item)
                 blocks = (
                     ContentBlock.objects.filter(edition=item)
                     .exclude(text="")

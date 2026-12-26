@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.metadata import adopt_source_metadata, detect_metadata
 from almonium_studio.catalog.models import Edition, PipelineRun, QAWarning, SourceDownload, Work
 from almonium_studio.catalog.tasks import (
@@ -96,6 +97,7 @@ def process_source_edition(self, edition_id: str) -> None:
             cefr_level=edition.cefr_level,
         )
         with transaction.atomic():
+            book_lock.take(edition)
             adopt_source_metadata(edition, artifact.edition)
             persist_artifact(edition, artifact, run)
             try:

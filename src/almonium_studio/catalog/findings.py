@@ -8,6 +8,7 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 from django.utils import timezone
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
     ContentBlockRevision,
@@ -32,6 +33,7 @@ def apply_text_quality_finding(
     reviewer: AbstractBaseUser,
     notes: str = "",
 ) -> ContentBlockRevision:
+    book_lock.take(edition)
     finding = (
         TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .select_related("block")
@@ -129,6 +131,8 @@ def apply_fidelity_findings(
     what a book nobody reads needs.
     """
 
+    book_lock.take(edition)
+
     findings = [
         finding
         for finding in _fidelity_findings(edition, severities)
@@ -223,6 +227,7 @@ def dismiss_fidelity_findings(
 def apply_high_confidence_detached_initials(
     *, edition: Edition, reviewer: AbstractBaseUser
 ) -> list[ContentBlockRevision]:
+    book_lock.take(edition)
     findings = list(
         TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)
         .filter(
@@ -351,6 +356,8 @@ def apply_finding_with_block_text(
     notes: str = "",
 ) -> ContentBlockRevision:
     """Close a finding whose span could not be placed by rewriting its block by hand."""
+
+    book_lock.take(edition)
 
     finding = (
         TextQualityFinding.objects.select_for_update(of=("self",), no_key=True)

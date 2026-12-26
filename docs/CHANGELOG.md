@@ -6,6 +6,15 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- One writer of a book's text at a time, by one lock for the book. The writers were kept
+  apart by an agreed order of row locks that nothing held; reading every place that locks
+  found seven more out of it. A transaction that changes or locks a book's paragraphs or
+  chapters, or locks two editions, now takes the book's lock first (`catalog/book_lock.py`,
+  43 places), and the tests fail on text written without it. A job PostgreSQL aborts to end
+  a deadlock is run again five seconds later instead of failing: 31 runs had failed that way
+  in three days, one of them a level that was held. Replayed on a scratch PostgreSQL: two
+  writers in opposite order, one aborted without the lock, both committed with it. Runbook,
+  "One lock for a book, and a job run again".
 - Ukrainian novels can come from ELTeC, the European Literary Text Collection: 49 novels and
   long stories of 1841 to 1920, each one TEI file with its chapters marked, where the Wikisource
   pages came in copied over and cut short. The Studio fetches the file as it lies in the

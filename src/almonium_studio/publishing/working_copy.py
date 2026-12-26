@@ -12,6 +12,7 @@ from pathlib import Path
 from django.db import transaction
 from django.db.models import Q
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentJudgment,
@@ -82,6 +83,7 @@ def _editions(work):
 
 @transaction.atomic
 def export_working_copy(slug: str, path: Path) -> int:
+    book_lock.take_works(*Work.objects.filter(slug=slug).values_list("pk", flat=True))
     work = (
         Work.objects.select_for_update(no_key=True)
         .filter(slug=slug, visibility=Work.Visibility.PUBLIC)
@@ -253,6 +255,7 @@ def import_working_copy(path: Path, *, replace_text: bool = False) -> dict:
         if ledger.get("version") != VERSION or len(manifest["works"]) != 1:
             raise promotion.PromotionError("This build cannot read that working-copy archive.")
         work_row = manifest["works"][0]
+        book_lock.take_works(work_row["id"])
         list(Work.objects.select_for_update(no_key=True).filter(pk=work_row["id"]))
         sections = {section["edition"]["id"]: section for section in manifest["editions"]}
         if not sections or any(

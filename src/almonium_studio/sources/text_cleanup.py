@@ -46,6 +46,7 @@ from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.front_matter import _same_title
 from almonium_studio.catalog.models import (
     AIRun,
@@ -1444,6 +1445,8 @@ def clean(
     Done for real, the words of each changed edition are counted again and the ones on
     Almonium's shelf are published again. ``but`` is the one job that may be running (``busy``).
     """
+
+    book_lock.take(source)
 
     editions = lineage(source)
     ids = [edition.pk for edition in editions]

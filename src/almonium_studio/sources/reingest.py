@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import Edition, RemovalReason, SourceDownload
 from almonium_studio.storage.purge import purge_edition
 
@@ -30,6 +31,8 @@ def reset_for_reingest(edition: Edition) -> list[str]:
     serves its chapters, and rebuilding them under it is the purge module's
     invariant to keep, not this one's to break.
     """
+
+    book_lock.take(edition)
 
     record = getattr(edition, "source_download", None)
     if record is None:
@@ -64,6 +67,8 @@ def reset_for_another_text(edition: Edition) -> list[str]:
     edition with the reason where there is none. The caller queues
     ``tasks.download_source_edition`` once this commits.
     """
+
+    book_lock.take(edition)
 
     purged = reset_for_reingest(edition)
     record = edition.source_download

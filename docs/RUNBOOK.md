@@ -1693,9 +1693,54 @@ Three kinds were seen, each closed:
 Both of 26 December were replayed on a scratch PostgreSQL 16.16 with two connections: with the
 old call one transaction was aborted after a second, with the new call both committed.
 
-The order of locks is in `AGENTS.md`, "Working agreement". A new deadlock is a writer that
-does not keep it: find the two statements in the log and make the later one take its rows in
-that order.
+### One lock for a book, and a job run again (26 December 2026, later)
+
+The three fixes above each closed one pair of writers. What let the pairs happen was still
+there: the writers of a book were kept apart only by an agreed order of row locks (a book's
+paragraphs by id, then editions by id, then chapters), and nothing held the order. Reading
+all 118 places that lock found more writers out of it: paragraphs locked in page order
+(`alignment/review.py`, `extras/character_cast.py`), in no order (`catalog/findings.py`), and
+two editions locked source first (`levels/adaptation.py`, `levels/book_adaptation.py`) where
+the alignment locks them by id.
+
+Two changes replace the order:
+
+- **The book's lock.** A transaction that changes a book's paragraphs or chapters, or locks
+  them, or locks more than one edition, first takes one lock for the whole book
+  (`catalog/book_lock.py`, `book_lock.take(edition)`): PostgreSQL's advisory lock of the
+  transaction, on the book's work, so one for all its editions. Whoever waits for it holds
+  nothing yet, so the order of the row locks after it cannot make a deadlock. 43 places take
+  it. The row locks stay as they were. A second writer of the same book waits for the first
+  to commit; a writer of another book does not wait.
+- **A job aborted to end a deadlock is run again** (`config/celery.py`, `StudioTask`), five
+  seconds later (`DEADLOCK_PAUSE`), counted against the task's `max_retries`. Before, it
+  failed: 31 runs in three
+  days (28 sentence splits, one alignment, one source check, and one level held with "'settle'
+  kept breaking: OperationalError: deadlock detected"). All 31 were redone later by other
+  means.
+
+Replayed on a scratch PostgreSQL 16.16 with two connections: two writers taking the same two
+paragraphs in opposite order, and the same two editions in opposite order, had one aborted
+after a second without the book's lock and both committed with it; the second writer of a
+book waited the second the first held it; a writer of another book waited 0.0 s.
+
+What to look for in Studio's log:
+
+- `A book's lock was asked for after the transaction had locked or written a row, and another
+  transaction holds it; this one goes on without it.` A place takes the lock too late. The
+  stack under the line names it: move `book_lock.take` up to be the first statement of that
+  transaction. Nothing is wrong with the job that logged it; it ran as it did before there
+  was a lock.
+- `A book's lock was asked for outside a transaction; nothing is locked.` The caller needs
+  `transaction.atomic()` around what it does.
+- `… was aborted to end a deadlock and is run again.` A deadlock still happened, and the job
+  was not lost. PostgreSQL's log has the two statements; the writer that holds no book's lock
+  is the one to change.
+
+A book whose jobs all stand still: a transaction that holds its lock and does not end.
+`SELECT pid, state, xact_start, left(query, 80) FROM pg_stat_activity WHERE pid IN (SELECT
+pid FROM pg_locks WHERE locktype = 'advisory' AND granted)` shows who holds one; no timeout
+ends it.
 
 ## Retrying a failed edition
 

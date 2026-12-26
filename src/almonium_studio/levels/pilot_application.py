@@ -2,6 +2,7 @@
 
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -36,6 +37,7 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
     target_level = run.summary.get("target_level")
     if target_level not in {"B1", "B2"}:
         raise ValueError("The pilot must request B1 or B2.")
+    book_lock.take(run.edition)
     source = run.edition
     target = Edition.objects.get(pk=target_id)
     if (

@@ -29,6 +29,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, recorded_
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_rewritten_language
 from almonium_studio.ai.pricing import call_cost, has_price, plan_priced
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -819,6 +820,7 @@ def _rewrite_paragraphs(
         return {"changed": 0, "skipped": skipped, "reason": "the adapter changed nothing usable"}
     validate_rewritten_language([text for text, _ in revised.values()], edition.language)
     with transaction.atomic():
+        book_lock.take(edition)
         # Blocks before the edition, in id order, as every other writer takes them
         # (refresh_projections): the other way round the two deadlocked, and the one
         # aborted here was a paid answer.

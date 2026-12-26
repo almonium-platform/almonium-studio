@@ -35,6 +35,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
@@ -403,6 +404,7 @@ def check(run: PipelineRun) -> str:
         "missing": [{"after": block, "text": text[:600]} for block, text in gaps],
     }
     with transaction.atomic():
+        book_lock.take(edition)
         run.save(update_fields=["summary", "updated_at"])
         if is_fresh(edition) and not report:
             apply(run, but=run)

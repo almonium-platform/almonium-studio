@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import character_cast, gateway
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import Chapter, Edition, EditionArtifact, PipelineRun, Work
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.publishing import reader_copy
@@ -161,6 +162,7 @@ def _studio_edition(edition_id, *, lock=False):
 
 @transaction.atomic
 def queue_cast(edition_id, *, dispatch=True):
+    book_lock.take(edition_id)
     from almonium_studio.extras.tasks import generate_character_cast
 
     blocks = edition_blocks(Edition(pk=edition_id), lock=True)
@@ -246,6 +248,7 @@ def _validate_reading_chapters(cast, chapters):
 
 @transaction.atomic
 def _finish_draft(run, result, passages):
+    book_lock.take(run.edition)
     blocks = edition_blocks(run.edition, lock=True)
     edition = _studio_edition(run.edition_id, lock=True)
     chapters = reading_chapters(edition)
@@ -351,6 +354,7 @@ def review_token(draft):
 
 @transaction.atomic
 def review_cast(edition_id, token, *, index=None, replacement=None, publish=False, actor=None):
+    book_lock.take(edition_id)
     blocks = edition_blocks(Edition(pk=edition_id), lock=True)
     edition = _studio_edition(edition_id, lock=True)
     chapters = reading_chapters(edition)

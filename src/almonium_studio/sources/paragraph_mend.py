@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import ContentBlock, Edition, TextQualityFinding
 from almonium_studio.sources.recut import read_again
 from almonium_studio.sources.text_cleanup import Cleaning, clean, lineage
@@ -241,6 +242,7 @@ def mend(source: Edition, *, apply: bool = False) -> tuple[Plan, Counter]:
     if found.nothing:
         return found, Counter()
     with transaction.atomic():
+        book_lock.take(source)
         family = lineage(source)
         levels = [
             edition.slug

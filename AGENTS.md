@@ -230,10 +230,22 @@ seams between them were not.
   (`tests/test_row_locks.py` fails on one). The bare call takes the lock meant
   for deleting a row, and a job that only wrote a result for a book then waits
   for it at its commit, where Django checks foreign keys; two such waits made a
-  deadlock (26 December 2026). Take locks in one order: an edition's blocks in
-  id order, then editions in id order, then chapters. A lock on a read that
-  joins another table (`select_related`) takes the joined rows too, out of
-  that order: name `of=("self",)` unless the joined rows are meant.
+  deadlock (26 December 2026). A lock on a read that joins another table
+  (`select_related`) takes the joined rows too: name `of=("self",)` unless
+  the joined rows are meant.
+- A transaction that changes a book's paragraphs or chapters, or locks them,
+  or locks more than one edition, takes the book's lock first:
+  `book_lock.take(edition)` (`catalog/book_lock.py`) as the first statement
+  of the transaction, before any read that locks and before any write. One
+  lock covers every edition of the book. Until 26 December 2026 the writers
+  were kept apart by an agreed order of row locks that nothing held, and a
+  writer that took rows in another order was aborted by PostgreSQL. A call
+  that comes late never waits and may go without the lock; it says so in the
+  log. The tests fail on text written without the lock, on a lock asked for
+  after a write, and on a function that locks text before it
+  (`tests/conftest.py`, `tests/test_book_lock.py`). Keep work that takes long
+  (a model call, a download) out of that transaction: the book's other
+  writers wait for it.
 - Treat admin authentication and user-owned uploads as authorization
   boundaries. Authentication alone does not grant access to an upload or job.
 - Add tests for behavior changes. Use fixtures or fake providers in tests; CI

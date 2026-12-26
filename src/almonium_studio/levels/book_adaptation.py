@@ -11,6 +11,7 @@ from django.utils import timezone
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import ChapterAdaptation, pilot_prompt
 from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -156,6 +157,7 @@ def _stranded(source, target_level: str, modernisation: bool):
 
 @transaction.atomic
 def queue_book(source_id, *, target_level=TARGET_LEVEL):
+    book_lock.take(source_id)
     from almonium_studio.levels.tasks import adapt_book
 
     if reason := gateway.unavailable(generator_seat()):
@@ -534,6 +536,7 @@ def run_book(run_id, *, provider=None):
 
 @transaction.atomic
 def _materialize(run, results):
+    book_lock.take(run.edition)
     from almonium_studio.catalog.content_hashes import _alignment_input_hash
     from almonium_studio.levels.tasks import enrich_adapted_book
 

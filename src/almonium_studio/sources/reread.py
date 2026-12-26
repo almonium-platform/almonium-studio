@@ -26,6 +26,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import Chapter, Edition, PipelineRun
 from almonium_studio.models import BlockType
 from almonium_studio.sources import recut
@@ -208,6 +209,8 @@ def name_chapters(result: Reread) -> int:
     readers are shown (``publishing/chapter_names.py``), a level of the book with it. A
     chapter that has a title keeps it, whatever today's rules would call it.
     """
+
+    book_lock.take(result.edition)
 
     if result.kind != NAMES:
         raise ValueError(f"{result.edition.slug} is not a book whose chapters only need names.")

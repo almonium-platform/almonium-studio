@@ -21,6 +21,7 @@ from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_rewritten_language
 from almonium_studio.ai.seats import Seat
 from almonium_studio.ai.second_writer import with_second
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -160,6 +161,8 @@ def queue_pilot(
     a run that failed so is returned as it failed, and nothing is bought.
     ``writer`` is the seat that writes instead of the adapter (``writers``).
     """
+
+    book_lock.take(edition_id)
 
     from almonium_studio.levels.tasks import adapt_chapter_pilot
 
@@ -668,6 +671,7 @@ def _write_pilot(run_id, provider) -> None:
         warnings = validate_result(result, source)
         validate_language(result, source)
         with transaction.atomic():
+            book_lock.take(run.edition_id)
             Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
             chapter = Chapter.objects.select_related("edition__work").get(
                 pk=source["chapter_id"], edition_id=source_edition_id

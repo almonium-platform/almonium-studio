@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
     ContentBlockRevision,
@@ -104,6 +105,7 @@ def revise_block_text(
     editor: AbstractBaseUser,
     notes: str = "",
 ) -> ContentBlockRevision:
+    book_lock.take(edition)
     block = (
         ContentBlock.objects.select_for_update(no_key=True)
         .filter(id=block_id, edition=edition)
@@ -136,6 +138,8 @@ def remove_block(
     and a chapter emptied by the removal goes with it, so the reader never
     lands on a blank page.
     """
+
+    book_lock.take(edition)
 
     block = (
         ContentBlock.objects.select_for_update(no_key=True)

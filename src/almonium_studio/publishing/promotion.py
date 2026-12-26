@@ -51,6 +51,7 @@ from django.utils.dateparse import parse_datetime
 
 from almonium_studio import __version__
 from almonium_studio.alignment.alignment_evidence import payloads_for
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AlignmentGroupReview,
     BlockAlignment,
@@ -1216,6 +1217,7 @@ def import_bundle(
     work_fingerprints: dict[str, str] = {}
     changed_works: list[str] = []
     with transaction.atomic():
+        book_lock.take_works(*{row["id"] for row in manifest["works"]})
         for row in manifest["works"]:
             work_id = row["id"]
             work_fingerprints[work_id], changed = _import_work(

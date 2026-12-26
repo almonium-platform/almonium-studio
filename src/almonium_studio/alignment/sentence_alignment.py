@@ -13,6 +13,7 @@ from almonium_studio.ai.cli_calls import recorded_error
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -137,6 +138,7 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
                 "method": "identical_text" if exact else "inherited_single_sentence",
             }
             with transaction.atomic():
+                book_lock.take(primary, secondary)
                 editions = list(
                     Edition.objects.select_for_update(no_key=True).filter(
                         pk__in=[primary.id, secondary.id]
@@ -216,6 +218,7 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
             record_response(ai.id, response)
             payload = validate_mapping(json.loads(response_output_text(response)), p, s)
             with transaction.atomic():
+                book_lock.take(primary, secondary)
                 editions = list(
                     Edition.objects.select_for_update(no_key=True).filter(
                         pk__in=[primary.id, secondary.id]

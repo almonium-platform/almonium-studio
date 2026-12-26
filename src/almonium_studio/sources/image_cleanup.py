@@ -10,6 +10,7 @@ from django.utils import timezone
 from almonium_studio import __version__
 from almonium_studio.alignment.offline_sentence_alignment import text_digest
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.content_hashes import _edition_content_hash, _text_hash
 from almonium_studio.catalog.models import (
     ContentBlock,
@@ -202,6 +203,7 @@ def clean_image_text(*, apply=False, work=None):
     ).exclude(text="")
     if work:
         images = images.filter(edition__work__slug=work)
+    book_lock.take_works(*images.values_list("edition__work_id", flat=True).distinct())
     rows = list(images.select_for_update(of=("self",), no_key=True).order_by("id"))
     grouped = defaultdict(list)
     for row in rows:

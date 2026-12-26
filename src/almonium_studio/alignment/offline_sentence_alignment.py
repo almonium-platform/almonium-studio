@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from almonium_studio.alignment.alignment_evidence import payloads_for
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
@@ -314,6 +315,7 @@ def run_alignment(run_id, *, taken_over=False):
                     raise ValueError("Sentence correspondence does not cover both sides")
             # Match text-revision lock order: blocks first, then editions.
             with transaction.atomic():
+                book_lock.take(primary.edition_id, secondary.edition_id)
                 locked = {
                     b.id: b
                     for b in ContentBlock.objects.select_for_update(no_key=True)

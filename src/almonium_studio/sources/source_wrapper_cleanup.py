@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from almonium_studio import __version__, ingest_processor_version
 from almonium_studio.alignment.offline_sentence_alignment import queue_alignment
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     BlockAlignment,
     Chapter,
@@ -188,6 +189,7 @@ def _merge_chapters(edition, false_headings):
 
 @transaction.atomic
 def apply_source_wrappers(targets):
+    book_lock.take(*targets)
     from almonium_studio.catalog.tasks import analyze_edition_lexicon
 
     counts = Counter()

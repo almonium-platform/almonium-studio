@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import Edition, PipelineRun, TextQualityFinding
 from almonium_studio.processing import spelling
 from almonium_studio.processing.text_edits import Edit, applied
@@ -394,6 +395,7 @@ def mend(
         raise ValueError("One book at a time: these editions are of different originals.")
     original = original_of(editions[0])
     with transaction.atomic():
+        book_lock.take(original)
         family = lineage(original)
         first = plan_printing(original) if printing and not undo else None
         if undo:

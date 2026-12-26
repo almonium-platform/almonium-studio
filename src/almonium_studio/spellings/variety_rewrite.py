@@ -45,6 +45,7 @@ from pydantic import BaseModel, ConfigDict
 from almonium_studio.ai import gateway
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Edition,
@@ -561,6 +562,7 @@ def rewrite(
         return said
     original = original_of(edition)
     with transaction.atomic():
+        book_lock.take(original)
         said.counts["open findings kept"] = _keep_findings(edition, said.edits, texts)
         said.counts.update(carried_out(original, lineage(original), said.edits, REASON))
         if not apply:

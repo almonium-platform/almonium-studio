@@ -23,6 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words, story_of
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun
 from almonium_studio.ingest import mark_rows
@@ -203,6 +204,8 @@ def _match(source: Edition, artifact: BookArtifact, file_sha256: str) -> RecutPl
 @transaction.atomic
 def apply_recut(plan: RecutPlan) -> PipelineRun:
     """Move the stored blocks, and the derived editions' blocks, into the new chapters."""
+
+    book_lock.take(plan.source)
 
     for edition in [plan.source, *plan.derived]:
         old = list(edition.chapters.order_by("sequence"))

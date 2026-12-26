@@ -10,6 +10,7 @@ from collections import Counter
 
 from django.db import transaction
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -443,6 +444,7 @@ def refresh_projections(run_id: str, *, token: str | None = None) -> None:
         return
     with transaction.atomic():
         edition_id = run.edition_id
+        book_lock.take(edition_id)
         from almonium_studio.catalog.models import ContentBlock
 
         list(
@@ -696,6 +698,7 @@ def queue_projection_refresh(edition_id: str) -> None:
 
 @transaction.atomic
 def set_chapter_role(edition_id: str, chapter_id: str, role: str) -> None:
+    book_lock.take(edition_id)
     from almonium_studio.catalog.models import Work
 
     if role not in Chapter.AnalysisRole.values:

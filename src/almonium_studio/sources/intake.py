@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
 
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words
 from almonium_studio.catalog.models import (
     Chapter,
@@ -398,6 +399,7 @@ def create_private_import(
 
 @transaction.atomic
 def persist_artifact(edition: Edition, artifact: BookArtifact, run: PipelineRun) -> None:
+    book_lock.take(edition)
     # A canonical original roots the work's block tree: every generated
     # edition copies its block groups instead of inferring a correspondence.
     # The groups are minted here, at normalization, and survive a re-run for

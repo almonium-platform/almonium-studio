@@ -47,6 +47,7 @@ from django.utils import timezone
 
 from almonium_studio import ingest_processor_version
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.front_matter import PROSE_WORDS, prose_words
 from almonium_studio.catalog.models import (
     Chapter,
@@ -288,6 +289,8 @@ def _standing(state) -> set:
 def recut_at_lines(source: Edition, *, apply: bool = False) -> Counter:
     """Cut ``source`` and everything made from it at its chapter lines. Without ``apply`` all
     of it is done and taken back, and the counts say what it would do."""
+
+    book_lock.take(source)
 
     from almonium_studio.publishing.gate import publication_blocker
     from almonium_studio.sources import text_cleanup

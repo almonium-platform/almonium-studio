@@ -16,6 +16,7 @@ from almonium_studio.alignment.offline_sentence_alignment import (
     text_digest,
 )
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
@@ -193,6 +194,7 @@ def _current_alignments(changes, edition_ids):
 
 @transaction.atomic
 def apply_page_cleanup(edits):
+    book_lock.take(*{edit.block.edition_id for edit in edits})
     from almonium_studio.catalog.tasks import analyze_edition_lexicon
 
     stats = Counter()

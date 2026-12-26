@@ -63,6 +63,7 @@ from almonium_studio.alignment.parallel_content import (
     common_origin,
     pair_hash,
 )
+from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
     AlignmentJudgment,
@@ -719,6 +720,7 @@ def _write(paragraph: Paragraph, judgments: dict, model: str, tally: Tally) -> N
     # edition with it, before the second block, and a writer holding that block and waiting
     # for the edition was aborted (26 December 2026, against a level trial being applied).
     with transaction.atomic():
+        book_lock.take(primary.edition_id, secondary.edition_id)
         locked = {
             block.id: block
             for block in ContentBlock.objects.select_for_update(of=("self",), no_key=True)
