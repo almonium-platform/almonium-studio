@@ -79,6 +79,26 @@ def test_a_second_accepted_plural_is_added_beside_the_first_and_a_later_answer_r
     assert ingest_v4.settled("fr")["caméraman"] == [added]
 
 
+def test_of_two_answers_about_one_fact_the_one_made_against_more_sources_stands_whatever_the_files_are_called(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
+    (tmp_path / "pl").mkdir()
+    fact = {"fact": "stressed syllable", "lexeme": 0, "variety": "pl-PL", "was": "/ˈtɛxɲikum/"}
+    left = {**fact, "verdict": "keep", "sources": 1}
+    changed = {**fact, "verdict": "change", "now": "/tɛx.ˈɲi.kum/", "sources": 2, "verified": True}
+    record = {"headword": "technikum", "settle_version": "settle-v2"}
+    for first, second in (("aaa", "zzz"), ("zzz", "aaa")):  # the later answer in the file read first, then in the one read last
+        for path in (tmp_path / "pl").glob("*.json"):
+            path.unlink()
+        (tmp_path / "pl" / f"technikum.{first}.json").write_text(json.dumps({**record, "decisions": [left]}))  # a hand run, before "at" was written
+        (tmp_path / "pl" / f"technikum.{second}.json").write_text(json.dumps({**record, "at": "2026-12-26T08:14:00Z", "decisions": [changed]}))
+        monkeypatch.setattr(ingest_v4, "_settled", {})
+        assert ingest_v4.settled("pl")["technikum"] == [changed]
+    # with the same sources the later hour decides, and a later "keep" takes an earlier change back out
+    (tmp_path / "pl" / "technikum.000.json").write_text(json.dumps({**record, "at": "2026-12-27T00:00:00Z", "decisions": [{**left, "sources": 2}]}))
+    monkeypatch.setattr(ingest_v4, "_settled", {})
+    assert "technikum" not in ingest_v4.settled("pl")
+
+
 def test_the_same_entry_asks_the_same_question_in_every_run():
     """A question is paid for by its text. The sounds that differ are part of it, and were once picked from a set in
     whatever order the run happened to have: three questions were bought twice."""

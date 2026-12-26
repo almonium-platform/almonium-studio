@@ -2629,6 +2629,17 @@ into the entries. Counted on the laptop before it ran: German 197 of 202 stand, 
 40 of 43, Portuguese 25 of 29. What stays disputed is a change that also moved a sound away from every
 source (allenthalben with an h).
 
+**Of two answers about one fact, ingest took the one whose file sorts last.** A fact is asked about again when
+one more dictionary comes to contradict it (`settle_v4.answers`), which the new tables did for Polish and
+Ukrainian. Both answers are on file, and the file names end in the question's hash, so which one ingest read
+last was chance: technikum, kept as /ˈtɛxɲikum/ against one source by the hand run and changed to
+/tɛx.ˈɲi.kum/ against two the same morning, stayed as it was while the page counted it as being written.
+`ingest_v4.settled` now orders the answers by the instructions' version, then by how many sources the fact
+was held against, then by the hour of the answer. Counted on the answers of that day: 14 entries read
+differently, 12 of them a correction that would never have been written (Polish audiobook, establishment,
+kontinuum, technikum; eight Ukrainian). The script is one ingest reads, so the change costs the server one
+full derive.
+
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
 second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.

@@ -267,7 +267,10 @@ _settled = {}
 def settled(lang):
     """headword -> the changes a second look decided on and the sources then confirmed. Nothing else is applied."""
     if lang not in _settled:
-        latest = {}  # a fact asked about twice (the instructions changed) has the answer to the later question
+        # A fact asked about twice has the answer to the later question: the instructions changed, or another
+        # dictionary came to contradict it too (settle_v4.answers asks again then), or simply the later hour.
+        # The file names say nothing of the order: they end in the question's hash.
+        latest = {}
         for path in sorted((SETTLED / lang).glob("*.json")):
             try:
                 answer = json.loads(path.read_text(encoding="utf-8"))
@@ -275,8 +278,9 @@ def settled(lang):
                 continue
             for d in answer.get("decisions") or []:
                 key = (answer.get("headword"), d.get("fact"), d.get("lexeme"), d.get("variety"), d.get("was"))
-                if key not in latest or (answer.get("settle_version") or "") >= latest[key][0]:
-                    latest[key] = (answer.get("settle_version") or "", d)
+                order = (answer.get("settle_version") or "", d.get("sources") or 1, answer.get("at") or "")
+                if key not in latest or order >= latest[key][0]:
+                    latest[key] = (order, d)
         found = defaultdict(list)
         for (headword, *_), (_, d) in latest.items():
             if d.get("verdict") in ("change", "add") and d.get("verified"):
