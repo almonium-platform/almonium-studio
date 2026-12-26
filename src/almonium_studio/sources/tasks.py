@@ -518,13 +518,19 @@ def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> No
 def process_normalized_edition(self, edition_id: str) -> None:
     """Split sentences and apply cheap QA gates."""
 
-    from almonium_studio.sources import source_check
+    from almonium_studio.sources import repeats, source_check
 
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     edition.status = Edition.Status.PROCESSING
     edition.save(update_fields=["status", "updated_at"])
     try:
         split_edition_sentences.run(edition_id)
+        # a file that holds the book two or three times: the copies go before anybody reads,
+        # publishes or summarises them; where another job is in the way the check does it
+        try:
+            repeats.strip(edition)
+        except ValueError:
+            logger.exception("Could not take the copies out of edition %s yet", edition.id)
         # An original spelled the other way than it was written is a review item, and the
         # status below is decided by the review items there are; the lexical step that
         # counts spelling for everything else runs after it.
@@ -616,6 +622,7 @@ def check_source_text(self, run_id: str) -> None:
         run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
         run.save(update_fields=["status", "started_at", "updated_at"])
         try:
+            source_check.strip_repeats(run)
             answer = source_check.ask(run)
             if answer is not None:
                 source_check.act(run, answer)

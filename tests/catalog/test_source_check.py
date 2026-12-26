@@ -20,11 +20,18 @@ from almonium_studio.sources.tasks import check_source_text
 
 pytestmark = pytest.mark.django_db
 
-STORY = "It was a long road and nobody walked it but the postman and his dog. " * 20
+
+def story(place: int) -> str:
+    """Three hundred words that stand nowhere else in the book."""
+
+    return " ".join(f"word{place}x{number}" for number in range(300)) + "."
+
+
+STORY = story(1)
 BOOK = [
     ("", [("c0.p1", "THE ROAD. London: Smith & Son, 1901."), ("c0.p2", "To my mother.")]),
-    ("I", [("c1.h1", "I"), ("c1.p2", STORY), ("c1.p3", "The dog"), ("c1.p4", STORY)]),
-    ("II", [("c2.h1", "II"), ("c2.p2", STORY), ("c2.p3", "THE END")]),
+    ("I", [("c1.h1", "I"), ("c1.p2", STORY), ("c1.p3", "The dog"), ("c1.p4", story(2))]),
+    ("II", [("c2.h1", "II"), ("c2.p2", story(3)), ("c2.p3", "THE END")]),
     ("THE ROAD AND ITS AUTHOR", [("c3.p1", "He was born in Leeds, writes his friend.")]),
 ]
 
@@ -158,7 +165,7 @@ def test_a_caption_inside_a_paragraph_is_not_a_block_to_remove(source, monkeypat
 
 def test_no_model_alone_takes_out_a_tenth_of_a_book(source, monkeypatch):
     long = source.blocks.get(block_id="c3.p1")
-    long.text, long.sentences = STORY, []
+    long.text, long.sentences = story(4), []
     long.save()
     answer = _answer(_item("c0.p1"), _item("c3.p1", kind="editor", note="An essay."))
     _said(monkeypatch, _completed(answer))
@@ -344,3 +351,56 @@ def test_a_line_below_a_picture_is_shown_wherever_it_stands(source):
     assert "[c7.p90] (after a picture) The dog on the road" in seventh
     assert "c7.p91" not in seventh and "c7.p13]" not in seventh
     assert seventh.count("…\n") >= 2
+
+
+def test_a_second_copy_goes_before_the_model_is_asked(source, monkeypatch):
+    # the page brought another printing of both chapters, with a word changed here and there
+    for number, text in ((4, f"{STORY} The dog {story(2)}"), (5, story(3).replace("x7 ", "x7a "))):
+        chapter = Chapter.objects.create(edition=source, sequence=number, title="")
+        ContentBlock.objects.create(
+            edition=source,
+            chapter=chapter,
+            block_id=f"c{number}.p1",
+            sequence=1,
+            text=text,
+            sentences=[{"id": f"c{number}.p1.s1", "start": 0, "end": len(text)}],
+        )
+    asked = _said(monkeypatch, _completed(_answer(repeated=False, incomplete=False)))
+    run = source_check.queue_check(source)
+
+    check_source_text(str(run.pk))
+
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.summary["copies_removed"] == 2
+    assert list(source.chapters.order_by("sequence").values_list("sequence", flat=True)) == [
+        0,
+        1,
+        2,
+        3,
+    ]
+    assert "c4.p1" not in asked[0]["input"] and "c1.p4" in asked[0]["input"]
+    # it is the check of the text as it is now, so nothing asks for another
+    assert source_check.latest(source) == run
+
+
+def test_a_long_passage_printed_twice_is_said(
+    source, monkeypatch, django_capture_on_commit_callbacks
+):
+    monkeypatch.setattr("almonium_studio.sources.tasks.replace_source_text.delay", lambda pk: None)
+    chapter = source.chapters.get(sequence=1)
+    text = " ".join(story(3).split()[:200])
+    ContentBlock.objects.create(
+        edition=source,
+        chapter=chapter,
+        block_id="c1.p5",
+        sequence=5,
+        text=text,
+        sentences=[{"id": "c1.p5.s1", "start": 0, "end": len(text)}],
+    )
+    _said(monkeypatch, _completed(_answer(repeated=False, incomplete=False)))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        check_source_text(str(source_check.queue_check(source).pk))
+
+    held = source.warnings.get(code=source_check.NOT_WHOLE_WARNING)
+    assert "of its text twice" in held.message

@@ -5559,3 +5559,28 @@ book's language (`ai/output_language.py`); every one of them was Russian.
 - **Six** named the old letter і, because the book is printed in the spelling before 1918.
   That is allowed while і is at most three letters in a hundred (`OLD_SPELLING`; Ukrainian has
   about six) and none of ї, є, ґ is there.
+
+## Second copies of a book's text go by themselves (26 December 2026)
+
+The owner: "of course we should strip duplicates, maybe add automatic checks to detect this
+stuff". A page of Russian Wikisource holds every printing of a work, and we took whole pages:
+nine published originals had their text two, three or four times.
+
+- **The rule** (`sources/repeats.py`, no model): a chapter is a copy when `COPY` = 0.85 of its
+  runs of four words also stand in chapters that stay, compared without accents and in the
+  spelling after 1918. A chapter in the old spelling needs `OLD_COPY` = 0.35, and only beside
+  chapters in today's. Measured on all 242 public originals: the nine books had their copies at
+  0.84 and more (0.42 for one broken-off old printing), and no chapter of another book was found.
+- **Which copy stays**: the first, unless it lacks a chapter a later one has; never the old
+  spelling or one with stress marks where there is another; the next printing instead where
+  that one writes ё.
+- **When**: at the import, before the book is on the shelf or read by anybody
+  (`process_normalized_edition`), and again in the source check before the model is asked
+  (`source_check.strip_repeats`), for a book from before the rule. The clean-up is the one every
+  other uses (`text_cleanup.clean`): what the kept chapters have is carried.
+- **A long passage printed twice** inside chapters that are otherwise different is not cut by
+  itself. More than `LEFT_OVER` = 10% of the text's runs of eight words standing twice is said
+  as `source_not_whole`: another text is looked for and no production starts. Ordinary books
+  have under 4%; Hauff's Märchen-Almanach had 20%, its frame story gathered in one chapter
+  beside its places between the tales.
+- Private uploads are left as they are.

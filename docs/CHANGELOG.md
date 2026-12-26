@@ -6,6 +6,9 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- A file that holds a book two or three times keeps one copy, by itself and before anything is
+  read or published. Nine Russian originals had been taken from Wikisource pages that hold every
+  printing. Decisions, "Second copies of a book's text go by themselves".
 - The reading of a Russian book is no longer thrown away because one short sentence in a judge's
   answer was guessed to be Ukrainian, or because the answer names a letter of the spelling
   before 1918. It had happened to seventeen answers. Decisions, "A Russian answer is not

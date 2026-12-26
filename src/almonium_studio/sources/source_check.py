@@ -27,6 +27,7 @@ from django.utils import timezone
 from almonium_studio.ai import gateway
 from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
+from almonium_studio.sources import repeats
 from almonium_studio.sources.text_cleanup import Cleaning, clean
 
 logger = logging.getLogger(__name__)
@@ -330,6 +331,36 @@ def waits_for() -> str:
     return plan_of_seat(gateway.route(settings.SOURCE_CHECK_SEAT))
 
 
+@transaction.atomic
+def strip_repeats(run: PipelineRun) -> None:
+    """Take second copies of the text out before the model is asked, and move the run along.
+
+    The import does it for a new book; this is for one that came before the rule, or whose
+    other jobs were changing it at the time. Where the clean-up is refused the model sees the
+    book as it is and says that it stands there twice.
+    """
+
+    from almonium_studio.catalog.content_hashes import _edition_content_hash
+
+    if run.summary.get("answer"):
+        return
+    try:
+        with transaction.atomic():
+            gone = repeats.strip(run.edition, but=run)
+    except ValueError:
+        logger.exception("%s: its second copies could not be taken out.", run.edition.slug)
+        return
+    if not gone:
+        return
+    run.edition = Edition.objects.select_related("work").get(pk=run.edition_id)
+    run.input_hash = _edition_content_hash(run.edition)
+    key = f"{run.edition_id}:{run.input_hash}:source-check:{VERSION}"
+    if not PipelineRun.objects.filter(idempotency_key=key).exclude(pk=run.pk).exists():
+        run.idempotency_key = key
+    run.summary = {**run.summary, "copies_removed": gone}
+    run.save(update_fields=["input_hash", "idempotency_key", "summary", "updated_at"])
+
+
 def ask(run: PipelineRun) -> dict | None:
     """The model's answer for the run's text, or None while the plan cannot be asked."""
 
@@ -411,6 +442,8 @@ def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:
         )
         if answer.get(key)
     ]
+    if not what and (twice := repeats.find_in(edition).left_over) > repeats.LEFT_OVER:
+        what = [f"prints {twice:.0%} of its text twice"]
     if not what:
         return False
     message = (f"The file {' and '.join(what)}. " + " ".join(answer.get("problems") or [])).strip()[
