@@ -108,8 +108,12 @@ Return:
   or people, and the others the list has.
 - places: up to three PLACE codes for where the story is set. The most specific that holds
   for the whole book: the city when it stays in one city, else the region, else the country;
-  a second or third only when much of the book happens there. For a state that no longer
-  exists the list has historical places. An invented world, or no particular place: none.
+  a second or third only when much of the book happens there. A story that moves about
+  one country gets the country. Give the place as it is on today's map first: readers look
+  for a book by the country its story happens in. For a state that no longer exists (the
+  Russian Empire, Austria-Hungary) the list has historical places; such a code is given
+  second, beside the present-day country, and alone only where no present-day country can
+  be named. An invented world, or no particular place: none.
 - periods: up to two TIME codes for when the story is set, the most specific that covers
   it. That is the time of the story, which is the time it was written only when the author
   wrote of their own day. A story outside time: none.
@@ -130,7 +134,9 @@ This time you are also given the codes you gave before (`candidate`), what a che
 each one it struck (`struck`), and what it found no code for (`missing`, in plain words).
 Give the book's codes again, all of them, in the same lists: leave out or replace what was
 struck where the checker is right, and give a code from the lists for what is missing where
-the lists have one and it is true of the book. Keep what was not struck."""
+the lists have one and it is true of the book. Where a place or a time was struck as too
+narrow, give the broader one that holds: the country for the city, the century for the
+decade. Keep what was not struck."""
 
 CHECK = """You check the subject codes another model gave a book, for a reading app whose
 readers filter its library by them. The codes come from Thema, the subject list the book
@@ -156,7 +162,8 @@ that heading would be right to be shown this one. It does not hold when:
 - the list's own note says the code is not for a book like this.
 
 Do not strike a code because you would have chosen another that also fits, or because a
-broader one would have been safer.
+broader one would have been safer. Do not strike a present-day country because the story is
+set before that state existed: the code is for the land the story happens on.
 
 Return in `checked` every code you were given, in the order given: the code, whether it
 holds, and one short sentence why; where it does not hold, say what is true instead. In

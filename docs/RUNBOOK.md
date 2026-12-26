@@ -33,7 +33,8 @@ ask about named works now, wherever the list is loaded (two model calls a work, 
 `python manage.py describe_books <work-slug> [<work-slug> ...]`. To read what works were
 given, with what the checker struck and found missing: `python manage.py describe_books --show`.
 A refused work (`failed`, "Subjects refused: ...") is asked about again when it is named, or
-when its title, author, language or year changes. To send every work's codes to Almonium
+when its title, author, language or year changes. A work that has its codes is asked about
+again only with `--again` (after a change of the rules; about two cents a work). To send every work's codes to Almonium
 again: `python manage.py announce_library --main` (it pays nothing).
 
 ## Production book summary diagnostics

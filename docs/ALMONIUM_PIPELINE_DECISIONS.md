@@ -6142,8 +6142,14 @@ interest `5*` and style `6*`. A filter added later reads codes the books already
 - **Who answers.** The writer is Claude Code's model at medium effort (`BOOK_SUBJECTS_WRITER`).
   The checker is the pitches' (`BOOK_PITCH_CHECKERS`: Codex GPT-6.2 Astra, else Claude Sonnet
   5.6, with web search), judges each code by itself and may only strike.
-- **One correction** (`MAX_REPAIRS` = 1), when no kind is left or the checker names something
-  no code covers.
+- **One correction** (`MAX_REPAIRS` = 1), when no kind is left, every place or every time
+  given was struck, or the checker names something no code covers.
+- **Places on today's map** (27 December, after the first hundred works): the present-day
+  place first, a state that no longer exists second and beside it; the checker keeps a
+  present-day country for a story set before that state existed. Some Russian classics had
+  been given the Russian Empire alone and were found under no country. `VERSION` is not
+  raised for it: the codes given stand, and the works without a country are asked about
+  again by name (`describe_books --again`).
 - **At once** (`AT_ONCE` = 6), on the quarter-hour pass, where `BOOK_SUBJECTS_AUTO` is on; it
   follows `BOOK_SUMMARIES_AUTO`, so it runs where the one library lives.
 - **The trial** (27 December, twelve works by name, `describe_books`): all given codes, USD

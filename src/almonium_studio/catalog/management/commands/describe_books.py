@@ -7,20 +7,23 @@ class Command(BaseCommand):
     help = (
         "Ask what each named work is about, in the subject list's codes, now, whether or not "
         "the quarter-hour pass does so here. A work that has its codes is left; a refused one "
-        "is asked again and reads the answers it has. With --show, print what the named works "
-        "(or every work, when none is named) were given, and ask nothing."
+        "is asked again and reads the answers it has. With --again, a named work that has its "
+        "codes is asked about too (after a change of the rules; new answers are paid for). "
+        "With --show, print what the named works (or every work, when none is named) were "
+        "given, and ask nothing."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("work_slug", nargs="*")
         parser.add_argument("--show", action="store_true")
+        parser.add_argument("--again", action="store_true")
 
-    def handle(self, *args, work_slug, show, **options):
+    def handle(self, *args, work_slug, show, again, **options):
         if show:
             return self.show(set(work_slug))
         if not work_slug:
             raise CommandError("Name the works to ask about.")
-        queued, left = book_subjects.by_name(work_slug)
+        queued, left = book_subjects.by_name(work_slug, again=again)
         if left:
             self.stderr.write(f"Not queued (described, being asked, or unknown): {', '.join(left)}")
         if not queued:

@@ -66,9 +66,18 @@ plans queue.
    heading, the list's note and what it is given as, and judges each by itself.
    A code it strikes, or says nothing of, is dropped; the rest stand.
 4. **Asked once more** (`MAX_REPAIRS` = 1) when the check leaves the work
-   without a `kind`, or names something no code covers: the writer is given
-   what was struck and what is missing, answers in full, and that answer is
-   sorted and checked again.
+   without a `kind`, strikes every place or every time it was given, or names
+   something no code covers: the writer is given what was struck and what is
+   missing, answers in full, and that answer is sorted and checked again.
+
+**Places are on today's map.** A reader looks for a book by the country its
+story happens in, so the present-day place comes first, and a state that no
+longer exists (the Russian Empire, Austria-Hungary) is given second, beside it.
+The checker does not strike a present-day country for a story set before that
+state existed. A city struck as too narrow is answered with the country in the
+correction. (Rules of 27 December, after the first hundred works: some were
+given the empire alone, and one lost both its cities and with them its
+country.)
 
 A work ends with codes, or refused (`PipelineRun` of stage `book_subjects`,
 status `failed`, error `Subjects refused: ...`) when the writer does not know
@@ -79,6 +88,11 @@ The key is which book it is (title, author, language, year), the list and the
 prompt version (`book-subjects-v1`). A description or a summary written later
 changes nothing. Every call is found again by its content, so a stopped job
 pays for nothing twice.
+
+A change of the rules does not change the version: the codes works have stand,
+and the works the change is meant for are named (`describe_books --again`).
+A new version asks about every work again and is for a change that makes the
+codes given before wrong.
 
 ## Where the codes go
 
@@ -95,6 +109,10 @@ sends them all again.
 - `python manage.py describe_books <work-slug> ...` asks about the named works
   now, wherever the list is loaded: for a trial of a few books, and for a
   refused work.
+- `python manage.py describe_books --again <work-slug> ...` asks about named
+  works that have their codes, after a change of the rules. Their codes stay
+  on the shelf until the new ones replace them; where the rules did not change,
+  the answers they have are read again and nothing is paid.
 - `python manage.py describe_books --show [<work-slug> ...]` prints what works
   were given, with the list's headings, what was struck and what is missing.
 - The dashboard's "Queues" has the row "Book subjects".

@@ -215,12 +215,17 @@ def _start(edition, now):
     return True
 
 
-def by_name(work_slugs):
+def by_name(work_slugs, *, again=False):
     """Queue the named works now, whether or not the pass runs here; (queued, not queued).
 
     For a trial of a few books before the pass is switched on, and for a refused work whose
     catalogue facts were put right. A work that has its codes, or is being asked about, is
     left; a refused one is asked again and reads the answers it has.
+
+    With ``again`` a work that has its codes is asked about too: for the works a change of
+    the rules is meant for, named one by one. Its codes stay on the shelf until the new ones
+    take their place, and where the rules did not change the answers it has are read again
+    and nothing is paid.
     """
 
     wanted = set(work_slugs)
@@ -230,7 +235,7 @@ def by_name(work_slugs):
     released = {(work_id, row.input_hash) for work_id, row in approved().items()}
     queued = []
     for e in books():
-        if e.work.slug not in wanted or (e.work_id, key(e.work)) in released:
+        if e.work.slug not in wanted or (not again and (e.work_id, key(e.work)) in released):
             continue
         name = _name(e)
         with transaction.atomic():
@@ -353,7 +358,9 @@ def describe(run, book):
         struck_all.extend(row for row in struck if row not in struck_all)
         missing = [phrase for phrase in review.missing if phrase][:3]
         run.summary.update(checker=by, missing=missing)
-        if repairs == MAX_REPAIRS or (left["kind"] and not missing):
+        # every place, or every time, struck: where or when the story is set would be lost
+        unset = any(fields[field] and not left[field] for field in ("places", "periods"))
+        if repairs == MAX_REPAIRS or (left["kind"] and not missing and not unset):
             if not left["kind"]:
                 raise ValueError(
                     REFUSAL

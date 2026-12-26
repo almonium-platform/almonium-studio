@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-27
 
+- Book subjects: a story's place is given as it is on today's map first, and a state that no
+  longer exists beside it; a work whose every place or time was struck is asked about once
+  more; `describe_books --again` asks about named works that have their codes
+  (`docs/BOOK_SUBJECTS.md`, "Places are on today's map"). Some Russian classics carried the
+  Russian Empire alone and no country.
 - The plan meters are read every 5 minutes, not every 15 (almonium-infra `a9bd4ab`, the
   `planner` loop; the factory pass stays at 15). "Balanced" routing follows the last reading,
   and after the reset of 26 December a quarter of an hour of Codex calls went to one account.

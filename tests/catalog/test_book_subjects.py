@@ -245,19 +245,38 @@ def test_a_code_the_checker_strikes_or_passes_over_is_dropped_and_the_rest_is_ke
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [
             tags(**{**GIVEN, "kind": ["FBC", "FZZ"]}),
-            # it strikes the island and says nothing of the style
-            review(struck=["1FMN-ID-J"], given=[code for code in CODES if code != "6RA"]),
+            # it strikes the theme and says nothing of the style
+            review(struck=["FXP"], given=[code for code in CODES if code != "6RA"]),
         ]
         run = run_of(edition)
         subjects.generate(run.id)
         assert provider.return_value.respond.call_count == 2
-    assert sent[0]["codes"] == ["FBC", "FXP", "FYP", "3MNQ", "5TD-NL-A"]
+    assert sent[0]["codes"] == ["FBC", "FYP", "1FMN-ID-J", "3MNQ", "5TD-NL-A"]
     run.refresh_from_db()
     assert run.summary["thrown"] == ["FZZ"]
     assert run.summary["struck"] == [
-        {"code": "1FMN-ID-J", "why": "Because."},
+        {"code": "FXP", "why": "Because."},
         {"code": "6RA", "why": "Not checked."},
     ]
+
+
+def test_a_story_whose_only_place_is_struck_is_asked_about_once_more(sent):
+    edition = book()
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [
+            tags(kind=["FBC"], places=["1FMN-ID-J"], periods=["3MNQ"]),
+            # too narrow: the story moves about the country
+            review(struck=["1FMN-ID-J"], given=["FBC", "1FMN-ID-J", "3MNQ"]),
+            tags(kind=["FBC"], places=["1FMN"], periods=["3MNQ"]),
+            review(given=["FBC", "1FMN", "3MNQ"]),
+        ]
+        run = run_of(edition)
+        subjects.generate(run.id)
+        asked = [call.args[0] for call in provider.return_value.respond.call_args_list]
+    assert len(asked) == 4
+    assert json.loads(asked[2]["input"])["struck"] == [{"code": "1FMN-ID-J", "why": "Because."}]
+    # the country stands where the island did not
+    assert sent[0]["codes"] == ["FBC", "1FMN", "3MNQ"]
 
 
 def test_what_the_checker_misses_is_asked_for_once_more_and_checked_again(sent):
@@ -334,6 +353,16 @@ def test_the_pass_asks_only_where_it_is_on_and_a_named_work_is_asked_anywhere(se
     # a work that has its codes is not asked about again by name
     with pytest.raises(CommandError):
         call_command("describe_books", "havelaar")
+    # unless that is asked for: after a change of the rules, for the works it is meant for
+    call_command("describe_books", "--again", "havelaar")
+    run.refresh_from_db()
+    assert run.status == subjects.STATUS.QUEUED
+    with patch.object(gateway, "provider") as provider:
+        subjects.generate(run.id)
+        # the rules are as they were, so the answers it has are read and nothing is paid
+        assert provider.return_value.respond.call_count == 0
+    run.refresh_from_db()
+    assert run.status == subjects.STATUS.SUCCEEDED and len(sent) == 2
     shown = StringIO()
     call_command("describe_books", "--show", stdout=shown)
     assert "Max Havelaar (Multatuli, 1860) [havelaar]" in shown.getvalue()
