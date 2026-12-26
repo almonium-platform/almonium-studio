@@ -2225,7 +2225,8 @@ The order of the work, each step ending when the command no longer lists its par
    `wiktionary/<lang>.tsv` (the real words a writer's gate needs) and `<lang>.facts.tsv` (gender, plural, sounds).
    Look for an official or scholarly source of the language beside Wiktionary now, not after the run: a word
    list of the language's academy, a pronouncing dictionary, the language's own Wiktionary on kaikki.org
-   (`open_sources.py`). Dutch has the Taalunie's list; Wiktionary alone was wrong in about half of the stress
+   (`open_sources.OWN`), and where kaikki.org has none, the other editions' entries for the language
+   (`open_sources.ABROAD`: count what each has, and read its disagreements before trusting a fact of it). Dutch has the Taalunie's list; Wiktionary alone was wrong in about half of the stress
    disagreements read on 26 December. A source that can only be asked word by word goes into
    `open_sources.BY_WORD`, and the automatic second look then asks it before any model; a language whose
    standards stress words differently goes into `settle_v4.PLACE_DECIDES_STRESS`.
@@ -2590,8 +2591,88 @@ it into the status file as `sources`, and the Studio's Entries section shows it 
 what was asked today, a held gateway in red, and the disputed changes by word, which are the ones a person
 may want to read.
 
-**Not done.** Swedish and Turkish have no line in `witness.py` yet (three leads between them, asked on the
-first day); the forms' own transcriptions are not checked; Polish and Ukrainian still rest on one source.
+**Not done on the first day, done the same afternoon:** the next section.
+
+### More sources, the stress of forms, and the lines of four languages (26 December 2026)
+
+**The limits were lifted for the first questions.** 1,500 a run, 6,000 a day, six side by side, none started
+later than 35 minutes into a run (`host/repair-entries`). The first run under them asked 946 English
+questions in 27 minutes. The limits stay as they are afterwards: a day's new entries make a few dozen
+questions, and no job keeps a share of the plan back.
+
+**A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
+(`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
+second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.
+
+**For Ukrainian and Swedish there is no edition to download, so the other editions are read**
+(`open_sources.ABROAD`). The files already downloaded hold every language an edition describes. Counted before
+choosing: Ukrainian nouns with a gender, 18,185 in the Polish edition, 6,401 in the French, 5,017 in the
+Russian; Swedish, 11,407 in the Polish, 11,005 in the French, 1,946 in the German. Each is a table of its own
+(`uk.frwiktionary.facts.tsv`) and counts as one more dictionary. Their transcriptions are set apart: they can
+confirm one of ours and contradict none by its sounds. Other Ukrainian sources were looked at and left: the
+large stress lists (lang-uk, goroh) come from the Institute's dictionary and carry no licence, VESUM is
+non-commercial, Wikidata has 391 Ukrainian nouns.
+
+**Read before any question was paid for, three faults of the new tables:**
+
+- The Russian edition builds a Ukrainian plural by a template that knows no vowel change (вартісті for
+  вартості, коханеці for коханці): 15 of the 20 read were wrong. Its plurals are not taken
+  (`open_sources.NOT_TAKEN`); its genders and stressed forms are.
+- The French and Russian editions print "-" and "?" where a word has no plural: 105 false disagreements.
+- An edition's м’ясник is our м'ясник (`open_sources.APOSTROPHE`).
+
+The French edition's plurals then contradicted three entries, among them our «вівтірки» for вівторки.
+
+**A table with nothing new keeps its time, and lists no word it says nothing of.** The second look reads a
+whole language again when one of its tables changed. Building the tables for one new language rewrote every
+table (`open_sources.put` now leaves an identical one alone). And a noun an edition has without a gender made
+a row with nothing in it, which still counted as a dictionary behind a disagreement.
+
+**The lines of Polish, Swedish and Turkish in `witness.py`**, read off the disagreements as the others were:
+
+| | sound disagreements before | after | what the lines say |
+|---|---:|---:|---|
+| Polish | 762 | 278 | ę and ą with a nasal glide or without; sz, ż, cz as the Polish edition writes them (ʃ, ʒ); its long consonant for our double one; its nasal vowel before n; ń before a soft consonant written n or ɲ |
+| Turkish | 13 | 4 | narrow vowels (ɑ, ɛ, æ, ɔ, ɐ); k and g before a front vowel written c, ɟ or k, g |
+| Swedish | 12 | 2 | the mark of the word accent (/²ɡamːal/) stands where the stress is and is no sound; a long consonant, which our list does not write; ä before r as æ or ɛ |
+
+What is left of Polish is mostly ours to mend (alkaloid said in three syllables, cennik with a plain n). A
+sound is still not asked about automatically; a hand run can (`settle_v4.py --langs pl --facts sounds`).
+
+**Swedish gender and plural are now compared at all.** The common gender was never held against a source (a
+Dutch de-word is masculine or feminine to its sources), and a plural with `Definite: Ind` was not read as the
+plural. A common gender is now compared where the sources know it or state the neuter alone, and the
+indefinite plural is the plural. The same rule found six Dutch de-words the sources call het-words (leeghoofd,
+spleetoog). The English Wiktionary's table has no Swedish plural; the French and German editions have 10,000.
+The word accent (`accent`: 1 or 2) has no open source worth holding it against: Wiktionary marks it on 1,190
+of 38,917 Swedish words, and not always rightly.
+
+**The stress of an inflected form is asked about, in Russian and Ukrainian.** Until now it was counted on the
+Entries page ("stress Wiktionary does not know") and nothing acted on it. A form's stressed spelling
+(`reading`) that no source prints for that spelling is a finding like a gender (`witness.FORM_STRESS`,
+`witness.stressed_forms`), the automatic second look asks about it, and a change stands only if it moves
+nothing but the mark, lands on a spelling a source prints, and the form's transcription, where it has one, is
+stressed on the same syllable (`settle_v4.verified`); ingest then writes it into the entry's file
+(`ingest_v4.apply_decisions`). A source that prints a form with two marks (исче́рпа́ешь) allows either. The
+tables are read for the forms of the entries at hand only: the Russian ones hold three million spellings.
+What it cannot see: a form stressed like another form that is spelt the same.
+
+| | forms with a stressed spelling | no source prints it | entries | of them contradicted by two sources or more |
+|---|---:|---:|---:|---:|
+| Ukrainian | 62,213 | 1,762 | 813 | 294 forms |
+| Russian | 110,997 | 461 | 223 | 420 forms |
+
+Many are a whole paradigm that follows a stress of the headword the sources do not have (генеа́лог, не́истовствовать):
+the question then shows each form, and the headword's own stress is its own finding.
+
+**What all of this adds to the questions**, counted on the laptop with nothing paid: Ukrainian 820 entries,
+Russian 360 (227 of them were waiting already), Polish 53 (a second dictionary now contradicts a fact one
+alone did), Dutch 6, Swedish 2. About 1,000 new questions, some $21 at list price.
+
+**One-letter words** of Polish, Ukrainian, Dutch, Swedish and Turkish are named (`core_list.ONE_LETTER`).
+
+**Not done.** The transcriptions of forms are checked only for the syllable their stress is on. The Swedish
+word accent is unchecked. Polish sounds wait for a hand run.
 
 ### What the notes of the Dutch, Polish, Russian and Ukrainian entries said of the new keys (25 December 2026)
 
@@ -5402,7 +5483,7 @@ decides what is written, or says where an entry may be wrong.
 | Source | What it is | What it is asked | Where | Licence |
 |---|---|---|---|---|
 | Wiktionary, through kaikki.org's extracts | The English Wiktionary's entries for each language, 9 GB, read once into tables (`lemma_index.py`) | **Before a write:** is the spelling a word of its own, an inflected form, a name, another spelling, an abbreviation (the gate and the healthy lists). **After:** the gender, the plural, the stressed syllable and the sounds of every entry (`witness.py`); the stressed spelling of Russian and Ukrainian words (`check_v4.py`) | `lemma_gate.py`, `core_list.py`, `witness.py`, `check_v4.py` | CC BY-SA |
-| Each language's own Wiktionary, through kaikki.org | The German Wiktionary for German, the Wiktionnaire for French, and the Spanish, Italian, Portuguese and Russian editions: 1.5 GB, read into `<lang>.native.facts.tsv` by `open_sources.py` | The gender, the plural, the stressed syllable and the sounds of an entry, beside the English edition's; the stress of every Russian form | `witness.py`, `check_v4.py` | CC BY-SA |
+| Each language's own Wiktionary, through kaikki.org | The German Wiktionary for German, the Wiktionnaire for French, and the Spanish, Italian, Portuguese, Russian, Polish and Turkish editions: 1.7 GB, read into `<lang>.native.facts.tsv` by `open_sources.py`. Ukrainian and Swedish, which have no edition there, are read out of the French, Russian, Polish and German ones (`<lang>.<edition>wiktionary.facts.tsv`) | The gender, the plural, the stressed syllable and the sounds of an entry, beside the English edition's; the stress of every Russian form | `witness.py`, `check_v4.py` | CC BY-SA |
 | CMUdict | 126,000 words of American English, every accepted way of saying each, with stress | The stressed syllable and the sounds of an English entry, for the United States (`open_sources.py` brings it into the witness's tables) | `witness.py` | BSD-style |
 | Britfone | 15,000 words of British English in IPA with stress | The same for Britain | `witness.py` | MIT |
 | OpenRussian | 60,000 Russian words with their stress in every form, and the gender of nouns | The gender of a Russian noun; the stressed spelling of a word and of its forms, beside Wiktionary's | `witness.py`, `check_v4.py` | CC BY-SA |

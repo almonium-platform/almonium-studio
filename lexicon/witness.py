@@ -45,6 +45,7 @@ PLACE_UNSAID = {"en"}
 VOWELS = set("aeiouyɑɐɒæɛɜɞəɘɵɤɯɨʉɪʏʊøœɶɔʌɚɝ")
 SYLLABIC = "̩"  # under a consonant that is a syllable by itself: [ˈmɛːtçn̩]
 STRESS = "ˈ"
+WORD_ACCENT = re.compile("[¹²]")  # Swedish: /²ɡamːal/ is stressed where the mark of its word accent stands
 # Both sides are brought to one spelling before they are compared, in this order: a consonant that is a
 # syllable by itself becomes schwa and the consonant, marks finer than our symbol lists are dropped, the
 # symbols of SAME_SOUND are replaced (longest first), then the rules of BY_PLACE. Every line was read off
@@ -54,7 +55,10 @@ ASSIMILATED = {"de": {"ŋ": "n", "ɱ": "n"}}  # German -en said as [ŋ̩] after 
 FINER = {"en": "\u032f\u031f\u0308\u0325\u031e\u031d\u032a\u032c\u0303ʰˑ", "de": "\u032f\u0325\u0320ʰʼˑʔ", "ru": "\u032f\u0361",
          "fr": "", "es": "\u031e\u032a\u0303\u032f", "it": "", "pt": "",
          # a language with no line here is compared as it is written: nothing has been read off its disagreements yet
-         "nl": "\u032f", "pl": "\u032f", "uk": "\u032f\u0361\u031e\u031f\u0320"}
+         # Polish: the Polish Wiktionary's dotted t before cz, its n of the teeth ridge and the rounding it writes before u
+         "nl": "\u032f", "pl": "\u032f\u0323\u0347ʷ", "uk": "\u032f\u0361\u031e\u031f\u0320",
+         # Turkish: Wiktionary's narrow transcriptions lower r, centre a and soften the t of "saat"
+         "sv": "", "tr": "\u031e\u0308\u031f\u0320\u032fʲ"}
 SAME_SOUND = {"": {"ɡ": "g", "ɹ": "r", "‿": ""},
               # iː and uː are kept apart from the weak i of "happy" and u of "situation", which Wiktionary writes ɪ and ʊ
               "en": {"iː": "I", "uː": "U", "ɛː": "eə", "ɛ": "e", "ɜːr": "ər", "ɜr": "ər", "ɝ": "ər", "ɚ": "ər", "əː": "ɜ", "ɫ": "l", "ʍ": "w",
@@ -68,7 +72,15 @@ SAME_SOUND = {"": {"ɡ": "g", "ɹ": "r", "‿": ""},
               "pt": {"x": "ʁ", "h": "ʁ", "ɦ": "ʁ", "χ": "ʁ", "r": "ʁ", "ɻ": "ɾ", "ɫ": "l", "w̃": "u", "j̃": "i", "j": "i", "w": "u", "ʷ": "u", "ː": ""},
               # Wiktionary's Russian is narrow: the vowels it writes between soft consonants and the dark l are ours without the detail
               "ru": {"ɫ": "l", "ʊ": "u", "ɛ": "e", "æ": "a", "ɵ": "o", "ʉ": "u", "ɔ": "o", "ɣ": "g", "ː": ""},
-              "pl": {"ɘ": "ɨ"},  # Wiktionary's newer transcriptions write the vowel of "syn" so
+              # Polish: Wiktionary's newer transcriptions write the vowel of "syn" as ɘ. The Polish Wiktionary writes sz, ż, cz
+              # as ʃ, ʒ, t͡ʃ and k, g before i as c, ɟ; both write ę and ą before s or z with a nasal glide (/jɛw̃z/, /jɛ̃w̃z/)
+              # where our list has the nasal vowel alone, and ń before s is the nasal glide to us and to the Polish one
+              "pl": {"ɘ": "ɨ", "ʃ": "ʂ", "ʒ": "ʐ", "c": "kʲ", "ɟ": "gʲ", "ɛ\u0303w\u0303": "ɛ\u0303", "ɔ\u0303w\u0303": "ɔ\u0303",
+                     "ɛw\u0303": "ɛ\u0303", "ɔw\u0303": "ɔ\u0303", "j\u0303": "ɲ"},
+              # Swedish: Wiktionary writes the word accent where the stress mark would stand (/²ɡamːal/); it is no sound
+              "sv": {"²": "", "¹": ""},
+              # Turkish: Wiktionary's narrow vowels are ours without the detail
+              "tr": {"ɑ": "a", "ɛ": "e", "æ": "e", "ɔ": "o", "ɐ": "a"},
               # Wiktionary's Ukrainian is narrow: unstressed a, the dark l, v as a glide beside a consonant or at the end
               "uk": {"ɐ": "a", "ɫ": "l", "ʊ": "u", "w": "ʋ", "ʍ": "ʋ", "o": "ɔ"}}
 # A sound written two ways by its place in the word and not by what is said. Spanish: Wiktionary writes a stop
@@ -88,7 +100,12 @@ BY_PLACE = {"es": [(re.compile(r"[pb](?=[^aeiou])"), "b"), (re.compile(r"[td](?=
                    (re.compile(r"(?<=i)j(?=[aeiouyøœɛɔə])"), "")],  # the glide the Wiktionnaire writes after i: /bi.bli.jɔ/
             "en": [(re.compile(r"a(?![ɪʊ])"), "æ"), (re.compile(r"o(?=r)"), "ɔ"), (re.compile(r"(?<=[ɪeʊ])ə(?=r)"), "")],
             "de": [(re.compile(r"r(?![aeiouyøœɛɔɪʊʏəɐj])"), "ɐ"), (re.compile(r"[əɛe]ɐ"), "ɐ"), (re.compile(r"ɐ(?=[aeiouyøœɛɔɪʊʏ])"), "ɛr")],
-            "ru": [(re.compile(r"ʲ(?=[^aeiouɨɐəɪ])"), ""), (re.compile(r"([^aeiouɨɐəɪ])\1"), r"\1")]}
+            "ru": [(re.compile(r"ʲ(?=[^aeiouɨɐəɪ])"), ""), (re.compile(r"([^aeiouɨɐəɪ])\1"), r"\1")],
+            # Polish: the Polish Wiktionary marks a vowel before m, n, ń as nasal and a double consonant as long, where
+            # our list writes the plain vowel and the consonant twice; n before a soft consonant is n or ɲ by the dictionary
+            "pl": [(re.compile("\u0303(?=[mnɲŋ])"), ""), (re.compile(r"([^aeiouɨɛɔ\u0300-\u036f])ː"), r"\1\1"), (re.compile(r"[nɲ](?=[ɲɕʑ]|tɕ|dʑ)"), "ɲ")],
+            # Swedish: a consonant after a short stressed vowel is long, which Wiktionary marks (/ˈflɪkːa/) and our list does not
+            "sv": [(re.compile(r"(?<![aeiouyɑæɛɪʏʊøœɔɵʉə\u0300-\u036f])ː"), "")]}
 # Two sounds either of which a dictionary prints in the same place of a word, so that one for the other is
 # no fault ("-" is no sound at all). English: a weak vowel, which one dictionary writes ə and the next ɪ, ʊ
 # or the full vowel ("roses", "careful", "hello", "prolonged") or leaves out ("signatory"); the vowel of
@@ -110,6 +127,11 @@ EITHER = {"en": [("ə", v) for v in "ɪʊ-eæɑɒʌɔ"] + [("i", "ɪ"), ("i", "I
           "nl": [("i", "j"), ("j", "-"), ("n", "ŋ"), ("f", "v"), ("s", "z"), ("x", "ɣ")],
           # Polish: k and g before i with the soft mark or without, a soft consonant before a vowel as ʲ or j, n before k
           "pl": [("ʲ", "-"), ("ʲ", "j"), ("n", "ŋ")],
+          # Swedish: ä and ö before r, which our list writes æ and œ and Wiktionary ɛ and ø by turns (only "c/o" so far,
+          # of 115 entries: read the rest off the disagreements once there are a few hundred)
+          "sv": [("æ", "ɛ"), ("œ", "ø")],
+          # Turkish: k and g in a syllable with a front vowel, which our list writes c and ɟ and Wiktionary either way
+          "tr": [("c", "k"), ("ɟ", "g")],
           # Ukrainian: an unstressed и or е is [e] to Wiktionary, a consonant before і soft or not, й and в after a vowel
           "uk": [("ɪ", "e"), ("ɛ", "e"), ("ʲ", "-"), ("j", "i"), ("ʋ", "u")]}
 LENGTH = frozenset(("ː", "-"))
@@ -117,7 +139,8 @@ EITHER = {lang: {frozenset(pair) for pair in pairs} for lang, pairs in EITHER.it
 FIRST_VOWEL = re.compile("[aeiouyɑɐɒæɛɜəɪʏʊøœɔʌ][\u0300-\u036f]*[aeiouyɑɐɒæɛɜəɪʏʊøœɔʌ]?[\u0300-\u036f]*ː?")
 NO_WORD_STRESS = {"fr"}  # French stresses the end of a phrase, not a syllable of the word: the mark our list asks for says nothing
 SOURCE_NAMES = {"cmudict": "CMUdict", "britfone": "Britfone", "openrussian": "OpenRussian", "native": "the language's own Wiktionary",
-                "taalunie": "the Taalunie's word list"}
+                "taalunie": "the Taalunie's word list", "frwiktionary": "the French Wiktionary", "ruwiktionary": "the Russian Wiktionary",
+                "plwiktionary": "the Polish Wiktionary", "dewiktionary": "the German Wiktionary"}
 OPTIONAL = re.compile(r"\(([^()]*)\)|⁽([^⁽⁾]*)⁾")
 # Where a sound that differs is, more often than not, another accepted way of saying the word and not a fault,
 # by a hand count of sixty such words: English, whose dictionaries give two or three ways for one word in ten
@@ -158,6 +181,43 @@ def facts(lang):
     return table or None
 
 
+ACUTE = "\u0301"
+FORM_STRESS = "stress of a form"  # the fact's name in a finding, a decision and ingest_v4.apply_decisions
+
+
+def unmarked(text):
+    return unicodedata.normalize("NFC", text or "").replace(ACUTE, "")
+
+
+def form_spellings(entry):
+    """The forms of an entry that state their stress, as they are spelt without the mark: what stressed_forms is asked for."""
+    return {unmarked(form["reading"]) for lexeme in entry.get("lexemes") or [] for form in lexeme.get("forms") or [] if form.get("reading")}
+
+
+def stressed_forms(lang, wanted):
+    """spelling -> (the stressed spellings the sources print for it, the sources that have it), for the wanted
+    spellings only: the Russian tables hold three million, and an entry needs a dozen. The tables are
+    Wiktionary's (<lang>.stress.tsv) and every other dictionary's (<lang>.<name>.stress.tsv, open_sources.py).
+    A spelling printed with two marks (исче́рпа́ешь) is stressed either way."""
+    found = {}
+    for path in [HERE / "wiktionary" / f"{lang}.stress.tsv"] + sorted((HERE / "wiktionary").glob(f"{lang}.*.stress.tsv")):
+        if not path.exists():
+            continue
+        source = SOURCE_NAMES.get(path.name.split(".")[1], "another source") if path.name.count(".") > 2 else "the English Wiktionary"
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                spelling, _, printed = line.rstrip("\n").partition("\t")
+                if spelling not in wanted:
+                    continue
+                have = found.setdefault(spelling, (set(), set()))
+                have[1].add(source)
+                for one in filter(None, printed.split("|")):
+                    one = unicodedata.normalize("NFC", one)
+                    marks = [i for i, ch in enumerate(one) if ch == ACUTE]
+                    have[0].update("".join(ch for i, ch in enumerate(one) if ch != ACUTE or i == mark) for mark in marks)
+    return found
+
+
 def nuclei(ipa):
     """How many syllables a transcription has, counted by their vowels: a run of vowel letters is one
     (a diphthong), and a consonant marked as a syllable is one too."""
@@ -181,6 +241,8 @@ def stress_place(ipa):
     ipa = ipa.strip("/[]")
     if " " in ipa:
         return None
+    if STRESS not in ipa:
+        ipa = WORD_ACCENT.sub(STRESS, ipa, count=1)
     if STRESS not in ipa:
         return (0, 1) if nuclei(ipa) == 1 else None
     before, _, after = ipa.partition(STRESS)
@@ -286,25 +348,40 @@ def plurals_of(lang, lexeme):
     found = set()
     for form in lexeme.get("forms") or []:
         features = form.get("features") or {}
-        if features.get("Number") == "Plur" and features.get("Case", "Nom") == "Nom" and set(features) <= {"Number", "Case"}:
+        # of a Swedish noun the indefinite plural (böcker), which is the one a dictionary heads the noun with
+        if (features.get("Number") == "Plur" and features.get("Case", "Nom") == "Nom" and features.get("Definite", "Ind") == "Ind"
+                and set(features) <= {"Number", "Case", "Definite"}):
             found.add(plain(form.get("form") or ""))
     return found
 
 
-def findings(lang, entry, table):
+def findings(lang, entry, table, stress=None):
     """Every fact of one written entry that a source states too, each as a dict: fact, verdict ("agrees" or
     "differs"), detail, sources (how many dictionaries have the word at all), and where it is: lexeme (its place
-    in the entry), variety and was (the value the entry has: a gender, the plurals, a transcription)."""
+    in the entry), variety and was (the value the entry has: a gender, the plurals, a transcription).
+    With stress (stressed_forms), the stress of each inflected form too, where the spelling leaves it out: a
+    form stressed as no source prints that spelling. known is what they print."""
     found = []
     for at, lexeme in enumerate(entry.get("lexemes") or []):
         lemma = lexeme.get("lemma") or ""
+        held = set()
+        for form in (lexeme.get("forms") or []) if stress else ():
+            reading = unicodedata.normalize("NFC", form.get("reading") or "")
+            printed = stress.get(unmarked(reading))
+            if printed and printed[0] and reading.count(ACUTE) == 1 and " " not in reading and form["reading"] not in held:
+                held.add(form["reading"])
+                found.append({"fact": FORM_STRESS, "verdict": "agrees" if reading in printed[0] else "differs",
+                              "detail": f"{lemma}: {reading}, {' and '.join(sorted(printed[1]))}: {', '.join(sorted(printed[0]))}",
+                              "sources": len(printed[1]), "lexeme": at, "was": form["reading"], "known": sorted(printed[0])})
         known = table.get(lemma) or table.get(plain(lemma))
         if not known or " " in lemma:
             continue
         genders, heard, plurals, sources = known
         whose = " and ".join(sorted(sources))
         gender = (lexeme.get("grammar") or {}).get("gender")
-        if lexeme.get("pos") == "NOUN" and gender and genders and gender != "Com":
+        # A common gender of ours is held only against sources that know it or state the neuter alone (Swedish en and
+        # ett): a Dutch de-word is masculine or feminine to its sources, which is no disagreement.
+        if lexeme.get("pos") == "NOUN" and gender and genders and (gender != "Com" or genders <= {"Com", "Neut"}):
             found.append({"fact": "gender", "verdict": "agrees" if gender in genders else "differs", "detail": f"{lemma}: {gender}, {whose}: {', '.join(sorted(genders))}",
                           "sources": len(sources), "lexeme": at, "was": gender})
         if (ours := plurals_of(lang, lexeme)) and plurals and lexeme.get("pos") == "NOUN":
@@ -375,12 +452,13 @@ def survey(lang, show, leads):
         return None
     counts, differing, pairs = defaultdict(Counter), defaultdict(list), Counter()
     raw, kept = ingest_v4.load_raw(lang), ingest_v4.kept(lang)
+    stress = stressed_forms(lang, set().union(*(form_spellings(written) for written, _ in raw.values()))) or None
     for headword in sorted(raw):
         written, meta = raw[headword]
         if not written.get("lexemes"):
             continue
         entry = ingest_v4.clean_entry(lang, json.loads(json.dumps(written)), meta)  # as it is published
-        for finding in findings(lang, entry, table):
+        for finding in findings(lang, entry, table, stress):
             fact, verdict, detail, sources = finding["fact"], finding["verdict"], finding["detail"], finding["sources"]
             counts[fact][verdict] += 1
             if verdict == "differs":
@@ -395,7 +473,7 @@ def survey(lang, show, leads):
     trusted = {lead["headword"] for lead in mine if (lead["fact"] != "sounds" or lang not in ACCEPTED_VARIANTS) and not (lead["kept"] and lead["sources"] < 2)}
     print(f"\n{lang}: {len(raw)} entries held against {' and '.join(sorted({n for row in table.values() for n in row[3]}))}, "
           f"{len(trusted)} with a disagreement worth reading")
-    for fact in ("gender", "plural", "stressed syllable", "sounds"):
+    for fact in ("gender", "plural", "stressed syllable", FORM_STRESS, "sounds"):
         n = sum(counts[fact].values())
         if not n:
             continue

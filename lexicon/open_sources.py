@@ -15,7 +15,9 @@ people who do nothing else, each free to load whole, and none of them is copied 
                word, one a second, and its answers are kept, so only the words that need a second source are
                asked (the ones Wiktionary contradicts us on: --ask-taalunie)
 
-  Each language's own Wiktionary  the German Wiktionary for German, the Wiktionnaire for French, and so on: fuller
+  Each language's own Wiktionary  the German Wiktionary for German, the Wiktionnaire for French, and so on (OWN:
+               Polish and Turkish since 26 December 2026; kaikki.org has no Ukrainian or Swedish edition, so
+               those two are read out of the French, Russian, Polish and German editions, ABROAD): fuller
                for its own language than the English edition the index is built from, and written by its
                speakers (kaikki.org's <lang>-extract.jsonl.gz; CC BY-SA). Read for gender, plural and sounds, and
                for the meanings it numbers (<lang>.native.senses.tsv, which a writer given evidence is shown).
@@ -33,7 +35,7 @@ and agrees when any has what we wrote. Where to get the files:
     https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
     https://raw.githubusercontent.com/JoseLlarena/Britfone/master/britfone.main.3.0.1.csv
     https://raw.githubusercontent.com/Badestrand/russian-dictionary/master/{nouns,verbs,adjectives,others}.csv
-    https://kaikki.org/dictionary/downloads/<lang>/<lang>-extract.jsonl.gz     for de, fr, es, it, pt, ru (1.5 GB in all)
+    https://kaikki.org/dictionary/downloads/<lang>/<lang>-extract.jsonl.gz     for de, fr, es, it, pt, ru, pl, tr (1.7 GB in all)
 and for those: wiktionary/<lang>.native.facts.tsv, and ru.native.stress.tsv from the stressed forms of its tables.
 The Japanese Wiktionary (ja-extract.jsonl.gz, 65 MB) gives ja.native.readings.tsv, how each spelling is read; its
 pitch accents are mostly Kyoto's and Osaka's and are not taken.
@@ -132,7 +134,27 @@ GENDER_TAGS = {"masculine": "Masc", "feminine": "Fem", "neuter": "Neut"}
 PLACES = {"de": {"Austrian German": "Austria", "Swiss Standard German": "Switzerland"},
           "pt": {"Portugal": "Portugal", "Brazil": "Brazil", "Carioca": "Rio-de-Janeiro", "Paulista": "São-Paulo", "Paulistana": "São-Paulo"}}
 NO_MARK = {"de": {"auch", "IPA"}, "es": {"seseante", "no seseante", "yeísta", "no yeísta", "America", "IPA"}, "pt": {"IPA"}, "ru": {"singular"},
-           "it": {"italiano standard", "IPA"}, "fr": {"IPA"}}
+           "it": {"italiano standard", "IPA"}, "fr": {"IPA"}, "pl": {"singular"}}
+# The languages whose own Wiktionary is read. The Russian table was the last written until Polish and Turkish
+# were added; the infra playbook builds the tables when the last one is missing, so add a language at the end.
+OWN = ("de", "fr", "es", "it", "pt", "ru", "pl", "tr")
+# A language kaikki.org has no edition of (Ukrainian, Swedish) is described by the other editions: the files above
+# hold every language an edition has entries for. Each edition named here is one more dictionary for the language,
+# with a table of its own (uk.frwiktionary.facts.tsv), read from the file already downloaded for OWN. Counted on
+# 26 December 2026: Ukrainian nouns with a gender, 18,185 in the Polish edition, 6,401 in the French, 5,017 in the
+# Russian; Swedish, 11,407 in the Polish, 11,005 in the French, 1,946 in the German. The French and Russian
+# editions print the stressed forms of a Ukrainian word, the Polish one neither stress nor plural.
+# The infra playbook builds the tables when the last one written here is missing (sv.dewiktionary.facts.tsv):
+# add a language or an edition before that one, or change the playbook's line with it.
+ABROAD = {"uk": ("fr", "ru", "pl"), "sv": ("fr", "pl", "de")}
+# Where a noun is of the common gender, and how the editions tag it: the tag means another thing of a Spanish noun
+COMMON_GENDER = {"sv": {"common-gender": "Com", "common": "Com"}}
+# What an edition says of a language and is not taken from it, by reading its disagreements with our entries before any
+# was asked about: the Russian edition builds a Ukrainian plural by a template that knows no vowel change (вартісті
+# for вартості, коханеці for коханці, коріні for корені), wrong in 15 of the 20 read
+NOT_TAKEN = {("uk", "ru"): {"plural"}}
+APOSTROPHE = {"uk"}  # м’ясник in an edition is м'ясник in an entry
+STRESS_UNWRITTEN = {"ru", "uk"}  # the spelling leaves the stress out and a dictionary prints it as an acute
 
 
 def place_of(lang, marks):
@@ -165,11 +187,19 @@ def without_grave(text):
     return unicodedata.normalize("NFC", unicodedata.normalize("NFD", text).replace("\u0300", ""))
 
 
-def native(lang, path, meanings=None):
+def spelt(lang, text):
+    return plain(text.replace("’", "'") if lang in APOSTROPHE else text)
+
+
+def native(lang, path, meanings=None, edition=None):
     """(word -> genders, word -> transcriptions as the facts table writes them, word -> plurals, plain spelling ->
     stressed spellings) out of a language's own Wiktionary: its lemma entries only, the edition's own language only.
-    Given a dict, it is filled as well: spelling -> [(part of speech as the edition names it, its meanings)]."""
+    Given a dict, it is filled as well: spelling -> [(part of speech as the edition names it, its meanings)].
+    With an edition, the words of the language in another language's Wiktionary (ABROAD): its transcriptions are
+    all set apart, so that they can confirm one of ours and none of them contradicts ours by its sounds."""
     genders, said, plurals, stressed = defaultdict(set), defaultdict(list), defaultdict(set), defaultdict(set)
+    abroad, edition = bool(edition) and edition != lang, edition or lang
+    gender_tags = {**GENDER_TAGS, **COMMON_GENDER.get(lang, {})}
     needle = f'"lang_code": "{lang}"'
     with gzip.open(path, "rt", encoding="utf-8") as f:
         for line in f:
@@ -179,7 +209,7 @@ def native(lang, path, meanings=None):
             tags = set(record.get("tags") or [])
             if record.get("lang_code") != lang or "form-of" in tags or not record.get("word"):
                 continue
-            word = plain(record["word"])
+            word = spelt(lang, record["word"])
             if "\t" in word or "\n" in word:
                 continue
             if meanings is not None and record.get("pos") not in NOT_WORDS:
@@ -187,28 +217,31 @@ def native(lang, path, meanings=None):
                 if senses:
                     meanings.setdefault(record["word"], []).append((heading, senses))
             if record.get("pos") == "noun":
-                genders[word] |= {GENDER_TAGS[t] for t in tags if t in GENDER_TAGS}
+                genders[word] |= {gender_tags[t] for t in tags if t in gender_tags}
             for form in record.get("forms") or []:
                 text, marks = re.sub(r"[\^△†].*$", "", (form.get("form") or "").strip()), set(form.get("tags") or [])  # донья^△: a footnote mark
-                if not text or text.startswith("*") or " " in text:
-                    continue
-                if "plural" in marks and marks <= {"plural", "nominative"} and record.get("pos") == "noun":
+                if not text or text.startswith("*") or " " in text or not any(ch.isalpha() for ch in text):
+                    continue  # "-" and "?" are what the French and Russian editions print for a plural a word lacks
+                # the plural a dictionary heads the noun with: of a Swedish one, the indefinite (böcker, not böckerna)
+                if ("plural" in marks and marks <= {"plural", "nominative", "indefinite"} and record.get("pos") == "noun"
+                        and "plural" not in NOT_TAKEN.get((lang, edition), ())):
                     # the Russian edition marks a secondary stress with a grave (тѐхпаспорта́), which is no part of the spelling
-                    plurals[word].add(plain(without_grave(text) if lang == "ru" else text))
-                if lang == "ru" and ACUTE in unicodedata.normalize("NFD", text):
-                    stressed[plain(text)].add(unicodedata.normalize("NFC", text))
+                    plurals[word].add(spelt(lang, without_grave(text) if edition == "ru" else text))
+                if lang in STRESS_UNWRITTEN and ACUTE in unicodedata.normalize("NFD", text) and not marks & {"transliteration", "transcription", "romanization"}:
+                    text = text.replace("’", "'") if lang in APOSTROPHE else text
+                    stressed[plain(text)].add(unicodedata.normalize("NFC", without_grave(text)))
             for sound in record.get("sounds") or []:
                 ipa = "".join((sound.get("ipa") or "").split())  # an edition's transcription may hold a line break
                 marks = set(sound.get("tags") or []) | set(sound.get("raw_tags") or []) | {m for m in (sound.get("note"), sound.get("sense")) if m}
-                if not ipa or marks & {"X-SAMPA", "SAMPA", "plural"} or '"' in ipa or any("неправильно" in m for m in marks):
-                    continue  # another notation, the sound of the plural, or one the edition calls wrong
+                if not ipa or marks & {"X-SAMPA", "SAMPA", "Slavic-alphabet", "plural"} or '"' in ipa or "…" in ipa or any("неправильно" in m for m in marks):
+                    continue  # another notation (the Polish edition gives each word in the Slavists' alphabet too), the sound of the plural, one the edition calls wrong, or the German edition's "still to be written"
                 if ipa.startswith("\\"):
                     ipa = "/" + ipa.strip("\\") + "/"  # the Wiktionnaire writes \mɛ.zɔ̃\
-                if lang == "pt":
+                if edition == "pt":
                     ipa = ipa.replace("'", "ˈ").replace("ⁿ", "")
                 if ipa[0] not in "/[":
                     ipa = f"/{ipa}/"
-                place, aside = place_of(lang, marks)
+                place, aside = ("", True) if abroad else place_of(lang, marks)
                 row = f"{'?' if aside else ''}{place}:{ipa}"
                 if not set("|^\\\t") & set(ipa) and row not in said[word]:  # "^h aspiré" and the like are notes, not sounds
                     said[word].append(row)
@@ -348,28 +381,38 @@ def taalunie(folder):
 
 def write_facts(name, said=None, genders=None, place="", plurals=None):
     """A facts table. said holds transcriptions; with a place they are all of that place, without one each already
-    carries its own ("Portugal:/…/", "?:/…/")."""
+    carries its own ("Portugal:/…/", "?:/…/"). A word the source states nothing of has no row: a table that has a
+    word counts as one more dictionary behind a disagreement (witness.facts), and one that only lists it is none."""
     path = HERE / "wiktionary" / name
-    words = sorted(set(said or {}) | set(genders or {}) | set(plurals or {}))
-    with path.open("w", encoding="utf-8") as f:
-        for word in words:
-            sounds = "|".join(f"{place}:{ipa}" if place else ipa for ipa in (said or {}).get(word, ())[:40])
-            f.write(f"{word}\t{','.join(sorted((genders or {}).get(word, ())))}\t{sounds}\t{','.join(sorted((plurals or {}).get(word, ()))[:4])}\n")
-    print(f"{len(words)} words -> {path}")
+    words = sorted(word for facts in (said, genders, plurals) for word in facts or {} if facts[word])
+    words = sorted(set(words))
+    lines = []
+    for word in words:
+        sounds = "|".join(f"{place}:{ipa}" if place else ipa for ipa in (said or {}).get(word, ())[:40])
+        lines.append(f"{word}\t{','.join(sorted((genders or {}).get(word, ())))}\t{sounds}\t{','.join(sorted((plurals or {}).get(word, ()))[:4])}\n")
+    print(f"{len(words)} words -> {path}" + ("" if put(path, "".join(lines)) else " (as it was)"))
+
+
+def put(path, text):
+    """Writes a table unless it already says exactly this. A table built again with nothing new in it keeps its
+    time: the second look reads a whole language again when a table of it changed (settle_v4.made_with), and
+    building the tables for one new language would have had every language read."""
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return False
+    path.write_text(text, encoding="utf-8")
+    return True
 
 
 def write_stress(name, stressed):
     path = HERE / "wiktionary" / name
-    with path.open("w", encoding="utf-8") as f:
-        for word in sorted(stressed):
-            f.write(f"{word}\t{'|'.join(sorted(stressed[word]))}\n")
+    put(path, "".join(f"{word}\t{'|'.join(sorted(stressed[word]))}\n" for word in sorted(stressed)))
     print(f"{len(stressed)} stressed spellings -> {path}")
 
 
 SOURCES = {"cmudict.dict": "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict",
            "britfone.main.3.0.1.csv": "https://raw.githubusercontent.com/JoseLlarena/Britfone/master/britfone.main.3.0.1.csv",
            **{f"{kind}.csv": f"https://raw.githubusercontent.com/Badestrand/russian-dictionary/master/{kind}.csv" for kind in ("nouns", "verbs", "adjectives", "others")},
-           **{f"{lang}-extract.jsonl.gz": f"https://kaikki.org/dictionary/downloads/{lang}/{lang}-extract.jsonl.gz" for lang in ("de", "fr", "es", "it", "pt", "ru", "ja")}}
+           **{f"{lang}-extract.jsonl.gz": f"https://kaikki.org/dictionary/downloads/{lang}/{lang}-extract.jsonl.gz" for lang in (*OWN, "ja")}}
 
 
 def fetch(folder, names=None):
@@ -405,7 +448,7 @@ def write_meanings(name, meanings):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--from", dest="folder", default=str(KEPT), help="the folder that holds the downloaded files (wiktionary/sources unless said)")
-    ap.add_argument("--own", default="de,fr,es,it,pt,ru", help="the languages whose own Wiktionary is read (each takes a minute or so)")
+    ap.add_argument("--own", default=",".join(OWN), help="the languages whose own Wiktionary is read (each takes a minute or so)")
     ap.add_argument("--fetch", action="store_true", help="download the files the folder does not hold yet")
     ap.add_argument("--ask-taalunie", help="a JSON list of Dutch words: ask woordenlijst.org for the ones not asked yet, one a second")
     args = ap.parse_args()
@@ -440,6 +483,13 @@ def main():
             write_meanings(f"{lang}.native.senses.tsv", meanings)
             if stressed:
                 write_stress(f"{lang}.native.stress.tsv", stressed)
+    for lang, editions in ABROAD.items():
+        for edition in editions:
+            if (folder / f"{edition}-extract.jsonl.gz").exists():
+                genders, said, plurals, stressed = native(lang, folder / f"{edition}-extract.jsonl.gz", edition=edition)
+                if stressed:
+                    write_stress(f"{lang}.{edition}wiktionary.stress.tsv", stressed)
+                write_facts(f"{lang}.{edition}wiktionary.facts.tsv", said, genders, plurals=plurals)
 
 
 if __name__ == "__main__":

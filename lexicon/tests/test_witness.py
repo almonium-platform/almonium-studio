@@ -290,3 +290,79 @@ def test_the_russian_editions_mark_of_a_secondary_stress_is_no_part_of_a_plural(
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
     genders, _, plurals, _ = open_sources.native("ru", tmp_path / "ru.gz")
     assert plurals["техпаспорт"] == {"техпаспорта"} and genders["техпаспорт"] == {"Masc"}
+
+
+def test_polish_notation_of_both_wiktionaries_is_brought_to_ours():
+    # the nasal vowel with its glide or without, sz and cz as the Polish edition writes them, its long consonant
+    # for our double one, its nasal vowel before n, and ń before a soft consonant written n or ɲ
+    assert said("pl", "pl-PL", "/jɛ̃.ˈzɨk/", [(set(), "/jɛw̃ˈzɘk/")]) == ["agrees"]
+    assert said("pl", "pl-PL", "/bɛʂ.ˈt͡ʂɛlnɨ/", [(set(), "/bɛʃˈt͡ʃɛlnɨ/")]) == ["agrees"]
+    assert said("pl", "pl-PL", "/bɛɕ.ˈɕilnɨ/", [(set(), "/bɛɕˈːilnɨ/")]) == ["agrees"]
+    assert said("pl", "pl-PL", "/al.ˈbaj̃skʲi/", [(set(), "/alˈbãj̃sʲci/")]) == ["agrees"]
+    assert said("pl", "pl-PL", "/ali.ˈmɛɲt͡ɕaʂ/", [(set(), "/a.liˈmɛn.t͡ɕaʂ/")]) == ["agrees"]
+    assert said("pl", "pl-PL", "/ˈt͡sɛnnik/", [(set(), "/ˈt͡sɛn.ɲik/")]) == ["differs"]  # a plain n before ń is a fault
+    assert said("pl", "pl-PL", "/al.ˈkalɔjt/", [(set(), "/al.kaˈlɔ.it/")]) == ["differs"]
+
+
+def test_swedish_and_turkish_notation_is_brought_to_ours():
+    # Swedish: the mark of the word accent stands where the stress is and is no sound; a long consonant is not written by us
+    assert witness.stress_place("/²ɡamːal/") == (0, 2) and witness.stress_place("/ba¹nɑːn/") == (1, 1)
+    assert said("sv", "sv-SE", "/ˈɡa.mal/", [(set(), "/²ɡamːal/")]) == ["agrees"]
+    assert said("sv", "sv-SE", "/ˈflɪ.ka/", [(set(), "/ˈflɪkːˌa/")]) == ["agrees"]
+    assert said("sv", "sv-SE", "/ˈtɑːk/", [(set(), "/tak/")]) == ["differs"]  # the length of a vowel is a sound
+    # Turkish: narrow vowels, and k before a front vowel written c or k
+    assert said("tr", "tr-TR", "/baʃ.ɫa.ˈmak/", [(set(), "[bɑʃ.ɫɑˈmɑk]")]) == ["agrees"]
+    assert said("tr", "tr-TR", "/ɟi.ˈbi/", [(set(), "/ɡiˈbi/")]) == ["agrees"]
+    assert said("tr", "tr-TR", "/ˈcaɾ/", [(set(), "/ˈcaːɾ/")]) == ["differs"]
+
+
+def test_a_swedish_noun_is_held_to_its_common_gender_and_its_indefinite_plural():
+    plural = [{"form": "böcker", "features": {"Number": "Plur", "Definite": "Ind"}}, {"form": "böckerna", "features": {"Number": "Plur", "Definite": "Def"}}]
+    assert verdicts("sv", entry("bok", grammar={"gender": "Com"}, forms=plural), table("bok", genders={"Com"}, plurals={"böcker"})) == {("gender", "agrees"), ("plural", "agrees")}
+    assert verdicts("sv", entry("hus", grammar={"gender": "Com"}), table("hus", genders={"Neut"})) == {("gender", "differs")}
+    assert verdicts("sv", entry("bok", forms=plural[1:]), table("bok", plurals={"böcker"})) == set()  # the definite plural is no headword plural
+    # a Dutch de-word is masculine or feminine to its sources: nothing to compare
+    assert verdicts("nl", entry("fiets", grammar={"gender": "Com"}), table("fiets", genders={"Fem", "Masc"})) == set()
+
+
+def test_a_language_without_an_edition_of_its_own_is_read_out_of_another_edition(tmp_path):
+    import gzip
+    import json
+    import open_sources
+    records = [{"word": "вода", "lang_code": "uk", "pos": "noun", "tags": ["feminine"], "sounds": [{"ipa": "\\vo.ˈdʌ\\"}],
+                "forms": [{"form": "вода́", "tags": ["singular", "nominative"]}, {"form": "во́ди", "tags": ["plural", "nominative"]}, {"form": "vodá", "tags": ["transliteration"]}]},
+               {"word": "абсолют", "lang_code": "uk", "pos": "noun", "forms": [{"form": "-", "tags": ["plural", "nominative"]}, {"form": "?", "tags": ["plural"]}]},
+               {"word": "bok", "lang_code": "sv", "pos": "noun", "tags": ["common"], "sounds": [{"ipa": "[…]"}],
+                "forms": [{"form": "böcker", "tags": ["indefinite", "plural"]}, {"form": "böckerna", "tags": ["definite", "plural"]}]},
+               {"word": "estudiante", "lang_code": "es", "pos": "noun", "tags": ["common"]},
+               {"word": "eau", "lang_code": "fr", "pos": "noun", "tags": ["feminine"]}]
+    with gzip.open(tmp_path / "fr.gz", "wt", encoding="utf-8") as f:
+        f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
+    genders, heard, plurals, stressed = open_sources.native("uk", tmp_path / "fr.gz", edition="fr")
+    assert ({w: g for w, g in genders.items() if g}, dict(plurals), dict(heard)) == ({"вода": {"Fem"}}, {"вода": {"води"}}, {"вода": ["?:/vo.ˈdʌ/"]})  # set apart: it confirms, and contradicts no sound
+    assert dict(stressed) == {"вода": {"вода́"}, "води": {"во́ди"}}
+    genders, heard, plurals, _ = open_sources.native("sv", tmp_path / "fr.gz", edition="fr")
+    assert (dict(genders), dict(plurals), dict(heard)) == ({"bok": {"Com"}}, {"bok": {"böcker"}}, {})
+    assert not open_sources.native("es", tmp_path / "fr.gz", edition="fr")[0]["estudiante"]  # "common" of a Spanish noun is no gender of ours
+    # the Russian edition builds a Ukrainian plural by a template that knows no vowel change: its plurals are not taken
+    record = {"word": "м’ясник", "lang_code": "uk", "pos": "noun", "tags": ["masculine"], "forms": [{"form": "м’ясники́", "tags": ["plural", "nominative"]}]}
+    with gzip.open(tmp_path / "ru.gz", "wt", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    genders, _, plurals, stressed = open_sources.native("uk", tmp_path / "ru.gz", edition="ru")
+    assert (dict(genders), dict(plurals), dict(stressed)) == ({"м'ясник": {"Masc"}}, {}, {"м'ясники": {"м'ясники́"}})
+    assert open_sources.native("uk", tmp_path / "ru.gz", edition="fr")[2] == {"м'ясник": {"м'ясники"}}
+
+
+def test_a_table_built_again_with_nothing_new_is_left_as_it_was_and_lists_no_word_it_says_nothing_of(tmp_path, monkeypatch, capsys):
+    import os
+    import open_sources
+    monkeypatch.setattr(open_sources, "HERE", tmp_path)
+    (tmp_path / "wiktionary").mkdir()
+    open_sources.write_facts("xx.native.facts.tsv", genders={"dom": {"Masc"}, "okno": set()}, plurals={"dom": {"domy"}})
+    path = tmp_path / "wiktionary" / "xx.native.facts.tsv"
+    assert path.read_text(encoding="utf-8") == "dom\tMasc\t\tdomy\n"
+    os.utime(path, (1, 1))
+    open_sources.write_facts("xx.native.facts.tsv", genders={"dom": {"Masc"}}, plurals={"dom": {"domy"}})
+    assert path.stat().st_mtime == 1 and "(as it was)" in capsys.readouterr().out
+    open_sources.write_facts("xx.native.facts.tsv", genders={"dom": {"Masc"}, "okno": {"Neut"}})
+    assert path.stat().st_mtime != 1

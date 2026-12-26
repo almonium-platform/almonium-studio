@@ -51,7 +51,7 @@ ALPHABET = {"ru": re.compile(r"[а-яё]+(?:-[а-яё]+)*")}
 VOWELS = {"ru": set("аеёиоуыэюя")}
 # The one-letter words of each language: the rest are names of letters, elided forms (French c', t') and abbreviations
 ONE_LETTER = {"ru": set("авижкосуяэ"), "en": set("aio"), "de": set(), "fr": set("àayô"), "es": set("aeoyu"), "it": set("aeèio"),
-              "pt": set("aeéoà")}
+              "pt": set("aeéoà"), "pl": set("aiouwz"), "uk": set("аівузояєжб"), "nl": set("uà"), "sv": set("iåöà"), "tr": set("oae")}
 
 
 def a_word(lang, word):

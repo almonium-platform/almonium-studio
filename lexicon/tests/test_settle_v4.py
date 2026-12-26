@@ -144,7 +144,7 @@ def test_the_automatic_run_asks_within_its_limits_and_never_twice(tmp_path, monk
     first = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1"] and first["asked_today"] == 2  # two a run
     assert first["languages"]["es"] == {"differ": 5, "being written": 2, "corrected": 2, "waiting": 3, "unasked": 0}
-    assert first["facts"] == ["gender", "plural", "stressed syllable"] and first["cost_usd"] == 0.04
+    assert first["facts"] == ["gender", "plural", "stress of a form", "stressed syllable"] and first["cost_usd"] == 0.04
     second = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["palabra0", "palabra1", "palabra2"] and second["asked_today"] == 3  # three a day
     assert settle_v4.auto(a, today="2026-12-26")["total"]["waiting"] == 2 and len(asked) == 3
@@ -256,3 +256,40 @@ def test_a_run_starts_no_question_once_its_time_is_up(tmp_path, monkeypatch):
     monkeypatch.setattr(settle_v4.time, "time", lambda: clock[0])
     said = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["claude:m:medium"] and said["asked_today"] == 1 and said["total"]["waiting"] == 2  # the rest at the next run
+
+
+def sugar(plural="цукри́", ipa=None):
+    form = {"form": "цукри", "reading": plural, "features": {"Case": "Nom", "Number": "Plur"}, **({"ipa": {"uk-UA": ipa}} if ipa else {})}
+    return {"headword": "цукор", "lexemes": [{"lemma": "цукор", "pos": "NOUN", "grammar": {"gender": "Masc"}, "pronunciations": [],
+                                             "forms": [form, {"form": "цукру", "reading": "цу́кру", "features": {"Case": "Gen", "Number": "Sing"}}],
+                                             "senses": [{"definition": "солодка речовина", "example": "e", "cefr": "A1"}]}]}
+
+
+def test_the_stress_of_a_form_no_source_prints_is_asked_about_and_a_change_is_held_to_what_they_print(tmp_path, monkeypatch):
+    import witness
+    monkeypatch.setattr(witness, "HERE", tmp_path)
+    (tmp_path / "wiktionary").mkdir()
+    (tmp_path / "wiktionary" / "uk.stress.tsv").write_text("цукри\tцу́кри\nцукру\tцу́кру́\nвода\tвода́\n", encoding="utf-8")
+    (tmp_path / "wiktionary" / "uk.frwiktionary.stress.tsv").write_text("цукри\tцу́кри\n", encoding="utf-8")
+    stress = settle_v4.stress_of("uk", [sugar()])
+    assert stress == {"цукри": ({"цу́кри"}, {"the English Wiktionary", "the French Wiktionary"}), "цукру": ({"цу́кру", "цукру́"}, {"the English Wiktionary"})}  # two marks: either
+    assert settle_v4.stress_of("es", [word()]) is None  # a language that writes its stress has no such table
+    entry = sugar(ipa="/tsu.ˈkrɪ/")
+    lead, = settle_v4.leads_of("uk", entry, {}, stress)
+    assert (lead["fact"], lead["was"], lead["known"], lead["sources"]) == ("stress of a form", "цукри́", ["цу́кри"], 2)
+    asked = settle_v4.question("uk", "цукор", entry, [lead])
+    assert ("1. Word 1, the stress of the form цукри (Case Nom, Number Plur). The entry has цукри́, transcribed /tsu.ˈkrɪ/. "
+            "For a form spelt so the sources (the English Wiktionary and the French Wiktionary) print цу́кри.") in asked
+    assert "inflected form" in settle_v4.system_prompt("uk", forms=True) and "inflected form" not in settle_v4.system_prompt("uk")
+    right, = settle_v4.decide("uk", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": "цу́кри", "ipa": "/ˈtsu.krɪ/", "why": "цу́кри"}]}, {})
+    assert right["verified"] is True and (right["now"], right["ipa"]) == ("цу́кри", "/ˈtsu.krɪ/")
+    # not what any source prints, another word, or a transcription left on the old syllable: on file as disputed
+    for value, ipa in (("цукри́", None), ("цу́кра", None), ("цу́кри", "/tsu.ˈkrɪ/")):
+        wrong, = settle_v4.decide("uk", entry, [lead], {"decisions": [{"n": 1, "verdict": "change", "value": value, **({"ipa": ipa} if ipa else {}), "why": "?"}]}, {})
+        assert wrong["verified"] is False, (value, ipa)
+    assert ingest_v4.apply_decisions("uk", entry, [right]) == 1
+    assert entry["lexemes"][0]["forms"][0] == {"form": "цукри", "reading": "цу́кри", "features": {"Case": "Nom", "Number": "Plur"}, "ipa": {"uk-UA": "/ˈtsu.krɪ/"}}
+    assert settle_v4.leads_of("uk", entry, {}, stress) == [] and ingest_v4.apply_decisions("uk", entry, [right]) == 0  # set once
+    bare = sugar(ipa="/tsu.ˈkrɪ/")  # no new transcription given: the old one goes, it was said with the old stress
+    assert ingest_v4.apply_decisions("uk", bare, [{**right, "ipa": None}]) == 1 and "ipa" not in bare["lexemes"][0]["forms"][0]
+    assert settle_v4.answers(right, lead) and "stress of a form" in settle_v4.AUTO_FACTS

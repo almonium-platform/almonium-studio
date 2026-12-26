@@ -448,6 +448,18 @@ def apply_decisions(lang, entry, decisions):
                     for key in ("reading", "ipa"):  # they were the old form's
                         form.pop(key, None)
                     done += 1
+        elif decision["fact"] == "stress of a form":  # witness.FORM_STRESS: the mark moves, the letters stay
+            bare = lambda text: unicodedata.normalize("NFC", text or "").replace("\u0301", "")  # noqa: E731
+            for form in (lexeme.get("forms") or []) if bare(decision["now"]) == bare(decision["was"]) else ():
+                if form.get("reading") == decision["was"]:
+                    form["reading"] = decision["now"]
+                    # its transcription was said with the old stress: the new one where the decision gives it and the
+                    # form is transcribed for one variety, none otherwise
+                    if re.fullmatch("/.+/", decision.get("ipa") or "") and len(form.get("ipa") or {}) == 1:
+                        form["ipa"] = {variety: decision["ipa"] for variety in form["ipa"]}
+                    else:
+                        form.pop("ipa", None)
+                    done += 1
         else:  # a transcription: its sounds or its stressed syllable
             for said in lexeme.get("pronunciations") or []:
                 if said.get("variety") == decision.get("variety") and said.get("ipa") == decision["was"]:

@@ -96,7 +96,12 @@ PARTS = {
     ("witness.py", "BY_PLACE"): (DECIDE, "a sound written two ways by its place in the word"),
     ("witness.py", "REGIONS"): (DECIDE, "what Wiktionary calls the place of each variety, for a language with more than one"),
     ("witness.py", "ACCEPTED_VARIANTS"): (DECIDE, "a language where a differing sound is mostly another accepted way of saying the word, by a hand count"),
-    ("open_sources.py", "NO_MARK"): (DECIDE, "the language's own Wiktionary as a second source, where kaikki.org has its extract"),
+    ("open_sources.py", "OWN"): (DECIDE, "the language's own Wiktionary as a second source, where kaikki.org has its extract: add it before the last one, "
+                                         "which the infra playbook goes by, and build the tables (open_sources.py --fetch)"),
+    ("open_sources.py", "ABROAD"): (DECIDE, "where kaikki.org has no edition of the language: the other editions that describe it, each a table of its own, "
+                                            "read out of the files already downloaded (count what each has first)"),
+    ("open_sources.py", "STRESS_UNWRITTEN"): (DECIDE, "a language whose spelling leaves the stress out: the accented forms an edition prints are kept as a stress table"),
+    ("open_sources.py", "NO_MARK"): (DECIDE, "the tags of the own edition that say nothing of where a transcription is from"),
     ("open_sources.py", "PLACES"): (DECIDE, "what the own edition calls the place of a transcription"),
     ("wiktionary.py", "VARIETY_TAGS"): (DECIDE, "which of Wiktionary's tags name each variety, for the evidence block"),
     # ---- word lists ----
