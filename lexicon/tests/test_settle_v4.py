@@ -162,6 +162,25 @@ def test_a_fact_decided_once_is_not_asked_about_again_until_another_dictionary_c
     assert settle_v4.still_open([whole], [{**stress, "verdict": "keep"}]) == [whole]  # the stress alone said nothing of the sounds
 
 
+def test_an_entry_whose_very_question_is_on_file_is_not_waiting_for_an_answer(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest_v4, "SETTLED", tmp_path)
+    (tmp_path / "es").mkdir()
+    entry = word(gender="Masc")
+    lead = {**settle_v4.leads_of("es", entry, TABLE)[0], "sources": 2}  # another dictionary contradicts the gender too
+    kept = {"fact": "gender", "lexeme": 0, "variety": None, "was": "Masc", "verdict": "keep"}  # a record of before "sources" was written
+    record = {"headword": "palabra", "settle_version": "settle-v2", "question": "another question", "decisions": [kept]}
+    (tmp_path / "es" / "palabra.aaa.json").write_text(json.dumps(record))
+    counts, jobs, _, _ = settle_v4.standing("es", [("palabra", entry, [lead])])
+    assert counts["waiting"] == 1 and [headword for headword, _, _ in jobs] == ["palabra"]  # new evidence, a new question
+    asked = settle_v4.question("es", "palabra", entry, [lead])
+    (tmp_path / "es" / "palabra.aaa.json").write_text(json.dumps({**record, "question": asked}))
+    counts, jobs, _, _ = settle_v4.standing("es", [("palabra", entry, [lead])])
+    assert (counts["waiting"], counts["kept"], jobs) == (0, 1, []) and "no answer" not in counts  # it was put in these words: answered
+    (tmp_path / "es" / "palabra.aaa.json").write_text(json.dumps({**record, "question": asked, "decisions": []}))
+    counts, jobs, _, _ = settle_v4.standing("es", [("palabra", entry, [lead])])
+    assert (counts["waiting"], counts["no answer"], jobs) == (0, 1, [])  # asked, and the answer passed the finding over
+
+
 def automatic(tmp_path, monkeypatch, entries, answer=None):
     """A run of --auto over the given written entries of Spanish, with a model that answers `answer`."""
     import argparse

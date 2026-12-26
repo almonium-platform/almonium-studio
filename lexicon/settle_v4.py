@@ -184,7 +184,9 @@ def on_file(lang):
             continue
         for d in record.get("decisions") or []:
             became = "kept" if d.get("verdict") == "keep" else "corrected" if d.get("verified") else "disputed"
-            found[record.get("headword")].append({**d, "became": became, "cost": record.get("total_cost_usd")})
+            found[record.get("headword")].append({**d, "became": became, "cost": record.get("total_cost_usd"), "question": record.get("question")})
+        if not record.get("decisions"):  # asked all the same: the question is not to be put again
+            found[record.get("headword")].append({"became": "passed over", "cost": record.get("total_cost_usd"), "question": record.get("question")})
     return found
 
 
@@ -446,9 +448,18 @@ def standing(lang, found, failed=()):
     decided, jobs, disputed = on_file(lang), [], []
     counts = Counter(differ=len(found))
     for headword, entry, leads in found:
-        left = still_open(leads, decided.get(headword, ()))
+        mine = decided.get(headword, ())
+        left, passed_over = still_open(leads, mine), False
+        if left:
+            # The very question that would be asked is on file: a record of before the number of sources was
+            # written down, or an answer that passed a finding over. Asking returns that record and nothing
+            # else, so its answer stands for the sources of today, and the entry is not waiting for one.
+            asked = question(lang, headword, entry, left)
+            again = [{**d, "sources": max(lead.get("sources") or 1 for lead in left)} for d in mine if d.get("question") and same_question(d["question"], asked)]
+            if again:
+                mine, left, passed_over = list(mine) + again, [], bool(still_open(left, again))
         for lead in leads:
-            answer = next((d for d in reversed(decided.get(headword, ())) if answers(d, lead)), None)
+            answer = next((d for d in reversed(mine) if answers(d, lead)), None)
             if answer is None:
                 continue
             # a correction still listed has not been written into the entry's file yet (the next publish pass does it)
@@ -456,7 +467,7 @@ def standing(lang, found, failed=()):
             if answer["became"] == "disputed":
                 disputed.append({"language": lang, "headword": headword, "fact": lead["fact"], "was": lead["was"], "now": answer.get("now") or "",
                                  "why": (answer.get("why") or "")[:200]})
-        if left and f"{lang}/{headword}" in failed:
+        if passed_over or (left and f"{lang}/{headword}" in failed):
             counts["no answer"] += 1
         elif left:
             jobs.append((headword, entry, left))

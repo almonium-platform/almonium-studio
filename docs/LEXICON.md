@@ -2640,6 +2640,12 @@ differently, 12 of them a correction that would never have been written (Polish 
 kontinuum, technikum; eight Ukrainian). The script is one ingest reads, so the change costs the server one
 full derive.
 
+**Four entries were counted as waiting for ever.** Their question had been put in the very same words by a hand
+run of 3 December, whose records do not say how many sources the fact was held against, so the fact looked
+unanswered, and the run that came to ask found the record and asked nothing (einmal, airbag, zeta, из). The
+count now takes such a record as the answer (`settle_v4.standing`); one that passed a finding over is counted
+as "no answer" and not asked again.
+
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
 second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.
