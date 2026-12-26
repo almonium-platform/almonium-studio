@@ -909,7 +909,10 @@ def test_a_published_book_gets_another_text_in_its_place_under_the_same_address(
     edition = create(fallbacks=[FALLBACK])
     fake_web(
         monkeypatch,
-        {GUTENBERG_EPUB: FakeResponse(EPUB_BYTES), STANDARD: FakeResponse(EPUB_BYTES)},
+        {
+            GUTENBERG_EPUB: FakeResponse(EPUB_BYTES),
+            STANDARD_ARCHIVE: FakeResponse(_repository("<p>I am by birth a Genevese.</p>")),
+        },
     )
     with django_capture_on_commit_callbacks(execute=True):
         sources_tasks.download_source_edition.run(str(edition.id))
