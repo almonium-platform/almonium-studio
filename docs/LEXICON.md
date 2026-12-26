@@ -1914,6 +1914,30 @@ the list's choice between two spellings that both existed before 1990 and that t
 (*yak*, *pogrome*, *shampoing*, *pouding*: 27 of them), which is a recommendation to dictionaries and not a
 spelling the reform introduced.
 
+**The forms of those spellings** (26 December 2026, on the owner's "fix them as you think is good"). Of the forms
+the Renouvo list writes out, 59 were still not found by the live lookup: a 1990 spelling's own plural
+(*hautparleurs*, *rondpoints*, *hotdogs*), the regular plural the rectifications give a compound or a borrowed
+word (*garde-chasses*, *alphas*, *tuttis*) and the future and conditional of three verbs (*profèrera*,
+*relèguerait*, *béquètera*). No entry listed them and Wiktionary's index does not have them. 48 are now forms
+in 45 entries' files, written as the writer writes such a form elsewhere (*après-midis*, *cèderai*): a plural
+with the note "pluriel de la graphie de 1990 hautparleur" or "pluriel recommandé par les rectifications de
+1990", said as the singular is (its -s is silent; no reading where the entry's reading is another spelling's,
+*lingam* for *linga*); a verb form with "orthographe des rectifications de 1990" and no reading. All 45
+entries pass `note_pass.healthy` with the form, and GPT Astra 6.3, asked blind for the 1990 form of each word,
+gave the list's own for all 48. The other 13 lines of the 59 are of ten words the dictionary has in no spelling
+(*à-pic*, *bléser*, *chérer*, *canada* the apple, *etcétéra*, *fairepart*, *hors-ligne*, *quanta*, *sans-façon*,
+*sans-fil*). For the three verbs only the two forms the
+list writes out are found; their other persons are not.
+
+**A word written as an ordinary noun beside its abbreviation** (the same day). Three abbreviations have an entry
+of the same letters without the point that points at the same full word: English *Mrs* beside *Mrs.* (two
+spellings in use, both abbreviations), Italian *prof* beside *prof.* (a word people say) and French *tél*
+beside *tél.*, where prompt v4.11 had written *tél* as a noun meaning the telephone. Asked today, the writer
+refuses it ("abbreviation, written tél. (short for téléphone)"); that answer stands in the file in place of the
+old entry, and the dictionary withdraws the noun. Without it *tél* opened *tel* ("such"), which the lookup finds
+with accents set aside before it looks by letters; so *tél* is listed in the entry of *tél.* as a second
+writing of it (French cards write "Tél :"), and opens the abbreviation.
+
 Regenerating the tour after the notes went into the entries' languages showed two of its detectors reading what
 is no longer there, and both are corrected: a second locative is a form with `Case` Loc2 (a plain Loc is the
 Russian prepositional since v4.23), and a weak form is one with `weak: true` (the tour looked for the English
