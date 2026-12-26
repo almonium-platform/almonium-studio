@@ -29,6 +29,9 @@ MIN_ASSESSABLE_LETTERS = 40
 # together, was English at 1.0. A field in the wrong language is rarely that short; a short
 # one still counts in the text judged together.
 MIN_FIELD_LETTERS = 100
+# The most letters і a Russian text may have for naming them: about every eighteenth letter of
+# Ukrainian is one.
+OLD_SPELLING = 0.03
 # Danish and the Norwegian of Undset's day are one written language to the detectors.
 SAME_WRITTEN_PAIR = {"da", "no"}
 # Galician lies between Portuguese and Spanish, and the first detector knows it by name while
@@ -75,6 +78,8 @@ def _classify(text: str, expected: str) -> tuple[str, float]:
     cyrillic = sum("\u0400" <= c <= "\u052f" for c in letters)
     if letters and cyrillic / len(letters) >= 0.8:
         if uk and ru:
+            if expected == "ru" and _names_the_old_spelling(letters):
+                return "ru", 1.0
             return "mixed-uk-ru", 0.0
         if uk:
             return "uk", 1.0
@@ -82,7 +87,28 @@ def _classify(text: str, expected: str) -> tuple[str, float]:
             return "ru", 1.0
     candidates = _cyrillic_identifier().compute_language_confidence_values(text)
     first = candidates[0]
-    return first.language.iso_code_639_1.name.lower(), first.value
+    found = first.language.iso_code_639_1.name.lower()
+    if (
+        expected == "ru"
+        and not uk
+        and len(letters) >= MIN_ASSESSABLE_LETTERS
+        and cyrillic / len(letters) >= 0.8
+        and (found == "uk" or first.value < 0.8)
+    ):
+        # Russian of this length often has none of its own letters, and Ukrainian hardly ever
+        # lacks an і: the detector's guess between them says less than the missing letter.
+        return "ru", max(first.value, 0.8)
+    return found, first.value
+
+
+def _names_the_old_spelling(letters: list[str]) -> bool:
+    """Whether a Russian text's few letters і come from the spelling before 1918.
+
+    A judge of a book printed so names the letter ("ъ, ѣ, і") or cites a word ("нимфозоріи").
+    None of the letters only Ukrainian has may be there.
+    """
+
+    return not set(letters) & set("їєґ") and letters.count("і") <= OLD_SPELLING * len(letters)
 
 
 @cache

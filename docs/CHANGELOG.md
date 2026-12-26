@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- The reading of a Russian book is no longer thrown away because one short sentence in a judge's
+  answer was guessed to be Ukrainian, or because the answer names a letter of the spelling
+  before 1918. It had happened to seventeen answers. Decisions, "A Russian answer is not
+  refused for one short sentence".
 - A book is no longer held because a release stopped a worker in the middle of one of its
   chapters. The chapter stood "running" for two hours, the book failed on it at each start and
   waited for a person: fourteen books that morning. The chapter is now free after five

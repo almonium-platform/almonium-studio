@@ -5547,3 +5547,15 @@ release had stopped a worker in the middle of one chapter.
   was five times in half a minute.
 - **The nightly list of book words** asks the studio again when a release replaced its
   container meanwhile (`lexicon/host/list-book-words`).
+
+## A Russian answer is not refused for one short sentence (26 December 2026)
+
+Seventeen readings of Russian books were thrown away by the check that a judge writes in the
+book's language (`ai/output_language.py`); every one of them was Russian.
+
+- **Eleven** had one sentence without ы, э, ъ or ё, and the detector took it for Ukrainian or
+  Bulgarian at about 0.5. For a Russian text of at least 40 letters the missing і now counts
+  for more than that guess. A Ukrainian text is judged as strictly as before.
+- **Six** named the old letter і, because the book is printed in the spelling before 1918.
+  That is allowed while і is at most three letters in a hundred (`OLD_SPELLING`; Ukrainian has
+  about six) and none of ї, є, ґ is there.

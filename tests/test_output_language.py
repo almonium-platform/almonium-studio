@@ -230,3 +230,27 @@ def test_a_reading_as_galician_does_not_pass_the_other_neighbour(monkeypatch):
     # and Galician is no one's neighbour but theirs
     with pytest.raises(OutputLanguageError, match="detected gl"):
         validate_output_language([PORTUGUESE], "fr")
+
+
+def test_a_russian_sentence_without_the_letters_only_russian_has_is_russian():
+    """Eleven readings of Russian books were refused on one such sentence, on 26 December 2026."""
+
+    from almonium_studio.ai.output_language import _classify, reads_as
+
+    for text in (
+        "Короткое предложение прямо обозначает переход во времени.",
+        "Рассказ генерала состоит из коротких фраз в настоящем времени.",
+        "Здесь речь героя проста и понятна, а порядок слов обычен.",
+    ):
+        assert _classify(text, "ru")[0] == "ru" and reads_as(text, "ru")
+        validate_output_language([RU, text], "ru")
+        # for a Ukrainian text the same sentence is still the wrong language
+        with pytest.raises(OutputLanguageError):
+            validate_output_language([UK, text], "uk")
+
+
+def test_a_russian_note_may_name_a_letter_of_the_old_spelling_but_not_hold_ukrainian():
+    note = "Дореформенная орфография (ѣ, і, конечный ъ) замедляет чтение, хотя это объяснимо. "
+    validate_output_language([note + RU], "ru")
+    with pytest.raises(OutputLanguageError, match="mixed"):
+        validate_output_language([RU + " " + UK], "ru")
