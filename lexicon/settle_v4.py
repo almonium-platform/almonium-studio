@@ -88,7 +88,10 @@ STATE_FOLDER = ingest_v4.OUT / "settle-state"
 STATE, SUMMARY = "state.json", "summary.json"
 TRIES = 3  # a question that got no answer this many times is left alone, and counted on the page
 HELD = []  # why the gateway holds the calls, once it has said so: the run asks nothing more
-UNTIL = [0.0]  # --minutes: the time after which a run starts no other question (0: none)
+UNTIL = [0.0]  # --minutes: the time after which a run starts no other question and reads no other language (0: none)
+# This script as the run loaded it. Read once: the host's checkout may move while a run is under way, and a mark
+# taken from the file again in the middle of a run matched neither the old script nor the new (26 December 2026).
+SELF = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 PLURAL = ('For a plural there is a third answer, "add": the entry\'s plural is right and the sources\' is a second accepted one (French "cameramen" and '
@@ -436,7 +439,7 @@ def listing(lang):
 
 def made_with(lang):
     """The scripts and the tables every lead of a language is made with. When one changes, every entry is read again."""
-    mark = hashlib.sha256((ingest_v4.CODE_MARK + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()).encode("utf-8"))
+    mark = hashlib.sha256((ingest_v4.CODE_MARK + SELF).encode("utf-8"))
     tables = (witness.HERE / "wiktionary").glob
     for table in sorted([*tables(f"{lang}.*facts.tsv"), *tables(f"{lang}.*stress.tsv")]):
         mark.update(f"{table.name}\t{table.stat().st_size}\t{table.stat().st_mtime_ns}\n".encode("utf-8"))
@@ -546,10 +549,29 @@ def auto(a, today=None, lookup=None):
     left, lookups = max(0, min(a.calls, a.day - asked_today)), a.lookups
     languages, failed = state.setdefault("languages", {}), state.setdefault("failed", {})
     _tables.clear()
+
+    def save(summary=None):
+        """What the run knows so far, kept after every language: a run that is cut short loses one language's count."""
+        if a.dry:
+            return
+        state["calls"] = {today: asked_today}
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, said in ((STATE, state),) + (((SUMMARY, summary),) if summary else ()):
+            part = folder / (name + ".part")
+            part.write_text(json.dumps(said, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            part.replace(folder / name)  # a page never reads half a file
+
     for lang in a.langs.split(","):
         if not any((witness.HERE / "wiktionary").glob(f"{lang}.*facts.tsv")) and table_of(lang) is None:
             print(f"{lang}: no facts table; run lemma_index.py and open_sources.py", flush=True)
             languages.pop(lang, None)
+            continue
+        # Once the run's time is up nothing can be asked, and reading a language (minutes, on the host, when a
+        # script or a table changed) only takes the run past the hour its unit allows: the run of 05:44 on
+        # 26 December read on after its 35 minutes and was killed before it wrote what it had found. The
+        # language keeps the numbers of the last run that looked at it, and the next run reads it.
+        if UNTIL[0] and time.time() > UNTIL[0] and lang in languages:
+            print(f"{lang}: not looked at, the run's time is up", flush=True)
             continue
         found = current(lang, keep=not a.dry)
         given_up = {key for key, tries in failed.items() if tries >= TRIES}
@@ -583,9 +605,9 @@ def auto(a, today=None, lookup=None):
         counts.update(unasked=unasked)
         _tables.pop(lang, None)  # one language's tables in memory at a time
         languages[lang] = {"counts": counts, "disputed": disputed, "cost_usd": round(cost, 2)}
+        save()
         print(f"{lang}: {counts.get('differ', 0)} entries with a fact no source has, {counts.get('waiting', 0)} waiting for a second look"
               + (f", {unasked} words not asked of {witness.SOURCE_NAMES.get(open_sources.BY_WORD[lang], 'its source')} yet" if unasked else ""), flush=True)
-    state["calls"] = {today: asked_today}
     total = Counter()
     for one in languages.values():
         total.update({name: count for name, count in one["counts"].items() if isinstance(count, int)})
@@ -594,12 +616,7 @@ def auto(a, today=None, lookup=None):
                "cost_usd": round(sum(one.get("cost_usd") or 0 for one in languages.values()), 2), "total": dict(total),
                "languages": {lang: one["counts"] for lang, one in sorted(languages.items())},
                "disputed": [word for _, one in sorted(languages.items()) for word in one.get("disputed") or []][:300]}
-    if not a.dry:
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, said in ((STATE, state), (SUMMARY, summary)):
-            part = folder / (name + ".part")
-            part.write_text(json.dumps(said, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            part.replace(folder / name)  # a page never reads half a file
+    save(summary)
     print(f"second look: {total.get('waiting', 0)} entries waiting, {asked_today} asked today of {a.day} at most, "
           f"{total.get('corrected', 0)} facts corrected so far, {total.get('disputed', 0)} disputed" + ("; the gateway holds the calls" if HELD else ""), flush=True)
     return summary

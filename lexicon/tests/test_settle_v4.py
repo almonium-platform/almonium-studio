@@ -256,6 +256,13 @@ def test_a_run_starts_no_question_once_its_time_is_up(tmp_path, monkeypatch):
     monkeypatch.setattr(settle_v4.time, "time", lambda: clock[0])
     said = settle_v4.auto(a, today="2026-12-26")
     assert asked == ["claude:m:medium"] and said["asked_today"] == 1 and said["total"]["waiting"] == 2  # the rest at the next run
+    # and it reads no other language: one the last run looked at keeps its numbers, and what was asked is on file
+    read = []
+    monkeypatch.setattr(settle_v4, "current", lambda lang, keep=True: (read.append(lang), clock.__setitem__(0, clock[0] + 700))[0] or [])  # a slow read
+    a.langs = "es,es"
+    late = settle_v4.auto(a, today="2026-12-26")
+    assert read == ["es"] and late["languages"]["es"]["waiting"] == 0  # the second was not read: the time was up
+    assert json.loads((tmp_path / "own" / "state.json").read_text(encoding="utf-8"))["calls"] == {"2026-12-26": 1}
 
 
 def sugar(plural="цукри́", ipa=None):

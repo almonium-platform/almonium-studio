@@ -2600,6 +2600,15 @@ later than 35 minutes into a run (`host/repair-entries`). The first run under th
 questions in 27 minutes. The limits stay as they are afterwards: a day's new entries make a few dozen
 questions, and no job keeps a share of the plan back.
 
+That first run was also killed by its unit's one-hour limit: 973 English and 280 German answers were on
+file, and it wrote neither its summary nor the day's count. It had asked for its 35 minutes and then went on
+reading the other languages, each of them whole, because the host's checkout had moved under it and the
+script took its own mark from the file again. Since then a run reads no other language once its time is up
+(the language keeps the last run's numbers and the next run reads it), keeps its count after every language,
+and takes its own mark once, when it starts (`settle_v4.SELF`). A change to `settle_v4.py`, to a script ingest
+reads or to a table still has every language read whole once, half an hour on the host: put such changes in
+one push.
+
 **A second source for Polish and Turkish: their own Wiktionaries.** kaikki.org has the extract of both
 (`open_sources.OWN`). The Polish edition gives each word twice, in IPA and in the Slavists' alphabet; the
 second is skipped. Polish: 84,126 words with a fact, Turkish 49,620.
