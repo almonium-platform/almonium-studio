@@ -6,6 +6,13 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- The Spending page says what a plan's dollars are. Its charts, tiles and caps called them
+  "valued at API prices", and they never were: a plan call is counted at the plan's share of
+  its API price (Claude 3%, Codex 6%, Gemini 3%, `PLAN_SHARE_OF_LIST`), so the same day read
+  $193 in a chart and several thousand dollars in the week table under it. The chart is
+  "Plans, at their share of API prices", the tiles say "at 3–6% of API prices", each cap and
+  each line of "What it went on" names its plan's share, and the figures come from the
+  table of shares, so a share changed there changes the words. No number moved.
 - The Spending charts count what was drawn on the plans outside this ledger. The laptop's own
   jobs and the owner's chats were shown only under "Where each account's week went"; the
   plan bars, the totals, the table of days and "What it went on" still read this ledger

@@ -1533,7 +1533,9 @@ and opened it lists each job with where it ran, its model and its share
   laptop jobs and chats (`spending/spending_report.py`, `ORIGINS`). These are the ledger's
   own dollars: a plan call counts at the plan's share of its list price
   (`PLAN_SHARE_OF_LIST`), so a day there is seventeen to thirty-three times smaller than the same day in
-  the week table, which is at list price. The monthly caps count this ledger alone
+  the week table, which is at list price; the page says so beside every such figure ("at
+  their share of API prices", "counted at 3% of API prices"), in words built from
+  `PLAN_SHARE_OF_LIST`. The monthly caps count this ledger alone
   (`budgets.spent`): a cap holds this server's calls, and what ran elsewhere is not held
   against it.
 - **A week is the meter's own**, not a calendar week: it starts where the readings show the

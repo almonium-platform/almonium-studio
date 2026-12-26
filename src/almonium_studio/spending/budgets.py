@@ -1,8 +1,9 @@
 """What each provider has cost this month, and the cap past which it is not asked again.
 
 One place answers both for every provider the pipeline pays: the metered OpenAI API and
-Modal's GPUs (money), and the Claude and Codex plans (their calls valued at what the API
-would have charged; the plans' own weekly meters still decide when they are full). The
+Modal's GPUs (money), and the Claude, Codex and Gemini plans (each call counted at the
+plan's share of what the API would have charged, ``ai/pricing.PLAN_SHARE_OF_LIST``; the
+plans' own weekly meters still decide when they are full). The
 owner sets a monthly cap per provider on the dashboard; no cap means none.
 
 A cap is a hold, never a failure of the book. Before a paid call ``check`` raises
@@ -26,6 +27,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from almonium_studio.ai.cli_calls import BudgetReached
+from almonium_studio.ai.pricing import PLAN_SHARE_OF_LIST
 from almonium_studio.catalog.models import AIRun, PipelineRun, ProviderBudget
 
 # provider -> (name on the dashboard, whether it is metered rather than a plan)
@@ -38,13 +40,15 @@ PROVIDERS = {
 }
 # What a provider's dollars are: only the OpenAI API's leave the owner's pocket. Modal runs on
 # the workspace's free monthly credits behind a $0 spend limit, so its dollars are credits
-# used; the plans are a fixed subscription, their calls valued at API prices.
+# used; the plans are a fixed subscription, each call counted at the plan's share of its API
+# price: about what the subscription costs for that much use, and far under the API price.
 NOTES = {
     "openai": "paid in dollars",
     "modal": "free credits, not charged",
-    "claude-code": "plan, valued at API prices",
-    "codex": "plan, valued at API prices",
-    "antigravity": "plan, valued at API prices",
+    **{
+        provider: f"plan, counted at {share:.0%} of API prices"
+        for provider, share in PLAN_SHARE_OF_LIST.items()
+    },
 }
 
 

@@ -7,7 +7,7 @@
   <div>
     <p class="eyebrow">Book pipeline</p>
     <h1>Spending</h1>
-    <p class="muted">What each provider cost. Only the OpenAI API is paid in dollars, from this environment's ledger. Modal runs on its free monthly credits behind a $0 spend limit, so it is never charged: its figures are the credits used, from Modal's own bill for the whole workspace (every environment that holds the token, refreshed every ten minutes). The Claude, Codex and Gemini plans are a fixed subscription, so their calls are valued at what the API would have charged, and charted apart. Days, weeks and months are UTC, as the caps count them.</p>
+    <p class="muted">What each provider cost. Only the OpenAI API is paid in dollars, from this environment's ledger. Modal runs on its free monthly credits behind a $0 spend limit, so it is never charged: its figures are the credits used, from Modal's own bill for the whole workspace (every environment that holds the token, refreshed every ten minutes). The Claude, Codex and Gemini plans are a fixed subscription, so each of their calls is counted at a share of what the API would have charged ({{ plan_shares }}): about what the subscription costs for that much use, far under the API price. They are charted apart. Days, weeks and months are UTC, as the caps count them.</p>
   </div>
 </div>
 
@@ -16,7 +16,7 @@
   <div class="spend-tile">
     <span class="spend-tile-name">{{ span.name }}</span>
     <strong class="spend-tile-value">{{ span.paid }}</strong>
-    <span class="spend-tile-note">paid · Modal {{ span.credits }}{% if span.of_credits %} of {{ span.of_credits }}{% endif %} free credits · plans valued at {{ span.plans }}</span>
+    <span class="spend-tile-note">paid · Modal {{ span.credits }}{% if span.of_credits %} of {{ span.of_credits }}{% endif %} free credits · plans {{ span.plans }} at {{ plan_share_range }} of API prices</span>
   </div>
   {% endfor %}
 </section>
@@ -56,7 +56,7 @@
   <summary><span class="summary-title">Every {{ period }}, as a table</span></summary>
   <div class="spend-table-wrap">
   <table class="ops-table spend-table">
-    <thead><tr><th scope="col">{{ period|capfirst }}</th>{% for name in series_names %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Plans valued</th>{% for name in origin_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+    <thead><tr><th scope="col">{{ period|capfirst }}</th>{% for name in series_names %}<th scope="col">{{ name }}</th>{% endfor %}<th scope="col">Plans</th>{% for name in origin_names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for value in row.values %}<td>{{ value }}</td>{% endfor %}<td>{{ row.plans }}</td>{% for value in row.origins %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
     </tbody>

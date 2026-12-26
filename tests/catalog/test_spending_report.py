@@ -197,7 +197,7 @@ def test_what_it_went_on_says_where_each_job_ran(ledger):
         line for (_, where), line in lines.items() if where == "yoga" and line["calls"] == "40"
     )
     assert laptop["usd_label"] == "$6.00" and laptop["tokens"] == "1,500"
-    assert laptop["provider_name"] == "Claude plan" and laptop["tag"] == "valued"
+    assert laptop["provider_name"] == "Claude plan" and laptop["tag"] == "3% of API price"
     assert [where for _, where in lines if where == "server"] == ["server"]
 
 
@@ -216,6 +216,10 @@ def test_staff_see_the_page_and_save_caps_back_to_it(client, ledger):
     assert "Modal GPU (free credits)" in page and "free credits, not charged" in page
     assert "billed in dollars" not in page
     assert "Plans, by where the calls ran" in page and "Laptop jobs" in page
+    # a plan's dollars are a share of the API price, and the page says which
+    assert "Plans, at their share of API prices" in page and "valued at" not in page
+    assert "Claude 3%, Codex 6%, Gemini 3%" in page and "at 3–6% of API prices" in page
+    assert "plan, counted at 6% of API prices" in page
     response = client.post(
         reverse("catalog:set-budgets"), {"cap-openai": "3", "return": "spending"}
     )

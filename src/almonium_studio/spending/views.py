@@ -233,9 +233,12 @@ def spending_view(request: HttpRequest) -> HttpResponse:
             context["billed_chart"],
         ),
         (
-            "Plans, valued at API prices",
+            "Plans, at their share of API prices",
             "Everything drawn on the owner's Claude, Codex and Gemini plans: this server's "
-            "jobs, the laptop's own jobs and the owner's chats.",
+            "jobs, the laptop's own jobs and the owner's chats. A call is counted at a share "
+            f"of what the API would charge ({context['plan_shares']}), about what the "
+            "subscription costs for that much use. The week table further down is at full "
+            "API prices.",
             context["plans_chart"],
         ),
         (

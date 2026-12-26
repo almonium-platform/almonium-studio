@@ -2,8 +2,9 @@
 
 Read from the same records the caps use (``spending/budgets.py``): the AI run ledger for the
 OpenAI API and the plans, the offline alignment runs for Modal. Money the owner pays (the
-OpenAI API, Modal) and the plans' calls valued at API prices are charted apart: the plans
-are an order of magnitude larger and would flatten the bills on a shared axis.
+OpenAI API, Modal) and the plans' calls, counted at each plan's share of the API price, are
+charted apart: the plans are an order of magnitude larger and would flatten the bills on a
+shared axis.
 
 The plans are drawn on from three places: this server's jobs (this ledger), the jobs of the
 owner's machine in its own ledger (``JobUse``) and the owner's chats (``ChatUse``). The page
@@ -215,7 +216,7 @@ def buckets(period: str, now: datetime | None = None) -> list[Bucket]:
 
 
 def totals(now: datetime | None = None) -> list[dict]:
-    """Today, this week, this month and all time, billed and plan-valued apart."""
+    """Today, this week, this month and all time, the bills and the plans apart."""
 
     now = now or timezone.now()
     spans = [
@@ -315,7 +316,10 @@ def breakdown(since: datetime) -> list[dict]:
         name, metered = budgets.PROVIDERS.get(line["provider"], (line["provider"], True))
         line["provider_name"] = name
         line["metered"] = metered
-        line["tag"] = {"modal": "credits"}.get(line["provider"], "" if metered else "valued")
+        share = PLAN_SHARE_OF_LIST.get(line["provider"])
+        line["tag"] = {"modal": "credits"}.get(
+            line["provider"], f"{share:.0%} of API price" if share and not metered else ""
+        )
         line["usd_label"] = format_usd(line["usd"])
         line["calls"] = f"{line['calls']:,}"
     return sorted(lines, key=lambda line: (not line["metered"], -line["usd"]))
@@ -426,6 +430,13 @@ def report(period: str) -> dict:
         "billed_chart": chart(series, BILLED),
         "plans_chart": chart(series, PLANS),
         "origins_chart": chart(series, ORIGINS),
+        # how a plan's dollars are counted, for the page to say beside them
+        "plan_shares": ", ".join(
+            f"{LEGEND[plan].removesuffix(' plan')} {PLAN_SHARE_OF_LIST[plan]:.0%}" for plan in PLANS
+        ),
+        "plan_share_range": "–".join(
+            dict.fromkeys(f"{share:.0%}" for share in sorted(PLAN_SHARE_OF_LIST.values()))
+        ).replace("%–", "–"),
         "rows": [
             {
                 "label": bucket.label,
