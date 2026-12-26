@@ -14,6 +14,9 @@ that sentence.
 
 A Standard Ebooks book is named by its address on their site and fetched from their GitHub
 (``standard_ebooks``).
+
+An ELTeC novel (the European Literary Text Collection, github.com/COST-ELTeC) is not an EPUB
+but one TEI file, fetched as it lies in its collection's repository and read by the TEI import.
 """
 
 from __future__ import annotations
@@ -55,20 +58,34 @@ LIVE_EXPORT_DEADLINE_SECONDS = 150
 MAX_REDIRECTS = 5
 CHUNK = 64 * 1024
 EPUB_MAGIC = b"PK\x03\x04"
+# How much of a file's beginning must show the TEI's root element: an ELTeC file opens with
+# an XML declaration and two or three processing instructions, a few hundred bytes.
+TEI_HEAD_BYTES = 4096
 
 GUTENBERG_HOSTS = frozenset({"www.gutenberg.org", "gutenberg.org"})
 WIKISOURCE_EXPORT_HOSTS = frozenset({"ws-export.wmcloud.org"})
 STANDARD_EBOOKS_HOSTS = frozenset({"standardebooks.org"})
 WOLNE_LEKTURY_HOSTS = frozenset({"wolnelektury.pl"})
+# The collections are GitHub repositories; a file is fetched as it lies there, and its page
+# is the same file on github.com.
+ELTEC_HOSTS = frozenset({"raw.githubusercontent.com"})
+ELTEC_PAGE_HOST = "github.com"
 HOSTS = {
     SourceDownload.Kind.GUTENBERG: GUTENBERG_HOSTS,
     SourceDownload.Kind.WIKISOURCE: WIKISOURCE_EXPORT_HOSTS,
     SourceDownload.Kind.STANDARD_EBOOKS: STANDARD_EBOOKS_HOSTS,
     SourceDownload.Kind.WOLNE_LEKTURY: WOLNE_LEKTURY_HOSTS,
+    SourceDownload.Kind.ELTEC: ELTEC_HOSTS,
 }
+# Where an EPUB may be fetched from, redirects included. ELTeC's host is not among them: it
+# serves any GitHub repository, and is followed only for an ELTeC file.
 ALLOWED_HOSTS = (
     GUTENBERG_HOSTS | WIKISOURCE_EXPORT_HOSTS | STANDARD_EBOOKS_HOSTS | WOLNE_LEKTURY_HOSTS
 )
+# raw.githubusercontent.com/COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml: the plain
+# text with its chapters. Level 2 marks every word and is not a text to read.
+ELTEC_TEI_PATH = re.compile(r"^/COST-ELTeC/ELTeC-[a-z]{3}/master/level1/[A-Za-z0-9_-]+\.xml$")
+ELTEC_PAGE_PATH = re.compile(r"^/COST-ELTeC/ELTeC-[a-z]{3}/blob/master/level1/[A-Za-z0-9_-]+\.xml$")
 # wolnelektury.pl/media/book/epub/<slug>.epub, as the open API's "epub" field names it
 WOLNE_LEKTURY_EPUB_PATH = re.compile(r"^/media/book/epub/[a-z0-9-]+\.epub$")
 # standardebooks.org/ebooks/<author>/<title>/downloads/<author>_<title>.epub; without
@@ -123,6 +140,12 @@ def check_download_url(url: str, source_kind: str) -> None:
             )
         return
     query = parse_qs(parts.query)
+    if source_kind == SourceDownload.Kind.ELTEC:
+        if not ELTEC_TEI_PATH.match(parts.path) or parts.query:
+            raise DownloadRefused(
+                "An ELTeC link is /COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml."
+            )
+        return
     if source_kind == SourceDownload.Kind.WOLNE_LEKTURY:
         if not WOLNE_LEKTURY_EPUB_PATH.match(parts.path):
             raise DownloadRefused("A Wolne Lektury link is /media/book/epub/<slug>.epub.")
@@ -151,6 +174,8 @@ def check_page_url(url: str, source_kind: str) -> None:
         raise DownloadRefused("The source page link must use https.")
     if source_kind == SourceDownload.Kind.WIKISOURCE:
         ok = host == "wikisource.org" or host.endswith(".wikisource.org")
+    elif source_kind == SourceDownload.Kind.ELTEC:
+        ok = host == ELTEC_PAGE_HOST and bool(ELTEC_PAGE_PATH.match(parts.path))
     else:
         # a library's page is on the hosts its file is fetched from
         ok = host in HOSTS.get(source_kind, frozenset())
@@ -185,10 +210,12 @@ def gutenberg_alternates(url: str) -> list[str]:
 
 
 def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) -> Downloaded:
-    """Fetch the EPUB behind ``url`` into a temporary file the caller removes.
+    """Fetch the book behind ``url`` into a temporary file the caller removes.
 
-    A Gutenberg address that answers 404 is tried in its other builds before it is given up.
-    ``live`` is a reader waiting: the library gets seconds to answer, not minutes.
+    The file is an EPUB, or for ELTeC a TEI file, and is named by what it is (``.epub``,
+    ``.xml``), which is how the import knows how to read it. A Gutenberg address that answers
+    404 is tried in its other builds before it is given up. ``live`` is a reader waiting: the
+    library gets seconds to answer, not minutes.
     """
 
     if not live:
@@ -199,6 +226,9 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
         patience = (LIVE_READ_TIMEOUT_SECONDS, LIVE_DEADLINE_SECONDS)
     if source_kind == SourceDownload.Kind.STANDARD_EBOOKS:
         return _standard_ebook(url, urlopen=urlopen, patience=patience)
+    if source_kind == SourceDownload.Kind.ELTEC:
+        check_download_url(url, source_kind)
+        return _follow(url, ELTEC_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience, tei=True)
     try:
         return _download(url, source_kind, urlopen=urlopen, patience=patience)
     except DownloadRefused as refused:
@@ -257,7 +287,13 @@ def _download(
 
 
 def _follow(
-    url: str, hosts: frozenset[str], limit: int, *, urlopen, patience: tuple[int, int]
+    url: str,
+    hosts: frozenset[str],
+    limit: int,
+    *,
+    urlopen,
+    patience: tuple[int, int],
+    tei: bool = False,
 ) -> Downloaded:
     """Fetch the file at ``url``, following redirects only among ``hosts``."""
 
@@ -298,12 +334,18 @@ def _follow(
             reason = getattr(error, "reason", error)
             raise DownloadUnavailable(f"{_host(current)} could not be reached: {reason}") from error
         with response:
-            return _store(response, current, started, deadline, limit)
+            return _store(response, current, started, deadline, limit, tei=tei)
     raise DownloadRefused(f"{_host(url)} redirected more than {MAX_REDIRECTS} times.")
 
 
 def _store(
-    response, url: str, started: float, deadline: int = DEADLINE_SECONDS, limit: int = MAX_BYTES
+    response,
+    url: str,
+    started: float,
+    deadline: int = DEADLINE_SECONDS,
+    limit: int = MAX_BYTES,
+    *,
+    tei: bool = False,
 ) -> Downloaded:
     declared = response.headers.get("Content-Length")
     if declared and declared.isdigit() and int(declared) > limit:
@@ -312,7 +354,7 @@ def _store(
             f"{limit // (1024 * 1024)} MB."
         )
     size = 0
-    with tempfile.NamedTemporaryFile(suffix=".epub", delete=False) as temporary:
+    with tempfile.NamedTemporaryFile(suffix=".xml" if tei else ".epub", delete=False) as temporary:
         path = Path(temporary.name)
         try:
             while True:
@@ -337,16 +379,21 @@ def _store(
             path.unlink(missing_ok=True)
             raise
     with path.open("rb") as stored:
-        magic = stored.read(len(EPUB_MAGIC))
-    if magic != EPUB_MAGIC:
+        head = stored.read(TEI_HEAD_BYTES if tei else len(EPUB_MAGIC))
+    if (b"<TEI" not in head) if tei else (head != EPUB_MAGIC):
         path.unlink(missing_ok=True)
         content_type = response.headers.get("Content-Type", "unknown type")
-        raise DownloadRefused(f"{_host(url)} sent {content_type}, not an EPUB.")
+        wanted = "a TEI file" if tei else "an EPUB"
+        raise DownloadRefused(f"{_host(url)} sent {content_type}, not {wanted}.")
     if size < MIN_BYTES:
         path.unlink(missing_ok=True)
         raise DownloadRefused(
-            f"The file is {size // 1024} KB, too small to be a book; a Gutenberg record "
-            "this size is an audiobook's track list, not the text."
+            f"The file is {size // 1024} KB, too small to be a book"
+            + (
+                "."
+                if tei
+                else "; a Gutenberg record this size is an audiobook's track list, not the text."
+            )
         )
     return Downloaded(path=path, final_url=url, size=size)
 

@@ -1858,3 +1858,18 @@ A level reading that answers "The level reading is not started on this text" or 
 the source check" is the same rule (`source_check.unsound`, `being_read`): look at the
 edition's open `source_not_whole`, `story_not_found` or `source_unreadable`, or wait for its
 source check. No summary or pitch is started for such a book either.
+
+## A book from ELTeC (26 December 2026)
+
+An ELTeC novel is one TEI file from its collection's GitHub repository, not an EPUB; the
+edition's page says "ELTeC" and the stored file is `source.xml`.
+
+- **"An ELTeC link is /COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml"**: the link was
+  to another repository, another branch, or level 2. Nothing else on GitHub is fetched.
+- **"sent ..., not a TEI file"**: the address answered something else, most likely a page that
+  says the file is gone. Look at the collection's `level1` folder; a file that was renamed has
+  a new address, which Almonium learns at its next catalogue import.
+- **Which books there are**: each collection's `ELTeC-<collection>_metadata.tsv`. Almonium
+  attaches a file to a work it knows by the title and the author's years of birth and death;
+  a novel the catalogue does not know is not offered.
+

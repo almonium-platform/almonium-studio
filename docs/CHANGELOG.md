@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-26
 
+- Ukrainian novels can come from ELTeC, the European Literary Text Collection: 49 novels and
+  long stories of 1841 to 1920, each one TEI file with its chapters marked, where the Wikisource
+  pages came in copied over and cut short. The Studio fetches the file as it lies in the
+  collection's repository and nothing else from that host. Decisions, "ELTeC novels are fetched
+  as the TEI files they are"; Almonium lists them as sources (`almonium-be`).
 - Two jobs no longer abort each other in the database over a book's row. Three deadlocks in
   the eight hours after the fix of the day before: twice a job committing a result waited
   for a book or a run that another job had locked, once a sentence pair being saved took a

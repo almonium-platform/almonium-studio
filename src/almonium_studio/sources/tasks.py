@@ -272,7 +272,7 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
 
     try:
         with fetched.path.open("rb") as stream, transaction.atomic():
-            edition.source_file.save("source.epub", File(stream), save=False)
+            edition.source_file.save(f"source{fetched.path.suffix}", File(stream), save=False)
             edition.save(update_fields=["source_file", "updated_at"])
             record.status = SourceDownload.Status.DOWNLOADED
             record.error = ""
@@ -400,7 +400,7 @@ def replace_source_text(self, edition_id: str) -> str:
         return "no other text"
     try:
         with fetched.path.open("rb") as stream, transaction.atomic():
-            edition.source_file.save("source.epub", File(stream), save=False)
+            edition.source_file.save(f"source{fetched.path.suffix}", File(stream), save=False)
             edition.save(update_fields=["source_file", "updated_at"])
             record.refused = refused
             record.fallbacks = [

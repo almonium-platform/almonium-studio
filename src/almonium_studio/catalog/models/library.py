@@ -356,6 +356,7 @@ class SourceDownload(TimestampedModel):
         WIKISOURCE = "wikisource", "Wikisource"
         STANDARD_EBOOKS = "standard_ebooks", "Standard Ebooks"
         WOLNE_LEKTURY = "wolne_lektury", "Wolne Lektury"
+        ELTEC = "eltec", "ELTeC"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Downloading"

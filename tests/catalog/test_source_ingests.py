@@ -22,6 +22,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
+from almonium_studio.ingest.source import ingest_source
 from almonium_studio.publishing import gate
 from almonium_studio.publishing import tasks as publishing_tasks
 from almonium_studio.sources import source_download, standard_ebooks
@@ -43,6 +44,14 @@ GUTENBERG_CACHE = "https://www.gutenberg.org/cache/epub/84/pg84-images-3.epub"
 EXPORT = "https://ws-export.wmcloud.org/?lang=fr&page=Guerre_et_Paix&format=epub-3"
 # over MIN_BYTES: a smaller file is refused as an audiobook's track list
 EPUB_BYTES = b"PK\x03\x04" + b"epub body" * 3_000
+ELTEC = (
+    "https://raw.githubusercontent.com/COST-ELTeC/ELTeC-ukr/master/level1/"
+    "UKR18831_FrankoZakharBerkut.xml"
+)
+ELTEC_PAGE = (
+    "https://github.com/COST-ELTeC/ELTeC-ukr/blob/master/level1/UKR18831_FrankoZakharBerkut.xml"
+)
+ELTEC_BODY = {"download_url": ELTEC, "source_kind": "eltec", "source_page_url": ELTEC_PAGE}
 
 
 @pytest.fixture(autouse=True)
@@ -187,6 +196,11 @@ def test_a_link_off_the_allowlist_is_refused(overrides, field) -> None:
         ("https://www.gutenberg.org/cache/epub/84/pg84.epub", "gutenberg"),
         (EXPORT, "wikisource"),
         ("https://ws-export.wmcloud.org/?lang=en&page=The_Time_Machine&format=epub", "wikisource"),
+        (ELTEC, "eltec"),
+        (
+            "https://raw.githubusercontent.com/COST-ELTeC/ELTeC-deu/master/level1/DEU014.xml",
+            "eltec",
+        ),
     ],
 )
 def test_the_approved_links_pass(url, kind) -> None:
@@ -1300,3 +1314,117 @@ def test_the_next_live_request_clears_the_tries_that_never_got_a_text(
     assert abandoned.id not in kept and {recent.id, ordinary.id} <= kept
     # a work goes only with its last edition
     assert all(work.editions.exists() for work in Work.objects.all())
+
+
+# --- ELTeC: a TEI file, not an EPUB ---------------------------------------------
+
+
+def _novel(chapters: int = 3) -> bytes:
+    """A TEI novel as ELTeC writes one, over the size a book must have."""
+
+    line = "Сумно і непривітно тепер в нашій Тухольщині, а колись було інакше. "
+    body = "".join(
+        f'<div type="chapter"><head>{number}</head>' + f"<p>{line * 12}</p>" * 6 + "</div>"
+        for number in range(1, chapters + 1)
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<?xml-model href="https://distantreading.github.io/Schema/eltec-1.rng"?>\n'
+        '<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="UKR18831" xml:lang="uk">'
+        "<teiHeader><fileDesc><titleStmt><title>Захар Беркут</title>"
+        "<author>Франко, Іван</author></titleStmt>"
+        "<publicationStmt><p>ELTeC</p></publicationStmt><sourceDesc><p>1883</p></sourceDesc>"
+        f"</fileDesc></teiHeader><text><body>{body}</body></text></TEI>"
+    ).encode()
+
+
+def test_an_eltec_novel_is_stored_as_the_tei_file_it_is(
+    monkeypatch, queued, django_capture_on_commit_callbacks
+) -> None:
+    edition = create(**ELTEC_BODY, title="Захар Беркут", author="Іван Франко", language="uk")
+    novel = _novel()
+    seen = fake_web(monkeypatch, {ELTEC: FakeResponse(novel, {"Content-Type": "text/plain"})})
+
+    with django_capture_on_commit_callbacks(execute=True):
+        sources_tasks.download_source_edition.run(str(edition.id))
+
+    assert [request.full_url for request in seen] == [ELTEC]
+    edition.refresh_from_db()
+    record = edition.source_download
+    record.refresh_from_db()
+    assert record.status == SourceDownload.Status.DOWNLOADED, record.error
+    # the import chooses its reader by the file's name
+    assert edition.source_file.name.endswith(".xml")
+    with edition.source_file.open("rb") as stored:
+        assert stored.read() == novel
+    assert (record.source_kind, record.source_page_url) == ("eltec", ELTEC_PAGE)
+    assert queued == [("pipeline", str(edition.id))]
+
+
+def test_an_eltec_file_is_read_by_its_chapters(monkeypatch, tmp_path) -> None:
+    fake_web(monkeypatch, {ELTEC: FakeResponse(_novel(), {"Content-Type": "text/plain"})})
+
+    fetched = source_download.download(ELTEC, "eltec")
+    try:
+        book = ingest_source(
+            fetched.path, edition_slug="zakhar-berkut-uk-orig", work_slug="zakhar-berkut"
+        )
+    finally:
+        fetched.path.unlink(missing_ok=True)
+
+    assert fetched.path.suffix == ".xml"
+    assert {block.chapter for block in book.blocks} == {0, 1, 2}
+    assert book.edition.language == "uk"
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (FakeResponse(b"<html>404: Not Found</html>" * 2_000), "not a TEI file"),
+        (FakeResponse(EPUB_BYTES), "not a TEI file"),
+        (FakeResponse(b'<?xml version="1.0"?><TEI><text/></TEI>'), "too small to be a book."),
+        (
+            http_error(ELTEC, 302, {"Location": "https://github.com/COST-ELTeC/ELTeC-ukr"}),
+            "redirected off the approved hosts",
+        ),
+    ],
+)
+def test_an_eltec_answer_that_is_no_tei_novel_is_refused(monkeypatch, answer, reason) -> None:
+    fake_web(monkeypatch, {ELTEC: answer})
+
+    with pytest.raises(DownloadRefused, match=reason):
+        source_download.download(ELTEC, "eltec")
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # GitHub's host serves every repository: only the collections' own are a library
+        {"download_url": ELTEC.replace("COST-ELTeC", "somebody")},
+        {"download_url": ELTEC.replace("/master/", "/some-branch/")},
+        # level 2 marks every word and is not a text to read
+        {"download_url": ELTEC.replace("level1", "level2")},
+        {"download_url": ELTEC.replace(".xml", ".epub")},
+        {"download_url": ELTEC + "?token=x"},
+        {"download_url": ELTEC.replace("raw.githubusercontent.com", "github.com")},
+        {"source_page_url": ELTEC},
+        {"source_page_url": "https://github.com/somebody/ELTeC-ukr/blob/master/level1/X.xml"},
+    ],
+)
+def test_an_eltec_link_outside_the_collections_is_refused(overrides) -> None:
+    response = APIClient().post(
+        ENDPOINT, body(**{**ELTEC_BODY, **overrides}), format="json", **HEADERS
+    )
+
+    assert response.status_code == 400
+    assert next(iter(overrides)) in response.json()
+    assert not Edition.objects.exists()
+
+
+def test_an_epub_is_never_followed_to_the_host_of_the_collections(monkeypatch) -> None:
+    # raw.githubusercontent.com serves anybody's repository, so no other library's
+    # redirect may end there
+    fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 302, {"Location": ELTEC})})
+
+    with pytest.raises(DownloadRefused, match="redirected off the approved hosts"):
+        source_download.download(GUTENBERG_EPUB, "gutenberg")

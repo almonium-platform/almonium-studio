@@ -5667,3 +5667,31 @@ the rule. `source_check.unsound(edition)` says why a text is not one to pay for:
 - **DraCor plays** (`ingest/tei.py`): a `<div type="configuration">`, a change of who is on
   stage, is no division of the play. Вишнёвый сад came in as 78 chapters, 74 without a name;
   it is four acts now.
+
+## ELTeC novels are fetched as the TEI files they are (26 December 2026)
+
+The owner, after the Russian and Ukrainian Wikisource pages came in copied over and cut short:
+"maybe we can find smth like wolne lektury but for russian lit?", and then "russian plays are
+less interesting than ukrainian novels". The European Literary Text Collection
+(github.com/COST-ELTeC) has a repository for each language; the Ukrainian one holds 49 novels
+and long stories of 1841 to 1920, each one TEI file with its chapters marked. Захар Беркут
+was read by the import as it stands: nine named chapters, 51,316 words, the title page and
+Franko's preface apart from the story, the longest paragraph 4,009 characters.
+
+- **A fifth library** (`SourceDownload.Kind.ELTEC`, `"eltec"`). A text is
+  `raw.githubusercontent.com/COST-ELTeC/ELTeC-<collection>/master/level1/<file>.xml`
+  (`ELTEC_TEI_PATH`) and its page the same file on github.com (`ELTEC_PAGE_PATH`). Level 2
+  marks every word and is refused.
+- **Not an EPUB.** The download keeps the file as `.xml`, which is how the import knows to read
+  it as TEI (`ingest/source.py`); it must show `<TEI` in its first `TEI_HEAD_BYTES` (4096) and
+  be over `MIN_BYTES` like any book.
+- **The host serves anybody's repository**, so it is not among `ALLOWED_HOSTS`: no other
+  library's redirect may end there, and an ELTeC file is followed nowhere else.
+- **A second copy.** ELTeC is among the libraries a book is compared with
+  (`cross_check.LIBRARIES`), and a text found not to be the book may be replaced by it.
+- **Whose it is.** The texts are in the public domain; the markup is CC BY 4.0, and we keep
+  none of it. The page of the file is the book's source, as with every library.
+
+Almonium lists these texts as sources of the works it knows (its `EltecCatalogSource`), by the
+table each collection publishes; only the Ukrainian collection is read so far.
+
