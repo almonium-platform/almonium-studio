@@ -155,7 +155,10 @@ def dispatch_all_due():
     free = AT_ONCE - under_way
     if free <= 0:
         return []
-    editions = books()
+    from almonium_studio.sources import source_check
+
+    # one whose file is not the book is not pitched: the pitch would go with the file
+    editions = [e for e in books() if not source_check.unsound(e)]
     names = {e.id: f"{e.work_id}:{VERSION}:{key(e.work)}" for e in editions}
     previous = {r.idempotency_key: r for r in runs.filter(idempotency_key__in=names.values())}
     released = {(work_id, row.input_hash) for work_id, row in approved().items()}

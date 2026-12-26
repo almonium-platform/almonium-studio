@@ -90,6 +90,25 @@ def originals():
     )
 
 
+def sound(editions):
+    """Those of ``editions`` whose file is the book (``source_check.unsound`` says nothing).
+
+    A new summary or pitch is written only for these. One whose file is not the book is on
+    the shelf from before texts waited for their check, and what is written of it would be
+    thrown away with the file. What it has already stays up.
+    """
+
+    from almonium_studio.catalog.models import QAWarning
+    from almonium_studio.sources.source_check import NOT_WHOLE_WARNING, STORY_WARNING
+    from almonium_studio.sources.source_shape import UNREADABLE_WARNING
+
+    return editions.exclude(
+        pk__in=QAWarning.objects.filter(
+            code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
+        ).values("edition_id")
+    )
+
+
 def translations():
     """Our own translations of a public original, one text beside the other."""
     return (
@@ -414,7 +433,7 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
         # A book's guide is finished in its languages before the next book is begun.
         editions = [
             *translations().order_by("-published_at", "slug"),
-            *originals().order_by("-published_at", "slug"),
+            *sound(originals()).order_by("-published_at", "slug"),
         ]
     stamped = keys(editions)
     # a book being read for what is not its author's has its words changed by that reading

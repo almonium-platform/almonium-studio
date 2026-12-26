@@ -11,7 +11,14 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from almonium_studio.catalog.models import AIRun, Chapter, ContentBlock, Edition, Work
+from almonium_studio.catalog.models import (
+    AIRun,
+    Chapter,
+    ContentBlock,
+    Edition,
+    PipelineRun,
+    Work,
+)
 from almonium_studio.difficulty.chapter_analysis import (
     AnalysisBusy,
     ReadingBusy,
@@ -313,6 +320,38 @@ def test_full_analysis_is_versioned_reusable_and_labels_the_edition(edition):
     assert body["store"] is False
     assert "untrusted data" in body["instructions"]
     assert list(analysis_context(edition)["chapter_analysis_results"])
+
+
+def test_no_level_reading_is_started_on_a_file_that_is_not_the_book(edition):
+    from almonium_studio.catalog.models import QAWarning
+
+    # Бедные люди was read by both judges with its text standing in the file twice, after the
+    # source check had said so (26 December 2026)
+    found = QAWarning.objects.create(
+        edition=edition,
+        code="source_not_whole",
+        severity="warning",
+        message="The file holds the work more than once.",
+    )
+    with pytest.raises(ValueError, match="holds the work more than once"):
+        queue_analysis(str(edition.id))
+    found.delete()
+
+    # nor while the check is reading it: the check changes the words the judges would read
+    check = PipelineRun.objects.create(
+        edition=edition, stage="source_check", status="running", idempotency_key="check"
+    )
+    with pytest.raises(ValueError, match="waits for the source check"):
+        queue_analysis(str(edition.id))
+    check.status = "succeeded"
+    check.save()
+    run = queue_analysis(str(edition.id))
+
+    # a book that was read before keeps its readings by the chapter, so a later check of it
+    # does not stop the reading of what the check changed
+    check.status = "running"
+    check.save()
+    assert queue_analysis(str(edition.id)).id == run.id
 
 
 def test_editor_level_survives_analysis_until_cleared(edition):

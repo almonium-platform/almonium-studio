@@ -189,6 +189,21 @@ def test_a_book_being_checked_for_what_is_not_its_authors_waits(edition):
     assert books.dispatch_due() == edition.slug
 
 
+def test_a_book_whose_file_is_not_the_book_gets_no_summary(edition):
+    from almonium_studio.catalog.models import QAWarning
+
+    # Бесы held its text twice and was summarised at the price of both (26 December 2026)
+    found = QAWarning.objects.create(
+        edition=edition,
+        code="source_not_whole",
+        severity="warning",
+        message="The file holds the work more than once.",
+    )
+    assert books.dispatch_due() is None
+    found.delete()
+    assert books.dispatch_due() == edition.slug
+
+
 def test_held_review_resumes_without_rebuying_draft(edition):
     with patch.object(gateway, "provider") as provider:
         provider.return_value.respond.side_effect = [

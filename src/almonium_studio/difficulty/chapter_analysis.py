@@ -377,8 +377,22 @@ def queue_analysis(edition_id: str, *, only: set[str] | None = None) -> Pipeline
     """
     from almonium_studio.difficulty.chapter_projections import enqueue_projection
     from almonium_studio.difficulty.tasks import analyze_edition_chapters
+    from almonium_studio.sources import source_check
 
     edition = Edition.objects.select_related("work").get(id=edition_id)
+    if edition.edition_type == Edition.EditionType.ORIGINAL:
+        # nobody is paid to read a file that is not the book, or one whose words the source
+        # check is about to change: a first reading waits for the check's answer. A book read
+        # before keeps its readings by the chapter, so that one goes on.
+        if said := source_check.unsound(edition):
+            raise ValueError(f"The level reading is not started on this text. {said}")
+        if (
+            source_check.being_read(edition)
+            and not edition.pipeline_runs.filter(stage=PipelineRun.Stage.CHAPTER_ANALYSIS).exists()
+        ):
+            raise ValueError(
+                "The level reading waits for the source check, which is reading this text."
+            )
     spec = edition_spec(edition)
     if needs_api_key(spec) and not settings.OPENAI_API_KEY:
         raise ValueError("No OpenAI key is configured.")

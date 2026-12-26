@@ -5646,3 +5646,24 @@ Two stalls seen on production in one morning.
   the moment of its correction failed, with its answers paid for, and nothing began it again. The
   clean-up now says so with `StillRunning`, and the check is put back and sent again
   (`jobs/watch.py`) with the answers it has.
+
+## Nothing is paid for on a file that is not the book (26 December 2026)
+
+The owner, of the rule above: "more importantly - before money is spent on it". Holding the
+shelf held the summary and the pitch of a new book too, since both are written for published
+originals, but not a level reading somebody starts, and not a book that was on the shelf before
+the rule. `source_check.unsound(edition)` says why a text is not one to pay for: an open
+`source_not_whole`, `story_not_found` or `source_unreadable`.
+
+- **Level reading** (`difficulty/chapter_analysis.py`, `queue_analysis`): refused on an
+  original that is unsound, and a first reading is refused while the source check is queued
+  or running on it (`source_check.being_read`), because the check changes the words the judges
+  would read. A book that was read before keeps its readings by the chapter, so that one goes
+  on. Бедные люди was read by both judges with its text standing in the file twice.
+- **Summaries and pitches** (`extras/book_summaries.py` `sound`, `extras/book_pitches.py`):
+  no new one is started for an unsound original. What a book already has stays up.
+- **Levels and translations** were held already (`productions/production.py`), and by any
+  open doubt of the check, not only these three.
+- **DraCor plays** (`ingest/tei.py`): a `<div type="configuration">`, a change of who is on
+  stage, is no division of the play. Вишнёвый сад came in as 78 chapters, 74 without a name;
+  it is four acts now.

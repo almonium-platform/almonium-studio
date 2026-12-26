@@ -1853,3 +1853,8 @@ import (`gate.shelf_check_blocker`). Where it is not on the shelf:
   otherwise the reason is on the edition and in the log, and the book needs another source;
 - the download was refused as `unreadable`: hardly any text, lines of print as paragraphs,
   prose set as verse, or a paragraph over `GIANT_PARAGRAPH_CHARS` (60,000 characters).
+
+A level reading that answers "The level reading is not started on this text" or "waits for
+the source check" is the same rule (`source_check.unsound`, `being_read`): look at the
+edition's open `source_not_whole`, `story_not_found` or `source_unreadable`, or wait for its
+source check. No summary or pitch is started for such a book either.

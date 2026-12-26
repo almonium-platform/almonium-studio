@@ -122,6 +122,21 @@ def test_a_pitch_is_written_on_one_plan_checked_on_another_and_sent(sent):
     assert pitches.dispatch_all_due() == []
 
 
+def test_a_book_whose_file_is_not_the_book_gets_no_pitch(sent):
+    from almonium_studio.catalog.models import QAWarning
+
+    edition = book()
+    found = QAWarning.objects.create(
+        edition=edition,
+        code="story_not_found",
+        severity="warning",
+        message="The chapters marked as the story hold 3% of the text.",
+    )
+    assert pitches.dispatch_all_due() == []
+    found.delete()
+    assert pitches.dispatch_all_due() == [edition.work.slug]
+
+
 def test_what_the_checker_refuses_is_corrected_and_checked_again(sent):
     edition = book()
     better = "A Dutch official takes the side of the Javanese farmers he governs."

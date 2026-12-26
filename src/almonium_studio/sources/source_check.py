@@ -505,6 +505,34 @@ def _story_lost(edition: Edition, run: PipelineRun) -> bool:
     return True
 
 
+def unsound(edition: Edition) -> str:
+    """Why nothing is paid for on this text as it stands, or an empty string.
+
+    The file is not the book, its story was not found, or it cannot be read as one. A level
+    reading, a summary and a pitch ask this first (26 December 2026: judges read and
+    summaries were written on Russian books that held their text two to four times, after
+    this check had said so). A doubt about one passage is not this: it holds a production
+    (``open_question``) and nothing else.
+    """
+
+    from almonium_studio.sources.source_shape import UNREADABLE_WARNING
+
+    found = edition.warnings.filter(
+        code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
+    ).first()
+    return found.message if found else ""
+
+
+def being_read(edition: Edition) -> bool:
+    """Whether the check of this edition is queued or running, and has not gone quiet."""
+
+    return edition.pipeline_runs.filter(
+        stage=PipelineRun.Stage.SOURCE_CHECK,
+        status__in=ACTIVE,
+        updated_at__gt=timezone.now() - STALL,
+    ).exists()
+
+
 def open_question(edition: Edition) -> str:
     """What the check left for a person, or an empty string once it is settled."""
 
