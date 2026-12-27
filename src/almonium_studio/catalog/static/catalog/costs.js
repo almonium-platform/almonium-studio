@@ -53,6 +53,7 @@
     }
   });
 
+  document.addEventListener("live:refreshed", priceAll);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", priceAll);
   else priceAll();
 })();

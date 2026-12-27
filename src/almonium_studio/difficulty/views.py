@@ -27,7 +27,7 @@ def queue_chapter_analysis(request: HttpRequest, edition_id: str) -> HttpRespons
             "Current chapter analysis is complete; refreshing its projections from saved results."
             if run.status == PipelineRun.Status.SUCCEEDED
             else "Chapter analysis queued. Validated windows are reused on retry. "
-            "Reload to see progress and proposals; the editorial level is unchanged.",
+            "Progress and proposals appear here; the editorial level is unchanged.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)
 

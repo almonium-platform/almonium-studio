@@ -709,25 +709,6 @@
 </div>
 </div>
 <script>
-// A decision inside a panel (apply, dismiss) posts and comes back to this page;
-// come back to where the reader was, with that panel open, not to the top.
-(function () {
-  var key = "edition-scroll:" + location.pathname, saved = null;
-  try { saved = sessionStorage.getItem(key); sessionStorage.removeItem(key); } catch (e) {}
-  document.addEventListener("submit", function (event) {
-    var panel = event.target.closest && event.target.closest("details.collapsible-panel");
-    if (!panel) return;
-    try { sessionStorage.setItem(key, JSON.stringify({ y: window.scrollY, panel: panel.id })); } catch (e) {}
-  });
-  if (!saved) return;
-  var state = JSON.parse(saved);
-  window.addEventListener("load", function () {
-    var panel = state.panel && document.getElementById(state.panel);
-    if (panel) panel.open = true;
-    window.scrollTo(0, state.y);
-  });
-})();
-
 // A hash link into a folded panel opens it first.
 function revealEditionHash() {
   if (!location.hash) return;
@@ -750,6 +731,7 @@ window.addEventListener("load", holdRail);
 
 // Wires the page's behaviour; runs once on load and again each time live.js
 // swaps the page in place after a job moved.
+var unfoldedReviews = {};
 function initEditionPage() {
   var main = document.querySelector(".edition-main");
 
@@ -832,13 +814,18 @@ function initEditionPage() {
     var rows = section.querySelector(".review-rows");
     var more = section.querySelector("[data-more]");
     var sort = section.querySelector("[data-sort]");
-    var expanded = false;
+    var expanded = Boolean(unfoldedReviews[section.dataset.code]);
     function refold() {
       Array.prototype.forEach.call(rows.children, function (row, position) {
         row.hidden = !expanded && position >= 5;
       });
     }
-    if (more) more.addEventListener("click", function () { expanded = true; more.remove(); refold(); });
+    if (expanded) { if (more) more.remove(); refold(); }
+    else if (more) more.addEventListener("click", function () {
+      expanded = unfoldedReviews[section.dataset.code] = true;
+      more.remove();
+      refold();
+    });
     if (sort) sort.addEventListener("change", function () {
       var key = sort.value;
       var items = Array.prototype.slice.call(rows.children);

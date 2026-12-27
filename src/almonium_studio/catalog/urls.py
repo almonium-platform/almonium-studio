@@ -155,6 +155,7 @@ urlpatterns = [
     path("works/", views.catalogue_results, name="catalogue-results"),
     path("servers/", views.servers_now, name="servers"),
     path("queues/", views.queues_now, name="queues"),
+    path("plans/", views.plans_now, name="plans"),
     path("activity/", catalogue_activity_view, name="catalogue-activity"),
     path("activity/removed/", removed_activity_view, name="removed-activity"),
     path("editions/<uuid:edition_id>/activity/", edition_activity, name="edition-activity"),

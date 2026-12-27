@@ -263,7 +263,7 @@ def next_step(edition: Edition, context: dict[str, Any]) -> dict[str, Any]:
         if blocked := context.get("publish_blocked"):
             return {"kind": "publish", "blocked": blocked, "text": blocked}
         if pending:
-            return {"kind": "wait", "text": "Publication is running. Reload in a moment."}
+            return {"kind": "wait", "text": "Publication is running. This page follows it."}
         if edition.keep_unpublished:
             return {
                 "kind": "publish",
@@ -288,7 +288,7 @@ def next_step(edition: Edition, context: dict[str, Any]) -> dict[str, Any]:
             if pending:
                 return {
                     "kind": "wait",
-                    "text": "The metadata update is running. Reload in a moment.",
+                    "text": "The metadata update is running. This page follows it.",
                 }
             if failed is not None:
                 return {

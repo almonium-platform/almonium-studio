@@ -1,6 +1,6 @@
 {% load catalog_extras %}
 {# The AI this environment can call itself: the plans signed in on this machine and the API keys added here. #}
-<details class="book-queue plans" id="plans">
+<details class="book-queue plans" id="plans" data-refresh="{% url 'catalog:plans' %}">
   <summary class="book-queue-head">
     <strong>AI on this machine</strong>
     <span class="book-queue-tick">{% for plan in routing %}{{ plan.label }} {% if plan.open %}{{ plan.open }} of {{ plan.accounts|length }} on{% if plan.used_up %}, {{ plan.used_up }} used up{% endif %}{% else %}off{% endif %}{% if not forloop.last %} · {% endif %}{% empty %}none signed in{% endfor %}</span>

@@ -298,6 +298,13 @@ seams between them were not.
   with real data volume looks like (dozens of findings, not one), every
   button and form in place. A passing test that greps the HTML is not a
   review of the page. Fix what looks wrong before reporting the change.
+- No button loads the page again (the owner, 28 December 2026: "such a no go"). Every form
+  goes through `static/catalog/page.js`: it is sent in the background and the page is
+  refreshed in place. Write a view as before, with a message and a redirect; one back to the
+  page the button is on refreshes it, so send a button in a list back to the list. Never call
+  `form.submit()`, which goes round the script. A script that binds to elements does so again
+  on `live:refreshed`. A panel on a slow page gets `data-refresh`, an address that draws it
+  alone (`catalog:plans` is the example).
 - The Docker image copies `src/` at build time and nothing is bind-mounted, so
   edits are not live in a running stack. After changing anything under `src/`
   (code, templates, static files) or `pyproject.toml`, rebuild and restart

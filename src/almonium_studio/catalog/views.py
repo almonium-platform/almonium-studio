@@ -91,11 +91,21 @@ from almonium_studio.translations.ai_translation import tier_seat as translation
 from almonium_studio.translations.tasks import prepare_translation, translate_edition_inline
 
 
+def _plans_context() -> dict:
+    every_meter = plan_meters(include_archived=True)
+    meters = [meter for meter in every_meter if not meter.archived]
+    return {
+        "meters": meters,
+        "archived_meters": archived_plan_meters(every_meter),
+        "routing": plan_routing(meters),
+        "key_providers": key_providers(),
+        "switch": plan_or_api_levels(),
+    }
+
+
 @staff_member_required
 def dashboard(request: HttpRequest) -> HttpResponse:
     catalogue = catalogue_page(request.GET, catalogue_groups(Work.Visibility.PUBLIC))
-    every_meter = plan_meters(include_archived=True)
-    meters = [meter for meter in every_meter if not meter.archived]
     return render(
         request,
         "catalog/dashboard.html",
@@ -103,11 +113,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             "catalogue": catalogue,
             "groups": catalogue.groups,
             "summary": catalogue.summary,
-            "meters": meters,
-            "archived_meters": archived_plan_meters(every_meter),
-            "routing": plan_routing(meters),
-            "key_providers": key_providers(),
-            "switch": plan_or_api_levels(),
+            **_plans_context(),
             "guard": _guard_context(),
             "budgets": _budgets_context(),
             "factory": _factory_context(),
@@ -144,6 +150,14 @@ def queues_now(request: HttpRequest) -> HttpResponse:
     """The queues' part of the dashboard alone; the page asks for it every few seconds."""
 
     return render(request, "catalog/_queues.html", {"queues": queues()})
+
+
+@staff_member_required
+def plans_now(request: HttpRequest) -> HttpResponse:
+    """The AI entry of the dashboard alone, for its own buttons: the page around it counts
+    every edition, and pausing an account waits for none of that."""
+
+    return render(request, "catalog/plans_now.html", _plans_context())
 
 
 def _promotion_sync_context(request: HttpRequest) -> dict:
@@ -364,7 +378,7 @@ def queue_metadata_detection(request: HttpRequest, edition_id: str) -> HttpRespo
         detect_edition_metadata.delay(str(edition.id), rerun=True)
         messages.success(
             request,
-            "Metadata detection queued. Reload in a moment: detected values are labelled "
+            "Metadata detection queued. Detected values appear here, labelled, "
             "and wait for your confirmation. Fields you confirmed before are kept.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)
@@ -762,6 +776,8 @@ def _promotion_context(edition: Edition, pipeline_runs) -> dict:
 @require_POST
 def retry_failed_edition(request: HttpRequest, edition_id: str) -> HttpResponse:
     edition = get_object_or_404(Edition.objects.select_related("work"), id=edition_id)
+    # Pressed in the catalogue's list, it leaves the editor in the list.
+    in_list = request.POST.get("next") == "dashboard"
     if edition.status != Edition.Status.FAILED:
         messages.error(request, "Only failed editions can be retried.")
     elif retry_source_download(edition):
@@ -782,7 +798,8 @@ def retry_failed_edition(request: HttpRequest, edition_id: str) -> HttpResponse:
             messages.error(request, str(error))
         else:
             messages.success(request, "Adaptation resumed; completed chunks are reused.")
-            return redirect("catalog:edition-detail", edition_id=run.edition_id)
+            if not in_list:
+                return redirect("catalog:edition-detail", edition_id=run.edition_id)
     elif edition.source_file:
         process_book_pipeline.delay(str(edition.id))
         messages.success(request, "Source reprocessing queued.")
@@ -807,6 +824,8 @@ def retry_failed_edition(request: HttpRequest, edition_id: str) -> HttpResponse:
         messages.success(request, f"Translation resubmitted on the {tier} tier ({mode}).")
     else:
         messages.error(request, "No source file or normalized content is available to retry.")
+    if in_list:
+        return redirect("catalog:dashboard")
     return redirect("catalog:edition-detail", edition_id=edition.id)
 
 

@@ -132,6 +132,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 .history-older { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .8rem; }
 .history-older summary { cursor: pointer; color: var(--accent); font-size: .85rem; font-weight: 700; }
 .message { margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid #c3dccb; border-radius: 10px; background: #e1eee5; line-height: 1.45; overflow-wrap: anywhere; }
+/* page.js: what the server said after a button, in the corner, and the button while it waits. */
+.toasts { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60; display: grid; gap: .6rem; width: min(26rem, calc(100vw - 2.5rem)); }
+.toasts .message { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; margin: 0; box-shadow: 0 16px 40px rgba(61,45,31,.16); font-size: .9rem; }
+.toasts .message span { min-width: 0; }
+.toast-close { flex: none; margin: -.2rem -.35rem 0 0; padding: .1rem .4rem; border: 0; background: none; color: inherit; font-size: 1.1rem; line-height: 1.2; cursor: pointer; }
+form[data-sending] { cursor: progress; }
+form[data-sending] button { opacity: .55; pointer-events: none; }
 .message.error { border-color: #e8c9c4; background: #f6dfdc; color: #7c332b; }
 .message.warning { border-color: #ecd9ae; background: #fbf1dc; color: #5e4410; }
 .message.info, .message.debug { border-color: var(--line); background: var(--card); }

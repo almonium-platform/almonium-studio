@@ -12,11 +12,7 @@
     <a class="button button-small" href="{% url 'catalog:upload' %}">Upload source</a>
   </div>
 </div>
-{% if meters %}
-<a class="plan-meters-inline" href="#plans" data-open-plans title="The AI this machine can call: open for the switches">
-  {% for meter in meters %}<span class="plan-meter-inline{% if meter.stale %} plan-meter-stale{% endif %}{% if meter.paused %} plan-meter-paused{% endif %}{% if meter.in_use %} plan-meter-in-use{% endif %}"{% if meter.in_use %} title="In use now: {{ meter.used_by|join:', ' }}"{% endif %}>{{ meter.short_label }} <span class="run-bar"><span style="width:{{ meter.week_percent }}%"></span></span>{{ meter.week_percent }}%{% if meter.paused %} ⏸{% endif %}</span>{% endfor %}
-</a>
-{% endif %}
+{% include "catalog/_plans_line.html" %}
 
 <div class="catalogue" {% live_catalogue "public" %}>
   <form class="catalogue-filters" method="get" action="" data-results="{% url 'catalog:catalogue-results' %}">

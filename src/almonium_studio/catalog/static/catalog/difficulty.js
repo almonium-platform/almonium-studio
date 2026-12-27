@@ -7,8 +7,13 @@
   "use strict";
 
   var SHOWN = 5;
+  // What was chosen on this page, for the table that replaces this one after a refresh.
+  var kept = {};
 
   function apply(table) {
+    if (table.dataset.expanded === undefined && kept.expanded) table.dataset.expanded = kept.expanded;
+    if (table.dataset.filter === undefined && kept.filter) table.dataset.filter = kept.filter;
+    kept = { expanded: table.dataset.expanded, filter: table.dataset.filter };
     var rows = table.querySelectorAll(".difficulty-chapter");
     var all = table.dataset.expanded === "1";
     var filter = table.dataset.filter || "all";

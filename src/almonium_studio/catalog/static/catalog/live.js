@@ -21,6 +21,8 @@
   var timer = null;
   var refreshing = false;
   var pending = false;
+  // Counts the swaps page.js made, so a page asked for before one is not put over it.
+  var swaps = 0;
 
   function busy() {
     if (root.querySelector("form[aria-busy=true]")) return true;
@@ -68,6 +70,7 @@
     refreshing = true;
     pending = false;
     var url = location.href;
+    var seen = swaps;
     fetch(url, { credentials: "same-origin" })
       .then(function (response) {
         if (!response.ok || response.redirected) throw new Error("page unavailable");
@@ -75,7 +78,7 @@
       })
       .then(function (markup) {
         // A filter or form may have changed while the page was loading.
-        if (url !== location.href || busy()) pending = true;
+        if (url !== location.href || seen !== swaps || busy()) pending = true;
         else swap(markup);
       })
       .catch(function () { pending = true; })
@@ -84,7 +87,7 @@
 
   function poll() {
     timer = null;
-    if (document.hidden) return;
+    if (document.hidden || !root.dataset.live) return;
     fetch(root.dataset.live, { credentials: "same-origin", headers: { Accept: "application/json" } })
       .then(function (response) {
         if (!response.ok || response.redirected) throw new Error("activity unavailable");
@@ -111,6 +114,15 @@
   // A field someone was sitting in no longer blocks the swap once they leave it.
   document.addEventListener("focusout", function () {
     if (pending) setTimeout(refresh, 0);
+  });
+
+  document.addEventListener("page:swapped", function (event) {
+    swaps += 1;
+    if (event.detail.part) return;
+    root = event.detail.root;
+    fingerprint = root.dataset.liveFingerprint || "";
+    pending = false;
+    schedule(ACTIVE_INTERVAL);
   });
 
   // The first poll is soon whatever the page shows: it learns whether a job is

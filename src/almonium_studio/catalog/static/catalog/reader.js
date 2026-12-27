@@ -91,6 +91,19 @@
     refresh(parts);
   });
 
+  // A block being edited stays open when another button refreshes the page around it.
+  document.addEventListener("live:refreshed", function () {
+    document.querySelectorAll("[data-editor][hidden] [data-editor-text]").forEach(function (text) {
+      if (text.value === text.defaultValue) return;
+      var parts = editorParts(text.closest("[data-edit-scope]"));
+      parts.view.hidden = true;
+      parts.editor.hidden = false;
+      if (parts.row) parts.row.classList.add("is-editing");
+      fit(parts.text);
+      refresh(parts);
+    });
+  });
+
   // Provenance popovers.
   function closePopovers(except) {
     document.querySelectorAll("[data-provenance-toggle][aria-expanded='true']").forEach(function (toggle) {

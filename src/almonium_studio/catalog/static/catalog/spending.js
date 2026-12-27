@@ -62,6 +62,8 @@
   if (document.readyState === "complete") newestFirst();
   else window.addEventListener("load", newestFirst);
 
+  document.addEventListener("live:refreshed", newestFirst);
+
   ["mouseover", "focusin"].forEach(function (kind) {
     document.addEventListener(kind, function (event) {
       var column = event.target.closest && event.target.closest(".spend-column");

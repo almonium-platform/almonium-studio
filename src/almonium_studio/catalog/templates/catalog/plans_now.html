@@ -1,0 +1,6 @@
+{# What page.js puts on the dashboard after a button of the AI entry: each part by its id. #}
+<main class="shell" data-part>
+{% for message in messages %}<div class="message{% if message.tags %} {{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}
+{% include "catalog/_plans_line.html" %}
+{% include "catalog/_plans.html" %}
+</main>
