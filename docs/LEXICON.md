@@ -2713,6 +2713,15 @@ would keep out. A transcription is the same value to the second look whatever it
 so nothing decided about a Polish or Dutch transcription is asked again. A transcription that is wrong in some
 other way stays wrong here: this pass can add dots only.
 
+What it did, the same night: the first round put the dots into 157,149 transcriptions in 58,833 files, with no
+file left alone by a rule or the dictionary's check. It refused 14 answers (the model had changed a sound, or
+dropped a length mark) and held 14 where the second model counted other syllables. A second round over those 28
+(`collect` sets the first round aside and asks only about what still wants dots) wrote 24 more, the two models
+now agreeing on every judgement. Three entries are left, four transcriptions: Dutch *beeldmateriaal*, where the
+model keeps lengthening a vowel, and the Polish phrases *sam z siebie* and *w takim układzie*, whose stored
+transcriptions are malformed (a dot after the tie mark) and cannot be mended by adding dots. The first model's
+calls cost $4.02 and the second's $0.63.
+
 **The second look read copies that are published nowhere.** A word written under two of its spellings is
 published under one (`ingest_v4.find_duplicates`: урожай is served as врожай, akasa as akasha), and ingest drops
 the other copy. The second look read the entries without that, asked about the copies too, and their answers
@@ -3281,6 +3290,7 @@ Three things read the table:
   and no reading keeps it, since nothing else says its stress. The headword's transcription is never touched.
   Counted before the run, on the laptop's copy: 28,881 form transcriptions in 8,334 Ukrainian files and 3,247 in
   1,178 Italian files, and no other change in those files. What they were is in the data repository's history.
+  The run of 27 December took off exactly those.
 - **The dictionary service and the apps.** `published_schema.py` writes the table into the service
   (`src/main/resources/lexicon/pronunciation-guide.json`, beside the schema; a test fails when it is stale), and
   every answer names its language's value as `pronunciationGuide`. The apps lead with what it names and keep the
