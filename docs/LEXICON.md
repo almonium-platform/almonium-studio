@@ -5576,6 +5576,17 @@ only what the first round lacked, 2,007 texts).
 | Answer tokens a sense | 306 | 329 | 188 | 261 |
 | List price, a thousand senses | $7.00 | $3.80 | $11.42 | $3.86 |
 
+**GPT-6.3 Astra, 27 December 2026.** The Astra of the table is 6.2: the trial named its version by hand a few
+days after 6.3 was out (since that day a step names the line and `ai/models.py` says which model it is). 6.3
+was asked the same 496 senses under the rules of form that came after the trial (it sends a list back once),
+and the same three judges read what it gave that no round before had (round 3). 7,500 translations, 15.1 a
+sense, 19.0% with a `when`, six sense-languages left empty. First choices faulted by two judges or more: 37 of
+4,458 (0.83%), level with Opus (0.81%). All its translations faulted by two or more: 167 (2.23%), against
+Opus's 1.49%: the second and third words are weaker. Called wrong by two or more: 0.27%. The plan's share:
+$0.53 for the 496 senses with the send-backs ($1.07 a thousand, 4.6 points of a Codex week), against Opus's
+$0.22 a thousand (0.5 points of a Claude week). It gives the same first word as Opus in 66.5% of places. The
+other writers were not asked again under the rules of form, so their figures are of the first prompt.
+
 With the two Claude judges alone (before GPT was asked) both faulted 0.84% of Opus's and 1.11% of Sonnet's.
 A Codex call carries some twenty thousand tokens of its own beside the question, which is most of what
 Astra costs. Two writers give the same first word in 68% to 84% of the 4,464 places (Opus and Sonnet
