@@ -45,6 +45,23 @@ def by_headword(raw):
     return found
 
 
+def sense_spellings(entry):
+    """Sense spellings are references to the lexeme's spellings, not another spelling table.
+    Keep their order. A per-sense frequency cannot be applied to every use of the name.
+    """
+    for lx in entry.get("lexemes") or []:
+        if not isinstance(lx, dict):
+            continue
+        known = [sp.get("text") for sp in lx.get("spellings", []) if isinstance(sp, dict)]
+        for sense in lx.get("senses") or []:
+            if not isinstance(sense, dict) or not isinstance(sense.get("spellings"), list):
+                continue
+            for i, ref in enumerate(sense["spellings"]):
+                if (isinstance(ref, dict) and set(ref) <= {"text", "frequency"}
+                        and ref.get("text") in known and ref.get("frequency") in (None, "mainly", "often")):
+                    sense["spellings"][i] = ref["text"]
+
+
 def problem(lang, answers, inventories):
     if len(answers) != 1:
         return "Return exactly one entry with this exact headword in the array."
@@ -55,6 +72,7 @@ def problem(lang, answers, inventories):
     # default to the senses it applies to. A malformed member must not strand its neighbours.
     try:
         entry, _ = in_place.shaped(lang, entry)
+        sense_spellings(entry)
     except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
         return f"Malformed entry: {str(error)[:120]}"
     answers[0] = entry

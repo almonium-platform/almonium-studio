@@ -162,3 +162,18 @@ def test_limit_stop_and_a_short_last_group(writer, tmp_path):
     run("--limit", "3", "--batch-size", "2")
     assert len(calls) == 2 and "Headword: Leicester" in calls[1]
     assert json.loads((path / "Leicester.meta.json").read_text())["batch_size"] == 1
+
+
+def test_a_sense_refers_to_declared_spellings_by_text_and_keeps_their_order():
+    name = entry("Anne")
+    lx = name["lexemes"][0]
+    lx["spellings"] = [{"text": "Anne"}, {"text": "Ann"}]
+    sense = lx["senses"][0]
+    sense["spellings"] = [{"text": "Ann", "frequency": "mainly"}, {"text": "Anne"}]
+    name_batches.sense_spellings(name)
+    assert sense["spellings"] == ["Ann", "Anne"]
+    assert lx["spellings"] == [{"text": "Anne"}, {"text": "Ann"}]
+    unknown = [{"text": "Anna"}, {"text": "Ann", "varieties": ["en-US"]}]
+    sense["spellings"] = list(unknown)
+    name_batches.sense_spellings(name)
+    assert sense["spellings"] == unknown
