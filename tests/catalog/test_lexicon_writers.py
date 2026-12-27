@@ -582,3 +582,76 @@ def test_a_publish_whose_program_stopped_does_not_stop_the_ones_after_it():
         started_at=timezone.now() - timedelta(hours=4)
     )
     assert request_publish(target="dictionary").status == "queued"
+
+
+@pytest.fixture
+def server_codex(settings, monkeypatch):
+    settings.LEXICON_PUBLISH_TARGETS = ["dictionary"]
+    settings.AI_PLANS = "codex"
+    settings.LEXICON_GATEWAY_URL = "https://studio.example/api/v1"
+    settings.CODEX_HOMES = ["/plans/home", "/plans/family"]
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test-studio")
+
+
+@pytest.mark.parametrize("word_list", ["names", "booknames"])
+def test_astra_name_lists_use_the_server_queue_in_eights(server_codex, word_list, client):
+    user = get_user_model().objects.create_user("names-editor", is_staff=True)
+    client.force_login(user)
+    page = client.get(reverse("catalog:operations"), {"show": "entries"}).content.decode()
+    assert "codex" in page and lexicon_writers.ASTRA in page
+    client.post(
+        reverse("catalog:lexicon-writer"),
+        dict(
+            action="add",
+            language="en",
+            word_list=word_list,
+            account="codex",
+            model=lexicon_writers.ASTRA,
+            workers=46,
+            start="1",
+        ),
+    )
+    (row,) = lexicon_writers.desired()
+    assert row["run"]
+    env = row["env"]
+    assert "ALMONIUM_GATEWAY_URL=https://studio.example/api/v1" in env
+    assert "SCRIPT=seat_writer.py" in env
+    assert f"--seat codex:{lexicon_writers.ASTRA}:high --headwords {word_list}" in env
+    assert "--out review-writer-codex-astra-high-names --for-dictionary --workers 46 " in env
+    assert "--batch-size 8" in env and "--book-run" not in env
+    assert "CLAUDE_CONFIG_DIR" not in env
+
+
+def test_only_server_name_lists_can_use_astra_and_the_larger_worker_limit(server_codex, settings):
+    args = dict(account="codex", model=lexicon_writers.ASTRA, word_list="names")
+    with pytest.raises(ValueError, match="names or booknames"):
+        _add(**{**args, "word_list": "healthy"})
+    with pytest.raises(ValueError, match="codex serves"):
+        _add(account="codex", word_list="names")
+    with pytest.raises(ValueError, match="workers"):
+        _add(**args, workers=73)
+    with pytest.raises(ValueError, match="workers"):
+        _add(account="antigravity-cli", model=lexicon_writers.GEMINI_MODELS[0], workers=7)
+    settings.LEXICON_PUBLISH_TARGETS = []
+    assert "codex" not in lexicon_writers.accounts()
+    with pytest.raises(ValueError, match="accounts"):
+        _add(**args)
+
+
+def test_astra_writer_waits_for_a_gateway_and_an_open_plan(server_codex, settings, host):
+    from almonium_studio.catalog.models import PlanAccount, PlanAccountPause
+
+    writer = _add(account="codex", model=lexicon_writers.ASTRA, word_list="booknames")
+    lexicon_writers.set_running(writer, True, by="editor")
+    PlanAccountPause.objects.create(provider="codex", account="home")
+    assert lexicon_writers.desired()[0]["run"]
+    plan = PlanAccount.objects.create(provider="codex", account="family", archived=True)
+    row = lexicon_writers.desired()[0]
+    assert not row["run"] and row["held"] == "account paused"
+    plan.delete()
+    settings.LEXICON_GATEWAY_URL = ""
+    row = lexicon_writers.desired()[0]
+    assert not row["run"] and row["held"] == "gateway unavailable" and not row["env"]
+    systemd = FakeSystemd()
+    lexicon_writers.reconcile(runner=systemd)
+    assert not any("start " in command for command in systemd.calls)

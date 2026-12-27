@@ -31,11 +31,11 @@ def assignments(language, *, lock=False):
     for writer in dict.fromkeys([words, names]):
         if writer is None:
             continue
-        key = (lexicon_writers.provider_of(writer.account), writer.account)
+        hold = lexicon_writers.account_hold(writer.account, paused, archived)
         label = "Words and names" if words == names else "Words" if writer == words else "Names"
         blocked = ""
-        if key in archived:
-            blocked = "Account archived"
+        if hold in ("account archived", "gateway unavailable"):
+            blocked = hold.capitalize()
         elif not writer.running and writer.last_line != "done":
             blocked = "Writer off"
         rows.append(
@@ -45,7 +45,7 @@ def assignments(language, *, lock=False):
                 words=writer == words,
                 names=writer == names,
                 blocked=blocked,
-                held=key in paused,
+                held=hold == "account paused",
             )
         )
     return rows

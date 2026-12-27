@@ -47,6 +47,11 @@ GEMINI_ACCOUNT = "antigravity-cli"
 GEMINI_MODELS = (current("neon"), current("carbon"), "claude-opus-5-5")
 EFFORTS = ("low", "medium", "high")
 MAX_WORKERS = 6
+# The server's asks queue is shared across three hosts. These are concurrent
+# requests to that queue. A Codex writer never starts a CLI on the writer host.
+CODEX_POOL = "codex"
+ASTRA = current("astra")
+ASTRA_MAX_WORKERS = 72
 SERVICE = "almonium-lexicon-writer"
 UNIT = f"{SERVICE}@.service"
 
@@ -78,24 +83,51 @@ def claude_accounts() -> list[str]:
 def provider_of(account: str) -> str:
     """The plan an account's writer runs on, as the meters name it."""
 
+    if account == CODEX_POOL:
+        return "codex"
     return "antigravity" if account == GEMINI_ACCOUNT else "claude-code"
 
 
-def accounts() -> list[str]:
-    """Every account a writer may use: the Claude accounts, then Google's plan."""
+def codex_gateway() -> list[str]:
+    """Only the production dictionary host can dispatch pooled requests."""
 
-    return [*claude_accounts(), GEMINI_ACCOUNT]
+    from almonium_studio.ai.gateway import plans_here
+
+    if (
+        "dictionary" in settings.LEXICON_PUBLISH_TARGETS
+        and "codex" in plans_here()
+        and settings.CODEX_HOMES
+    ):
+        return gateway_lines()
+    return []
+
+
+def accounts() -> list[str]:
+    """Offer Astra only on the dictionary host with a working gateway configuration."""
+
+    offered = [*claude_accounts(), GEMINI_ACCOUNT]
+    if codex_gateway():
+        offered.append(CODEX_POOL)
+    return offered
 
 
 def choices() -> dict:
     """What the form that adds a writer offers."""
 
+    from almonium_studio.spending.estimates import unavailable
+
+    offered = accounts()
+    models = (*MODELS, *(m for m in GEMINI_MODELS if m not in MODELS))
+    astra = CODEX_POOL in offered
     return {
         "languages": LANGUAGES,
-        "accounts": accounts(),
-        "models": (*MODELS, *(m for m in GEMINI_MODELS if m not in MODELS)),
+        "accounts": offered,
+        "models": (*models, ASTRA) if astra else models,
+        "astra": ASTRA if astra else "",
+        "price": unavailable("the writer checks which entries are missing on the host"),
+        "ordinary_max": MAX_WORKERS,
         "efforts": EFFORTS,
-        "max_workers": MAX_WORKERS,
+        "max_workers": ASTRA_MAX_WORKERS if astra else MAX_WORKERS,
     }
 
 
@@ -119,11 +151,14 @@ def add_writer(
     word_list = word_list.strip()
     if not word_list or not all(c.isalnum() or c in "-_" for c in word_list):
         raise ValueError("Name the headword list as its file is named, e.g. all.")
-    if not 1 <= workers <= MAX_WORKERS:
-        raise ValueError(f"A writer has 1 to {MAX_WORKERS} workers.")
+    if account == CODEX_POOL and word_list not in ("names", "booknames"):
+        raise ValueError("Choose names or booknames for Astra.")
+    limit = ASTRA_MAX_WORKERS if account == CODEX_POOL else MAX_WORKERS
+    if not 1 <= workers <= limit:
+        raise ValueError(f"A writer has 1 to {limit} workers.")
     if not 1 <= pause_at_percent <= 100:
         raise ValueError("Pause the writer at 1 to 100 percent of the five-hour window.")
-    served = GEMINI_MODELS if account == GEMINI_ACCOUNT else MODELS
+    served = {CODEX_POOL: (ASTRA,), GEMINI_ACCOUNT: GEMINI_MODELS}.get(account, MODELS)
     if model not in served or effort not in EFFORTS:
         raise ValueError(
             f"Choose an effort from the list and a model {account} serves: {', '.join(served)}."
@@ -305,6 +340,22 @@ def env_text(writer: LexiconWriter) -> str:
         else None
     )
     priority = f" --book-run {run.pk}" if run else ""
+    if writer.account == CODEX_POOL:
+        gateway = codex_gateway()
+        if not gateway:
+            return ""
+        # An edition supplies its own mix of words. Only whole name lists use batches.
+        mode = priority or " --batch-size 8"
+        return "\n".join(
+            [
+                *gateway,
+                "SCRIPT=seat_writer.py",
+                f"ARGS=--seat codex:{ASTRA}:{writer.effort} --headwords {writer.word_list}"
+                f" --langs {writer.language} --out review-writer-codex-astra-{writer.effort}-names"
+                f" --for-dictionary --workers {writer.workers} --budget-usd 100000{mode}",
+                "",
+            ]
+        )
     if writer.account == GEMINI_ACCOUNT:
         # the CLI has no meter a writer could pause on: it waits at the plan's wall instead
         return "\n".join(
@@ -378,6 +429,10 @@ def reconcile(*, runner: Runner = subprocess.run) -> list[str]:
     known = set()
     for writer in LexiconWriter.objects.all():
         unit = f"{SERVICE}@{writer.id}.service"
+        # Codex writers belong to the production host reconciler only. A stale
+        # row in a local database must never start a laptop writer.
+        if writer.account == CODEX_POOL:
+            continue
         known.add(unit)
         env_file = config / f"lexicon-writer-{writer.id}.env"
         changed = not env_file.is_file() or env_file.read_text() != env_text(writer)
@@ -431,6 +486,20 @@ def reconcile(*, runner: Runner = subprocess.run) -> list[str]:
     return done
 
 
+def account_hold(account: str, paused: set, archived: set) -> str:
+    """Codex chooses among open plans at call time. A single paused plan leaves others usable."""
+
+    if account == CODEX_POOL:
+        plans = {("codex", Path(home).name) for home in settings.CODEX_HOMES}
+        if not codex_gateway():
+            return "gateway unavailable"
+        if not plans - archived:
+            return "account archived"
+        return "" if plans - archived - paused else "account paused"
+    key = (provider_of(account), account)
+    return "account archived" if key in archived else "account paused" if key in paused else ""
+
+
 def desired() -> list[dict]:
     """What the page wants of each writer, for a host that cannot run this code itself.
 
@@ -448,8 +517,7 @@ def desired() -> list[dict]:
     archived = archived_accounts()
     wanted = []
     for writer in LexiconWriter.objects.order_by("id"):
-        key = (provider_of(writer.account), writer.account)
-        held = "account archived" if key in archived else "account paused" if key in paused else ""
+        held = account_hold(writer.account, paused, archived)
         wanted.append(
             {
                 "id": writer.id,

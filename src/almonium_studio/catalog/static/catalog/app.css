@@ -1005,6 +1005,7 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .ops-table small { color: var(--muted); }
 .ops-table td.ops-nowrap { white-space: nowrap; }
 .ops-inline { display: flex; gap: .6rem; align-items: center; margin: 0; white-space: nowrap; }
+.writers-table th, .writers-table td { padding-inline: .36rem; }
 .writers-table td:last-child { width: 1%; }
 .writer-last { max-width: 16rem; }
 .writer-last small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

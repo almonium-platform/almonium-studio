@@ -179,3 +179,28 @@ def test_removing_a_queued_book_cannot_start_an_entire_language(client, book_set
     assert client.get(endpoint, **headers).json() == {"active": False, "empty": True}
     client.post(endpoint, {"empty": True}, content_type="application/json", **headers)
     assert not lexicon_writers.desired()[0]["run"]
+
+
+@pytest.mark.django_db
+def test_astra_book_request_keeps_the_edition_separate_from_the_batch_list(book_setup, settings):
+    from almonium_studio.catalog.models import LexiconWriter
+    from almonium_studio.dictionary import book_sync, lexicon_writers
+
+    settings.LEXICON_PUBLISH_TARGETS = ["dictionary"]
+    settings.AI_PLANS = "codex"
+    settings.LEXICON_GATEWAY_URL = "https://studio.example/api/v1"
+    settings.CODEX_HOMES = ["/plans/home"]
+    writer = LexiconWriter.objects.create(
+        language="en",
+        account="codex",
+        model=lexicon_writers.ASTRA,
+        word_list="booknames",
+        running=True,
+    )
+    assert book_sync.request_sync(book_setup, "editor") == 1
+    run = writer.book_runs.get()
+    row = lexicon_writers.desired()[0]
+    assert row["run"] and f"--book-run {run.pk}" in row["env"]
+    assert "--batch-size" not in row["env"]
+    book_sync.finish(run, "ok")
+    assert "--batch-size 8" in lexicon_writers.desired()[0]["env"]
