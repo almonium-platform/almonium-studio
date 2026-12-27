@@ -152,6 +152,9 @@ PINNED = {
     # the other ten prompts are v4.33's.
     ("en", "v4.34"): "5153e8c902c6", ("de", "v4.34"): "e686a9915834", ("fr", "v4.34"): "4a7d9fdfa57a", ("es", "v4.34"): "938ddbeb202d", ("it", "v4.34"): "6c1a5dba06b4", ("pt", "v4.34"): "4b87744842a5",
     ("ru", "v4.34"): "8c18911bd5c6", ("uk", "v4.34"): "cb6574aea92e", ("pl", "v4.34"): "be08ec20a258", ("nl", "v4.34"): "fdb0e715e159", ("sv", "v4.34"): "eda78d876d73", ("tr", "v4.34"): "c276981ba741",
+    # v4.35: v4.34's form rule was a mistake and is undone (the voices are driven by the transcription): every prompt is v4.33's again.
+    ("en", "v4.35"): "5153e8c902c6", ("de", "v4.35"): "e686a9915834", ("fr", "v4.35"): "4a7d9fdfa57a", ("es", "v4.35"): "938ddbeb202d", ("it", "v4.35"): "19155180e9bf", ("pt", "v4.35"): "4b87744842a5",
+    ("ru", "v4.35"): "8c18911bd5c6", ("uk", "v4.35"): "9eb4a515d299", ("pl", "v4.35"): "be08ec20a258", ("nl", "v4.35"): "fdb0e715e159", ("sv", "v4.35"): "eda78d876d73", ("tr", "v4.35"): "c276981ba741",
 }
 ANSWER = """# Review
 

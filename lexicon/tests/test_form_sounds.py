@@ -83,14 +83,3 @@ def test_no_table_of_words_stands_beside_the_scripts():
     and were written into the entries they filled; a new one would be a second place to keep in step."""
     here = Path(form_sounds.__file__).resolve().parent
     assert sorted(path.name for path in here.glob("*.tsv")) == []
-
-
-def test_a_form_that_carries_its_stressed_spelling_carries_no_transcription():
-    lexeme = {"lemma": "рука", "pronunciations": [{"variety": "uk-UA", "ipa": "/ru.ˈkɑ/", "reading": "рука́"}], "forms": [
-        {"form": "руки", "reading": "руки́", "ipa": {"uk-UA": "/ru.ˈkɪ/"}},      # its reading says it
-        {"form": "рук", "ipa": {"uk-UA": "/ˈruk/"}},                             # one syllable: no stress to mark
-        {"form": "руку", "ipa": {"uk-UA": "/ˈru.ku/"}},                          # nothing else says its stress: kept
-        {"form": "руці", "reading": "руці́"}]}
-    assert form_sounds.unneeded(lexeme) == 2
-    assert [("ipa" in form) for form in lexeme["forms"]] == [False, False, True, False]
-    assert lexeme["pronunciations"][0]["ipa"] == "/ru.ˈkɑ/" and form_sounds.unneeded(lexeme) == 0

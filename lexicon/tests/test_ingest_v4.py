@@ -483,6 +483,9 @@ def test_a_ukrainian_noun_gets_the_declension_its_gender_ending_and_genitive_sho
 def test_a_transcription_gets_the_dot_it_lacks_before_a_stress_mark():
     assert ingest_v4.dotted("/əˈlaʊ/") == "/ə.ˈlaʊ/"
     assert ingest_v4.dotted("/ˌɪn.təˈɹɛs.tɪd/") == "/ˌɪn.tə.ˈɹɛs.tɪd/"
+    # no syllable ends right after a stress mark, or after the tie that joins two words into one syllable
+    assert ingest_v4.dotted("/bras.ˈ.lɛt/") == "/bras.ˈlɛt/" and ingest_v4.dotted("/ˈfyː.ʁɐ.pʁɪn.ˌ.tsiːp/") == "/ˈfyː.ʁɐ.pʁɪn.ˌtsiːp/"
+    assert ingest_v4.dotted("/f‿ˈta.kʲim u.ˈkwa.d͡ʑɛ/") == "/f‿ˈta.kʲim u.ˈkwa.d͡ʑɛ/" == ingest_v4.dotted("/f‿.ˈta.kʲim u.ˈkwa.d͡ʑɛ/")
     for already in ("/ˈliːd/", "/ə.ˈlaʊ/", "/ˈmʌ.ðɚ ˈɪn.lɔː/", "/ˈɡɪv ˈʌp/"):
         assert ingest_v4.dotted(already) == already
     raw = entry("allow", lexeme("allow", "VERB", pronunciations=[{"variety": "en-US", "ipa": "/əˈlaʊ/"}, {"variety": "en-GB", "ipa": "/ə.ˈlaʊ/"}],

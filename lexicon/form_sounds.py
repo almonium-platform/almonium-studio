@@ -98,20 +98,3 @@ def settle(lang, lexeme):
     return sum(_list(lexeme, form, features, reading=reading)
                for form, features, reading in (italian_present(lexeme.get("lemma"), first) if first else []))
 
-
-VOWELS = set("aeiouyàèéìòóùаеёиоуыэюяєії")
-
-
-def unneeded(lexeme):
-    """Take the transcription off the forms of a language led by its stressed spelling (prompting.PRONUNCIATION_GUIDE:
-    Ukrainian, Russian, Italian): a form that carries its reading, or has one syllable and so no stress to mark,
-    carries no ipa (prompt v4.34). A form of more syllables with a transcription and no reading keeps it, since
-    nothing else says its stress. The headword's own transcription is not touched. Returns how many it took off."""
-    taken = 0
-    for form in lexeme.get("forms") or []:
-        if not isinstance(form, dict) or not form.get("ipa"):
-            continue
-        if form.get("reading") or sum(letter in VOWELS for letter in str(form.get("form") or "").lower()) <= 1:
-            del form["ipa"]
-            taken += 1
-    return taken

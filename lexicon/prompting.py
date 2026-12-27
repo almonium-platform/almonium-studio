@@ -32,9 +32,9 @@ HERE = Path("lexicon")
 # Entries written between 11 and 17 November 2026 call shape 4 "schema 3" in their meta, because the two
 # lines were numbered apart; schema_of_meta() reads them right. The file prompts/entry_writer/v4.md is
 # November's; October's prompt of that name is v4oct.md.
-SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4", "v4.31": "4", "v4.32": "4", "v4.33": "4", "v4.34": "4"}
+SCHEMA_OF = {"v1": "2", "v2": "2", "v3": "2", "v4oct": "3", "v5": "3", "v6": "3", "v4": "4", "v4.1": "4", "v4.2": "4", "v4.3": "4", "v4.4": "4", "v4.5": "4", "v4.6": "4", "v4.7": "4", "v4.8": "4", "v4.9": "4", "v4.10": "4", "v4.10e": "4", "v4.11": "4", "v4.11e": "4", "v4.12": "4", "v4.13": "4", "v4.14": "4", "v4.15": "4", "v4.16": "4", "v4.17": "4", "v4.18": "4", "v4.19": "4", "v4.20": "4", "v4.21": "4", "v4.22": "4", "v4.23": "4", "v4.24": "4", "v4.25": "4", "v4.26": "4", "v4.27": "4", "v4.28": "4", "v4.29": "4", "v4.30": "4", "v4.31": "4", "v4.32": "4", "v4.33": "4", "v4.34": "4", "v4.35": "4"}
 # LEXICON_PROMPT_VERSION=v3 writes the old shape (with glosses and cues) into the old directories
-PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.34")
+PROMPT_VERSION = os.environ.get("LEXICON_PROMPT_VERSION", "v4.35")
 SCHEMA_VERSION = SCHEMA_OF[PROMPT_VERSION]
 # what the writers write; LEXICON_OUT puts an experiment in a folder the data sync does not share
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
@@ -137,11 +137,13 @@ VARIETIES = {"en": ["en-US", "en-GB"], "de": ["de-DE"], "uk": ["uk-UA"], "ru": [
 #                  àncora): the "reading" STRESS_V4 asks for
 #   spelling       the spelling says it for nearly every word (Spanish, Polish)
 #   reading        the word is written in a script that does not say its sound, and is read in another (kana, pinyin)
-# One table, read in three places. The writers: a language led by its stressed spelling gives a listed form its
-# reading and no ipa (FORM_SOUND_V4, tests/test_language_ready.py), and form_sounds.unneeded takes the ipa such a form had
-# out of the written entries. The dictionary service: published_schema.py writes the table beside the schema, and
-# every answer names its language's value. The apps: they lead with what the value names and keep the transcription
-# one tap away. The values are mine, read blind by two models on 27 December 2026 (GPT-6.2 and Opus 5.6): the three
+# It says what is shown, not what is kept. The dictionary service: published_schema.py writes the table beside the
+# schema, and every answer names its language's value. The apps: they lead with what the value names and keep the
+# transcription one tap away. A transcription is kept whatever the value: the voices are driven by it (a Ukrainian
+# word with "и" is sent to the engine as IPA, the fallback voices of Ukrainian and Italian take IPA: the backend's
+# docs/TTS_IPA_FINDINGS.md), and a form's clip hangs on its transcription in the dictionary. For half a day (v4.34)
+# the writers of a "stress" language were told to give a form no ipa and ingest took it off the written forms; v4.35
+# undid both, and the transcriptions were put back from the data repository's history. The values are mine, read blind by two models on 27 December 2026 (GPT-6.2 and Opus 5.6): the three
 # of us agreed on nine languages; Korean is theirs against mine; French, German, Dutch and Turkish were two to one;
 # German and Dutch could only be "transcription" in any case, since their entries carry no stressed spelling.
 PRONUNCIATION_GUIDE = {"en": "transcription", "de": "transcription", "fr": "transcription", "pt": "transcription", "nl": "transcription",
@@ -417,6 +419,10 @@ FORM_SOUND_V4 = {
 # ones came with a transcription beside their reading.
 FORM_SOUND_V4[("uk", "v4.34")] = FORM_SOUND_V4["uk"][:-1] + ", and no ipa."
 FORM_SOUND_V4[("it", "v4.34")] = FORM_SOUND_V4["it"][:-1] + ", and no ipa."
+# v4.35: that was a mistake, undone. What a learner is shown and what an entry keeps are two questions: the voices are
+# driven by the transcription (see PRONUNCIATION_GUIDE). Both languages have the rule they had before v4.34.
+FORM_SOUND_V4[("uk", "v4.35")] = FORM_SOUND_V4["uk"]
+FORM_SOUND_V4[("it", "v4.35")] = FORM_SOUND_V4["it"]
 
 # v4.1: a variant chosen by the neighbouring sounds is a spelling of the same lexeme, so that "у" is not bought after "в".
 POSITIONAL_V4 = {
@@ -925,7 +931,7 @@ def examples_v4(lang, version):
 
 def system_prompt_v4(lang, version=None):
     """The system prompt of a schema-4 writer: the production prompt unless another schema-4 version is named."""
-    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.34")
+    version = version or (PROMPT_VERSION if SCHEMA_VERSION == "4" else "v4.35")
     schema_path = HERE / "entry.schema.v4.json"
     whole = lang in PRONUNCIATION_V4 and not (lang in LISTED_SINCE and since_v4(version, LISTED_SINCE[lang]))
     inv = [] if whole else [sounds_v4(v, version) for v in VARIETIES[lang]]

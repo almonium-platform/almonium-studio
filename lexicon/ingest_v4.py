@@ -58,7 +58,7 @@ import note_links  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
 import told_twice  # noqa: E402
-from prompting import PRONUNCIATION_GUIDE, SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
+from prompting import SET_BY_INGEST, TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 CLEAN = OUT / "lexicon-s4"  # schema 4; the name must not match a writer directory (*-v4)
 LANGS = TARGET_LANGUAGES
@@ -107,8 +107,13 @@ def sense_id(lexeme_uuid, definition):
 
 
 def dotted(ipa):
-    """The transcription with a dot before every stress mark that stands inside a word."""
-    return re.sub(r"(?<=[^/.\s\-])(?=[ˈˌ])", ".", ipa) if isinstance(ipa, str) else ipa
+    """The transcription with a dot before every stress mark that stands inside a word, and none where no syllable
+    can end: right after a stress mark (/bras.ˈ.lɛt/), or after the tie that joins two words into one syllable
+    (/f‿.ˈta.kʲim/, which this rule itself wrote until 27 December 2026)."""
+    if not isinstance(ipa, str):
+        return ipa
+    ipa = re.sub(r"(?<=[ˈˌ‿])\.", "", ipa)
+    return re.sub(r"(?<=[^/.\s\-‿])(?=[ˈˌ])", ".", ipa)
 
 
 ITALIAN_CONSONANTS = "pbtdkɡfvszʃmnɲlʎr"
@@ -1184,8 +1189,6 @@ def _settle_once(lang, lexeme, phrases):
     done["initials_set"] += bool(initial.settle(lang, lexeme))
     done["readings_coded"] += said_when.settle(lang, lexeme)
     done["forms_given_their_sound"] += form_sounds.settle(lang, lexeme)
-    if PRONUNCIATION_GUIDE.get(lang) == "stress":
-        done["form_transcriptions_taken_off"] += form_sounds.unneeded(lexeme)
     note_fields.split(lexeme)
     done["note_clauses_read_into_fields"] += note_forms.settle(lang, lexeme)
     done["note_clauses_read_into_fields"] += note_fields.settle(lang, lexeme)
