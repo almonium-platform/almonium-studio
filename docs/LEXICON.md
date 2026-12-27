@@ -2717,9 +2717,9 @@ What it did, the same night: the first round put the dots into 157,149 transcrip
 file left alone by a rule or the dictionary's check. It refused 14 answers (the model had changed a sound, or
 dropped a length mark) and held 14 where the second model counted other syllables. A second round over those 28
 (`collect` sets the first round aside and asks only about what still wants dots) wrote 24 more, the two models
-now agreeing on every judgement. Three entries are left, four transcriptions: Dutch *beeldmateriaal*, where the
-model keeps lengthening a vowel, and the Polish phrases *sam z siebie* and *w takim układzie*, whose stored
-transcriptions are malformed (a dot after the tie mark) and cannot be mended by adding dots. The first model's
+now agreeing on every judgement. Three entries were left, four transcriptions: Dutch *beeldmateriaal*, where the
+model kept lengthening a vowel (it was right: see v4.35 below), and the Polish phrases *sam z siebie* and *w takim
+układzie*, whose stored transcriptions had a dot after the tie mark. All three were mended later that day. The first model's
 calls cost $4.02 and the second's $0.63.
 
 **The second look read copies that are published nowhere.** A word written under two of its spellings is
@@ -3290,7 +3290,7 @@ Three things read the table:
   and no reading keeps it, since nothing else says its stress. The headword's transcription is never touched.
   Counted before the run, on the laptop's copy: 28,881 form transcriptions in 8,334 Ukrainian files and 3,247 in
   1,178 Italian files, and no other change in those files. What they were is in the data repository's history.
-  The run of 27 December took off exactly those.
+  The run of 27 December took off exactly those, and v4.35 below put every one back.
 - **The dictionary service and the apps.** `published_schema.py` writes the table into the service
   (`src/main/resources/lexicon/pronunciation-guide.json`, beside the schema; a test fails when it is stale), and
   every answer names its language's value as `pronunciationGuide`. The apps lead with what it names and keep the
@@ -3303,6 +3303,43 @@ learner; what a writer should give their forms is a separate question.
 
 A new language gets its value before it is written (`language_ready.py` lists the table as a part no language may
 lack).
+
+### Prompt v4.35: the table says what is shown, not what is kept (27 December 2026)
+
+v4.34's first two readers of the table, the writers and the pass over the written entries, were a mistake, undone
+the same day on the owner's question. What a learner needs to see and what an entry must keep are two questions,
+and the October experiments answer the second (the backend's `docs/TTS_IPA_FINDINGS.md`): the voices are driven by
+the transcription. ElevenLabs turns a stressed "и" into "і" when a Ukrainian word is sent with a stress mark, so a
+word with "и" goes to it as IPA with /ɨ/, and the stress mark of every other word is worked out from the
+transcription (`tts_recipe.uk_input`); the fallback voices of Ukrainian (WaveNet) and Italian (Chirp) take IPA; and
+in the dictionary a form's clip hangs on the form's transcription, so a form without one cannot be voiced at all.
+No clip was lost: no Ukrainian or Italian audio had been rendered.
+
+- **The writers.** `FORM_SOUND_V4` for Ukrainian and Italian is what it was before v4.34, and the Ukrainian writer
+  sees its example entries with their form transcriptions again (`gold/v4.35/uk.json`, the set of `gold/uk.json`).
+  All twelve prompts are v4.33's to the letter. Entries written in the hours of v4.34 have forms without a
+  transcription, as 55% of Ukrainian forms always had.
+- **The written entries.** `form_sounds.unneeded` is gone, and the transcriptions it took off were put back from
+  the data repository's history, each into the form it stood on: 28,881 in 8,334 Ukrainian files and 3,247 in 1,178 Italian
+  files, and every one of those files is again what it was before the pass, to the letter.
+- **The apps** are as v4.34 left them: they lead with what the table names and fold the transcription away.
+
+Open, and the owner's to decide when forms get audio: a Ukrainian form carries a transcription only where the
+writer happened to give one (45% of forms; no Russian form has one, by its rule). A voice for forms needs it on
+every form, or a rule that builds the engine's input from the stressed spelling, proved by ear first.
+
+The same change mends the rule that adds a dot before a stress mark (`ingest_v4.dotted`): it wrote one after the
+tie mark that joins two words into one syllable (/f‿.ˈtakʲim/), and left one standing right after a stress mark
+(/bras.ˈ.lɛt/). Neither is a place where a syllable can end. `in_place.py` mended the nine entries that had one (four Ukrainian,
+two Polish, one each of English, French and German), and the dots pass then finished the two Polish phrases.
+
+Four transcriptions that no rule could mend were written by hand the same day, each after two models (GPT-6.3 Astra
+and Opus 5.6) had transcribed the word without seeing mine: German *Erinnerungslücke* had only /ʔ/ and is now
+/ɛɐ.ˈɪ.nə.ʁʊŋs.ˌlʏ.kə/, as *Erinnerungsstück* and *Lücke* are written; Polish *zakonnicy* had a length mark behind
+its stress mark and is /za.kɔn.ˈɲi.t͡sɨ/, as both models and the English Wiktionary write the double n; Russian
+*потрескивание* had a capital K; Dutch *beeldmateriaal* is /ˈbeːlt.maː.teː.ri.ˌaːl/, as *materiaal* and
+*bouwmateriaal* are written. After that no transcription of any language has a dot beside a stress or tie mark, a
+doubled dot or a capital letter, and no Polish or Dutch one lacks its dots.
 
 ## How long a new entry waits to be published (25 December 2026)
 
