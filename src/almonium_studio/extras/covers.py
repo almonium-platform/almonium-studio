@@ -1,24 +1,22 @@
 """Cover art for a published work, chosen on a plan.
 
-Almonium keeps one cover per work: a public-domain picture from Wikimedia Commons, printed in
-the book's ink. Which files a work may be given is Almonium's decision (its licence rule and
-its search of Commons live there, behind ``/internal/covers``); which of them is the cover is
-decided here, because the eye is a vision model on the owner's plan and the plan's CLI is
-signed in on this machine.
+A work gets one picture shared by all editions. Almonium searches Wikimedia Commons
+and checks final decisions. Studio searches its local museum indexes and judges the
+shortlists through the owner's plan.
 
 For one work: Almonium's candidates are laid out on numbered contact sheets of twelve, a
 model picks one, and the pick is looked at again on its own at full size before it is
 accepted, since a thumbnail hides a caption strip or a page of text and the crop is set from
 the real image. A pick that fails the second look is struck out and the sheets asked again,
 twice at most. A book with no usable picture of its own gets a second chance: the model
-proposes what to search Commons for (its setting, its era, a motif) and chooses among the
-period pictures Almonium clears. A work with nothing good is recorded as such and keeps its
+proposes what to search for (its setting, its era, a motif) and chooses among the
+period pictures, first from the museums and then Commons. A work with no match keeps its
 typographic cover.
 
 Every call goes through ``outside_calls.ask``: on the judge's seat, under the owner's cap and
 paused accounts, recorded in the ledger and found again by content, so a work looked at twice
 buys nothing twice. A held call (a cap, a pause, a plan's limit) raises ``Held``: the work
-stays pending and is taken again by the next publication or ``manage.py choose_covers``.
+stays pending and is taken again by the clock or ``manage.py choose_covers``.
 """
 
 from __future__ import annotations
@@ -30,14 +28,17 @@ import os
 import tempfile
 import time
 from collections.abc import Callable
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from django.conf import settings
 
 from almonium_studio.ai import gateway
+from almonium_studio.extras import museums
 from almonium_studio.spending import outside_calls
 
 CELL, COLUMNS, PER_SHEET = 300, 4, 12
@@ -85,19 +86,18 @@ SECOND_LOOK = (
     "of an object or a place; an image whose subject cannot be shown in a square crop "
     "without a caption, a title or other lettering inside it; a scan too dark, faint or "
     "damaged to read small; a picture that plainly belongs to a different book.\n\n"
-    "focus_x and focus_y give the centre of the square crop as a percentage from the "
-    "image's left edge and from its top edge; set them so the main subject is inside the "
-    "crop and any caption or margin lettering is outside it. reason is one short "
-    "sentence."
+    "focus_x and focus_y position the square within the available travel on each axis. "
+    "0 aligns its left or top edge, 50 centres it, 100 aligns its right or bottom edge. "
+    "Keep the main subject inside the crop and lettering outside. Give one short reason."
 )
 
 QUERIES = (
-    "You help find public-domain cover art on Wikimedia Commons for a classic book that "
-    "has no usable illustrations of its own there. Give six short search queries (two to "
+    "You help find public-domain cover art for a classic book that "
+    "has no usable illustrations of its own. Give six short search queries (two to "
     "five words each) for period paintings, engravings, drawings or old photographs that "
     "would suit its cover: the story's setting (the city, the landscape, the kind of "
     "building or room), its era, a central object, animal or kind of figure. Use concrete "
-    "nouns and place names, in English or the book's own language; add a word such as "
+    "nouns and place names, primarily in English for museum titles; add a word such as "
     "painting, engraving or a decade where it helps. Vary the queries. Do not use the "
     "author's name or the book's title."
 )
@@ -117,7 +117,7 @@ FITTING = (
     "well after the book; a picture whose link to the book is only a word in its file "
     "name; a picture that would mislead about what the book is; a scan too dark, faint or "
     "damaged.\n\n"
-    "Each candidate is listed with the search it came from and its file name. If none "
+    "Each candidate is listed with its source and title. If none "
     "truly suits the book, pick none: a plain typographic cover is better than a picture "
     "that does not belong.\n\n"
     "pick is the number on the image, or 0 for none. reason is one short sentence saying "
@@ -139,10 +139,9 @@ FITTING_LOOK = (
     "a map or diagram; an image whose subject cannot be shown in a square crop without a "
     "caption or other lettering inside it; a scan too dark, faint or damaged to read "
     "small; a picture that does not in fact suit this book.\n\n"
-    "focus_x and focus_y give the centre of the square crop as a percentage from the "
-    "image's left edge and from its top edge; set them so the main subject is inside the "
-    "crop and any caption or margin lettering is outside it. reason is one short "
-    "sentence."
+    "focus_x and focus_y position the square within the available travel on each axis. "
+    "0 aligns its left or top edge, 50 centres it, 100 aligns its right or bottom edge. "
+    "Keep the main subject inside the crop and lettering outside. Give one short reason."
 )
 
 PICK_SCHEMA = {
@@ -191,7 +190,7 @@ class Busy(CoverError):
 
     def __init__(self, message: str, retry_after: int = 60):
         super().__init__(message)
-        self.retry_after = retry_after
+        self.retry_after = max(1, retry_after)
 
 
 def judge_here() -> bool:
@@ -240,6 +239,8 @@ def almonium(
             with urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # noqa: S310
                 return json.loads(response.read())
         except HTTPError as error:
+            if path in ("/candidates", "/fitting") and error.code in (502, 503, 504):
+                raise Busy(f"Search unavailable for {path}") from error
             if error.code in (502, 503, 504) and attempt < RESTART_WAITS:
                 pause(RESTART_WAIT_SECONDS)
                 continue
@@ -256,6 +257,8 @@ def almonium(
         except json.JSONDecodeError as error:
             raise CoverError(f"Almonium answered {path} with something unreadable") from error
         except (URLError, TimeoutError, ConnectionError) as error:
+            if path in ("/candidates", "/fitting"):
+                raise Busy(f"Search unavailable for {path}") from error
             # Almonium restarting under the run (a deploy, a rebuild): an answer already paid
             # for must not be lost to that, so the request waits for it to come back
             if attempt == RESTART_WAITS:
@@ -265,7 +268,7 @@ def almonium(
 
 
 def pending() -> list[str]:
-    """The works Almonium has never had a cover decided for."""
+    """Undecided works and unsuccessful searches due for another look."""
 
     return almonium("/pending", {})
 
@@ -274,11 +277,11 @@ def every_work() -> list[str]:
     return almonium("/works", {})
 
 
-def contact_sheets(candidates: list[dict], folder: Path) -> tuple[list[Path], list[dict]]:
+def contact_sheets(candidates: list[dict], folder: Path) -> tuple[list[Path], list[dict], int]:
     """The candidates that could be fetched, numbered across sheets of twelve.
 
     Returns the sheets and the candidates shown, each with the path of its own file for the
-    second look. One file Commons will not serve must not lose the work its other candidates.
+    second look, and the delay before retrying any unavailable source.
     """
 
     from PIL import Image, ImageDraw, ImageFont  # nothing else here draws
@@ -288,13 +291,30 @@ def contact_sheets(candidates: list[dict], folder: Path) -> tuple[list[Path], li
     except OSError:  # the server's image has no such font
         font = ImageFont.load_default(34)
     thumbs, shown = [], []
+    blocked = {}
     for candidate in candidates[: MAX_SHEETS * PER_SHEET]:
+        host = urlsplit(candidate["imageUrl"]).hostname
+        if host in blocked:
+            continue
         suffix = "png" if candidate["mime"] == "image/png" else "jpg"
         path = folder / f"candidate-{len(shown) + 1}.{suffix}"
         try:
             fetch = Request(candidate["imageUrl"], headers={"User-Agent": USER_AGENT})
-            with urlopen(fetch, timeout=60) as response:  # noqa: S310 - a Commons file
-                path.write_bytes(response.read())
+            with urlopen(fetch, timeout=30) as response:  # noqa: S310
+                data = response.read(2_000_001)
+        except HTTPError as error:
+            if error.code in (429, 503):
+                blocked[host] = museums.retry_after(error)
+            elif error.code >= 500 or error.code in (403, 408):
+                blocked[host] = 300
+            continue
+        except OSError:
+            blocked[host] = 300
+            continue
+        if len(data) > 2_000_000:
+            continue
+        path.write_bytes(data)
+        try:
             thumb = Image.open(path).convert("RGB")
             thumb.thumbnail((CELL - 8, CELL - 8))
         except Exception:  # noqa: BLE001, S112 - any one file may be unreadable
@@ -317,7 +337,7 @@ def contact_sheets(candidates: list[dict], folder: Path) -> tuple[list[Path], li
         target = folder / f"sheet-{len(sheets) + 1}.jpg"
         sheet.save(target, quality=80)
         sheets.append(target)
-    return sheets, shown
+    return sheets, shown, max(blocked.values(), default=0)
 
 
 def _ask(purpose: str, instructions: str, said: str, schema: dict, images: list[str]) -> dict:
@@ -351,10 +371,12 @@ def _judged(offered: dict, folder: Path, instructions: str, look: str, sheets_of
 
     result = {"chosen": None, "focus": (50, 50), "notes": [], "cost": 0.0, "model": None}
     folder.mkdir(parents=True, exist_ok=True)
-    sheets, shown = sheets_of(offered["candidates"], folder)
+    sheets, shown, result["retry"] = sheets_of(offered["candidates"], folder)
     if not sheets:
         return {**result, "notes": ["No candidate could be downloaded."]}
     book = f'The book: "{offered["title"]}" by {offered["author"]}.'
+    if offered.get("publicationYear") and instructions == FITTING:
+        book += f" First published in {offered['publicationYear']}."
     listed = "\n".join(
         f"{number}. [{candidate.get('foundIn') or 'no category'}] {candidate['title']}"
         for number, candidate in enumerate(shown, 1)
@@ -385,7 +407,7 @@ def _judged(offered: dict, folder: Path, instructions: str, look: str, sheets_of
         checked = _ask(
             "cover_check",
             look,
-            f"{book} The image's file name on Commons: {candidate['title']}. "
+            f"{book} Image title: {candidate['title']}. "
             f"Found in: {candidate.get('foundIn') or 'no category'}.",
             LOOK_SCHEMA,
             [candidate["file"]],
@@ -404,10 +426,27 @@ def _judged(offered: dict, folder: Path, instructions: str, look: str, sheets_of
     return result
 
 
+def _commons_search(slug, queries):
+    """Keep each finished query across retries. Deal fairly across the completed lists."""
+    groups = []
+    retry = 0
+    for query in queries:
+        payload = {"workSlug": slug, "queries": [query]}
+        try:
+            answer = museums.cached(
+                ["fitting", payload], lambda body=payload: almonium("/fitting", body)
+            )
+        except Busy as busy:
+            retry = busy.retry_after
+            break
+        groups.append(answer["candidates"])
+    return [item for row in zip_longest(*groups) for item in row if item], retry
+
+
 def choose_cover(
     work_slug: str,
     *,
-    sheets_of: Callable[[list[dict], Path], tuple[list[Path], list[dict]]] = contact_sheets,
+    sheets_of: Callable[[list[dict], Path], tuple[list[Path], list[dict], int]] = contact_sheets,
 ) -> dict[str, Any]:
     """Decide one work's cover and tell Almonium: ``{"status", "reason", "cost_usd"}``.
 
@@ -415,30 +454,52 @@ def choose_cover(
     period pictures that suit it. ``Held`` when the gateway refuses; nothing is recorded then.
     """
 
-    offered = almonium("/candidates", {"workSlug": work_slug})
-    decision = {
-        "workSlug": work_slug,
-        "chosen": None,
-        "focusX": 50,
-        "focusY": 50,
-        "reason": offered["note"],
-        "model": None,
-    }
+    offered = museums.cached(
+        ["illustrations", work_slug],
+        lambda: almonium("/candidates", {"workSlug": work_slug, "allowPartial": True}),
+    )
+    used = set(almonium("/used", {}))
     notes = [offered["note"]] if offered["note"] else []
     cost = 0.0
+    retry = offered.get("retryAfterSeconds", 0)
+    decision = dict(workSlug=work_slug, chosen=None, focusX=50, focusY=50, model=None)
+
+    def consider(source, candidates):
+        nonlocal cost, retry
+        unique = []
+        for candidate in candidates:
+            if candidate["pageUrl"] not in used:
+                used.add(candidate["pageUrl"])
+                unique.append(candidate)
+            if len(unique) == MAX_SHEETS * PER_SHEET:
+                break
+        if not unique:
+            return
+        own = source == "own"
+        result = _judged(
+            {**offered, "candidates": unique},
+            Path(folder, source),
+            INSTRUCTIONS if own else FITTING,
+            SECOND_LOOK if own else FITTING_LOOK,
+            sheets_of,
+        )
+        cost += result["cost"]
+        retry = max(retry, result["retry"])
+        decision["model"] = result["model"] or decision["model"]
+        if result["chosen"]:
+            prefix = "" if own else "Not made for the book. "
+            decision.update(
+                chosen=result["chosen"],
+                focusX=result["focus"][0],
+                focusY=result["focus"][1],
+                reason=(prefix + result["notes"][0])[:1000],
+            )
+        else:
+            notes.extend(result["notes"])
+
     with tempfile.TemporaryDirectory(prefix="almonium-covers-") as folder:
-        if offered["candidates"]:
-            own = _judged(offered, Path(folder, "own"), INSTRUCTIONS, SECOND_LOOK, sheets_of)
-            cost += own["cost"]
-            notes = own["notes"]
-            decision["model"] = own["model"]
-            if own["chosen"]:
-                decision.update(
-                    chosen=own["chosen"],
-                    focusX=own["focus"][0],
-                    focusY=own["focus"][1],
-                    reason=own["notes"][0][:1000],
-                )
+        consider("own", offered["candidates"])
+        commons_wait = retry
         if not decision["chosen"]:
             proposed = _ask(
                 "cover_queries",
@@ -448,26 +509,22 @@ def choose_cover(
                 [],
             )
             cost += proposed["_cost"]
-            fitting = almonium(
-                "/fitting", {"workSlug": work_slug, "queries": proposed["queries"][:6]}
-            )
-            if fitting["candidates"]:
-                suited = _judged(fitting, Path(folder, "fitting"), FITTING, FITTING_LOOK, sheets_of)
-                cost += suited["cost"]
-                decision["model"] = suited["model"] or decision["model"]
-                if suited["chosen"]:
-                    decision.update(
-                        chosen=suited["chosen"],
-                        focusX=suited["focus"][0],
-                        focusY=suited["focus"][1],
-                        reason=("Not made for the book. " + suited["notes"][0])[:1000],
-                    )
-                else:
-                    notes += suited["notes"]
-            else:
-                notes.append(fitting["note"])
+            queries = list(
+                dict.fromkeys(q.strip() for q in proposed["queries"] if 0 < len(q.strip()) <= 80)
+            )[:6]
+            if not queries:
+                raise CoverError("No usable search queries")
+            art, wait = museums.candidates(queries, offered.get("publicationYear"), used)
+            retry = max(retry, wait)
+            consider("museum", art)
+            if not decision["chosen"] and not commons_wait:
+                art, wait = _commons_search(work_slug, queries)
+                retry = max(retry, wait)
+                consider("fitting", art)
     if not decision["chosen"]:
-        decision["reason"] = " ".join(note for note in notes if note)[:1000]
+        if retry:
+            raise Busy("Incomplete cover search", retry)
+        decision["reason"] = " ".join(notes or ["No suitable artwork found."])[:1000]
     status = tell(decision)
     keep(decision)
     from almonium_studio.publishing.sync import send_cover_decisions

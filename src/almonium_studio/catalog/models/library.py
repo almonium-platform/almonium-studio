@@ -566,6 +566,21 @@ class ContentBlockRevision(TimestampedModel):
         ordering = ["-created_at"]
 
 
+class MuseumIndex(TimestampedModel):
+    """One replaceable, compressed list of public-domain works per museum, shared by all workers."""
+
+    source = models.CharField(max_length=20, primary_key=True)
+    records = models.BinaryField()
+    count = models.PositiveIntegerField()
+
+
+class CoverSearch(TimestampedModel):
+    """A successful discovery step, reusable across retries and deployments."""
+
+    key = models.CharField(max_length=64, primary_key=True)
+    answer = models.JSONField()
+
+
 class CoverDecision(TimestampedModel):
     """What was decided about a work's cover, as Almonium was told (extras/covers.py).
 

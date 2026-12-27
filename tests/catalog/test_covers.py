@@ -25,21 +25,26 @@ FRONTISPIECE = {
 TITLE_PAGE = {
     **FRONTISPIECE,
     "title": "File:Title page.jpg",
+    "pageUrl": "https://commons.wikimedia.org/wiki/File:Title_page.jpg",
     "imageUrl": "https://upload.wikimedia.org/t.jpg",
 }
 BRIDGE = {**FRONTISPIECE, "title": "File:Geneva lake 1820.jpg", "foundIn": "Search: Geneva lake"}
 
 
 @pytest.fixture(autouse=True)
-def plans(settings, db):
+def plans(settings, db, monkeypatch):
     settings.AI_PLANS = "codex,claude-code,antigravity"
 
 
 def sheets_of(candidates, folder):
-    return [folder / "sheet-1.jpg"], [
-        {**candidate, "file": str(folder / f"candidate-{number}.jpg")}
-        for number, candidate in enumerate(candidates, 1)
-    ]
+    return (
+        [folder / "sheet-1.jpg"],
+        [
+            {**candidate, "file": str(folder / f"candidate-{number}.jpg")}
+            for number, candidate in enumerate(candidates, 1)
+        ],
+        0,
+    )
 
 
 class Almonium:
@@ -129,10 +134,10 @@ def test_a_book_with_no_picture_of_its_own_is_given_one_that_suits_it_and_the_re
     said = covers.choose_cover("frankenstein", sheets_of=sheets_of)
 
     assert said["status"] == "APPROVED"
-    assert (
-        "/fitting",
-        {"workSlug": "frankenstein", "queries": ["Geneva lake engraving", "Alps glacier 1820"]},
-    ) in almonium.calls
+    assert [payload["queries"] for path, payload in almonium.calls if path == "/fitting"] == [
+        ["Geneva lake engraving"],
+        ["Alps glacier 1820"],
+    ]
     assert almonium.decision["reason"] == "Not made for the book. The lake the story begins on."
     assert asked[0]["purpose"] == "cover_queries" and "images" not in asked[0]
     assert (
@@ -142,6 +147,7 @@ def test_a_book_with_no_picture_of_its_own_is_given_one_that_suits_it_and_the_re
 
 
 def test_nothing_good_anywhere_is_recorded_as_such(monkeypatch):
+    monkeypatch.setattr(covers.museums, "candidates", lambda *args: ([], 0))
     almonium = Almonium([TITLE_PAGE], fitting=[])
     monkeypatch.setattr(covers, "almonium", almonium)
     gateway_saying(
@@ -159,6 +165,7 @@ def test_nothing_good_anywhere_is_recorded_as_such(monkeypatch):
 def test_the_decision_is_told_to_the_mirrors_as_well(monkeypatch):
     from almonium_studio.publishing import publication
 
+    monkeypatch.setattr(covers.museums, "candidates", lambda *args: ([], 0))
     almonium = Almonium([TITLE_PAGE], fitting=[])
     monkeypatch.setattr(covers, "almonium", almonium)
     told = []
@@ -352,10 +359,97 @@ def test_the_numbers_on_a_sheet_are_readable_without_the_font_of_a_desktop(monke
     monkeypatch.setattr(ImageFont, "truetype", server_fonts)
     monkeypatch.setattr(covers, "urlopen", lambda *a, **k: BytesIO(picture.getvalue()))
 
-    sheets, shown = covers.contact_sheets([FRONTISPIECE], tmp_path)
+    sheets, shown, retry = covers.contact_sheets([FRONTISPIECE], tmp_path)
 
-    assert len(sheets) == len(shown) == 1
+    assert not retry and len(sheets) == len(shown) == 1
     with Image.open(sheets[0]) as sheet:
         label = sheet.convert("L").crop((0, 0, 50, 42)).point(lambda v: 255 if v > 128 else 0)
     _, top, _, bottom = label.getbbox()
     assert bottom - top >= 20
+
+
+def test_museum_after_partial_commons_ignores_used_art_and_skips_more_searches(monkeypatch):
+    api = Almonium([FRONTISPIECE])
+
+    def call(path, payload, **kwargs):
+        if path == "/used":
+            return [FRONTISPIECE["pageUrl"]]
+        reply = api(path, payload, **kwargs)
+        if path == "/candidates":
+            reply.update(retryAfterSeconds=120, publicationYear=1818)
+        return reply
+
+    def museum(queries, year, used):
+        assert queries == ["lake"] and year == 1818 and FRONTISPIECE["pageUrl"] in used
+        return [{**BRIDGE, "pageUrl": "https://www.artic.edu/artworks/1"}], 0
+
+    monkeypatch.setattr(covers, "almonium", call)
+    monkeypatch.setattr(covers.museums, "candidates", museum)
+    gateway_saying(
+        monkeypatch,
+        {"queries": ["lake"]},
+        {"pick": 1, "reason": "Lake Geneva."},
+        {"acceptable": True, "focus_x": 60, "focus_y": 50, "reason": "Clear."},
+    )
+    covers.choose_cover("frankenstein", sheets_of=sheets_of)
+    assert api.decision["chosen"]["pageUrl"].endswith("/1")
+    assert "/fitting" not in dict(api.calls)
+
+
+def test_busy_search_keeps_each_completed_query_and_never_records_a_miss(monkeypatch):
+    api = Almonium([])
+    searches = []
+
+    def call(path, payload, **kwargs):
+        if path == "/fitting":
+            searches.extend(payload["queries"])
+            if len(searches) == 2:
+                raise covers.Busy("Later", 90)
+        return api(path, payload, **kwargs)
+
+    monkeypatch.setattr(covers, "almonium", call)
+    monkeypatch.setattr(covers.museums, "candidates", lambda *args: ([], 0))
+    gateway_saying(monkeypatch, *[{"queries": ["lake", "lake", "castle"]}] * 2)
+    with pytest.raises(covers.Busy) as refused:
+        covers.choose_cover("frankenstein")
+    assert refused.value.retry_after == 90 and "/decisions" not in dict(api.calls)
+    assert covers.choose_cover("frankenstein")["status"] == "NONE"
+    assert searches == ["lake", "castle", "castle"]
+    assert [path for path, _ in api.calls].count("/candidates") == 1
+
+
+def test_rate_limited_images_stop_requests_to_that_host_and_leave_work_pending(monkeypatch):
+    pytest.importorskip("PIL")
+    api = Almonium([FRONTISPIECE, TITLE_PAGE])
+    visits = []
+
+    def limited(request, timeout):
+        visits.append(request.full_url)
+        raise HTTPError(request.full_url, 429, "Busy", {"Retry-After": "480"}, BytesIO())
+
+    monkeypatch.setattr(covers, "urlopen", limited)
+    monkeypatch.setattr(covers, "almonium", api)
+    gateway_saying(monkeypatch, {"queries": ["lake"]})
+    with pytest.raises(covers.Busy) as refused:
+        covers.choose_cover("frankenstein")
+    assert refused.value.retry_after == 480 and len(visits) == 1
+    assert "/decisions" not in dict(api.calls)
+
+
+def test_clock_schedules_only_stale_indexes_and_preserves_existing_waits(monkeypatch):
+    from almonium_studio.catalog.models import MuseumIndex, WaitingJob
+    from almonium_studio.jobs import waiting
+
+    MuseumIndex.objects.create(source="met", count=2, records=b"")
+    extras_tasks.queue_cover_maintenance()
+    extras_tasks.queue_cover_maintenance()
+    assert WaitingJob.objects.get(task=extras_tasks.refresh_museum.name).arguments == ["chicago"]
+    assert WaitingJob.objects.filter(task=extras_tasks.find_missing_covers.name).count() == 1
+    monkeypatch.setattr(covers, "pending", lambda: ["one", "two"])
+    waiting.later(extras_tasks.choose_work_cover.name, ["two"], seconds=400, tries=3)
+    extras_tasks.find_missing_covers.run()
+    assert sorted(
+        WaitingJob.objects.filter(task=extras_tasks.choose_work_cover.name).values_list(
+            "tries", flat=True
+        )
+    ) == [0, 3]

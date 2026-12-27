@@ -207,6 +207,31 @@ here. The laptop and production each show their own.
   chooses its own since 22 December 2026, when the laptop's sync was switched
   off.
 
+## Book covers
+
+When the cover judge is configured on a plan, the production clock schedules
+a check at startup and every six hours. Ordinary workers refresh each museum
+index once a week. They stream the Met Open Access CSV and the Art Institute
+of Chicago archive independently. A missing or short download leaves the last
+successful index in use. Chicago's image server refused automated requests,
+so Chicago candidates must also occur in a pinned image snapshot on Hugging
+Face (bruel/aic-artworks). Its revision and URL format must agree with
+`CoverSource` in the backend. Rights and artist credits come from the museums.
+
+For a new public work, Studio first asks the backend for Commons illustrations.
+If none passes visual review, the judge proposes up to six queries about the
+setting, era and motifs. Studio searches the museum indexes, then tries the
+queries individually on Commons. It excludes source pages already in use.
+Each round gets numbered sheets and a second look at the chosen file for the
+square crop. The gateway reuses judgments by request content and image digests.
+
+Completed searches last seven days in `CoverSearch`. A partial list can yield a
+winner. An interrupted search with no winner stays pending. The clock staggers
+missed works and picks up completed misses again after 30 days. Approvals and
+takedowns stay out of that queue. To inspect freshness, check the source, count
+and updated_at columns of `MuseumIndex`. Use `manage.py choose_covers --limit 1`
+on the judging host to process one pending work through the normal paid path.
+
 ## The plan worker (owner's machine only)
 
 Level adaptation can run on one of the owner's plans instead of the API: set
