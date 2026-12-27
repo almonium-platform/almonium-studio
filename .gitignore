@@ -22,5 +22,6 @@ lexicon/out
 lexicon/headwords/wanted-*.json
 # the words the books use and the dictionary has not: made anew every night where the writers run
 lexicon/headwords/books-*.json
+lexicon/headwords/names/booknames-*.json
 lexicon/wiktionary
 lexicon/wikipron

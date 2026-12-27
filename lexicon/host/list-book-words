@@ -3,12 +3,13 @@
 
 Production's studio counts the spellings of its published books (`manage.py book_spellings`, one
 language at a time, read-only) and lexicon/book_list.py, here beside the written entries and the
-Wiktionary tables, keeps those worth an entry: headwords/books-<lang>.json, made whole each night.
-Where that brought new words, a writer that had finished the list is switched on again on the
-Entries page; no writer is added, and one the owner stopped stays stopped. No model is asked here.
+Wiktionary tables, rebuilds books and booknames. All languages with a names list are checked,
+including languages held for ordinary vocabulary. Only books resumes its finished writer.
+No writer is added. No model is asked here.
 
-Usage: almonium-lexicon-list-book-words [en de ...]
+Usage: almonium-lexicon-list-book-words [--names-only] [en de ...]
 """
+import argparse
 import json
 import subprocess
 import sys
@@ -57,19 +58,33 @@ def in_the_studio(*command, **given):
     return answer
 
 
-def one(language, folder):
+def languages():
+    """Include future book languages as soon as they have a dictionary names list."""
+    folder = CHECKOUT / "lexicon" / "headwords" / "names"
+    names = [path.stem.removeprefix("names-") for path in sorted(folder.glob("names-*.json"))]
+    return list(dict.fromkeys([*LANGUAGES, *names]))
+
+
+def one(language, folder, names_only=False):
     """The line of the page for one language; RuntimeError when something was not answered."""
     file = Path(folder) / f"{language}.json"
     with file.open("w", encoding="utf-8") as out:
         counted = in_the_studio("nice", "-n", "15", "python", "manage.py", "book_spellings", "--language", language, stdout=out)
     if counted.returncode:
         raise RuntimeError(f"the books were not counted: {counted.stderr[-300:]}")
-    made = run(PYTHON, "lexicon/book_list.py", "--lang", language, "--spellings", str(file), cwd=CHECKOUT)
+    args = ["--lang", language, "--spellings", str(file)]
+    if names_only or language not in LANGUAGES:
+        args.append("--names-only")
+    made = run(PYTHON, "lexicon/book_list.py", *args, cwd=CHECKOUT)
     if made.returncode:
         raise RuntimeError(f"no list was made: {(made.stderr or made.stdout)[-300:]}")
     result = json.loads(made.stdout.strip().splitlines()[-1])
-    line = f"{language}: {result['words']} words to write, {result['new']} of them new, from {result['texts']} texts"
-    if result["new"]:
+    if not result["texts"]:
+        return f"{language}: no public books"
+    line = f"{language}: {result['texts']} texts, {result['names']} names ({result['new_names']} new)"
+    if "words" in result:
+        line += f", {result['words']} words ({result['new']} new)"
+    if result.get("new"):
         told = in_the_studio("python", "manage.py", "lexicon_writers", "--list-grew", language, "books")
         if told.returncode:
             raise RuntimeError(f"{line}; the page was not told: {told.stderr[-300:]}")
@@ -78,11 +93,15 @@ def one(language, folder):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--names-only", action="store_true", help="refresh only booknames")
+    parser.add_argument("languages", nargs="*")
+    args = parser.parse_args()
     failed = 0
     with tempfile.TemporaryDirectory() as folder:
-        for language in sys.argv[1:] or LANGUAGES:
+        for language in args.languages or languages():
             try:
-                print(one(language, folder), flush=True)
+                print(one(language, folder, args.names_only), flush=True)
             except (RuntimeError, ValueError, IndexError, KeyError) as error:
                 failed += 1
                 print(f"{language}: ERROR {error}", flush=True)

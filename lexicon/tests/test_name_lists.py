@@ -19,15 +19,21 @@ import seat_writer
 
 
 @pytest.mark.parametrize("lang", prompting.TARGET_LANGUAGES)
-def test_name_lists_and_meters(lang):
-    names = {"names"}
-    if lang in ("en", "de", "es", "fr", "it", "pt"):
-        names.add("booknames")
+def test_name_lists_and_meters(lang, tmp_path, monkeypatch):
+    # Only the main list ships with Studio. Each host makes its own book list.
+    monkeypatch.setattr(lexicon_status, "HERE", tmp_path)
+    main = prompting.list_path(tmp_path, "names", lang)
+    main.parent.mkdir(parents=True)
+    main.write_bytes(prompting.list_path(prompting.HERE, "names", lang).read_bytes())
+    assert "booknames" not in {r["name"] for r in lexicon_status.list_progress(lang, set())}
+    prompting.list_path(tmp_path, "booknames", lang).write_text(json.dumps([
+        {"headword": "ExampleName", "zipf": 3.5, "set": f"booknames-{lang}"}]))
+    names = set(prompting.NAME_LISTS)
     meters = {r["name"]: r for r in lexicon_status.list_progress(lang, {"kansas"})}
     assert set(meters).intersection(prompting.NAME_LISTS) == names
     seen = set()
     for name in names:
-        path = prompting.list_path(prompting.HERE, name, lang)
+        path = prompting.list_path(tmp_path, name, lang)
         rows = json.loads(path.read_text(encoding="utf-8"))
         assert len(rows) == meters[name]["words"] > 0
         for row in rows:
@@ -35,7 +41,8 @@ def test_name_lists_and_meters(lang):
             assert word.strip() and word.lower() not in seen
             seen.add(word.lower())
             assert row["set"] == path.stem and isinstance(row["zipf"], (int, float))
-            assert (row["zipf"] >= 3) == (name == "names")
+            if name == "names":
+                assert row["zipf"] >= 3
         system = prompting.list_prompt(lang, name)
         assert f"established {prompting.LANG_NAME[lang]} uses" in system
         assert "no unrelated proper names," in system

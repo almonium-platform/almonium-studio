@@ -12,5 +12,6 @@ After changing one, run infra's "Set Up Lexicon Workspace" workflow.
 - `answer-wanted` (always running, `almonium-lexicon-wanted.service`): writes and publishes the entry
   a reader is waiting for. It reads `answer_wanted.py` when it starts, so a change to that script
   reaches the host when the workflow restarts the unit.
-- `list-book-words` (every night): lists the words our published books use and the dictionary has not
-  (`headwords/books-<lang>.json`), and switches a writer that had finished that list on again. No model is asked.
+- `list-book-words` rebuilds `books` and `booknames` from the same public book spellings every night at 01:30 UTC.
+  New ordinary words restart a finished `books` writer. The `--names-only` option refreshes just the
+  proper names without starting a writer. Discovery uses no model.

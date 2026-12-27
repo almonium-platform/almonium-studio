@@ -1,4 +1,8 @@
-"""The headwords our books use and the dictionary has not: headwords/books-<lang>.json. No model is asked.
+"""The words and proper names missing from our books' dictionary coverage. No model is asked.
+
+The names list uses exact spellings before the ordinary list folds case and resolves forms.
+It needs a Wiktionary name flag and evidence away from sentence openings, with no frequency floor.
+The main names list takes priority. A form of a different word does not count as coverage.
 
 The studio's `manage.py book_spellings` counts every spelling of the story chapters of the public books, as printed.
 Each is looked up in the Wiktionary tables, which know the word a form belongs to; a lemmatizer is not asked, because
@@ -23,7 +27,7 @@ The list is made whole each time and holds only what is unwritten. It is not com
 night (lexicon/host/list-book-words). The report beside it, out/book-words/<lang>.json, keeps the commonest spellings
 of each kind that was left out.
 
-Usage: book_list.py --lang de --spellings FILE.json [--dry]   (run from the studio repository root)
+Usage: book_list.py --lang de --spellings FILE.json [--names-only] [--dry]   (run from the studio repository root)
        prints one line of JSON: how many words the list holds and how many of them the last one did not
 """
 import argparse, json, re, sys
@@ -35,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import core_list  # noqa: E402
 import lemma_gate  # noqa: E402
 from native_index import OUT as NATIVE  # noqa: E402
-from prompting import HERE, dictionary_folders  # noqa: E402
+from prompting import HERE, TARGET_LANGUAGES, dictionary_folders, list_path  # noqa: E402
 
 LIST = "books"
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt")
@@ -198,6 +202,33 @@ def make(shelf, spellings):
     return rows, report
 
 
+def book_names(shelf, spellings):
+    """One indexed spelling per name, most books first. An ordinary form like Kansas can still be a name."""
+    from wordfreq import zipf_frequency
+
+    lang = shelf.lang
+    main = list_path(HERE, "names", lang)
+    reserved = {row["headword"].lower() for row in json.loads(main.read_text(encoding="utf-8"))}
+    table = lemma_gate.load(lang)
+    candidates = []
+    for word, (uses, openings, books) in spellings.items():
+        if not word[:1].isupper() or uses <= openings or "N" not in table.get(word, ("",))[0]:
+            continue
+        if word.lower() in reserved or not core_list.WORD.fullmatch(word) or not core_list.a_word(lang, word):
+            continue
+        if not shelf.has(word):
+            candidates.append((word, books, uses - openings, uses))
+    candidates.sort(key=lambda row: (-row[1], -row[2], -row[3], row[0]))
+    rows = []
+    for word, books, _, uses in candidates:
+        if word.lower() in reserved:
+            continue
+        reserved.add(word.lower())
+        rows.append({"headword": word, "zipf": round(zipf_frequency(word, lang), 2),
+                     "set": f"booknames-{lang}", "books": books, "uses": uses})
+    return rows
+
+
 def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(".json.part")
@@ -205,28 +236,45 @@ def save(path, value):
     part.replace(path)
 
 
+def update(lang, name, rows, dry):
+    path = list_path(HERE, name, lang)
+    before = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    old = {r["headword"] for r in before or []}
+    if not dry and before != rows:
+        save(path, rows)
+    return sum(r["headword"] not in old for r in rows)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lang", required=True, choices=LANGUAGES)
+    ap.add_argument("--lang", required=True, choices=TARGET_LANGUAGES)
     ap.add_argument("--spellings", required=True)
+    ap.add_argument("--names-only", action="store_true", help="refresh booknames without touching ordinary vocabulary")
     ap.add_argument("--dry", action="store_true", help="write nothing")
     a = ap.parse_args()
-    if a.lang in HELD and not a.dry:
-        sys.exit(f"the {a.lang} list is held (HELD in book_list.py): --dry counts it")
+    if not a.names_only and (a.lang not in LANGUAGES or (a.lang in HELD and not a.dry)):
+        sys.exit(f"the {a.lang} vocabulary list is held: use --names-only for proper names")
     asked = json.loads(Path(a.spellings).read_text(encoding="utf-8"))
-    if asked["language"] != a.lang or not asked["words"]:
+    if asked["language"] == a.lang and asked["texts"] == 0 and asked["words"] == {}:
+        # No list until the first book. Retire names if the last public edition went away.
+        if list_path(HERE, "booknames", a.lang).is_file():
+            update(a.lang, "booknames", [], a.dry)
+        print(json.dumps({"language": a.lang, "texts": 0}))
+        return
+    if asked["language"] != a.lang or not asked["texts"] or not asked["words"]:
         sys.exit(f"{a.spellings} holds no {a.lang} spellings")
     shelf = Shelf(a.lang)
     if not shelf.taken:
         sys.exit(f"no {a.lang} entries on this machine: every word would look missing")
-    rows, report = make(shelf, asked["words"])
-    path = HERE / "headwords" / f"{LIST}-{a.lang}.json"
-    before = {r["headword"] for r in json.loads(path.read_text(encoding="utf-8"))} if path.is_file() else set()
-    if not a.dry:
-        save(path, rows)
-        save(lemma_gate.OUT / "book-words" / f"{a.lang}.json", report)
-    print(json.dumps({"language": a.lang, "texts": asked["texts"], "words": len(rows),
-                      "new": sum(r["headword"] not in before for r in rows), "kinds": report["kinds"]}, ensure_ascii=False))
+    names = book_names(shelf, asked["words"])
+    result = {"language": a.lang, "texts": asked["texts"], "names": len(names)}
+    if not a.names_only:
+        rows, report = make(shelf, asked["words"])
+        result.update(words=len(rows), new=update(a.lang, LIST, rows, a.dry), kinds=report["kinds"])
+        if not a.dry:
+            save(lemma_gate.OUT / "book-words" / f"{a.lang}.json", report)
+    result["new_names"] = update(a.lang, "booknames", names, a.dry)
+    print(json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":

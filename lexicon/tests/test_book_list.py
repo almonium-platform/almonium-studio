@@ -159,3 +159,110 @@ def test_a_release_in_the_middle_does_not_cost_a_language_its_night(monkeypatch)
     monkeypatch.setattr(host, "web_container", lambda: "blue")
     asked.clear()
     assert host.in_the_studio("python", "manage.py", "x").returncode == 1 and asked == ["blue"]
+
+
+def test_names_need_an_exact_indexed_spelling_inside_a_sentence_and_no_entry(shelf, tmp_path, monkeypatch):
+    monkeypatch.setattr(book_list, "HERE", tmp_path)
+    main = book_list.list_path(tmp_path, "names", "en")
+    main.parent.mkdir(parents=True)
+    main.write_text('[{"headword":"Dorothy"}]')
+    words = ["Kansas", "Geppetto", "GEPPETTO", "Dorothy", "John", "Johnny", "Bert", "May", "first", "Nebraska"]
+    table = {w: ("N", ()) for w in words}
+    table.update(Kansas=("FN", ("Kansa",)), May=("L", ()))
+    monkeypatch.setattr(lemma_gate, "load", lambda lang: table)
+    monkeypatch.setattr(lemma_gate, "covered", lambda lang, word: [("John", "PROPN")] if word == "Johnny" else [])
+    spellings = {w: [1, 0, 1] for w in [*words, "Unknown", "KANSAS"]}
+    spellings.update(Kansas=[8, 1, 3], Geppetto=[10, 2, 2], Bert=[2, 2, 1])
+    rows = book_list.book_names(shelf("en", "kansa", "john", "nebraska"), spellings)
+    assert [(r["headword"], r["books"], r["uses"]) for r in rows] == [("Kansas", 3, 8), ("Geppetto", 2, 10)]
+    assert rows[0]["zipf"] >= 3 and rows[1]["zipf"] < 3
+    assert all(r["set"] == "booknames-en" for r in rows)
+
+
+def test_nightly_lists_share_counts_but_grow_independently(shelf, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(book_list, "HERE", tmp_path)
+    monkeypatch.setattr(lemma_gate, "OUT", tmp_path / "out")
+    monkeypatch.setitem(TABLES["en"], "Funes", ("N", (), "name"))
+    monkeypatch.setitem(TABLES["en"], "Dora", ("N", (), "name"))
+    main = book_list.list_path(tmp_path, "names", "en")
+    main.parent.mkdir(parents=True)
+    main.write_text("[]")
+    taken = {"known"}
+    english = shelf("en")
+    english.taken = taken
+    monkeypatch.setattr(book_list, "Shelf", lambda lang: english)
+    file = tmp_path / "spellings"
+    words = {"Funes": [2, 0, 1], "mumbled": [1, 0, 1]}
+    def run(*args):
+        file.write_text(json.dumps({"language": "en", "texts": 1, "words": words}))
+        monkeypatch.setattr(sys, "argv", ["book_list.py", "--lang", "en", "--spellings", str(file), *args])
+        book_list.main()
+        return json.loads(capsys.readouterr().out)
+    names = book_list.list_path(tmp_path, "booknames", "en")
+    ordinary = book_list.list_path(tmp_path, "books", "en")
+    assert run("--dry")["new_names"] == 1 and not names.exists() and not ordinary.exists()
+    assert run()["new"] == 1
+    assert json.loads(ordinary.read_text())[0]["headword"] == "mumble"
+    assert json.loads(names.read_text())[0]["headword"] == "Funes"
+    stamp = names.stat().st_mtime_ns
+    assert run()["new_names"] == 0 and names.stat().st_mtime_ns == stamp
+    taken.add("funes")
+    words["Dora"] = [3, 0, 2]
+    result = run()
+    assert (result["new"], result["names"], result["new_names"]) == (0, 1, 1)
+    assert json.loads(names.read_text())[0]["headword"] == "Dora"
+    taken.add("dora")
+    assert run()["names"] == 0 and json.loads(names.read_text()) == []
+
+
+@pytest.mark.parametrize("lang", ["pt", "sv"])
+def test_names_also_run_where_ordinary_lists_are_held_or_not_supported(lang, shelf, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(book_list, "HERE", tmp_path)
+    main = book_list.list_path(tmp_path, "names", lang)
+    main.parent.mkdir(parents=True)
+    main.write_text("[]")
+    monkeypatch.setitem(TABLES, lang, {"Medoro": ("N", (), "name")})
+    monkeypatch.setattr(book_list, "dictionary_folders", lambda *_: [tmp_path])
+    (tmp_path / "known.json").write_text("{}")
+    file = tmp_path / "spellings"
+    monkeypatch.setattr(sys, "argv", ["book_list.py", "--names-only", "--lang", lang, "--spellings", str(file)])
+    file.write_text(json.dumps({"language": lang, "texts": 0, "words": {}}))
+    book_list.main()
+    assert json.loads(capsys.readouterr().out)["texts"] == 0
+    assert not book_list.list_path(tmp_path, "booknames", lang).exists()
+    file.write_text(json.dumps({"language": lang, "texts": 1, "words": {"Medoro": [1, 0, 1]}}))
+    book_list.main()
+    assert json.loads(capsys.readouterr().out)["new_names"] == 1
+    assert not book_list.list_path(tmp_path, "books", lang).exists()
+    names = book_list.list_path(tmp_path, "booknames", lang)
+    file.write_text(json.dumps({"language": lang, "texts": 1, "words": {}}))
+    with pytest.raises(SystemExit, match="spellings"):
+        book_list.main()
+    assert json.loads(names.read_text())[0]["headword"] == "Medoro"
+    file.write_text(json.dumps({"language": lang, "texts": 0, "words": {}}))
+    book_list.main()
+    assert json.loads(names.read_text()) == []
+
+
+def test_host_checks_all_name_lists_but_keeps_vocabulary_scans_to_their_languages(monkeypatch, tmp_path):
+    host = host_program("list-book-words")
+    monkeypatch.setattr(host, "CHECKOUT", ROOT.parent)
+    assert set(host.languages()) == set(book_list.TARGET_LANGUAGES)
+    calls = []
+    def studio(*command, **given):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 0, "ok", "")
+    def make(*command, **given):
+        calls.append(command)
+        result = {"texts": 2, "names": 1, "new_names": 1}
+        if "--names-only" not in command:
+            result.update(words=3, new=1)
+        return subprocess.CompletedProcess(command, 0, json.dumps(result), "")
+    monkeypatch.setattr(host, "in_the_studio", studio)
+    monkeypatch.setattr(host, "run", make)
+    for lang, only in (("pt", False), ("sv", False), ("de", True), ("en", False)):
+        calls.clear()
+        host.one(lang, tmp_path, only)
+        assert calls[0][-3:] == ("book_spellings", "--language", lang)
+        assert ("--names-only" in calls[1]) == (lang != "en")
+        assert [c[-1] for c in calls[2:]] == (["books"] if lang == "en" else [])

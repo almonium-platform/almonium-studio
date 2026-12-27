@@ -4914,16 +4914,18 @@ Lexicon Workspace**, and the Entries page reads its periodic status file.
 
 - `names` contains 17,948 candidates across the twelve dictionary languages, including 2,871 English
   spellings. The first eight English rows are the Opus trial. The rest give priority to book evidence.
-- `booknames` supplies 3,038 additional candidates below the frequency floor for English, German,
-  French, Spanish, Italian and Portuguese. It is a separate manual list. The nightly `books` job
-  leaves it alone.
+- `booknames` holds additional names encountered in public books, at any frequency. The nightly
+  scan rebuilds this list on the host for each language with books. Studio shows the updated
+  counts after the next status refresh. The 27 December preview had 3,038 candidates in English,
+  German, French, Spanish, Italian and Portuguese.
 
 The lists live in `lexicon/headwords/names/` so their frequencies stay out of the ordinary vocabulary queues.
 The 27 December snapshot uses spellings marked N by the local English Wiktionary index (Kaikki,
 CC BY-SA), grouped by lowercase spelling within a language, retaining the indexed capitalization.
-The main list uses direct wordfreq Zipf of at least 3. The supplement uses occurrences of that
-spelling away from probable sentence openings in local book editions. Both use the ordinary token
-rules and exclude recorded headwords, alternative spellings already covered, and prior refusals.
+The main list uses direct wordfreq Zipf of at least 3. The supplement requires the exact capitalized
+spelling away from a probable sentence opening and the N flag for that spelling. It excludes anything
+already on the main list, ignoring case. Both use the ordinary token rules and exclude recorded
+headwords, alternative spellings already covered, and prior refusals.
 A form of another entry is still eligible. This is how Kansas can be written despite the plural of
 Kansa. An existing headword such as *john* needs a separate editorial review. Capitalization and
 frequency alone cannot tell which sense the author meant.
@@ -4944,9 +4946,17 @@ word however rare, and again every night. `headwords/books-<lang>.json` is that 
    of such a word, names, numbers (*twenty-four*, *vierhundert*), French inversions (*a-t-il*), a verb with a pronoun on
    it (*salutandolo*), and what the gate finds unfit. The rest is queued under its base word, the words of most
    books first. `out/book-words/<lang>.json` keeps the commonest spellings of each kind that was left out.
-3. The server does both every night (`lexicon/host/list-book-words`, infra's `almonium-lexicon-books.timer`) and
-   switches a writer that had finished the list on again when it holds new words. It adds no writer: put one on the
-   list `books` on the Entries page. A writer stopped before its end stays off; remove a finished one to end it.
+3. Before resolving plurals or folding case, the same scan checks the printed spellings for
+   `booknames`. It sorts names by number of works, then by occurrences within sentences. Both
+   `headwords/books-<lang>.json` and `headwords/names/booknames-<lang>.json` are generated files.
+   Each is replaced atomically when its rows change. Written names disappear on the next scan.
+4. The server runs `lexicon/host/list-book-words` at 01:30 UTC daily via `almonium-lexicon-books.timer`.
+   It checks all languages with a `names` list. Only English, German, French, Spanish and Italian
+   also refresh ordinary vocabulary. To refresh just the names, the installed host command is
+   `almonium-lexicon-list-book-words --names-only`, optionally followed by language codes.
+5. New words on `books` switch a finished writer for that list back on. The scan leaves `booknames`
+   writers under manual control. It creates no writers. A writer stopped before its end stays off.
+   The host checks the switches every two minutes and respects account pauses and quota limits.
 
 **Not the counts the studio keeps.** `word_counts` has every book's lemmas already, but outside English spaCy makes
 many up (*mussn*, *hinunt*, *autrefoi*, *personn*). The tables know the forms and make nothing up.
@@ -4961,7 +4971,7 @@ book brings more. One is queued when the English Wiktionary has it, or when the 
 not read as two words we have or stands in `COMPOUND_BOOKS` (3) books. For the others a reader needs the parts,
 which is the product's to show and is not built. `book_list.Shelf.split` finds them.
 
-**Portuguese is held** (`HELD`). About half of what its texts lack is a spelling of before the reforms (*somno*,
+**Portuguese ordinary vocabulary is held** (`HELD`). About half of what its texts lack is a spelling of before the reforms (*somno*,
 *hombro*, *francez*). Wiktionary lists those as words and frequency does not tell them from rare modern ones.
 `--dry` counts the list.
 
