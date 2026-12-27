@@ -222,8 +222,13 @@ For a new public work, Studio first asks the backend for Commons illustrations.
 If none passes visual review, the judge proposes up to six queries about the
 setting, era and motifs. Studio searches the museum indexes, then tries the
 queries individually on Commons. It excludes source pages already in use.
-Each round gets numbered sheets and a second look at the chosen file for the
-square crop. The gateway reuses judgments by request content and image digests.
+The second look sends the original and a sheet of up to eleven square previews
+to the same cover judge in one call. Studio reproduces the web shelf’s ink and
+paper at 196 pixels. Positions run from 0 to 100 percent of the spare width
+or height. The judge can pick only a displayed square, or zero to try another
+candidate. Flat slices are excluded before review. A response with an invalid
+number leaves the work undecided. The gateway reuses judgments by request
+content and image digests, including the preview sheet.
 
 Completed searches last seven days in `CoverSearch`. A partial list can yield a
 winner. An interrupted search with no winner stays pending. The clock staggers

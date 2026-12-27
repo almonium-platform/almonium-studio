@@ -5,10 +5,10 @@ and checks final decisions. Studio searches its local museum indexes and judges 
 shortlists through the owner's plan.
 
 For one work: Almonium's candidates are laid out on numbered contact sheets of twelve, a
-model picks one, and the pick is looked at again on its own at full size before it is
-accepted, since a thumbnail hides a caption strip or a page of text and the crop is set from
-the real image. A pick that fails the second look is struck out and the sheets asked again,
-twice at most. A book with no usable picture of its own gets a second chance: the model
+model picks one, and the second look compares the original with numbered square previews
+in the shelf ink. Only a displayed crop can be accepted. A failed pick is struck out and the
+sheets are asked again, twice at most. A book with no usable picture gets a second chance.
+The model
 proposes what to search for (its setting, its era, a motif) and chooses among the
 period pictures, first from the museums and then Commons. A work with no match keeps its
 typographic cover.
@@ -38,7 +38,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 
 from almonium_studio.ai import gateway
-from almonium_studio.extras import museums
+from almonium_studio.extras import cover_crops, museums
 from almonium_studio.spending import outside_calls
 
 CELL, COLUMNS, PER_SHEET = 300, 4, 12
@@ -72,12 +72,21 @@ INSTRUCTIONS = (
     "pick is the number on the image, or 0 for none. reason is one short sentence."
 )
 
+CROP_CHECK = (
+    "The first image is the full original. The second shows numbered square crops "
+    "at shelf size in the book's ink. Each number is above its square. Compare the "
+    "previews against the original. Choose the strongest usable square. Keep the "
+    "main subject immediately recognisable, with room above heads, ears and hats. "
+    "Keep important faces, hands, objects and interactions together. Reject crops "
+    "with clipped essential details, captions, page text, large blank margins, "
+    "or a subject lost in dark ink or pale detail. If every option fails or the "
+    "source itself is unsuitable, choose 0. Return the crop number and one short reason."
+)
+
+
 SECOND_LOOK = (
     "You check one image that was picked from thumbnails as cover art for a classic book "
     "in a reading app. Look at it at full size and decide whether it may be used.\n\n"
-    "It is shown as a square crop, printed small in one ink: a tall image keeps its full "
-    "width and a square slice of its height, a wide image keeps its full height and a "
-    "square slice of its width. You choose where that slice sits.\n\n"
     "Acceptable: an illustration, engraving, drawing or painting of a scene, a figure or "
     "a place from this book, where a square crop exists that shows the subject and no "
     "lettering.\n\n"
@@ -85,10 +94,7 @@ SECOND_LOOK = (
     "design; a playbill or poster; a portrait or photograph of the author; a photograph "
     "of an object or a place; an image whose subject cannot be shown in a square crop "
     "without a caption, a title or other lettering inside it; a scan too dark, faint or "
-    "damaged to read small; a picture that plainly belongs to a different book.\n\n"
-    "focus_x and focus_y position the square within the available travel on each axis. "
-    "0 aligns its left or top edge, 50 centres it, 100 aligns its right or bottom edge. "
-    "Keep the main subject inside the crop and lettering outside. Give one short reason."
+    "damaged to read small; a picture that plainly belongs to a different book.\n\n" + CROP_CHECK
 )
 
 QUERIES = (
@@ -129,19 +135,13 @@ FITTING_LOOK = (
     "classic book in a reading app. It was not made for the book; it was chosen because "
     "it suits the book's setting or subject. Look at it at full size and decide whether "
     "it may be used.\n\n"
-    "It is shown as a square crop, printed small in one ink: a tall image keeps its full "
-    "width and a square slice of its height, a wide image keeps its full height and a "
-    "square slice of its width. You choose where that slice sits.\n\n"
     "Acceptable: a painting, engraving, drawing or old photograph from the book's time or "
     "earlier that a reader would recognise as the book's world, where a square crop "
     "exists that shows the subject and no lettering.\n\n"
     "Not acceptable: anything modern; a page of text; a portrait of a named real person; "
     "a map or diagram; an image whose subject cannot be shown in a square crop without a "
     "caption or other lettering inside it; a scan too dark, faint or damaged to read "
-    "small; a picture that does not in fact suit this book.\n\n"
-    "focus_x and focus_y position the square within the available travel on each axis. "
-    "0 aligns its left or top edge, 50 centres it, 100 aligns its right or bottom edge. "
-    "Keep the main subject inside the crop and lettering outside. Give one short reason."
+    "small; a picture that does not in fact suit this book.\n\n" + CROP_CHECK
 )
 
 PICK_SCHEMA = {
@@ -150,17 +150,20 @@ PICK_SCHEMA = {
     "additionalProperties": False,
     "properties": {"pick": {"type": "integer", "minimum": 0}, "reason": {"type": "string"}},
 }
-LOOK_SCHEMA = {
-    "type": "object",
-    "required": ["acceptable", "focus_x", "focus_y", "reason"],
-    "additionalProperties": False,
-    "properties": {
-        "acceptable": {"type": "boolean"},
-        "focus_x": {"type": "integer", "minimum": 0, "maximum": 100},
-        "focus_y": {"type": "integer", "minimum": 0, "maximum": 100},
-        "reason": {"type": "string"},
-    },
-}
+
+
+def crop_schema(count: int) -> dict:
+    return {
+        "type": "object",
+        "required": ["crop", "reason"],
+        "additionalProperties": False,
+        "properties": {
+            "crop": {"type": "integer", "minimum": 0, "maximum": count},
+            "reason": {"type": "string"},
+        },
+    }
+
+
 QUERIES_SCHEMA = {
     "type": "object",
     "required": ["queries"],
@@ -382,7 +385,7 @@ def _judged(offered: dict, folder: Path, instructions: str, look: str, sheets_of
         for number, candidate in enumerate(shown, 1)
     )
     struck: set[int] = set()
-    for _ in range(PICKS):
+    for _ in range(min(PICKS, len(shown))):
         barred = (
             "\nThese were looked at closely and rejected; do not pick them: "
             f"{', '.join(str(number) for number in sorted(struck))}."
@@ -404,21 +407,29 @@ def _judged(offered: dict, folder: Path, instructions: str, look: str, sheets_of
             result["notes"].append(verdict["reason"])
             return result
         candidate = shown[number - 1]
+        sheet, focuses = cover_crops.preview(Path(candidate["file"]), offered["workSlug"])
+        if not focuses:
+            struck.add(number)
+            result["notes"].append(f"{number} has no legible square crop.")
+            continue
         checked = _ask(
             "cover_check",
             look,
             f"{book} Image title: {candidate['title']}. "
             f"Found in: {candidate.get('foundIn') or 'no category'}.",
-            LOOK_SCHEMA,
-            [candidate["file"]],
+            crop_schema(len(focuses)),
+            [candidate["file"], str(sheet)],
         )
         result["cost"] += checked["_cost"]
-        if checked["acceptable"]:
+        crop = checked.get("crop")
+        if type(crop) is not int or not 0 <= crop <= len(focuses):
+            raise CoverError("The judge returned an unknown crop number")
+        if crop:
             chosen = {key: value for key, value in candidate.items() if key != "file"}
             return {
                 **result,
                 "chosen": chosen,
-                "focus": (checked["focus_x"], checked["focus_y"]),
+                "focus": focuses[crop - 1],
                 "notes": [verdict["reason"]],
             }
         struck.add(number)

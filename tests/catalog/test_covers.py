@@ -34,6 +34,11 @@ BRIDGE = {**FRONTISPIECE, "title": "File:Geneva lake 1820.jpg", "foundIn": "Sear
 @pytest.fixture(autouse=True)
 def plans(settings, db, monkeypatch):
     settings.AI_PLANS = "codex,claude-code,antigravity"
+    monkeypatch.setattr(
+        covers.cover_crops,
+        "preview",
+        lambda path, slug: (path.with_suffix(".crops.png"), [(50, 20), (50, 60), (60, 50)]),
+    )
 
 
 def sheets_of(candidates, folder):
@@ -98,9 +103,9 @@ def test_a_pick_that_fails_the_second_look_is_struck_out_and_the_sheets_asked_ag
     asked = gateway_saying(
         monkeypatch,
         {"pick": 1, "reason": "A clear picture."},
-        {"acceptable": False, "focus_x": 50, "focus_y": 50, "reason": "It is a page of text."},
+        {"crop": 0, "reason": "It is a page of text."},
         {"pick": 2, "reason": "The creature and its maker."},
-        {"acceptable": True, "focus_x": 45, "focus_y": 20, "reason": "A clean engraving."},
+        {"crop": 1, "reason": "A clean engraving."},
     )
 
     said = covers.choose_cover("frankenstein", sheets_of=sheets_of)
@@ -108,13 +113,15 @@ def test_a_pick_that_fails_the_second_look_is_struck_out_and_the_sheets_asked_ag
     assert said["status"] == "APPROVED" and said["cost_usd"] == pytest.approx(0.04)
     decision = almonium.decision
     assert decision["chosen"] == FRONTISPIECE and "file" not in decision["chosen"]
-    assert (decision["focusX"], decision["focusY"]) == (45, 20)
+    assert (decision["focusX"], decision["focusY"]) == (50, 20)
     assert decision["reason"] == "The creature and its maker."
-    # the sheets go to the pick, the one picked file to the second look
+    # The second look sees both the full file and the numbered shelf crops.
     assert asked[0]["images"][0].endswith("sheet-1.jpg") and asked[0]["purpose"] == "cover_choice"
     assert (
         asked[1]["images"][0].endswith("candidate-1.jpg") and asked[1]["purpose"] == "cover_check"
     )
+    assert asked[1]["images"][1].endswith("candidate-1.crops.png")
+    assert asked[1]["schema"]["properties"]["crop"]["maximum"] == 3
     assert "do not pick them: 1." in asked[2]["input"]
     assert all(request["seat"] == "claude-code:claude-sonnet-5-6:low" for request in asked)
 
@@ -128,7 +135,7 @@ def test_a_book_with_no_picture_of_its_own_is_given_one_that_suits_it_and_the_re
         monkeypatch,
         {"queries": ["Geneva lake engraving", "Alps glacier 1820"]},
         {"pick": 1, "reason": "The lake the story begins on."},
-        {"acceptable": True, "focus_x": 50, "focus_y": 60, "reason": "A period view."},
+        {"crop": 2, "reason": "A period view."},
     )
 
     said = covers.choose_cover("frankenstein", sheets_of=sheets_of)
@@ -331,7 +338,7 @@ def test_a_decision_is_kept_for_the_sync_to_carry(monkeypatch):
     gateway_saying(
         monkeypatch,
         {"pick": 1, "reason": "The frontispiece."},
-        {"acceptable": True, "focus_x": 50, "focus_y": 40, "reason": "Clear."},
+        {"crop": 1, "reason": "Clear."},
     )
 
     covers.choose_cover("frankenstein", sheets_of=sheets_of)
@@ -389,7 +396,7 @@ def test_museum_after_partial_commons_ignores_used_art_and_skips_more_searches(m
         monkeypatch,
         {"queries": ["lake"]},
         {"pick": 1, "reason": "Lake Geneva."},
-        {"acceptable": True, "focus_x": 60, "focus_y": 50, "reason": "Clear."},
+        {"crop": 3, "reason": "Clear."},
     )
     covers.choose_cover("frankenstein", sheets_of=sheets_of)
     assert api.decision["chosen"]["pageUrl"].endswith("/1")
@@ -453,3 +460,35 @@ def test_clock_schedules_only_stale_indexes_and_preserves_existing_waits(monkeyp
             "tries", flat=True
         )
     ) == [0, 3]
+
+
+@pytest.mark.parametrize("bad", [-1, 4, True, "1", None])
+def test_undisplayed_crop_cannot_be_published(monkeypatch, bad):
+    api = Almonium([FRONTISPIECE])
+    monkeypatch.setattr(covers, "almonium", api)
+    gateway_saying(
+        monkeypatch, {"pick": 1, "reason": "Fits."}, {"crop": bad, "reason": "Looks good."}
+    )
+    with pytest.raises(covers.CoverError, match="unknown crop"):
+        covers.choose_cover("frankenstein", sheets_of=sheets_of)
+    assert "/decisions" not in dict(api.calls)
+
+
+def test_no_legible_crop_skips_second_look_and_tries_the_next_candidate(monkeypatch):
+    api = Almonium([TITLE_PAGE, FRONTISPIECE])
+    monkeypatch.setattr(covers, "almonium", api)
+
+    def previews(path, slug):
+        return path.with_suffix(".crops.png"), ([] if "candidate-1" in path.name else [(0, 50)])
+
+    monkeypatch.setattr(covers.cover_crops, "preview", previews)
+    asked = gateway_saying(
+        monkeypatch,
+        {"pick": 1, "reason": "Looks good."},
+        {"pick": 2, "reason": "Better."},
+        {"crop": 1, "reason": "Clear."},
+    )
+    covers.choose_cover("frankenstein", sheets_of=sheets_of)
+    assert [a["purpose"] for a in asked] == ["cover_choice", "cover_choice", "cover_check"]
+    assert api.decision["chosen"] == FRONTISPIECE
+    assert (api.decision["focusX"], api.decision["focusY"]) == (0, 50)
