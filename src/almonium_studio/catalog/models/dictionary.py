@@ -264,3 +264,27 @@ class ExampleAsk(TimestampedModel):
             models.Index(fields=["status", "language"], name="catalog_exask_status_idx"),
             models.Index(fields=["language", "created_at"], name="catalog_exask_day_idx"),
         ]
+
+
+class BookDictionaryRun(TimestampedModel):
+    """One writer's priority pass over a single public edition, separate from its regular list."""
+
+    # Keep the request until the writer can report that its edition disappeared. Losing it
+    # while the writer is on would give a book-only pass the entire language list.
+    edition = models.ForeignKey(Edition, null=True, on_delete=models.SET_NULL)
+    writer = models.ForeignKey(LexiconWriter, on_delete=models.CASCADE, related_name="book_runs")
+    words = models.BooleanField()
+    names = models.BooleanField()
+    resume_list = models.BooleanField()
+    requested_by = models.CharField(max_length=150)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    summary = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["edition", "writer"],
+                condition=models.Q(finished_at__isnull=True),
+                name="one_pending_book_per_writer",
+            )
+        ]

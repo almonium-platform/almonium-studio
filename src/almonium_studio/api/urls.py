@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from almonium_studio.api.book_dictionary import BookDictionaryView
 from almonium_studio.api.book_enrichment import BookEnrichmentView
 from almonium_studio.api.demand import DemandListView
 from almonium_studio.api.passage_resolution import PassageResolutionView
@@ -45,6 +46,7 @@ urlpatterns = [
     path("public/examples/", PublicExamplesView.as_view(), name="public-examples"),
     path("internal/resolve/cached/", PassageResolutionView.as_view(cache_only=True)),
     path("internal/resolve/", PassageResolutionView.as_view()),
+    path("internal/book-dictionary/<int:run_id>/", BookDictionaryView.as_view()),
     path("internal/demand/<str:language>/", DemandListView.as_view()),
     path("internal/book-enrichment/", BookEnrichmentView.as_view()),
     path("", include(router.urls)),

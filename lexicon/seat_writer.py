@@ -99,6 +99,7 @@ def main():
     ap.add_argument("--stop-file", default="")
     ap.add_argument("--for-dictionary", action="store_true",
                     help="these entries are meant for the dictionary: skip a word it has, and have every other writer skip the words written here")
+    ap.add_argument("--book-run", type=int, help="write only this Studio edition request")
     a = ap.parse_args()
     if not a.out.startswith("review-"):
         sys.exit("--out takes a folder name that begins review-: any other would be read as the dictionary's entries")
@@ -107,6 +108,14 @@ def main():
         (OUT / a.out).mkdir(parents=True, exist_ok=True)
         (OUT / a.out / SPOKEN_FOR).write_text("Written for the dictionary on another plan; the other writers skip these words (prompting.spoken_for).\n")
     review_v4.MAX_TOKENS = a.max_tokens
+    if a.book_run:
+        from edition_writer import run
+        if not a.for_dictionary or a.langs not in TARGET_LANGUAGES:
+            sys.exit("A book request requires one dictionary language")
+        run(a.book_run, a.langs, a.workers, OUT / a.out / a.langs,
+            lambda system, row: write_one(a, a.langs, system, row))
+        print("done", flush=True)
+        return
     only, got = set(filter(None, a.words.split(","))), []
     for lang in a.langs.split(","):
         if a.headwords == "demand":

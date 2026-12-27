@@ -260,6 +260,7 @@ def main():
     ap.add_argument("--evidence", action="store_true", help="show the writer what Wiktionary states of the word (for a prompt version that says how to use it)")
     ap.add_argument("--out", default="", help="a trial: write under out/<name>/ (a name beginning review-), also words that have an entry already")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other: a stop that loses no paid answer")
+    ap.add_argument("--book-run", type=int, help="write only this Studio edition request")
     a = ap.parse_args()
     for _lang in a.langs.split(","):
         if _lang not in TARGET_LANGUAGES + PILOT_LANGUAGES:
@@ -274,6 +275,14 @@ def main():
     TRIAL_FOLDER = a.out
     if GATE:
         lemma_gate.require(a.langs.split(","))
+    if a.book_run:
+        from edition_writer import run
+        if a.out or a.langs not in TARGET_LANGUAGES or DIRECT:
+            sys.exit("A book request requires one dictionary language and the Studio gateway")
+        run(a.book_run, a.langs, a.workers, OUT / f"cc-{a.model}{WRITER_SUFFIX}" / a.langs,
+            lambda system, row: write_one(a.model, a.effort, a.langs, system, row, a.pause_session, a.stop_week))
+        print("done", flush=True)
+        return
     for lang in a.langs.split(","):
         path = list_path(HERE, a.headwords, lang)
         if a.headwords == "demand":

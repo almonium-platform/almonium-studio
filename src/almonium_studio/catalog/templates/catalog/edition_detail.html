@@ -74,6 +74,34 @@
 
 <div class="edition-main{% if helpers_clamped %} helpers-clamped{% endif %}">
 
+{% if dictionary_sync %}
+<section class="panel" id="dictionary-sync">
+  <h2>Dictionary</h2>
+  <p>Give this edition’s missing entries priority. Active writers then return to their lists. Finished writers stop again. New entries appear after publication.</p>
+  {% for row in dictionary_sync.rows %}
+    <p><strong>{{ row.label }}</strong> · <code>{{ row.writer.word_list }}</code> · {{ row.writer.model }}
+      {% if row.blocked %} · {{ row.blocked }}{% elif row.held %} · Waiting for the account to resume{% endif %}
+      {% if row.run %}
+        <br><small>{% if row.run.finished_at %}{{ row.run.finished_at|timesince }} ago · {{ row.run.summary }}{% else %}Queued {{ row.run.created_at|date:"j M, H:i" }}{% if row.writer.state == "active" %} · Writer active{% if "held at" in row.writer.last_line or "waiting ten minutes" in row.writer.last_line %} · Waiting for plan capacity{% endif %}{% endif %}{% endif %}</small>
+      {% endif %}
+    </p>
+  {% empty %}
+    <p class="muted">No book writer configured for {{ edition.language|upper }}.</p>
+  {% endfor %}
+  {% if not dictionary_sync.supported_words %}<p class="muted">Only proper names are supported for this language.</p>
+  {% elif not dictionary_sync.has_words and dictionary_sync.rows %}<p class="muted">Add a <code>books</code> writer to cover ordinary vocabulary.</p>{% endif %}
+  <div class="button-row">
+    {% if dictionary_sync.available and not dictionary_sync.pending %}
+      <form method="post" action="{% url 'catalog:sync-book-dictionary' edition.id %}">
+        {% csrf_token %}
+        <button type="submit" class="button button-secondary" {% cost_attrs dictionary_sync.price %}>Sync dictionary now{% cost dictionary_sync.price %}</button>
+      </form>
+    {% endif %}
+    <a href="{% url 'catalog:operations' %}?show=entries">Manage writers</a>
+  </div>
+</section>
+{% endif %}
+
 {% if edition.status == "failed" or is_private and edition.status == "review" %}
 <details class="panel collapsible-panel recovery-panel" id="recovery"{% if edition.status == "failed" %} open{% endif %}>
   <summary><span class="summary-title">Recovery</span><span class="summary-meta">{% if edition.status == "failed" %}Retry failed processing{% else %}Repair this private import{% endif %}</span></summary>

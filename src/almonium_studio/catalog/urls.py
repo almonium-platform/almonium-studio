@@ -174,6 +174,11 @@ urlpatterns = [
     path("imports/private/", views.private_imports, name="private-imports"),
     path("removed/", views.removed_books, name="removed-books"),
     path("upload/", views.upload_source, name="upload"),
+    path(
+        "editions/<uuid:edition_id>/dictionary-sync/",
+        dictionary_views.sync_book_dictionary,
+        name="sync-book-dictionary",
+    ),
     path("editions/<uuid:edition_id>/", views.edition_detail, name="edition-detail"),
     path("editions/<uuid:edition_id>/reader/", reader_views.edition_reader, name="edition-reader"),
     path(

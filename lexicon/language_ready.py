@@ -122,6 +122,7 @@ PARTS = {
     # ---- audio, the tour, books, the Studio page ----
     ("tts_recipe.py", "VOICES"): (DECIDE, "the voices the owner has listened to: a language without one has no clips"),
     ("tts_recipe.py", "IPA_LANGUAGES"): (DECIDE, "the languages whose voices are sent the transcription and not the spelling"),
+    ("lexicon_writers.py", "BOOK_WORD_LANGUAGES"): (DECIDE, "the ordinary vocabulary of one published edition can be queued for a writer"),
     ("lexicon_writers.py", "VOICED_LANGUAGES"): (DECIDE, "the languages the Studio page offers clips for"),
     ("lexicon_writers.py", "LANGUAGES"): (MUST, "the languages the Studio's Entries page offers a writer for"),
     ("tour.py", "ORDER"): (DECIDE, "the languages of the cross-app tour of real entries"),

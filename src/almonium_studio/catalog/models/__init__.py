@@ -11,6 +11,7 @@ from almonium_studio.catalog.models.base import (
     TimestampedModel,
 )
 from almonium_studio.catalog.models.dictionary import (
+    BookDictionaryRun,
     BookExample,
     DemandHeadword,
     ExampleAsk,
@@ -90,6 +91,7 @@ from almonium_studio.catalog.models.sync import (
 )
 
 __all__ = [
+    "BookDictionaryRun",
     "AIRun",
     "AlignmentEvidencePack",
     "AlignmentGroupReview",

@@ -26,6 +26,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai.models import current
@@ -34,6 +35,7 @@ from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 logger = logging.getLogger(__name__)
 
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
+BOOK_WORD_LANGUAGES = ("en", "de", "fr", "es", "it")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
 MODELS = (current("opus"), current("fable"))
@@ -297,6 +299,12 @@ def gateway_lines() -> list[str]:
 
 def env_text(writer: LexiconWriter) -> str:
     home = Path.home()
+    run = (
+        writer.book_runs.filter(finished_at=None).order_by("id").first()
+        if writer.pk and writer.running
+        else None
+    )
+    priority = f" --book-run {run.pk}" if run else ""
     if writer.account == GEMINI_ACCOUNT:
         # the CLI has no meter a writer could pause on: it waits at the plan's wall instead
         return "\n".join(
@@ -305,7 +313,7 @@ def env_text(writer: LexiconWriter) -> str:
                 "SCRIPT=seat_writer.py",
                 f"ARGS=--seat agy:{writer.model}:{writer.effort} --headwords {writer.word_list}"
                 f" --langs {writer.language} --out {gemini_folder(writer)} --for-dictionary"
-                f" --workers {writer.workers} --budget-usd 100000",
+                f" --workers {writer.workers} --budget-usd 100000{priority}",
                 "",
             ]
         )
@@ -316,7 +324,7 @@ def env_text(writer: LexiconWriter) -> str:
             "SCRIPT=claude_code_writer.py",
             f"ARGS=--model {writer.model} --effort {writer.effort} --langs {writer.language}"
             f" --headwords {writer.word_list} --workers {writer.workers}"
-            f" --pause-session {writer.pause_at_percent}",
+            f" --pause-session {writer.pause_at_percent}{priority}",
             "",
         ]
     )
@@ -453,15 +461,18 @@ def desired() -> list[dict]:
     return wanted
 
 
+@transaction.atomic
 def record(found: list[dict]) -> int:
     """Keep what the host found of each writer: its state, its last line, a list it finished."""
 
     kept = 0
-    for one in found:
-        writer = LexiconWriter.objects.filter(id=one.get("id")).first()
+    for one in sorted(found, key=lambda row: row.get("id") or 0):
+        writer = (
+            LexiconWriter.objects.select_for_update(no_key=True).filter(id=one.get("id")).first()
+        )
         if writer is None:
             continue
-        if one.get("finished"):
+        if one.get("finished") and not writer.book_runs.filter(finished_at=None).exists():
             writer.running = False
         writer.state = str(one.get("state") or "")[:40]
         writer.last_line = str(one.get("last_line") or "")[:300]

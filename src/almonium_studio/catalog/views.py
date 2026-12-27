@@ -655,6 +655,10 @@ def _render_edition_detail(
         "helpers_clamped": Work.objects.filter(metadata_confirmed_at__isnull=False).exists(),
     }
     context["next_step"] = next_step(edition, context)
+    if edition.status == Edition.Status.PUBLISHED and not edition.work.owner_id:
+        from almonium_studio.dictionary.book_sync import panel
+
+        context["dictionary_sync"] = panel(edition)
     return render(request, "catalog/edition_detail.html", context)
 
 

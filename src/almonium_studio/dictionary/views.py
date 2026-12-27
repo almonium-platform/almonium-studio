@@ -87,3 +87,19 @@ def lexicon_publish_view(request: HttpRequest) -> HttpResponse:
     except ValueError as error:
         messages.error(request, str(error))
     return redirect(back)
+
+
+@staff_member_required
+@require_POST
+def sync_book_dictionary(request: HttpRequest, edition_id) -> HttpResponse:
+    from almonium_studio.dictionary.book_examples import open_editions
+    from almonium_studio.dictionary.book_sync import request_sync
+
+    edition = get_object_or_404(open_editions(), pk=edition_id)
+    if request_sync(edition, str(request.user)):
+        messages.success(
+            request, "Dictionary sync queued for this edition. Writers respect plan limits."
+        )
+    else:
+        messages.info(request, "No new request. Check the writer status for this edition.")
+    return redirect(reverse("catalog:edition-detail", args=[edition.pk]) + "#dictionary-sync")

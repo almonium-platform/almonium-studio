@@ -202,13 +202,13 @@ def make(shelf, spellings):
     return rows, report
 
 
-def book_names(shelf, spellings):
+def book_names(shelf, spellings, *, include_main=False):
     """One indexed spelling per name, most books first. An ordinary form like Kansas can still be a name."""
     from wordfreq import zipf_frequency
 
     lang = shelf.lang
     main = list_path(HERE, "names", lang)
-    reserved = {row["headword"].lower() for row in json.loads(main.read_text(encoding="utf-8"))}
+    reserved = set() if include_main else {row["headword"].lower() for row in json.loads(main.read_text(encoding="utf-8"))}
     table = lemma_gate.load(lang)
     candidates = []
     for word, (uses, openings, books) in spellings.items():

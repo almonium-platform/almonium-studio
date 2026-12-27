@@ -4979,6 +4979,34 @@ Counted on 24 December 2026 over the 544 published texts of the five languages: 
 Spanish 3,266, French 1,707, Italian 189, together 18,377. The running text they make up was measured on two thirds of
 the library only: about 0.05% in English and French, 0.2% in Spanish and Italian, 0.8% in German.
 
+## Sync dictionary now for one edition
+
+On a published public edition, **Dictionary → Sync dictionary now** queues that edition's story
+ahead of the relevant writers' regular lists. It reads no other book, leaves the nightly lists
+alone and creates no writer. The dictionary host checks for work every two minutes, including
+during the day. No unused quota is reserved for this job. The host respects account holds, plan
+limits and the normal gateway controls. The name or ordinary word may already have an entry by
+the time the writer reaches it, in which case the writer skips it.
+
+- A `books` writer handles ordinary vocabulary in the languages enabled for the nightly vocabulary
+  scan. A `booknames` writer handles all the edition's names, including common names such as Dorothy
+  that are already on `names`. If there is no `booknames` writer, Studio chooses `names`, then
+  `books` if neither name writer exists. A writer switched off before finishing stays off.
+  The name pass always uses the proper name prompt. A spelling alone cannot establish which
+  sense a particular passage uses.
+- A staff POST records a `BookDictionaryRun` for each participating writer. The host retargets
+  the writer to its first pending request with `--book-run`. The existing service restarts on
+  a change of arguments. Finished writers stop after these requests. Active writers return to
+  their previous lists and skip the files already written. Repeated clicks cannot queue the same
+  work twice while it is pending.
+- `lexicon/edition_writer.py` reads counts via Studio's authenticated
+  `internal/book-dictionary/<run_id>/` endpoint. Studio rechecks that the edition is still
+  published, public and ownerless before giving out counts. Removing a queued edition keeps an
+  empty request until the writer acknowledges it, so the writer stays scoped to its book.
+  The page reports candidates, refusals and failures. The regular publication pass picks up
+  successful entries, usually on the next five-minute check. An entry becomes available to a
+  reader after publication. Automatic disambiguation of a particular sentence is a separate task.
+
 ## Healthy lists
 
 A refusal is not free. Over the 32,500 words the Opus writer was given up to 18 November 2026 an
