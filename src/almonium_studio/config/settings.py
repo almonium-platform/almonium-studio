@@ -250,6 +250,9 @@ SOURCE_CHECK_SEAT = os.getenv("SOURCE_CHECK_SEAT", "claude-code:claude-sonnet-5-
 # translates the title page: asked the same question by itself, that one gave its own
 # translation of the title again for 12 of 29 books, and this one for none. Empty turns it off.
 ACCEPTED_TITLE_SEAT = os.getenv("ACCEPTED_TITLE_SEAT", "claude-code:claude-opus-5-6:medium")
+# Looks a title up on the web where that model is not sure and no library knows it; empty turns
+# it off.
+TITLE_SEARCH_SEAT = os.getenv("TITLE_SEARCH_SEAT", "codex:gpt-6.2-sol:medium")
 
 # The two models that say which differences between a new book and other copies of it are our
 # misprints (sources/cross_check.py), by comma. Asked on a plan only. Empty turns it off.

@@ -6029,6 +6029,18 @@ asked for the established title; the model answers from memory and nothing check
   library has fewer than three records of the one it names. When the library knows none of them,
   or there is none for the language, what the model remembers goes before our translation,
   unless it says "unsure".
+- **A title that is still unclear is looked up on the web** (the owner, 27 December 2026: "for those
+  that are unclear just do online search"). `TITLE_SEARCH_SEAT`, `codex:gpt-6.2-sol:medium`, is
+  asked with web search and the prompt `literary-published-title` v1 for the title, the edition
+  and the page that shows it; empty turns it off. It is asked only when no library has a book
+  under the title and either there is a library to ask or the first model is not "sure"
+  (`known_titles.unclear`). What it finds goes before what the first model remembers, and an
+  answer without a page does not count. When it finds nothing, the rule above stands; when it does
+  not answer, the title is `not answered` and is asked again like the rest.
+  Tried that day on seventeen books already searched for by hand: it found the published title
+  of eleven, three of them works the first model knew no translation of, and four of them
+  editions the search by hand had missed (*Juha*, 2005); it invented nothing for the other six.
+  It costs about 35,000 uncached tokens a title.
 - **Two mistakes of the first version, the same evening.** It kept the model's title unless ours
   was far ahead, so *Der Hund von Baskerville* (92 records) would have become "Der Hund der
   Baskervilles" (62); and its prompt said an original title kept in translation counts like any

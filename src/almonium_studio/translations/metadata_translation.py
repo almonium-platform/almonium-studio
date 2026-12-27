@@ -33,11 +33,15 @@ from almonium_studio.ai.translation import (
     CHAPTER_SUMMARY_OUTPUT_SCHEMA,
     CHAPTER_SUMMARY_SYSTEM_PROMPT,
     CHAPTER_SUMMARY_USER_TEMPLATE,
+    PUBLISHED_TITLE_OUTPUT_SCHEMA,
+    PUBLISHED_TITLE_SYSTEM_PROMPT,
+    PUBLISHED_TITLE_USER_TEMPLATE,
     TITLE_PAGE_OUTPUT_SCHEMA,
     TITLE_PAGE_SYSTEM_PROMPT,
     TITLE_PAGE_USER_TEMPLATE,
     AcceptedTitle,
     ChapterSummaryTranslation,
+    PublishedTitle,
     TitlePageTranslation,
 )
 from almonium_studio.catalog.models import (
@@ -65,6 +69,8 @@ TITLE_PAGE_PROMPT = ("literary-title-page", 2)
 CHAPTER_SUMMARY_PROMPT = ("literary-chapter-summary", 1)
 # A question of its own, so it is no part of what a title page is keyed by.
 ACCEPTED_TITLE_PROMPT = ("literary-accepted-title", 2)
+# Asked only where that answer and the library leave the title unclear.
+PUBLISHED_TITLE_PROMPT = ("literary-published-title", 1)
 # What the run's summary says when nobody could be asked; the timer asks again.
 NOT_ANSWERED = "not answered"
 TITLE_PAGE_WARNING = "translation_title_page"
@@ -391,7 +397,7 @@ def _check_language(edition, result) -> None:
     takes for another language, a close neighbour of the edition's among them, fails.
     """
 
-    if isinstance(result, AcceptedTitle):
+    if isinstance(result, (AcceptedTitle, PublishedTitle)):
         return  # a title is too short to tell a language by, and many keep the original's
     validate_output_language(
         result.descriptions
@@ -471,13 +477,53 @@ def _title_page(edition, run, plan, configuration, template, provider):
     return _call(edition, run, key, configuration, template, body, TitlePageTranslation, provider)
 
 
+def _title_question(edition, run, seat_name, prompt, texts, model_class, provider, *, search=False):
+    """One small question about the edition's title, to the seat a setting names.
+
+    ``prompt`` is the prompt's name and version and ``texts`` its system prompt, its question
+    and the shape of its answer. The model is shown no title of ours.
+    """
+
+    seat = gateway.route(seat_name)
+    if reason := gateway.unavailable(seat):
+        raise ValueError(reason)
+    effort = seat.effort or "medium"
+    label = prompt[0].removeprefix("literary-")
+    configuration, _ = ModelConfiguration.objects.get_or_create(
+        name=f"{label}-{seat.provider}-{seat.model}-{effort}-v1",
+        defaults={
+            "provider": seat.provider,
+            "model": seat.model,
+            "purpose": "literary_translation",
+            "parameters": {"reasoning_effort": effort},
+        },
+    )
+    template = _template(*prompt, *texts)
+    naming = {**_naming(edition), "original_title": edition.source_edition.title}
+    body = _response_request(
+        seat.model,
+        template.system_prompt.format(**naming),
+        template.user_template.format(**naming),
+        label,
+        schema_name=label.replace("-", "_"),
+        schema=template.output_schema,
+    )["body"]
+    body["reasoning"] = {"effort": effort}
+    if search:
+        body["tools"] = [{"type": "web_search"}]
+    # by what is asked and not by who answers: an answer stands when the model changes
+    key = f"{edition.id}:{digest([template.version, body['input']])}:{label}"
+    return _call(edition, run, key, configuration, template, body, model_class, provider(seat))[1]
+
+
 def _accepted_title(edition, run, title_page, provider) -> dict:
     """The title published translations of this work bear, asked by itself.
 
     The model that translates the title page translates the title too, whatever its prompt
     says, so another one is asked what the work is called, is shown no title of ours, and may
     answer that it knows of none. The national library, where there is one, has the last word
-    (``known_titles.accepted``).
+    (``known_titles.accepted``). When neither settles it, the title is looked up on the web
+    (``_published_title``).
 
     What was found, for the run's summary; ``title`` is in it only when it is not the one on
     the title page. A plan that does not answer leaves that one: a missing check never holds
@@ -486,40 +532,19 @@ def _accepted_title(edition, run, title_page, provider) -> dict:
 
     if edition.title_settled or not settings.ACCEPTED_TITLE_SEAT.strip():
         return {}
-    seat = gateway.route(settings.ACCEPTED_TITLE_SEAT)
-    effort = seat.effort or "medium"
-    configuration, _ = ModelConfiguration.objects.get_or_create(
-        name=f"accepted-title-{seat.provider}-{seat.model}-{effort}-v1",
-        defaults={
-            "provider": seat.provider,
-            "model": seat.model,
-            "purpose": "literary_translation",
-            "parameters": {"reasoning_effort": effort},
-        },
-    )
-    template = _template(
-        *ACCEPTED_TITLE_PROMPT,
-        ACCEPTED_TITLE_SYSTEM_PROMPT,
-        ACCEPTED_TITLE_USER_TEMPLATE,
-        ACCEPTED_TITLE_OUTPUT_SCHEMA,
-    )
-    naming = {**_naming(edition), "original_title": edition.source_edition.title}
-    body = _response_request(
-        seat.model,
-        template.system_prompt.format(**naming),
-        template.user_template.format(**naming),
-        "accepted-title",
-        schema_name="accepted_title",
-        schema=template.output_schema,
-    )["body"]
-    body["reasoning"] = {"effort": effort}
-    # by what is asked and not by who answers: an answer stands when the model changes
-    key = f"{edition.id}:{digest([template.version, body['input']])}:accepted-title"
     try:
-        if reason := gateway.unavailable(seat):
-            raise ValueError(reason)
-        _, answer = _call(
-            edition, run, key, configuration, template, body, AcceptedTitle, provider(seat)
+        answer = _title_question(
+            edition,
+            run,
+            settings.ACCEPTED_TITLE_SEAT,
+            ACCEPTED_TITLE_PROMPT,
+            (
+                ACCEPTED_TITLE_SYSTEM_PROMPT,
+                ACCEPTED_TITLE_USER_TEMPLATE,
+                ACCEPTED_TITLE_OUTPUT_SCHEMA,
+            ),
+            AcceptedTitle,
+            provider,
         )
     except Exception:  # noqa: BLE001 - the title page is in hand, and it is what was paid for
         logger.warning("%s: nobody said what its title is", edition.slug, exc_info=True)
@@ -539,19 +564,58 @@ def _accepted_title(edition, run, title_page, provider) -> dict:
         return {**found, "title_check": NOT_ANSWERED}
     title, held = settled
     found["title_records"] = held
+    published = None
+    if known_titles.unclear(edition.language, held, answer.certainty):
+        try:
+            published = _published_title(edition, run, provider)
+        except Exception:  # noqa: BLE001 - as above; what the model said is kept
+            logger.warning("%s: its title was not looked up", edition.slug, exc_info=True)
+            return {**found, "title_check": NOT_ANSWERED}
+    if published:
+        title = published.title.strip()
+        found["title_found_in"] = f"{published.edition.strip()} ({published.source.strip()})"[:500]
     if known_titles.same(title, ours):
-        return {**found, "title_check": "known" if named or held else "no published title"}
-    source = (
-        f"{known_titles.LIBRARIES[edition.language][0]} has {held} under it"
-        if held
-        else f"{seat.model} is {answer.certainty} of it"
-    )
+        known = named or held or published
+        return {**found, "title_check": "known" if known else "no published title"}
+    if published:
+        source = found["title_found_in"]
+    elif held:
+        source = f"{known_titles.LIBRARIES[edition.language][0]} has {held} under it"
+    else:
+        model = gateway.route(settings.ACCEPTED_TITLE_SEAT).model
+        source = f"{model} is {answer.certainty} of it"
     return {
         **found,
         "title_check": "replaced",
         "title": title.strip()[:500],
         "title_settled": f"The title of the published translations, not “{ours}”: {source}."[:500],
     }
+
+
+def _published_title(edition, run, provider) -> PublishedTitle | None:
+    """The title of a published translation found on the web, None when there is none.
+
+    A title without the page that shows it is a remembered one, and does not count here.
+    """
+
+    if not settings.TITLE_SEARCH_SEAT.strip():
+        return None
+    answer = _title_question(
+        edition,
+        run,
+        settings.TITLE_SEARCH_SEAT,
+        PUBLISHED_TITLE_PROMPT,
+        (
+            PUBLISHED_TITLE_SYSTEM_PROMPT,
+            PUBLISHED_TITLE_USER_TEMPLATE,
+            PUBLISHED_TITLE_OUTPUT_SCHEMA,
+        ),
+        PublishedTitle,
+        provider,
+        search=True,
+    )
+    shown = answer.title.strip() and answer.source.strip().startswith(("http://", "https://"))
+    return answer if shown else None
 
 
 def _chapter(edition, run, item, spec, configuration, template, provider):

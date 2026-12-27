@@ -164,9 +164,11 @@ def spanish(db, settings, monkeypatch):
 
 
 class Provider:
-    def __init__(self, named="El conventillo", certainty="likely", others=()):
+    def __init__(self, named="El conventillo", certainty="likely", others=(), published=()):
         self.asked, self.named = [], named
         self.certainty, self.others = certainty, list(others)
+        # what the web search finds: nothing, a title, or None when it does not answer
+        self.published = published
 
     def respond(self, body):
         name = body["text"]["format"]["name"]
@@ -182,6 +184,14 @@ class Provider:
                 "other_titles": self.others,
                 "certainty": self.certainty,
             }
+        elif name == "published_title":
+            if self.published is None:
+                raise RuntimeError("provider down")
+            assert body["tools"] == [{"type": "web_search"}]
+            assert "cortijo" not in body["input"] + body["instructions"]
+            result = dict(
+                zip(("title", "edition", "source"), self.published or ("", "", ""), strict=True)
+            )
         else:
             result = {
                 "title": "El cortijo",
@@ -214,6 +224,7 @@ def named(edition, provider):
 @pytest.fixture(autouse=True)
 def asked_on_the_api(settings):
     settings.ACCEPTED_TITLE_SEAT = "openai:other-model:low"
+    settings.TITLE_SEARCH_SEAT = "openai:searching-model:low"
 
 
 def test_the_title_readers_know_replaces_the_translated_one(monkeypatch, spanish):
@@ -286,6 +297,85 @@ def test_a_question_nobody_answered_holds_nothing_back_and_is_asked_again(
     # neither the title page nor the title was paid for twice
     assert provider.asked == ["accepted_title"]
     assert queue_metadata_translation(str(spanish.id)).status == "succeeded"
+
+
+FOUND = ("El conventillo", "Nova, 1943", "https://example.org/conventillo")
+
+
+@pytest.mark.parametrize(
+    ("language", "counts", "certainty", "searched"),
+    [
+        # no library for the language: the model's own doubt decides
+        ("uk", {}, "sure", False),
+        ("uk", {}, "likely", True),
+        ("uk", {}, "unsure", True),
+        # the library has the title, or has neither it nor ours
+        ("es", {"El conventillo": 1}, "likely", False),
+        ("es", {}, "sure", True),
+    ],
+)
+def test_a_title_is_looked_up_only_where_it_is_unclear(
+    monkeypatch, spanish, language, counts, certainty, searched
+):
+    shelf(monkeypatch, counts)
+    Edition.objects.filter(pk=spanish.pk).update(language=language)
+    provider = Provider(certainty=certainty, published=FOUND)
+
+    named(spanish, provider)
+
+    assert ("published_title" in provider.asked) is searched
+    assert spanish.title == "El conventillo"
+
+
+def test_a_published_title_found_on_the_web_goes_before_what_the_model_remembers(spanish):
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
+    run = named(spanish, Provider(named="La colmena", published=FOUND))
+
+    assert spanish.title == "El conventillo"
+    assert "Nova, 1943 (https://example.org/conventillo)" in spanish.title_settled
+    assert run.summary["title_check"] == "replaced"
+    assert run.summary["title_found_in"] == "Nova, 1943 (https://example.org/conventillo)"
+    asked = AIRun.objects.get(prompt_template__name="literary-published-title")
+    assert asked.model_configuration.model == "searching-model"
+
+
+@pytest.mark.parametrize("published", [(), ("El conventillo", "Nova, 1943", "")])
+def test_a_title_no_page_shows_is_not_a_published_one(spanish, published):
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
+    run = named(spanish, Provider(named="", certainty="unsure", published=published))
+
+    assert (spanish.title, run.summary["title_check"]) == ("El cortijo", "no published title")
+
+
+def test_our_title_found_on_a_published_book_is_a_known_one(spanish):
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
+    ours = ("El cortijo", *FOUND[1:])
+    run = named(spanish, Provider(named="", certainty="unsure", published=ours))
+
+    assert (spanish.title, run.summary["title_check"]) == ("El cortijo", "known")
+    assert not spanish.title_settled
+
+
+def test_a_search_that_did_not_answer_is_made_again_and_the_first_answer_kept(spanish):
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
+    run = named(spanish, Provider(published=None))
+    assert (spanish.title, run.summary["title_check"]) == ("El cortijo", "not answered")
+
+    provider = Provider(published=FOUND)
+    named(spanish, provider)
+
+    assert spanish.title == "El conventillo"
+    assert provider.asked == ["published_title"]
+
+
+def test_with_no_model_to_search_the_remembered_title_stands(settings, spanish):
+    settings.TITLE_SEARCH_SEAT = ""
+    Edition.objects.filter(pk=spanish.pk).update(language="uk")
+    provider = Provider()
+    named(spanish, provider)
+
+    assert spanish.title == "El conventillo"
+    assert "published_title" not in provider.asked
 
 
 def test_with_no_model_named_nothing_is_asked(settings, spanish):

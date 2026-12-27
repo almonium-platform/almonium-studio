@@ -9,7 +9,8 @@ and what it remembers is counted here. A national library keeps a copy of every 
 country publishes, so the number of records under a title says whether anybody printed it.
 
 Only Spanish, French and German have such a library here. In another language the model's
-answer stands by itself.
+answer stands by itself when it is sure of it. Where it is not, or the library has no book under
+the title, the title is looked up on the web (``unclear``).
 """
 
 from __future__ import annotations
@@ -148,6 +149,16 @@ def accepted(language: str, author: str, ours: str, named: str, others: list[str
     if known >= CLEAR_LEAD:
         return title, held
     return better_title(language, author, title, held, others) or (title, held)
+
+
+def unclear(language: str, held: int | None, certainty: str) -> bool:
+    """Whether nothing yet says that somebody published the work under its title.
+
+    A library that has books under the title settles it. One that has none speaks against
+    even a model that is sure; where there is no library, only the model's own doubt does.
+    """
+
+    return not held and (language in LIBRARIES or certainty != "sure")
 
 
 def same(one: str, other: str) -> bool:

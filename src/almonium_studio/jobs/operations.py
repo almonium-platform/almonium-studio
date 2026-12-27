@@ -69,6 +69,7 @@ PROMPT_NAMES = {
     "literary-chapter-summary": "Summarise a chapter",
     "literary-title-page": "Translate the title page",
     "literary-accepted-title": "Find the title readers know",
+    "literary-published-title": "Look up a published translation's title",
     "private-import-metadata": "Read an import's metadata",
     "contextual-glosses": "Write notes",
     "modernisation-edition-advice": "Advise on modernising",
