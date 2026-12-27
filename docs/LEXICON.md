@@ -36,6 +36,41 @@ resource in the dictionary service. The service carries the catalogue with its
 release. Ordinary writers, headword lists, entry schema 4 and the word request
 queue are independent of it.
 
+### Drafting a catalogue
+
+Check `./plan-manage plan_meter` and the production queue before starting.
+Choose an open ChatGPT plan with enough allowance. For example, with the
+second plan available, run the two steps from the Studio root.
+
+```bash
+systemd-inhibit --what=sleep:idle --mode=block .venv/bin/python lexicon/affix_pass.py inventory --account .codex-2
+systemd-inhibit --what=sleep:idle --mode=block .venv/bin/python lexicon/affix_pass.py write --account .codex-2
+```
+
+Both steps default to the main and pilot languages in `prompting.py`.
+Use `--langs de tr` to limit either step and `--workers 2` to change the
+number of languages in flight. The inventory asks Astra High for up to
+24 new forms per language. The local Wiktionary affix list supplies
+suggestions. The writer skips existing forms, records excess candidates
+and asks for six guides at a time. It can decline a candidate with a reason.
+
+The writer uses the same gateway and spending ledger as `plan-manage ask`,
+restricting the provider to the selected open account. A hold stops new
+batches and returns 75. Resume by running the same step again. Each language
+has a lock and its own directory under
+`~/.cache/almonium-affixes/<writer>/<language>/` (override the root with
+`LEXICON_AFFIX_DIR`). It keeps the selection in `inventory.json` and the
+original responses in `answers/`, keyed by writer, instructions, input and
+schema. The first run also has six reformatted batches under `restored/`
+that refer back to their original receipts.
+
+Read `drafts.json` for the guides, omissions and validation issues. Review
+each pattern, its productivity and both example pairs before adding anything
+to the editorial catalogue. Drafts can include spelling variants and when to
+use them, and paired forms such as German *ge-...-e*. Those features need
+client support before publication. Neither step changes dictionary entries,
+publishes guides or infers word formation for other headwords.
+
 ## Manually approved demand
 
 **Operations → Demand** saves reviewed misses as `DemandHeadword` in Studio. The editor

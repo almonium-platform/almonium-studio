@@ -13,8 +13,16 @@ def read(name):
     return json.loads((HERE / name).read_text(encoding="utf-8"))
 
 
-def validate(entries):
+def validate(entries, *, draft=False):
     schema = read("affix.schema.json")
+    if draft:
+        # Paired forms are editorial candidates until both clients can display the two sides.
+        schema["properties"]["kind"]["enum"].append("circumfix")
+        schema["else"] = {
+            "if": {"properties": {"kind": {"const": "circumfix"}}},
+            "then": {"properties": {"form": {"pattern": r"^[^\s.-]+-\.\.\.-[^\s.-]+$"}}},
+            "else": schema["else"],
+        }
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     if not isinstance(entries, list) or not entries:
