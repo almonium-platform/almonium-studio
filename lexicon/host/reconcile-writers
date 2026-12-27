@@ -60,7 +60,10 @@ def list_is_newer(writer):
     words = writer["env"].split()
     try:
         name, language = words[words.index("--headwords") + 1], words[words.index("--langs") + 1]
-        made = (CHECKOUT / "lexicon" / "headwords" / f"{name}-{language}.json").stat().st_mtime
+        folder = CHECKOUT / "lexicon" / "headwords"
+        if name in ("names", "booknames"):
+            folder = folder / "names"
+        made = (folder / f"{name}-{language}.json").stat().st_mtime
         return made > (LOGS / f"writer-{writer['id']}.log").stat().st_mtime
     except (ValueError, IndexError, OSError):
         return False

@@ -4905,6 +4905,34 @@ Against the index of 2 December nothing was lost: no spelling went and none stop
 without an entry are `headwords/ownwords-<lang>.json`. Left as they were: case forms of pronouns (*mich*, *me*,
 *ihm*), which the writers keep under the base pronoun.
 
+## Proper names on the Entries page (27 December 2026)
+
+Choose a language and the list `names` in **Operations → Entries**. The English trial used Opus
+at high effort. The lists supply candidates and progress meters. Installing them creates no writer
+and schedules no run. The host reads its own checkout, refreshed by the infra workflow **Set Up
+Lexicon Workspace**, and the Entries page reads its periodic status file.
+
+- `names` contains 17,948 candidates across the twelve dictionary languages, including 2,871 English
+  spellings. The first eight English rows are the Opus trial. The rest give priority to book evidence.
+- `booknames` supplies 3,038 additional candidates below the frequency floor for English, German,
+  French, Spanish, Italian and Portuguese. It is a separate manual list. The nightly `books` job
+  leaves it alone.
+
+The lists live in `lexicon/headwords/names/` so their frequencies stay out of the ordinary vocabulary queues.
+The 27 December snapshot uses spellings marked N by the local English Wiktionary index (Kaikki,
+CC BY-SA), grouped by lowercase spelling within a language, retaining the indexed capitalization.
+The main list uses direct wordfreq Zipf of at least 3. The supplement uses occurrences of that
+spelling away from probable sentence openings in local book editions. Both use the ordinary token
+rules and exclude recorded headwords, alternative spellings already covered, and prior refusals.
+A form of another entry is still eligible. This is how Kansas can be written despite the plural of
+Kansa. An existing headword such as *john* needs a separate editorial review. Capitalization and
+frequency alone cannot tell which sense the author meant.
+
+Both Entries writers use `prompts/proper_names.md` with the requested language in these two lists.
+The Claude writer admits names at its gate while retaining other checks. The English v4.35 instructions
+match the trial, including the exception that lets an example use the headword. The ordinary queues
+and the reader's on-demand policy are unchanged. Only English was tried with a model before rollout.
+
 ## The words our books use (24 December 2026)
 
 The owner: queue the words of the book texts that the dictionary has not, headwords only, without AI, for every

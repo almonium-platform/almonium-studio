@@ -29,7 +29,7 @@ import entry_file  # noqa: E402
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt, writer_schema  # noqa: E402
+from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, list_prompt, list_rows, user_prompt, writer_schema  # noqa: E402
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA = writer_schema()  # without the identifiers, which ingest sets
@@ -113,11 +113,11 @@ def main():
             from demand_list import read_demand
             rows = read_demand(lang)
         else:
-            rows = json.loads((HERE / "headwords" / f"{a.headwords}-{lang}.json").read_text(encoding="utf-8"))
+            rows = list_rows(HERE, a.headwords, lang, a.for_dictionary)
         rows = [row for row in rows if not only or row["headword"] in only][:a.limit or None]
         if any(not {"headword", "zipf"} <= set(row) for row in rows):
             sys.exit(f"{a.headwords}-{lang}.json: a row without its headword or zipf")
-        system = system_prompt(lang)
+        system = list_prompt(lang, a.headwords)
         with ThreadPoolExecutor(a.workers) as pool:
             got += list(pool.map(lambda row: write_one(a, lang, system, row), rows))
     print(", ".join(f"{kind} {got.count(kind)}" for kind in sorted(set(got))) + f"; spent ${_spent[0]:.2f} of ${a.budget_usd:.2f}"

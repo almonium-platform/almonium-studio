@@ -37,7 +37,7 @@ import entry_file
 import lemma_gate
 import repair_v4
 import review_v4
-from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, prompt_sha, since_v4, spoken_for, system_prompt, user_prompt, writer_schema
+from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, NAME_LISTS, list_path, list_prompt, list_rows, since_v4, spoken_for, user_prompt, writer_schema
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
@@ -265,7 +265,7 @@ def main():
         if _lang not in TARGET_LANGUAGES + PILOT_LANGUAGES:
             sys.exit(f"{_lang} is not a target language; entries are written for {', '.join(TARGET_LANGUAGES)}, and for {', '.join(PILOT_LANGUAGES)} on trial")
     GATE = not a.no_gate
-    lemma_gate.names(a.names)
+    lemma_gate.names(a.names or a.headwords in NAME_LISTS)
     STOP_FILE = a.stop_file
     EVIDENCE = a.evidence
     if a.out and not a.out.startswith("review-"):
@@ -275,21 +275,21 @@ def main():
     if GATE:
         lemma_gate.require(a.langs.split(","))
     for lang in a.langs.split(","):
-        name = f"{a.headwords}-{lang}.json" if a.headwords else f"{lang}.json"
+        path = list_path(HERE, a.headwords, lang)
         if a.headwords == "demand":
             from demand_list import read_demand
             rows = read_demand(lang)
         else:
-            if not (HERE / "headwords" / name).exists():
-                print(f"no list headwords/{name}: nothing written for {lang}", flush=True)
+            if not path.exists():
+                print(f"no list {path}: nothing written for {lang}", flush=True)
                 continue
-            rows = json.loads((HERE / "headwords" / name).read_text())
+            rows = list_rows(HERE, a.headwords, lang, for_dictionary=not a.out)
         # a row short of a field used to stop the run after its call was paid: the list is read whole before any call
         if short := [str(r.get("headword")) for r in rows if not {"headword", "zipf", "set"} <= set(r)]:
-            sys.exit(f"headwords/{name}: rows without headword, zipf or set ({', '.join(short[:5])}); nothing written")
+            sys.exit(f"{path}: rows without headword, zipf or set ({', '.join(short[:5])}); nothing written")
         if a.limit:
             rows = rows[:a.limit]
-        system = system_prompt(lang)
+        system = list_prompt(lang, a.headwords)
         with ThreadPoolExecutor(a.workers) as ex:
             list(ex.map(lambda r: write_one(a.model, a.effort, lang, system, r, a.pause_session, a.stop_week), rows))
     print("done")

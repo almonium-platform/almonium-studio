@@ -194,6 +194,36 @@ SCHEMA_EXAMPLE = json.dumps({
     }]}, ensure_ascii=False, indent=1)
 
 
+NAME_LISTS = ("names", "booknames")
+
+
+def list_path(root, word_list, lang):
+    """Keep names outside the glob the ordinary vocabulary queues and ingest use for frequencies."""
+    folder = root / "headwords"
+    if word_list in NAME_LISTS:
+        folder = folder / "names"
+    return folder / (f"{word_list}-{lang}.json" if word_list else f"{lang}.json")
+
+
+def list_rows(root, word_list, lang, for_dictionary):
+    rows = json.loads(list_path(root, word_list, lang).read_text(encoding="utf-8"))
+    if word_list in NAME_LISTS and for_dictionary:
+        # A writer may already have written Matusalém under the lowercase input matusalém.
+        written = {p.stem.lower() for d in dictionary_folders(lang) for p in d.glob("*.json")
+                   if not p.name.endswith(".meta.json")}
+        rows = [row for row in rows if row["headword"].lower() not in written]
+    return rows
+
+
+def list_prompt(lang, word_list):
+    """Only the two lists of names ask for proper-noun uses and allow the name in examples."""
+    system = system_prompt(lang)
+    if word_list not in NAME_LISTS:
+        return system
+    rules = (HERE / "prompts/proper_names.md").read_text(encoding="utf-8").strip()
+    return system.replace("no proper names,", "no unrelated proper names,") + "\n\n" + rules.format(language_name=LANG_NAME[lang])
+
+
 def prompt_sha(lang, version=None):
     """Twelve hex digits of the exact system prompt a language is written with; kept in each entry's meta."""
     return hashlib.sha256(system_prompt(lang, version).encode("utf-8")).hexdigest()[:12]

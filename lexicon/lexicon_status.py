@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_v4  # noqa: E402
 import entry_file  # noqa: E402
-from prompting import HERE, TARGET_LANGUAGES, VARIETIES, dictionary_folders, schema_of_meta  # noqa: E402
+from prompting import HERE, NAME_LISTS, list_path, TARGET_LANGUAGES, VARIETIES, dictionary_folders, schema_of_meta  # noqa: E402
 
 OUT = HERE / "out"
 STATUS = OUT / "status"
@@ -59,14 +59,21 @@ def read_entry(path, lang, cache):
     return hit
 
 
+def list_paths(lang):
+    yield from (HERE / "headwords").glob(f"*-{lang}.json")
+    for name in NAME_LISTS:
+        path = list_path(HERE, name, lang)
+        if path.exists():
+            yield path
+
+
 def list_progress(lang, written):
-    """How deep each list a writer is given goes and how much of it has an entry: the healthy, rewrite
-    and books lists, not the doubtful ones nobody runs."""
+    """Report depth and progress for healthy, rewrite, books and proper name lists."""
     lower = {w.lower() for w in written}
     rows = []
-    for path in sorted((HERE / "headwords").glob(f"*-{lang}.json")):
+    for path in sorted(list_paths(lang), key=lambda p: p.name):
         name = path.name[: -len(f"-{lang}.json")]
-        if not name.startswith(("healthy", "rewrite", "books")) or "doubtful" in name:
+        if name not in NAME_LISTS and (not name.startswith(("healthy", "rewrite", "books")) or "doubtful" in name):
             continue
         words = json.loads(path.read_text(encoding="utf-8"))
         zipfs = [r["zipf"] for r in words if isinstance(r.get("zipf"), (int, float))]
@@ -128,7 +135,7 @@ def build(queue):
                     if meta.get("out"):
                         w["out"].append(meta["out"])
         row["lists"] = list_progress(lang, written)
-        queue_file = HERE / "headwords" / f"{queue}-{lang}.json"
+        queue_file = list_path(HERE, queue, lang)
         queued = [r["headword"] for r in json.loads(queue_file.read_text())] if queue_file.exists() else []
         row["queue"] = len(queued)
         row["queue_left"] = sum(1 for h in queued if h not in written)
@@ -150,7 +157,7 @@ def build(queue):
             languages.append(row)
     stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat() if t else None
     top = lambda c: c.most_common(1)[0][0] if c else None
-    lists = {lang: sorted(f.name[: -len(f"-{lang}.json")] for f in (HERE / "headwords").glob(f"*-{lang}.json"))
+    lists = {lang: sorted(f.name[: -len(f"-{lang}.json")] for f in list_paths(lang))
              for lang in (row["lang"] for row in languages)}
     status = {
         "built_at": now.isoformat(),
