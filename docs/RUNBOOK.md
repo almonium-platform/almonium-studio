@@ -2127,3 +2127,27 @@ English beside the original". In short:
   after looking for a human translation that is free to use. No other language unless a
   reader asked for it.
 - A source over 120,000 words needs the owner's yes either way.
+
+## A maker brings out a line's next model (27 December 2026)
+
+The Studio's log says "Codex lists gpt-6.4-astra, later than the Studio's astra
+(gpt-6.3-astra)" at every reading of the meters (`plan_meter --record`), or the owner says
+a new Opus is out (nothing lists Claude's or Gemini's models on disk).
+
+1. `src/almonium_studio/ai/models.py`: change the line's row in `CURRENT`. Leave `KEPT_AS`
+   alone, always.
+2. `src/almonium_studio/ai/pricing.py`: give the model its price in `LIST_PRICES`.
+3. `pytest tests/test_current_models.py`: it names every place that still spells the older model.
+4. Push. Nothing else names a version: settings, the dictionary's scripts and production's
+   variables name the line (`codex:astra`), so they follow.
+
+Answers already paid for are found under the line; books and probes under way go on with
+the new model (docs/ALMONIUM_PIPELINE_DECISIONS.md, "A step names a model's line"). The log
+line "The setting X names ..., and ... has taken its place" means an environment's own
+settings (the laptop's `.env`, `almonium-infra`'s `ansible/vars/apps/studio/vars.yaml`)
+still spell a version: write the line there.
+
+To ask an earlier model on purpose (a comparison), write it out in full
+(`codex:gpt-6.2-astra:medium`) and give the request a `salt`, or the line's stored answer
+comes back.
+

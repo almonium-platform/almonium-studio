@@ -56,7 +56,7 @@ Usage (from the studio repository root):
   diminutive_pass.py rarity collect [--skip wc,dvd]                 (headwords another pass is rewriting)
   diminutive_pass.py rarity ask first [--model opus] [--effort medium] [--workers 6]
   diminutive_pass.py rarity ask second [--model sonnet]
-  diminutive_pass.py rarity ask third --through codex [--model gpt-6.3-astra]
+  diminutive_pass.py rarity ask third --through codex [--model astra]
   diminutive_pass.py rarity apply [--dry-run]      (LEXICON_DIMINUTIVE_PASS_DIR names the work folder)
   diminutive_pass.py rarity settle [--dry-run]
   diminutive_pass.py rarity official [--all] [--dry-run]   (asks woordenlijst.org once for each noun, one a second;
@@ -76,6 +76,7 @@ import note_links  # noqa: E402
 import note_pass  # noqa: E402
 import open_sources  # noqa: E402
 import repair_v4  # noqa: E402
+from current_models import current  # noqa: E402
 from prompting import dictionary_folders  # noqa: E402
 
 LANG = "nl"
@@ -748,7 +749,7 @@ if __name__ == "__main__":
     elif a.step == "rarity" and a.part == "collect":
         print(f"{LANG}: {collect_rarity(tuple(filter(None, a.skip.split(',')))):,} diminutives -> {WORK / 'batches'}")
     elif a.step == "rarity" and a.part == "ask":
-        model = a.model or {"first": "opus", "second": "sonnet", "third": "gpt-6.3-astra"}[a.reader]
+        model = a.model or {"first": "opus", "second": "sonnet", "third": current("astra")}[a.reader]
         batches, cost = ask(a.reader, model, a.effort, a.workers, through=ask_codex if a.through == "codex" else ask_claude)
         print(f"{a.reader}: {len(list((WORK / a.reader).glob('*.json')))} of {batches} batches answered; ${cost:.2f} at list price in this run")
     elif a.step == "rarity":

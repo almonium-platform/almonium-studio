@@ -28,6 +28,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
+from almonium_studio.ai.models import current
 from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 
 logger = logging.getLogger(__name__)
@@ -35,12 +36,13 @@ logger = logging.getLogger(__name__)
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)
-MODELS = ("claude-opus-5-6", "claude-fable-5-2")
+MODELS = (current("opus"), current("fable"))
 # Google's plan has one login a machine (ai/antigravity_provider.ACCOUNT) and serves, beside
 # its own models, Claude Opus on a meter apart. Its writer is lexicon/seat_writer.py.
 GEMINI_ACCOUNT = "antigravity-cli"
 # Neon at medium was read blind as Opus's equal (2 December 2026), on a third of Carbon's thinking
-GEMINI_MODELS = ("gemini-4-neon", "gemini-4-carbon", "claude-opus-5-5")
+# the Opus is the one Google's plan serves, which is not Anthropic's newest
+GEMINI_MODELS = (current("neon"), current("carbon"), "claude-opus-5-5")
 EFFORTS = ("low", "medium", "high")
 MAX_WORKERS = 6
 SERVICE = "almonium-lexicon-writer"

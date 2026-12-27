@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import ChapterAdaptation, pilot_prompt
+from almonium_studio.ai.models import by_line
 from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
@@ -268,8 +269,8 @@ def probe_chapters(source, target_level) -> dict[str, dict]:
     # new judge prompt or auditor seat does not make three written chapters worthless
     if (
         probe is None
-        or _generation(probe.summary["spec"])
-        != _generation(probe_spec(target_level, source.language))
+        or by_line(_generation(probe.summary["spec"]))
+        != by_line(_generation(probe_spec(target_level, source.language)))
         or probe.summary["spec"].get("generation_model") in adaptation.DISCARDED_ADAPTERS
     ):
         return {}
@@ -464,7 +465,10 @@ def run_book(run_id, *, provider=None):
     plan = run.summary["plan"]
     Edition.objects.filter(pk=run.edition_id).update(status=Edition.Status.PROCESSING)
     try:
-        if generation_spec(run.summary["target_level"], source.language) != run.summary["spec"]:
+        # a book begun before its writer's line moved goes on with the line's model of today
+        if by_line(generation_spec(run.summary["target_level"], source.language)) != by_line(
+            run.summary["spec"]
+        ):
             raise ValueError(
                 "Generation configuration changed; start a new version from the source."
             )

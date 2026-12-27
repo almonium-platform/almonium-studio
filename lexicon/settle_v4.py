@@ -64,6 +64,7 @@ from pathlib import Path
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
 import check_v4  # noqa: E402
+from current_models import current, seat  # noqa: E402
 import ingest_v4  # noqa: E402
 import open_sources  # noqa: E402
 import witness  # noqa: E402
@@ -126,7 +127,7 @@ WRITTEN = ('For the transcription of an inflected form whose finding lists the f
 
 # A transcription a model wrote for a form, with no source to hold it against, is read a second time by a model of
 # another family that sees neither the first answer nor what the entry had (second_reading).
-SECOND = "codex:gpt-6.2-astra:medium"
+SECOND = seat("codex:astra:medium")
 SECOND_SCHEMA = {"type": "object", "required": ["forms"], "additionalProperties": False, "properties": {"forms": {"type": "array", "items": {
     "type": "object", "required": ["n", "ipa"], "additionalProperties": False, "properties": {"n": {"type": "integer"}, "ipa": {"type": "string"}}}}}}
 SECOND_PROMPT = """You transcribe inflected forms of words of {name} for a learner's dictionary. For each numbered form you are given the word it is a form of, the word's transcription, the form and its sounds in order. Write the form's transcription: exactly those sounds in that order and no other, between slashes, with a dot at every syllable boundary and the primary stress mark ˈ before the syllable this form is stressed on. A form may be stressed on another syllable than the word: decide it from what you know of {name}, for this form of this word. Put a secondary stress mark ˌ only where the form has one. Where the sounds given are not the sounds this form is said with (a vowel that is long or full only under the stress, in a form stressed elsewhere), give "" for it.
@@ -986,9 +987,9 @@ def main():
     ap.add_argument("--langs", default="es,it,pt,ru,fr,de,en")
     ap.add_argument("--take", default="", help="how many entries of each language, drawn at random: pt:10,es:6 (a language not named: all)")
     ap.add_argument("--seed", default="2026-11-19")
-    ap.add_argument("--model", default="claude-opus-5-6")
+    ap.add_argument("--model", default=current("opus"), type=current)
     ap.add_argument("--effort", default="medium")
-    ap.add_argument("--second", default=SECOND, help="the seat of the model that reads a written form's transcription a second time, blind")
+    ap.add_argument("--second", default=SECOND, type=seat, help="the seat of the model that reads a written form's transcription a second time, blind")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--dry", action="store_true", help="print the questions, pay nothing")
     ap.add_argument("--stop-file", default="", help="once this file exists, finish the calls in flight and make no other")

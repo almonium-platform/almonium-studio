@@ -24,7 +24,8 @@ a failure of the entry.
   review_v4.py --report --folder review-loop-v410            what the loop did, by fault
   --dry prices the next step without asking; --steps read,reply stops after those; --faults names what is looped.
 
-The seats: --reader codex:gpt-6.2-astra:medium:search, --writer claude:claude-opus-5-6:high, --judge agy:gemini-4-carbon:medium.
+The seats: --reader codex:astra:medium:search, --writer claude:opus:high, --judge agy:carbon:medium (a line, which
+current_models.py reads as the line's model of today).
 A plan's seat is asked through the studio's AI gateway (its `plan-manage ask`), which holds it to the owner's
 monthly caps and paused accounts and records the call; LEXICON_DIRECT=1 calls the command lines from here instead.
 A seat is the command line of a plan (claude, codex or agy), a model, an effort and, with ":search" after them, leave to
@@ -61,6 +62,7 @@ from pathlib import Path
 
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
+from current_models import kept_seat, seat  # noqa: E402
 import ingest_v4  # noqa: E402
 import measure  # noqa: E402
 import witness  # noqa: E402
@@ -74,7 +76,7 @@ CODEX = os.environ.get("CODEX_BIN") or next((str(p) for p in sorted(Path.home().
 # Three families: Anthropic writes, OpenAI reads, Google rules (the owner, 20 November 2026). The third seat was paid by
 # the call through OpenRouter until the owner took Google's plan; since 21 November it rules on that plan.
 AGY = os.environ.get("AGY_BIN") or str(Path.home() / ".local" / "bin" / "agy")
-SEATS = {"reader": "codex:gpt-6.2-astra:medium:search", "writer": "claude:claude-opus-5-6:high", "judge": "agy:gemini-4-carbon:medium"}
+SEATS = {"reader": seat("codex:astra:medium:search"), "writer": seat("claude:opus:high"), "judge": seat("agy:carbon:medium")}
 # The studio's way into every model (its ai/gateway.py), as a command: one JSON request on standard input, one
 # JSON answer on the last line of standard output, exit 75 when a cap, a paused account or a plan's limit refused.
 GATEWAY = os.environ.get("ALMONIUM_GATEWAY") or str(Path(__file__).resolve().parents[1] / "plan-manage")
@@ -538,7 +540,7 @@ class Loop:
     def unit(self, item, step, seat, user, system=None, schema=None):
         """The answer to one paid question about one entry: from its file when it was asked before, else asked now.
         Stopped when the run may not ask (a step left out, a dry run, the stop file, another call met the wall)."""
-        path = self.dir(item["lang"]) / f"{item['headword']}.{item['entry_sha']}.{step}.{sha(step, LOOP_VERSION, seat, system or '', user)}.json"
+        path = self.dir(item["lang"]) / f"{item['headword']}.{item['entry_sha']}.{step}.{sha(step, LOOP_VERSION, kept_seat(seat), system or '', user)}.json"
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))["answer"]
         if self.dry or step not in self.steps or self.stopped():
@@ -584,7 +586,8 @@ def read_identity(loop, lang):
     """What a reading is the answer to: the instructions and the reader, or the chat a sample's answers came from."""
     if loop.answers:
         return sha("read", "answers", loop.answers)
-    return sha("read", LOOP_VERSION, loop.seats["reader"], measure.REVIEW, measure.OURS.get(lang, ""))
+    # the reader by its line (kept_seat): the line's next model does not read again what the one before it read
+    return sha("read", LOOP_VERSION, kept_seat(loop.seats["reader"]), measure.REVIEW, measure.OURS.get(lang, ""))
 
 
 def read_path(loop, item):
@@ -984,9 +987,9 @@ def main():
     ap.add_argument("--decoys", default=None, help="loop right entries with one false finding each, made from this sample's planted faults")
     ap.add_argument("--skip", type=int, default=0, help="with --decoys: leave out the first planted entries of each language")
     ap.add_argument("--judge-test", default=None, help="measure the third seat alone on true and false findings made from this sample's planted faults")
-    ap.add_argument("--reader", default=SEATS["reader"])
-    ap.add_argument("--writer", default=SEATS["writer"])
-    ap.add_argument("--judge", default=SEATS["judge"])
+    ap.add_argument("--reader", default=SEATS["reader"], type=seat)
+    ap.add_argument("--writer", default=SEATS["writer"], type=seat)
+    ap.add_argument("--judge", default=SEATS["judge"], type=seat)
     ap.add_argument("--faults", default=",".join(LOOPED), help="the faults that go to the writer; 'all' for every one")
     ap.add_argument("--steps", default=",".join(STEPS), help="the paid steps this run may take")
     ap.add_argument("--per-call", type=int, default=10, help="entries the reader is shown in one call")

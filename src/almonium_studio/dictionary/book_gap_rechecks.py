@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from almonium_studio.ai.models import seat as read_seat
 from almonium_studio.catalog.models import LexiconGap
 from almonium_studio.dictionary import book_enrichment, book_senses, sense_candidates
 from almonium_studio.dictionary.lexicon_writers import LANGUAGES as WRITER_LANGUAGES
@@ -79,7 +80,7 @@ def select(gap, text, parts, candidates, now):
     )
     ids = {row[0] for row in candidates}
     request = dict(
-        seat="codex:gpt-6.2-astra:low",
+        seat=read_seat("codex:astra:low"),
         purpose="lexicon_book_recheck",
         caller="book_enrichment",
         instructions=instructions(gap.language) + "\n" + PROMPT,

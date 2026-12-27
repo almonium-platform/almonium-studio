@@ -5,7 +5,10 @@ Every step names its model in a setting, written one of two ways:
     gpt-5.6-terra              the model alone: on the owner's plan that serves it, where this
     gpt-5.6-terra:high         environment has that plan, else on the metered API
     openai:gpt-5.6-terra       a seat (ai/seats.py): the provider is named and always used
-    codex:gpt-6-astra:medium
+    codex:astra:medium
+
+A model that has a line is written as the line (astra, sol, opus, sonnet, fable), and
+``ai/models.py`` says which model that is today; a version is spelled out nowhere else.
 
 Which plans an environment has is ``AI_PLANS``: the owner's machine names codex and
 claude-code, whose CLIs are signed in there; a deployed environment names none, so every bare
@@ -20,6 +23,7 @@ setting, never code. ``tests/test_gateway.py`` holds that line.
 
 from __future__ import annotations
 
+from almonium_studio.ai.models import current
 from almonium_studio.ai.pricing import has_price
 from almonium_studio.ai.seats import EFFORTS, PROVIDERS, Seat, parse_seat
 
@@ -56,6 +60,7 @@ def route(setting: str, *, plans: str | None = None) -> Seat:
     if setting.partition(":")[0] in PROVIDERS:
         return parse_seat(setting)
     model, _, effort = setting.partition(":")
+    model = current(model)
     if not model:
         raise ValueError("A step names a model, or a seat <provider>:<model>[:<effort>]")
     if effort and effort not in EFFORTS:

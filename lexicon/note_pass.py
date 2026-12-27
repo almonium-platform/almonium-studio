@@ -39,6 +39,7 @@ import note_forms  # noqa: E402
 import note_links  # noqa: E402
 import repair_v4  # noqa: E402
 import told_twice  # noqa: E402
+from current_models import current  # noqa: E402
 from prompting import HERE, LANG_NAME  # noqa: E402
 
 OUT = ingest_v4.OUT
@@ -334,7 +335,7 @@ def ask_claude(batch, model, effort):
     raise RuntimeError("no answer")
 
 
-def ask_codex(batch, model="gpt-6.3-astra", effort="medium"):
+def ask_codex(batch, model=current("astra"), effort="medium"):
     """The same question to the second model, which sees none of the first one's answers."""
     schema = WORK / "answer.schema.json"
     if not schema.exists() or schema.read_text(encoding="utf-8") != json.dumps(ANSWER):

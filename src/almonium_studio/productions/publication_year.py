@@ -16,6 +16,7 @@ import json
 from django.conf import settings
 from pydantic import BaseModel, ConfigDict
 
+from almonium_studio.ai.models import seat as read_seat
 from almonium_studio.catalog.models import AIRun
 from almonium_studio.spending import outside_calls
 
@@ -49,7 +50,7 @@ def seats():
 
     return settings.PUBLICATION_YEAR_SEATS or [
         f"claude-code:{settings.CLAUDE_CODE_MODEL}:medium",
-        "codex:gpt-6.2-astra:medium",
+        read_seat("codex:astra:medium"),
     ]
 
 

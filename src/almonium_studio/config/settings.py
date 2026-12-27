@@ -6,6 +6,8 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from almonium_studio.ai.models import current, seat
+
 BASE_DIR = Path(__file__).resolve().parents[3]
 
 
@@ -15,6 +17,16 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 def env_list(name: str, default: str = "") -> list[str]:
     return [value.strip() for value in os.getenv(name, default).split(",") if value.strip()]
+
+
+def env_seats(name: str, default: str = "") -> str:
+    """Who does a step, as the environment names it: a seat or a model, or several by commas.
+
+    A line (``codex:astra``, ``sonnet``) is read as its model of today (ai/models.py), so
+    what the settings hold, and every record made from them, names the model in full.
+    """
+
+    return ",".join(seat(value) for value in env_list(name, default))
 
 
 DEBUG = env_bool("DEBUG", True)
@@ -238,27 +250,25 @@ SENTENCE_ALIGNMENT_MODEL = os.getenv("SENTENCE_ALIGNMENT_MODEL", "sentence-trans
 # (alignment/sentence_adjudication.py): a model alone, so it runs on a plan where AI_PLANS has
 # one that serves it. Where a plan does, every pair is adjudicated when its offline alignment
 # succeeds; with no plan nothing is queued (the adjudicate_sentence_alignment command still runs).
-SENTENCE_ADJUDICATION_MODEL = os.getenv("SENTENCE_ADJUDICATION_MODEL", "claude-sonnet-5-6")
+SENTENCE_ADJUDICATION_MODEL = env_seats("SENTENCE_ADJUDICATION_MODEL", "sonnet")
 
 # The model that says once per imported book where the author's own text starts and ends
 # (sources/source_check.py), as the gateway writes a seat. Asked on a plan only: where AI_PLANS
 # has none that serves it, nothing is asked. Empty turns the check off.
-SOURCE_CHECK_SEAT = os.getenv("SOURCE_CHECK_SEAT", "claude-code:claude-sonnet-5-6:low")
+SOURCE_CHECK_SEAT = env_seats("SOURCE_CHECK_SEAT", "claude-code:sonnet:low")
 
 # The model asked under which title a work is known in a translation's language
 # (translations/metadata_translation.py), as the gateway writes a seat. Not the model that
 # translates the title page: asked the same question by itself, that one gave its own
 # translation of the title again for 12 of 29 books, and this one for none. Empty turns it off.
-ACCEPTED_TITLE_SEAT = os.getenv("ACCEPTED_TITLE_SEAT", "claude-code:claude-opus-5-6:medium")
+ACCEPTED_TITLE_SEAT = env_seats("ACCEPTED_TITLE_SEAT", "claude-code:opus:medium")
 # Looks a title up on the web where that model is not sure and no library knows it; empty turns
 # it off.
-TITLE_SEARCH_SEAT = os.getenv("TITLE_SEARCH_SEAT", "codex:gpt-6.2-sol:medium")
+TITLE_SEARCH_SEAT = env_seats("TITLE_SEARCH_SEAT", "codex:sol:medium")
 
 # The two models that say which differences between a new book and other copies of it are our
 # misprints (sources/cross_check.py), by comma. Asked on a plan only. Empty turns it off.
-CROSS_CHECK_SEATS = os.getenv(
-    "CROSS_CHECK_SEATS", "claude-code:claude-opus-5-6,codex:gpt-6.2-sol:medium"
-)
+CROSS_CHECK_SEATS = env_seats("CROSS_CHECK_SEATS", "claude-code:opus,codex:sol:medium")
 
 # Where the embedding forward pass runs: "local" on this worker, or "modal" on a GPU of the
 # Modal app in modal_apps/embeddings.py (docs/MODAL.md), billed per GPU second. Modal's own
@@ -305,13 +315,10 @@ OPENAI_TRANSLATION_DRAFT_MODEL = os.getenv("OPENAI_TRANSLATION_DRAFT_MODEL", "gp
 # they run on a plan where AI_PLANS has one that serves them.
 #
 # Use a different Codex model from the translator and keep the second editor on Claude.
-CODEX_TRANSLATION_MODEL = os.getenv("CODEX_TRANSLATION_MODEL", "gpt-6.2-astra")
-codex_translation_reviewer = (
-    "gpt-6.2-astra" if CODEX_TRANSLATION_MODEL == "gpt-6.2-sol" else "gpt-6.2-sol"
-)
-TRANSLATION_REVIEWERS = (
-    os.getenv("TRANSLATION_REVIEWERS")
-    or f"claude-code:claude-opus-5-6,codex:{codex_translation_reviewer}:medium"
+CODEX_TRANSLATION_MODEL = current(os.getenv("CODEX_TRANSLATION_MODEL", "astra"))
+codex_translation_reviewer = "astra" if current("sol") == CODEX_TRANSLATION_MODEL else "sol"
+TRANSLATION_REVIEWERS = env_seats(
+    "TRANSLATION_REVIEWERS", f"claude-code:opus,codex:{codex_translation_reviewer}:medium"
 )
 # Windows of a translation its two editors read at a time, when a production has it reviewed.
 TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
@@ -321,15 +328,15 @@ TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
 PRODUCTION_TRANSLATION_TIER = os.getenv("PRODUCTION_TRANSLATION_TIER", "codex")
 # Who writes a level adaptation, as a seat (see ai/seats.py): chapter pilots, floor probes and
 # whole books. Empty uses the quality tier's model. The owner's machine and production
-# name a plan seat, e.g. codex:gpt-6.2-astra.
-ADAPTATION_GENERATOR = os.getenv("ADAPTATION_GENERATOR", "")
+# name a plan seat, e.g. codex:astra.
+ADAPTATION_GENERATOR = env_seats("ADAPTATION_GENERATOR")
 # Who writes a passage of a level or a translation that its writer refuses or cannot write
 # (ai/second_writer.py), as a seat of another provider. Used only where its plan
 # is signed in; empty means nobody.
-SECOND_WRITER = os.getenv("SECOND_WRITER", "claude-code:claude-opus-5-6")
+SECOND_WRITER = env_seats("SECOND_WRITER", "claude-code:opus")
 # Who writes the marginal notes (contextual glosses), as a seat. Empty means the API's quality
-# model. The owner's machine and production name codex:gpt-6.2-astra.
-GLOSS_WRITER = os.getenv("GLOSS_WRITER", "")
+# model. The owner's machine and production name codex:astra.
+GLOSS_WRITER = env_seats("GLOSS_WRITER")
 
 # The blind difficulty judges of a chapter pilot, and so of a floor probe, as seats separated
 # by commas. Each judge reads the text DIFFICULTY_READINGS times and its middle reading counts;
@@ -338,11 +345,11 @@ GLOSS_WRITER = os.getenv("GLOSS_WRITER", "")
 # chapter-analysis model alone, read once: on 2026-10-04 that model called B1 attempts and B2
 # adaptations alike B2, where Opus and GPT-6.1-sol told them apart, so the owner's machine
 # names those two.
-DIFFICULTY_JUDGES = os.getenv("DIFFICULTY_JUDGES", "")
+DIFFICULTY_JUDGES = env_seats("DIFFICULTY_JUDGES")
 # The fidelity auditors of a chapter pilot, as seats separated by commas. With two, each reads
 # the whole pilot, and a material finding only one of them raised holds the gate only if the
 # other confirms it. Empty means the API tier's model alone, as before.
-FIDELITY_AUDITORS = os.getenv("FIDELITY_AUDITORS", "")
+FIDELITY_AUDITORS = env_seats("FIDELITY_AUDITORS")
 # Chapters of an edition two auditors read at a time; with one auditor an edition is read
 # one window after another, as before.
 FIDELITY_AUDIT_WORKERS = int(os.getenv("FIDELITY_AUDIT_WORKERS", "1"))
@@ -516,14 +523,14 @@ CELERY_TASK_ROUTES = {
 # run from the owner's machine. Never set on a deployed worker: the CLI needs a
 # login that exists only where the owner is signed in.
 CLAUDE_CODE_BINARY = os.getenv("CLAUDE_CODE_BINARY", "claude")
-CLAUDE_CODE_MODEL = os.getenv("CLAUDE_CODE_MODEL", "claude-opus-5-6")
+CLAUDE_CODE_MODEL = current(os.getenv("CLAUDE_CODE_MODEL", "opus"))
 CLAUDE_CODE_TIMEOUT_SECONDS = float(os.getenv("CLAUDE_CODE_TIMEOUT_SECONDS", "1800"))
 CLAUDE_CODE_WORKERS = int(os.getenv("CLAUDE_CODE_WORKERS", "4"))
 # The Codex CLI on the owner's ChatGPT plan, for the same owner-machine jobs. Name the binary
 # explicitly when an old one is first on the path: 0.114 cannot refresh the login.
 # Who looks at a work's cover candidates (extras/covers.py): a seat that can be shown images,
 # so a claude-code one. Asked when a public edition is published, and by choose_covers.
-COVER_JUDGE = os.getenv("COVER_JUDGE", "claude-code:claude-sonnet-5-6:low")
+COVER_JUDGE = env_seats("COVER_JUDGE", "claude-code:sonnet:low")
 
 CODEX_BINARY = os.getenv("CODEX_BINARY", "codex")
 CODEX_TIMEOUT_SECONDS = float(os.getenv("CODEX_TIMEOUT_SECONDS", "1800"))
@@ -535,7 +542,7 @@ ANTIGRAVITY_TIMEOUT_SECONDS = float(os.getenv("ANTIGRAVITY_TIMEOUT_SECONDS", "18
 # Who translates on the "antigravity" tier. Neon and Carbon at medium effort led Opus, Sol and
 # Astra for both outside judges on Dracula and Der Prozess (21 November 2026); Neon costs less
 # of the plan. A whole book by it is a trial until its editors have read one.
-ANTIGRAVITY_TRANSLATION_MODEL = os.getenv("ANTIGRAVITY_TRANSLATION_MODEL", "gemini-4-neon")
+ANTIGRAVITY_TRANSLATION_MODEL = current(os.getenv("ANTIGRAVITY_TRANSLATION_MODEL", "neon"))
 ANTIGRAVITY_WORKERS = int(os.getenv("ANTIGRAVITY_WORKERS", "4"))
 # The plan accounts whose meters are read, as the directories that hold their logins: the
 # CODEX_HOME (~/.codex by default) and CLAUDE_CONFIG_DIR (~/.claude) of the workers that work
@@ -556,17 +563,13 @@ BOOK_SUMMARIES_AUTO = env_bool("BOOK_SUMMARIES_AUTO", False)
 BOOK_PITCHES_AUTO = env_bool("BOOK_PITCHES_AUTO", BOOK_SUMMARIES_AUTO)
 # The two models asked for a work's year of first publication when the catalogue has none
 # (productions/publication_year.py); empty for Claude Code's model and GPT.
-PUBLICATION_YEAR_SEATS = [
-    seat.strip() for seat in os.getenv("PUBLICATION_YEAR_SEATS", "").split(",") if seat.strip()
-]
-BOOK_PITCH_WRITER = os.getenv("BOOK_PITCH_WRITER", "")
+PUBLICATION_YEAR_SEATS = [seat(one) for one in env_list("PUBLICATION_YEAR_SEATS")]
+BOOK_PITCH_WRITER = env_seats("BOOK_PITCH_WRITER")
 BOOK_PITCH_CHECKERS = [
-    seat.strip()
-    for seat in os.getenv(
-        "BOOK_PITCH_CHECKERS",
-        "codex:gpt-6.2-astra:medium:search,claude-code:claude-sonnet-5-6:medium:search",
-    ).split(",")
-    if seat.strip()
+    seat(one)
+    for one in env_list(
+        "BOOK_PITCH_CHECKERS", "codex:astra:medium:search,claude-code:sonnet:medium:search"
+    )
 ]
 # What every public work is about, in the codes of the Thema subject list
 # (extras/book_subjects.py). The quarter-hour pass asks where the summaries are written,
@@ -574,18 +577,14 @@ BOOK_PITCH_CHECKERS = [
 # list is loaded. The writer is a seat as the gateway writes one, Claude Code's model when
 # empty; the checkers are the pitches'.
 BOOK_SUBJECTS_AUTO = env_bool("BOOK_SUBJECTS_AUTO", BOOK_SUMMARIES_AUTO)
-BOOK_SUBJECTS_WRITER = os.getenv("BOOK_SUBJECTS_WRITER", "")
+BOOK_SUBJECTS_WRITER = env_seats("BOOK_SUBJECTS_WRITER")
 # Book sentences as dictionary examples (dictionary/book_examples.py): whether the 15-minute pass
 # asks, by itself, which meaning the new sentences show. Only where the one library lives:
 # the laptop runs the same pass over a stale copy and must not pay for it.
 BOOK_EXAMPLES_AUTO = env_bool("BOOK_EXAMPLES_AUTO", False)
 # who is asked, all at the same time: every one whose plan did not refuse in the last half hour
 BOOK_EXAMPLES_SEATS = [
-    seat.strip()
-    for seat in os.getenv(
-        "BOOK_EXAMPLES_SEATS", "codex:gpt-6.2-sol:low,claude-code:claude-sonnet-5-6:low"
-    ).split(",")
-    if seat.strip()
+    seat(one) for one in env_list("BOOK_EXAMPLES_SEATS", "codex:sol:low,claude-code:sonnet:low")
 ]
 # The dictionary's state as lexicon/lexicon_status.py writes it, shown on the Operations
 # page's Entries tab.

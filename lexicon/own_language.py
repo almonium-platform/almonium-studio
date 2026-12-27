@@ -36,6 +36,7 @@ from wordfreq import zipf_frequency  # noqa: E402
 import in_place  # noqa: E402
 import ingest_v4  # noqa: E402
 import note_pass  # noqa: E402
+from current_models import current  # noqa: E402
 from prompting import LANG_NAME  # noqa: E402
 
 OUT = ingest_v4.OUT
@@ -262,7 +263,7 @@ def ask_claude(batch, model, effort):
     raise RuntimeError("no answer")
 
 
-def ask_codex(batch, first, model="gpt-6.3-astra", effort="medium"):
+def ask_codex(batch, first, model=current("astra"), effort="medium"):
     """The second model's verdict on each answer of the first."""
     asked = judged(batch, first)
     if asked is None:

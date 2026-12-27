@@ -27,7 +27,7 @@ Usage (from the studio repository root; ask and check are paid, on a plan, throu
 ALMONIUM_GATEWAY_URL):
   syllable_pass.py collect [--langs pl,nl]          (LEXICON_SYLLABLE_PASS_DIR names the work folder)
   syllable_pass.py ask [--langs pl,nl] [--seat claude:claude-opus-5-6:low] [--workers 6] [--limit N]
-  syllable_pass.py check [--langs pl,nl] [--seat codex:gpt-6.2-astra:low] [--workers 4] [--limit N]
+  syllable_pass.py check [--langs pl,nl] [--seat codex:astra:low] [--workers 4] [--limit N]
   syllable_pass.py apply [--dry-run]
 """
 import argparse, json, os, re, sys, unicodedata
@@ -40,12 +40,13 @@ import in_place  # noqa: E402
 import ingest_v4  # noqa: E402
 import note_pass  # noqa: E402
 import witness  # noqa: E402
+from current_models import seat  # noqa: E402
 from prompting import LANG_NAME  # noqa: E402
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_SYLLABLE_PASS_DIR", Path.home() / ".cache/almonium-syllable-pass"))
 BATCH = 80
-FIRST, SECOND = "claude:claude-opus-5-6:low", "codex:gpt-6.2-astra:low"
+FIRST, SECOND = seat("claude:opus:low"), seat("codex:astra:low")
 ANSWER = {"type": "object", "required": ["items"], "additionalProperties": False, "properties": {"items": {"type": "array", "items": {
     "type": "object", "required": ["n", "ipa"], "additionalProperties": False, "properties": {"n": {"type": "integer"}, "ipa": {"type": "string"}}}}}}
 SYSTEM = """You add syllable boundaries to transcriptions in a learner's dictionary of {name}. Each numbered item is a word, or an inflected form of a word, as it is spelt, and its transcription. The transcriptions were written without syllable dots: a dot stands only before a stress mark inside a word.
@@ -310,7 +311,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("step", choices=("collect", "ask", "check", "apply"))
     ap.add_argument("--langs", default="pl,nl")
-    ap.add_argument("--seat", default="")
+    ap.add_argument("--seat", default="", type=seat)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--limit", type=int, default=0, help="ask or check: at most this many batches")
     ap.add_argument("--dry-run", action="store_true")

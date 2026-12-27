@@ -30,6 +30,9 @@ LIST_PRICES = {
     # of input for the two GPT models and a fortieth for Fable
     "gpt-6.2-astra": ("8", "0.4", "40"),
     "gpt-6.2-sol": ("2", "0.1", "10"),
+    # GPT-6.3 Astra, priced as 6.2 was, as price listings reported it on 26 December 2026 (a
+    # request over 272,000 input tokens costs twice that; not counted here)
+    "gpt-6.3-astra": ("8", "0.4", "40"),
     "claude-fable-5-1": ("10", "1", "50"),
     "claude-fable-5-2": ("8", "0.2", "40"),
     # the 5.6 pair as listed on 10 December 2026: cached input is a twentieth of input

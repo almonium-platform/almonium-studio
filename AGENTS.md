@@ -184,6 +184,13 @@ seams between them were not.
   finishing its jobs at a release holds that message for hours. It calls
   `jobs.waiting.run_again(self, args, seconds=...)` and returns; the clock
   sends it when due. `tests/test_waiting_jobs.py` fails otherwise.
+- A step names a model's line, never its version: `codex:astra:medium`,
+  `claude-code:opus`, `sol`. `ai/models.py` is the one place a version is
+  written (`CURRENT`), for the Studio and for `lexicon/` alike
+  (`lexicon/current_models.py`); `tests/test_current_models.py` fails on a version
+  spelled anywhere else. Never edit `KEPT_AS` there: stored answers are filed
+  under those names. `docs/RUNBOOK.md`, "A maker brings out a line's next
+  model", has the steps.
 - Every model call gets its caller from `ai/gateway.py` (`route` a setting to
   a seat, then `provider(seat)`); nothing outside `ai/` builds a provider, and
   `tests/test_gateway.py` fails if something does. A setting naming a bare

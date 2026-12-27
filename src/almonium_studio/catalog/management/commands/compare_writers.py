@@ -44,10 +44,7 @@ from almonium_studio.translations.ai_translation import language_name
 
 ROOT = Path(settings.BASE_DIR) / "calibration" / "compare"
 LABELS = "ABCDEFGH"
-WRITERS = (
-    "claude-code:claude-opus-5-6:high,claude-code:claude-fable-5-1:high,"
-    "codex:gpt-6.2-sol:medium,codex:gpt-6.2-astra:medium"
-)
+WRITERS = "claude-code:opus:high,claude-code:fable:high,codex:sol:medium,codex:astra:medium"
 PASSAGE_CHARS = 3500
 
 TRANSLATION_RUBRIC = """You are the editor of a parallel-text edition for language learners: the \

@@ -37,11 +37,10 @@ CACHE_WRITE_HOUR = Decimal(2)
 # Models the owner chats with and the Studio gives no work to, per million tokens: input,
 # cached input, output. They are kept out of ``pricing.LIST_PRICES`` because a price there
 # lets a model be given a seat (``ai/seats.py``). As price listings reported them on
-# 26 December 2026, not read from the vendors' own pages: GPT-6.3 Astra is priced as 6.2
-# was (a request over 272,000 input tokens costs twice that; not counted here), and Haiku
-# 5.5 at its rate for prompts up to 100,000 tokens (five times that above).
+# 26 December 2026, not read from the vendors' own pages: Haiku 5.5 at its rate for prompts
+# up to 100,000 tokens (five times that above). GPT-6.3 Astra was here until 27 December
+# 2026, which is why no step could be given it; it is the Studio's Astra now.
 CHAT_PRICES = {
-    "gpt-6.3-astra": ("8", "0.4", "40"),
     "claude-haiku-5-5": ("0.1", "0.01", "0.5"),
 }
 

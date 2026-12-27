@@ -32,7 +32,7 @@ Usage (from the studio repository root; ask and check are paid, on a plan):
   next_word_pass.py forms|double|reformed|el ask [--model opus] [--effort medium] [--workers 6]
   next_word_pass.py forms|double|reformed|el check [--model sonnet] [--workers 6]
   next_word_pass.py forms|double|reformed|el apply [--dry-run]     (LEXICON_NEXT_WORD_PASS_DIR names the work folder)
-  next_word_pass.py forms|double|reformed|el third [--model gpt-6.3-astra] [--workers 6]
+  next_word_pass.py forms|double|reformed|el third [--model astra] [--workers 6]
   next_word_pass.py forms|double|reformed|el compare [--also FOLDER]   (a work folder whose two answers count as well)
   next_word_pass.py double|reformed settle [--dry-run]
 """
@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import in_place  # noqa: E402
 import ingest_v4  # noqa: E402
 import note_pass  # noqa: E402
+from current_models import current  # noqa: E402
 from prompting import LANG_NAME  # noqa: E402
 
 OUT = ingest_v4.OUT
@@ -623,7 +624,7 @@ if __name__ == "__main__":
                 print(f"{what}: {n}")
     elif a.step == "third":
         (WORK / a.kind / "answer.schema.json").write_text(json.dumps(ANSWER[a.kind]), encoding="utf-8")
-        n, _ = run(a.kind, "third", a.model or "gpt-6.3-astra", a.effort, a.workers, ask=ask_codex)
+        n, _ = run(a.kind, "third", a.model or current("astra"), a.effort, a.workers, ask=ask_codex)
         print(f"third: {len(list((WORK / a.kind / 'third').glob('*.json')))} of {n} batches answered")
     elif a.step == "settle":
         for what, n in sorted(settle(a.kind, dry_run=a.dry_run).items()):

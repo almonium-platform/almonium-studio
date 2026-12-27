@@ -9,6 +9,8 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from almonium_studio.ai.models import current
+
 
 @staff_member_required
 @require_POST
@@ -33,7 +35,7 @@ def lexicon_writer_view(request: HttpRequest) -> HttpResponse:
                 word_list=request.POST.get("word_list", ""),
                 workers=int(request.POST.get("workers") or 2),
                 pause_at_percent=int(request.POST.get("pause_at_percent") or 100),
-                model=request.POST.get("model", "claude-opus-5-6"),
+                model=request.POST.get("model", current("opus")),
                 effort=request.POST.get("effort", "high"),
                 by=by,
             )

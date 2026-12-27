@@ -25,6 +25,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from almonium_studio.ai.cli_calls import ALLOWANCE_USED_UP, BUDGET_REACHED
+from almonium_studio.ai.models import line_of
 from almonium_studio.ai.pricing import plan_week_usd
 from almonium_studio.catalog.models import AIRun, LexiconWriter, PipelineRun, PlanAccount
 from almonium_studio.dictionary import lexicon_writers
@@ -44,17 +45,15 @@ FILTERS = {
     "entries": "Entries",
 }
 PLAN_NAMES = {"claude-code": "Claude", "codex": "Codex", "antigravity": "Gemini"}
-MODEL_NAMES = {
-    "claude-opus-5-6": "Opus",
-    "claude-sonnet-5-6": "Sonnet",
-    "claude-opus-5-5": "Opus",
-    "claude-sonnet-5-5": "Sonnet",
-    "claude-fable-5-1": "Fable",
-    "gpt-6-astra": "Astra",
-    "gpt-6.2-astra": "Astra",
-    "gpt-6.1-sol": "Sol",
-    "gpt-6-sol": "Sol",
-}
+
+
+def model_name(model: str) -> str:
+    """A model as the page names it, by its line: ``gpt-6.3-astra`` is Astra."""
+
+    named = line_of(model)
+    return named[0].capitalize() if named else model
+
+
 PROMPT_NAMES = {
     "literary-fidelity-editor": "Audit fidelity",
     "literary-fidelity-second-opinion": "Second opinion on an audit",
@@ -281,9 +280,7 @@ def _call_lines(rows: list[dict], now: datetime) -> list[dict]:
                 ),
                 "plan": PLAN_NAMES.get(provider, provider),
                 "provider": provider,
-                "model": MODEL_NAMES.get(
-                    row["model_configuration__model"], row["model_configuration__model"]
-                ),
+                "model": model_name(row["model_configuration__model"]),
                 "account": accounts.get((provider, account), account) if account else "",
                 "running": running,
                 "ended": row["finished_at"] is not None,

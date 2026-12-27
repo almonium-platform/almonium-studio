@@ -29,7 +29,7 @@ One machine mends a file, the one that wrote it, so that a word is not paid for 
 by which step and at what cost is counted in out/repair/_mended.<machine>.json; what this machine has checked
 is remembered in out/repair-state/, its own.
 
-Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:claude-opus-5-6:high] [--all]
+Usage: repair_v4.py [--langs en,de] [--mend N] [--day N] [--seat claude:opus:high] [--all]
        (run from the studio repository root; without --mend nothing is paid for. --mend is the most calls
        of one run and --day of one day, 100 unless said: a fault that breaks every answer cannot run away.)
        systemd/almonium-lexicon-repair.* runs it every ten minutes on the machine that mends.
@@ -41,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jsonschema  # noqa: E402
+from current_models import seat  # noqa: E402
 from entry_patch import PatchError, apply_ops  # noqa: E402
 from prompting import TARGET_LANGUAGES, dictionary_folders  # noqa: E402
 
@@ -49,7 +50,7 @@ OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 RECORDS = "repair"  # out/repair/<writer>/<lang>/<headword>.json, in the data repository: the words still broken
 CHECKED = "repair-state"  # out/repair-state/<lang>.json, this machine's
 LANGS = TARGET_LANGUAGES
-SEAT = "claude:claude-opus-5-6:high"  # the dictionary's writer: one model for every mend, whatever it is
+SEAT = seat("claude:opus:high")  # the dictionary's writer: one model for every mend, whatever it is
 MENDED, AMENDED, REWRITTEN, WAITING, GIVEN_UP = "mended by a rule", "amended", "rewritten", "waiting", "given up"
 HEALTHY = (MENDED, AMENDED, REWRITTEN)
 # What a check raises when a file of the program is missing or does not load: not a fault of the entry in hand.
@@ -650,7 +651,7 @@ def main():
     parser.add_argument("--langs", default=",".join(LANGS))
     parser.add_argument("--mend", type=int, default=0, help="at most this many paid calls in this run (0: none)")
     parser.add_argument("--day", type=int, default=100, help="at most this many paid calls in a day, over every run")
-    parser.add_argument("--seat", default=SEAT)
+    parser.add_argument("--seat", default=SEAT, type=seat)
     parser.add_argument("--all", action="store_true", help="look at every file again, also the ones not written since")
     args = parser.parse_args()
     langs = [lang.strip() for lang in args.langs.split(",") if lang.strip()]

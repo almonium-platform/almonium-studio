@@ -36,6 +36,7 @@ from kombu.exceptions import OperationalError
 from almonium_studio.ai import gateway
 from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, spent_by
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
 
@@ -63,7 +64,8 @@ def identity(request: dict[str, Any]) -> str:
     seat, search = _seat_and_search(request["seat"])
     content = {
         "version": VERSION,
-        "seat": [seat.provider, seat.model, seat.effort or "medium"],
+        # the model by its line (ai/models.kept_as): the line's next model finds this answer
+        "seat": [seat.provider, kept_as(seat.model), seat.effort or "medium"],
         "search": search,
         "instructions": request.get("instructions") or "",
         "input": request["input"],

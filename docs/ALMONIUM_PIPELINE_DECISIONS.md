@@ -6236,3 +6236,74 @@ queued.
 
 **Unchanged.** A translation is never given levels. A source over `LONG_BOOK_WORDS` waits
 for the owner's yes. Text that was paid for is kept.
+
+## A step names a model's line, and one table says which model that is (27 December 2026)
+
+The owner, on learning that a trial of the dictionary's translations had asked GPT-6.2 Astra
+days after 6.3 was out: "why 6.2 astra, we have 6.3 astra ... let's just fix root cause. We
+shouldn't use 6.2 if we have 6.3".
+
+**What was wrong.** Every setting and script spelled its model's version out: some
+twenty-five places in the Studio and the dictionary's scripts, five in production's settings.
+Nothing moved them when a maker brought out a line's next model, and nothing said that one
+had come out. GPT-6.3 Astra was known only to five dictionary scripts that call the Codex
+CLI themselves. No step could be given it at all: a plan seat is refused unless its model has
+a price in `ai/pricing.LIST_PRICES`, and 6.3 Astra's price had been put with the models "the
+Studio gives no work to" (`spending/chat_use.CHAT_PRICES`). So production's writer of levels
+and of marginal notes, the translator, the checker of pitches and tags, the second opinion on
+a publication year, the dictionary's gap rechecks, its review reader and its second readings
+all asked 6.2.
+
+**The rule.** A step is given the line, never the version: `codex:astra:medium`,
+`claude-code:opus`, `sol`. `ai/models.CURRENT` says which model each line is today
+(`astra` is `gpt-6.3-astra`, `sol` is `gpt-6.2-sol`, `opus` is `claude-opus-5-6`, `sonnet`
+is `claude-sonnet-5-6`, `fable` is `claude-fable-5-2`, `neon` and `carbon` are Gemini 4's),
+and it is the one place a version is written. `ai/seats.parse_seat` and `ai/gateway.route`
+read every setting through it; the settings that hold a model alone (`CODEX_TRANSLATION_MODEL`,
+`CLAUDE_CODE_MODEL`, `ANTIGRAVITY_TRANSLATION_MODEL`) are read through it too; the
+dictionary's scripts load the same file by its path (`lexicon/current_models.py`). A seat,
+a ledger row and a reading still hold the model's full name, so a record says which model
+answered. A model written out in full is still that model, for a trial that asks an earlier
+one by name.
+
+**What keeps it true.**
+
+- `tests/test_current_models.py` fails while a line's model has no price, and while any script, the
+  environment template or the Compose file names a model another has taken the place of. The
+  few places that name one on purpose are listed there with the reason.
+- `plan_meter --record`, at every reading of the meters, logs an error for each line of
+  which the Codex CLI lists a later model than the table (`ai/model_watch.behind` reads each
+  account's `models_cache.json`), and for each setting of the environment that still names
+  an older model. Nothing lists Anthropic's or Google's models on disk, so those two are
+  moved by hand when a new one is announced.
+
+**Moving a line costs nothing that was paid for.**
+
+- An answer bought through `outside_calls` (and so every `./plan-manage ask`) is filed
+  under its line: `ai/models.kept_as` gives 6.3 Astra's answers the name 6.2's had
+  (`KEPT_AS`, the names of 27 December 2026, never changed), so a question the earlier model
+  answered is found, not asked again. Before this the identity held the version, and the
+  move would have asked again every unresolved gap of the dictionary already checked, and
+  every pitch, tag and publication-year check under way. A paid answer is discarded by name
+  only: a request's `salt`.
+- The dictionary's review loop files a reading and each step's answer under the reader's
+  line the same way (`review_v4.read_identity`, `unit`, through `kept_seat`).
+- A book or a probe queued before its writer's line moved goes on with the line's model of
+  today: its saved configuration is held against today's with every model named by its line
+  (`ai/models.by_line`, in `book_adaptation.run_book`, `adaptation_floor.run_probe`, and
+  where a failed probe is read as still standing). Before, it failed with "configuration
+  changed", a production queued it again, and the probe's chapters were audited again.
+- Judges', auditors' and editors' answers were already found by the provider's seat (the
+  three sections of 25 December above).
+
+**Known and left.** A chapter of marginal notes half written at the move is begun again by
+the new model (its windows are kept under the run, and the run under the model); so is a
+spot fix or a variety rewrite cut off at that moment, and the pieces a second writer had
+written of a refused translation chapter. Each is a few calls, once. The steps that run on
+the metered API's models (`OPENAI_*_MODEL`: gpt-5.6-terra and gpt-5.6-luna) are not lines of
+the table: Codex lists gpt-6.1-terra and gpt-6-luna, no price is known for either, and
+whether those steps move is the owner's to say.
+
+**Moved that day.** Astra, from 6.2 to 6.3, everywhere. Sol, Opus, Sonnet and Fable were
+current.
+

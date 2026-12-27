@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from django.conf import settings
@@ -9,6 +10,7 @@ from almonium_studio.ai.claude_code_provider import (
     claude_meter,
 )
 from almonium_studio.ai.codex_provider import codex_home, codex_meter
+from almonium_studio.ai.model_watch import behind
 from almonium_studio.ai.pricing import PLAN_WEEK_USD, plan_week_usd
 from almonium_studio.catalog.models import PlanAccount, PlanMeterReading
 from almonium_studio.spending.plan_health import is_open, meter_read
@@ -17,6 +19,8 @@ from almonium_studio.spending.plan_pause import (
     pause_on_limit,
     seed_priorities,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _instant(value):
@@ -89,6 +93,11 @@ class Command(BaseCommand):
                     account=account.name,
                     defaults={"plan_label": meter["plan_type"] or ""},
                 )
+        # a line that has a newer model, or a setting that still names an older one
+        for sentence in behind(codex_home(home) for home in settings.CODEX_HOMES or [None]):
+            self.stdout.write(self.style.ERROR(sentence))
+            if record:
+                logger.error(sentence)
         if record:
             from almonium_studio.spending import api_keys
 

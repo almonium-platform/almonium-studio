@@ -44,10 +44,10 @@ off its translation only for a broken character.
 Usage (from the studio repository root; ask and judge are paid, on a plan, through the studio's gateway):
   translation_pass.py collect [--langs en,de,pl] [--senses 165]     (LEXICON_TRANSLATION_DIR names the work folder)
   translation_pass.py fill [--langs en,de,...] [--levels A1,A2,B1] [--senses N]
-  translation_pass.py ask --seat claude:claude-opus-5-6:medium [--workers 3] [--limit N] [--apply]
-  translation_pass.py mend --seat claude:claude-opus-5-6:medium [--workers 3] [--writer FOLDER]
+  translation_pass.py ask --seat claude:opus:medium [--workers 3] [--limit N] [--apply]
+  translation_pass.py mend --seat claude:opus:medium [--workers 3] [--writer FOLDER]
   translation_pass.py apply [--writer claude-claude-opus-5-6-medium] [--dry-run] [--again]
-  translation_pass.py judge --seat codex:gpt-6.2-astra:medium [--workers 3] [--round 2]
+  translation_pass.py judge --seat codex:astra:medium [--workers 3] [--round 2]
   translation_pass.py report
 """
 import argparse, copy, json, os, random, re, sys, threading, unicodedata
@@ -62,6 +62,7 @@ import ingest_v4  # noqa: E402
 import note_pass  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
+from current_models import seat as read_seat  # noqa: E402
 from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, fill_v4  # noqa: E402
 
 OUT = ingest_v4.OUT
@@ -848,7 +849,7 @@ def main():
     c.add_argument("--senses", type=int, default=165)
     for name in ("ask", "judge", "mend"):
         p = sub.add_parser(name)
-        p.add_argument("--seat", required=True)
+        p.add_argument("--seat", required=True, type=read_seat)
         p.add_argument("--workers", type=int, default=3)
         p.add_argument("--limit", type=int)
         if name == "judge":

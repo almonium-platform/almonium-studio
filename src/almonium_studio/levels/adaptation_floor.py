@@ -20,6 +20,7 @@ from django.utils import timezone
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import pilot_prompt
 from almonium_studio.ai.cli_calls import recorded_error
+from almonium_studio.ai.models import by_line
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
@@ -403,7 +404,8 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
     source = run.edition
     level = run.summary["target_level"]
     try:
-        if probe_spec(level, source.language) != run.summary["spec"]:
+        # a probe queued before a line moved is the same probe
+        if by_line(probe_spec(level, source.language)) != by_line(run.summary["spec"]):
             raise ValueError("Generation, judge or audit configuration changed; queue a new probe.")
         results = []
         # the three chapters the probe was queued with; a probe run again starts from them
@@ -713,8 +715,12 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
             .order_by("-created_at")
             .first()
         )
-        probe_current = bool(probe) and probe.summary.get("spec") == probe_spec(
-            level, edition.language
+        asked_today = probe_spec(level, edition.language)
+        probe_current = bool(probe) and probe.summary.get("spec") == asked_today
+        # asked the same way but for the version of a line's model: it closes its level as it
+        # did before the line moved, and is not read as an edition waiting to be judged
+        probe_stands = probe_current or (
+            bool(probe) and by_line(probe.summary.get("spec")) == by_line(asked_today)
         )
         if record.get("state") == "reached" or any(e["reached"] for e in editions):
             state, note = "reached", "Both gates passed."
@@ -726,7 +732,7 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
             state, note = "error", probe.error or "Probe did not finish."
         elif probe and probe.summary.get("verdict") == "passed":
             state, note = "probe_passed", "Probe passed; the full edition is worth generating."
-        elif probe and probe.summary.get("verdict") == "failed" and probe_current:
+        elif probe and probe.summary.get("verdict") == "failed" and probe_stands:
             state, note = "probe_failed", "; ".join(probe.summary.get("reasons", []))
         elif editions:
             state, note = "generated", "Edition exists; pass its difficulty gate and audit it."
