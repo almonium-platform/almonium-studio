@@ -232,3 +232,14 @@ def test_keep_distinct_spellings_even_if_full_case_folding_merges_them():
     assert english["variants"] == [lower]
     with pytest.raises(ValueError, match="invalid variant"):
         writer.check("en", answer("Franken-") | {"variants": [lower, lower]})
+
+
+def test_internal_hyphens_are_valid_only_inside_variant_spellings():
+    spelling = {"form": "-a-thon", "when": "In event names"}
+    draft = writer.check("en", answer("-athon") | {"variants": [spelling]})
+    assert draft["variants"] == [spelling]
+    with pytest.raises(ValueError):
+        writer.kind("-a-thon")
+    for form in ("--athon", "-a--thon", "-a-thon-", "a-thon", "a-thon-"):
+        with pytest.raises(ValueError):
+            writer.check("en", answer("-athon") | {"variants": [spelling | {"form": form}]})

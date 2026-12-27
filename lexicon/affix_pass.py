@@ -61,11 +61,20 @@ def array(items):
 
 STRING = {"type": "string"}
 LIST = record(items=array(record(form=STRING, variants=array(STRING), hint=STRING)))
-MARKED = re.compile(r"(?:[^\s.-]+-|-([^\s.-]+)|[^\s.-]+-\.\.\.-[^\s.-]+)")
 
 
-def kind(form):
-    if not MARKED.fullmatch(form):
+def marked(part):
+    return re.compile(rf"(?:{part}-|-{part}|{part}-\.\.\.-{part})")
+
+
+PART = r"[^\s.-]+"
+MARKED = marked(PART)
+# An internal hyphen can be part of a spelling, e.g. the -a-thon variant of -athon.
+VARIANT = marked(rf"{PART}(?:-{PART})*")
+
+
+def kind(form, *, variant=False):
+    if not (VARIANT if variant else MARKED).fullmatch(form):
         raise ValueError(f"unmarked affix {form!r}")
     return "circumfix" if "..." in form else "prefix" if form.endswith("-") else "suffix"
 
@@ -307,7 +316,7 @@ def check(lang, item):
     seen = {form}
     for variant in variants:
         other = variant["form"]
-        if kind(other) != direction or other in seen or not variant["when"].strip():
+        if kind(other, variant=True) != direction or other in seen or not variant["when"].strip():
             raise ValueError(f"invalid variant {other!r} of {form!r}")
         seen.add(other)
     patterns = []
