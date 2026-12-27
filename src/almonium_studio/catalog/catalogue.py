@@ -526,24 +526,48 @@ def _row(
     )
 
 
-def catalogue_groups(visibility: str) -> list[WorkGroup]:
-    """Every work of the given visibility with its editions as rows."""
+def _search_work_ids(visibility: str, search: str) -> set:
+    """Scan just the titles and authors with the same Unicode casefold as _matches.
+
+    Match before loading warnings, publication state and spend. Keep every edition
+    of a matching work, including siblings in other languages.
+    """
+
+    needle = search.casefold()
+    titles = (
+        Edition.objects.filter(work__visibility=visibility)
+        .order_by()
+        .values_list("work_id", "work__title", "work__author", "title")
+    )
+    return {
+        work_id
+        for work_id, *names in titles
+        if any(needle in (name or "").casefold() for name in names)
+    }
+
+
+def catalogue_groups(visibility: str, *, search: str = "") -> list[WorkGroup]:
+    """Works of the given visibility with their editions as rows."""
 
     from almonium_studio.publishing.release_state import listing_release_state
 
+    listing = _editions(visibility)
+    history = PipelineRun.objects.filter(edition__work__visibility=visibility)
+    if search:
+        ids = _search_work_ids(visibility, search)
+        if not ids:
+            return []
+        listing = listing.filter(work_id__in=ids)
+        history = history.filter(edition__work_id__in=ids)
     runs = _active_runs(visibility)
     productions = _productions(visibility)
-    editions = list(_editions(visibility))
+    editions = list(listing)
     release = listing_release_state(editions)
     groups: dict = {}
     failed_stages = _failed_stages(
         [edition.id for edition in editions if edition.status == Edition.Status.FAILED]
     )
-    last_runs = dict(
-        PipelineRun.objects.filter(edition__work__visibility=visibility)
-        .values_list("edition_id")
-        .annotate(Max("created_at"))
-    )
+    last_runs = dict(history.values_list("edition_id").annotate(Max("created_at")))
     twins = twin_ids(editions)
     for edition in editions:
         group = groups.setdefault(edition.work_id, WorkGroup(work=edition.work))

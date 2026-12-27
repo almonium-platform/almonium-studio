@@ -23,6 +23,7 @@
   var pending = false;
 
   function busy() {
+    if (root.querySelector("form[aria-busy=true]")) return true;
     var active = document.activeElement;
     if (active && root.contains(active) && active.matches("input, textarea, select")) return true;
     return Array.prototype.some.call(root.querySelectorAll("input, textarea, select"), function (field) {
@@ -66,12 +67,17 @@
     if (busy()) { pending = true; return; }
     refreshing = true;
     pending = false;
-    fetch(location.href, { credentials: "same-origin" })
+    var url = location.href;
+    fetch(url, { credentials: "same-origin" })
       .then(function (response) {
         if (!response.ok || response.redirected) throw new Error("page unavailable");
         return response.text();
       })
-      .then(swap)
+      .then(function (markup) {
+        // A filter or form may have changed while the page was loading.
+        if (url !== location.href || busy()) pending = true;
+        else swap(markup);
+      })
       .catch(function () { pending = true; })
       .then(function () { refreshing = false; });
   }

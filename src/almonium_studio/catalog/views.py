@@ -123,6 +123,16 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 
 @staff_member_required
+def catalogue_results(request: HttpRequest) -> HttpResponse:
+    # Tab totals and language choices stay on the dashboard, so only the
+    # matching works need their edition details here.
+    groups = catalogue_groups(Work.Visibility.PUBLIC, search=request.GET.get("q", "").strip())
+    return render(
+        request, "catalog/_works.html", {"catalogue": catalogue_page(request.GET, groups)}
+    )
+
+
+@staff_member_required
 def servers_now(request: HttpRequest) -> HttpResponse:
     """The servers' part of the dashboard alone; the page asks for it every few seconds."""
 

@@ -1,5 +1,6 @@
 {% extends "catalog/base.html" %}
-{% load catalog_extras %}
+{% load catalog_extras static %}
+{% block extra_head %}<script src="{% static 'catalog/catalogue.js' %}" defer></script>{% endblock %}
 {% block title %}Public catalogue · Almonium Studio{% endblock %}
 {% block content %}
 <div class="page-heading catalogue-heading">
@@ -18,11 +19,11 @@
 {% endif %}
 
 <div class="catalogue" {% live_catalogue "public" %}>
-  <form class="catalogue-filters" method="get" action="">
+  <form class="catalogue-filters" method="get" action="" data-results="{% url 'catalog:catalogue-results' %}">
     <nav class="catalogue-tabs" aria-label="Filter works">
       {% for tab in catalogue.tabs %}<a class="catalogue-tab{% if tab.active %} is-active{% endif %}" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}<span>{{ tab.count_label }}</span></a>{% endfor %}
     </nav>
-    {% if not catalogue.search %}<input type="hidden" name="tab" value="{{ catalogue.tab }}">{% endif %}
+    <input type="hidden" name="tab" value="{{ catalogue.tab }}">
     <div class="catalogue-choices">
     <label class="catalogue-select"><span>Sort</span>
       <select name="sort" data-catalogue-sort>
@@ -43,7 +44,9 @@
     </label>
     <input class="catalogue-search" type="search" name="q" value="{{ catalogue.search }}" placeholder="Title or author" aria-label="Search title or author">
     </div>
+    <span class="muted" role="alert" hidden></span>
   </form>
+  {% if catalogue.search %}{% include "catalog/_works.html" %}{% endif %}
 
   <div class="catalogue-line spend-guard{% if guard and not guard.clean %} spend-guard-waste{% endif %}">
     <span title="The ledger read for money paid twice: identical requests, twin editions, windows re-asked, paid text purged, answers paid for and refused, calls cut off with their worker. Read once a day.">Spend guard{% if guard %} · {{ guard.report.created_at|timesince }} ago · {{ guard.line }}{% else %} · not run yet{% endif %}</span>
@@ -247,108 +250,10 @@
     {% endfor %}
   </details>
   {% endif %}
-  <div class="catalogue-line">
-    <span>{{ catalogue.breakdown }}</span>
-  </div>
-
-  <section class="work-table">
-    <div class="work-table-head" aria-hidden="true"><span></span><span>Work</span><span>Editions</span><span>State</span><span>AI</span></div>
-    {% for group in catalogue.groups %}
-    <details class="work-row" id="work-{{ group.work.id }}" data-work="{{ group.work.id }}"{% if group.matched_through_edition %} data-matched open{% endif %}>
-      <summary class="work-summary">
-        <span class="work-chevron" aria-hidden="true"></span>
-        <span class="work-name"><span class="work-title">{{ group.title }}{% if group.floor %} <span class="work-floor{% if group.floor_final %} work-floor-final{% endif %}" title="The lowest level this book reached, both gates passed{% if group.floor_final %}; the level under it was tried and refused{% endif %}">{{ group.floor_label }}</span>{% endif %}</span><span class="work-author">{{ group.author }}</span></span>
-        <span class="edition-strip">
-          {% for row in group.rows %}<a class="edition-token edition-token-{{ row.token_state }}" href="{% url 'catalog:edition-detail' row.edition.id %}" title="{{ row.token_title }}"><span class="edition-token-dot"></span><span class="edition-token-lang">{{ row.language }}</span>{% if row.token_level %}<span class="edition-token-level">{{ row.token_level }}</span>{% endif %}{% if row.is_canonical %}<span class="edition-token-canonical" aria-hidden="true">●</span>{% endif %}</a>{% endfor %}
-        </span>
-        <span class="work-rollups">
-          {% if group.rollup %}{% if group.rollup.in_flight %}<span class="rollup-stage">{{ group.rollup.label }}</span>{% else %}<span class="status status-{{ group.rollup.status }}">{{ group.rollup.label }}</span>{% endif %}{% endif %}
-          {% if group.held %}<span class="status status-held">{% if group.rows|length == 1 %}{{ group.rows.0.status_label }}{% else %}{{ group.held }} on hold{% endif %}</span>{% endif %}
-          {% for rollup in group.promotion_rollups %}<span class="status {% if rollup.state == "failed" %}status-failed{% else %}status-review{% endif %}">{{ rollup.label }}</span>{% endfor %}
-        </span>
-        <span class="work-spend" title="AI spend on this work in this environment">{{ group.spend_label }}</span>
-      </summary>
-      {% for row in group.rows %}
-      <div class="edition-row{% if row.needs_review %} edition-row-review{% elif row.is_failed %} edition-row-failed{% endif %}">
-        <span class="edition-lang">{{ row.language }}</span>
-        <a class="edition-title" href="{% url 'catalog:edition-detail' row.edition.id %}">
-          {% if row.title is None %}{{ row.type_label }}{% elif row.title %}<span>{{ row.title }}</span><small>{{ row.type_label }}</small>{% else %}<span class="edition-title-pending">Title pending</span><small>{{ row.type_label }}</small>{% endif %}
-          {% if row.twin %}<code class="edition-slug">{{ row.edition.slug }}</code>{% endif %}
-          {% if row.status == "held" and row.edition.hold_note %}<small>{{ row.edition.hold_note }}</small>{% endif %}
-        </a>
-        <span class="edition-chips"><span class="role-badge role-badge-{{ row.role }}">{{ row.role_label }}</span>{% if row.level_label %}<span class="level-chip">{{ row.level_label }}</span>{% endif %}</span>
-        <span class="edition-words{% if row.source_language %} edition-source{% endif %}">{{ row.words_label }}{% if row.warning_count and not row.run %}<span class="edition-warnings{% if row.warnings_urgent %} edition-warnings-urgent{% endif %}"> · {{ row.warnings_label }}</span>{% endif %}</span>
-        <span class="edition-state">
-          {% if row.run %}<span class="run-stage"><span>{{ row.run.get_stage_display }}</span><span class="run-bar"><span style="width:{{ row.run.progress }}%"></span></span></span>{% elif row.production %}<span class="run-stage" title="The production closes this edition's review items itself at its verdict."><span>{{ row.production_label }}</span></span>{% else %}<span class="status status-{{ row.status }}">{{ row.status_label }}</span>{% if row.is_failed %}<form method="post" action="{% url 'catalog:retry-edition' row.edition.id %}">{% csrf_token %}<button class="link-button" type="submit">Retry</button></form>{% endif %}{% if row.metadata_behind %}<span class="status status-review edition-behind" title="Almonium here still shows this edition's previous metadata. Update it from the edition page.">Metadata behind</span>{% endif %}{% for token in row.promotions %}<a class="promotion-token promotion-{{ token.state }}" title="{{ token.title }}" href="{% url 'catalog:edition-detail' row.edition.id %}#release"><span class="promotion-dot"></span>{{ token.label }}</a>{% endfor %}{% endif %}
-        </span>
-      </div>
-      {% endfor %}
-    </details>
-    {% empty %}
-      {% if catalogue.summary.work_count %}
-      <div class="empty"><h2>No works here</h2><p>{% if catalogue.search %}Nothing matches “{{ catalogue.search }}”. Search looks at work titles, edition titles in any language and authors.{% else %}Nothing in this tab right now.{% endif %} <a href="?tab=all">Show every work</a>.</p></div>
-      {% else %}
-      <div class="empty"><h2>No public editions yet</h2><p>Upload an EPUB or TEI XML file, or import the normalized migration artifacts.</p></div>
-      {% endif %}
-    {% endfor %}
-    {% if catalogue.groups %}
-    <div class="work-table-foot"><span>{{ catalogue.shown_label }}</span>{% if catalogue.more_url %}<a class="link-button" href="{{ catalogue.more_url }}">Show {{ catalogue.more_count }} more</a>{% endif %}</div>
-    {% endif %}
-  </section>
+  {% if not catalogue.search %}{% include "catalog/_works.html" %}{% endif %}
 </div>
 
 <script>
-  // Selects apply on change; the sort is remembered per browser, so the list
-  // reopens the way its editor last sorted it. Each work row remembers whether
-  // it was left open, unless a filter opened it because an edition matched.
-  (function () {
-    var SORT_KEY = "catalogue:sort";
-    var OPEN_KEY = "catalogue:open";
-    function read(key, fallback) {
-      try { var value = localStorage.getItem(key); return value === null ? fallback : value; } catch (error) { return fallback; }
-    }
-    function write(key, value) {
-      try { localStorage.setItem(key, value); } catch (error) { /* storage is a convenience */ }
-    }
-    var params = new URLSearchParams(location.search);
-    var stored = read(SORT_KEY, "");
-    if (!params.has("sort") && stored && stored !== "urgent") {
-      params.set("sort", stored);
-      location.replace("?" + params.toString() + location.hash);
-      return;
-    }
-    function openState() {
-      try { return JSON.parse(read(OPEN_KEY, "{}")) || {}; } catch (error) { return {}; }
-    }
-    function restore(root) {
-      var state = openState();
-      root.querySelectorAll("details[data-work]:not([data-matched])").forEach(function (row) {
-        if (Object.prototype.hasOwnProperty.call(state, row.dataset.work)) row.open = state[row.dataset.work];
-      });
-    }
-    document.addEventListener("change", function (event) {
-      var select = event.target.closest(".catalogue-filters select");
-      if (!select) return;
-      if (select.matches("[data-catalogue-sort]")) write(SORT_KEY, select.value);
-      select.form.submit();
-    });
-    document.addEventListener("toggle", function (event) {
-      var row = event.target;
-      if (!row.matches || !row.matches("details[data-work]") || row.hasAttribute("data-matched")) return;
-      var state = openState();
-      state[row.dataset.work] = row.open;
-      write(OPEN_KEY, JSON.stringify(state));
-    }, true);
-    restore(document);
-    // "Show N more" lands on the first work it added; #sync opens the promotion panel.
-    var landing = location.hash && document.getElementById(location.hash.slice(1));
-    if (landing) {
-      if (landing.tagName === "DETAILS") landing.open = true;
-      landing.scrollIntoView();
-    }
-    document.addEventListener("live:refreshed", function (event) { restore(event.detail.root); });
-  })();
-
   // The servers' panel is asked for alone every few seconds: what the workers are doing
   // changes far more often than anything else here. The panel is found again each time,
   // because a refresh of the whole page replaces it.

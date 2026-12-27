@@ -690,3 +690,34 @@ def test_only_a_book_taken_down_keeps_a_reason(client, staff):
 
     book.refresh_from_db()
     assert book.hold_reason is None and not book.on_hold
+
+
+def test_catalogue_results_require_staff(client):
+    assert client.get(reverse("catalog:catalogue-results")).status_code == 302
+
+
+def test_search_loads_only_matching_public_works(client, staff, frankenstein, monkeypatch):
+    from almonium_studio.publishing import release_state
+
+    _edition(_work("bleak", "Bleak House", "Charles Dickens"), "en")
+    private = _work("private", "Прометей", "Private", visibility=Work.Visibility.PRIVATE)
+    _edition(private, "uk")
+    loaded = set()
+    listing = release_state.listing_release_state
+
+    def record(editions):
+        loaded.update(e.work_id for e in editions)
+        return listing(editions)
+
+    monkeypatch.setattr(release_state, "listing_release_state", record)
+    url = reverse("catalog:catalogue-results")
+    response = client.get(url, {"q": " ПРОМЕТЕЙ ", "lang": "fr", "tab": "held"})
+    html = response.content.decode()
+    assert loaded == {frankenstein.id}
+    assert "data-matched open" in html
+    assert html.count('class="edition-row') == 4
+    assert "catalogue-filters" not in html and "Spend guard" not in html
+
+    assert "Bleak House" in client.get(url, {"q": "dickens"}).content.decode()
+    assert "Nothing matches" in client.get(url, {"q": "missing"}).content.decode()
+    assert "Nothing in this tab" in client.get(url, {"tab": "held"}).content.decode()

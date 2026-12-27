@@ -453,6 +453,8 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .catalogue-select > span { color: var(--muted); margin-right: .2rem; }
 .catalogue-select select { width: auto; height: 32px; padding: 0 .2rem; border: 0; border-radius: 0; background: transparent; font: inherit; color: var(--ink); cursor: pointer; }
 .catalogue-search { flex: 1 1 200px; width: auto; height: 34px; padding: 0 .75rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: .82rem; }
+.catalogue-filters[aria-busy] .catalogue-search { cursor: progress; border-color: var(--muted); }
+.catalogue-filters + .catalogue-results { margin-bottom: 1rem; }
 .catalogue-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin: .9rem 0; font-size: .82rem; color: var(--muted); }
 .catalogue-line form { display: inline-flex; align-items: center; gap: .6rem; }
 .catalogue-line form > span { color: var(--ink); }
