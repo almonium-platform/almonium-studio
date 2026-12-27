@@ -307,10 +307,9 @@ class SmallCall:
         try:
             return provider(self.seat, job=self.job).respond(body)
         except (AllowanceUsedUp, FileNotFoundError):
-            # FileNotFoundError: this worker has no CLI of the plan. A book's import makes its
-            # small calls inside the ordinary workers, which hold none: from 25 December 2026,
-            # when the Studio moved hosts, to the 27th every metadata call of an import failed
-            # there (186 books) and the book went on with what its file said.
+            # FileNotFoundError: this process has no CLI of the plan (a command run in the web
+            # container, a step run in place). An import hands its metadata step to the worker
+            # that holds one (sources/tasks.process_book_pipeline); this is for the rest.
             api = Seat("openai", self.seat.model, self.seat.effort)
             # the API here is OpenAI's: it has no twin of a Gemini model
             if not self.seat.on_plan or self.seat.provider != "codex" or unavailable(api):

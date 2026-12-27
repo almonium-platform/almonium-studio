@@ -173,11 +173,34 @@ def process_book_pipeline(self, edition_id: str) -> None:
 
     try:
         process_source_edition.run(edition_id)
+        here = "" if self.request.called_directly else _queue_of(self)
+        there = _metadata_queue()
+        if there and here and there != here:
+            # The metadata step asks a model on a plan, and the plan's program is only in the
+            # workers of that step's queue. Run in place it found no program in the ordinary
+            # workers and failed on every import (186 books, 25 to 27 December 2026), so the
+            # import hands the step over and the rest of the import follows it, on the queue
+            # this one came by (a reader's book stays with the readers' worker).
+            detect_edition_metadata.apply_async((edition_id,), {"then_on": here}, queue=there)
+            return
         detect_edition_metadata.run(edition_id)
         process_normalized_edition.run(edition_id)
     except Exception:
         logger.exception("Book pipeline failed for edition %s", edition_id)
         raise
+
+
+def _queue_of(task) -> str:
+    """The queue a running task was delivered on."""
+
+    return str((task.request.delivery_info or {}).get("routing_key") or "")
+
+
+def _metadata_queue() -> str:
+    """The queue the metadata step is routed to; "" where it runs with the ordinary work."""
+
+    route = settings.CELERY_TASK_ROUTES.get("almonium_studio.catalog.tasks.detect_edition_metadata")
+    return str((route or {}).get("queue") or "")
 
 
 DOWNLOAD_RETRIES = 3
@@ -579,14 +602,28 @@ def retry_source_download(edition: Edition) -> bool:
 @shared_task(
     name="almonium_studio.catalog.tasks.detect_edition_metadata", bind=True, acks_late=True
 )
-def detect_edition_metadata(self, edition_id: str, *, rerun: bool = False) -> None:
+def detect_edition_metadata(
+    self, edition_id: str, *, rerun: bool = False, then_on: str = ""
+) -> None:
     """Propose bibliographic metadata for a fresh upload; tell a private owner.
 
     Best effort: a book with header-only metadata is still a readable book, so
     a failure here is logged and the pipeline continues. ``rerun`` is an
-    editor asking for the stage again on an already-imported book.
+    editor asking for the stage again on an already-imported book. ``then_on``
+    is an import that handed this step over (``process_book_pipeline``): the
+    rest of the import is sent to that queue when the step is over, whatever it
+    learnt.
     """
 
+    try:
+        _describe_edition(edition_id, rerun=rerun)
+    except Exception:
+        logger.exception("Metadata step failed for edition %s", edition_id)
+    if then_on:
+        process_normalized_edition.apply_async((edition_id,), queue=then_on)
+
+
+def _describe_edition(edition_id: str, *, rerun: bool) -> None:
     try:
         detect_metadata(edition_id, rerun=rerun)
     except Exception:

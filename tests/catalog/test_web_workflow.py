@@ -46,6 +46,7 @@ from almonium_studio.models import (
 )
 from almonium_studio.publishing.gate import publication_blocker
 from almonium_studio.publishing.tasks import publish_edition
+from almonium_studio.sources import tasks as sources_tasks
 from almonium_studio.sources.intake import persist_artifact
 from almonium_studio.sources.tasks import (
     process_book_pipeline,
@@ -245,6 +246,104 @@ def test_complete_pipeline_runs_ingestion_before_local_nlp(monkeypatch) -> None:
     process_book_pipeline.run(edition_id)
 
     assert stages == [("ingest", edition_id), ("metadata", edition_id), ("nlp", edition_id)]
+
+
+METADATA_TASK = "almonium_studio.catalog.tasks.detect_edition_metadata"
+
+
+@pytest.fixture
+def import_steps(monkeypatch):
+    """An import's steps as they ran here ("ran") or were sent to a queue ("sent")."""
+
+    log: list[tuple] = []
+    for name in ("process_source_edition", "detect_edition_metadata", "process_normalized_edition"):
+        task = getattr(sources_tasks, name)
+        monkeypatch.setattr(task, "run", lambda edition_id, name=name: log.append(("ran", name)))
+        monkeypatch.setattr(
+            task,
+            "apply_async",
+            lambda args=(), kwargs=None, *, queue, name=name: log.append(
+                ("sent", name, kwargs or {}, queue)
+            ),
+        )
+    return log
+
+
+def _delivered(task, queue: str, *arguments, **keywords):
+    """Run a task as a worker does that took it from ``queue``."""
+
+    task.push_request(called_directly=False, delivery_info={"routing_key": queue})
+    try:
+        return task.run(*arguments, **keywords)
+    finally:
+        task.pop_request()
+
+
+@pytest.mark.parametrize("queue", ["celery", "live"])
+def test_an_import_hands_its_metadata_step_to_the_worker_that_holds_the_plan(
+    settings, import_steps, queue
+) -> None:
+    # 25 to 27 December 2026: run in place, the step found no plan program in the ordinary
+    # workers and failed on every import
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "asks-live"}}
+
+    _delivered(process_book_pipeline, queue, "an-edition")
+
+    assert import_steps == [
+        ("ran", "process_source_edition"),
+        ("sent", "detect_edition_metadata", {"then_on": queue}, "asks-live"),
+    ]
+
+
+def test_an_import_runs_whole_where_the_metadata_step_is_not_sent_elsewhere(
+    settings, import_steps
+) -> None:
+    whole = [
+        ("ran", "process_source_edition"),
+        ("ran", "detect_edition_metadata"),
+        ("ran", "process_normalized_edition"),
+    ]
+    settings.CELERY_TASK_ROUTES = {}
+    _delivered(process_book_pipeline, "celery", "an-edition")
+    assert import_steps == whole
+
+    # the worker that takes the step's queue runs it itself
+    del import_steps[:]
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "plans"}}
+    _delivered(process_book_pipeline, "plans", "an-edition")
+    assert import_steps == whole
+
+    # a command that runs the import in place is waiting for all of it
+    del import_steps[:]
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "asks-live"}}
+    process_book_pipeline.run("an-edition")
+    assert import_steps == whole
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_rest_of_an_import_follows_the_metadata_step_whatever_it_learnt(
+    monkeypatch, fails
+) -> None:
+    sent: list[tuple] = []
+
+    def describe(edition_id, *, rerun):
+        if fails:
+            raise RuntimeError("no edition of that name")
+
+    monkeypatch.setattr(sources_tasks, "_describe_edition", describe)
+    monkeypatch.setattr(
+        sources_tasks.process_normalized_edition,
+        "apply_async",
+        lambda args=(), kwargs=None, *, queue: sent.append((tuple(args), queue)),
+    )
+
+    sources_tasks.detect_edition_metadata.run("an-edition", then_on="live")
+    assert sent == [(("an-edition",), "live")]
+
+    # asked for by itself (the editor's button), nothing follows
+    del sent[:]
+    sources_tasks.detect_edition_metadata.run("an-edition", rerun=True)
+    assert sent == []
 
 
 def test_internal_private_import_is_owner_scoped(tmp_path, monkeypatch) -> None:

@@ -6372,11 +6372,22 @@ title page again and stopped serving every stored sentence pair.
 **A call on the API directly** is priced by its model's list price; a step's own table
 (written for the 2025 pair, by tier) is used only for a model the list does not hold.
 
-**The small calls of an import.** `process_book_pipeline` runs a book's metadata call inside
-the ordinary workers, which hold no plan's CLI on production since the move to andromeda:
-from 25 December every one failed with "No such file or directory: …/codex" (186 books; the
-variety of English 33 times) and the book went on with what its file said. `gateway.SmallCall`
-now takes a missing CLI as it takes a used-up plan and asks OpenAI's API directly, once.
+**The small calls of an import.** `process_book_pipeline` ran a book's metadata step in
+place, inside the ordinary workers, which hold no plan's CLI on production. The step has a
+route of its own (`LOCAL_PLAN_QUEUE`, production's `asks-live` worker, which holds the CLIs
+and the Studio's disk), and the import went round it: from 25 December every call failed with
+"No such file or directory: …/codex" (186 books; the variety of English 33 times) and the
+book went on with what its file said. Two things changed the same day:
+
+- An import that a worker took from a queue hands the step to the step's queue and ends;
+  the step sends the rest of the import (`process_normalized_edition`) back to the queue the
+  import came by, whatever it learnt (`then_on`). A reader's book therefore stays on `live`.
+  Where the step has no route, or the worker is the one its queue belongs to, or a command
+  runs the import in place (`--inline`), the import runs whole as before.
+- `gateway.SmallCall` takes a missing CLI as it takes a used-up plan and asks OpenAI's API
+  directly, once. This alone would not have mended production: its API account had no credit
+  on the 27th (the proof call was refused, "credit_balance_exhausted"), so a small call made
+  where there is no CLI still fails there until the account has credit.
 
 **Left as it is.** The backend's two live features (the chat with Almo and the comparison of
 two senses) call OpenAI's API themselves and are not behind this switch. `openai:<model>`
