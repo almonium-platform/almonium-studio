@@ -124,8 +124,8 @@ def test_restoration_requires_the_original_receipt(tmp_path):
     assert writer.paid(".codex", tmp_path / "answers", "prompt", writer.LIST) == rows
 
 
-def test_inventory_limit_and_existing_forms_are_checked_before_spending(tmp_path, monkeypatch):
-    forms = ["un-", "invalid", "a-", "A-"] + [f"a{i}-" for i in range(24)]
+def test_writer_skips_duplicates_and_invalid_forms_but_has_no_language_limit(tmp_path, monkeypatch):
+    forms = ["un-", "invalid", "a-", "A-"] + [f"a{i}-" for i in range(50)]
     writer.save(tmp_path / "inventory.json", [candidate(form) for form in forms])
     asked = []
 
@@ -135,10 +135,90 @@ def test_inventory_limit_and_existing_forms_are_checked_before_spending(tmp_path
 
     monkeypatch.setattr(writer, "write_batch", batch)
     writer.write("en", tmp_path, ".codex", threading.Event())
-    assert len(asked) == 24
+    assert asked == ["a-", *forms[4:]]
     assert set(json.loads((tmp_path / "drafts.json").read_text())["issues"]) == {
         "un-",
         "invalid",
         "A-",
-        "a23-",
     }
+
+
+def test_extend_inventory_preserves_guides_and_checks_suggestions_and_discoveries(
+    tmp_path, monkeypatch
+):
+    variant = {"form": "-lik", "when": "vowel harmony"}
+    old = writer.check("tr", answer() | {"variants": [variant]})
+    writer.save(tmp_path / "prior.json", dict(language="tr", writer=writer.WRITER, drafts=[old]))
+    new = candidate("-ci") | {"variants": ["-çi"]}
+    writer.save(tmp_path / "suggestions.json", [new])
+    monkeypatch.setattr(writer, "candidates", lambda lang: [])
+
+    def respond(account, path, prompt, schema):
+        if schema == writer.LIST:
+            assert "-lık, -lik" in prompt
+            assert "-ci/-çi" in prompt
+            return [candidate(form) for form in ("-lik", "-çi", "-siz")]
+        assert [r["form"] for r in json.loads(prompt.split("Candidates: ")[1])] == ["-ci", "-siz"]
+        return [answer("-ci"), answer("-siz")]
+
+    monkeypatch.setattr(writer, "paid", respond)
+    writer.run_inventory("tr", tmp_path, ".codex")
+    writer.write("tr", tmp_path, ".codex", threading.Event())
+    result = json.loads((tmp_path / "drafts.json").read_text())
+    assert result["drafts"][0] == old
+    assert [r["form"] for r in result["drafts"]] == ["-lık", "-ci", "-siz"]
+    assert set(result["issues"]) == {"-lik", "-çi"}
+
+
+def test_no_extra_forms_is_a_valid_discovery_result(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "candidates", lambda lang: [])
+    monkeypatch.setattr(writer, "paid", lambda *args: [])
+    writer.run_inventory("tr", tmp_path, ".codex")
+    assert json.loads((tmp_path / "inventory.json").read_text()) == []
+    writer.save(tmp_path / "prior.json", dict(language="ja", writer=writer.WRITER, drafts=[]))
+    with pytest.raises(ValueError, match="language"):
+        writer.write("tr", tmp_path, ".codex", threading.Event())
+
+
+def test_a_changed_selection_cannot_replace_a_paid_inventory(tmp_path, monkeypatch):
+    calls = []
+
+    def ask(account, text, schema):
+        calls.append(text)
+        return {"text": json.dumps({"items": [candidate("-li")]})}
+
+    monkeypatch.setattr(writer, "ask", ask)
+    monkeypatch.setattr(writer, "candidates", lambda lang: [])
+    writer.run_inventory("tr", tmp_path, ".codex")
+    writer.run_inventory("tr", tmp_path, ".codex")
+    writer.save(tmp_path / "suggestions.json", [candidate("-ci")])
+    with pytest.raises(FileExistsError, match="fresh"):
+        writer.run_inventory("tr", tmp_path, ".codex")
+    assert len(calls) == 1
+    assert json.loads((tmp_path / "inventory.json").read_text()) == [candidate("-li")]
+
+
+def test_spare_workers_write_concurrently_and_keep_inventory_order(tmp_path, monkeypatch):
+    folder = tmp_path / writer.WRITER / "tr"
+    writer.save(folder / "inventory.json", [candidate("-lık"), candidate("-ci")])
+    monkeypatch.setattr(writer, "WORK", tmp_path)
+    monkeypatch.setattr(writer, "BATCH", 1)
+    joined = threading.Barrier(2)
+
+    def batch(lang, folder, account, items):
+        joined.wait(timeout=10)
+        return [writer.check(lang, answer(items[0]["form"]))], [], {}
+
+    monkeypatch.setattr(writer, "write_batch", batch)
+    args = SimpleNamespace(step="write", langs=["tr"], workers=2, account=".codex")
+    assert writer.run(args) == 0
+    output = json.loads((folder / "drafts.json").read_text())
+    assert [g["form"] for g in output["drafts"]] == ["-lık", "-ci"]
+
+
+def test_keep_distinct_spellings_even_if_full_case_folding_merges_them():
+    swiss = {"form": "-mässig", "when": "Schweizer Schreibweise"}
+    draft = writer.check("de", answer("-mäßig") | {"variants": [swiss]})
+    assert draft["variants"] == [swiss]
+    with pytest.raises(ValueError, match="invalid variant"):
+        writer.check("de", answer("-mäßig") | {"variants": [swiss | {"form": "-MÄẞIG"}]})

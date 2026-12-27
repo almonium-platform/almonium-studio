@@ -27,8 +27,11 @@ Return JSON only. Work from current standard usage. Treat the supplied spellings
 Never invent an analysis to meet a count. Derivation here means forming a new word, not inflection,
 an accidental string match, ancient etymology, or free compounding. A productive pattern can be
 applied to new bases today. A frequent old word alone is not evidence of productivity."""
-INVENTORY = """Select the most useful productive affixes of {name} ({lang}) for the first learner catalogue.
-Aim for broad coverage of useful live patterns, at most 24 NEW entries. Give fewer if appropriate.
+INVENTORY = """Find all remaining productive affixes of {name} ({lang}) useful to learners.
+There is no target count. Cover the gaps in everyday derivation, including modern productive
+borrowings, common evaluative forms, and restricted but still live patterns. Stop when the
+remaining candidates are obscure, technical, fossilized, or otherwise unsuitable. Return an
+empty list if nothing useful remains.
 Include prefixes and suffixes as appropriate to this language, and only genuinely paired derivational
 circumfixes. Avoid inflection, case endings, ordinary particles and clitics, bound roots, and mere
 grammatical auxiliaries. Keep productive native or borrowed derivational uses. Use standard native
@@ -36,7 +39,9 @@ script. Mark the attached edge with ASCII hyphen (un-, -ness, or ge-...-e). Use 
 variant as form, putting other predictable variants of the SAME morpheme in variants, not separate
 entries. No schematic capital letters for vowel harmony. Group distinct uses of one form. Use a
 brief native-language hint for the writer. Prefer forms with at least two clear commonplace lexical
-examples. Do not repeat or rename these existing entries: {existing}.
+examples. Do not repeat or rename entries or their variants that are already covered: {existing}.
+These suggestions are already queued for the writer to evaluate. Do not repeat them or any
+equivalent spellings. Look beyond them for gaps: {suggestions}.
 Wiktionary candidates are incomplete and noisy. Add missing useful forms from your knowledge and
 ignore false positives: {candidates}"""  # noqa: E501
 
@@ -84,11 +89,30 @@ def existing(lang):
     return [e["form"] for e in affixes.read("affixes.json") if e["language"] == lang]
 
 
-def inventory(lang):
+def prior(lang, folder):
+    """An optional, fixed snapshot. Never use the output of this run as its own input."""
+    path = folder / "prior.json"
+    if not path.exists():
+        return []
+    previous = json.loads(path.read_text(encoding="utf-8"))
+    if previous["language"] != lang or previous["writer"] != WRITER:
+        raise ValueError("Previous catalogue must have the same language and writer")
+    return previous["drafts"]
+
+
+def spellings(entries):
+    for entry in entries:
+        yield entry["form"]
+        for variant in entry["variants"]:
+            yield variant["form"]
+
+
+def inventory(lang, previous=(), suggestions=()):
     return INVENTORY.format(
         name=prompting.LANG_NAME[lang],
         lang=lang,
-        existing=", ".join(existing(lang)) or "none",
+        existing=", ".join([*existing(lang), *spellings(previous)]) or "none",
+        suggestions=" ".join("/".join([s["form"], *s["variants"]]) for s in suggestions) or "none",
         candidates=" ".join(candidates(lang)),
     ), LIST
 
@@ -209,10 +233,19 @@ def paid(account, path, text, schema):
 def run_inventory(lang, folder, account):
     path = folder / "inventory.json"
     print(lang, "selecting", flush=True)
-    items = paid(account, folder / "answers", *inventory(lang))
-    jsonschema.validate({"items": items}, LIST)
-    if not items:
-        raise ValueError(f"Check the inventory size ({len(items)})")
+    previous = prior(lang, folder)
+    queued = folder / "suggestions.json"
+    suggestions = json.loads(queued.read_text(encoding="utf-8")) if queued.exists() else []
+    jsonschema.validate({"items": suggestions}, LIST)
+    request = inventory(lang, previous, suggestions)
+    receipt = folder / "answers" / (digest_of(*request) + ".json")
+    if path.exists() and not receipt.exists():
+        raise FileExistsError("Inventory inputs changed. Extend in a fresh LEXICON_AFFIX_DIR.")
+    extra = paid(account, folder / "answers", *request)
+    jsonschema.validate({"items": extra}, LIST)
+    items = suggestions + extra
+    if path.exists() and json.loads(path.read_text(encoding="utf-8")) != items:
+        raise FileExistsError("Keep the existing inventory. Extend in a fresh LEXICON_AFFIX_DIR.")
     save(path, items)
     print(lang, len(items), "candidates", flush=True)
 
@@ -270,12 +303,13 @@ def check(lang, item):
     if item["omit"].strip():
         return None
     variants = item["variants"]
-    seen = {form.casefold()}
+    # Orthographic variants can differ by ß vs ss, which full case folding merges.
+    seen = {form.lower()}
     for variant in variants:
         other = variant["form"]
-        if kind(other) != direction or other.casefold() in seen or not variant["when"].strip():
+        if kind(other) != direction or other.lower() in seen or not variant["when"].strip():
             raise ValueError(f"invalid variant {other!r} of {form!r}")
-        seen.add(other.casefold())
+        seen.add(other.lower())
     patterns = []
     for raw in item["patterns"]:
         pattern = raw.copy()
@@ -317,10 +351,11 @@ def write_batch(lang, folder, account, batch):
     return guides, omitted, issues
 
 
-def write(lang, folder, account, stop):
+def write(lang, folder, account, stop, workers=1):
     inventory = json.loads((folder / "inventory.json").read_text(encoding="utf-8"))
     jsonschema.validate({"items": inventory}, LIST)
-    seen = {form.casefold() for form in existing(lang)}
+    drafts = prior(lang, folder)
+    seen = {form.casefold() for form in [*existing(lang), *spellings(drafts)]}
     items = []
     issues = {}
     for candidate in inventory:
@@ -328,21 +363,32 @@ def write(lang, folder, account, stop):
         if form.casefold() in seen or not MARKED.fullmatch(form):
             issues[form] = "Repeated or unmarked candidate"
             continue
-        if len(items) >= 24:
-            issues[form] = "Beyond the first 24 candidates"
-            continue
         seen.add(form.casefold())
+        seen.update(v.casefold() for v in candidate["variants"])
         items.append(candidate)
-    drafts, omitted = [], []
-    for offset in range(0, len(items), BATCH):
+
+    def group(offset):
         if stop.is_set():
-            return
+            return None
         batch = items[offset : offset + BATCH]
         print(lang, "writing", *[x["form"] for x in batch], flush=True)
-        guides, refused, faults = write_batch(lang, folder, account, batch)
-        drafts.extend(guides)
-        omitted.extend(refused)
-        issues.update(faults)
+        try:
+            return write_batch(lang, folder, account, batch)
+        except Held:
+            stop.set()
+            raise
+
+    omitted = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for result in pool.map(group, range(0, len(items), BATCH)):
+            if result is None:
+                continue
+            guides, refused, faults = result
+            drafts.extend(guides)
+            omitted.extend(refused)
+            issues.update(faults)
+    if stop.is_set():
+        return
     result = dict(language=lang, writer=WRITER, drafts=drafts, omitted=omitted, issues=issues)
     save(folder / "drafts.json", result)
     print(lang, len(drafts), "drafts", len(omitted), "omitted", len(issues), "issues", flush=True)
@@ -351,6 +397,8 @@ def write(lang, folder, account, stop):
 def run(args):
     stop = threading.Event()
     failed = []
+    languages = list(dict.fromkeys(args.langs))
+    per_language = max(1, args.workers // len(languages))
 
     def one(lang):
         if stop.is_set():
@@ -363,7 +411,7 @@ def run(args):
                 if args.step == "inventory":
                     run_inventory(lang, folder, args.account)
                 else:
-                    write(lang, folder, args.account, stop)
+                    write(lang, folder, args.account, stop, per_language)
         except Held as error:
             stop.set()
             print(lang, "held", str(error)[:150], flush=True)
@@ -372,7 +420,7 @@ def run(args):
             print(lang, type(error).__name__, str(error)[:180], flush=True)
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        list(pool.map(one, dict.fromkeys(args.langs)))
+        list(pool.map(one, languages))
     return 75 if stop.is_set() else int(bool(failed))
 
 

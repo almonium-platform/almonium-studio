@@ -49,10 +49,13 @@ systemd-inhibit --what=sleep:idle --mode=block .venv/bin/python lexicon/affix_pa
 
 Both steps default to the main and pilot languages in `prompting.py`.
 Use `--langs de tr` to limit either step and `--workers 2` to change the
-number of languages in flight. The inventory asks Astra High for up to
-24 new forms per language. The local Wiktionary affix list supplies
-suggestions. The writer skips existing forms, records excess candidates
-and asks for six guides at a time. It can decline a candidate with a reason.
+number of concurrent requests. When there are more workers than languages,
+the writer splits workers across batches and keeps the original order in
+each output file. Astra High looks for remaining productive
+patterns using the local Wiktionary affix list and its own knowledge.
+There is no fixed number per language. The writer processes the inventory
+in groups of six and can decline a candidate with a reason. A language
+with no more useful forms can return an empty list.
 
 The writer uses the same gateway and spending ledger as `plan-manage ask`,
 restricting the provider to the selected open account. A hold stops new
@@ -63,6 +66,17 @@ has a lock and its own directory under
 original responses in `answers/`, keyed by writer, instructions, input and
 schema. The first run also has six reformatted batches under `restored/`
 that refer back to their original receipts.
+
+To extend a previous run, set `LEXICON_AFFIX_DIR` to a fresh directory for
+both steps. Under `<writer>/<language>/` there, copy the previous
+`drafts.json` as `prior.json`. The writer keeps its guides verbatim and
+excludes their forms and variants from discovery. The earlier directory
+retains the original receipts, omissions and issues. To queue specific
+candidates, place a `suggestions.json` array in the new language directory
+before running the inventory. Each item has a marked `form`, a `variants`
+array of alternative marked spellings, and a short `hint`. These candidates
+go to the writer first, followed by new discoveries. Keep the inputs fixed
+when resuming so batch boundaries and paid requests stay the same.
 
 Read `drafts.json` for the guides, omissions and validation issues. Review
 each pattern, its productivity and both example pairs before adding anything
