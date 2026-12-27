@@ -120,3 +120,14 @@ checks are in `docs/evidence/layout-20261225/`, with what they found.
 - **The tests are where they were**, in `tests/catalog/`, one file a module.
 - **Task names still say `catalog.tasks`.** Changing them is a release of its
   own, with the queues empty.
+
+## Author introductions
+
+The factory's quarter-hour pass queues `introduce_author` on the plans
+queue where automatic book pitches are enabled. It leases one Wikidata
+person from Almonium for an hour. Existing introductions need no call.
+The first configured search-capable pitch checker writes a short biography
+and reading tip using the verified identity. A declined identity stays
+basic. The publisher sends the result to the main backend and its mirrors.
+The gateway caches the instructions, schema, search seat and author facts
+so a failed delivery can reuse the answer without buying a new one.

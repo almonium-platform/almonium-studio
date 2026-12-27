@@ -179,3 +179,10 @@ def find_missing_covers():
     if covers.judge_here():
         for position, slug in enumerate(covers.pending()):
             waiting.once(choose_work_cover.name, [slug], seconds=position * 30)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.introduce_author", acks_late=True)
+def introduce_author():
+    from almonium_studio.extras import author_profiles
+
+    author_profiles.introduce()

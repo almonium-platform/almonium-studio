@@ -515,6 +515,7 @@ CELERY_TASK_ROUTES = {
     "almonium_studio.catalog.tasks.cross_check_text": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.write_book_pitch": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.introduce_author": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.describe_book_subjects": {"queue": PLAN_QUEUE},
     # queued only where the cover judge's plan is signed in (covers.judge_here)
     "almonium_studio.catalog.tasks.choose_work_cover": {"queue": PLAN_QUEUE},

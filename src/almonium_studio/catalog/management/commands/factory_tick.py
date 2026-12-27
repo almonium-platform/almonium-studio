@@ -6,7 +6,7 @@ from django.utils import timezone
 from almonium_studio.alignment.sentence_alignment_queue import restart_failed
 from almonium_studio.dictionary import book_examples, book_gap_rechecks, book_senses
 from almonium_studio.dictionary.tasks import recheck_book_gaps
-from almonium_studio.extras import book_pitches, book_subjects, book_summaries
+from almonium_studio.extras import author_profiles, book_pitches, book_subjects, book_summaries
 from almonium_studio.jobs import waiting
 from almonium_studio.productions import book_queues, clock
 from almonium_studio.productions.factory import tick
@@ -33,6 +33,10 @@ class Command(BaseCommand):
         if book_gap_rechecks.due(timezone.now()).exists():
             recheck_book_gaps.delay()
         result = tick()
+        try:
+            author_profiles.queue_if_enabled()
+        except Exception:
+            logger.exception("Could not queue the next author introduction")
         self.stdout.write(
             f"reported {result.get('reported', 0)}, under way {result.get('under_way', 0)}, "
             f"started {result['started'] or 'nothing'}: {result['reason']}"

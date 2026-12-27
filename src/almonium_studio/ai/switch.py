@@ -80,6 +80,7 @@ JOBS = (
     # about a book
     Job("book_summary", "Book and chapter summaries", "books"),
     Job("book_pitch", "Book pitch", "books"),
+    Job("author_profile", "Author introduction", "books"),
     Job("book_pitch_check", "Checking a pitch", "books"),
     Job("book_subjects", "Subject tags", "books"),
     Job("book_subjects_check", "Checking subject tags", "books"),

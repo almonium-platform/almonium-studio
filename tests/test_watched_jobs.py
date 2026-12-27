@@ -366,6 +366,8 @@ NOT_WATCHED = {
     "answer_outside_request",
     # a work without a cover stays pending for the next publication or choose_covers
     "choose_work_cover",
+    # The backend leases one author for an hour. The next tick reclaims expired leases.
+    "introduce_author",
 }
 
 
