@@ -71,6 +71,8 @@ class PlanMeter:
     # An API key the owner added (spending/api_keys.py): what it has spent this month and may.
     budget_spent_usd: Decimal | None = None
     budget_usd: Decimal | None = None
+    # The day of the month that budget starts anew.
+    reset_day: int | None = None
 
     @property
     def is_key(self) -> bool:
@@ -272,6 +274,7 @@ def plan_meters(*, include_archived: bool = False) -> list[PlanMeter]:
                 archived=is_archived,
                 budget_spent_usd=key_budgets[key][0] if key in key_budgets else None,
                 budget_usd=key_budgets[key][1] if key in key_budgets else None,
+                reset_day=key_budgets[key][2] if key in key_budgets else None,
             )
         )
     return sorted(

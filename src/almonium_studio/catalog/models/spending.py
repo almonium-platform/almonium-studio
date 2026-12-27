@@ -346,8 +346,9 @@ class ApiKeyAccount(TimestampedModel):
     its name there, always ``key-…``), is paused, ordered and limited the same way, and is
     billed per call at list price instead of drawing on a weekly allowance. The key itself is
     kept encrypted (``spending/api_keys.py``) and is never shown again; ``last4`` is what the
-    page prints. ``month_usd`` is what its calls cost this ``month``, counted here because
-    the provider keeps no meter a CLI could read.
+    page prints. ``month_usd`` is what its calls cost in the month that began on ``month``,
+    counted here because the provider keeps no meter a CLI could read. The month turns on
+    ``reset_day``, the day the key's organization is given its credit anew.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -356,6 +357,7 @@ class ApiKeyAccount(TimestampedModel):
     secret = models.TextField()
     last4 = models.CharField(max_length=4, blank=True)
     monthly_budget_usd = models.DecimalField(max_digits=10, decimal_places=2)
+    reset_day = models.PositiveSmallIntegerField(default=1, db_default=1)
     month = models.DateField(null=True, blank=True)
     month_usd = models.DecimalField(max_digits=12, decimal_places=6, default=Decimal("0"))
 

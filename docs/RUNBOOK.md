@@ -159,8 +159,10 @@ here. The laptop and production each show their own.
   it costs its list price. "Spend first" can still put one first by hand.
 - A key stops for the month once its calls have cost its budget
   (`ApiKeyAccount.monthly_budget_usd`, counted from what the CLI reports per
-  call), and is paused with a note when the provider refuses it for credit or
-  for the key itself. Press Run after topping it up.
+  call). Its month turns on the day set beside the budget (`reset_day`, 1 unless set, UTC;
+  since 28 December 2026): set the day the organization's credit is given anew.
+  Changing the day keeps what was already counted. The key is paused with a
+  note when the provider refuses it for credit or for the key itself. Press Run after topping it up.
 - The key is encrypted under a key derived from this environment's
   `SECRET_KEY` and never shown again. To read one back:
   `python manage.py shell -c "from almonium_studio.catalog import api_keys; print(api_keys.environment('claude-code', 'key-<name>'))"`

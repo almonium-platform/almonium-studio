@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -174,6 +175,44 @@ def test_with_every_key_refused_the_call_waits_like_a_used_up_plan():
         provider.respond(BODY)
 
 
+@pytest.mark.parametrize(
+    ("day", "now", "began", "ends"),
+    [
+        (1, (2026, 12, 28), (2026, 12, 1), (2027, 1, 1)),
+        (25, (2026, 12, 28), (2026, 12, 25), (2027, 1, 25)),
+        (25, (2027, 1, 24), (2026, 12, 25), (2027, 1, 25)),
+        (25, (2027, 1, 25), (2027, 1, 25), (2027, 2, 25)),
+        (31, (2027, 2, 27), (2027, 1, 31), (2027, 2, 28)),
+        (31, (2027, 3, 1), (2027, 2, 28), (2027, 3, 31)),
+    ],
+)
+def test_a_keys_month_turns_on_its_own_day(day, now, began, ends):
+    moment = datetime(*now, 12, tzinfo=UTC)
+    assert api_keys.month_began(day, moment) == date(*began)
+    assert api_keys.month_ends(day, moment) == date(*ends)
+
+
+def test_a_new_reset_day_keeps_what_was_spent_and_later_calls_add_to_it():
+    row = api_keys.add("claude-code", "first", KEY, "200")
+    api_keys.record_spend("claude-code", row.account, "6.5")
+
+    for day in (25, 3):
+        api_keys.set_reset_day("claude-code", row.account, day)
+        row.refresh_from_db()
+        assert api_keys.spent(row) == Decimal("6.5")
+        assert row.month == api_keys.month_began(day)
+    api_keys.record_spend("claude-code", row.account, "1")
+    row.refresh_from_db()
+    assert api_keys.spent(row) == Decimal("7.5")
+    meter = next(m for m in plan_meters() if m.is_key)
+    assert meter.reset_day == 3
+    assert meter.resets_at.date() == api_keys.month_ends(3)
+
+    for wrong in ("0", "32", "soon"):
+        with pytest.raises(ValueError):
+            api_keys.set_reset_day("claude-code", row.account, wrong)
+
+
 def test_a_provider_is_switched_off_and_on():
     api_keys.add("claude-code", "first", KEY, "200")
     plan_pause.pause("claude-code", "claude-main", note="Paused by owner")
@@ -216,9 +255,11 @@ def test_the_dashboard_adds_budgets_and_removes_a_key(admin_client):
             "provider": "claude-code",
             "account": "key-org-credit",
             "monthly_budget_usd": "50",
+            "reset_day": "25",
         },
     )
     assert ApiKeyAccount.objects.get().monthly_budget_usd == Decimal("50")
+    assert ApiKeyAccount.objects.get().reset_day == 25
 
     admin_client.post(
         reverse("catalog:plan-routing"),

@@ -4,6 +4,12 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-28
+
+- An API key's budget is counted from a day of the month of its own (`reset_day`, migration
+  0125), set beside the budget on the dashboard: an organization's credit is given anew on
+  its billing day, and every key was counted from the 1st. A new day keeps the count.
+
 ## 2026-12-27
 
 - Decision, no code: paid writing starts with the first chapter of a level, not a whole

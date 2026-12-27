@@ -11,8 +11,10 @@ switch's to say (``ai/switch.py``).
 
 A key has no meter to read, so its month is counted here: every call adds what the CLI said
 it cost at list price (``record_spend``), a key that has spent its monthly budget is closed
-until the month turns (``open_accounts``), and the meter timer writes the share spent as the
-account's reading so the dashboard shows it like any other account (``record_meters``).
+until its month turns (``open_accounts``), on the day of the month the owner set for it
+(``reset_day``: the credit of an organization is renewed on its own billing day), and the
+meter timer writes the share spent as the account's reading so the dashboard shows it like
+any other account (``record_meters``).
 
 The key is stored encrypted under a key derived from ``SECRET_KEY``: the database and its
 backups hold no usable key without the environment's own secret.
@@ -21,15 +23,17 @@ backups hold no usable key without the environment's own secret.
 from __future__ import annotations
 
 import base64
+import calendar
 import hashlib
 import re
 import tempfile
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
+from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 from django.utils.text import slugify
@@ -104,7 +108,7 @@ def add(provider: str, name: str, key: str, monthly_budget_usd: str | Decimal) -
         secret=_fernet().encrypt(key.encode()).decode(),
         last4=key[-4:],
         monthly_budget_usd=budget,
-        month=_month(),
+        month=month_began(1),
     )
     record_meters()
     return row
@@ -135,14 +139,33 @@ def environment(provider: str, account: str) -> dict[str, str]:
         ) from error
 
 
-def _month(now: datetime | None = None) -> date:
-    return (now or timezone.now()).astimezone(UTC).date().replace(day=1)
+def _on_day(year: int, month: int, day: int) -> date:
+    """That day of that month, or the month's last day where it is shorter."""
+
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def month_began(reset_day: int, now: datetime | None = None) -> date:
+    """The day (UTC) the current month of a key that resets on ``reset_day`` began."""
+
+    today = (now or timezone.now()).astimezone(UTC).date()
+    this = _on_day(today.year, today.month, reset_day)
+    if this <= today:
+        return this
+    return _on_day(today.year - (today.month == 1), (today.month - 2) % 12 + 1, reset_day)
+
+
+def month_ends(reset_day: int, now: datetime | None = None) -> date:
+    """The day (UTC) the key's next month begins."""
+
+    began = month_began(reset_day, now)
+    return _on_day(began.year + began.month // 12, began.month % 12 + 1, reset_day)
 
 
 def spent(row: ApiKeyAccount) -> Decimal:
     """What the key's calls cost this month; a row still on an earlier month has spent nothing."""
 
-    return row.month_usd if row.month == _month() else Decimal("0")
+    return row.month_usd if row.month == month_began(row.reset_day) else Decimal("0")
 
 
 def record_spend(provider: str, account: str, usd: float | str | Decimal | None) -> None:
@@ -150,9 +173,15 @@ def record_spend(provider: str, account: str, usd: float | str | Decimal | None)
 
     if not is_key_account(account) or not usd:
         return
-    month = _month()
     rows = ApiKeyAccount.objects.filter(provider=provider, account=account)
-    rows.exclude(month=month).update(month=month, month_usd=Decimal("0"))
+    reset_day = rows.values_list("reset_day", flat=True).first()
+    if reset_day is None:
+        return
+    month = month_began(reset_day)
+    # a change of the day made meanwhile has moved the month itself: only that day's rows
+    rows.filter(reset_day=reset_day).exclude(month=month).update(
+        month=month, month_usd=Decimal("0")
+    )
     rows.update(month_usd=F("month_usd") + Decimal(str(usd)))
 
 
@@ -169,9 +198,6 @@ def open_accounts(provider: str) -> list[Path]:
 def record_meters() -> int:
     """Write each key's share of its month spent as its account's reading."""
 
-    now = timezone.now()
-    month = _month(now)
-    turns = datetime(month.year + month.month // 12, month.month % 12 + 1, 1, tzinfo=UTC)
     rows = list(ApiKeyAccount.objects.all())
     for row in rows:
         percent = min(100, int(spent(row) * 100 / row.monthly_budget_usd))
@@ -179,7 +205,7 @@ def record_meters() -> int:
             provider=row.provider,
             account=row.account,
             week_percent=percent,
-            resets_at=turns,
+            resets_at=datetime.combine(month_ends(row.reset_day), time.min, tzinfo=UTC),
             plan_type=PLAN_LABEL,
         )
         PlanAccount.objects.update_or_create(
@@ -204,10 +230,36 @@ def set_budget(provider: str, account: str, monthly_budget_usd: str) -> Decimal:
     return budget
 
 
-def budgets() -> dict[tuple[str, str], tuple[Decimal, Decimal]]:
-    """Each key's (spent this month, monthly budget), for the dashboard."""
+def set_reset_day(provider: str, account: str, reset_day: str | int) -> int:
+    """Set the day of the month the key's budget starts anew; what it has spent stays counted."""
+
+    try:
+        day = int(reset_day)
+    except ValueError as error:
+        raise ValueError("The reset day is a day of the month, 1 to 31.") from error
+    if not 1 <= day <= 31:
+        raise ValueError("The reset day is a day of the month, 1 to 31.")
+    with transaction.atomic():
+        row = (
+            ApiKeyAccount.objects.select_for_update(no_key=True)
+            .filter(provider=provider, account=account)
+            .first()
+        )
+        if row is None:
+            raise ValueError(f"No key is kept as {account}.")
+        if row.reset_day != day:
+            row.month_usd = spent(row)
+            row.reset_day = day
+            row.month = month_began(day)
+            row.save(update_fields=["reset_day", "month", "month_usd", "updated_at"])
+    record_meters()
+    return day
+
+
+def budgets() -> dict[tuple[str, str], tuple[Decimal, Decimal, int]]:
+    """Each key's (spent this month, monthly budget, reset day), for the dashboard."""
 
     return {
-        (row.provider, row.account): (spent(row), row.monthly_budget_usd)
+        (row.provider, row.account): (spent(row), row.monthly_budget_usd, row.reset_day)
         for row in ApiKeyAccount.objects.all()
     }

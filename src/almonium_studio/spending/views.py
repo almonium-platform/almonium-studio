@@ -174,7 +174,7 @@ def plan_or_api_view(request: HttpRequest) -> HttpResponse:
 @staff_member_required
 @require_POST
 def plan_api_key_view(request: HttpRequest) -> HttpResponse:
-    """Add an API key as an account of its provider, change its monthly budget, or remove it."""
+    """Add an API key as an account, change its budget or reset day, or remove it."""
 
     from almonium_studio.spending import api_keys
 
@@ -198,7 +198,11 @@ def plan_api_key_view(request: HttpRequest) -> HttpResponse:
             budget = api_keys.set_budget(
                 provider, account, request.POST.get("monthly_budget_usd", "")
             )
-            messages.info(request, f"{account} may spend ${budget} a month.")
+            said = f"{account} may spend ${budget} a month"
+            if reset_day := request.POST.get("reset_day", ""):
+                day = api_keys.set_reset_day(provider, account, reset_day)
+                said += f", counted anew from day {day} of the month"
+            messages.info(request, f"{said}.")
         elif action == "remove" and api_keys.is_key_account(account):
             api_keys.remove(provider, account)
             messages.info(request, f"{account} is removed from this environment.")

@@ -1152,7 +1152,7 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .plan-key-add input, .plan-key-add select { height: 32px; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .85rem; }
 .plan-key-add .plan-key-secret input { width: 22rem; max-width: 80vw; }
 .plan-key-add p { margin: .6rem 0 0; }
-.plan-key-budget { display: flex; align-items: center; gap: .4rem; }
+.plan-key-budget { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .plan-key-budget input { width: 5rem; }
 .plans .plan-meter-all { padding-top: .7rem; border-top: 1px solid var(--line); }
 .plans .plan-archived { padding: 0 1rem .7rem; }
