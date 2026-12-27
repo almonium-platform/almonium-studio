@@ -1132,7 +1132,8 @@ def test_a_plan_translation_calls_the_open_accounts_in_the_dashboards_order(monk
 
     run_translation_inline(str(edition.id), tier=CODEX_TIER)
 
-    assert built == [{"accounts": open_codex_accounts}]
+    # asked afresh at every call, and by the switch between a plan and the API (ai/switch.py)
+    assert len(built) == 1 and built[0]["accounts"]() == open_codex_accounts()
 
 
 def test_the_quality_tier_runs_its_model_on_a_plan_where_one_serves_it(settings) -> None:

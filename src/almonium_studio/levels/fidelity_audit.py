@@ -409,9 +409,10 @@ def _audit_window(
         },
     )
     try:
-        response = (provider or gateway.provider(Seat(spec["provider"], spec["model"]))).respond(
-            body
-        )
+        response = (
+            provider
+            or gateway.provider(Seat(spec["provider"], spec["model"]), job="adaptation_fidelity")
+        ).respond(body)
         _record_usage(ai.id, response, spec)
         if response.get("status") != "completed":
             raise ValueError("Provider did not complete the audit; partial output is not accepted.")
@@ -560,7 +561,10 @@ def _second_opinion(run, spec: dict, items: list[dict], pairs: list[dict], langu
         )
         try:
             response = (
-                provider or gateway.provider(Seat(spec["provider"], spec["model"]))
+                provider
+                or gateway.provider(
+                    Seat(spec["provider"], spec["model"]), job="adaptation_fidelity"
+                )
             ).respond(body)
             _record_usage(ai.id, response, spec)
             opinion = SecondOpinion.model_validate_json(response_output_text(response))

@@ -298,13 +298,14 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 # runs it on the plan that serves it where that plan is named here, else on the API
 # (ai/gateway.py). A plan has no Batch service, so a batching step calls it directly.
 AI_PLANS = os.getenv("AI_PLANS", "")
-OPENAI_ALIGNMENT_PRIMARY_MODEL = os.getenv("OPENAI_ALIGNMENT_PRIMARY_MODEL", "gpt-5.6-luna")
-OPENAI_ALIGNMENT_ESCALATION_MODEL = os.getenv("OPENAI_ALIGNMENT_ESCALATION_MODEL", "gpt-5.6-terra")
+# The cheaper GPT lines, written as lines like every model here (ai/models.py).
+OPENAI_ALIGNMENT_PRIMARY_MODEL = current(os.getenv("OPENAI_ALIGNMENT_PRIMARY_MODEL", "luna"))
+OPENAI_ALIGNMENT_ESCALATION_MODEL = current(os.getenv("OPENAI_ALIGNMENT_ESCALATION_MODEL", "terra"))
 OPENAI_ALIGNMENT_CONFIDENCE = float(os.getenv("OPENAI_ALIGNMENT_CONFIDENCE", "0.80"))
 # Translation is the product text a learner reads, so it defaults to the stronger
 # tier: the whole-book difference is under a dollar at Batch prices.
-OPENAI_TRANSLATION_QUALITY_MODEL = os.getenv("OPENAI_TRANSLATION_QUALITY_MODEL", "gpt-5.6-terra")
-OPENAI_TRANSLATION_DRAFT_MODEL = os.getenv("OPENAI_TRANSLATION_DRAFT_MODEL", "gpt-5.6-luna")
+OPENAI_TRANSLATION_QUALITY_MODEL = current(os.getenv("OPENAI_TRANSLATION_QUALITY_MODEL", "terra"))
+OPENAI_TRANSLATION_DRAFT_MODEL = current(os.getenv("OPENAI_TRANSLATION_DRAFT_MODEL", "luna"))
 # Who does a job is named the same way for every job that has a choice: a seat, written
 # "provider:model" or "provider:model:effort", with provider codex or claude-code (the owner's
 # plans) or openai (the metered API). See ai/seats.py. The seats: ADAPTATION_GENERATOR,
@@ -472,7 +473,7 @@ def step_task_routes(models: dict[str, str], plans: str = "") -> dict[str, dict[
 
 
 # Private-import metadata is one small call per book; the cheaper tier is plenty.
-OPENAI_METADATA_MODEL = os.getenv("OPENAI_METADATA_MODEL", "gpt-5.6-luna")
+OPENAI_METADATA_MODEL = current(os.getenv("OPENAI_METADATA_MODEL", "luna"))
 # The fidelity audit reads adapted text beside its source; "quality" is the
 # translation quality model, "draft" the cheaper tier, about a tenth the cost.
 OPENAI_FIDELITY_TIER = os.getenv("OPENAI_FIDELITY_TIER", "quality")

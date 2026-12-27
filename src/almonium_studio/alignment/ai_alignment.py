@@ -21,6 +21,7 @@ from almonium_studio.ai.alignment import (
     render_block,
 )
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import (
     AIRun,
@@ -189,7 +190,8 @@ def submit_alignment_batch(
     digest_payload = {
         "source_sha256": source_edition.source_sha256,
         "target_sha256": edition.source_sha256,
-        "model": configuration.model,
+        # by its line (ai/models.kept_as): a run stands when the line moves
+        "model": kept_as(configuration.model),
         "prompt_version": prompt_template.version,
         "groups": [str(group["group_id"]) for group in groups],
         "blocks": [
@@ -317,7 +319,7 @@ def _adjudicate_directly(
             "updated_at",
         ]
     )
-    provider = gateway.provider(seat)
+    provider = gateway.provider(seat, job="alignment_adjudication")
     workers = {
         "claude-code": settings.CLAUDE_CODE_WORKERS,
         "codex": settings.CODEX_WORKERS,

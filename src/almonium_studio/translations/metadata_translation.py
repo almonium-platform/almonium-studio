@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_output_language
 from almonium_studio.ai.seats import Seat
@@ -123,7 +124,8 @@ def _spec(edition: Edition) -> dict:
     configuration, _ = _configuration("quality")
     return {
         "processor": VERSION,
-        "model": configuration.model,
+        # by its line (ai/models.kept_as): a title page stands when the line moves
+        "model": kept_as(configuration.model),
         "title_page_prompt": f"{TITLE_PAGE_PROMPT[0]} v{TITLE_PAGE_PROMPT[1]}",
         "chapter_summary_prompt": f"{CHAPTER_SUMMARY_PROMPT[0]} v{CHAPTER_SUMMARY_PROMPT[1]}",
         "target_language": edition.language,
@@ -765,8 +767,14 @@ def run_metadata_translation(run_id: str, *, provider=None) -> None:
             raise ValueError("The source changed; a new run was queued for it.")
         configuration, _ = _configuration("quality")
         # a test's provider answers every question of the run
-        title_provider = (lambda _: provider) if provider else gateway.provider
-        provider = provider or gateway.SmallCall(Seat(configuration.provider, configuration.model))
+        title_provider = (
+            (lambda _: provider)
+            if provider
+            else (lambda seat: gateway.provider(seat, job="accepted_title"))
+        )
+        provider = provider or gateway.SmallCall(
+            Seat(configuration.provider, configuration.model), job="translated_metadata"
+        )
         title_template, summary_template = _templates()
         _, title_page = _title_page(edition, run, plan, configuration, title_template, provider)
         known = _accepted_title(edition, run, title_page, title_provider)

@@ -10,6 +10,7 @@ import pytest
 from django.core.files.base import ContentFile
 from rest_framework.test import APIClient
 
+from almonium_studio.ai import gateway
 from almonium_studio.ai.translation import (
     TRANSLATION_SYSTEM_PROMPT,
     TRANSLATION_USER_TEMPLATE,
@@ -26,7 +27,11 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.publishing.publication import publish_to_almonium
 from almonium_studio.translations import translation_jobs
-from almonium_studio.translations.ai_translation import PROMPT_NAME, TRANSLATION_MODEL_PRICING
+from almonium_studio.translations.ai_translation import (
+    PROMPT_NAME,
+    TRANSLATION_MODEL_PRICING,
+    tier_seat,
+)
 from almonium_studio.translations.translation_jobs import (
     JobConflict,
     cancel_translation,
@@ -166,7 +171,9 @@ def test_the_estimate_prices_every_chapter_with_its_prompt_and_halves_for_batch(
         text_tokens = math.ceil((len(heading) + len(paragraph)) / 4)
         input_tokens += text_tokens + prompt_tokens
         output_tokens += math.ceil(text_tokens * Decimal("1.15")) + 24 * 2
-    pricing = TRANSLATION_MODEL_PRICING["quality"]
+    # the list price of the tier's model of today, not the tier's table of 2025
+    pricing = gateway.prices(tier_seat("quality"), TRANSLATION_MODEL_PRICING["quality"])
+    assert pricing != TRANSLATION_MODEL_PRICING["quality"]
     expected = (
         Decimal(input_tokens) * Decimal(pricing["input"])
         + Decimal(output_tokens) * Decimal(pricing["output"])
@@ -183,7 +190,9 @@ def test_the_estimate_prices_every_chapter_with_its_prompt_and_halves_for_batch(
     direct = estimate_translation(
         edition_slug=edition.slug, target_language="uk", tier="quality", mode="inline"
     )
-    assert Decimal(direct["estimated_cost_usd"]) == Decimal(estimate["estimated_cost_usd"]) * 2
+    # twice the Batch price, to the last digit either figure is rounded at
+    twice = Decimal(estimate["estimated_cost_usd"]) * 2
+    assert abs(Decimal(direct["estimated_cost_usd"]) - twice) <= Decimal("0.000001")
 
 
 def test_the_estimate_endpoint_guards_its_inputs() -> None:

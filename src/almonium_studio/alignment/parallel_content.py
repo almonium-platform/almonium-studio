@@ -5,6 +5,7 @@ import json
 
 from django.conf import settings
 
+from almonium_studio.ai.models import kept_as
 from almonium_studio.alignment import sentence_bridge
 from almonium_studio.alignment.alignment_evidence import payloads_for
 from almonium_studio.catalog.models import Edition, EditionArtifact
@@ -121,7 +122,8 @@ def alignment_versions():
 
     return (
         [processor_version(model) for model in available_models()],
-        f"sentence-pair-v2:{settings.OPENAI_TRANSLATION_QUALITY_MODEL}",
+        # as sentence_alignment files them: by the model's line (ai/models.kept_as)
+        f"sentence-pair-v2:{kept_as(settings.OPENAI_TRANSLATION_QUALITY_MODEL)}",
         f"{sentence_adjudication.VERSION}:",
     )
 

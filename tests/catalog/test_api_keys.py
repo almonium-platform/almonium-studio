@@ -65,7 +65,7 @@ def test_a_key_needs_a_name_a_key_and_a_budget():
         with pytest.raises(ValueError):
             api_keys.add("claude-code", name, key, budget)
     with pytest.raises(ValueError):
-        api_keys.add("codex", "a", KEY, "200")
+        api_keys.add("antigravity", "a", KEY, "200")
 
 
 def test_keys_are_asked_after_the_plan_accounts_even_when_balanced():

@@ -24,6 +24,7 @@ from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field
 
 from almonium_studio.ai import gateway
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import AIRun, Edition, ModelConfiguration, PromptTemplate, Work
@@ -155,7 +156,7 @@ def ask(edition: Edition) -> AIRun | None:
         "year": work.publication_year,
     }
     input_hash = hashlib.sha256(
-        json.dumps({**facts, "model": configuration.model}, sort_keys=True).encode()
+        json.dumps({**facts, "model": kept_as(configuration.model)}, sort_keys=True).encode()
     ).hexdigest()
     run, created = AIRun.objects.get_or_create(
         idempotency_key=f"{work.id}:{input_hash}:original-variety:v{PROMPT_VERSION}",
@@ -219,7 +220,7 @@ def _call(
         "store": False,
     }
     try:
-        response = gateway.SmallCall(asked).respond(body)
+        response = gateway.SmallCall(asked, job="original_variety").respond(body)
         answer = OriginalVariety.model_validate_json(response_output_text(response))
     except Exception as error:
         run.status = AIRun.Status.FAILED

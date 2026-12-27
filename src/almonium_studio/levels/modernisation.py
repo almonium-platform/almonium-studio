@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import recorded_error
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import (
@@ -177,7 +178,8 @@ def queue_advice(edition_id, *, dispatch=True) -> PipelineRun:
     model = seat.model
     schema = Advice.model_json_schema()
     spec = {
-        "model": model,
+        # by its line (ai/models.kept_as): advice stands when the line moves
+        "model": kept_as(model),
         "prompt_version": PROMPT_VERSION,
         "prompt": SYSTEM_PROMPT,
         "schema": schema,
@@ -289,7 +291,9 @@ def run_advice(run_id, *, provider=None) -> None:
         ai.started_at = timezone.now()
         ai.save(update_fields=["status", "started_at", "updated_at"])
         seat = Seat(ai.model_configuration.provider, ai.model_configuration.model)
-        response = (provider or gateway.SmallCall(seat)).respond(ai.request_payload["body"])
+        response = (provider or gateway.SmallCall(seat, job="modernisation_advice")).respond(
+            ai.request_payload["body"]
+        )
         record_response(ai.id, response)
         if response.get("status") != "completed":
             raise ValueError("Provider did not complete advice.")

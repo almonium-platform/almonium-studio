@@ -98,6 +98,13 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR(sentence))
             if record:
                 logger.error(sentence)
+        # work the switch sends to the API where no key is open to pay for it (ai/switch.py)
+        from almonium_studio.ai import switch
+
+        for sentence in switch.keys_missing():
+            self.stdout.write(self.style.ERROR(sentence))
+            if record:
+                logger.error(sentence)
         if record:
             from almonium_studio.spending import api_keys
 

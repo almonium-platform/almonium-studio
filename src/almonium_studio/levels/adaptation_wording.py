@@ -572,7 +572,7 @@ def _ask_spot_fix(
         request_payload={"body": body},
     )
     try:
-        response = (provider or gateway.provider(seat)).respond(body)
+        response = (provider or gateway.provider(seat, job="level_adaptation")).respond(body)
         usage = response.get("usage") or {}
         tokens = {
             "input_tokens": usage.get("input_tokens", 0),

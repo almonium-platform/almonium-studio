@@ -38,9 +38,10 @@ def test_each_provider_gets_its_own_caller(settings):
         "openai"
     )  # a worker dependency; the build's test image has only the dev extras
     settings.OPENAI_API_KEY = "test-key"
-    assert isinstance(provider(Seat("codex", "gpt-6-astra")), CodexProvider)
-    assert isinstance(provider(Seat("openai", "gpt-5.6-terra")), OpenAIBatchProvider)
-    claude = provider(Seat("claude-code", "claude-fable-5-1"))
+    job = "level_adaptation"
+    assert isinstance(provider(Seat("codex", "gpt-6-astra"), job=job), CodexProvider)
+    assert isinstance(provider(Seat("openai", "gpt-5.6-terra"), job=job), OpenAIBatchProvider)
+    claude = provider(Seat("claude-code", "claude-fable-5-1"), job=job)
     assert isinstance(claude, ClaudeCodeProvider) and claude.model == "claude-fable-5-1"
 
 

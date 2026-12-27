@@ -116,7 +116,7 @@ def test_a_small_call_goes_to_the_api_only_when_the_plan_refuses_and_the_api_is_
     answers = {"codex": None, "openai": {"output": []}}
 
     class Caller:
-        def __init__(self, seat):
+        def __init__(self, seat, **_):
             self.seat = seat
 
         def respond(self, body):
@@ -128,16 +128,16 @@ def test_a_small_call_goes_to_the_api_only_when_the_plan_refuses_and_the_api_is_
     monkeypatch.setattr(gateway, "provider", Caller)
     seat = Seat("codex", "gpt-5.6-luna")
 
-    assert gateway.SmallCall(seat).respond({}) == {"from": "plan"}
+    assert gateway.SmallCall(seat, job="import_metadata").respond({}) == {"from": "plan"}
     for refusal in (AllowanceUsedUp("weekly limit"), BudgetReached("cap")):
         answers["codex"] = refusal
-        assert gateway.SmallCall(seat).respond({})[gateway.SERVED_BY_API]
+        assert gateway.SmallCall(seat, job="import_metadata").respond({})[gateway.SERVED_BY_API]
     # a failure that is not a refusal is the plan's answer, not a reason to pay the API
     answers["codex"] = RuntimeError("bad schema")
     with pytest.raises(RuntimeError):
-        gateway.SmallCall(seat).respond({})
+        gateway.SmallCall(seat, job="import_metadata").respond({})
     # and with no API key here the refusal stands
     answers["codex"] = AllowanceUsedUp("weekly limit")
     settings.OPENAI_API_KEY = ""
     with pytest.raises(AllowanceUsedUp):
-        gateway.SmallCall(seat).respond({})
+        gateway.SmallCall(seat, job="import_metadata").respond({})

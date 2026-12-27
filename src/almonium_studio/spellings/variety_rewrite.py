@@ -374,7 +374,7 @@ def _call(run: AIRun, edition: Edition, target: str, stretch, configuration) -> 
         "store": False,
     }
     try:
-        response = gateway.provider(asked).respond(body)
+        response = gateway.provider(asked, job="variety_rewrite").respond(body)
         answer = Rewritten.model_validate_json(response_output_text(response))
     except (AllowanceUsedUp, NetworkDown) as error:
         # no answer at all, and nothing spent: the whole run waits for the plan or the network

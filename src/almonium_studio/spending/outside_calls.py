@@ -264,7 +264,7 @@ def ask(
 
     started = timezone.now()
     try:
-        adapter = provider or gateway.provider(seat)
+        adapter = provider or gateway.provider(seat, job=str(request["purpose"])[:50])
         if started_call is not None:
             started_call()
         body = _body(request, seat, search)

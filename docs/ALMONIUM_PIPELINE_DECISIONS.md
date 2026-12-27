@@ -6299,11 +6299,86 @@ one by name.
 **Known and left.** A chapter of marginal notes half written at the move is begun again by
 the new model (its windows are kept under the run, and the run under the model); so is a
 spot fix or a variety rewrite cut off at that moment, and the pieces a second writer had
-written of a refused translation chapter. Each is a few calls, once. The steps that run on
-the metered API's models (`OPENAI_*_MODEL`: gpt-5.6-terra and gpt-5.6-luna) are not lines of
-the table: Codex lists gpt-6.1-terra and gpt-6-luna, no price is known for either, and
-whether those steps move is the owner's to say.
+written of a refused translation chapter. Each is a few calls, once.
 
 **Moved that day.** Astra, from 6.2 to 6.3, everywhere. Sol, Opus, Sonnet and Fable were
-current.
+current. Terra and Luna, the two cheaper GPT lines behind the `OPENAI_*_MODEL` settings, were
+brought into the table later the same day, from the 5.6 pair of 2025 to gpt-6.1-terra and
+gpt-6-luna (the section below).
+
+## Plan or API is one switch, and the API is the same CLI on a key (27 December 2026)
+
+The owner: "let's build a switch, so that one toggle decides whether to use the plan or the
+API, at any level: one type of task, or the whole project ... no sense using old models,
+except for metadata. Everything that exists now can use the plan. Except the chat, the quick
+live features." He had built the API path when he knew of no plan and could afford no more.
+
+**What was there.** Production's Studio had sent nothing to the paid OpenAI API for two
+weeks (0 of some 230,000 calls): every step ran on a plan. Two things were left of the time
+before the plans. Five settings (`OPENAI_*_MODEL`) still named the cheap pair of 2025,
+gpt-5.6-terra and gpt-5.6-luna, which translated title pages, chapter summaries and readers'
+notes and proposed a book's metadata. And the only other way to a model was OpenAI's API
+called directly (`openai:<model>`), which an audit of every step showed nine small ones
+survive: the judges' and auditors' answers are filed under the provider and would be bought
+again, a book or probe under way fails with "configuration changed", the dictionary's
+questions are refused (no web search, no prose), and five steps simply switch themselves off
+on a seat that is not a plan's.
+
+**The rule.** How a call is paid is not part of the job. The same CLI makes it either way:
+on an account of the plan, or on an API key the owner added on the dashboard (an account
+named `key-…`, `spending/api_keys.py`), with `ANTHROPIC_API_KEY` for Claude Code and, since
+that day, `CODEX_API_KEY` for Codex (tried with codex-cli 0.172.0: an empty `CODEX_HOME` and
+the key answered, and nothing was written to disk; the same key as `OPENAI_API_KEY` did
+not). The seat, the model, the prompt, the answer's shape, the ledger row and every key a
+stored answer is filed under are the same; only `plan_account` and the price differ.
+
+`ai/switch.py` is the switch: two positions, `plan` and `api`, at three levels (everything,
+a group of jobs, one kind of job by the name the ledger knows it), the narrowest one that is
+set deciding. Its rows are `PlanOrApi`, set on the dashboard's plans block ("Plan or API")
+or with `manage.py plan_or_api`, and read at every call, so a flip needs no release and
+takes hold at the next call, of work under way too. `gateway.provider(seat, job=…)` has no
+default for `job`: a call that did not say what it is for could not be switched.
+
+- `plan`: the accounts as they stand, the plan's first and a key only after them (as before).
+- `api`: the provider's keys alone.
+- A job on `api` whose provider has no key open (none added, paused, the month's budget
+  spent, or refused) goes on as on `plan`. It is never left waiting on a key that cannot
+  answer: a job waits by its plan, and a plan with an open account would send it back to the
+  empty key list every time. The dashboard says it in red and `plan_meter --record` logs it
+  as an error at every reading. A key's monthly budget is therefore what the API may cost,
+  after which the work is the plan's again.
+- Google's models have no key here; their jobs stay on the plan whatever the switch says.
+- Book and chapter summaries, which until then asked plan accounts only, ask a key when the
+  switch says so.
+
+**What a key call costs.** Its list price: Claude Code's own figure, and for Codex the
+tokens at `LIST_PRICES`, which the provider writes into the answer (`LIST_COST`) and adds to
+the key's month. Every step prices a call through `pricing.plan_priced`, which reads the
+account, so no step had to learn of keys. A plan call costs 3 to 6 percent of that: the
+fortnight's work on the plans came to about USD 370 of plan and would have been some
+USD 10,000 on keys. Through Codex every call also carries the CLI's own instructions, about
+13,000 input tokens, cached after the first.
+
+**The cheap lines.** `terra` and `luna` are rows of `ai/models.CURRENT` like the others, the
+five settings name them, and their prices are in `LIST_PRICES` (gpt-6.1-terra USD 1 / 0.05 /
+5, gpt-6-luna USD 0.10 / 0.01 / 0.50 a million, as price listings reported them). What the
+5.6 pair wrote stands: `KEPT_AS` names them, and the keys that held the model's name now
+hold it by `kept_as` (a book's metadata run, the variety of its English, the spec of a
+translated title page and its chapter summaries, advice on old spelling, a block alignment
+run, and the version the sentence pairs are stored and served under,
+`sentence-pair-v2:gpt-5.6-terra`). Without that the move would have translated every
+title page again and stopped serving every stored sentence pair.
+
+**A call on the API directly** is priced by its model's list price; a step's own table
+(written for the 2025 pair, by tier) is used only for a model the list does not hold.
+
+**The small calls of an import.** `process_book_pipeline` runs a book's metadata call inside
+the ordinary workers, which hold no plan's CLI on production since the move to andromeda:
+from 25 December every one failed with "No such file or directory: …/codex" (186 books; the
+variety of English 33 times) and the book went on with what its file said. `gateway.SmallCall`
+now takes a missing CLI as it takes a used-up plan and asks OpenAI's API directly, once.
+
+**Left as it is.** The backend's two live features (the chat with Almo and the comparison of
+two senses) call OpenAI's API themselves and are not behind this switch. `openai:<model>`
+seats and the Batch service still work for the steps that survive them; nothing names one.
 

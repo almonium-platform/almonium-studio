@@ -645,7 +645,10 @@ def _write_pilot(run_id, provider) -> None:
         if response is None:
             configuration = ai.model_configuration
             response = (
-                provider or gateway.provider(Seat(configuration.provider, configuration.model))
+                provider
+                or gateway.provider(
+                    Seat(configuration.provider, configuration.model), job="level_adaptation"
+                )
             ).respond(ai.request_payload["body"])
             record_response(ai.id, response)
         ai.refresh_from_db()

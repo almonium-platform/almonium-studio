@@ -241,7 +241,8 @@ def write(task, source, passage, seat, folder, **options):
     )
     record = {"writer": short(seat), "passage": passage["id"]}
     try:
-        response = gateway.provider(seat).respond(body)
+        job = "literary_translation" if task == "translation" else "level_adaptation"
+        response = gateway.provider(seat, job=job).respond(body)
         text = response_output_text(response)
         model = ChapterTranslation if task == "translation" else ChapterAdaptation
         parsed = model.model_validate_json(text)
@@ -315,7 +316,8 @@ def judge(task, source, passage, writers, seat, folder, lock, **options):
     }
     row = {"passage": passage["id"], "judge": short(seat), "key": key}
     try:
-        response = gateway.provider(seat).respond(body)
+        # a trial's judge: paid as the editors of a translation are
+        response = gateway.provider(seat, job="translation_review").respond(body)
         answer = json.loads(response_output_text(response))
         scores = {item["label"]: int(item["score"]) for item in answer.get("scores", [])}
         errors = {item["label"]: item.get("slips") or [] for item in answer.get("errors", [])}

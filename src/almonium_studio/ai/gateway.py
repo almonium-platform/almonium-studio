@@ -2,13 +2,17 @@
 
 Every step names its model in a setting, written one of two ways:
 
-    gpt-5.6-terra              the model alone: on the owner's plan that serves it, where this
-    gpt-5.6-terra:high         environment has that plan, else on the metered API
-    openai:gpt-5.6-terra       a seat (ai/seats.py): the provider is named and always used
+    terra                      the model alone: on the owner's plan that serves it, where this
+    terra:high                 environment has that plan, else on the metered API
+    openai:terra               a seat (ai/seats.py): the provider is named and always used
     codex:astra:medium
 
-A model that has a line is written as the line (astra, sol, opus, sonnet, fable), and
+A model is written as its line (astra, sol, terra, luna, opus, sonnet, fable), and
 ``ai/models.py`` says which model that is today; a version is spelled out nowhere else.
+
+Who pays for a call is not the seat's to say. A plan's CLI makes the call on one of the plan's
+accounts or on an API key the owner added, and ``ai/switch.py`` says which for each kind of
+job: ``provider`` is told the job and takes its accounts from the switch at every call.
 
 Which plans an environment has is ``AI_PLANS``: the owner's machine names codex and
 claude-code, whose CLIs are signed in there; a deployed environment names none, so every bare
@@ -99,9 +103,64 @@ def unavailable(seat: Seat) -> str:
     return f"The {seat.provider} plan is not signed in here (AI_PLANS)."
 
 
-def provider(seat: Seat, *, claude_plans: set[str] | None = None):
+def _open_accounts(provider: str) -> list:
+    from almonium_studio.spending import plan_pause
+
+    opened = {
+        "claude-code": plan_pause.open_claude_accounts,
+        "codex": plan_pause.open_codex_accounts,
+    }.get(provider)
+    return opened() if opened else []
+
+
+def open_keys(provider: str) -> list:
+    """The provider's API keys a call may use now: added, not paused, with budget left."""
+
+    from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
+
+    return [
+        account
+        for account in _open_accounts(provider)
+        if account.name.startswith(KEY_ACCOUNT_PREFIX)
+    ]
+
+
+def on_keys(job: str, provider: str) -> bool:
+    """Whether this job's calls to the provider are paid by an API key now: the switch sends
+    the job to the API (``ai/switch.py``) and the provider has a key open."""
+
+    from almonium_studio.ai import switch
+
+    return switch.via(job) == switch.API and bool(open_keys(provider))
+
+
+def accounts_for(job: str, provider: str):
+    """The accounts a job's call tries, asked afresh for every call: the open ones as they
+    stand, or the API keys alone where the switch sends the job to the API.
+
+    A job set to the API whose provider has no key open (none added, the key paused, or its
+    month's budget spent) is not left without anybody to ask: it goes on as the list stands,
+    plans first, and ``switch.keys_missing`` says so on the dashboard and in the log.
+    """
+
+    def accounts():
+        from almonium_studio.ai import switch
+
+        if switch.via(job) == switch.API and (keys := open_keys(provider)):
+            return keys
+        return _open_accounts(provider)
+
+    return accounts
+
+
+def provider(seat: Seat, *, job: str, claude_plans: set[str] | None = None):
     """The caller for a seat. Every one answers ``respond(body)`` with a Responses-shaped body
-    and checks the owner's monthly cap for its provider first (spending/budgets.py)."""
+    and checks the owner's monthly cap for its provider first (spending/budgets.py).
+
+    ``job`` is the kind of job the call is for, by the name the ledger knows it (a
+    ``ModelConfiguration``'s purpose). It has no default: the switch between a plan and the
+    API is set by job, so a call that did not say what it is for could not be switched.
+    """
 
     if claude_plans is not None and seat.provider != "claude-code":
         raise ValueError("A Claude plan request requires a Claude Code seat.")
@@ -122,12 +181,11 @@ def provider(seat: Seat, *, claude_plans: set[str] | None = None):
                 ]
 
             return ClaudeCodeProvider(model=seat.model, accounts=subscriptions, plan_only=True)
-        return ClaudeCodeProvider(model=seat.model, accounts=open_claude_accounts)
+        return ClaudeCodeProvider(model=seat.model, accounts=accounts_for(job, "claude-code"))
     if seat.provider == "codex":
         from almonium_studio.ai.codex_provider import CodexProvider
-        from almonium_studio.spending.plan_pause import open_codex_accounts
 
-        return CodexProvider(accounts=open_codex_accounts)
+        return CodexProvider(accounts=accounts_for(job, "codex"))
     if seat.provider == "antigravity":
         from almonium_studio.ai.antigravity_provider import AntigravityProvider
         from almonium_studio.spending.plan_pause import open_antigravity_accounts
@@ -152,11 +210,17 @@ def batches(seat: Seat) -> bool:
 
 def prices(seat: Seat, api_table: dict[str, str] | None = None) -> dict[str, str]:
     """A seat's price per million tokens: on a plan the share of the plan the list price
-    uses up; on the API the step's own table where it keeps one, else the list price."""
+    uses up; on the API the model's list price, and the step's own table only for a model
+    the price list does not hold.
 
-    from almonium_studio.ai.pricing import seat_prices
+    The steps' tables were written for the models of 2025 and name a tier, not a model:
+    until 27 December 2026 an API call was priced from them whatever model made it, so a
+    title page on today's Terra would have been counted at twice its price.
+    """
 
-    if seat.provider == "openai" and api_table is not None:
+    from almonium_studio.ai.pricing import has_price, seat_prices
+
+    if seat.provider == "openai" and api_table is not None and not has_price(seat.model):
         return api_table
     return seat_prices(seat.provider, seat.model)
 
@@ -172,7 +236,8 @@ def cost(
     response: dict | None = None,
 ):
     """What a call cost the owner: on a plan its share of the plan, the CLI's own figure where
-    it gives one; on the API the step's table (or the list price), halved through Batch."""
+    it gives one; on the API the model's list price (the step's table for a model the list
+    does not hold), halved through Batch."""
 
     from decimal import Decimal
 
@@ -187,7 +252,7 @@ def cost(
             output_tokens=output_tokens,
         )
         return plan_priced(response or {}, computed)
-    table = api_table or prices(seat)
+    table = prices(seat, api_table)
     standard = (
         Decimal(max(0, input_tokens - cached_input_tokens)) * Decimal(table["input"])
         + Decimal(cached_input_tokens) * Decimal(table["cached_input"])
@@ -232,20 +297,25 @@ class SmallCall:
     to the API's ledger (``api_configuration``). Long work never takes this path.
     """
 
-    def __init__(self, seat: Seat):
+    def __init__(self, seat: Seat, *, job: str):
         self.seat = seat
+        self.job = job
 
     def respond(self, body: dict) -> dict:
         from almonium_studio.ai.cli_calls import AllowanceUsedUp
 
         try:
-            return provider(self.seat).respond(body)
-        except AllowanceUsedUp:
+            return provider(self.seat, job=self.job).respond(body)
+        except (AllowanceUsedUp, FileNotFoundError):
+            # FileNotFoundError: this worker has no CLI of the plan. A book's import makes its
+            # small calls inside the ordinary workers, which hold none: from 25 December 2026,
+            # when the Studio moved hosts, to the 27th every metadata call of an import failed
+            # there (186 books) and the book went on with what its file said.
             api = Seat("openai", self.seat.model, self.seat.effort)
             # the API here is OpenAI's: it has no twin of a Gemini model
-            if not self.seat.on_plan or self.seat.provider == "antigravity" or unavailable(api):
+            if not self.seat.on_plan or self.seat.provider != "codex" or unavailable(api):
                 raise
-            return {**provider(api).respond(body), SERVED_BY_API: True}
+            return {**provider(api, job=self.job).respond(body), SERVED_BY_API: True}
 
 
 def api_configuration(configuration):

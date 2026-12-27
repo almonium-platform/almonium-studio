@@ -126,7 +126,10 @@ def test_persist_verified_page_and_reuse_paid_answers_after_renumbering(
         run = queue(edition)
         books.generate(run.id)
         books.generate(run.id)
-        assert provider.call_args.kwargs == {"claude_plans": {"subscription"}}
+        assert provider.call_args.kwargs == {
+            "job": "book_summary",
+            "claude_plans": {"subscription"},
+        }
         assert provider.call_args.args[0].provider == "claude-code"
         assert "Do not use" not in provider.return_value.respond.call_args_list[0].args[0]["input"]
         assert books.dispatch_due() is None
@@ -274,7 +277,9 @@ def test_plan_only_excludes_metered_keys_even_if_they_are_open():
         return_value=[Path("key-a"), Path("other"), Path("subscription")],
     ):
         provider = gateway.provider(
-            gateway.route(books.seat_name()), claude_plans={"key-a", "subscription"}
+            gateway.route(books.seat_name()),
+            job="book_summary",
+            claude_plans={"key-a", "subscription"},
         )
         assert provider.accounts() == [Path("subscription")]
         assert provider.plan_only
@@ -562,7 +567,10 @@ def test_operator_repairs_on_one_account_and_reuses_review_across_link_changes(e
         run = edition.pipeline_runs.get(status="queued")
         books.generate(run.pk)
         assert books.published("trial")[0]["chapters"][1]["sequence"] == 9
-        assert all(call.kwargs == {"claude_plans": {"family"}} for call in provider.call_args_list)
+        assert all(
+            call.kwargs == {"job": "book_summary", "claude_plans": {"family"}}
+            for call in provider.call_args_list
+        )
         assert respond.call_count == 2
         assert "feedback" in json.loads(respond.call_args_list[0].args[0]["input"])
         assert books.dispatch_due(edition_slug=edition.slug, repair_account="family") is None
@@ -582,7 +590,10 @@ def test_named_repair_never_buys_an_uncached_draft_or_first_review(edition):
         assert "repairAccount" not in normal.summary
         provider.return_value.respond.side_effect = [answer(guide()), approve()]
         books.generate(normal.pk)
-        assert provider.call_args.kwargs == {"claude_plans": {"subscription"}}
+        assert provider.call_args.kwargs == {
+            "job": "book_summary",
+            "claude_plans": {"subscription"},
+        }
         assert books.published()
 
 

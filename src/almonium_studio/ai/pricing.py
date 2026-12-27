@@ -33,6 +33,10 @@ LIST_PRICES = {
     # GPT-6.3 Astra, priced as 6.2 was, as price listings reported it on 26 December 2026 (a
     # request over 272,000 input tokens costs twice that; not counted here)
     "gpt-6.3-astra": ("8", "0.4", "40"),
+    # the cheaper pair of today, as price listings reported them on 27 December 2026 (not read
+    # from OpenAI's own page; through Batch half of this)
+    "gpt-6.1-terra": ("1", "0.05", "5"),
+    "gpt-6-luna": ("0.1", "0.01", "0.5"),
     "claude-fable-5-1": ("10", "1", "50"),
     "claude-fable-5-2": ("8", "0.2", "40"),
     # the 5.6 pair as listed on 10 December 2026: cached input is a twentieth of input
@@ -166,6 +170,11 @@ def call_cost(
     return (cost * PLAN_SHARE_OF_LIST.get(provider, Decimal(1))).quantize(Decimal("0.000001"))
 
 
+# Where a response says what its tokens come to at list price, for a call that went out on an
+# API key through a CLI that names no price of its own (the Codex CLI).
+LIST_COST = "list_cost_usd"
+
+
 def plan_priced(response: dict, computed: Decimal) -> Decimal:
     """A call's cost from the CLI's own price of it, where the CLI gives one.
 
@@ -174,12 +183,20 @@ def plan_priced(response: dict, computed: Decimal) -> Decimal:
     on 102 audit calls the table came to USD 8.76 where the CLI said USD 12.40. A call that
     carries the CLI's figure costs that figure times the plan's share; any other keeps the
     cost computed from its tokens.
+
+    A call that went out on an API key (an account ``key-…``) cost its list price whichever
+    step made it: the CLI's figure for Claude, the provider's count of the tokens at list
+    (``LIST_COST``) for Codex. Every step prices a call through here, so none of them has to
+    know which account answered.
     """
 
+    on_key = str(response.get("plan_account") or "").startswith(KEY_ACCOUNT_PREFIX)
     listed = (response.get("claude_code") or {}).get("api_equivalent_cost_usd")
+    if listed is None and on_key:
+        listed = response.get(LIST_COST)
     if listed is None:
         return computed
-    if str(response.get("plan_account") or "").startswith(KEY_ACCOUNT_PREFIX):
+    if on_key:
         # the call went out on an API key: the list price is what it cost
         return Decimal(str(listed)).quantize(Decimal("0.000001"))
     return (Decimal(str(listed)) * PLAN_SHARE_OF_LIST["claude-code"]).quantize(Decimal("0.000001"))

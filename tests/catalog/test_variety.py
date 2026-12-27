@@ -426,7 +426,7 @@ def editor(monkeypatch, settings, answer=None) -> Editor:
     settings.OPENAI_TRANSLATION_QUALITY_MODEL = "gpt-5.6-terra"
     settings.AI_PLANS = ""
     one = Editor(answer) if answer else Editor()
-    monkeypatch.setattr("almonium_studio.ai.gateway.provider", lambda seat: one)
+    monkeypatch.setattr("almonium_studio.ai.gateway.provider", lambda seat, **_: one)
     return one
 
 

@@ -347,7 +347,7 @@ def _effort(reviewer: dict) -> str:
 
 
 def _provider(reviewer: dict):
-    return gateway.provider(Seat(reviewer["provider"], reviewer["model"]))
+    return gateway.provider(Seat(reviewer["provider"], reviewer["model"]), job="translation_review")
 
 
 def _usage(reviewer: dict, response: dict) -> dict:

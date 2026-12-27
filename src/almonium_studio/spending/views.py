@@ -140,6 +140,39 @@ def plan_routing_view(request: HttpRequest) -> HttpResponse:
 
 @staff_member_required
 @require_POST
+def plan_or_api_view(request: HttpRequest) -> HttpResponse:
+    """Set one level of the switch between a plan and the API (ai/switch.py): everything, a
+    group of jobs or one kind of job; an empty position leaves it to the level above."""
+
+    from almonium_studio.ai import switch
+
+    scope = request.POST.get("scope", "")
+    position = request.POST.get("position", "") or None
+    try:
+        switch.set_position(scope, position)
+    except ValueError as error:
+        messages.error(request, str(error))
+    else:
+        what = switch.label(scope)
+        messages.info(
+            request,
+            {
+                switch.API: f"{what}: paid by API key from the next call, at full price.",
+                switch.PLAN: f"{what}: on the plan from the next call.",
+            }.get(
+                position,
+                "Everything is on the plans from the next call, but for what is set below."
+                if scope == switch.EVERYTHING
+                else f"{what}: as the level above says, from the next call.",
+            ),
+        )
+        for sentence in switch.keys_missing():
+            messages.error(request, sentence)
+    return redirect(f"{reverse('catalog:dashboard')}#plans")
+
+
+@staff_member_required
+@require_POST
 def plan_api_key_view(request: HttpRequest) -> HttpResponse:
     """Add an API key as an account of its provider, change its monthly budget, or remove it."""
 

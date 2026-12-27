@@ -15,10 +15,12 @@ from django.conf import settings
 
 from almonium_studio.ai.cli_calls import (
     CallFailed,
+    KeyRefused,
     every_account_paused,
     fits_schema,
     on_open_account,
 )
+from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, LIST_COST, has_price, list_cost
 
 
 def codex_home(home: str | Path | None = None) -> Path:
@@ -133,6 +135,9 @@ class CodexProvider:
     Like the Claude Code provider, it needs a login that exists only on the owner's machine,
     so it never runs on a deployed worker and has no Batch service behind it. Every call also
     carries the CLI's own instructions, about fifteen thousand input tokens, mostly cached.
+
+    An account may also be an API key the owner added (``spending/api_keys.py``): the same
+    CLI and the same call, paid by the call at list price instead of drawn from a week.
     """
 
     name = "codex"
@@ -177,6 +182,58 @@ class CodexProvider:
                 pause=self.pause,
                 clock=self.clock,
             )
+
+    @staticmethod
+    def _on_key(account: Path | None) -> bool:
+        """Whether the account is an API key the owner added (spending/api_keys.py)."""
+
+        return account is not None and account.name.startswith(KEY_ACCOUNT_PREFIX)
+
+    def _environment(self, account: Path | None) -> dict[str, str]:
+        """What the CLI is started with: the account's directory and, for a key, the key.
+
+        The CLI signs in with ``CODEX_API_KEY`` where its directory holds no login (tried on
+        27 December 2026 with 0.172.0: an empty directory and the key answered; the same key
+        as ``OPENAI_API_KEY`` did not). A plan account is never handed a key, whatever the
+        worker's own environment holds: its calls are the plan's.
+        """
+
+        environment = {k: v for k, v in os.environ.items() if k != "CODEX_API_KEY"}
+        environment["CODEX_HOME"] = str(account or codex_home())
+        if self._on_key(account):
+            from almonium_studio.spending import api_keys
+
+            environment.update(api_keys.environment("codex", account.name))
+        return environment
+
+    def _paid_on_key(self, account: Path | None, model: str, usage: dict[str, Any]) -> dict:
+        """A key's call at its list price, added to the key's month: the CLI names no price and
+        OpenAI keeps no meter a CLI could read."""
+
+        if not self._on_key(account) or not has_price(model):
+            return {}
+        from almonium_studio.spending import api_keys
+
+        cost = list_cost(
+            model,
+            input_tokens=usage["input_tokens"],
+            cached_input_tokens=usage["input_tokens_details"]["cached_tokens"],
+            output_tokens=usage["output_tokens"],
+        )
+        api_keys.record_spend("codex", account.name, cost)
+        return {LIST_COST: str(cost)}
+
+    def _hand_over_if_key_refused(self, account: Path | None, said: str) -> None:
+        """A key out of credit or not accepted is paused, and the call goes to the next account."""
+
+        if not self._on_key(account):
+            return
+        from almonium_studio.spending import api_keys, plan_pause
+
+        if not api_keys.REFUSED.search(said):
+            return
+        plan_pause.pause("codex", account.name, note=api_keys.REFUSED_NOTE)
+        raise KeyRefused(f"the key {account.name} was refused: {said[:200]}")
 
     def _ask(self, body: dict[str, Any], account: Path | None = None) -> dict[str, Any]:
         text_format = (body.get("text") or {}).get("format") or {}
@@ -229,7 +286,7 @@ class CodexProvider:
                 text=True,
                 timeout=self.timeout_seconds,
                 cwd=self.workdir,
-                env={**os.environ, "CODEX_HOME": str(account or codex_home())},
+                env=self._environment(account),
             )
         finally:
             schema_path.unlink(missing_ok=True)
@@ -263,9 +320,12 @@ class CodexProvider:
                 },
             }
         }
+        if usage:
+            spent.update(self._paid_on_key(account, body["model"], spent["usage"]))
         try:
             if not text:
                 detail = error or (completed.stderr or "").strip()[-500:] or "no answer"
+                self._hand_over_if_key_refused(account, detail)
                 raise RuntimeError(f"Codex returned no answer: {detail}")
             if not prose:
                 try:
@@ -273,6 +333,8 @@ class CodexProvider:
                 except json.JSONDecodeError as failure:
                     raise RuntimeError("Codex returned an answer that is not JSON") from failure
                 fits_schema(answer, schema)
+        except KeyRefused:
+            raise
         except RuntimeError as failure:
             # the turn was paid for whether or not its answer can be used
             raise CallFailed(str(failure), spent if usage else None) from failure

@@ -5,7 +5,9 @@ API key is the other way to reach the same models: any environment can hold one,
 to be signed in, and every call costs its list price. Each key the owner adds is one more
 account of its provider (``ApiKeyAccount``), so the dashboard's switches, the order calls try
 accounts in, and the hand-over to the next account when one is used up all apply to it
-unchanged. For Claude the same CLI makes the call with ``ANTHROPIC_API_KEY`` set.
+unchanged. The same CLI makes the call with the key in its environment: ``ANTHROPIC_API_KEY``
+for Claude Code, ``CODEX_API_KEY`` for Codex. Which jobs are sent to the keys alone is the
+switch's to say (``ai/switch.py``).
 
 A key has no meter to read, so its month is counted here: every call adds what the CLI said
 it cost at list price (``record_spend``), a key that has spent its monthly budget is closed
@@ -41,14 +43,17 @@ from almonium_studio.catalog.models import (
 )
 
 # The providers a key can be added for: the ones whose CLI takes a key in its environment.
-PROVIDERS = {"claude-code": "ANTHROPIC_API_KEY"}
+PROVIDERS = {"claude-code": "ANTHROPIC_API_KEY", "codex": "CODEX_API_KEY"}
 PREFIX = KEY_ACCOUNT_PREFIX
 PLAN_LABEL = "API key"
 # What a provider answers when the key cannot pay or is not accepted: the call goes to the
 # next account, like a plan whose week is used up.
 REFUSED = re.compile(
     r"credit balance is too low|invalid x-api-key|invalid api key|authentication_error"
-    r"|billing|quota exceeded|usage limit",
+    r"|billing|quota exceeded|usage limit"
+    # OpenAI's words for the same, as the Codex CLI passes them on
+    r"|401 unauthorized|incorrect api key|invalid_api_key|insufficient_quota"
+    r"|exceeded your current quota",
     re.IGNORECASE,
 )
 

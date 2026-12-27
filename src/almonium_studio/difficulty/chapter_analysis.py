@@ -669,9 +669,10 @@ def _attempt(
     }
     result = None
     try:
-        response = (provider or gateway.provider(Seat(spec["provider"], spec["model"]))).respond(
-            body
-        )
+        response = (
+            provider
+            or gateway.provider(Seat(spec["provider"], spec["model"]), job="chapter-analysis")
+        ).respond(body)
         if not _record_response(ai_run, response, spec):
             raise StaleAnalysis("Edition was removed while the provider was responding.")
         if response.get("status") != "completed":

@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from almonium_studio.ai import gateway
+from almonium_studio.ai.switch import levels as plan_or_api_levels
 from almonium_studio.alignment.alignment_overview import alignment_overview
 from almonium_studio.catalog.catalogue import catalogue_groups, catalogue_page, import_rows
 from almonium_studio.catalog.findings import BULK_DETACHED_INITIAL_MIN_CONFIDENCE
@@ -106,6 +107,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             "archived_meters": archived_plan_meters(every_meter),
             "routing": plan_routing(meters),
             "key_providers": key_providers(),
+            "switch": plan_or_api_levels(),
             "guard": _guard_context(),
             "budgets": _budgets_context(),
             "factory": _factory_context(),

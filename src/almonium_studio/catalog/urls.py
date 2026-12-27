@@ -339,6 +339,7 @@ urlpatterns = [
     ),
     path("plan-accounts/api-key/", spending_views.plan_api_key_view, name="plan-api-key"),
     path("plan-accounts/routing/", spending_views.plan_routing_view, name="plan-routing"),
+    path("plan-accounts/plan-or-api/", spending_views.plan_or_api_view, name="plan-or-api"),
     path("factory/switch/", productions_views.factory_switch_view, name="factory-switch"),
     path("sync/", publishing_views.sync_action_view, name="sync-action"),
     path("operations/writers/", dictionary_views.lexicon_writer_view, name="lexicon-writer"),

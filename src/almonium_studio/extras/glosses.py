@@ -408,7 +408,10 @@ def run_chapter(run_id, *, provider=None) -> None:
                 ai.save(update_fields=["status", "started_at", "updated_at"])
                 try:
                     response = (
-                        provider or gateway.provider(Seat(config.provider, config.model))
+                        provider
+                        or gateway.provider(
+                            Seat(config.provider, config.model), job="contextual_glosses"
+                        )
                     ).respond(body)
                     record_response(ai.id, response)
                     if response.get("status") != "completed":

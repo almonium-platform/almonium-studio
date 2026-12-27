@@ -409,7 +409,10 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
         not settings.BOOK_SUMMARIES_AUTO
         or "claude-code" not in gateway.plans_here()
         or bool(edition_slug) != bool(repair_account)
-        or not available_accounts(repair_account)
+        or not (
+            available_accounts(repair_account)
+            or (not repair_account and gateway.on_keys("book_summary", "claude-code"))
+        )
     ):
         return []
     now = timezone.now()
@@ -529,7 +532,13 @@ def ask(run, instructions, data, shape):
     if reason := gateway.unavailable(seat):
         raise Held(reason)
     account = run.summary.get("repairAccount")
-    adapter = gateway.provider(seat, claude_plans=available_accounts(account))
+    if not account and gateway.on_keys("book_summary", seat.provider):
+        # the switch sends summaries to an API key (ai/switch.py): no plan account is asked
+        adapter = gateway.provider(seat, job="book_summary")
+    else:
+        adapter = gateway.provider(
+            seat, job="book_summary", claude_plans=available_accounts(account)
+        )
     request = {
         "seat": seat_name(),
         "purpose": "book_summary",

@@ -509,7 +509,7 @@ def _judged(
 
     configuration, prompt = _configuration(spec)
     if provider is None and spec["provider"] != "openai":
-        provider = gateway.provider(Seat(spec["provider"], spec["model"]))
+        provider = gateway.provider(Seat(spec["provider"], spec["model"]), job="chapter-analysis")
     asked = spec_identity(spec)
     before = None
     taken = []

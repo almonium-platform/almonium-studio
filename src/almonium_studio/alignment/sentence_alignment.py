@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import recorded_error
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.seats import Seat
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
@@ -106,7 +107,9 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
     )
     if prompt.system_prompt != SYSTEM or prompt.output_schema != Mapping.model_json_schema():
         raise ValueError("Sentence prompt changed without a version bump")
-    version = f"{VERSION}:{configuration.model}"
+    # by the model's line (ai/models.kept_as), as parallel_content looks for it: the pairs
+    # one model of the line paid for are served when the line has moved
+    version = f"{VERSION}:{kept_as(configuration.model)}"
     completed = 0
     for p, s in pairs:
         if not p.text.strip() and not s.text.strip():
@@ -187,7 +190,8 @@ def generate_sentence_preview(primary_id, secondary_id, chapter, block_ids=None)
         try:
             # a retry stays on the provider its run began on, so its spending is on one ledger
             caller = gateway.provider(
-                Seat(ai.model_configuration.provider, ai.model_configuration.model)
+                Seat(ai.model_configuration.provider, ai.model_configuration.model),
+                job="sentence_alignment",
             )
             response = caller.respond(
                 {

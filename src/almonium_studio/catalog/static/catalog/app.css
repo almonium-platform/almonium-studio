@@ -1126,6 +1126,15 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .plans .plan-meter-list { margin-top: .6rem; }
 .plans .plan-meter:last-child { padding-bottom: .7rem; }
 .plans a.plan-meters-inline, a.plan-meters-inline { text-decoration: none; }
+/* The switch between a plan and the API: one row a level, its three positions beside its name. */
+.plan-or-api-missing { margin: .6rem 0 0; padding: .5rem .7rem; border: 1px solid #e2b3a8; border-radius: 8px; background: #fbeeea; color: #8a2a17; font-size: .85rem; }
+/* A level that is not set here shows it quietly, so that what is set stands out. */
+.plan-routing-modes button.is-inherited { background: #efe8dc; }
+.plan-or-api-jobs { margin: .6rem 0 .7rem; }
+.plan-or-api-jobs > summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+.plan-or-api-row { display: grid; grid-template-columns: minmax(12rem, 22rem) auto minmax(0, 1fr); column-gap: 1.1rem; align-items: center; padding: .2rem 0 .2rem 1rem; font-size: .85rem; }
+.plan-or-api-row.plan-or-api-group { margin-top: .7rem; padding-left: 0; }
+@media (max-width: 700px) { .plan-or-api-row { grid-template-columns: minmax(0, 1fr); row-gap: .25rem; } }
 .plan-key-add { border-top: 1px solid var(--line); padding: .7rem 1rem; }
 .plan-key-add > summary { cursor: pointer; font-weight: 600; }
 .plan-key-add form { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; margin-top: .7rem; }

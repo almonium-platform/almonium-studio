@@ -31,7 +31,7 @@ class Fake:
         self.error = error
         self.bodies = []
 
-    def __call__(self, seat):
+    def __call__(self, seat, **_):
         return self
 
     def respond(self, body):

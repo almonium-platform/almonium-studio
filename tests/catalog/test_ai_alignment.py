@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from almonium_studio.ai.models import CURRENT
 from almonium_studio.alignment.ai_alignment import (
     complete_alignment_batch,
     submit_alignment_batch,
@@ -163,8 +164,9 @@ def test_submit_and_complete_alignment_batch(monkeypatch) -> None:
     review = AlignmentGroupReview.objects.get(target_edition=target)
     assert uncertain == []
     assert ai_run.status == AIRun.Status.SUCCEEDED
-    assert ai_run.estimated_cost_usd == Decimal("0.000022")
-    assert alignment.strategy == "openai-gpt-5.6-luna-structured-v1"
+    # at the list price of the model that answered, not at a tier's table of 2025
+    assert ai_run.estimated_cost_usd == Decimal("0.000010")
+    assert alignment.strategy == f"openai-{CURRENT['luna']}-structured-v1"
     assert review.decision == AlignmentGroupReview.Decision.AI_ACCEPTED
 
 
@@ -276,7 +278,7 @@ def test_on_a_plan_the_requests_are_answered_directly_with_no_batch(settings, mo
 
     seats = []
     monkeypatch.setattr(
-        "almonium_studio.ai.gateway.provider", lambda seat: seats.append(seat) or Plan()
+        "almonium_studio.ai.gateway.provider", lambda seat, **_: seats.append(seat) or Plan()
     )
     monkeypatch.setattr(
         "almonium_studio.ai.openai_provider.OpenAIBatchProvider.submit",
@@ -317,7 +319,7 @@ def test_a_plan_run_stopped_by_a_used_up_allowance_resumes_without_paying_twice(
                 "output": [{"type": "message", "content": [{"type": "output_text", "text": text}]}]
             }
 
-    monkeypatch.setattr("almonium_studio.ai.gateway.provider", lambda seat: Plan())
+    monkeypatch.setattr("almonium_studio.ai.gateway.provider", lambda seat, **_: Plan())
 
     with pytest.raises(AllowanceUsedUp):
         submit_alignment_batch(str(target.id))

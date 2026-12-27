@@ -36,6 +36,11 @@ CURRENT = {
     # OpenAI, as the Codex CLI lists them (27 December 2026)
     "astra": "gpt-6.3-astra",
     "sol": "gpt-6.2-sol",
+    # the two cheaper lines, for the small steps (a book's metadata, a title page): until
+    # 27 December 2026 they stood outside this table, and those steps still asked the 5.6
+    # pair of 2025
+    "terra": "gpt-6.1-terra",
+    "luna": "gpt-6-luna",
     # Anthropic
     "opus": "claude-opus-5-6",
     "sonnet": "claude-sonnet-5-6",
@@ -116,6 +121,8 @@ def newer(listed: Iterable[str]) -> dict[str, str]:
 KEPT_AS = {
     "astra": "gpt-6.2-astra",
     "sol": "gpt-6.2-sol",
+    "terra": "gpt-5.6-terra",
+    "luna": "gpt-5.6-luna",
     "opus": "claude-opus-5-6",
     "sonnet": "claude-sonnet-5-6",
     "fable": "claude-fable-5-2",

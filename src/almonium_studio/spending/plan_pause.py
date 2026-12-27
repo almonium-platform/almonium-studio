@@ -93,7 +93,17 @@ def open_codex_accounts() -> list[Path]:
         for provider, account in (paused_accounts() | archived_accounts())
         if provider == "codex"
     }
-    return call_order("codex", [path for path in configured_accounts() if path.name not in blocked])
+    from almonium_studio.spending import api_keys
+
+    # the keys the owner added stand after the plan accounts: a key bills every call at list
+    return call_order(
+        "codex",
+        [
+            path
+            for path in [*configured_accounts(), *api_keys.open_accounts("codex")]
+            if path.name not in blocked
+        ],
+    )
 
 
 def open_claude_accounts() -> list[Path]:

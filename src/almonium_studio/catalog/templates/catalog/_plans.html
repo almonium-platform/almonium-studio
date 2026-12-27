@@ -31,6 +31,7 @@
   </section>
   {% endif %}{% endfor %}
   {% if key_providers %}
+  {% include "catalog/_plan_or_api.html" %}
   <details class="plan-key-add"{% if not routing %} open{% endif %}>
     <summary>Add an API key</summary>
     <form method="post" action="{% url 'catalog:plan-api-key' %}" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="add">
@@ -40,7 +41,7 @@
       <label><span>Month's budget $</span><input type="number" name="monthly_budget_usd" required min="1" step="1" value="200"></label>
       <button class="button button-small" type="submit">Add key</button>
     </form>
-    <p class="muted">A key is one more account in its list, asked after the plans because every call on it costs its full price. It stops for the month at its budget, and is paused if the provider refuses it.</p>
+    <p class="muted">A key is one more account in its list, asked after the plans because every call on it costs its full price; a job set to the API above asks the keys alone. It stops for the month at its budget, and is paused if the provider refuses it.</p>
   </details>
   {% endif %}
   {% if routing %}

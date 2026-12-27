@@ -2151,3 +2151,24 @@ To ask an earlier model on purpose (a comparison), write it out in full
 (`codex:gpt-6.2-astra:medium`) and give the request a `salt`, or the line's stored answer
 comes back.
 
+## Sending work to the API instead of a plan (27 December 2026)
+
+A plan has run out, or a job must not wait for a week to turn over. The same CLI makes the
+call on an API key, at the model's full price (15 to 30 times a plan's).
+
+1. Dashboard, "AI on this machine", "Add an API key": one for OpenAI (Codex) or Anthropic
+   (Claude), with a month's budget in dollars. The budget is the most the API may cost; the
+   key stops for the month when it is spent.
+2. Same block, "Plan or API": "API" for everything, or open "By kind of job" and set one
+   group or one job. The narrowest setting wins; "As above" leaves a level to the one above.
+   From a shell: `python manage.py plan_or_api` shows every level,
+   `python manage.py plan_or_api lexicon_entry api` sets one, `… unset` clears it.
+3. The next call of that job asks the key. Nothing is restarted and nothing already paid is
+   asked again: stored answers are filed under the seat, which does not change.
+
+A red line "The switch sends work to the API and no … key is open" (on the dashboard, and an
+error in the log at every reading of the meters) means those calls are going on the plan:
+add a key, resume it, or raise its budget. Google's models have no key; they stay on the
+plan. What a job cost on a key is in the ledger under the key's account (`key-…`) at list
+price. docs/ALMONIUM_PIPELINE_DECISIONS.md, "Plan or API is one switch".
+

@@ -319,6 +319,26 @@ class PlanRouting(TimestampedModel):
         return f"{self.provider}: {self.get_mode_display()}"
 
 
+class PlanOrApi(TimestampedModel):
+    """Where the calls of a kind of job go, set on the dashboard: a plan or the API.
+
+    A row is one position of the switch (``ai/switch.py``): for everything (``scope``
+    "everything"), for a group of jobs ("group:levels") or for one kind of job (the name the
+    ledger knows it by, "book_summary"). The narrowest row decides. With no row a job goes where
+    the code says it goes by itself, which is a plan for all but a few small ones.
+    """
+
+    class Via(models.TextChoices):
+        PLAN = "plan", "Plan"
+        API = "api", "API"
+
+    scope = models.CharField(max_length=80, unique=True)
+    via = models.CharField(max_length=4, choices=Via.choices)
+
+    def __str__(self) -> str:
+        return f"{self.scope}: {self.get_via_display()}"
+
+
 class ApiKeyAccount(TimestampedModel):
     """An API key the owner added on the dashboard: one more account of a provider.
 

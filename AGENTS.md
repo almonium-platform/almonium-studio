@@ -192,11 +192,17 @@ seams between them were not.
   under those names. `docs/RUNBOOK.md`, "A maker brings out a line's next
   model", has the steps.
 - Every model call gets its caller from `ai/gateway.py` (`route` a setting to
-  a seat, then `provider(seat)`); nothing outside `ai/` builds a provider, and
+  a seat, then `provider(seat, job=…)`); nothing outside `ai/` builds a provider, and
   `tests/test_gateway.py` fails if something does. A setting naming a bare
   model runs it on a plan where `AI_PLANS` has one that serves it, else on the
   API; a plan has no Batch service, so a batching step calls it directly.
   A retry stays on the provider its run began on.
+- Whether a call is paid by a plan or by an API key is `ai/switch.py`'s to
+  say, by kind of job, and never part of a seat, a setting or a stored key.
+  A new step names its job in `gateway.provider(seat, job="…")` and adds it to
+  `switch.JOBS` (`tests/test_plan_or_api.py` fails otherwise). Do not add an
+  `openai:` seat to move a step to the API: finished work would be bought
+  again. `docs/RUNBOOK.md`, "Sending work to the API instead of a plan".
 - The scripts in `lexicon/` (the dictionary's writers and review loop) ask a
   model through the same gateway by `./plan-manage ask`: one
   JSON request on standard input, one JSON answer on standard output

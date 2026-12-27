@@ -1,0 +1,38 @@
+{# The switch between a plan and the API (ai/switch.py): for everything, for a group of jobs, for one kind of job. #}
+<section class="plan-group plan-or-api" id="plan-or-api" aria-label="Plan or API">
+  <header class="plan-group-head">
+    <strong>Plan or API</strong>
+    <form method="post" action="{% url 'catalog:plan-or-api' %}">{% csrf_token %}<input type="hidden" name="scope" value="everything">
+      <span class="plan-routing-modes" role="group" aria-label="How everything is paid">
+        <button type="submit" name="position" value="" class="{% if switch.everything.own != 'api' %}is-active{% endif %}" aria-pressed="{% if switch.everything.own != 'api' %}true{% else %}false{% endif %}" title="Every job on its plan, except the ones set to the API below">Plan</button>
+        <button type="submit" name="position" value="api" class="{% if switch.everything.own == 'api' %}is-active{% endif %}" aria-pressed="{% if switch.everything.own == 'api' %}true{% else %}false{% endif %}" title="Every job on the API keys, except the ones set to the plan below; a call there costs its full price, 15 to 30 times a plan's">API</button>
+      </span>
+    </form>
+    <small class="muted">{% if switch.on_api %}{{ switch.on_api }} of {{ switch.jobs }} kinds of job are set to the API, at full price.{% else %}Everything is on the plans.{% endif %} On the API a job asks the keys alone; the model, the answers kept and the work under way stay as they are.</small>
+  </header>
+  {% for sentence in switch.missing %}<p class="plan-or-api-missing" role="alert">{{ sentence }}</p>{% endfor %}
+  <details class="plan-or-api-jobs"{% if switch.on_api %} open{% endif %}>
+    <summary>By kind of job</summary>
+    {% for group in switch.groups %}
+    <div class="plan-or-api-row plan-or-api-group">
+      <strong>{{ group.label }}</strong>
+      {% include "catalog/_plan_or_api_buttons.html" with level=group %}
+      <small class="muted">{% if group.on_api %}{{ group.on_api }} of {{ group.jobs|length }} on the API{% endif %}</small>
+    </div>
+    {% for job in group.jobs %}
+    <div class="plan-or-api-row">
+      <span>{{ job.label }}</span>
+      {% include "catalog/_plan_or_api_buttons.html" with level=job %}
+      <small class="muted">{% if not job.own %}{% if job.goes == 'api' %}API, as set above{% else %}plan{% endif %}{% endif %}</small>
+    </div>
+    {% endfor %}
+    {% endfor %}
+    {% for other in switch.others %}
+    <div class="plan-or-api-row">
+      <span>{{ other.label }}</span>
+      {% include "catalog/_plan_or_api_buttons.html" with level=other %}
+      <small class="muted">set by name</small>
+    </div>
+    {% endfor %}
+  </details>
+</section>

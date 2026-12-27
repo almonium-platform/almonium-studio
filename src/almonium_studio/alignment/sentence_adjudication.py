@@ -596,7 +596,8 @@ def _call(
     ai = AIRun.objects.select_related("model_configuration").get(pk=ai.id)
     on = Seat(ai.model_configuration.provider, ai.model_configuration.model, seat.effort)
     try:
-        response = (provider or gateway.provider)(on).respond(request_body(pack, regions, on))
+        caller = provider(on) if provider else gateway.provider(on, job="sentence_adjudication")
+        response = caller.respond(request_body(pack, regions, on))
     except Exception as error:
         if isinstance(error, (AllowanceUsedUp, NetworkDown)):
             held.set()

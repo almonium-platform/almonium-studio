@@ -142,7 +142,7 @@ def test_advice_on_a_plan_with_no_allowance_left_is_paid_for_on_the_api(
     answered = Provider()
 
     class Caller:
-        def __init__(self, seat):
+        def __init__(self, seat, **_):
             self.seat = seat
 
         def respond(self, body):

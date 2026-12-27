@@ -61,7 +61,7 @@ def test_a_model_has_a_line_and_a_version_and_an_older_one_is_known_as_such():
     assert models.superseded("gpt-6-astra") == models.CURRENT["astra"]
     assert (
         models.superseded(models.CURRENT["astra"]) is None
-        and models.superseded("gpt-5.6-terra") is None
+        and models.superseded("gpt-9-nova") is None
     )
     listed = [
         "gpt-9.1-astra",
@@ -118,6 +118,21 @@ def test_an_answer_is_filed_under_its_line_so_the_next_model_finds_it():
     )
     # and an answer is thrown away by name only
     assert outside_calls.identity({**gap, "salt": "again"}) != outside_calls.identity(gap)
+
+
+def test_the_cheaper_lines_file_their_answers_where_the_models_of_2025_did(settings):
+    """Terra and Luna came into the table on 27 December 2026 from the 5.6 pair; what those
+    wrote (title pages, sentence pairs, a book's metadata) is still what is looked for."""
+
+    from almonium_studio.alignment.parallel_content import alignment_versions
+
+    assert models.kept_as(models.current("terra")) == "gpt-5.6-terra"
+    assert models.kept_as(models.current("luna")) == "gpt-5.6-luna"
+    assert models.kept_as("gpt-5.6-terra") == "gpt-5.6-terra"
+    assert models.CURRENT["terra"] == settings.OPENAI_TRANSLATION_QUALITY_MODEL
+    assert models.CURRENT["luna"] == settings.OPENAI_METADATA_MODEL
+    # the name production's stored sentence pairs carry, and the reader asks for
+    assert alignment_versions()[1] == "sentence-pair-v2:gpt-5.6-terra"
 
 
 def test_work_begun_before_a_line_moved_is_the_same_work():

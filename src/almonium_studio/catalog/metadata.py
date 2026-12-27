@@ -30,6 +30,7 @@ from almonium_studio.ai.metadata import (
     METADATA_USER_TEMPLATE,
     BookMetadataProposal,
 )
+from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_output_language
 from almonium_studio.ai.seats import Seat
@@ -179,7 +180,8 @@ def detect_metadata(edition_id: str, *, rerun: bool = False) -> PipelineRun:
         json.dumps(
             {
                 "source_sha256": edition.source_sha256,
-                "ai": settings.OPENAI_METADATA_MODEL if ai_enabled else "",
+                # by its line (ai/models.kept_as): the line's next model finds this run
+                "ai": kept_as(settings.OPENAI_METADATA_MODEL) if ai_enabled else "",
                 "prompt_version": PROMPT_VERSION,
                 "owner_supplied": _owner_supplied(edition),
             },
@@ -616,7 +618,7 @@ def _propose_with_ai(edition: Edition, run: PipelineRun) -> AIRun | None:
         "store": False,
     }
     try:
-        response = gateway.SmallCall(seat).respond(body)
+        response = gateway.SmallCall(seat, job="import_metadata").respond(body)
         proposal = BookMetadataProposal.model_validate_json(response_output_text(response))
     except Exception as error:
         ai_run.status = AIRun.Status.FAILED

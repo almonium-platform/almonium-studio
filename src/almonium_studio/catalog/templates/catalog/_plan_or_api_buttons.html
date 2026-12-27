@@ -1,0 +1,7 @@
+<form method="post" action="{% url 'catalog:plan-or-api' %}">{% csrf_token %}<input type="hidden" name="scope" value="{{ level.scope }}">
+  <span class="plan-routing-modes" role="group" aria-label="How {{ level.label }} is paid">
+    <button type="submit" name="position" value="" class="{% if not level.own %}is-inherited{% endif %}" aria-pressed="{% if level.own %}false{% else %}true{% endif %}" title="Not set here: as the level above says">As above</button>
+    <button type="submit" name="position" value="plan" class="{% if level.own == 'plan' %}is-active{% endif %}" aria-pressed="{% if level.own == 'plan' %}true{% else %}false{% endif %}" title="On the plan, whatever the level above says">Plan</button>
+    <button type="submit" name="position" value="api" class="{% if level.own == 'api' %}is-active{% endif %}" aria-pressed="{% if level.own == 'api' %}true{% else %}false{% endif %}" title="On the API keys, whatever the level above says">API</button>
+  </span>
+</form>

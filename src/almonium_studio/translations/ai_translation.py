@@ -1120,7 +1120,9 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
     def given_up(custom_id: str) -> bool:
         return second is not None and _first_key(manifest[custom_id]) in passages
 
-    callers = {each: provider or gateway.provider(each) for each in seats}
+    callers = {
+        each: provider or gateway.provider(each, job="literary_translation") for each in seats
+    }
     todo = [
         request
         for request in requests
