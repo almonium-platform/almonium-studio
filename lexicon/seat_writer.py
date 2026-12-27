@@ -9,7 +9,10 @@ at --budget-usd, at the stop file, or when the account is empty.
   seat_writer.py --seat openrouter:google/gemini-4-carbon:high --headwords v411e --out review-writer-gemini-4-carbon
                  [--langs en,de] [--words reaction,top] [--limit N] [--budget-usd 5] [--workers 2] [--strict] [--stop-file PATH]
 
-Run from the backend repository's root. The schema goes in the request's words and the answer is checked here.
+Astra can write the dictionary's proper names through the gateway in groups of up to eight.
+Use --seat codex:astra:high --headwords names --batch-size 8, with --for-dictionary to publish.
+
+Run from the Studio repository's root. The schema goes in the request's words and the answer is checked here.
 --strict has the provider hold the answer to the schema instead; do not use it to judge a writer without the
 plain run beside it: held that way, Gemini 4 Carbon wrote stubs and scored 65 of 80 hard cases against 77.
 """
@@ -26,10 +29,11 @@ from pathlib import Path
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
 import entry_file  # noqa: E402
+import current_models  # noqa: E402
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, list_prompt, list_rows, user_prompt, writer_schema  # noqa: E402
+from prompting import NAME_LISTS, require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, list_prompt, list_rows, user_prompt, writer_schema  # noqa: E402
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA = writer_schema()  # without the identifiers, which ingest sets
@@ -89,6 +93,7 @@ def main():
     ap.add_argument("--headwords", required=True, help="headwords/<name>-<lang>.json")
     ap.add_argument("--out", required=True)
     ap.add_argument("--langs", default=",".join(TARGET_LANGUAGES))
+    ap.add_argument("--batch-size", type=int, default=1, help="Astra proper names per gateway request (1 to 8)")
     ap.add_argument("--words", default="", help="only these headwords of the lists")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--budget-usd", type=float, default=5.0)
@@ -101,7 +106,13 @@ def main():
                     help="these entries are meant for the dictionary: skip a word it has, and have every other writer skip the words written here")
     ap.add_argument("--book-run", type=int, help="write only this Studio edition request")
     a = ap.parse_args()
-    if not a.out.startswith("review-"):
+    if a.batch_size != 1:
+        a.seat = current_models.seat(a.seat)
+        if not (2 <= a.batch_size <= 8 and a.headwords in NAME_LISTS and not a.book_run
+                and a.seat in {current_models.seat(f"codex:astra:{effort}") for effort in ("low", "medium", "high")}
+                and SCHEMA_VERSION == "4" and not a.strict):
+            ap.error("batching requires 2–8 names or booknames, a Codex Astra seat with effort, and the v4 text prompt")
+    if not a.out.startswith("review-") or Path(a.out).name != a.out:
         sys.exit("--out takes a folder name that begins review-: any other would be read as the dictionary's entries")
     require_pilot_folder(a.langs.split(","), a.out, a.for_dictionary)
     if a.for_dictionary:
@@ -122,15 +133,39 @@ def main():
             from demand_list import read_demand
             rows = read_demand(lang)
         else:
-            rows = list_rows(HERE, a.headwords, lang, a.for_dictionary)
+            rows = list_rows(HERE, a.headwords, lang, a.for_dictionary and a.batch_size == 1)
         rows = [row for row in rows if not only or row["headword"] in only][:a.limit or None]
         if any(not {"headword", "zipf"} <= set(row) for row in rows):
             sys.exit(f"{a.headwords}-{lang}.json: a row without its headword or zipf")
         system = list_prompt(lang, a.headwords)
         with ThreadPoolExecutor(a.workers) as pool:
-            got += list(pool.map(lambda row: write_one(a, lang, system, row), rows))
+            if a.batch_size == 1:
+                got += list(pool.map(lambda row: write_one(a, lang, system, row), rows))
+            else:
+                from name_batches import NameBatches
+
+                def stopped():
+                    return bool(_stop or _spent[0] >= a.budget_usd or (a.stop_file and Path(a.stop_file).exists()))
+
+                def charge(cost):
+                    with _lock:
+                        _spent[0] += cost
+
+                batches = NameBatches(OUT, a, lang, system, stopped, charge)
+
+                def write_group(group):
+                    try:
+                        return batches.write(group)
+                    except (review_v4.Wall, RuntimeError) as error:
+                        _stop.append(str(error)[:160])
+                        return ["wall"] * len(group)
+
+                for statuses in pool.map(write_group, (rows[i:i+a.batch_size] for i in range(0, len(rows), a.batch_size))):
+                    got.extend(statuses)
     print(", ".join(f"{kind} {got.count(kind)}" for kind in sorted(set(got))) + f"; spent ${_spent[0]:.2f} of ${a.budget_usd:.2f}"
           + (f"; stopped at a wall ({_stop[0]})" if _stop else ""))
+    if a.batch_size > 1 and any(status in got for status in ("error", "stopped", "wall")):
+        sys.exit(75 if "wall" in got else 1)
     if a.for_dictionary and "stopped" not in got and "wall" not in got:
         print("done", flush=True)  # the end of the list: what the studio's page reads as finished
 

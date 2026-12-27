@@ -4956,6 +4956,40 @@ The Claude writer admits names at its gate while retaining other checks. The Eng
 match the trial, including the exception that lets an example use the headword. The ordinary queues
 and the reader's on-demand policy are unchanged. Only English was tried with a model before rollout.
 
+### Astra in groups of eight
+
+The Studio host script can also run the two lists on a machine with Codex available.
+The Entries page counts the resulting files. Its writer controls still start Claude or
+Google writers. Check the plan meters and the gateway switch first. Use a dedicated output
+folder. Marking a trial folder with `--for-dictionary` makes all its entries eligible for sync.
+
+```bash
+systemd-inhibit --what=sleep:idle .venv/bin/python lexicon/seat_writer.py \
+  --seat codex:astra:high --langs en --headwords names --batch-size 8 \
+  --workers 6 --budget-usd 12.50 --out review-writer-codex-astra-high-names --for-dictionary
+```
+
+Repeat with `--headwords booknames` using the public catalogue host's current generated list.
+The budget is Studio's estimated plan dollars for that invocation. It stops new requests
+once reached. Calls already in progress can finish. Omitting `--batch-size` keeps the
+ordinary single-entry path. The batch option accepts 2 to 8 for Astra's schema 4 proper
+name lists only. A request for one edition stays on its own path.
+
+Each group is one `lexicon_entry` gateway call. The ledger identifies the answer by model
+line, effort, instructions and ordered inputs, including the names, language, frequencies and
+any correction instructions. Group the original list before skipping written names so the
+next start can find a partially written group. Local receipts in `out/.name-batches/` keep
+both answers outside data sync. Repeat the same command to resume. The ledger holds the full
+cost, including failed checks. Each entry's meta attributes an equal share of the call that
+produced it.
+
+The writer matches the exact headword and language, applies the free rules of `in_place.shaped`,
+checks the writer schema, a matching proper name, senses, IPA for every requested variety,
+the automatic dictionary checks and the ingest rules. Valid entries go to the usual one-file
+per headword folder. The writer asks once more only for missing, ambiguous or invalid entries.
+Unresolved words stay out of the dictionary. The command exits nonzero without printing
+`done` for an incomplete list. A gateway hold stops new requests and returns exit 75.
+
 ## The words our books use (24 December 2026)
 
 The owner: queue the words of the book texts that the dictionary has not, headwords only, without AI, for every
