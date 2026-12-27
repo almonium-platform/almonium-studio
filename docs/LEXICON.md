@@ -15,6 +15,27 @@ Where this page names a file under `measure/` or an old list, look there. "The b
 history below often means that old folder; `docs/…` paths other than the `LEXICON*` pages are
 the backend's.
 
+## Productive affixes
+
+`lexicon/affixes.json` holds a small editorial catalogue. Its independent
+`lexicon/affix.schema.json` defines a marked form and direction, one or more
+patterns and a caution. Each pattern records what it attaches to, what it
+makes, its meaning, how freely it makes new words and at least two examples.
+The base and result are explicit so *happy → happiness* needs no spelling
+heuristic. Use a separate pattern for each meaning, as in *unhappy* and *unlock*.
+Only a named example licenses a link back from a word. A shared string is
+insufficient evidence. Productivity is advice for coining a new word, independent
+of the frequency of existing words.
+
+The first English set draws on Cambridge's [prefixes](https://dictionary.cambridge.org/us/grammar/british-grammar/prefixes)
+and [suffixes](https://dictionary.cambridge.org/us/grammar/british-grammar/suffixes)
+and [Morphology, a reference manual](https://e.kul.pl/files/109368/public/skrypt_2ba.pdf#page=16).
+Check that the base and result both have dictionary pages. Run
+`.venv/bin/python lexicon/affixes.py` to validate and export, then commit the
+resource in the dictionary service. The service carries the catalogue with its
+release. Ordinary writers, headword lists, entry schema 4 and the word request
+queue are independent of it.
+
 ## Manually approved demand
 
 **Operations → Demand** saves reviewed misses as `DemandHeadword` in Studio. The editor

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Learner affix",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "form", "kind", "patterns", "caution"],
+  "properties": {
+    "language": {"type": "string", "pattern": "^[a-z]{2,3}$"},
+    "kind": {"enum": ["prefix", "suffix"]},
+    "form": {"type": "string"},
+    "patterns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/pattern"}},
+    "caution": {"$ref": "#/$defs/text"}
+  },
+  "if": {"properties": {"kind": {"const": "prefix"}}},
+  "then": {"properties": {"form": {"pattern": "^[^\\s-]+-$"}}},
+  "else": {"properties": {"form": {"pattern": "^-[^\\s-]+$"}}},
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "pattern": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseClass", "resultClass", "meaning", "productivity", "examples"],
+      "properties": {
+        "baseClass": {"$ref": "#/$defs/text"},
+        "resultClass": {"$ref": "#/$defs/text"},
+        "meaning": {"$ref": "#/$defs/text"},
+        "productivity": {"$ref": "#/$defs/text"},
+        "examples": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/example"}}
+      }
+    },
+    "example": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "word", "gloss"],
+      "properties": {
+        "base": {"$ref": "#/$defs/text"},
+        "word": {"$ref": "#/$defs/text"},
+        "gloss": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}

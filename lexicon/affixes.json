@@ -1,0 +1,382 @@
+[
+  {
+    "language": "en",
+    "form": "un-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "adjective",
+        "resultClass": "adjective",
+        "meaning": "The opposite of a quality",
+        "productivity": "Works with many adjectives, especially ones that describe a state.",
+        "examples": [
+          {
+            "base": "happy",
+            "word": "unhappy",
+            "gloss": "not happy"
+          },
+          {
+            "base": "fair",
+            "word": "unfair",
+            "gloss": "not fair"
+          }
+        ]
+      },
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Reverse an action",
+        "productivity": "Use it when something can be put back the way it was.",
+        "examples": [
+          {
+            "base": "lock",
+            "word": "unlock",
+            "gloss": "open a lock"
+          },
+          {
+            "base": "tie",
+            "word": "untie",
+            "gloss": "undo a knot"
+          }
+        ]
+      }
+    ],
+    "caution": "Some adjectives take a different prefix. The opposite of possible is impossible."
+  },
+  {
+    "language": "en",
+    "form": "re-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Do something again",
+        "productivity": "Works with many actions you can repeat, especially when you want a different result.",
+        "examples": [
+          {
+            "base": "write",
+            "word": "rewrite",
+            "gloss": "write a new version"
+          },
+          {
+            "base": "read",
+            "word": "reread",
+            "gloss": "read again"
+          },
+          {
+            "base": "paint",
+            "word": "repaint",
+            "gloss": "give a fresh coat of paint"
+          }
+        ]
+      }
+    ],
+    "caution": "A hyphen can change the meaning. To re-sign a contract is to sign it again. To resign is to leave a job."
+  },
+  {
+    "language": "en",
+    "form": "mis-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Do something the wrong way",
+        "productivity": "Useful for actions where someone can make a mistake.",
+        "examples": [
+          {
+            "base": "understand",
+            "word": "misunderstand",
+            "gloss": "get the wrong idea"
+          },
+          {
+            "base": "spell",
+            "word": "misspell",
+            "gloss": "spell incorrectly"
+          },
+          {
+            "base": "judge",
+            "word": "misjudge",
+            "gloss": "form a wrong opinion"
+          }
+        ]
+      }
+    ],
+    "caution": "Keep both letters when the verb starts with s. Write misspell with two s’s."
+  },
+  {
+    "language": "en",
+    "form": "over-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Do more than needed",
+        "productivity": "Works well when an action has a natural limit, such as a time or a price.",
+        "examples": [
+          {
+            "base": "cook",
+            "word": "overcook",
+            "gloss": "cook for too long"
+          },
+          {
+            "base": "pay",
+            "word": "overpay",
+            "gloss": "pay too much"
+          },
+          {
+            "base": "sleep",
+            "word": "oversleep",
+            "gloss": "sleep past the intended time"
+          }
+        ]
+      }
+    ],
+    "caution": "Overtake has its own meaning. On the road it means to pass another vehicle."
+  },
+  {
+    "language": "en",
+    "form": "under-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Do less than needed",
+        "productivity": "Works when you can compare an amount with a standard or a target.",
+        "examples": [
+          {
+            "base": "pay",
+            "word": "underpay",
+            "gloss": "pay someone too little"
+          },
+          {
+            "base": "estimate",
+            "word": "underestimate",
+            "gloss": "guess too low"
+          }
+        ]
+      }
+    ],
+    "caution": "In underground, under describes a position. It means below the ground."
+  },
+  {
+    "language": "en",
+    "form": "pre-",
+    "kind": "prefix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "verb",
+        "meaning": "Do something in advance",
+        "productivity": "Useful when one action prepares for a later event.",
+        "examples": [
+          {
+            "base": "heat",
+            "word": "preheat",
+            "gloss": "heat an oven before cooking"
+          },
+          {
+            "base": "order",
+            "word": "preorder",
+            "gloss": "order before release"
+          },
+          {
+            "base": "view",
+            "word": "preview",
+            "gloss": "see before the public does"
+          }
+        ]
+      }
+    ],
+    "caution": "The first letters of prefer do not tell you that something happens in advance."
+  },
+  {
+    "language": "en",
+    "form": "-ness",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "adjective",
+        "resultClass": "noun",
+        "meaning": "The quality or state of being something",
+        "productivity": "You can use this with many adjectives, including newly coined ones.",
+        "examples": [
+          {
+            "base": "happy",
+            "word": "happiness",
+            "gloss": "the state of being happy"
+          },
+          {
+            "base": "kind",
+            "word": "kindness",
+            "gloss": "the quality of being kind"
+          },
+          {
+            "base": "dark",
+            "word": "darkness",
+            "gloss": "the absence of light"
+          }
+        ]
+      }
+    ],
+    "caution": "After a consonant, final y often changes to i. Think of happy and happiness."
+  },
+  {
+    "language": "en",
+    "form": "-less",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "noun",
+        "resultClass": "adjective",
+        "meaning": "Without something",
+        "productivity": "Works with many nouns when the absence of something matters.",
+        "examples": [
+          {
+            "base": "home",
+            "word": "homeless",
+            "gloss": "without a home"
+          },
+          {
+            "base": "care",
+            "word": "careless",
+            "gloss": "taking too little care"
+          },
+          {
+            "base": "hope",
+            "word": "hopeless",
+            "gloss": "without hope"
+          }
+        ]
+      }
+    ],
+    "caution": "Priceless means extremely valuable. It can describe something too precious to put a price on."
+  },
+  {
+    "language": "en",
+    "form": "-ful",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "noun",
+        "resultClass": "adjective",
+        "meaning": "Having or showing a quality",
+        "productivity": "Often used with qualities and feelings. Check an example before using it with a new noun.",
+        "examples": [
+          {
+            "base": "care",
+            "word": "careful",
+            "gloss": "taking care"
+          },
+          {
+            "base": "help",
+            "word": "helpful",
+            "gloss": "giving help"
+          },
+          {
+            "base": "use",
+            "word": "useful",
+            "gloss": "serving a purpose"
+          }
+        ]
+      }
+    ],
+    "caution": "The ending has one l, even though the word full has two."
+  },
+  {
+    "language": "en",
+    "form": "-able",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "adjective",
+        "meaning": "Something can be done to it",
+        "productivity": "Works especially well with verbs that take an object. If you can wash a fabric, it is washable.",
+        "examples": [
+          {
+            "base": "wash",
+            "word": "washable",
+            "gloss": "can be washed"
+          },
+          {
+            "base": "read",
+            "word": "readable",
+            "gloss": "easy to read"
+          },
+          {
+            "base": "love",
+            "word": "lovable",
+            "gloss": "easy to love"
+          }
+        ]
+      }
+    ],
+    "caution": "Some words use -ible instead. Learn the spelling of visible and flexible as whole words."
+  },
+  {
+    "language": "en",
+    "form": "-er",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "verb",
+        "resultClass": "noun",
+        "meaning": "A person or thing that does something",
+        "productivity": "Useful for new jobs, habits and devices.",
+        "examples": [
+          {
+            "base": "teach",
+            "word": "teacher",
+            "gloss": "someone who teaches"
+          },
+          {
+            "base": "drive",
+            "word": "driver",
+            "gloss": "someone who drives"
+          },
+          {
+            "base": "read",
+            "word": "reader",
+            "gloss": "someone who reads"
+          }
+        ]
+      }
+    ],
+    "caution": "The -er in smaller compares two things. It does not name a person or a tool."
+  },
+  {
+    "language": "en",
+    "form": "-ly",
+    "kind": "suffix",
+    "patterns": [
+      {
+        "baseClass": "adjective",
+        "resultClass": "adverb",
+        "meaning": "Describe how an action happens",
+        "productivity": "Works with many adjectives that describe a way of doing something.",
+        "examples": [
+          {
+            "base": "quick",
+            "word": "quickly",
+            "gloss": "at high speed"
+          },
+          {
+            "base": "easy",
+            "word": "easily",
+            "gloss": "with little effort"
+          },
+          {
+            "base": "slow",
+            "word": "slowly",
+            "gloss": "at low speed"
+          }
+        ]
+      }
+    ],
+    "caution": "Fast already works as an adverb. Say “run fast”. Friendly is usually an adjective."
+  }
+]
