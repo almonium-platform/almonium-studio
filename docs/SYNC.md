@@ -25,11 +25,15 @@ is production (`SYNC_PEERS=prod`, promotion target `prod`). What follows describ
 it ran with both; the staging rows no longer apply.
 
 Staging's catalogue is kept full by announcement: production's processor sends every
-publication, withdrawal and cover choice to the URLs in `ALMONIUM_API_MIRROR_URLS` (staging's
+publication and withdrawal to the URLs in `ALMONIUM_API_MIRROR_URLS` (staging's
 backend) after the main API, with the same publisher secret and without the main API's job id.
 A mirror that fails is logged and never blocks production. `manage.py announce_library` sends
 the whole published library, originals first, to an empty mirror. Questions (rights check,
 wanted queue, cover candidates) and readers' import callbacks go to `ALMONIUM_API_URL` alone.
+
+Cover decisions also go only to the main API. The staging web client reads the public cover
+index and versioned images directly from production. A crop or replacement is visible on
+the next index refresh. No cover announcement or background copy to staging is needed.
 
 **Paused since 3 December 2026.** The laptop's timer is stopped and disabled
 (`systemctl --user disable --now almonium-sync.timer`) until the sync is rebuilt. Every pass

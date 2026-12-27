@@ -32,7 +32,7 @@ def mirror_urls() -> list[str]:
     """Other product APIs that are told what this processor's library holds.
 
     Since 3 December 2026 staging's backend reads books from production's processor, so its
-    catalogue is filled by announcing every publication, withdrawal and cover choice to it as
+    catalogue is filled by announcing every publication and withdrawal to it as
     well (``ALMONIUM_API_MIRROR_URLS``, comma-separated base URLs, the same publisher secret).
     Questions (a rights check, the wanted queue, a cover's candidates) and per-user callbacks
     go to ``ALMONIUM_API_URL`` alone.

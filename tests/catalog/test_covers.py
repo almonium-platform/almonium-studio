@@ -169,7 +169,7 @@ def test_nothing_good_anywhere_is_recorded_as_such(monkeypatch):
     assert almonium.decision["reason"].startswith("Only a title page.")
 
 
-def test_the_decision_is_told_to_the_mirrors_as_well(monkeypatch):
+def test_only_the_main_api_receives_cover_decisions(monkeypatch):
     from almonium_studio.publishing import publication
 
     monkeypatch.setattr(covers.museums, "candidates", lambda *args: ([], 0))
@@ -189,7 +189,8 @@ def test_the_decision_is_told_to_the_mirrors_as_well(monkeypatch):
 
     covers.choose_cover("frankenstein", sheets_of=sheets_of)
 
-    assert told == [("/internal/covers/decisions", almonium.decision, "PUT")]
+    assert [path for path, _ in almonium.calls].count("/decisions") == 1
+    assert told == []
 
 
 def test_a_held_call_records_nothing_and_leaves_the_work_pending(monkeypatch):

@@ -545,16 +545,9 @@ def choose_cover(
 
 
 def tell(decision: dict[str, Any]) -> str:
-    """Tell this environment's API and its mirrors of a decision; the API's status for it."""
+    """Publish once to the main API. Both deployed shelves read its public artwork."""
 
-    from almonium_studio.publishing.publication import announce_to_mirrors
-
-    status = almonium("/decisions", decision, method="PUT")["status"]
-    # a mirror's shelf shows the same cover; the decision carries everything it needs
-    announce_to_mirrors(
-        "/internal/covers/decisions", decision, failure="Cover decision failed", method="PUT"
-    )
-    return status
+    return almonium("/decisions", decision, method="PUT")["status"]
 
 
 def keep(decision: dict[str, Any], decided_at=None) -> bool:
@@ -577,7 +570,7 @@ def keep(decision: dict[str, Any], decided_at=None) -> bool:
 
 def receive(row: dict[str, Any]) -> dict[str, Any]:
     """A decision another studio made (the laptop's, pushed by the sync): kept, and told to this
-    environment's API and mirrors. No model is asked. An older one than is kept is left."""
+    environment's API. No model is asked. An older one than is kept is left."""
 
     from django.utils.dateparse import parse_datetime
 
