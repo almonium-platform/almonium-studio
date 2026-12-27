@@ -303,13 +303,13 @@ def check(lang, item):
     if item["omit"].strip():
         return None
     variants = item["variants"]
-    # Orthographic variants can differ by ß vs ss, which full case folding merges.
-    seen = {form.lower()}
+    # Variants describe spelling itself, including capitalization and ß vs ss.
+    seen = {form}
     for variant in variants:
         other = variant["form"]
-        if kind(other) != direction or other.lower() in seen or not variant["when"].strip():
+        if kind(other) != direction or other in seen or not variant["when"].strip():
             raise ValueError(f"invalid variant {other!r} of {form!r}")
-        seen.add(other.lower())
+        seen.add(other)
     patterns = []
     for raw in item["patterns"]:
         pattern = raw.copy()
@@ -351,26 +351,48 @@ def write_batch(lang, folder, account, batch):
     return guides, omitted, issues
 
 
+def batches(lang, inventory, previous, issues):
+    """Keep ambiguous spellings separate so checking them never regroups paid batches."""
+    seen = {form.casefold() for form in existing(lang)}
+    variants = {}
+    for guide in previous:
+        seen.add(guide["form"].casefold())
+        for variant in guide["variants"]:
+            variants[variant["form"].casefold()] = guide["form"]
+
+    items, ambiguous = [], []
+    for candidate in inventory:
+        form = candidate["form"]
+        key = form.casefold()
+        if key in seen or not MARKED.fullmatch(form):
+            issues[form] = "Repeated or unmarked candidate"
+            continue
+        seen.add(key)
+        if key in variants:
+            hint = (
+                f"Also a possible spelling of {variants[key]}. Only cover the distinct "
+                "derivational use below. Omit if it is just the same morpheme. " + candidate["hint"]
+            )
+            ambiguous.append(candidate | {"hint": hint})
+        else:
+            for other in candidate["variants"]:
+                variants[other.casefold()] = form
+            items.append(candidate)
+    for group in (items, ambiguous):
+        for offset in range(0, len(group), BATCH):
+            yield group[offset : offset + BATCH]
+
+
 def write(lang, folder, account, stop, workers=1):
     inventory = json.loads((folder / "inventory.json").read_text(encoding="utf-8"))
     jsonschema.validate({"items": inventory}, LIST)
-    drafts = prior(lang, folder)
-    seen = {form.casefold() for form in [*existing(lang), *spellings(drafts)]}
-    items = []
+    previous = prior(lang, folder)
+    drafts = []
     issues = {}
-    for candidate in inventory:
-        form = candidate["form"]
-        if form.casefold() in seen or not MARKED.fullmatch(form):
-            issues[form] = "Repeated or unmarked candidate"
-            continue
-        seen.add(form.casefold())
-        seen.update(v.casefold() for v in candidate["variants"])
-        items.append(candidate)
 
-    def group(offset):
+    def group(batch):
         if stop.is_set():
             return None
-        batch = items[offset : offset + BATCH]
         print(lang, "writing", *[x["form"] for x in batch], flush=True)
         try:
             return write_batch(lang, folder, account, batch)
@@ -380,7 +402,7 @@ def write(lang, folder, account, stop, workers=1):
 
     omitted = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for result in pool.map(group, range(0, len(items), BATCH)):
+        for result in pool.map(group, batches(lang, inventory, previous, issues)):
             if result is None:
                 continue
             guides, refused, faults = result
@@ -389,6 +411,9 @@ def write(lang, folder, account, stop, workers=1):
             issues.update(faults)
     if stop.is_set():
         return
+    order = {row["form"]: index for index, row in enumerate(inventory)}
+    drafts.sort(key=lambda g: order[g["form"]])
+    drafts = previous + drafts
     result = dict(language=lang, writer=WRITER, drafts=drafts, omitted=omitted, issues=issues)
     save(folder / "drafts.json", result)
     print(lang, len(drafts), "drafts", len(omitted), "omitted", len(issues), "issues", flush=True)

@@ -78,6 +78,12 @@ array of alternative marked spellings, and a short `hint`. These candidates
 go to the writer first, followed by new discoveries. Keep the inputs fixed
 when resuming so batch boundaries and paid requests stay the same.
 
+A form listed as a variant may have a separate use. For example, Italian
+*-istica* can form a noun and also occur as the feminine form of *-istico*.
+The writer checks these candidates in separate batches and asks for a guide
+only for the distinct use. It keeps case and spelling distinctions within
+an entry, while matching catalogue headwords case insensitively.
+
 Read `drafts.json` for the guides, omissions and validation issues. Review
 each pattern, its productivity and both example pairs before adding anything
 to the editorial catalogue. Drafts can include spelling variants and when to

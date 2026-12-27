@@ -158,7 +158,13 @@ def test_extend_inventory_preserves_guides_and_checks_suggestions_and_discoverie
             assert "-lık, -lik" in prompt
             assert "-ci/-çi" in prompt
             return [candidate(form) for form in ("-lik", "-çi", "-siz")]
-        assert [r["form"] for r in json.loads(prompt.split("Candidates: ")[1])] == ["-ci", "-siz"]
+        batch = json.loads(prompt.split("Candidates: ")[1])
+        if batch[0]["form"] == "-lik":
+            assert [row["form"] for row in batch] == ["-lik", "-çi"]
+            assert "possible spelling of -lık" in batch[0]["hint"]
+            assert "possible spelling of -ci" in batch[1]["hint"]
+            return [answer("-lik") | {"omit": "Same morpheme"}, answer("-çi")]
+        assert [r["form"] for r in batch] == ["-ci", "-siz"]
         return [answer("-ci"), answer("-siz")]
 
     monkeypatch.setattr(writer, "paid", respond)
@@ -166,8 +172,9 @@ def test_extend_inventory_preserves_guides_and_checks_suggestions_and_discoverie
     writer.write("tr", tmp_path, ".codex", threading.Event())
     result = json.loads((tmp_path / "drafts.json").read_text())
     assert result["drafts"][0] == old
-    assert [r["form"] for r in result["drafts"]] == ["-lık", "-ci", "-siz"]
-    assert set(result["issues"]) == {"-lik", "-çi"}
+    assert [r["form"] for r in result["drafts"]] == ["-lık", "-ci", "-çi", "-siz"]
+    assert result["omitted"] == [{"form": "-lik", "reason": "Same morpheme"}]
+    assert not result["issues"]
 
 
 def test_no_extra_forms_is_a_valid_discovery_result(tmp_path, monkeypatch):
@@ -220,5 +227,8 @@ def test_keep_distinct_spellings_even_if_full_case_folding_merges_them():
     swiss = {"form": "-mässig", "when": "Schweizer Schreibweise"}
     draft = writer.check("de", answer("-mäßig") | {"variants": [swiss]})
     assert draft["variants"] == [swiss]
+    lower = {"form": "franken-", "when": "Informal lowercase spelling"}
+    english = writer.check("en", answer("Franken-") | {"variants": [lower]})
+    assert english["variants"] == [lower]
     with pytest.raises(ValueError, match="invalid variant"):
-        writer.check("de", answer("-mäßig") | {"variants": [swiss | {"form": "-MÄẞIG"}]})
+        writer.check("en", answer("Franken-") | {"variants": [lower, lower]})
