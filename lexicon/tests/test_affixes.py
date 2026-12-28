@@ -38,3 +38,14 @@ def test_productivity_and_distinct_examples_are_required_for_each_use():
     pattern["examples"][1]["word"] = pattern["examples"][0]["word"]
     with pytest.raises(ValueError, match="Repeated or unchanged"):
         affixes.validate([entry])
+
+
+def test_review_levels_belong_to_individual_patterns():
+    entries = affixes.read("affixes.json")
+    assert len({e["language"] for e in entries}) >= 15
+    paired = next(e for e in entries if e["language"] == "de" and e["form"] == "ge-...-t")
+    assert paired["kind"] == "circumfix"
+    assert paired["patterns"][0]["level"] in {"productive", "restricted", "recognition"}
+    paired["patterns"][0]["level"] = "frequent"
+    with pytest.raises(ValidationError):
+        affixes.validate([paired])

@@ -12,6 +12,12 @@ import affix_pass as writer  # noqa: E402
 import affixes  # noqa: E402
 
 
+@pytest.fixture
+def initial_catalogue(monkeypatch):
+    # Keep simulated writing batches independent of the growing catalogue.
+    monkeypatch.setattr(writer, "existing", lambda lang: [candidate("un-")] if lang == "en" else [])
+
+
 def candidate(form):
     return {"form": form, "variants": [], "hint": "A state"}
 
@@ -67,10 +73,11 @@ def test_spelling_variants_have_a_condition_and_the_same_direction():
             writer.check("tr", answer() | {"variants": [variant | {"form": bad}]})
 
 
-def test_paired_forms_are_drafts_only():
+def test_paired_forms_require_both_sides():
     draft = writer.check("de", answer("ge-...-e"))
     assert draft["kind"] == "circumfix"
-    draft.pop("variants")
+    affixes.validate([draft])
+    draft["form"] = "ge-...-"
     with pytest.raises(ValidationError):
         affixes.validate([draft])
 
@@ -89,6 +96,7 @@ def test_answer_is_matched_by_form_and_a_bad_member_does_not_discard_its_neighbo
     assert set(issues) == {"co-", "un-", "-er"}
 
 
+@pytest.mark.usefixtures("initial_catalogue")
 def test_completed_groups_are_reused_after_a_hold(monkeypatch, tmp_path):
     calls = []
 
@@ -124,6 +132,7 @@ def test_restoration_requires_the_original_receipt(tmp_path):
     assert writer.paid(".codex", tmp_path / "answers", "prompt", writer.LIST) == rows
 
 
+@pytest.mark.usefixtures("initial_catalogue")
 def test_writer_skips_duplicates_and_invalid_forms_but_has_no_language_limit(tmp_path, monkeypatch):
     forms = ["un-", "invalid", "a-", "A-"] + [f"a{i}-" for i in range(50)]
     writer.save(tmp_path / "inventory.json", [candidate(form) for form in forms])
@@ -143,6 +152,7 @@ def test_writer_skips_duplicates_and_invalid_forms_but_has_no_language_limit(tmp
     }
 
 
+@pytest.mark.usefixtures("initial_catalogue")
 def test_extend_inventory_preserves_guides_and_checks_suggestions_and_discoveries(
     tmp_path, monkeypatch
 ):
@@ -205,6 +215,7 @@ def test_a_changed_selection_cannot_replace_a_paid_inventory(tmp_path, monkeypat
     assert json.loads((tmp_path / "inventory.json").read_text()) == [candidate("-li")]
 
 
+@pytest.mark.usefixtures("initial_catalogue")
 def test_spare_workers_write_concurrently_and_keep_inventory_order(tmp_path, monkeypatch):
     folder = tmp_path / writer.WRITER / "tr"
     writer.save(folder / "inventory.json", [candidate("-lık"), candidate("-ci")])

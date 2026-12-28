@@ -17,7 +17,7 @@ the backend's.
 
 ## Productive affixes
 
-`lexicon/affixes.json` holds a small editorial catalogue. Its independent
+`lexicon/affixes.json` holds the editorial catalogue in 15 languages. Its independent
 `lexicon/affix.schema.json` defines a marked form and direction, one or more
 patterns and a caution. Each pattern records what it attaches to, what it
 makes, its meaning, how freely it makes new words and at least two examples.
@@ -30,7 +30,15 @@ of the frequency of existing words.
 The first English set draws on Cambridge's [prefixes](https://dictionary.cambridge.org/us/grammar/british-grammar/prefixes)
 and [suffixes](https://dictionary.cambridge.org/us/grammar/british-grammar/suffixes)
 and [Morphology, a reference manual](https://e.kul.pl/files/109368/public/skrypt_2ba.pdf#page=16).
-Check that the base and result both have dictionary pages. Run
+The service checks both sides against published headwords at read time.
+Unpublished examples remain readable as plain text. A spelling can be a
+variant in one guide and the principal form in another. Keep both uses.
+The optional per-pattern `level` records an explicit editorial decision.
+`productive` allows new formations, `restricted` limits them to particular
+contexts or bases, and `recognition` recommends learning existing words.
+Leave it absent when only the written advice has been reviewed.
+
+Run
 `.venv/bin/python lexicon/affixes.py` to validate and export, then commit the
 resource in the dictionary service. The service carries the catalogue with its
 release. Ordinary writers, headword lists, entry schema 4 and the word request
@@ -86,9 +94,8 @@ an entry, while matching catalogue headwords case insensitively.
 
 Read `drafts.json` for the guides, omissions and validation issues. Review
 each pattern, its productivity and both example pairs before adding anything
-to the editorial catalogue. Drafts can include spelling variants and when to
-use them, and paired forms such as German *ge-...-e*. Those features need
-client support before publication. Neither step changes dictionary entries,
+to the editorial catalogue. Guides can include spelling variants and when to
+use them, and paired forms such as German *ge-...-e*. Neither step changes dictionary entries,
 publishes guides or infers word formation for other headwords.
 
 ## Manually approved demand

@@ -63,20 +63,7 @@ STRING = {"type": "string"}
 LIST = record(items=array(record(form=STRING, variants=array(STRING), hint=STRING)))
 
 
-def marked(part):
-    return re.compile(rf"(?:{part}-|-{part}|{part}-\.\.\.-{part})")
-
-
-PART = r"[^\s.-]+"
-MARKED = marked(PART)
-# An internal hyphen can be part of a spelling, e.g. the -a-thon variant of -athon.
-VARIANT = marked(rf"{PART}(?:-{PART})*")
-
-
-def kind(form, *, variant=False):
-    if not (VARIANT if variant else MARKED).fullmatch(form):
-        raise ValueError(f"unmarked affix {form!r}")
-    return "circumfix" if "..." in form else "prefix" if form.endswith("-") else "suffix"
+kind = affixes.kind
 
 
 def candidates(lang):
@@ -95,7 +82,7 @@ def candidates(lang):
 
 
 def existing(lang):
-    return [e["form"] for e in affixes.read("affixes.json") if e["language"] == lang]
+    return [e for e in affixes.read("affixes.json") if e["language"] == lang]
 
 
 def prior(lang, folder):
@@ -120,7 +107,7 @@ def inventory(lang, previous=(), suggestions=()):
     return INVENTORY.format(
         name=prompting.LANG_NAME[lang],
         lang=lang,
-        existing=", ".join([*existing(lang), *spellings(previous)]) or "none",
+        existing=", ".join([*spellings(existing(lang)), *spellings(previous)]) or "none",
         suggestions=" ".join("/".join([s["form"], *s["variants"]]) for s in suggestions) or "none",
         candidates=" ".join(candidates(lang)),
     ), LIST
@@ -311,14 +298,6 @@ def check(lang, item):
     direction = kind(form)
     if item["omit"].strip():
         return None
-    variants = item["variants"]
-    # Variants describe spelling itself, including capitalization and ß vs ss.
-    seen = {form}
-    for variant in variants:
-        other = variant["form"]
-        if kind(other, variant=True) != direction or other in seen or not variant["when"].strip():
-            raise ValueError(f"invalid variant {other!r} of {form!r}")
-        seen.add(other)
     patterns = []
     for raw in item["patterns"]:
         pattern = raw.copy()
@@ -328,10 +307,10 @@ def check(lang, item):
         ]
         patterns.append(pattern)
     guide = dict(
-        language=lang, kind=direction, form=form, patterns=patterns, caution=item["caution"]
+        language=lang, kind=direction, form=form, patterns=patterns, caution=item["caution"], variants=item["variants"]
     )
-    affixes.validate([guide], draft=True)
-    return dict(guide, variants=variants)
+    affixes.validate([guide])
+    return guide
 
 
 def write_batch(lang, folder, account, batch):
@@ -362,9 +341,9 @@ def write_batch(lang, folder, account, batch):
 
 def batches(lang, inventory, previous, issues):
     """Keep ambiguous spellings separate so checking them never regroups paid batches."""
-    seen = {form.casefold() for form in existing(lang)}
+    seen = set()
     variants = {}
-    for guide in previous:
+    for guide in [*existing(lang), *previous]:
         seen.add(guide["form"].casefold())
         for variant in guide["variants"]:
             variants[variant["form"].casefold()] = guide["form"]
@@ -373,7 +352,7 @@ def batches(lang, inventory, previous, issues):
     for candidate in inventory:
         form = candidate["form"]
         key = form.casefold()
-        if key in seen or not MARKED.fullmatch(form):
+        if key in seen or not affixes.MARKED.fullmatch(form):
             issues[form] = "Repeated or unmarked candidate"
             continue
         seen.add(key)

@@ -3,18 +3,32 @@
   "title": "Learner affix",
   "type": "object",
   "additionalProperties": false,
-  "required": ["language", "form", "kind", "patterns", "caution"],
+  "required": ["language", "form", "kind", "variants", "patterns", "caution"],
   "properties": {
     "language": {"type": "string", "pattern": "^[a-z]{2,3}$"},
-    "kind": {"enum": ["prefix", "suffix"]},
+    "kind": {"enum": ["prefix", "suffix", "circumfix"]},
     "form": {"type": "string"},
+    "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}},
     "patterns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/pattern"}},
     "caution": {"$ref": "#/$defs/text"}
   },
   "if": {"properties": {"kind": {"const": "prefix"}}},
-  "then": {"properties": {"form": {"pattern": "^[^\\s-]+-$"}}},
-  "else": {"properties": {"form": {"pattern": "^-[^\\s-]+$"}}},
+  "then": {"properties": {"form": {"pattern": "^[^\\s.-]+-$"}}},
+  "else": {
+    "if": {"properties": {"kind": {"const": "suffix"}}},
+    "then": {"properties": {"form": {"pattern": "^-[^\\s.-]+$"}}},
+    "else": {"properties": {"form": {"pattern": "^[^\\s.-]+-\\.\\.\\.-[^\\s.-]+$"}}}
+  },
   "$defs": {
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "when"],
+      "properties": {
+        "form": {"$ref": "#/$defs/text"},
+        "when": {"$ref": "#/$defs/text"}
+      }
+    },
     "text": {"type": "string", "pattern": "\\S"},
     "pattern": {
       "type": "object",
@@ -24,6 +38,7 @@
         "baseClass": {"$ref": "#/$defs/text"},
         "resultClass": {"$ref": "#/$defs/text"},
         "meaning": {"$ref": "#/$defs/text"},
+        "level": {"enum": ["productive", "restricted", "recognition"]},
         "productivity": {"$ref": "#/$defs/text"},
         "examples": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"$ref": "#/$defs/example"}}
       }
