@@ -82,8 +82,8 @@ def factory_switch_view(request: HttpRequest) -> HttpResponse:
         set_only_started(on, by=str(request.user))
         messages.info(
             request,
-            "Only work already started is finished: no new book, production, level or language "
-            "is begun; held work is still taken up."
+            "Probes finish and save their results. Existing work can resume. "
+            "No new books, full adaptations or languages will start."
             if on
             else "New work may be started again: the factory and the production buttons begin "
             "new books, and productions begin each level and language they name.",

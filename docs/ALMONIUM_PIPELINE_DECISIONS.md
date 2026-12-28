@@ -6393,3 +6393,11 @@ book went on with what its file said. Two things changed the same day:
 two senses) call OpenAI's API themselves and are not behind this switch. `openai:<model>`
 seats and the Batch service still work for the steps that survive them; nothing names one.
 
+## A probe and a full adaptation start separately (28 December 2026)
+
+The owner wants to keep the answer to whether a book can be adapted even when
+spending on new drafts has stopped. This refines the 1 December decision on
+**Finish started work only**. A B1 or B2 probe can finish. Passing it records
+the verdict and leaves the full book unstarted. A full adaptation already queued
+for that source and level can finish, including retries. A later order can reuse
+a current probe without paying for the sample again.

@@ -6,8 +6,11 @@ or a language that no production of its source has begun. What is begun is finis
 production is on, the levels and languages held or stopped part way (a failed edition is work
 started), and held productions started again with what they carry.
 
-Something counts as begun for a source when any of its productions has an outcome for it other
-than "not attempted", has started one of its paid steps (``starts``), or has an edition for it,
+A level probe and the full adaptation are separate jobs. A probe can finish and keep its
+verdict without starting a book. Only a full book job can resume writing the book.
+
+A target counts as begun for a source when any of its productions has an outcome for it other
+than "not attempted" or "not started", has an active paid step, has an edition for it,
 or when an edition of it exists already (a level of the source's own language, or a translation).
 """
 
@@ -51,11 +54,25 @@ def _step_target(key: str) -> str | None:
 
 def _begun_in(state: dict, target: str) -> bool:
     outcome = ((state.get("outcomes") or {}).get(target) or {}).get("outcome")
-    if outcome not in (None, NOT_ATTEMPTED, NOT_STARTED):
+    if outcome == NOT_STARTED:
+        # A completed probe can have a start counter even though the book never began.
+        return False
+    if outcome not in (None, NOT_ATTEMPTED):
         return True
     if target in (state.get("editions") or {}):
         return True
     return any(_step_target(key) == target for key in (state.get("starts") or {}))
+
+
+def writing_begun(source: Edition, level: str) -> bool:
+    """Look for the full book job, including a prior attempt without an assessed level."""
+    return source.derived_editions.filter(
+        edition_type=Edition.EditionType.ADAPTATION,
+        withdrawal_requested_at__isnull=True,
+        pipeline_runs__stage=PipelineRun.Stage.ADAPT,
+        pipeline_runs__summary__target_level=level,
+        pipeline_runs__summary__has_key="plan",
+    ).exists()
 
 
 def begun(run: PipelineRun, state: dict, target: str, *, is_level: bool) -> bool:
@@ -66,7 +83,10 @@ def begun(run: PipelineRun, state: dict, target: str, *, is_level: bool) -> bool
     source = run.edition
     editions = Edition.objects.filter(source_edition=source)
     if is_level:
-        if editions.filter(language=source.language, cefr_level=target).exists():
+        if (
+            writing_begun(source, target)
+            or editions.filter(language=source.language, cefr_level=target).exists()
+        ):
             return True
     elif editions.filter(language=target).exists():
         return True

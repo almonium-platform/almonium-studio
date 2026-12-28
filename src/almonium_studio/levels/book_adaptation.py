@@ -35,6 +35,7 @@ from almonium_studio.levels.adaptation import (
     source_snapshot,
     writers,
 )
+from almonium_studio.productions.only_started import only_started
 from almonium_studio.translations.ai_translation import _unique_slug
 
 logger = logging.getLogger(__name__)
@@ -176,7 +177,12 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
     key = f"{source.id}:{operation}:{input_hash}"
     run = PipelineRun.objects.filter(idempotency_key=key).select_related("edition").first()
     if run is None:
-        edition = _stranded(source, target_level, modernisation) or Edition.objects.create(
+        stranded = _stranded(source, target_level, modernisation)
+        if stranded is None and not modernisation and only_started():
+            raise ValueError(
+                "Only work already started is being finished. A probe does not start a full book."
+            )
+        edition = stranded or Edition.objects.create(
             work=source.work,
             source_edition=source,
             slug=_unique_slug(

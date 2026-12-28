@@ -63,7 +63,7 @@ from almonium_studio.jobs import causes
 from almonium_studio.jobs.causes import Cause, StillRunning, causes_of
 from almonium_studio.levels.fidelity_audit import backed
 from almonium_studio.productions import long_books
-from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started
+from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started, writing_begun
 
 logger = logging.getLogger(__name__)
 
@@ -951,13 +951,13 @@ def _apply(state: dict, track: dict, target: str, step: str, move: tuple) -> Non
         _log(state, target, step, f"READY: {move[1]}")
         following = track["index"] + 1
     elif kind == "unstarted":
-        # the dashboard's setting: only work already started is finished, and nothing has
-        # begun this one; it is neither made nor a verdict on the book
-        state["outcomes"][target] = {
-            "outcome": NOT_STARTED,
-            "reasons": ["Only work already started is being finished."],
-        }
-        _log(state, target, step, "NOT STARTED: only work already started is being finished.")
+        reason = (
+            f"The {target} probe passed. Full adaptation deferred while finishing started work."
+            if step == "write"
+            else "Only work already started is being finished."
+        )
+        state["outcomes"][target] = {"outcome": NOT_STARTED, "reasons": [reason]}
+        _log(state, target, step, f"NOT STARTED: {reason}")
         following = track["index"] + 1
     elif kind == "skip":
         state["outcomes"][target] = {"outcome": "not needed", "note": move[1]}
@@ -1091,11 +1091,12 @@ def _first_step(state: dict, target: str) -> str:
 def _not_begun(run: PipelineRun, state: dict, track: str, target: str, step: str) -> bool:
     """Whether ``target`` is about to be begun for the first time (``only_started``).
 
-    Only a track at its first step can be: the source's analysis, which serves the levels, is
-    begun once it has been started; the probe and the translation, once any production of the
-    source has started or finished them or made their edition.
+    Check again when a probe hands off to writing. A passing verdict is reusable even
+    when the full edition must wait. A previous production can own the book job.
     """
 
+    if step == "write":
+        return not (state.get("books", {}).get(target) or writing_begun(run.edition, target))
     if step == "source":
         return "source analysis" not in state["starts"] and not begun(
             run, state, target, is_level=True

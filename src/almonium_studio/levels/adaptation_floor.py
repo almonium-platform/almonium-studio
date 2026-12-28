@@ -776,7 +776,14 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
 
 
 def ladder_context(edition: Edition, analysis: dict | None = None) -> dict:
+    from almonium_studio.productions.only_started import only_started, writing_begun
+
     rows = ladder(edition, analysis)
+    if only_started():
+        for row in rows:
+            if row["can_generate"] and not writing_begun(edition, row["level"]):
+                row["can_generate"] = False
+                row["note"] = "Result saved. Full adaptation waits until new work is allowed."
     return {
         "adaptation_ladder": rows,
         "adaptation_original_level": original_level(edition, analysis),

@@ -26,6 +26,7 @@ from almonium_studio.levels.adaptation_floor import (
     PROBE_VERSION,
     judge_standalone_pilot,
     ladder,
+    ladder_context,
     probe_sample,
     queue_probe,
     reached_levels,
@@ -365,6 +366,19 @@ def test_probe_never_samples_a_chapter_that_is_only_verse(source):
     # a dedication poem is kept whole by rule: the probe could not adapt it
     source.blocks.filter(chapter__sequence=1).update(block_type="verse_line")
     assert [c.sequence for c in probe_sample(source)] == [2, 3, 4]
+
+
+def test_finish_only_shows_the_probe_result_without_offering_a_new_book(source):
+    from almonium_studio.productions.only_started import set_only_started
+
+    run = queue_probe(source.id, "B2")
+    set_only_started(True)
+    run_probe(run.id, provider=Generator(), judge=Judge("B2"), auditor=Auditor([]))
+    row = ladder_context(source)["adaptation_ladder"][0]
+    assert row["state"] == "probe_passed" and not row["can_generate"]
+    assert "Result saved" in row["note"]
+    set_only_started(False)
+    assert ladder_context(source)["adaptation_ladder"][0]["can_generate"]
 
 
 def test_probe_passes_when_the_judge_is_at_target_and_the_audit_is_clean(source):

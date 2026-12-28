@@ -2090,9 +2090,59 @@ def test_a_language_stopped_part_way_before_is_finished(translating):
     assert "fr" not in run.summary["outcomes"]
 
 
+@pytest.mark.parametrize("level", ["B1", "B2"])
+def test_finishing_a_probe_keeps_the_verdict_without_starting_a_book(world, level):
+    from almonium_studio.productions.book_queues import Goal, unfinished_sources
+
+    run = queue_production(world.source.id, [level])
+    assert not advance(run.id)
+    assert world.calls == [f"probe {level}"]
+    set_only_started(True, by="owner")
+    world.ladder[level] = "probing"
+    assert not advance(run.id)
+    world.ladder[level] = "probe_passed"
+    run_to_the_end(run)
+
+    assert run.status == "succeeded"
+    assert run.summary["outcomes"][level]["outcome"] == "not started"
+    assert "probe passed" in run.summary["outcomes"][level]["reasons"][0]
+    assert world.calls == [f"probe {level}"]
+    assert not world.source.derived_editions.exists()
+    assert unfinished_sources(Goal.STARTED) == []
+    assert unfinished_sources(Goal.ADAPTATIONS) == [world.source.pk]
+
+    set_only_started(False)
+    run_to_the_end(queue_production(world.source.id, [level]))
+    assert world.calls.count(f"probe {level}") == 1
+    assert world.calls.count(f"book {level}") == 1
+
+
+def test_finish_only_keeps_a_failed_probe_verdict(world):
+    run = queue_production(world.source.id, ["B1"])
+    advance(run.id)
+    set_only_started(True)
+    world.ladder["B1"] = "probe_failed"
+    run_to_the_end(run)
+    assert run.summary["outcomes"]["B1"]["outcome"] == "not reached"
+    assert world.calls == ["probe B1"]
+
+
+def test_switch_after_probe_before_first_write_still_stops_a_new_book(world):
+    run = queue_production(world.source.id, ["B1"])
+    run.summary["tracks"]["levels"]["step"] = "write"
+    run.summary["starts"]["probe B1"] = 1
+    run.save()
+    set_only_started(True)
+    run_to_the_end(run)
+    assert run.summary["outcomes"]["B1"]["outcome"] == "not started"
+    assert "book B1" not in world.calls
+
+
 def test_the_level_below_one_finished_is_not_begun(world):
     run = queue_production(world.source.id, ["B2", "B1"])
-    advance(run.id)  # the source's analysis and the B2 probe are begun
+    advance(run.id)  # probe
+    advance(run.id)  # the full writing has now started
+    assert "book B2" in world.calls
     set_only_started(True, by="owner")
 
     run = run_to_the_end(run)

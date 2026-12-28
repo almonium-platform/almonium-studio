@@ -188,6 +188,19 @@ def test_windowing_preserves_all_blocks_and_empty_chapters(source, monkeypatch):
     assert run.edition.blocks.get(block_id="image").attributes["src"] == "cover.jpg"
 
 
+def test_finish_only_prevents_a_new_edition_but_reuses_existing_writing(source):
+    from almonium_studio.productions.only_started import set_only_started, writing_begun
+
+    run = queue_book(source.id, target_level="B2")
+    set_only_started(True)
+    assert writing_begun(source, "B2")
+    assert not writing_begun(source, "B1")
+    assert queue_book(source.id, target_level="B2").pk == run.pk
+    with pytest.raises(ValueError, match="Only work already started"):
+        queue_book(source.id, target_level="B1")
+    assert source.derived_editions.count() == 1
+
+
 def test_source_edit_during_generation_prevents_materialization(source):
     run = queue_book(source.id)
 
@@ -198,6 +211,9 @@ def test_source_edit_during_generation_prevents_materialization(source):
         run_book(run.id, provider=Provider(hook=edit))
     assert not run.edition.blocks.exists()
     # the write starts over under a new identity, into the same edition: no twin is made
+    from almonium_studio.productions.only_started import set_only_started
+
+    set_only_started(True)
     again = queue_book(source.id)
     assert again.id != run.id and again.edition_id == run.edition_id
 

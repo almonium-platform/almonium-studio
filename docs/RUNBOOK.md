@@ -438,10 +438,12 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   nothing new is begun. The factory starts no book, `queue_production` refuses a production
   from nothing (by hand, `produce`, the factory, a book a reader opened), and a production
   under way records a level or language nothing has begun as `not started` instead of
-  starting it; that outcome does not fail the production. What is begun is finished: the
-  step a book is on, and any level or language a production of the source has an outcome,
-  a start counter or an edition for (a failed edition is work started). Held productions
-  are still started again, with what they carry.
+  starting it. That outcome does not fail the production. A B1 or B2 probe finishes and
+  saves its verdict. If it passes, the full adaptation stays `not started` unless a
+  whole-book job for that level already exists. This applies to the book page and
+  commands too. Queued, interrupted and failed drafts can resume. After allowing new
+  work, order the level again to reuse a current verdict. Held productions still
+  resume with what they carry.
 
 - Chapter pilots, floor probes and whole-book adaptations are then sent to the
   `plans` queue. The container worker never takes that queue, because the
