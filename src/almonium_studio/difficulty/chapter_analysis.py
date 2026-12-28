@@ -11,7 +11,6 @@ import json
 import re
 import threading
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
@@ -57,6 +56,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.jobs.causes import ALREADY_RUNNING, StillRunning
 from almonium_studio.jobs.handover import HandedOver, leave_if_asked
+from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
 LEASE_DURATION = timedelta(minutes=10)
@@ -851,13 +851,13 @@ def _lease_kept(run: PipelineRun, token: str):
     done = threading.Event()
 
     def beat():
-        try:
-            while not done.wait(60):
+        while not done.wait(60):
+            try:
                 PipelineRun.objects.filter(id=run.id, summary__lease=token).update(
                     updated_at=timezone.now()
                 )
-        finally:
-            connection.close()
+            finally:
+                connection.close()
 
     thread = threading.Thread(target=beat, daemon=True)
     thread.start()
@@ -889,53 +889,53 @@ def _read_with_judges(run: PipelineRun, token: str, spec: dict, plan: dict, prov
         if only and window["data"]["chapter_id"] not in only:
             continue
         windows.setdefault(window["data"]["chapter_id"], []).append(window)
-    workers = max(1, settings.DIFFICULTY_JUDGE_WORKERS)
 
-    def read(chapter_id: str) -> tuple[str, list[dict]]:
-        # a worker told to finish reads the chapters it has begun and leaves the others
-        leave_if_asked()
-        try:
-            return chapter_id, judge_verdicts(edition, chapters[chapter_id], provider=provider)
-        finally:
-            if workers > 1:
-                # each thread opened its own database connection
-                connection.close()
+    def read(chapter_id: str) -> list[dict]:
+        return judge_verdicts(edition, chapters[chapter_id], provider=provider)
 
     standing: dict[str, str] = {}
     judges: dict[str, list[dict]] = {}
-    refresh_projections(str(run.id), token=token)
-    with _lease_kept(run, token), ThreadPoolExecutor(max_workers=workers) as pool:
-        answers = pool.map(read, windows) if workers > 1 else map(read, windows)
-        for chapter_id, verdicts in answers:
-            _current_plan(run, spec)
-            kept = decisive_runs(verdicts)
-            if len(kept) != len(windows[chapter_id]):
-                raise AnalysisRejected("The judges read a chapter in other windows than its plan.")
-            for window, ai_run_id in zip(windows[chapter_id], kept, strict=True):
-                standing[window["hash"]] = ai_run_id
-            judges[chapter_id] = [
-                {
-                    "model": verdict["model"],
-                    "level": verdict["max_level"],
-                    "readings": verdict.get("readings", [verdict["max_level"]]),
-                }
-                for verdict in verdicts
-            ]
-            run.summary = {
-                **run.summary,
-                "completed_windows": len(standing),
-                "results": list(standing.values()),
-                "window_results": standing,
-                "judges": judges,
+
+    def take(chapter_id: str, verdicts: list[dict]) -> None:
+        _current_plan(run, spec)
+        kept = decisive_runs(verdicts)
+        if len(kept) != len(windows[chapter_id]):
+            raise AnalysisRejected("The judges read a chapter in other windows than its plan.")
+        for window, ai_run_id in zip(windows[chapter_id], kept, strict=True):
+            standing[window["hash"]] = ai_run_id
+        judges[chapter_id] = [
+            {
+                "model": verdict["model"],
+                "level": verdict["max_level"],
+                "readings": verdict.get("readings", [verdict["max_level"]]),
             }
-            _update_run(
-                run,
-                token,
-                status=PipelineRun.Status.RUNNING,
-                summary=run.summary,
-                progress=int(100 * len(standing) / len(plan["windows"])),
-            )
-            refresh_projections(str(run.id), token=token)
+            for verdict in verdicts
+        ]
+        # chapters are read in any order; the run keeps them in the book's
+        in_order = {
+            window["hash"]: standing[window["hash"]]
+            for window in plan["windows"]
+            if window["hash"] in standing
+        }
+        run.summary = {
+            **run.summary,
+            "completed_windows": len(in_order),
+            "results": list(in_order.values()),
+            "window_results": in_order,
+            "judges": {chapter: judges[chapter] for chapter in windows if chapter in judges},
+        }
+        _update_run(
+            run,
+            token,
+            status=PipelineRun.Status.RUNNING,
+            summary=run.summary,
+            progress=int(100 * len(in_order) / len(plan["windows"])),
+        )
+        refresh_projections(str(run.id), token=token)
+
+    refresh_projections(str(run.id), token=token)
+    with _lease_kept(run, token):
+        side_by_side(read, windows, take)
 
 
 def carry_analysis_forward(edition: Edition, *, max_change: float = 0.02) -> dict | None:

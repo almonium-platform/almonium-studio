@@ -249,7 +249,6 @@ def test_a_translation_reading_in_other_hands_is_looked_at_again(monkeypatch, se
     from almonium_studio.translations import tasks, translation_review
 
     run = _run(PipelineRun.Status.RUNNING)
-    settings.TRANSLATION_REVIEW_WORKERS = 1
     monkeypatch.setattr(translation_review, "review_translation", lambda *a, **k: run)
 
     tasks.review_edition_translation.run("an-edition", [3])
@@ -273,7 +272,6 @@ def test_a_reading_whose_worker_is_told_to_finish_is_sent_to_another(monkeypatch
     def told(*args, **kwargs):
         raise HandedOver
 
-    settings.TRANSLATION_REVIEW_WORKERS = 1
     monkeypatch.setattr(translation_review, "review_translation", told)
 
     tasks.review_edition_translation.run("an-edition", [3])

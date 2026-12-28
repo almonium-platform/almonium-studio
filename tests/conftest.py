@@ -34,6 +34,18 @@ def no_worker_told_to_finish(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def pieces_one_after_another():
+    """A test's data is in a transaction no other thread sees, and its fake calls are counted
+    in order. A test of the threads themselves turns them on."""
+
+    from almonium_studio.jobs import side_by_side
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(side_by_side, "in_threads", lambda: False)
+        yield
+
+
+@pytest.fixture(autouse=True)
 def no_library_is_asked(monkeypatch):
     """No test looks a title up in a real library; one about the lookup answers it itself."""
 

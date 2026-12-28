@@ -58,7 +58,7 @@ def test_only_the_unconfirmed_stretch_of_a_join_is_read_and_it_is_bought_once(do
     assert region.languages == ("en", "fr")
 
     fake = Fake()
-    tally = adjudication.adjudicate_joined(french, adapted, provider=fake, workers=1)
+    tally = adjudication.adjudicate_joined(french, adapted, provider=fake)
 
     assert (tally.regions, tally.answered, tally.calls, tally.written) == (1, 1, 1, 1)
     item = json.loads(fake.bodies[0]["input"])["items"][0]
@@ -82,7 +82,7 @@ def test_only_the_unconfirmed_stretch_of_a_join_is_read_and_it_is_bought_once(do
     assert "Again" not in json.dumps(call.request_payload)
 
     for asked_from in ((adapted, french), (french, adapted)):
-        again = adjudication.adjudicate_joined(*asked_from, provider=fake, workers=1)
+        again = adjudication.adjudicate_joined(*asked_from, provider=fake)
         assert (again.found, again.calls, again.written) == (1, 0, 0)
     assert len(fake.bodies) == 1 and AIRun.objects.count() == 1
     assert EditionArtifact.objects.filter(processor_version=JUDGED).count() == 1
@@ -92,7 +92,7 @@ def test_the_reader_serves_the_judged_join_from_either_side(doubted):
     _original, adapted, french, _runs = doubted
     assert not second_group(adapted, french)["certain"]
 
-    adjudication.adjudicate_joined(adapted, french, provider=Fake(), workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=Fake())
 
     first, second = inherited_payload(adapted, french)["blocks"]
     assert first["sentence_alignment"][1]["certain"]
@@ -108,18 +108,18 @@ def test_a_verdict_of_not_the_same_stays_a_question_and_is_not_asked_again(doubt
     _original, adapted, french, _runs = doubted
     unsure = Fake(groups=[{"primary": [0], "secondary": [0], "certain": False}])
 
-    adjudication.adjudicate_joined(adapted, french, provider=unsure, workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=unsure)
 
     group = second_group(adapted, french)
     assert (group["certain"], group["acceptance"]) == (False, "llm_adjudication")
     assert adjudication.joined_unread(adapted, french, inherited_payload(adapted, french)) is None
-    again = adjudication.adjudicate_joined(adapted, french, provider=unsure, workers=1)
+    again = adjudication.adjudicate_joined(adapted, french, provider=unsure)
     assert (again.found, again.calls) == (1, 0)
 
 
 def test_a_pair_aligned_directly_is_not_read_as_a_join(doubted):
     _original, adapted, french, _runs = doubted
-    adjudication.adjudicate_joined(adapted, french, provider=Fake(), workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=Fake())
     run = align(adapted, french)
 
     assert adjudication.joined_paragraphs(adapted, french) == []
@@ -129,7 +129,7 @@ def test_a_pair_aligned_directly_is_not_read_as_a_join(doubted):
 
 def test_what_a_revision_retires_comes_back_from_the_judgments_already_paid(doubted):
     _original, adapted, french, _runs = doubted
-    adjudication.adjudicate_joined(adapted, french, provider=Fake(), workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=Fake())
     # What a text revision does to every artifact kept under the edition it touched.
     adapted.artifacts.filter(is_current=True).update(is_current=False)
     assert not second_group(adapted, french)["certain"]
@@ -144,9 +144,8 @@ def test_what_a_revision_retires_comes_back_from_the_judgments_already_paid(doub
 
 def test_the_restore_follows_the_adjudication_of_the_edition_s_own_alignment(doubted, monkeypatch):
     _original, adapted, french, (adapted_run, _french_run) = doubted
-    adjudication.adjudicate_joined(adapted, french, provider=Fake(), workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=Fake())
     adapted.artifacts.filter(is_current=True).update(is_current=False)
-    monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     refusing = Fake(error=AssertionError("nothing may be asked"))
     monkeypatch.setattr(adjudication.gateway, "provider", refusing)
 
@@ -161,7 +160,6 @@ def test_the_task_reads_the_pair_and_waits_out_a_refused_plan(doubted, monkeypat
     from almonium_studio.catalog.models import WaitingJob
 
     _original, adapted, french, _runs = doubted
-    monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     arguments = [str(french.id), str(adapted.id)]
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
@@ -218,7 +216,7 @@ def test_the_alignment_page_prices_the_reading_and_queues_it_where_a_plan_is(
     # Once read, nothing is left to offer, whatever the verdict.
     settings.AI_PLANS = ""
     settings.SENTENCE_ADJUDICATION_MODEL = MODEL
-    adjudication.adjudicate_joined(adapted, french, provider=Fake(), workers=1)
+    adjudication.adjudicate_joined(adapted, french, provider=Fake())
     settings.SENTENCE_ADJUDICATION_MODEL = "claude-sonnet-5-5"
     settings.AI_PLANS = "claude-code"
     page = client.get(url)
@@ -245,11 +243,11 @@ def test_the_command_reads_the_pairs_in_different_languages_and_prices_them_firs
     assert not fake.bodies and not AIRun.objects.exists()
 
     out = StringIO()
-    call_command("adjudicate_sentence_alignment", "--joined", "--workers", "1", stdout=out)
+    call_command("adjudicate_sentence_alignment", "--joined", stdout=out)
     assert "adapted + french: 1 stretch(es) in 1 paragraph(s)" in out.getvalue()
     assert "1 answered in 1 call(s)" in out.getvalue()
     assert second_group(adapted, french)["certain"]
 
     out = StringIO()
-    call_command("adjudicate_sentence_alignment", "--joined", "--workers", "1", stdout=out)
+    call_command("adjudicate_sentence_alignment", "--joined", stdout=out)
     assert "1 already paid" in out.getvalue() and len(fake.bodies) == 1

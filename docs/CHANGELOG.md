@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-28
 
+- A book job no longer makes a fixed number of model calls at a time. Its chapters start while
+  the server has free memory and processor, shared by all books there, and the next starts as
+  soon as one ends (`jobs/side_by_side.py`; decisions, "A book job has no number of calls").
+  Seven settings are gone. `almonium-infra`: altair lends twice as much.
 - An API key's budget is counted from a day of the month of its own (`reset_day`, migration
   0125), set beside the budget on the dashboard: an organization's credit is given anew on
   its billing day, and every key was counted from the 1st. A new day keeps the count.

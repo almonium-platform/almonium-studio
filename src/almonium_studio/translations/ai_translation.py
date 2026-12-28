@@ -13,7 +13,6 @@ import hashlib
 import json
 import logging
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
@@ -52,6 +51,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.ingest import mark_rows
 from almonium_studio.jobs import handover
+from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.languages import LANGUAGES
 from almonium_studio.spellings.spelling import respell_written, writer_note
 
@@ -1057,9 +1057,6 @@ def last_translation_mode(edition: Edition) -> str:
     return "batch" if execution == "batch" else "direct"
 
 
-DIRECT_TRANSLATION_WORKERS = 4
-
-
 def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=None) -> AIRun:
     """Translate without the Batch API, using direct calls.
 
@@ -1140,68 +1137,55 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         ai_run.save(update_fields=["response_payload", "updated_at"])
 
     # A plan that refused, or a network that is down, is no answer about a chapter: the calls
-    # still in flight are waited for and kept, no further one is made, and the run waits.
+    # still in flight are waited for and kept, no further one is made (``side_by_side``), and
+    # the run waits.
     # Until 24 December 2026 it was written down as a chapter that failed with "HTTP 502",
     # which refused the translation and counted a start against the book: 42 of November's
-    # 77 refused translations.
-    refused: list[Exception] = []
-    # A worker told to finish at a release (jobs/handover.py) does the same: the chapters
-    # in flight are waited for and kept, no further one is asked for, and the translation is
-    # left to the worker the job is sent to, which asks only for the rest.
-    leaving: list[bool] = []
+    # 77 refused translations. A worker told to finish at a release (jobs/handover.py) does
+    # the same: the chapters in flight are waited for and kept, no further one is asked for,
+    # and the translation is left to the worker the job is sent to, which asks only for the
+    # rest.
+    def ask(request: dict[str, Any], writer: Seat = seat) -> dict[str, Any]:
+        return gateway.direct_line(callers[writer], request)
 
-    def ask(request: dict[str, Any], writer: Seat = seat) -> dict[str, Any] | None:
-        if refused or leaving:
-            return None
-        if handover.asked():
-            leaving.append(True)
-            return None
-        try:
-            return gateway.direct_line(callers[writer], request)
-        except (AllowanceUsedUp, NetworkDown) as error:
-            refused.append(error)
-            return None
+    def keep_again(_, line: dict[str, Any]) -> None:
+        keep(_with_usage_of(line, lines[line["custom_id"]]))
 
     # Threads only make provider calls; every database write happens on this thread, and
     # each chapter is saved as it arrives.
-    with ThreadPoolExecutor(max_workers=_workers(seat)) as pool:
-        for line in pool.map(ask, todo):
-            if line is not None:
-                keep(line)
+    try:
+        side_by_side(ask, todo, lambda _, line: keep(line))
         # One unusable chapter fails the whole translation. A chapter that came back unusable
         # is asked for once more by itself, unless the writer declined it and there is another.
         again = [
             r
             for r in todo
-            if r["custom_id"] in lines
-            and not _usable(lines[r["custom_id"]], manifest, edition)
+            if not _usable(lines[r["custom_id"]], manifest, edition)
             and not (second and _declined(lines[r["custom_id"]], manifest, edition))
         ]
-        for line in pool.map(ask, again):
-            if line is not None:
-                keep(_with_usage_of(line, lines[line["custom_id"]]))
-    if second and not refused and not leaving:
-        for request in requests:
-            custom_id = request["custom_id"]
-            if custom_id in lines and not _usable(lines[custom_id], manifest, edition):
-                # out of the chapters and in among the passages, where it is still counted
-                keep_passage(_first_key(manifest[custom_id]), lines.pop(custom_id))
-        _by_the_second_writer(
-            [request for request in requests if request["custom_id"] not in lines],
-            manifest,
-            edition,
-            second,
-            passages,
-            ask=lambda request: ask(request, second),
-            keep=keep,
-            keep_passage=keep_passage,
-        )
-    if refused:
-        _wait_for_the_plan(ai_run, refused[0])
-        raise refused[0]
-    if leaving:
+        side_by_side(ask, again, keep_again, proven=True)
+        if second:
+            for request in requests:
+                custom_id = request["custom_id"]
+                if custom_id in lines and not _usable(lines[custom_id], manifest, edition):
+                    # out of the chapters and in among the passages, where it is still counted
+                    keep_passage(_first_key(manifest[custom_id]), lines.pop(custom_id))
+            _by_the_second_writer(
+                [request for request in requests if request["custom_id"] not in lines],
+                manifest,
+                edition,
+                second,
+                passages,
+                ask=lambda request: ask(request, second),
+                keep=keep,
+                keep_passage=keep_passage,
+            )
+    except (AllowanceUsedUp, NetworkDown) as refusal:
+        _wait_for_the_plan(ai_run, refusal)
+        raise
+    except handover.HandedOver:
         _leave_to_the_next_worker(ai_run)
-        raise handover.HandedOver
+        raise
     complete_translation_batch(
         ai_run, [lines[request["custom_id"]] for request in requests], discounted=False
     )
@@ -1227,14 +1211,6 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         done.model_configuration = _writer_configuration(provider_name, model, own)
         done.save(update_fields=["response_payload", "model_configuration", "updated_at"])
     return ai_run
-
-
-def _workers(seat: Seat) -> int:
-    return {
-        "claude-code": settings.CLAUDE_CODE_WORKERS,
-        "codex": settings.CODEX_WORKERS,
-        "antigravity": settings.ANTIGRAVITY_WORKERS,
-    }.get(seat.provider, DIRECT_TRANSLATION_WORKERS)
 
 
 def _first_key(entry: dict[str, Any]) -> str:
@@ -1343,40 +1319,35 @@ def _by_the_second_writer(
         why = known and failure(custom_id, block_ids, known)
         return known is None or bool(why and not splits(block_ids, depth, why))
 
+    def ask_passage(passage: tuple[str, list[str], int]) -> dict[str, Any]:
+        custom_id, block_ids, _ = passage
+        passage_rows = [rows[custom_id][block_id] for block_id in block_ids]
+        return ask(_passage_request(by_id[custom_id], passage_rows, writer))
+
+    def take(passage: tuple[str, list[str], int], line: dict[str, Any]) -> None:
+        name = key(*passage[:2])
+        if name in passages:
+            line = _with_usage_of(line, passages[name])
+        keep_passage(name, {**line, "written_by": said})
+
     pending = [(custom_id, manifest[custom_id]["block_ids"], 0) for custom_id in by_id]
-    with ThreadPoolExecutor(max_workers=_workers(writer)) as pool:
-        while pending:
-            calls = [passage for passage in pending if to_ask(*passage)]
-            asked = [
-                _passage_request(by_id[custom_id], [rows[custom_id][b] for b in ids], writer)
-                for custom_id, ids, _ in calls
-            ]
-            waits = False
-            for (custom_id, block_ids, _), line in zip(calls, pool.map(ask, asked), strict=True):
-                if line is None:
-                    waits = True
-                    continue
-                name = key(custom_id, block_ids)
-                if name in passages:
-                    line = _with_usage_of(line, passages[name])
-                keep_passage(name, {**line, "written_by": said})
-            if waits:
-                # the plan refused, not the writer: the caller makes the translation wait
-                return
-            following = []
-            for custom_id, block_ids, depth in pending:
-                why = failure(custom_id, block_ids, passages[key(custom_id, block_ids)])
-                if why is None:
-                    continue
-                if splits(block_ids, depth, why):
-                    half = len(block_ids) // 2
-                    following += [
-                        (custom_id, block_ids[:half], depth + 1),
-                        (custom_id, block_ids[half:], depth + 1),
-                    ]
-                else:
-                    unwritten.setdefault(custom_id, []).append(f"{', '.join(block_ids)}: {why}")
-            pending = following
+    while pending:
+        # a plan that refuses ends the attempt here, and the caller makes the translation wait
+        side_by_side(ask_passage, [p for p in pending if to_ask(*p)], take)
+        following = []
+        for custom_id, block_ids, depth in pending:
+            why = failure(custom_id, block_ids, passages[key(custom_id, block_ids)])
+            if why is None:
+                continue
+            if splits(block_ids, depth, why):
+                half = len(block_ids) // 2
+                following += [
+                    (custom_id, block_ids[:half], depth + 1),
+                    (custom_id, block_ids[half:], depth + 1),
+                ]
+            else:
+                unwritten.setdefault(custom_id, []).append(f"{', '.join(block_ids)}: {why}")
+        pending = following
 
     for custom_id in by_id:
         line = {"custom_id": custom_id, "written_by": said}

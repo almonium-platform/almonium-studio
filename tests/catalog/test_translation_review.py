@@ -212,7 +212,6 @@ def test_windows_read_in_parallel_record_the_same_findings():
     run = review_translation(
         str(edition.id),
         providers={"claude-code": opus, "codex": outside, "adjudicator": FakeReviewer([])},
-        workers=2,
     )
 
     assert run.status == PipelineRun.Status.SUCCEEDED

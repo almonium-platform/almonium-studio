@@ -21,6 +21,7 @@ from almonium_studio.ai.cli_calls import (
     KeyRefused,
     every_account_paused,
     fits_schema,
+    let_go_of_the_database,
     on_open_account,
 )
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
@@ -414,6 +415,8 @@ class ClaudeCodeProvider:
                 }
             }
         try:
+            key = self._key_of(account)
+            let_go_of_the_database()
             completed = runner(
                 command,
                 input=prompt,
@@ -427,7 +430,7 @@ class ClaudeCodeProvider:
                 env={
                     **environment,
                     "CLAUDE_CONFIG_DIR": str(account or claude_config_dir()),
-                    **self._key_of(account),
+                    **key,
                 },
             )
         finally:

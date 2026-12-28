@@ -18,6 +18,7 @@ from almonium_studio.ai.cli_calls import (
     KeyRefused,
     every_account_paused,
     fits_schema,
+    let_go_of_the_database,
     on_open_account,
 )
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, LIST_COST, has_price, list_cost
@@ -261,6 +262,8 @@ class CodexProvider:
             schema_path = Path(stream.name)
             json.dump(schema or {}, stream, ensure_ascii=False)
         try:
+            environment = self._environment(account)
+            let_go_of_the_database()
             completed = self.runner(
                 [
                     self.binary,
@@ -286,7 +289,7 @@ class CodexProvider:
                 text=True,
                 timeout=self.timeout_seconds,
                 cwd=self.workdir,
-                env=self._environment(account),
+                env=environment,
             )
         finally:
             schema_path.unlink(missing_ok=True)

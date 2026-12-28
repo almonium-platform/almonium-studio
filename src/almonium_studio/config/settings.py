@@ -322,8 +322,6 @@ codex_translation_reviewer = "astra" if current("sol") == CODEX_TRANSLATION_MODE
 TRANSLATION_REVIEWERS = env_seats(
     "TRANSLATION_REVIEWERS", f"claude-code:opus,codex:{codex_translation_reviewer}:medium"
 )
-# Windows of a translation its two editors read at a time, when a production has it reviewed.
-TRANSLATION_REVIEW_WORKERS = int(os.getenv("TRANSLATION_REVIEW_WORKERS", "1"))
 # How a production translates: a tier of translations/ai_translation.py. "codex" uses
 # CODEX_TRANSLATION_MODEL on the owner's Codex plan; "subscription" is the
 # Claude Code plan; "quality" is the paid API, for an environment with no plan.
@@ -352,15 +350,7 @@ DIFFICULTY_JUDGES = env_seats("DIFFICULTY_JUDGES")
 # the whole pilot, and a material finding only one of them raised holds the gate only if the
 # other confirms it. Empty means the API tier's model alone, as before.
 FIDELITY_AUDITORS = env_seats("FIDELITY_AUDITORS")
-# Chapters of an edition two auditors read at a time; with one auditor an edition is read
-# one window after another, as before.
-FIDELITY_AUDIT_WORKERS = int(os.getenv("FIDELITY_AUDIT_WORKERS", "1"))
 DIFFICULTY_READINGS = int(os.getenv("DIFFICULTY_READINGS", "3"))
-# Chapters the judges read at a time when they analyse an edition. One in tests and on
-# SQLite; a plan's CLI takes several calls at once.
-DIFFICULTY_JUDGE_WORKERS = int(os.getenv("DIFFICULTY_JUDGE_WORKERS", "1"))
-# Chapters a book's adaptation writes at a time.
-ADAPTATION_WRITE_WORKERS = int(os.getenv("ADAPTATION_WRITE_WORKERS", "3"))
 
 # A task that calls a plan seat can only run where the plan's CLI is signed in. It is sent to
 # a queue of its own, which the container worker never takes and the owner's host worker does
@@ -528,7 +518,6 @@ CELERY_TASK_ROUTES = {
 CLAUDE_CODE_BINARY = os.getenv("CLAUDE_CODE_BINARY", "claude")
 CLAUDE_CODE_MODEL = current(os.getenv("CLAUDE_CODE_MODEL", "opus"))
 CLAUDE_CODE_TIMEOUT_SECONDS = float(os.getenv("CLAUDE_CODE_TIMEOUT_SECONDS", "1800"))
-CLAUDE_CODE_WORKERS = int(os.getenv("CLAUDE_CODE_WORKERS", "4"))
 # The Codex CLI on the owner's ChatGPT plan, for the same owner-machine jobs. Name the binary
 # explicitly when an old one is first on the path: 0.114 cannot refresh the login.
 # Who looks at a work's cover candidates (extras/covers.py): a seat that can be shown images,
@@ -537,7 +526,6 @@ COVER_JUDGE = env_seats("COVER_JUDGE", "claude-code:sonnet:low")
 
 CODEX_BINARY = os.getenv("CODEX_BINARY", "codex")
 CODEX_TIMEOUT_SECONDS = float(os.getenv("CODEX_TIMEOUT_SECONDS", "1800"))
-CODEX_WORKERS = int(os.getenv("CODEX_WORKERS", "4"))
 # The Antigravity CLI on the owner's Google AI plan (AI_PLANS names it "antigravity"), which
 # serves the Gemini models. One login a machine user, kept in the system keyring.
 ANTIGRAVITY_BINARY = os.getenv("ANTIGRAVITY_BINARY", os.path.expanduser("~/.local/bin/agy"))
@@ -546,7 +534,6 @@ ANTIGRAVITY_TIMEOUT_SECONDS = float(os.getenv("ANTIGRAVITY_TIMEOUT_SECONDS", "18
 # Astra for both outside judges on Dracula and Der Prozess (21 November 2026); Neon costs less
 # of the plan. A whole book by it is a trial until its editors have read one.
 ANTIGRAVITY_TRANSLATION_MODEL = current(os.getenv("ANTIGRAVITY_TRANSLATION_MODEL", "neon"))
-ANTIGRAVITY_WORKERS = int(os.getenv("ANTIGRAVITY_WORKERS", "4"))
 # The plan accounts whose meters are read, as the directories that hold their logins: the
 # CODEX_HOME (~/.codex by default) and CLAUDE_CONFIG_DIR (~/.claude) of the workers that work
 # on them, separated by commas. Empty is the one account the process itself would use. A

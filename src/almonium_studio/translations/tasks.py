@@ -109,7 +109,6 @@ def translate_edition_on_plan(self, edition_id: str, tier: str) -> None:
     name="almonium_studio.catalog.tasks.review_edition_translation", bind=True, acks_late=True
 )
 def review_edition_translation(self, edition_id: str, chapters: list[int] | None = None) -> None:
-    from django.conf import settings
 
     from almonium_studio.catalog.models import PipelineRun
     from almonium_studio.jobs.watch import look_again, watched
@@ -119,9 +118,7 @@ def review_edition_translation(self, edition_id: str, chapters: list[int] | None
     # a run that fell silent (translation_review.TAKEN_OVER_AFTER)
     run = None
     with watched(self, [edition_id, chapters]):
-        run = review_translation(
-            edition_id, chapters=chapters, workers=settings.TRANSLATION_REVIEW_WORKERS
-        )
+        run = review_translation(edition_id, chapters=chapters)
     if run is None:
         # this worker was told to finish, and the reading went to another (jobs/handover.py)
         return

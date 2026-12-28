@@ -15,7 +15,6 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("edition_slug")
         parser.add_argument("--chapters", nargs="+", type=int, help="chapter sequences to review")
-        parser.add_argument("--workers", type=int, default=4, help="windows read at a time")
 
     def handle(self, *args, **options):
         try:
@@ -23,9 +22,7 @@ class Command(BaseCommand):
         except Edition.DoesNotExist as error:
             raise CommandError(f"No edition with slug {options['edition_slug']}") from error
         before = codex_meter()
-        run = review_translation(
-            str(edition.id), chapters=options["chapters"], workers=options["workers"]
-        )
+        run = review_translation(str(edition.id), chapters=options["chapters"])
         after = codex_meter()
         if before and after:
             # kept with the run: meter points beside the run's tokens are what the plan's

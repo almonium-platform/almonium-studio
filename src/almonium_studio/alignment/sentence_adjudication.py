@@ -35,15 +35,15 @@ judgments already paid for (``restore_joined``).
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 import threading
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db import connections, transaction
+from django.db import transaction
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict
 
@@ -75,6 +75,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs.side_by_side import side_by_side
 
 VERSION = "sentence-adjudication-v1"
 PURPOSE = "sentence_adjudication"
@@ -89,8 +90,6 @@ ALONE_ABOVE = 40
 # How often a stretch is asked before its offline grouping is left to stand: once among
 # others, then alone.
 ATTEMPTS = 3
-# Calls in flight at once when a pair is adjudicated by the pipeline.
-TASK_WORKERS = 2
 # A call still "submitted" after this was cut off with its process; it is asked again.
 STALE = timedelta(minutes=45)
 # What a call is priced at before it is made (``price``). The CLI's own instructions ride on
@@ -605,13 +604,6 @@ def _call(
     return _Outcome(pack, ai.id, response)
 
 
-def _in_thread(*args) -> _Outcome:
-    try:
-        return _call(*args)
-    finally:
-        connections.close_all()
-
-
 @transaction.atomic
 def _keep(outcome: _Outcome, regions, version, tally: Tally) -> None:
     """Record one call's cost and each stretch's judgment."""
@@ -903,7 +895,7 @@ def queue_after(run: PipelineRun) -> bool:
     return True
 
 
-def adjudicate_run(run_id, *, workers: int | None = None) -> Tally | None:
+def adjudicate_run(run_id) -> Tally | None:
     """Adjudicate one aligned pair and note the outcome on its run."""
 
     from django.conf import settings
@@ -919,7 +911,6 @@ def adjudicate_run(run_id, *, workers: int | None = None) -> Tally | None:
         work,
         model_setting=settings.SENTENCE_ADJUDICATION_MODEL,
         edition_id=run.edition_id,
-        workers=workers or TASK_WORKERS,
     )
     run.refresh_from_db()
     run.summary = {
@@ -946,9 +937,7 @@ def adjudicate_run(run_id, *, workers: int | None = None) -> Tally | None:
     return tally
 
 
-def adjudicate_joined(
-    edition, other, *, ask: bool = True, workers: int | None = None, provider=None
-) -> Tally:
+def adjudicate_joined(edition, other, *, ask: bool = True, provider=None) -> Tally:
     """Read the unconfirmed stretches of a pair read through its original, and keep the
     result as the pair's artifact. ``ask=False`` buys nothing and writes what is paid for."""
 
@@ -959,7 +948,6 @@ def adjudicate_joined(
         joined_paragraphs(edition, other),
         model_setting=settings.SENTENCE_ADJUDICATION_MODEL,
         edition_id=first.id,
-        workers=workers or TASK_WORKERS,
         ask=ask,
         provider=provider,
     )
@@ -1058,7 +1046,6 @@ def adjudicate(
     *,
     model_setting: str,
     edition_id,
-    workers: int = 1,
     ask: bool = True,
     write: bool = True,
     provider=None,
@@ -1105,18 +1092,14 @@ def adjudicate(
             (pack, regions, seat, edition_id, configuration, prompt, held, provider, asked)
             for pack in packs
         ]
-        if workers > 1:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                outcomes = pool.map(lambda args: _in_thread(*args), arguments)
-                for done, outcome in enumerate(outcomes, 1):
-                    _keep(outcome, regions, version, tally)
-                    if progress:
-                        progress(done, len(packs))
-        else:
-            for done, args in enumerate(arguments, 1):
-                _keep(_call(*args), regions, version, tally)
-                if progress:
-                    progress(done, len(packs))
+        done = itertools.count(1)
+
+        def take(_, outcome: _Outcome) -> None:
+            _keep(outcome, regions, version, tally)
+            if progress:
+                progress(next(done), len(packs))
+
+        side_by_side(lambda args: _call(*args), arguments, take)
     if write:
         answers = {}
         for identity, judgments in judgment_history(regions, model).items():

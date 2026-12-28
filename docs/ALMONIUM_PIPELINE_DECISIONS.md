@@ -6401,3 +6401,40 @@ spending on new drafts has stopped. This refines the 1 December decision on
 the verdict and leaves the full book unstarted. A full adaptation already queued
 for that source and level can finish, including retries. A later order can reuse
 a current probe without paying for the sample again.
+
+## A book job has no number of calls: the server's room decides (28 December 2026)
+
+The owner, after two Codex accounts drained slowly on the last evening of their week: why are
+books slower than dictionary entries, and "why even limit it at all? 3 or 10". Three calls a
+book was a guess that knew nothing of the server: a lone book on an idle server took three, and
+altair stood at a load of 0.2 with 20 GB free. Its writing also went in batches: three
+chapters, and the next three when the slowest had come. Replaced by `jobs/side_by_side.py`:
+
+- **No number for a job.** A chapter starts while the server has room, and all jobs of a
+  worker's container share that room: under `CONTAINER_FULL_ABOVE` = 65 % of the container's
+  memory limit, `MEMORY_KEPT_GB` = 4.5 GB free on the server, the processor under 85 %. Both
+  memory lines are short of where a worker opens a place for another job (70 %, 4 GB), so a
+  long book does not keep the next from starting. A chapter just started counts
+  `PIECE_GB` = 0.12 GB for `STARTING_SECONDS` = 20, until its memory shows. Measured: 0.06 GB
+  a waiting call for Codex (92 at once in one container) and for Claude Code alike.
+- **A job always has one chapter at work**, room or not.
+- **No batches.** The next chapter starts when one ends.
+- **The first goes alone**, then all the others, so a setup that fails for every chapter costs
+  one call. A level whose probe already wrote chapters of the book skips this.
+- **Everywhere a book is cut into calls**: a level's writing, the judges, the two auditors, a
+  translation and its editors, the alignment questions. A passage that has to be asked in
+  halves or of the second writer is asked by its own chapter's thread; the others go on.
+- **After a failure or at a release** nothing more is started, and what is in hand is finished
+  and kept, whichever chapter it is.
+- **The database.** A thread closes its connection for the minutes a call takes
+  (`cli_calls.let_go_of_the_database`): PgBouncer takes 500 clients in all. Tried on
+  PostgreSQL 16 with a made-up book of 80 chapters: 3 connections most of the time, and all
+  chapters right.
+- **The servers' limits** (`almonium-infra`): the live host's plans worker 12 GB (was 8);
+  altair, which runs nothing else, 48 question places with 12 GB and 30 book places with
+  16 GB (were 24 with 6 and 20 with 8). The live site's host keeps its numbers.
+- **Gone**: `ADAPTATION_WRITE_WORKERS`, `DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS`,
+  `TRANSLATION_REVIEW_WORKERS`, `CODEX_WORKERS`, `CLAUDE_CODE_WORKERS`, `ANTIGRAVITY_WORKERS`,
+  and `--workers` of `review_translation` and `adjudicate_sentence_alignment`.
+- **To watch**: a plan's week goes faster, and a key's monthly budget can be passed by the
+  calls that were out when it was reached.

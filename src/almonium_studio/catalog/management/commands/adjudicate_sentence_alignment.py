@@ -2,7 +2,7 @@
 
     ./plan-manage adjudicate_sentence_alignment --dry-run
     ./plan-manage adjudicate_sentence_alignment --sample 200
-    ./plan-manage adjudicate_sentence_alignment --work <slug> --workers 4
+    ./plan-manage adjudicate_sentence_alignment --work <slug>
 
 Every aligned edition pair is read for its unconfirmed stretches; each stretch is bought
 once (alignment/sentence_adjudication.py), so running this again asks only what is new and
@@ -54,7 +54,6 @@ class Command(BaseCommand):
             "--sample", type=int, help="This many paragraphs, spread over the pairs."
         )
         parser.add_argument("--seed", type=int, default=1, help="The sample's seed.")
-        parser.add_argument("--workers", type=int, default=3, help="Calls in flight at once.")
         parser.add_argument(
             "--shard",
             help="i/n: only the works whose slug falls in part i of n, for several processes"
@@ -155,7 +154,6 @@ class Command(BaseCommand):
                 paragraphs,
                 model_setting=setting,
                 edition_id=booked_to,
-                workers=options["workers"],
                 ask=not options["apply_only"],
                 write=not options["no_write"],
             )

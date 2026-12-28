@@ -741,7 +741,7 @@ def test_a_worker_told_to_finish_leaves_the_rest_of_the_book_to_the_next(source,
 
 
 def _left_running(source, monkeypatch, *, silent_for):
-    """A book whose first windows another worker counts as writing; its run and theirs."""
+    """A book whose first window another worker counts as writing; its run and that one."""
 
     run = queue_book(source.id, target_level="B1")
     monkeypatch.setattr(
@@ -752,7 +752,7 @@ def _left_running(source, monkeypatch, *, silent_for):
         run_book(run.id, provider=Provider())
     monkeypatch.undo()
     windows = run.edition.pipeline_runs.exclude(pk=run.pk).filter(status="running")
-    assert windows.update(updated_at=timezone.now() - silent_for) == 3
+    assert windows.update(updated_at=timezone.now() - silent_for) == 1
     # jobs/watch.py puts the book back
     PipelineRun.objects.filter(pk=run.pk, status="running").update(status="queued")
     return run, run.edition.pipeline_runs.exclude(pk=run.pk)
@@ -787,4 +787,4 @@ def test_a_window_its_worker_left_is_written_by_the_next_one(source, settings, m
     run.refresh_from_db()
     assert provider.calls == 4 and run.status == "succeeded"
     assert set(windows.values_list("status", flat=True)) == {"succeeded"}
-    assert windows.filter(summary__taken_back=1).count() == 3
+    assert windows.filter(summary__taken_back=1).count() == 1

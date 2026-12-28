@@ -106,6 +106,19 @@ class Meter:
     def read(self, now: float) -> Load | None:
         """The load now, or None until the processor has been watched for long enough."""
 
+        busy = self.busy(now)
+        if busy is None:
+            return None
+        container = self.container()
+        return Load(
+            busy=busy,
+            memory_gb=self.memory_gb(),
+            container=container and container[0] / container[1],
+        )
+
+    def busy(self, now: float) -> float | None:
+        """The processor's share in use, or None until it has been watched for long enough."""
+
         busy, total = self._processor()
         self.seen.append((now, busy, total))
         # the newest reading that is old enough, and nothing before it
@@ -114,11 +127,7 @@ class Meter:
         then, busy_then, total_then = self.seen[0]
         if now - then < MEASURED_OVER_SECONDS or total <= total_then:
             return None
-        return Load(
-            busy=(busy - busy_then) / (total - total_then),
-            memory_gb=self._memory_available() / GB,
-            container=self._container_share(),
-        )
+        return (busy - busy_then) / (total - total_then)
 
     def _processor(self) -> tuple[int, int]:
         """Ticks in use and all ticks since the server started.
@@ -132,14 +141,16 @@ class Meter:
         busy = user + system + irq + softirq + steal
         return busy, busy + nice + idle + iowait
 
-    def _memory_available(self) -> int:
+    def memory_gb(self) -> float:
+        """The server's memory left for whoever asks next."""
+
         for line in (self.proc / "meminfo").read_text().splitlines():
             if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) * 1024
+                return int(line.split()[1]) * 1024 / GB
         raise ValueError("The server does not say how much memory is available.")
 
-    def _container_share(self) -> float | None:
-        """The share of the container's memory limit in use, file cache it can drop aside."""
+    def container(self) -> tuple[int, int] | None:
+        """The container's memory in use, file cache it can drop aside, and its limit."""
 
         try:
             limit = (self.cgroup / "memory.max").read_text().strip()
@@ -151,7 +162,7 @@ class Meter:
             return None  # not in a container
         if limit == "max":
             return None
-        return (used - int(stat.get("inactive_file", 0))) / int(limit)
+        return used - int(stat.get("inactive_file", 0)), int(limit)
 
 
 class PlacesByLoad(Autoscaler):

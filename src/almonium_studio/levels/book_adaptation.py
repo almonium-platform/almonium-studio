@@ -1,11 +1,10 @@
 """Complete B1/B2 editions: checkpointed generation, atomic materialization, no publication."""
 
-import contextlib
 import logging
-from concurrent.futures import ThreadPoolExecutor
+import time
+from dataclasses import dataclass, field
 
-from django.conf import settings
-from django.db import close_old_connections, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
@@ -23,6 +22,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
+from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.levels import adaptation
 from almonium_studio.levels.adaptation import (
     MAX_BLOCKS,
@@ -44,6 +44,8 @@ VERSION = "b2-book-v1"
 MODERNISATION_BOOK_VERSION = "modernisation-book-v1"
 BOOK_VERSIONS = (VERSION, "b1-book-v1", MODERNISATION_BOOK_VERSION)
 REVIEW_CODE = "adaptation_fidelity_review"
+# How often a book being written looks whether its source is still the one it was planned from.
+CHECK_SOURCE_SECONDS = 60
 
 
 # Why no level is written from an edition that is not lined up with its work's original: a
@@ -297,33 +299,6 @@ def probe_chapters(source, target_level) -> dict[str, dict]:
     return written
 
 
-def _generate(child_id):
-    # a worker told to finish writes the windows it has begun and leaves the others
-    # (jobs/handover.py); a window written is found again by its text
-    leave_if_asked()
-    close_old_connections()
-    try:
-        run_pilot(child_id)
-    except Exception:
-        # the child recorded its failure on its own run; the book decides what to do with it
-        logger.info("A chapter window did not finish; the book reads its run.", exc_info=True)
-    finally:
-        close_old_connections()
-
-
-def _run_children(children, provider, workers: int) -> None:
-    if provider is not None:
-        # Fake providers stay on the test DB connection; CI never calls the network.
-        for child in children:
-            leave_if_asked()
-            # the child's run records its failure; _collect reads it
-            with contextlib.suppress(Exception):
-                run_pilot(child.id, provider=provider)
-    else:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            list(pool.map(_generate, [child.id for child in children]))
-
-
 # What a window's run says when the plan CLI was killed at its timeout: the type of the error,
 # which is all a run keeps of one that is not about the text (``cli_calls.NoAnswerInTime``).
 NO_ANSWER_IN_TIME = "NoAnswerInTime"
@@ -382,19 +357,18 @@ def _as_written(blocks) -> dict:
     }
 
 
-def _collect(
-    run,
-    source,
-    child,
-    results: dict,
-    unwritten: list,
-    provider,
-    workers: int,
-    *,
-    seat: int = 0,
-    depth: int = 0,
-) -> None:
-    """Take a window's answer into ``results``.
+@dataclass
+class Written:
+    """What came of one window: its paragraphs, and what the book's run is to say of it."""
+
+    blocks: dict = field(default_factory=dict)
+    unwritten: list[str] = field(default_factory=list)
+    second_writer: list[str] = field(default_factory=list)
+    halved: int = 0
+
+
+def _write(run, source, chapter, block_ids, provider, *, seat: int = 0, depth: int = 0) -> Written:
+    """Have a passage written, one call after another until it is or nothing is left to try.
 
     A passage its writer could not write is asked over its halves or of the next writer
     (``_way_round``), and one nobody could write goes into ``unwritten`` while the book goes
@@ -402,63 +376,59 @@ def _collect(
     used-up allowance is named and holds the production without a start.
     """
 
+    written = Written()
+    blocks = list(chapter.blocks.filter(block_id__in=block_ids))
+    if not any(b.text.strip() for b in blocks):
+        written.blocks.update(_as_written(blocks))
+        return written
+    seats = writers()
+    child = queue_pilot(
+        source.id,
+        chapter.id,
+        target_edition_id=run.edition_id,
+        target_level=run.summary["target_level"],
+        block_ids=block_ids,
+        dispatch=False,
+        settled=_settled(block_ids, seat, len(seats), depth),
+        writer=seats[seat] if seat else None,
+    )
+    try:
+        run_pilot(child.id, provider=provider)
+    except Exception:
+        # the child recorded its failure on its own run, which is read below
+        logger.info("A chapter window did not finish; the book reads its run.", exc_info=True)
     child.refresh_from_db()
     if child.status == PipelineRun.Status.SUCCEEDED:
         ai = child.ai_runs.get(pk=child.summary["ai_run_id"])
         for block in ai.response_payload["adaptation"]["blocks"]:
-            results[block["block_id"]] = {**block, "ai_run_id": str(ai.id)}
+            written.blocks[block["block_id"]] = {**block, "ai_run_id": str(ai.id)}
         if seat:
-            _note(run, "second_writer", child.summary["block_ids"])
-        return
-    block_ids = child.summary.get("block_ids") or []
-    error = child.error or ""
-    seats = writers()
+            written.second_writer += child.summary["block_ids"]
+        return written
     if child.status != PipelineRun.Status.FAILED:
         # another worker's, or a dead one's for a few minutes more (``run_pilot``)
         raise StillRunning("The writing of a chapter")
+    error = child.error or ""
     if not error.startswith(PASSAGE_ERRORS):
         raise ValueError(error or "A chapter was not written.")
     way = _way_round(error, block_ids, seat, len(seats), depth)
-    chapter = source.chapters.get(pk=child.summary["chapter_id"])
     if way is None:
-        unwritten.append(f"{', '.join(block_ids)} ({chapter.title or 'untitled'}): {error}")
-        return
+        written.unwritten.append(f"{', '.join(block_ids)} ({chapter.title or 'untitled'}): {error}")
+        return written
     if way == NEXT_WRITER:
         seat, depth, parts = seat + 1, 0, [block_ids]
     else:
         half = len(block_ids) // 2
         depth, parts = depth + 1, [block_ids[:half], block_ids[half:]]
-        run.summary = {**run.summary, "split_windows": run.summary.get("split_windows", 0) + 1}
-        run.save(update_fields=["summary", "updated_at"])
-    children = []
+        written.halved += 1
     for part in parts:
-        blocks = list(chapter.blocks.filter(block_id__in=part))
-        if not any(b.text.strip() for b in blocks):
-            results.update(_as_written(blocks))
-            continue
-        children.append(
-            queue_pilot(
-                source.id,
-                chapter.id,
-                target_edition_id=run.edition_id,
-                target_level=run.summary["target_level"],
-                block_ids=part,
-                dispatch=False,
-                settled=_settled(part, seat, len(seats), depth),
-                writer=seats[seat] if seat else None,
-            )
-        )
-    _run_children(children, provider, workers)
-    for part in children:
-        _collect(run, source, part, results, unwritten, provider, workers, seat=seat, depth=depth)
-
-
-def _note(run, key: str, block_ids) -> None:
-    """Say on the book's run which paragraphs the second writer wrote."""
-
-    known = run.summary.get(key, [])
-    run.summary = {**run.summary, key: known + [b for b in block_ids if b not in known]}
-    run.save(update_fields=["summary", "updated_at"])
+        leave_if_asked()
+        answer = _write(run, source, chapter, part, provider, seat=seat, depth=depth)
+        written.blocks.update(answer.blocks)
+        written.unwritten += answer.unwritten
+        written.second_writer += answer.second_writer
+        written.halved += answer.halved
+    return written
 
 
 def run_book(run_id, *, provider=None):
@@ -478,56 +448,62 @@ def run_book(run_id, *, provider=None):
             raise ValueError(
                 "Generation configuration changed; start a new version from the source."
             )
-        results, unwritten = {}, []
-        total = len(plan["windows"])
+        windows = plan["windows"]
+        chapters = {str(chapter.id): chapter for chapter in source.chapters.all()}
         probed = probe_chapters(source, run.summary["target_level"])
-        reused = set()
-        # ADAPTATION_WRITE_WORKERS requests in flight; stop launching batches after any failure.
-        workers = max(1, settings.ADAPTATION_WRITE_WORKERS)
-        for start in range(0, total, workers):
-            leave_if_asked()
-            source.refresh_from_db()
-            if book_plan(source)["source_hash"] != plan["source_hash"]:
-                raise ValueError(
-                    "Source changed; saved results retained, edition not materialized."
+        results, reused, todo = {}, set(), []
+        for window in windows:
+            blocks = list(source.blocks.filter(block_id__in=window["block_ids"]))
+            written = probed.get(window["chapter_id"], {})
+            if not any(b.text.strip() for b in blocks):
+                results.update(_as_written(blocks))
+            elif written and all(b.block_id in written for b in blocks if b.text.strip()):
+                results.update(_as_written(blocks))
+                results.update(
+                    {b.block_id: written[b.block_id] for b in blocks if b.block_id in written}
                 )
-            children = []
-            for window in plan["windows"][start : start + workers]:
-                chapter = source.chapters.get(pk=window["chapter_id"])
-                blocks = list(chapter.blocks.filter(block_id__in=window["block_ids"]))
-                if not any(b.text.strip() for b in blocks):
-                    results.update(_as_written(blocks))
-                    continue
-                written = probed.get(window["chapter_id"], {})
-                if written and all(b.block_id in written for b in blocks if b.text.strip()):
-                    results.update(_as_written(blocks))
-                    results.update(
-                        {b.block_id: written[b.block_id] for b in blocks if b.block_id in written}
-                    )
-                    reused.add(window["chapter_id"])
-                    continue
-                child = queue_pilot(
-                    source.id,
-                    chapter.id,
-                    target_edition_id=run.edition_id,
-                    target_level=run.summary["target_level"],
-                    block_ids=window["block_ids"],
-                    dispatch=False,
-                    settled=_settled(window["block_ids"], 0, len(writers()), 0),
-                )
-                children.append(child)
-            _run_children(children, provider, workers)
-            for child in children:
-                _collect(run, source, child, results, unwritten, provider, workers)
-            completed = min(start + workers, total)
-            run.summary = {
-                **run.summary,
-                "completed": completed,
-                # chapters taken as the probe wrote them, not written again
-                "from_probe": sorted(reused),
-            }
-            run.progress = max(1, int(90 * completed / total))
+                reused.add(window["chapter_id"])
+            else:
+                todo.append(window)
+        # chapters taken as the probe wrote them, not written again
+        run.summary = {**run.summary, "from_probe": sorted(reused)}
+        by_window: dict[int, Written] = {}
+        checked_at = 0.0
+
+        def write(number: int) -> Written:
+            window = todo[number]
+            return _write(
+                run, source, chapters[window["chapter_id"]], window["block_ids"], provider
+            )
+
+        def take(number: int, written: Written) -> None:
+            nonlocal checked_at
+            by_window[number] = written
+            results.update(written.blocks)
+            completed = len(windows) - len(todo) + len(by_window)
+            run.summary = {**run.summary, "completed": completed}
+            if written.second_writer:
+                known = run.summary.get("second_writer", [])
+                new = [block_id for block_id in written.second_writer if block_id not in known]
+                run.summary["second_writer"] = known + new
+            if written.halved:
+                run.summary["split_windows"] = run.summary.get("split_windows", 0) + written.halved
+            run.progress = max(1, int(90 * completed / len(windows)))
             run.save(update_fields=["summary", "progress", "updated_at"])
+            # a source changed under the book ends it here, not after every chapter is paid for
+            if time.monotonic() - checked_at > CHECK_SOURCE_SECONDS:
+                source.refresh_from_db()
+                if book_plan(source)["source_hash"] != plan["source_hash"]:
+                    raise ValueError(
+                        "Source changed; saved results retained, edition not materialized."
+                    )
+                checked_at = time.monotonic()
+
+        # A probe's chapters were written by these seats with this prompt: that works.
+        side_by_side(write, range(len(todo)), take, proven=bool(reused))
+        unwritten = [
+            passage for number in sorted(by_window) for passage in by_window[number].unwritten
+        ]
         if unwritten:
             raise ValueError(f"{UNWRITTEN} {'; '.join(unwritten)} The rest of the book is written.")
         _materialize(run, results)

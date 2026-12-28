@@ -242,7 +242,6 @@ def test_the_task_notes_the_outcome_on_the_run_and_waits_out_a_refused_plan(
     from almonium_studio.catalog.models import WaitingJob
 
     settings.SENTENCE_ADJUDICATION_MODEL = MODEL
-    monkeypatch.setattr(adjudication, "TASK_WORKERS", 1)
     refused = Fake(error=AllowanceUsedUp("You've hit your usage limit"))
     monkeypatch.setattr(adjudication.gateway, "provider", refused)
     held = alignment_tasks.adjudicate_sentence_alignment.apply(args=[str(aligned.id)], throw=True)

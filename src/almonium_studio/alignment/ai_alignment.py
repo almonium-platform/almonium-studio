@@ -4,7 +4,6 @@ import hashlib
 import json
 import uuid
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any
 
@@ -33,6 +32,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     QAWarning,
 )
+from almonium_studio.jobs.side_by_side import side_by_side
 
 PROMPT_NAME = "literary-block-alignment"
 PROMPT_VERSION = 1
@@ -46,7 +46,6 @@ MODEL_PRICING = {
 
 # A direct run silent this long was left by a worker that died, and may be taken up again.
 DIRECT_RUN_STALL = timedelta(minutes=45)
-DIRECT_WORKERS = 4
 
 
 def tier_seat(tier: str) -> Seat:
@@ -320,10 +319,6 @@ def _adjudicate_directly(
         ]
     )
     provider = gateway.provider(seat, job="alignment_adjudication")
-    workers = {
-        "claude-code": settings.CLAUDE_CODE_WORKERS,
-        "codex": settings.CODEX_WORKERS,
-    }.get(seat.provider, DIRECT_WORKERS)
     lines = dict(kept)
     todo = [request for request in requests if request["custom_id"] not in kept]
 
@@ -334,9 +329,12 @@ def _adjudicate_directly(
 
     try:
         # threads only call the provider; every database write happens on this thread
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            for line in pool.map(lambda request: gateway.direct_line(provider, request), todo):
-                keep(line)
+        side_by_side(
+            lambda request: gateway.direct_line(provider, request),
+            todo,
+            lambda _, line: keep(line),
+            leaves=False,
+        )
     except (AllowanceUsedUp, NetworkDown) as error:
         # nothing was answered wrongly: the run waits, with what it has, to be taken up again
         AIRun.objects.filter(pk=ai_run.id).update(

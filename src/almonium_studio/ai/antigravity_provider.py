@@ -21,6 +21,7 @@ from almonium_studio.ai.cli_calls import (
     NotSignedIn,
     every_account_paused,
     fits_schema,
+    let_go_of_the_database,
     on_open_account,
 )
 
@@ -217,6 +218,7 @@ class AntigravityProvider:
                 f"The request is {len(prompt.encode('utf-8')):,} bytes; the Antigravity CLI "
                 f"takes at most {ARGUMENT_BYTES:,} in one call"
             )
+        let_go_of_the_database()
         completed = self.runner(
             [
                 self.binary,

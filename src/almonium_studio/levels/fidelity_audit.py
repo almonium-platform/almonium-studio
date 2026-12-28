@@ -19,13 +19,12 @@ import hashlib
 import json
 import re
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
@@ -58,6 +57,7 @@ from almonium_studio.catalog.models import (
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.jobs.heartbeat import heartbeat
+from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.jobs.watch import take_back
 from almonium_studio.levels.adaptation import (
     PILOT_VERSIONS,
@@ -1106,7 +1106,7 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
     """An edition read by two auditors, chapter by chapter, each chapter cross-checked.
 
     Chapters are independent until the findings are recorded, and two readings of a book one
-    window after another take hours, so FIDELITY_AUDIT_WORKERS chapters are read at a time.
+    window after another take hours, so chapters are read side by side (jobs/side_by_side.py).
     """
 
     if _edition_audit_hash(edition, specs) != run.input_hash:
@@ -1120,9 +1120,6 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
     covered = read_by_all(edition, specs) if records else set()
 
     def read(sequence: int) -> tuple[dict, set[str]]:
-        # a worker told to finish audits the chapters it has begun and leaves the others
-        # (jobs/handover.py); what was read is found again by its text
-        leave_if_asked()
         reads, pairs, seen = [], [], None
         for auditor, plan, (configuration, prompt) in zip(specs, plans, configured, strict=True):
             windows = [w for w in plan["windows"] if w["data"]["chapter_sequence"] == sequence]
@@ -1150,25 +1147,18 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
             seen = _sent(results) if seen is None else seen & _sent(results)
         return _cross_checked(run, reads, specs, pairs, edition.language, provider), seen
 
-    def in_thread(sequence: int) -> tuple[dict, set[str]]:
-        try:
-            return read(sequence)
-        finally:
-            # each thread opened its own database connection
-            connection.close()
-
-    workers = max(1, settings.FIDELITY_AUDIT_WORKERS)
     sequences = [chapter["sequence"] for chapter in chapters]
-    reviews, sent = [], set()
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for review, blocks in (
-            pool.map(in_thread, sequences) if workers > 1 else map(read, sequences)
-        ):
-            reviews.append(review)
-            sent.update(blocks)
-            run.summary = {**run.summary, "completed_chapters": len(reviews)}
-            run.progress = int(95 * len(reviews) / len(sequences))
-            run.save(update_fields=["summary", "progress", "updated_at"])
+    by_chapter, sent = {}, set()
+
+    def take(sequence: int, result: tuple[dict, set[str]]) -> None:
+        by_chapter[sequence], blocks = result
+        sent.update(blocks)
+        run.summary = {**run.summary, "completed_chapters": len(by_chapter)}
+        run.progress = int(95 * len(by_chapter) / len(sequences))
+        run.save(update_fields=["summary", "progress", "updated_at"])
+
+    side_by_side(read, sequences, take)
+    reviews = [by_chapter[sequence] for sequence in sequences]
     if _edition_audit_hash(edition, specs) != run.input_hash:
         raise ValueError("The text changed during the audit; queue it again.")
     issues = [issue for review in reviews for issue in review["issues"]]

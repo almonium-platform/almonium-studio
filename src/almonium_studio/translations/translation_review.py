@@ -29,13 +29,12 @@ model moves to its next version (``_versions``, 25 December 2026).
 from __future__ import annotations
 
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import timedelta
 from typing import Literal
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict
@@ -53,8 +52,9 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
-from almonium_studio.jobs.handover import HandedOver, leave_if_asked, put_back
+from almonium_studio.jobs.handover import HandedOver, put_back
 from almonium_studio.jobs.heartbeat import heartbeat
+from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.jobs.watch import SILENT
 from almonium_studio.levels.fidelity_audit import (
     FINDING_PREFIX,
@@ -741,14 +741,13 @@ def review_translation(
     *,
     chapters: list[int] | None = None,
     providers: dict | None = None,
-    workers: int = 1,
 ) -> PipelineRun:
     """Read a machine translation twice, cross-check, queue the findings.
 
     ``providers`` maps a reviewer name to a provider, for tests; by default each reviewer gets
     its own. The Claude Code reviewer needs the CLI's login, so this runs where that login is.
-    ``workers`` windows are read at a time: a window is some ten minutes of calls made one
-    after another, and windows do not depend on each other until the findings are recorded.
+    Windows are read side by side (jobs/side_by_side.py): one is some ten minutes of calls made
+    one after another, and they do not depend on each other until the findings are recorded.
     """
 
     edition = Edition.objects.select_related("source_edition", "work").get(pk=edition_id)
@@ -806,14 +805,11 @@ def review_translation(
     alive = ExitStack()
     alive.enter_context(heartbeat(run.id))
     try:
-        issues, read = [], set()
+        read = set()
         # what both editors have read as it stands, before this review reads anything
         covered = read_by_both(edition, panel)
 
         def window_findings(window: dict) -> tuple[list[dict], set[str]]:
-            # a worker told to finish reads the windows it has begun and leaves the others
-            # (jobs/handover.py); an editor's answer is found again by the window's text
-            leave_if_asked()
             blocks = window["data"]["blocks"]
             unread = [pair for pair in blocks if _pair_key(pair) not in covered]
             texts = {pair["block_id"]: pair["adapted"] for pair in blocks}
@@ -834,24 +830,17 @@ def review_translation(
             second_opinions(run, edition, pairs, found, panel, names, providers)
             return found, sent
 
-        def in_thread(window: dict) -> tuple[list[dict], set[str]]:
-            try:
-                return window_findings(window)
-            finally:
-                # each thread opened its own database connection
-                connection.close()
+        by_window: dict[int, list[dict]] = {}
 
-        with ThreadPoolExecutor(max_workers=max(workers, 1)) as pool:
-            results = (
-                pool.map(in_thread, plan["windows"])
-                if workers > 1
-                else map(window_findings, plan["windows"])
-            )
-            for done, (found, sent) in enumerate(results, 1):
-                issues.extend(found)
-                read.update(sent)
-                run.progress = int(95 * done / len(plan["windows"]))
-                run.save(update_fields=["progress", "updated_at"])
+        def take(number: int, result: tuple[list[dict], set[str]]) -> None:
+            by_window[number], sent = result
+            read.update(sent)
+            run.progress = int(95 * len(by_window) / len(plan["windows"]))
+            run.save(update_fields=["progress", "updated_at"])
+
+        numbers = range(len(plan["windows"]))
+        side_by_side(lambda number: window_findings(plan["windows"][number]), numbers, take)
+        issues = [issue for number in numbers for issue in by_window[number]]
         # The page names the models, which is what a reader recognises.
         models = {reviewer["name"]: reviewer["model"] for reviewer in panel}
         for issue in issues:

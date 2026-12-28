@@ -15,11 +15,13 @@ from __future__ import annotations
 import logging
 import re
 import subprocess
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from django.db import connections
 from django.utils import timezone
 from jsonschema import Draft202012Validator
 
@@ -257,6 +259,22 @@ def every_account_paused(plan: str) -> str:
     book held until one is open again (catalog/management/commands/plan_meter.py)."""
 
     return f"every {plan} account is paused"
+
+
+def let_go_of_the_database() -> None:
+    """Close this thread's database connection for the minutes a call takes.
+
+    A book's pieces are made in threads (``jobs/side_by_side.py``), a hundred of them on a
+    server with room, and each would keep a connection while it waits for the model: PgBouncer
+    takes 500 clients in all, the pages' among them. Django opens another at the next query.
+    The main thread's stays, and so does one with a transaction open.
+    """
+
+    if threading.current_thread() is threading.main_thread():
+        return
+    for connection in connections.all(initialized_only=True):
+        if not connection.in_atomic_block:
+            connection.close()
 
 
 def on_open_account(

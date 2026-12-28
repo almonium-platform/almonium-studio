@@ -551,9 +551,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   only, and what they found in the others is kept
   (`translation_review.read_by_both`, `_keep_findings`); a paragraph the
   rewrite left as it was keeps its finding and holds the translation. How
-  many chapters each step takes at once is `ADAPTATION_WRITE_WORKERS`,
-  `DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS` and
-  `TRANSLATION_REVIEW_WORKERS`; the plans took sixteen calls at once.
+  many chapters each step takes at once is what the server has room for
+  (`jobs/side_by_side.py`), not a setting.
 - **A judge moved to its next model does not read again.** Changing a model in
   `DIFFICULTY_JUDGES` keeps every answer the earlier model gave
   (`pilot_difficulty.stands_for`, since 25 December 2026): the same provider, asked the same
@@ -591,7 +590,7 @@ Level adaptation can run on one of the owner's plans instead of the API: set
 - **Where judges are configured they are the chapter analysis.** With
   `DIFFICULTY_JUDGES` set, "Analyze" on an edition's page (and the analysis
   queued after an import, a generation or an edit) has every judge read every
-  chapter, on the host worker, `DIFFICULTY_JUDGE_WORKERS` chapters at a time.
+  chapter, on the host worker, as many chapters at a time as there is room for.
   The strictest judge decides the level a chapter is shown at and its reading
   supplies the chapter's description and recap (whether an adaptation's
   chapter holds its target is another question, and one judge at the target
@@ -645,8 +644,8 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   stand behind; what one auditor alone raised is optional reading, not a queue
   to empty.
 - With `FIDELITY_AUDITORS` naming two auditors, the edition's fidelity audit
-  (the page's button) is read by both, `FIDELITY_AUDIT_WORKERS` chapters at a
-  time, and runs on the host worker.
+  (the page's button) is read by both, as many chapters at a
+  time as there is room for, and runs on the host worker.
 - Set `CODEX_BINARY` in `.env` when an old `codex` is first on the path.
 - A deployed environment leaves `ADAPTATION_GENERATOR` empty and is unchanged.
 
@@ -1929,11 +1928,14 @@ web container; it needs no operator session.
 
 Look at the `plans` queue first (`rabbitmqctl list_queues -p /almonium_studio_prod name
 messages_ready`). With nothing ready, more worker places add nothing: every job that can
-run is running, and what limits the calls is how many one job makes at a time
-(`DIFFICULTY_JUDGE_WORKERS`, `FIDELITY_AUDIT_WORKERS`, `ADAPTATION_WRITE_WORKERS`,
-`CODEX_WORKERS`; 3 on production since this day, in `almonium-infra`'s Studio
-`app-compose.yaml.j2`). A new number holds from the next Studio release, for jobs started
-after it. The queue's unacknowledged count is not waiting work
+run is running. Since 28 December 2026 no setting limits how many calls a job makes: its
+chapters start while the server has room (`jobs/side_by_side.py`). If few calls are out
+while books wait, look at that room on each server: `docker stats` (chapters start while a
+plans worker's container is under 65 % of its limit), `free -g` (4.5 GB stay free) and the
+processor (85 %). The limits are in `almonium-infra`, `ansible/vars/apps/studio/vars.yaml`:
+`memory_limits.plans` for the live host, `reserve` for the servers that lend, `reserve_own`
+for one of them alone. A chapter on its own is a job's first: the rest wait to see it work.
+The queue's unacknowledged count is not waiting work
 (`docs/ALMONIUM_PIPELINE_DECISIONS.md`, "Three calls at a time inside a book job").
 
 ## A book brought in for the shelf is not there yet (26 December 2026)

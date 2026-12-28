@@ -848,7 +848,6 @@ def test_a_worker_told_to_finish_leaves_the_chapters_it_has_not_asked_for_to_the
     from almonium_studio.jobs import handover
     from almonium_studio.translations.ai_translation import CODEX_TIER, run_translation_inline
 
-    settings.CODEX_WORKERS = 1
     _, edition, translator = _two_chapters()
     status = edition.status
     writer = translator(second_fails=False)
