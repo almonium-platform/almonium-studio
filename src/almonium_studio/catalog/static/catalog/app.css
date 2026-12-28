@@ -1256,3 +1256,32 @@ label.book-pick { display: block; }
   .collapsible-panel > summary { flex-wrap: wrap; gap: .25rem 1rem; }
   .collapsible-panel > summary .summary-meta { flex-basis: 100%; padding-left: 1.1rem; text-align: left; }
 }
+
+/* Published works by reading level */
+.coverage-filters { display: flex; flex-wrap: wrap; gap: .8rem; align-items: end; }
+.coverage-filters label { display: grid; gap: .35rem; font-size: .8rem; color: var(--muted-chip); }
+.coverage-filters select { min-height: 2.55rem; padding: .45rem .75rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--card); color: var(--ink); }
+.coverage h2 { margin: 0; }
+.coverage p { margin: .55rem 0; font-size: .9rem; }
+.coverage-grid { width: 100%; min-width: 710px; table-layout: fixed; border-spacing: 4px; font-size: .88rem; }
+.coverage-grid th { padding: .45rem; }
+.coverage-grid th:first-child { width: 24%; position: sticky; left: 0; background: var(--card); text-align: left; }
+.coverage-grid tbody th { font-weight: 500; }
+.coverage-grid tbody tr:first-child th { font-weight: 700; }
+.coverage-grid td { padding: 0; }
+.coverage-count { display: block; width: 100%; min-height: 2.1rem; border: none; border-radius: 5px; font-variant-numeric: tabular-nums; cursor: pointer; color: var(--ink); }
+.coverage-count.empty { background: var(--paper); color: var(--muted); }
+.coverage-count.few { background: #e3eee5; }
+.coverage-count.some { background: #b5d5bd; }
+.coverage-count.many { background: var(--green); color: white; }
+.coverage-count:hover, .coverage-count:focus-visible { outline: 2px solid var(--accent); }
+.coverage-count[aria-pressed=true] { color: white; background: var(--accent); }
+.coverage-detail { background: var(--paper); border-radius: 8px; }
+.coverage-list { position: sticky; left: 0; width: min(100%, 80vw); padding: 1rem; }
+.coverage-list h3 { margin: .4rem 0 1rem; }
+.coverage-list button { float: right; }
+.coverage-list summary { cursor: pointer; font-weight: 600; }
+.coverage-list ul { padding: 0; max-height: 21rem; overflow: auto; list-style: none; }
+.coverage-list li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding: .65rem 0; border-top: 1px solid var(--line); }
+.coverage-list a { display: inline-block; margin-right: .65rem; color: var(--accent); }
+.coverage-list .matched { font-weight: 700; }

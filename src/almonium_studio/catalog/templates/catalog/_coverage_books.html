@@ -1,0 +1,10 @@
+<ul>
+  {% for work in books %}
+    <li>
+      <span><strong>{{ work.title }}</strong> · {{ work.author }}{% if work.held %} <small class="status status-held">No more spending</small>{% endif %}</span>
+      <span>{% for edition in work.editions %}
+        <a href="{% url 'catalog:edition-detail' edition.id %}"{% if edition.matched %} class="matched"{% endif %}>{{ edition.label }}</a>
+      {% endfor %}</span>
+    </li>
+  {% endfor %}
+</ul>

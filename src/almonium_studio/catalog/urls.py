@@ -152,6 +152,7 @@ urlpatterns = [
         name="update-chapter-role",
     ),
     path("", views.dashboard, name="dashboard"),
+    path("coverage/", views.catalogue_coverage, name="coverage"),
     path("works/", views.catalogue_results, name="catalogue-results"),
     path("servers/", views.servers_now, name="servers"),
     path("queues/", views.queues_now, name="queues"),

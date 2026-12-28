@@ -110,12 +110,18 @@ def key(work):
     )
 
 
+def approved_rows():
+    """Current descriptions whose publication succeeded."""
+
+    return EditionArtifact.objects.filter(
+        kind=KIND, is_current=True, pipeline_run__status=STATUS.SUCCEEDED
+    )
+
+
 def approved(works=None):
     """The current codes of each work that has them, by work id."""
 
-    rows = EditionArtifact.objects.filter(
-        kind=KIND, is_current=True, pipeline_run__status=STATUS.SUCCEEDED
-    )
+    rows = approved_rows()
     if works is not None:
         rows = rows.filter(edition__work__in=works)
     return {row.edition.work_id: row for row in rows.select_related("edition__work")}

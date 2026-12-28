@@ -1,0 +1,78 @@
+{% extends "catalog/base.html" %}
+{% block title %}Catalogue coverage · Almonium Studio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><a class="eyebrow" href="{% url 'catalog:dashboard' %}">Public catalogue</a><h1>Catalogue coverage</h1></div>
+</div>
+<form class="coverage-filters" method="get">
+  <label>Group by<select name="by">
+    {% for key, label in axes %}<option value="{{ key }}"{% if key == axis %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <label>Reading language<select name="lang">
+    <option value="">All languages</option>
+    {% for key, label in languages %}<option value="{{ key }}"{% if key == lang %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <label>Edition type<select name="kind">
+    <option value="">All editions</option>
+    {% for key, label in kinds %}<option value="{{ key }}"{% if key == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <button type="submit" class="button">Show coverage</button>
+</form>
+<section class="panel coverage">
+  <h2>{{ language }} · {{ works }} work{{ works|pluralize }}</h2>
+  <p>{{ editions }} published edition{{ editions|pluralize }} · {{ classified }} of {{ works }} work{{ works|pluralize }} with subject codes</p>
+  {% if works %}
+    <p class="muted">Each work counts once per cell and once in the total. Select a number to see the books, or a zero to find gaps.</p>
+    {% if not classified and axis != "language" %}
+      <p class="message">This catalogue has no subject codes for the selected works. Genre and theme coverage is unknown. Group by language to compare levels.</p>
+    {% endif %}
+    <form method="get">
+      <input type="hidden" name="by" value="{{ axis }}">
+      <input type="hidden" name="lang" value="{{ lang }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <div class="table-scroll">
+        <table class="coverage-grid">
+          <thead><tr><th scope="col">{{ heading }}</th>{% for level in columns %}<th scope="col">{{ level }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {% for row in rows %}
+            {% if classified or axis == "language" or row.total %}
+            <tr>
+              <th scope="row">{{ row.label }}</th>
+              {% for cell in row.cells %}
+              <td>
+                <button name="cell" value="{% if not cell.active %}{{ cell.value }}{% endif %}" type="submit"
+                        aria-label="{{ row.label }}, {{ cell.level }}, {{ cell.count }} work{{ cell.count|pluralize }}"
+                        aria-pressed="{{ cell.active|yesno:'true,false' }}"
+                        class="coverage-count{% if not cell.count %} empty{% elif cell.count < 3 %} few{% elif cell.count < 10 %} some{% else %} many{% endif %}">{{ cell.count }}</button>
+              </td>
+              {% endfor %}
+            </tr>
+            {% if row.selected %}
+            <tr><td colspan="9" class="coverage-detail">
+              <div class="coverage-list">
+                <button class="button button-secondary button-small" type="submit">Close</button>
+                <h3>{{ row.label }} · {{ row.selected }} · {{ row.present|length }} work{{ row.present|length|pluralize }}</h3>
+                {% if row.present %}{% include "catalog/_coverage_books.html" with books=row.present %}
+                {% else %}<p>No published works match this cell.</p>{% endif %}
+                {% if row.missing %}
+                  <details{% if not row.present %} open{% endif %}>
+                    <summary>{{ row.missing|length }} other work{{ row.missing|length|pluralize }} in this row without {{ row.selected }}</summary>
+                    {% include "catalog/_coverage_books.html" with books=row.missing %}
+                  </details>
+                {% endif %}
+              </div>
+            </td></tr>
+            {% endif %}
+            {% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+    <p class="muted">Darker cells mark 3–9 and 10+ works. Unrated includes provisional levels. Totals cover public editions in Studio before country restrictions.</p>
+  {% else %}
+    <p>No public editions are published for this selection.</p>
+  {% endif %}
+  <small class="muted">Genre and theme groups use the reader’s filters and EDItEUR’s <a href="https://www.editeur.org/151/Thema">Thema</a> subject codes.</small>
+</section>
+{% endblock %}

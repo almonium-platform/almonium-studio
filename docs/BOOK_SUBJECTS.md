@@ -117,3 +117,24 @@ sends them all again.
 - `python manage.py describe_books --show [<work-slug> ...]` prints what works
   were given, with the list's headings, what was struck and what is missing.
 - The dashboard's "Queues" has the row "Book subjects".
+
+## Catalogue coverage
+
+In Studio, open **Public catalogue → Catalogue coverage** (`/coverage/`).
+The staff page starts with genres in English when available. Choose a reading
+language or all languages, or group by language to compare all of them.
+The edition type filter applies before counting. A cell counts distinct works
+published at that level. A work with B1 and B2 editions counts at both levels
+and once in the total. Genres and themes can overlap.
+
+Select a count to inspect its editions. For a CEFR level the same row also
+lists works without that level in the current selection. These are gaps in
+the published shelf, not a verdict on which works can be adapted. Opening
+the list never starts a job. A work closed to spending carries that label.
+
+The report uses public, ownerless works with published editions and excludes
+pending withdrawals. It does not apply reader country restrictions. Missing
+and provisional levels go under Unrated. Only current, successfully published
+subject codes count. A work without codes is separate from one with codes
+outside the reader's filters. Keep the prefixes in `catalog/coverage.py` in
+step with the web and mobile clients' `shelf-subjects.ts`.
