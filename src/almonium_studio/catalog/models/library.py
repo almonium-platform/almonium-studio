@@ -319,6 +319,13 @@ class Edition(TimestampedModel):
         return self.description or self.work.description
 
     @property
+    def public_translator(self) -> str | None:
+        """A machine edition's register was once stored as its translator credit."""
+        if self.edition_type == self.EditionType.MACHINE_TRANSLATION:
+            return None
+        return self.translator or None
+
+    @property
     def is_parallel_translation(self) -> bool:
         """A block-for-block companion in another language than its source.
 

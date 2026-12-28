@@ -15,6 +15,7 @@ from almonium_studio.ai.translation import (
     TRANSLATION_SYSTEM_PROMPT,
     TRANSLATION_USER_TEMPLATE,
 )
+from almonium_studio.api.serializers import EditionSerializer
 from almonium_studio.catalog.models import (
     AIRun,
     Chapter,
@@ -25,7 +26,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.publishing.publication import publish_to_almonium
+from almonium_studio.publishing.publication import publication_payload, publish_to_almonium
 from almonium_studio.translations import translation_jobs
 from almonium_studio.translations.ai_translation import (
     PROMPT_NAME,
@@ -339,7 +340,6 @@ def started_job(source=None, **overrides) -> Edition:
         "language": "uk",
         "edition_type": Edition.EditionType.MACHINE_TRANSLATION,
         "parallel_role": Edition.ParallelRole.PARALLEL,
-        "translator": "AI (contemporary neutral)",
         "literary_register": Edition.LiteraryRegister.CONTEMPORARY,
         "external_job_id": uuid.uuid4(),
         "auto_publish": True,
@@ -616,6 +616,20 @@ def test_the_owner_s_upload_streams_back_for_a_reviewer() -> None:
 # --- A8 publication payload --------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("kind", "credit", "expected"),
+    [
+        (Edition.EditionType.MACHINE_TRANSLATION, "", None),
+        (Edition.EditionType.MACHINE_TRANSLATION, "AI (contemporary neutral)", None),
+        (Edition.EditionType.HUMAN_TRANSLATION, "Jane Doe", "Jane Doe"),
+    ],
+)
+def test_translator_credit_in_the_public_catalogue_and_publication(kind, credit, expected) -> None:
+    edition = started_job(edition_type=kind, translator=credit)
+    assert EditionSerializer(edition).data["translator"] == expected
+    assert publication_payload(edition)["translator"] == expected
+
+
 def test_the_publication_payload_names_the_edition_and_the_job_that_asked_for_it(
     monkeypatch,
 ) -> None:
@@ -635,6 +649,8 @@ def test_the_publication_payload_names_the_edition_and_the_job_that_asked_for_it
     assert sent["path"] == "/internal/books/publications"
     assert sent["payload"]["editionId"] == str(edition.id)
     assert sent["payload"]["externalJobId"] == str(edition.external_job_id)
+    assert sent["payload"]["editionType"] == "machine_translation"
+    assert sent["payload"]["translator"] is None
     assert sent["payload"]["literaryRegister"] == "lightly modernised"
     # The count a shelf says "chapter 3 of 24" against comes from here, not from a client.
     assert sent["payload"]["chapterCount"] == edition.chapters.count()

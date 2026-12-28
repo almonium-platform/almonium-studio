@@ -234,7 +234,6 @@ def create_parallel_translation(
         language=target_language,
         edition_type=Edition.EditionType.MACHINE_TRANSLATION,
         parallel_role=Edition.ParallelRole.PARALLEL,
-        translator=f"AI ({register})",
         literary_register=register,
         status=Edition.Status.PROCESSING,
     )

@@ -218,6 +218,18 @@ def test_parallel_translation_inherits_canonical_block_groups(
     )
 
 
+def test_machine_translation_stores_the_register_without_a_translator_credit() -> None:
+    edition = create_parallel_translation(
+        source_edition=canonical_edition(),
+        target_language="fr",
+        register="period-faithful",
+        tier="quality",
+    )
+    edition.refresh_from_db()
+    assert edition.translator == ""
+    assert edition.literary_register == "period-faithful"
+
+
 def test_translation_retry_uses_register_even_after_credit_is_edited(monkeypatch) -> None:
     edition = create_parallel_translation(
         source_edition=canonical_edition(),

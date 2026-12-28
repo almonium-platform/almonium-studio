@@ -231,7 +231,7 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         "editionType": edition.edition_type,
         "literaryRegister": edition.literary_register or None,
         "sourceEditionSlug": edition.source_edition.slug if edition.source_edition else None,
-        "translator": edition.translator or None,
+        "translator": edition.public_translator,
         "publicationYear": edition.work.publication_year,
         "coverUrl": edition.work.cover_url or None,
         "cefrLevel": PROVISIONAL_LEVEL if as_arrived else edition.cefr_level,

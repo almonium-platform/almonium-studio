@@ -44,6 +44,7 @@ class EditionSerializer(serializers.ModelSerializer):
     machine_generated = serializers.BooleanField(source="is_machine_generated", read_only=True)
     # The blurb in the edition's language, or the work's when it has none of its own.
     description = serializers.CharField(source="public_description", read_only=True)
+    translator = serializers.CharField(source="public_translator", read_only=True, allow_null=True)
 
     class Meta:
         model = Edition
