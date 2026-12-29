@@ -461,6 +461,9 @@ class OtherCopy(TimestampedModel):
     kind = models.CharField(max_length=20, choices=SourceDownload.Kind.choices)
     page_url = models.URLField(max_length=1000)
     download_url = models.URLField(max_length=1000)
+    # Where the rest of the text is fetched from, in order, when the library keeps the book
+    # on several pages with no page over them (Бесы: one page a part).
+    further = models.JSONField(default=list, blank=True)
     note = models.TextField(blank=True)
 
     class Meta:

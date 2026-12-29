@@ -55,39 +55,51 @@ def copy_of(page: str) -> tuple[str, str]:
 class Command(BaseCommand):
     help = (
         "Another copy of a book's original, found by a search, for the comparison with other "
-        "copies (cross_check). Give the original's slug and the copy's page; without a page "
-        "the book's copies are listed. --remove takes one away. Then compare: "
+        "copies (cross_check). Give the original's slug and the copy's page; several pages, "
+        "where the library keeps the book in parts, are read one after another as one copy. "
+        "Without a page the book's copies are listed. --remove takes one away. Then compare: "
         "cross_check <original> --queue --again."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("slug", help="The original's slug.")
-        parser.add_argument("page", nargs="?", help="The copy's page in its library.")
+        parser.add_argument("pages", nargs="*", help="The copy's page(s) in its library.")
         parser.add_argument("--note", default="", help="Which edition it follows, what is odd.")
         parser.add_argument("--remove", action="store_true")
 
-    def handle(self, *args, slug, page, note, remove, **options):
+    def handle(self, *args, slug, pages, note, remove, **options):
         original = Edition.objects.select_related("work").filter(slug=slug).first()
         if original is None or original.source_edition_id:
             raise CommandError(f"{slug} is not an original.")
         copies = original.work.other_copies
-        if not page:
+        if not pages:
             for copy in copies.all():
-                self.stdout.write(f"{copy.kind}  {copy.page_url}  {copy.note}")
+                parts = f" (+{len(copy.further)} more pages)" if copy.further else ""
+                self.stdout.write(f"{copy.kind}  {copy.page_url}{parts}  {copy.note}")
             return
+        page = pages[0]
         if remove:
             gone, _ = copies.filter(page_url=page).delete()
             self.stdout.write(f"{slug}: {gone} copy removed")
             return
-        kind, download = copy_of(page)
+        found = [copy_of(each) for each in pages]
+        kind, download = found[0]
+        if {each for each, _ in found} != {kind}:
+            raise CommandError("The pages of one copy are of one library.")
         try:
-            check_page_url(page, kind)
-            check_download_url(download, kind)
+            for each, (_, url) in zip(pages, found, strict=True):
+                check_page_url(each, kind)
+                check_download_url(url, kind)
         except DownloadRefused as error:
             raise CommandError(str(error)) from error
         _, made = OtherCopy.objects.update_or_create(
             work=original.work,
             page_url=page,
-            defaults={"kind": kind, "download_url": download, "note": note},
+            defaults={
+                "kind": kind,
+                "download_url": download,
+                "further": [url for _, url in found[1:]],
+                "note": note,
+            },
         )
         self.stdout.write(f"{slug}: {kind} copy {'kept' if made else 'already known'}")

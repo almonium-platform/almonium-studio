@@ -525,3 +525,12 @@ def test_a_page_of_no_library_the_studio_reads_is_refused(source):
     with pytest.raises(CommandError):
         call_command("other_copy", source.slug, "https://example.org/the-road.txt")
     assert not source.work.other_copies.exists()
+
+
+def test_a_found_copy_kept_on_several_pages_is_one_copy(source):
+    first = "https://ru.wikisource.org/wiki/Road/1"
+    call_command("other_copy", source.slug, first, "https://ru.wikisource.org/wiki/Road/2")
+
+    copy = source.work.other_copies.get()
+    assert copy.page_url == first
+    assert copy.further == ["https://ws-export.wmcloud.org/?lang=ru&page=Road%2F2&format=epub-3"]
