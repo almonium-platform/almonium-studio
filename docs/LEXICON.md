@@ -98,6 +98,64 @@ to the editorial catalogue. Guides can include spelling variants and when to
 use them, and paired forms such as German *ge-...-e*. Neither step changes dictionary entries,
 publishes guides or infers word formation for other headwords.
 
+### Word formation pilot
+
+`lexicon/formation_pass.py` evaluates a frozen sample offline. It writes
+editorial data only. The live dictionary continues to use the named examples.
+Keep the batch, catalogue and dictionary snapshots together for a run.
+
+```bash
+.venv/bin/python lexicon/formation_pass.py \
+  --batches "$PILOT/batches.json" --catalogue "$PILOT/catalogues.json" \
+  --sitemaps "$PILOT/sitemaps" --dictionary lexicon/out/lexicon-s4 \
+  --work "$PILOT/results" --astra .codex-2 --opus claude-almo --seed 42
+```
+
+Supply a catalogue indexed by language and canonical affix, built from
+`lexicon/affixes.json`. The batches file is an array. Each batch has a
+unique `name` and a `payload` with four fields.
+
+- `language` is the dictionary language code.
+- `forms` lists all guide spellings in catalogue order, one array per guide
+  with the canonical form first, followed by its variants.
+- `patterns` maps selected canonical forms to the guide's ordered triples
+  of base class, result class and meaning.
+- `entries` contains each target's unique `id`, `word`, `lexemes` and candidate
+  `bases`. Both lexemes and bases have `lemma`, `pos` and ordered `defs`.
+  Lexemes also have `relations` with type, lemma, part of speech and sense
+  numbers. Keep test labels and example answers outside the batch.
+
+Opus High and Astra High assess the same inputs independently. Each
+candidate ties specific target senses to specific base meanings. Each has
+two judgements, `real` and `useful`, each yes, no or uncertain. An empty
+list means no serious candidate. A zero base index requests a particular
+lemma and part of speech. A zero pattern number challenges the guide.
+The resolver checks both readers' requests against published spellings
+and exact local definitions or the complete guide index. It freezes these
+lookups in `lookup.json`. Both models reconsider only the entries that
+gained evidence, once, without seeing the original answers.
+
+Differences in either judgement, scope, evidence or analysis, and any
+invalid references, go to Opus with both anonymous readings in varying
+order. Opus also independently audits a seeded 10% of agreements, rounded
+up within each language and shortlist status. Audits see no earlier
+opinions. Audit discrepancies and invalid final references are held.
+
+`results.json` keeps the two axes even for withheld senses. Shortlisting
+requires two yeses, a matching guide and a supporting definition. A real
+but unhelpful link with evidence stays in research. The challenge queue
+groups observations by language and form, counting distinct words. Opus
+checks recurring challenges against the full guide. A proposed change in
+`proposals.json` needs two supporting words and editorial approval before
+any catalogue edit. The runner never applies a proposal.
+
+The content key covers the resolved model and effort, instructions,
+schema and exact payload. The pilot directory stores the original
+receipts and locks the run. Rerun the same command after a hold (exit 75).
+A changed prompt or input requires a separate directory. The Studio ledger
+can reuse identical paid requests there. A production in progress, a
+paused account or an exhausted allowance stops new calls on that plan.
+
 ## Manually approved demand
 
 **Operations → Demand** saves reviewed misses as `DemandHeadword` in Studio. The editor
