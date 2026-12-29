@@ -8,7 +8,6 @@ import zipfile
 from urllib.error import HTTPError, URLError
 
 import pytest
-from celery.exceptions import Retry
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -400,11 +399,11 @@ def test_an_audiobook_stub_is_refused_as_too_small(monkeypatch) -> None:
         source_download.download(GUTENBERG_EPUB, "gutenberg")
 
 
-def test_a_library_that_is_down_is_tried_again_then_given_up_on(monkeypatch, queued) -> None:
+def test_a_library_outage_stays_pending_for_the_worker(monkeypatch, queued) -> None:
     edition = create()
     fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503)})
 
-    with pytest.raises(Retry):
+    with pytest.raises(source_download.DownloadUnavailable):
         sources_tasks.download_source_edition.run(str(edition.id))
 
     edition.refresh_from_db()
@@ -415,17 +414,11 @@ def test_a_library_that_is_down_is_tried_again_then_given_up_on(monkeypatch, que
     assert APIClient().get(f"{ENDPOINT}{edition.id}/", **HEADERS).json()["phase"] == ("downloading")
 
     fake_web(monkeypatch, {GUTENBERG_EPUB: URLError(TimeoutError("timed out"))})
-    sources_tasks.download_source_edition.push_request(retries=sources_tasks.DOWNLOAD_RETRIES)
-    try:
+    with pytest.raises(source_download.DownloadUnavailable):
         sources_tasks.download_source_edition.run(str(edition.id))
-    finally:
-        sources_tasks.download_source_edition.pop_request()
-
     edition.refresh_from_db()
-    edition.source_download.refresh_from_db()
-    assert edition.status == Edition.Status.FAILED
-    assert "could not be reached" in edition.source_download.error
-    assert "Gave up after 2 tries" in edition.source_download.error
+    assert edition.source_download.status == SourceDownload.Status.PENDING
+    assert edition.source_download.attempts == 2
 
 
 # --- the edition page ----------------------------------------------------------
@@ -1071,7 +1064,7 @@ def test_nobody_waiting_the_library_asked_for_is_tried_again_before_another(
         },
     )
 
-    with pytest.raises(Retry):
+    with pytest.raises(source_download.DownloadUnavailable):
         sources_tasks.download_source_edition.run(str(edition.id))
 
     assert [request.full_url for request in seen] == [GUTENBERG_EPUB]

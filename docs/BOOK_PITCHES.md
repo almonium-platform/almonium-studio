@@ -42,8 +42,10 @@ The code is `extras/book_pitches.py`, the prompts and the shapes
    checked again: `MAX_REPAIRS` (2) times at most.
 5. **Sent** to Almonium (`PUT /internal/books/pitches`, signed like a
    publication) and to its mirrors, and only then kept here as approved. A
-   pitch Almonium did not take is sent again by the next pass from the answers
-   already paid for.
+   checked pitch stays in `summary.pending_publication` until the main API
+   accepts it. The clock retries outages using that payload after checking
+   that the book is still current. The quarter-hour pass can recover a lost
+   publication wait while the plans are closed.
 
 A work ends with an approved pitch or with a refusal that says why
 (`PipelineRun` of stage `book_pitch`, status `failed`, error `Pitch refused:

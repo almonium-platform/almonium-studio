@@ -489,6 +489,8 @@ class WaitingJob(models.Model):
 
     task = models.CharField(max_length=200)
     arguments = models.JSONField(default=list)
+    # Keywords, route and remaining chain, including work handed over at a release.
+    options = models.JSONField(default=dict, blank=True, db_default={})
     # the arguments' fingerprint, so that one job waits once
     key = models.CharField(max_length=64)
     due_at = models.DateTimeField(db_index=True)

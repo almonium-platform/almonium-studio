@@ -175,10 +175,10 @@ def test_held_jobs_wait_for_the_plan_however_long_and_go_together_when_it_answer
     assert not WaitingJob.objects.exists()
 
 
-def test_a_job_held_while_its_plan_answers_is_run_again_on_time_and_counted():
+def test_a_job_held_while_its_plan_answers_is_run_again_uncounted():
     waiting.hold(_Task(retries=1), ["a"], plan="codex", seconds=1800)
     wait = WaitingJob.objects.get()
-    assert (wait.plan, wait.tries) == ("", 2)
+    assert (wait.plan, wait.tries) == ("", 1)
     assert wait.due_at > timezone.now() + timedelta(minutes=29)
 
 

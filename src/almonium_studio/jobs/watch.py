@@ -38,23 +38,22 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import threading
 from contextlib import contextmanager
 from datetime import timedelta
 
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun, WaitingJob
 from almonium_studio.jobs.causes import StillRunning, left_behind
 from almonium_studio.jobs.handover import HandedOver, put_back
+from almonium_studio.jobs.heartbeat import BEAT, heartbeat, pulse
 
 logger = logging.getLogger(__name__)
 
 # How long a watched job may show no sign of life before it is taken for stopped. It gives
 # one every BEAT seconds, so this is five missed in a row.
 SILENT = timedelta(minutes=5)
-BEAT = 60.0
 # How often one run is taken back from a worker that stopped, before it is closed.
 TAKEN_BACK_AT_MOST = 3
 
@@ -89,10 +88,10 @@ def look_again(task, args: list) -> None:
 
     from almonium_studio.jobs import waiting
 
-    waiting.later(task.name, list(args), seconds=int(SILENT.total_seconds()), tries=_tries(task))
+    waiting.pause(task, list(args), seconds=int(SILENT.total_seconds()), tries=_tries(task))
 
 
-def take_back(run_id) -> bool:
+def take_back(run_id, *, losses=0) -> bool:
     """Whether the run is not another worker's; one its worker left is taken back first.
 
     For a run that says it lives while it is worked on, under ``watched`` or ``heartbeat``.
@@ -109,7 +108,7 @@ def take_back(run_id) -> bool:
             return True
         if run.updated_at > now - SILENT:
             return False
-        taken = int((run.summary or {}).get("taken_back") or 0)
+        taken = max(losses, int((run.summary or {}).get("taken_back") or 0))
         if taken >= TAKEN_BACK_AT_MOST:
             minutes = int(SILENT.total_seconds() // 60)
             run.status = PipelineRun.Status.FAILED
@@ -118,7 +117,8 @@ def take_back(run_id) -> bool:
                 + f" It was started again {taken} times and its worker stopped each time."
             )
             run.finished_at = now
-            run.save(update_fields=["status", "error", "finished_at", "updated_at"])
+            run.summary = {**run.summary, "taken_back": taken}
+            run.save(update_fields=["status", "error", "finished_at", "updated_at", "summary"])
             logger.error("Run %s lost its worker %s times and was closed.", run_id, taken + 1)
         else:
             run.status = PipelineRun.Status.QUEUED
@@ -139,61 +139,42 @@ def watched(task, args: list, run_id=None, *, take: bool = True, every: float = 
     a running run is taken over, and is only sent again.
     """
 
+    from almonium_studio.jobs.delivery import current
+
     arguments = json.loads(json.dumps(list(args)))
-    # read here: a task's request belongs to the thread that runs it
     name, tries = task.name, _tries(task)
+    delivery = current.get()
     if run_id is not None and take and not take_back(run_id):
-        # theirs, or theirs until a moment ago: look again when it has been silent long enough
+        if delivery:
+            raise StillRunning("Run")
         _note(name, arguments, tries)
         yield False
         return
-    _note(name, arguments, tries)
     if run_id is not None:
         # The job is about to claim it, and a claim that sets only the status would leave a
         # run that waited for an hour looking as if it had been silent for one.
         PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
             updated_at=timezone.now()
         )
-    done = threading.Event()
+    if delivery:
+        delivery.watching(run_id)
+        with heartbeat(run_id):
+            yield True
+        return
 
-    def beat() -> None:
-        while not done.wait(every):
-            try:
-                if run_id is not None:
-                    PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.RUNNING).update(
-                        updated_at=timezone.now()
-                    )
-                _note(name, arguments, tries)
-            except Exception:  # noqa: BLE001 - a sign of life missed is not the job's end
-                logger.exception("Could not say that %s%s lives.", name, tuple(arguments))
-            finally:
-                # the thread has a database connection of its own; it is not kept for the
-                # minute between two signs of life
-                connection.close()
+    # Direct commands still use a note even without a Celery request.
+    def renew():
+        _note(name, arguments, tries)
 
-    thread = threading.Thread(target=beat, daemon=True)
-    thread.start()
+    renew()
     try:
-        yield True
+        with pulse(renew, every), heartbeat(run_id):
+            yield True
     except HandedOver:
-        # the worker was told to finish and the job stopped before its next piece
-        # (jobs/handover.py): the run is anybody's again and the job is sent at once
-        done.set()
-        thread.join()
         _give_on(name, arguments, tries, run_id)
-        logger.info(
-            "%s%s is handed to another worker: this one was told to finish.",
-            name,
-            tuple(arguments),
-        )
-    except StillRunning as busy:
-        done.set()
-        thread.join()
+    except StillRunning:
         _give_on(name, arguments, tries, run_id, seconds=int(SILENT.total_seconds()))
-        logger.info("%s%s waits and is sent again: %s", name, tuple(arguments), busy)
     finally:
-        done.set()
-        thread.join()
         WaitingJob.objects.filter(task=name, key=_note_key(arguments)).delete()
 
 

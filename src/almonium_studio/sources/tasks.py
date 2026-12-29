@@ -203,22 +203,15 @@ def _metadata_queue() -> str:
     return str((route or {}).get("queue") or "")
 
 
-DOWNLOAD_RETRIES = 3
-
-
-DOWNLOAD_RETRY_SECONDS = 120
-
-
 @shared_task(
     name="almonium_studio.catalog.tasks.download_source_edition",
     bind=True,
     acks_late=True,
-    max_retries=DOWNLOAD_RETRIES,
 )
 def download_source_edition(self, edition_id: str, live: bool = False) -> None:
     """Fetch a source ingest's EPUB, attach it, and start the upload pipeline.
 
-    A library that is slow or down this minute is tried again a few times; a
+    A library that is slow or down is tried again by the clock; a
     link that cannot become a book fails the edition at once with the reason.
     Where the request named other free texts of the book (``SourceDownload.fallbacks``),
     the next one is tried before the edition is failed, and the row is rewritten to
@@ -278,14 +271,9 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
             _fail_download(edition, record, f"The download failed: {error}")
             raise
     if fetched is None and waited_for is not None:
-        if self.request.retries < DOWNLOAD_RETRIES:
-            record.error = f"{waited_for} Trying again."
-            record.save(update_fields=["error", "updated_at"])
-            raise self.retry(
-                countdown=DOWNLOAD_RETRY_SECONDS * (self.request.retries + 1)
-            ) from waited_for
-        _fail_download(edition, record, f"{waited_for} Gave up after {record.attempts} tries.")
-        return
+        record.error = f"{waited_for} Trying again."
+        record.save(update_fields=["error", "updated_at"])
+        raise waited_for
     if fetched is None:
         _fail_download(edition, record, " ".join(said))
         return
@@ -406,10 +394,14 @@ def replace_source_text(self, edition_id: str) -> str:
         return "levels or translations were made from it"
     refused = [*record.refused, {"download_url": record.download_url, "reason": reason[:500]}]
     fetched, used = None, None
+    waiting_for = None
     for text in other_texts(edition)[: max(0, MAX_OTHER_TEXTS - len(record.refused))]:
         try:
             fetched = download(text["download_url"], text["source_kind"])
-        except (DownloadRefused, DownloadUnavailable) as error:
+        except DownloadUnavailable as error:
+            waiting_for = error
+            continue
+        except DownloadRefused as error:
             refused.append({"download_url": text["download_url"], "reason": str(error)[:500]})
             continue
         if said := _unreadable(fetched.path, edition, text["download_url"]):
@@ -419,6 +411,8 @@ def replace_source_text(self, edition_id: str) -> str:
             continue
         used = text
         break
+    if fetched is None and waiting_for:
+        raise waiting_for
     if fetched is None:
         record.refused = refused[1:]  # the stored text stays the book's until another is found
         record.save(update_fields=["refused", "updated_at"])
@@ -626,7 +620,13 @@ def detect_edition_metadata(
 def _describe_edition(edition_id: str, *, rerun: bool) -> None:
     try:
         detect_metadata(edition_id, rerun=rerun)
-    except Exception:
+    except Exception as error:
+        from almonium_studio.jobs import retry, waiting
+
+        if retry.cause(error):
+            # A missing title page never delays the reader's import.
+            waiting.once(detect_edition_metadata.name, [edition_id], seconds=300)
+            return
         logger.exception("Metadata detection failed for edition %s", edition_id)
         return
     edition = Edition.objects.select_related("work").get(id=edition_id)
@@ -686,9 +686,13 @@ def process_normalized_edition(self, edition_id: str) -> None:
         if publishes_as_arrived(edition) and not shelf_check_blocker(edition):
             try:
                 publish_edition.run(edition_id)
-            except Exception:
-                # the publish run keeps the reason, and the ingest's status reports it
-                logger.exception("Could not shelve live edition %s as it arrived", edition.id)
+            except Exception as error:
+                from almonium_studio.jobs import retry
+
+                if retry.cause(error):
+                    publish_edition.delay(edition_id)
+                else:
+                    logger.exception("Could not shelve live edition %s as it arrived", edition.id)
         for task, label in (
             (analyze_edition_lexicon, "lexical enrichment"),
             (analyze_edition_source_quality, "source-text QA"),
@@ -701,8 +705,16 @@ def process_normalized_edition(self, edition_id: str) -> None:
         if edition.work.visibility == Work.Visibility.PRIVATE:
             try:
                 send_private_import_event(edition, progress=100)
-            except Exception:
-                logger.exception("Could not report completion for private import %s", edition.id)
+            except Exception as error:
+                from almonium_studio.jobs import retry
+                from almonium_studio.publishing.tasks import report_private_import_available
+
+                if retry.cause(error):
+                    report_private_import_available.delay(edition_id)
+                else:
+                    logger.exception(
+                        "Could not report completion for private import %s", edition.id
+                    )
     except Exception as error:
         edition.status = Edition.Status.FAILED
         edition.save(update_fields=["status", "updated_at"])

@@ -19,7 +19,6 @@ the original's guide is shown and its own edition keeps its chapters.
 import json
 import logging
 from collections import defaultdict
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -29,6 +28,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import book_summary as copy
 from almonium_studio.ai import gateway
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
@@ -43,6 +43,8 @@ from almonium_studio.difficulty.chapter_analysis import (
     chapter_hash,
 )
 from almonium_studio.difficulty.chapter_projections import SUMMARY_VERSION
+from almonium_studio.extras import recovery
+from almonium_studio.jobs import handover, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls
@@ -60,7 +62,7 @@ STATUS = PipelineRun.Status
 BATCH = 32
 # A running job touches its run every minute (`heartbeat`), so one silent this long is dead:
 # its worker went with a release. Two hours of waiting stopped every summary on 25 December.
-LEASE = timedelta(minutes=10)
+LEASE = recovery.LEASE
 # How many summaries are written side by side. The servers do not limit this job (it is a
 # conversation with Claude, and the workers open places while jobs wait); the plan does: three
 # at once filled 8% of one account's five-hour window in 45 minutes (25 December 2026). So the
@@ -472,7 +474,7 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
         version = VERSION if is_original(e) else TRANSLATION
         prior = previous.get((e.id, key))
         if prior and (
-            (prior.status == STATUS.FAILED and not needs_repair(prior))
+            (recovery.refused(prior) and not needs_repair(prior))
             or (prior.status == STATUS.SUCCEEDED and (e.id, key) in released)
         ):
             continue
@@ -499,7 +501,9 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
                 not created
                 and not needs_repair(run)
                 and not (repair_account and run.status == STATUS.CANCELLED)
-                and (run.status == STATUS.FAILED or run.updated_at > now - LEASE)
+                and (
+                    recovery.refused(run) or run.updated_at > now - LEASE or recovery.scheduled(run)
+                )
             ):
                 continue
             run.status = STATUS.QUEUED
@@ -734,6 +738,7 @@ def _generate(run):
             else:
                 source = approved_guides([edition.source_edition_id])[edition.source_edition_id]
                 page = render(run, edition, page_of(source))
+            handover.leave_if_asked()
             release(run, page)
     except EditionChanged:
         finish(run, STATUS.CANCELLED, "Edition changed during repair")
@@ -748,5 +753,7 @@ def _generate(run):
     except ValueError as exc:
         finish(run, STATUS.FAILED, str(exc))
     except Exception as exc:
+        if retry.cause(exc) or isinstance(exc, AllowanceUsedUp):
+            raise
         finish(run, STATUS.FAILED, type(exc).__name__)
         raise

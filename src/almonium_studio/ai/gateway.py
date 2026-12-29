@@ -276,7 +276,11 @@ def direct_line(caller, request: dict) -> dict:
         raise
     except Exception as error:
         # a CLI call that failed after the model answered was paid for all the same
+        from almonium_studio.jobs import retry
+
         spent = (spent_by(error) or {}).get("usage") or {}
+        if not spent and retry.cause(error):
+            raise NetworkDown("The provider did not answer") from error
         return {
             "custom_id": request["custom_id"],
             "response": {"status_code": 502, "body": {"error": str(error)[:500], "usage": spent}},

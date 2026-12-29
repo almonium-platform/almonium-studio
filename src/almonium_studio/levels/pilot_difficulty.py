@@ -1,13 +1,11 @@
 """Worker-side, bounded blind assessment of a saved adaptation pilot."""
 
 import json
-import threading
 from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db import connection
 from django.db.models import Q
 from django.utils import timezone
 
@@ -40,6 +38,7 @@ from almonium_studio.difficulty.chapter_analysis import (
     window_parts,
 )
 from almonium_studio.difficulty.chapter_projections import LEVELS, percentile
+from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import PILOT_VERSIONS
 
 # A reading is marked as alive every minute while its judge works (``_kept_alive``), so one
@@ -250,25 +249,8 @@ def _kept_alive(run: PipelineRun):
     mark a slow judge and a dead worker look the same for as long as the slowest call may take.
     """
 
-    done = threading.Event()
-
-    def beat():
-        try:
-            while not done.wait(ALIVE_EVERY_SECONDS):
-                PipelineRun.objects.filter(pk=run.pk, status=PipelineRun.Status.RUNNING).update(
-                    updated_at=timezone.now()
-                )
-        finally:
-            # the thread opened its own database connection
-            connection.close()
-
-    thread = threading.Thread(target=beat, daemon=True)
-    thread.start()
-    try:
+    with heartbeat(run.pk, every=ALIVE_EVERY_SECONDS):
         yield
-    finally:
-        done.set()
-        thread.join()
 
 
 def _read(run, window, spec, configuration, prompt, provider, reader_facing=False) -> AIRun:

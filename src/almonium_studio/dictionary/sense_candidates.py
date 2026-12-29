@@ -27,10 +27,12 @@ import requests
 from django.conf import settings
 from django.db import connections
 
+from almonium_studio.jobs.retry import Unavailable
+
 WORDS_AT_ONCE = 500
 
 
-class DictionaryAway(RuntimeError):
+class DictionaryAway(Unavailable):
     """The dictionary service could not be reached or failed in passing; ask again later."""
 
 

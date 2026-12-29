@@ -35,14 +35,13 @@ picks up where it was after a restart.
 from __future__ import annotations
 
 import logging
-import threading
 import uuid
 from collections.abc import Iterable
 from contextlib import contextmanager
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import IntegrityError, OperationalError, connection, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -61,6 +60,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.jobs import causes
 from almonium_studio.jobs.causes import Cause, StillRunning, causes_of
+from almonium_studio.jobs.heartbeat import pulse
 from almonium_studio.levels.fidelity_audit import backed
 from almonium_studio.productions import long_books
 from almonium_studio.productions.only_started import NOT_STARTED, begun, only_started, writing_begun
@@ -770,25 +770,16 @@ def _one_tick(run_id):
     if not _claim_tick(run_id, token):
         yield False
         return
-    done = threading.Event()
 
     def renew():
-        try:
-            while not done.wait(TICK_RENEW_SECONDS):
-                ProductionTick.objects.filter(run_id=run_id, token=token).update(
-                    expires_at=timezone.now() + TICK_CLAIM
-                )
-        finally:
-            # the thread opened its own database connection
-            connection.close()
+        ProductionTick.objects.filter(run_id=run_id, token=token).update(
+            expires_at=timezone.now() + TICK_CLAIM
+        )
 
-    thread = threading.Thread(target=renew, daemon=True)
-    thread.start()
     try:
-        yield True
+        with pulse(renew, every=TICK_RENEW_SECONDS):
+            yield True
     finally:
-        done.set()
-        thread.join()
         ProductionTick.objects.filter(run_id=run_id, token=token).delete()
 
 

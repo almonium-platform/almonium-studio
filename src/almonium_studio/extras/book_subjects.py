@@ -28,7 +28,6 @@ and puts them on every shelf row, and to its mirrors.
 
 import json
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -36,8 +35,11 @@ from django.utils import timezone
 
 from almonium_studio.ai import book_subjects as copy
 from almonium_studio.ai import gateway
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun, SubjectHeading
+from almonium_studio.extras import recovery
 from almonium_studio.extras.book_pitches import Held, Transient, books, checker
+from almonium_studio.jobs import handover, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls, plan_health
@@ -53,7 +55,7 @@ STAGE = PipelineRun.Stage.BOOK_SUBJECTS
 KIND = EditionArtifact.Kind.BOOK_SUBJECTS
 STATUS = PipelineRun.Status
 # A running job touches its run every minute (`heartbeat`), so one silent this long is dead.
-LEASE = timedelta(minutes=10)
+LEASE = recovery.LEASE
 # How many works are asked about side by side: a call to the writer and one to a checker
 # that may search the web, and at most one more of each. The plans say when it is enough.
 AT_ONCE = 6
@@ -175,7 +177,7 @@ def dispatch_all_due():
         stamp = name.rsplit(":", 1)[1]
         prior = previous.get(name)
         if prior and (
-            prior.status == STATUS.FAILED
+            recovery.refused(prior)
             or (prior.status == STATUS.SUCCEEDED and (e.work_id, stamp) in released)
         ):
             continue
@@ -215,8 +217,13 @@ def _start(edition, now):
             )
         )
         # one that was held (a plan had no room) is left for a pass after its lease
-        if not created and (run.status == STATUS.FAILED or run.updated_at > now - LEASE):
+        if not created and (
+            recovery.refused(run) or run.updated_at > now - LEASE or recovery.scheduled(run)
+        ):
             return False
+        if run.edition_id != edition.id:
+            run.edition = edition
+            run.save(update_fields=["edition"])
         _queue(run)
     return True
 
@@ -420,7 +427,11 @@ def current(run):
 
     for edition in books():
         if edition.id == run.edition_id:
-            return edition if key(edition.work) == run.input_hash else None
+            from almonium_studio.sources import source_check
+
+            if key(edition.work) == run.input_hash and not source_check.unsound(edition):
+                return edition
+            return None
     return None
 
 
@@ -431,7 +442,7 @@ def told(edition, payload):
 
 
 def tell(edition, payload):
-    """Send a work's codes to Almonium and its mirrors; ``Transient`` if Almonium refuses them."""
+    """Send a work's codes to Almonium and its mirrors; raise on failure to deliver them."""
 
     from almonium_studio.publishing.publication import (
         PublicationError,
@@ -444,7 +455,9 @@ def tell(edition, payload):
     try:
         _signed_post(PATH, body, failure=failure, method="PUT")
     except PublicationError as error:
-        raise Transient(str(error)) from error
+        if retry.cause(error):
+            raise
+        raise ValueError(str(error)) from error
     announce_to_mirrors(PATH, body, failure=failure, method="PUT")
 
 
@@ -482,7 +495,7 @@ def payload_of(fields):
 
 
 @transaction.atomic
-def release(run, edition, fields):
+def release(run, edition, payload):
     Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     if not current(run):
         finish(run, STATUS.CANCELLED, "The book changed while it was described")
@@ -494,9 +507,10 @@ def release(run, edition, fields):
         kind=KIND,
         processor_version=VERSION,
         input_hash=run.input_hash,
-        defaults={"pipeline_run": run, "payload": payload_of(fields), "is_current": True},
+        defaults={"pipeline_run": run, "payload": payload, "is_current": True},
     )
-    run.summary = {**run.summary, "writer": writer(), "review": "checked"}
+    run.summary = {**run.summary, "review": "checked"}
+    run.summary.pop("pending_publication", None)
     run.progress = 100
     finish(run, STATUS.SUCCEEDED)
 
@@ -546,11 +560,17 @@ def _generate(run):
             if not edition:
                 finish(run, STATUS.CANCELLED, "The book changed before it was described")
                 return
-            fields = describe(run, facts(edition))
-            # Almonium first: codes it did not take are not kept as sent here, and are sent
-            # again by the next pass from the answers already paid for.
-            tell(edition, payload_of(fields))
-            release(run, edition, fields)
+            payload = run.summary.get("pending_publication")
+            if payload is None:
+                payload = payload_of(describe(run, facts(edition)))
+                run.summary.update(pending_publication=payload, writer=writer())
+                run.save(update_fields=["summary", "updated_at"])
+            handover.leave_if_asked()
+            if not current(run):
+                finish(run, STATUS.CANCELLED, "The book changed before publication")
+                return
+            tell(edition, payload)
+            release(run, edition, payload)
     except Held as held:
         run.started_at = None
         run.summary = {**run.summary, "held": True}
@@ -562,5 +582,7 @@ def _generate(run):
     except ValueError as refused:
         finish(run, STATUS.FAILED, str(refused))
     except Exception as error:
+        if retry.cause(error) or isinstance(error, AllowanceUsedUp):
+            raise
         finish(run, STATUS.FAILED, type(error).__name__)
         raise

@@ -682,7 +682,7 @@ def test_a_plan_that_is_used_up_still_stops_the_book_and_counts_nothing(source, 
 
     _long_chapter(source, ["paragraph"] * 2)
     run = queue_book(source.id, target_level="B2")
-    with pytest.raises(ValueError, match="^Allowance used up"):
+    with pytest.raises(AllowanceUsedUp, match="^Allowance used up"):
         run_book(run.id, provider=Full({"test-model": {"c5.b1"}}))
 
 

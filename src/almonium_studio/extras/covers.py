@@ -39,6 +39,7 @@ from django.conf import settings
 
 from almonium_studio.ai import gateway
 from almonium_studio.extras import cover_crops, museums
+from almonium_studio.jobs.retry import Unavailable
 from almonium_studio.spending import outside_calls
 
 CELL, COLUMNS, PER_SHEET = 300, 4, 12
@@ -182,7 +183,7 @@ class CoverError(RuntimeError):
     """Almonium or the model could not be asked, or answered something unusable."""
 
 
-class Busy(CoverError):
+class Busy(CoverError, Unavailable):
     """Almonium has no room to search Wikimedia for another work now: ask again later.
 
     Wikimedia gives Almonium 200 requests a minute and one work's search is some eighty, so
@@ -536,6 +537,15 @@ def choose_cover(
         if retry:
             raise Busy("Incomplete cover search", retry)
         decision["reason"] = " ".join(notes or ["No suitable artwork found."])[:1000]
+    from almonium_studio.jobs.delivery import current
+
+    if job := current.get():
+        job.checkpoint(decision=decision)
+    return publish(decision, cost)
+
+
+def publish(decision, cost=0):
+    """Retry only the final decision after a failed PUT."""
     status = tell(decision)
     keep(decision)
     from almonium_studio.publishing.sync import send_cover_decisions

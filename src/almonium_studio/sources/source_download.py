@@ -34,6 +34,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from almonium_studio.catalog.models import SourceDownload
+from almonium_studio.jobs.retry import Unavailable
 from almonium_studio.sources import ilibrary, standard_ebooks
 
 USER_AGENT = "AlmoniumBookProcessor/1.0 (tech@almonium.com)"
@@ -119,7 +120,7 @@ class DownloadRefused(ValueError):
     """The link or what it served cannot become a book; trying again will not help."""
 
 
-class DownloadUnavailable(RuntimeError):
+class DownloadUnavailable(Unavailable):
     """The library did not answer usefully this time; a later try may succeed."""
 
 

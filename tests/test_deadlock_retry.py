@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from celery.exceptions import Retry
+from celery.exceptions import Ignore
 from django.db import OperationalError
+from django.utils import timezone
 
-from almonium_studio.config.celery import DEADLOCK_PAUSE, app, is_deadlock
+from almonium_studio.catalog.models import WaitingJob
+from almonium_studio.config.celery import app
 
 
 def _refused(state: str) -> OperationalError:
@@ -30,43 +32,20 @@ def _job(error: Exception):
     return job, seen
 
 
-def _in_a_worker(job, monkeypatch, *, tries: int = 0) -> dict:
-    """Call the job as a worker does: its request is there before the call."""
-
-    asked = {}
-
-    def retry(**how):
-        asked.update(how)
-        return Retry()
-
-    monkeypatch.setattr(job, "retry", retry)
-    job.push_request(called_directly=False, retries=tries)
-    return asked
-
-
-def test_a_job_aborted_to_end_a_deadlock_is_run_again(monkeypatch):
-    job, seen = _job(_refused("40P01"))
-    asked = _in_a_worker(job, monkeypatch, tries=2)
+@pytest.mark.django_db
+@pytest.mark.parametrize(("state", "seconds"), [("40P01", 5), ("40001", 5), ("57P01", 30)])
+def test_a_database_interruption_is_run_again_by_the_clock(state, seconds):
+    job, seen = _job(_refused(state))
+    job.push_request(id="message", called_directly=False, retries=8)
     try:
-        with pytest.raises(Retry):
+        with pytest.raises(Ignore):
             job("emma")
     finally:
         job.pop_request()
-    assert asked["countdown"] == DEADLOCK_PAUSE
-    assert is_deadlock(asked["exc"])
-    # the job saw the worker's request, not an empty one put over it
-    assert seen == {"tries": 2, "book": "emma"}
-
-
-def test_another_refusal_of_the_database_is_the_jobs_own_to_handle(monkeypatch):
-    job, _ = _job(_refused("57P01"))  # the server is shutting down
-    asked = _in_a_worker(job, monkeypatch)
-    try:
-        with pytest.raises(OperationalError):
-            job("emma")
-    finally:
-        job.pop_request()
-    assert asked == {}
+    wait = WaitingJob.objects.get()
+    assert seconds - 2 < (wait.due_at - timezone.now()).total_seconds() <= seconds
+    assert wait.tries == 8
+    assert seen == {"tries": 8, "book": "emma"}
 
 
 def test_a_job_called_as_a_function_gets_the_error_itself():
@@ -75,7 +54,13 @@ def test_a_job_called_as_a_function_gets_the_error_itself():
         job("emma")
 
 
-def test_only_a_deadlock_is_a_deadlock():
-    assert is_deadlock(_refused("40P01"))
-    assert not is_deadlock(_refused("40001"))
-    assert not is_deadlock(OperationalError("no cause"))
+@pytest.mark.django_db
+def test_a_permission_refusal_does_not_retry():
+    job, _ = _job(_refused("42501"))
+    job.push_request(id="message", called_directly=False)
+    try:
+        with pytest.raises(OperationalError):
+            job("emma")
+    finally:
+        job.pop_request()
+    assert not WaitingJob.objects.exists()

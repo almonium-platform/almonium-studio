@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import AIRun, Edition
 from almonium_studio.catalog.tasks import analyze_edition_lexicon, analyze_edition_source_quality
+from almonium_studio.jobs import retry, waiting
 from almonium_studio.publishing.gate import publication_blocker, publication_stale
 from almonium_studio.publishing.tasks import publish_edition
 from almonium_studio.translations.translation_jobs import continue_after_translation
@@ -23,7 +24,7 @@ def assess_translation(self, run_id: str) -> None:
     from almonium_studio.translations.translation_cefr import advance
 
     if (delay := advance(run_id)) is not None:
-        raise self.retry(countdown=delay)
+        waiting.run_again(self, [run_id], seconds=delay)
 
 
 @shared_task(
@@ -42,7 +43,8 @@ def publish_assessed_translation(self, edition_id: str) -> None:
     if not ordered and not publication_stale(edition):
         return
     if publication_blocker(edition):
-        raise self.retry(countdown=60)
+        waiting.run_again(self, [edition_id], seconds=60)
+        return
     publish_edition.delay(edition_id)
 
 
@@ -140,8 +142,10 @@ def prepare_translation(edition_id: str, *, tier: str = "quality") -> str:
         return translate_edition_inline.run(edition_id, tier)
     ai_run = submit_translation_batch(edition_id, tier=tier)
     if ai_run.status == AIRun.Status.SUBMITTED:
-        poll_translation_batch.apply_async(
-            args=[str(ai_run.id)], countdown=settings.OPENAI_BATCH_POLL_SECONDS
+        waiting.once(
+            poll_translation_batch.name,
+            [str(ai_run.id)],
+            seconds=settings.OPENAI_BATCH_POLL_SECONDS,
         )
     return str(ai_run.id)
 
@@ -180,8 +184,8 @@ def poll_translation_batch(self, ai_run_id: str) -> None:
         if batch.status in {"failed", "expired", "cancelled"}:
             raise RuntimeError(f"OpenAI Batch ended with status {batch.status}")
     except Exception as error:
-        if getattr(error, "status_code", None) in {429, 500, 502, 503, 504}:
-            raise self.retry(countdown=settings.OPENAI_BATCH_POLL_SECONDS, exc=error) from error
+        if retry.cause(error):
+            raise
         ai_run.status = AIRun.Status.FAILED
         ai_run.error = str(error)[:10000]
         ai_run.finished_at = timezone.now()
@@ -190,7 +194,7 @@ def poll_translation_batch(self, ai_run_id: str) -> None:
             status=Edition.Status.FAILED, updated_at=timezone.now()
         )
         raise
-    raise self.retry(countdown=settings.OPENAI_BATCH_POLL_SECONDS)
+    waiting.run_again(self, [ai_run_id], seconds=settings.OPENAI_BATCH_POLL_SECONDS)
 
 
 @shared_task(

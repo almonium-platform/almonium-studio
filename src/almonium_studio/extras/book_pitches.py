@@ -23,7 +23,6 @@ mirrors; the one kept there stays until a newer one is approved.
 
 import json
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -31,7 +30,10 @@ from django.utils import timezone
 
 from almonium_studio.ai import book_pitch as copy
 from almonium_studio.ai import gateway
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun
+from almonium_studio.extras import recovery
+from almonium_studio.jobs import handover, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls, plan_health
@@ -48,7 +50,7 @@ STAGE = PipelineRun.Stage.BOOK_PITCH
 KIND = EditionArtifact.Kind.BOOK_PITCH
 STATUS = PipelineRun.Status
 # A running job touches its run every minute (`heartbeat`), so one silent this long is dead.
-LEASE = timedelta(minutes=10)
+LEASE = recovery.LEASE
 # How many are written side by side. A pitch is a small call to the writer and one to a
 # checker that searches the web, and one more of each for every correction; six at once is
 # far below what the plans carry, and the plans say when it is enough (a closed plan starts
@@ -168,7 +170,7 @@ def dispatch_all_due():
         stamp = name.rsplit(":", 1)[1]
         prior = previous.get(name)
         if prior and (
-            prior.status == STATUS.FAILED
+            recovery.refused(prior)
             or (prior.status == STATUS.SUCCEEDED and (e.work_id, stamp) in released)
         ):
             continue
@@ -192,10 +194,13 @@ def dispatch_all_due():
                 },
             )
             # one that was held (a plan had no room) is left for a pass after its lease
-            if not created and (run.status == STATUS.FAILED or run.updated_at > now - LEASE):
+            if not created and (
+                recovery.refused(run) or run.updated_at > now - LEASE or recovery.scheduled(run)
+            ):
                 continue
+            run.edition = e
             run.status = STATUS.QUEUED
-            run.save(update_fields=["status", "updated_at"])
+            run.save(update_fields=["edition", "status", "updated_at"])
             transaction.on_commit(lambda key=str(run.id): write_book_pitch.delay(key))
             started.append(e.work.slug)
     from almonium_studio.jobs.queues import record_backlog
@@ -319,7 +324,11 @@ def current(run):
 
     for edition in books():
         if edition.id == run.edition_id:
-            return edition if key(edition.work) == run.input_hash else None
+            from almonium_studio.sources import source_check
+
+            if key(edition.work) == run.input_hash and not source_check.unsound(edition):
+                return edition
+            return None
     return None
 
 
@@ -335,7 +344,7 @@ def told(edition, pitch):
 
 
 def tell(edition, pitch):
-    """Send a work's pitch to Almonium and its mirrors; ``Transient`` if Almonium refuses it."""
+    """Send a work's pitch to Almonium and its mirrors; raise on failure to deliver it."""
 
     from almonium_studio.publishing.publication import (
         PublicationError,
@@ -348,7 +357,9 @@ def tell(edition, pitch):
     try:
         _signed_post(PATH, payload, failure=failure, method="PUT")
     except PublicationError as error:
-        raise Transient(str(error)) from error
+        if retry.cause(error):
+            raise
+        raise ValueError(str(error)) from error
     announce_to_mirrors(PATH, payload, failure=failure, method="PUT")
 
 
@@ -384,7 +395,7 @@ def send_all(*, main):
 
 
 @transaction.atomic
-def release(run, edition, draft):
+def release(run, edition, payload):
     Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     if not current(run):
         finish(run, STATUS.CANCELLED, "The book changed while its pitch was written")
@@ -398,11 +409,12 @@ def release(run, edition, draft):
         input_hash=run.input_hash,
         defaults={
             "pipeline_run": run,
-            "payload": {"language": LANGUAGE, "hook": draft.hook, "whyRead": draft.why},
+            "payload": payload,
             "is_current": True,
         },
     )
-    run.summary = {**run.summary, "writer": writer(), "review": "approved"}
+    run.summary = {**run.summary, "review": "approved"}
+    run.summary.pop("pending_publication", None)
     run.progress = 100
     finish(run, STATUS.SUCCEEDED)
 
@@ -452,11 +464,18 @@ def _generate(run):
             if not edition:
                 finish(run, STATUS.CANCELLED, "The book changed before its pitch was written")
                 return
-            draft = write(run, facts(edition.work))
-            # Almonium first: a pitch it did not take is not approved here, and is sent again
-            # by the next pass from the answers already paid for.
-            tell(edition, {"language": LANGUAGE, "hook": draft.hook, "whyRead": draft.why})
-            release(run, edition, draft)
+            payload = run.summary.get("pending_publication")
+            if payload is None:
+                draft = write(run, facts(edition.work))
+                payload = {"language": LANGUAGE, "hook": draft.hook, "whyRead": draft.why}
+                run.summary.update(pending_publication=payload, writer=writer())
+                run.save(update_fields=["summary", "updated_at"])
+            handover.leave_if_asked()
+            if not current(run):
+                finish(run, STATUS.CANCELLED, "The book changed before publication")
+                return
+            tell(edition, payload)
+            release(run, edition, payload)
     except Held as held:
         run.started_at = None
         run.summary = {**run.summary, "held": True}
@@ -468,5 +487,7 @@ def _generate(run):
     except ValueError as refused:
         finish(run, STATUS.FAILED, str(refused))
     except Exception as error:
+        if retry.cause(error) or isinstance(error, AllowanceUsedUp):
+            raise
         finish(run, STATUS.FAILED, type(error).__name__)
         raise

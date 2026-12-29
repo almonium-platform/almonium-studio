@@ -8,6 +8,7 @@ from celery import shared_task
 from django.utils import timezone
 
 from almonium_studio.catalog.models import Edition, PipelineRun
+from almonium_studio.jobs import retry, waiting
 
 logger = logging.getLogger(__name__)
 
@@ -19,18 +20,12 @@ logger = logging.getLogger(__name__)
     max_retries=None,
 )
 def resolve_passage(self, key):
-    from django.db import OperationalError
 
     from almonium_studio.dictionary.passage_resolution import advance
-    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
-    try:
-        delay = advance(key)
-    except (OperationalError, DictionaryAway) as error:
-        # the database or the dictionary is away for a moment; the passage is asked again
-        raise self.retry(exc=error, countdown=10) from error
+    delay = advance(key)
     if delay is not None:
-        raise self.retry(countdown=delay)
+        waiting.run_again(self, [key], seconds=delay)
 
 
 @shared_task(name="almonium_studio.catalog.tasks.recheck_book_gaps", acks_late=True)
@@ -47,23 +42,20 @@ def recheck_book_gaps():
     max_retries=None,
 )
 def resolve_book_chapter(self, run_id):
-    from django.db import OperationalError
 
     from almonium_studio.dictionary.book_senses import advance
-    from almonium_studio.dictionary.sense_candidates import DictionaryAway
 
     try:
         delay = advance(run_id)
-    except (OperationalError, DictionaryAway) as exc:
-        # the database or the dictionary is away for a moment; the chapter is not failed for it
-        raise self.retry(exc=exc, countdown=60) from exc
     except Exception as exc:
+        if retry.cause(exc):
+            raise
         PipelineRun.objects.filter(pk=run_id, status__in=["queued", "running"]).update(
             status=PipelineRun.Status.FAILED, error=str(exc)[:2000], finished_at=timezone.now()
         )
         raise
     if delay is not None:
-        raise self.retry(countdown=delay)
+        waiting.run_again(self, [run_id], seconds=delay)
 
 
 @shared_task(name="almonium_studio.catalog.tasks.build_book_examples", acks_late=True)

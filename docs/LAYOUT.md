@@ -121,6 +121,15 @@ checks are in `docs/evidence/layout-20261225/`, with what they found.
 - **Task names still say `catalog.tasks`.** Changing them is a release of its
   own, with the queues empty.
 
+## Background jobs
+
+`config/celery.py` gives all tasks a late acknowledgement and a durable
+delivery through `jobs/delivery.py`. The worker and the clock share
+`WaitingJob`. `jobs/watch.py` associates a pipeline run with the delivery,
+`jobs/heartbeat.py` renews leases, `jobs/retry.py` classifies outages and
+`jobs/waiting.py` sends due work. Domain code owns eligibility, input
+hashes, checkpoints and editorial limits. See the runbook for recovery.
+
 ## Author introductions
 
 The factory's quarter-hour pass queues `introduce_author` on the plans
@@ -130,4 +139,5 @@ The first configured search-capable pitch checker writes a short biography
 and reading tip using the verified identity. A declined identity stays
 basic. The publisher sends the result to the main backend and its mirrors.
 The gateway caches the instructions, schema, search seat and author facts
-so a failed delivery can reuse the answer without buying a new one.
+so an interrupted call can reuse its saved answer. Once written, the
+introduction travels with the delivery until the API accepts it.

@@ -21,46 +21,32 @@ class StudioTask(Task):
 
     throws = (AllowanceUsedUp, NetworkDown)
 
+    acks_late = True
+
+    def apply_async(self, args=None, kwargs=None, task_id=None, **options):
+        """A dispatch that cannot reach the broker still has a way to the clock."""
+        from celery.utils import uuid
+        from kombu.exceptions import OperationalError
+
+        task_id = task_id or uuid()
+        try:
+            return super().apply_async(args=args, kwargs=kwargs, task_id=task_id, **options)
+        except OperationalError:
+            # Expiring production ticks already have a durable schedule of their own.
+            if options.get("expires") or self.app.conf.task_always_eager:
+                raise
+            from almonium_studio.jobs.delivery import unsent
+
+            unsent(self.name, task_id, args or (), kwargs or {}, options)
+            return self.AsyncResult(task_id)
+
     def __call__(self, *args, **kwargs):
-        """Run the job; one PostgreSQL aborted to end a deadlock is run again.
-
-        Two transactions that each wait for a row the other holds never end, so PostgreSQL
-        aborts one of them. Nothing was wrong with the job: what it did in that transaction
-        is undone, and a few seconds later the other has finished. Until 26 December 2026
-        the job failed instead, and 31 did in three days. It is sent again after
-        ``DEADLOCK_PAUSE``, counted against the task's ``max_retries`` like any other wait,
-        and what it had paid for is found again by its content, as after a stopped worker.
-        A job called as a plain function (a test, a command, another job) gets the error
-        itself.
-
-        In a worker the job's ``run`` is called as Celery calls it where a task has no
-        ``__call__`` of its own. Celery's ``__call__`` is for the plain call: it puts an
-        empty request over the worker's, and the job would no longer know its own tries.
-        """
-
-        from django.db import OperationalError
-
+        """Keep the worker request visible to run(). Plain calls stay synchronous."""
         if self.request.called_directly:
             return super().__call__(*args, **kwargs)
-        try:
-            return self.run(*args, **kwargs)
-        except OperationalError as error:
-            if not is_deadlock(error):
-                raise
-            logging.getLogger(__name__).warning(
-                "%s was aborted to end a deadlock and is run again.", self.name
-            )
-            raise self.retry(exc=error, countdown=DEADLOCK_PAUSE) from error
+        from almonium_studio.jobs.delivery import execute
 
-
-# How long a job aborted to end a deadlock waits before it is run again, in seconds.
-DEADLOCK_PAUSE = 5
-
-
-def is_deadlock(error: BaseException) -> bool:
-    """Whether PostgreSQL aborted the transaction to end a deadlock (SQLSTATE 40P01)."""
-
-    return getattr(error.__cause__, "sqlstate", None) == "40P01"
+        return execute(self, args, kwargs)
 
 
 app = Celery("almonium_studio", task_cls=StudioTask)

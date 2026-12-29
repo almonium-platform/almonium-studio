@@ -25,7 +25,13 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        from almonium_studio.extras.recovery import resume_publications
+
         self._productions_standing_still()
+        try:
+            resume_publications()
+        except Exception:
+            logger.exception("Could not recover catalogue publications")
         recover_due()
         book_senses.recover_due()
         translation_cefr.dispatch_due()

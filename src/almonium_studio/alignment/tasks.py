@@ -23,6 +23,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
 )
 from almonium_studio.catalog.tasks import split_edition_sentences
+from almonium_studio.jobs import retry
 from almonium_studio.processing.nlp import (
     AlignmentCandidate,
     aggregate_embeddings,
@@ -556,11 +557,8 @@ def poll_ai_alignment_batch(self, ai_run_id: str) -> None:
         if batch.status in {"failed", "expired", "cancelled"}:
             raise RuntimeError(f"OpenAI Batch ended with status {batch.status}")
     except Exception as error:
-        if getattr(error, "status_code", None) in {429, 500, 502, 503, 504}:
-            waiting.run_again(
-                self, [ai_run_id], seconds=settings.OPENAI_BATCH_POLL_SECONDS, cause=error
-            )
-            return
+        if retry.cause(error):
+            raise
         ai_run.status = AIRun.Status.FAILED
         ai_run.error = str(error)[:10000]
         ai_run.finished_at = timezone.now()

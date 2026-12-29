@@ -275,7 +275,7 @@ def test_a_work_almonium_has_no_room_for_is_asked_for_again_later(monkeypatch):
 
     wait = WaitingJob.objects.get()
     assert wait.task == "almonium_studio.catalog.tasks.choose_work_cover"
-    assert wait.arguments == ["dracula"] and wait.tries == 1
+    assert wait.arguments == ["dracula"] and wait.tries == 0
 
 
 def test_choose_covers_waits_for_room_and_takes_the_work_again(monkeypatch):

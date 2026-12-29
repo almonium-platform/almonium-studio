@@ -434,3 +434,90 @@ def test_the_list_is_loaded_whole_from_the_publishers_file_and_again_in_place(
     with pytest.raises(CommandError):
         call_command("load_subject_list", str(file))
     assert SubjectHeading.objects.count() == 5
+
+
+def test_thema_outlives_a_long_outage_without_repeating_the_writer_or_checker(sent, monkeypatch):
+    from celery.exceptions import Ignore
+
+    from almonium_studio.catalog.models import WaitingJob
+    from almonium_studio.extras.tasks import describe_book_subjects as task
+
+    edition = book()
+    run = run_of(edition)
+    attempts = []
+
+    def publish(edition, payload):
+        attempts.append(payload)
+        if len(attempts) <= 5:
+            raise TimeoutError
+
+    monkeypatch.setattr(subjects, "tell", publish)
+    headers = {}
+    with patch.object(gateway, "provider") as provider:
+        provider.return_value.respond.side_effect = [tags(**GIVEN), review(given=CODES)]
+        for index in range(6):
+            task.push_request(id="subject", called_directly=False, headers=headers)
+            try:
+                if index < 5:
+                    with pytest.raises(Ignore):
+                        task(str(run.id))
+                    run.refresh_from_db()
+                    assert run.status == "queued" and not subjects.approved()
+                    wait = WaitingJob.objects.get()
+                    headers = wait.options["headers"]
+                    wait.delete()
+                    monkeypatch.setattr(
+                        subjects, "describe", lambda *a: pytest.fail("repeated generation")
+                    )
+                else:
+                    task(str(run.id))
+            finally:
+                task.pop_request()
+        assert provider.return_value.respond.call_count == 2
+    run.refresh_from_db()
+    assert "pending_publication" not in run.summary
+    assert subjects.approved()[edition.work_id].payload == attempts[0]
+    assert attempts == [attempts[0]] * 6 and not WaitingJob.objects.exists()
+
+
+def test_a_completed_description_with_a_lost_wait_is_recovered_even_with_plans_closed(
+    sent, monkeypatch
+):
+    from datetime import timedelta
+
+    from almonium_studio.catalog.models import PipelineRun, WaitingJob
+    from almonium_studio.extras import recovery
+    from almonium_studio.jobs import waiting
+
+    edition = book()
+    run = run_of(edition)
+    PipelineRun.objects.filter(pk=run.pk).update(
+        summary={"pending_publication": subjects.payload_of(GIVEN), "writer": "first"},
+        updated_at=timezone.now() - timedelta(hours=1),
+    )
+    monkeypatch.setattr(pitches.plan_health, "go_on", lambda plan: False)
+    monkeypatch.setattr(subjects, "describe", lambda *args: pytest.fail("new spend"))
+    wait = waiting.later(
+        "almonium_studio.catalog.tasks.describe_book_subjects", [str(run.pk)], seconds=900
+    )
+    assert recovery.resume_publications() == 0
+    wait.delete()
+    assert recovery.resume_publications() == 1
+    assert recovery.resume_publications() == 0
+    assert WaitingJob.objects.get().arguments == [str(run.pk)]
+    subjects.generate(run.pk)
+    assert len(sent) == 1
+    assert subjects.approved()[edition.work_id].payload["codes"] == CODES
+
+
+def test_a_changed_book_never_gets_a_previous_books_codes(sent):
+    from almonium_studio.catalog.models import Work
+
+    edition = book()
+    run = run_of(edition)
+    run.summary["pending_publication"] = subjects.payload_of(GIVEN)
+    run.save(update_fields=["summary"])
+    Work.objects.filter(pk=edition.work_id).update(title="Other")
+    subjects.generate(run.pk)
+    run.refresh_from_db()
+    assert run.status == "cancelled" and not sent

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import ChapterAdaptation, pilot_prompt
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.ai.models import by_line
 from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN
 from almonium_studio.catalog import book_lock
@@ -20,6 +21,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
+from almonium_studio.jobs import retry
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.jobs.side_by_side import side_by_side
@@ -394,7 +396,9 @@ def _write(run, source, chapter, block_ids, provider, *, seat: int = 0, depth: i
     )
     try:
         run_pilot(child.id, provider=provider)
-    except Exception:
+    except Exception as exc:
+        if isinstance(exc, AllowanceUsedUp) or retry.cause(exc):
+            raise
         # the child recorded its failure on its own run, which is read below
         logger.info("A chapter window did not finish; the book reads its run.", exc_info=True)
     child.refresh_from_db()

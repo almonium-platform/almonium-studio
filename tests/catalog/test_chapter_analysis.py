@@ -695,8 +695,10 @@ def test_transport_error_keeps_unknown_usage_and_allows_explicit_retry(edition):
     def fail(_):
         raise TimeoutError("No response")
 
-    with pytest.raises(ValueError, match="TimeoutError"):
+    with pytest.raises(TimeoutError, match="No response"):
         analyze_chapters(str(run.id), provider=SimpleNamespace(respond=fail))
+    run.refresh_from_db()
+    assert run.status == "queued"
     assert run.ai_runs.get().estimated_cost_usd is None
     analyze_chapters(str(run.id), provider=Provider())
     assert run.ai_runs.count() == 3

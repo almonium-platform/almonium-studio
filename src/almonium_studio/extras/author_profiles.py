@@ -73,6 +73,14 @@ def introduce():
         "biography": bio if verified else "",
         "guide": guide if verified else "",
     }
+    from almonium_studio.jobs.delivery import current
+
+    if job := current.get():
+        job.checkpoint(introduction=payload)
+    publish(payload)
+
+
+def publish(payload):
     failure = "Could not deliver the author introduction"
     _signed_post(PATH, payload, failure=failure, method="PUT")
     announce_to_mirrors(PATH, payload, failure=failure, method="PUT")

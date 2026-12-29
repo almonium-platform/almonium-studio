@@ -75,22 +75,25 @@ def once(name: str, args: list, *, seconds: int) -> None:
 PLAN_REST = 60
 
 
+def pause(task, args, *, seconds, tries=None, plan=""):
+    """Keep the current delivery and chain together. Direct calls leave a normal wait."""
+    from almonium_studio.jobs.delivery import Pause, current
+
+    if tries is None:
+        tries = task.request.retries or 0
+    if current.get() is not None:
+        raise Pause(seconds, tries, plan)
+    later(task.name, args, seconds=seconds, tries=tries, plan=plan)
+
+
 def hold(task, args: list, *, plan: str, seconds: int) -> None:
-    """Called by a job a plan refused: run me again when the plan answers.
-
-    It waits as long as the plan does and spends none of the task's tries: until 25 December
-    2026 it asked every half hour and gave up after two days, and a used-up week is longer.
-    Where the plan is open after all (the owner's cap refused, or the CLI could not reach its
-    provider) it is run again in ``seconds``, counted against ``max_retries`` as before.
-    """
-
+    """Neither a closed plan nor a spending hold uses up the job's tries."""
     from almonium_studio.spending import plan_health
 
     if plan and not plan_health.is_open(plan):
-        tries = task.request.retries or 0
-        later(task.name, args, seconds=PLAN_REST, tries=tries, plan=plan)
-        return
-    run_again(task, args, seconds=seconds)
+        pause(task, args, seconds=PLAN_REST, plan=plan)
+    else:
+        pause(task, args, seconds=seconds)
 
 
 def run_again(task, args: list, *, seconds: int, cause: Exception | None = None) -> None:
@@ -107,7 +110,7 @@ def run_again(task, args: list, *, seconds: int, cause: Exception | None = None)
         raise task.MaxRetriesExceededError(
             f"{task.name}{tuple(args)} waited {task.max_retries} times and is not run again."
         )
-    later(task.name, args, seconds=seconds, tries=tries)
+    pause(task, args, seconds=seconds, tries=tries)
 
 
 def send_due() -> int:
@@ -136,7 +139,9 @@ def send_due() -> int:
             if first is not None and plan_health.take_trial(plan):
                 due.append(first)
         for wait in due:
-            current_app.send_task(wait.task, args=wait.arguments, retries=wait.tries)
+            current_app.send_task(
+                wait.task, args=wait.arguments, retries=wait.tries, **wait.options
+            )
         WaitingJob.objects.filter(pk__in=[wait.pk for wait in due]).delete()
     return len(due)
 

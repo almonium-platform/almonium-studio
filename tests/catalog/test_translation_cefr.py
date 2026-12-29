@@ -410,7 +410,6 @@ def test_production_starts_a_failed_assessment_again_and_holds_it_by_circumstanc
 
 
 def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
-    from celery.exceptions import Retry
 
     from almonium_studio.catalog import tasks
     from almonium_studio.publishing import gate
@@ -438,8 +437,12 @@ def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
         "publication_blocker",
         lambda e: "" if e.cefr_level else "A level is required.",
     )
-    with pytest.raises(Retry):
-        translations_tasks.publish_assessed_translation.run(str(target.pk))
+    from almonium_studio.catalog.models import WaitingJob
+
+    translations_tasks.publish_assessed_translation.run(str(target.pk))
+    assert (
+        WaitingJob.objects.get(task=translations_tasks.publish_assessed_translation.name).tries == 1
+    )
     assert sent == []
     target.cefr_level = "B2"
     target.save()

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import random
 
 from celery import shared_task
 
@@ -106,7 +105,7 @@ def queue_cover_choice(edition: Edition) -> None:
     acks_late=True,
     max_retries=24,
 )
-def choose_work_cover(self, work_slug: str) -> None:
+def choose_work_cover(self, work_slug: str, *, decision=None) -> None:
     """Choose a work's cover if Almonium has none decided for it yet.
 
     A work already decided is left alone: its other editions' publications must not look
@@ -121,7 +120,12 @@ def choose_work_cover(self, work_slug: str) -> None:
     try:
         if work_slug not in covers.pending():
             return
-        said = covers.choose_cover(work_slug)
+        if decision is not None:
+            if decision["workSlug"] != work_slug:
+                raise ValueError("Cover belongs to another work")
+            said = covers.publish(decision)
+        else:
+            said = covers.choose_cover(work_slug)
     except covers.Held as held:
         from django.conf import settings
 
@@ -133,10 +137,11 @@ def choose_work_cover(self, work_slug: str) -> None:
         logger.info("Cover choice for %s held: %s", work_slug, held)
         return
     except covers.Busy as busy:
-        tries = self.request.retries or 0
-        seconds = busy.retry_after * min(tries + 1, 10) + random.randrange(60)  # noqa: S311
-        waiting.run_again(self, [work_slug], seconds=seconds, cause=busy)
-        logger.info("Cover choice for %s waits %s s: %s", work_slug, seconds, busy)
+        from almonium_studio.jobs.delivery import current
+
+        if current.get():
+            raise
+        waiting.pause(self, [work_slug], seconds=busy.retry_after)
         return
     logger.info("Cover for %s: %s %s", work_slug, said["status"], said["reason"][:200])
 
@@ -182,7 +187,10 @@ def find_missing_covers():
 
 
 @shared_task(name="almonium_studio.catalog.tasks.introduce_author", acks_late=True)
-def introduce_author():
+def introduce_author(*, introduction=None):
     from almonium_studio.extras import author_profiles
 
-    author_profiles.introduce()
+    if introduction is None:
+        author_profiles.introduce()
+    else:
+        author_profiles.publish(introduction)

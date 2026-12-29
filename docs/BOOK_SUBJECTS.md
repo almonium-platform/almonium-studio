@@ -87,8 +87,17 @@ what was thrown away, and what the checker still found missing.
 
 The key is which book it is (title, author, language, year), the list and the
 prompt version (`book-subjects-v1`). A description or a summary written later
-changes nothing. Every call is found again by its content, so a stopped job
-pays for nothing twice.
+changes nothing. The ledger finds saved calls by their content.
+
+The run saves the checked codes in `summary.pending_publication` before
+the first PUT. A worker returning after an outage checks the edition and
+the input key again, then sends the same codes without asking either
+model. Only a successful publication makes the artifact current. The
+quarter-hour pass recovers an interrupted publication whose wait was
+lost, even if the writing plans are closed. The normal catalogue pass
+also checks for missing current artifacts and resumes interrupted work.
+An editorial refusal, a permanent HTTP rejection or repeated worker
+crashes still needs attention.
 
 A change of the rules does not change the version: the codes works have stand,
 and the works the change is meant for are named (`describe_books --again`).

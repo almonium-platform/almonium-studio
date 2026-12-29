@@ -674,16 +674,41 @@ lexical, source QA) are closed by the clock once silent for five minutes
 (`janitor.TEXT_JOB_SILENT`): a release left them "running" on a text that had
 moved on, and the book waited half an hour for each.
 
-Since 25 December 2026 a job whose worker stopped is started again by itself
-five minutes later, whether a production asked for it or a person did
-(`jobs/watch.py`; pipeline decisions, "A job whose worker stops is started
-again by itself"). It needs the clock (`docker ps`: the `clock` container). A
-run that says "running" and was touched within the last minute or two has a
-worker; one untouched for more than five minutes with the clock up should not
-exist for long. To see what the clock is about to send:
-`WaitingJob.objects.order_by("due_at")` in a shell. A job that lost its worker
-three times running is closed as "Left behind ... started again 3 times": look
-at the worker's memory before starting it again.
+### How a worker recovers a delivery
+
+Every Studio task uses `StudioTask` in `config/celery.py`. When a worker
+takes a message, `jobs/delivery.py` records its ID, arguments, queue,
+time limits and remaining chain in `WaitingJob`. The worker acknowledges
+the message after handling it. A broker outage during initial dispatch
+also leaves a wait. Expiring production ticks already have their own clock.
+Plain function calls use their caller's delivery.
+
+- **Worker loss.** One heartbeat renews the receipt and the run or stage
+  leases every minute. The clock sends the message after five minutes of
+  silence. Another copy of the same message leaves the first one's receipt
+  alone. A delivery that repeatedly kills its worker stops after three
+  recoveries. Inspect memory and the worker log before starting it again.
+- **Deployment.** A draining worker hands off before starting another job
+  or at the next safe boundary in a long job. The clock can send it in
+  the next round. A handoff consumes no retry or crash allowance.
+- **Outage.** `jobs/retry.py` checks typed causes, including wrapped HTTP
+  and database errors. The wait doubles from 30 seconds for transport
+  failures and 5 seconds for database contention to at most 15 minutes.
+  A longer explicit service wait takes precedence. There is no attempt
+  limit for outages. The clock runs every 30 seconds. If PostgreSQL cannot
+  store a receipt the worker returns the message to the broker. A broker
+  failure while sending due waits leaves the rows for the next round.
+- **Holds and decisions.** A closed plan waits for a trial or reopening.
+  Spending holds use no job retries. Bad input, an editorial refusal, a
+  publication conflict or an unknown exception keeps its own failure
+  handling. Polling and editorial repair limits still apply.
+- **Inspection.** Check `WaitingJob.objects.order_by("due_at")` in a shell.
+  A future row can be a live worker's receipt. The counters in
+  `options["headers"]` describe the next delivery if the clock sends it.
+  The chain only advances when the current task completes. Delivery can
+  happen more than once, so use content keys for paid steps and idempotent
+  publication. A worker killed between a remote call and saving its answer
+  may have incurred a charge. Check `spend_guard` before manual retries.
 
 Since 24 December 2026 a book goes on by itself after its worker stopped, and
 a release no longer stops one (pipeline decisions, "A release, a bad answer or

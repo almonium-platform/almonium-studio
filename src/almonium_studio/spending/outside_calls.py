@@ -262,6 +262,14 @@ def ask(
     if cached_only:
         return {"status": "held", "reason": "No saved answer for the current input"}
 
+    from almonium_studio.jobs import handover, retry
+    from almonium_studio.jobs.delivery import current
+
+    # An outside caller gets its own held response. Inside a book job keep the
+    # typed cause until the worker can record the wait against the right run.
+    managed = current.get() is not None and started_call is None
+    if managed:
+        handover.leave_if_asked()
     started = timezone.now()
     try:
         adapter = provider or gateway.provider(seat, job=str(request["purpose"])[:50])
@@ -277,6 +285,8 @@ def ask(
         else:
             response = adapter.respond(body)
     except (AllowanceUsedUp, NetworkDown) as held:
+        if managed:
+            raise
         return {"status": "held", "reason": str(held)[:500]}
     except Exception as error:
         spent = spent_by(error) or {}
@@ -291,6 +301,8 @@ def ask(
                 started=started,
                 pipeline_run=pipeline_run,
             )
+        if managed and not spent and retry.cause(error):
+            raise
         return {"status": "failed", "error": str(error)[:500]}
     text = response["output"][0]["content"][0]["text"]
     return _said(

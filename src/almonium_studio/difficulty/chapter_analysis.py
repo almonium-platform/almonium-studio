@@ -9,14 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import threading
 import uuid
 from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
 
@@ -54,8 +53,10 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs import retry
 from almonium_studio.jobs.causes import ALREADY_RUNNING, StillRunning
 from almonium_studio.jobs.handover import HandedOver, leave_if_asked
+from almonium_studio.jobs.heartbeat import pulse
 from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
@@ -739,7 +740,7 @@ def _attempt(
         # each of these is handled by name above: a stale plan stops the run, a used-up
         # allowance holds the book without a start, a bad citation or an answer in another
         # language is asked for once more
-        if isinstance(error, (StaleAnalysis, AllowanceUsedUp, NetworkDown)):
+        if isinstance(error, (StaleAnalysis, AllowanceUsedUp, NetworkDown)) or retry.cause(error):
             raise
         if isinstance(error, CitationRejected):
             raise CitationRejected(f"{where}: {reason}") from None
@@ -821,7 +822,7 @@ def analyze_chapters(run_id: str, *, provider=None) -> None:
                 if isinstance(error, StaleAnalysis)
                 # its job comes back for it (difficulty/tasks.py)
                 else PipelineRun.Status.QUEUED
-                if isinstance(error, ReadingBusy)
+                if isinstance(error, (ReadingBusy, AllowanceUsedUp)) or retry.cause(error)
                 else PipelineRun.Status.FAILED
             ),
             error=(
@@ -848,24 +849,13 @@ def _lease_kept(run: PipelineRun, token: str):
     of the lease is taken for abandoned and started again by whoever asks next.
     """
 
-    done = threading.Event()
+    def renew():
+        PipelineRun.objects.filter(id=run.id, summary__lease=token).update(
+            updated_at=timezone.now()
+        )
 
-    def beat():
-        while not done.wait(60):
-            try:
-                PipelineRun.objects.filter(id=run.id, summary__lease=token).update(
-                    updated_at=timezone.now()
-                )
-            finally:
-                connection.close()
-
-    thread = threading.Thread(target=beat, daemon=True)
-    thread.start()
-    try:
+    with pulse(renew):
         yield
-    finally:
-        done.set()
-        thread.join()
 
 
 def _read_with_judges(run: PipelineRun, token: str, spec: dict, plan: dict, provider) -> None:

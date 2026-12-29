@@ -251,7 +251,7 @@ def test_the_task_notes_the_outcome_on_the_run_and_waits_out_a_refused_plan(
     assert (wait.task.rsplit(".", 1)[1], wait.arguments, wait.tries) == (
         "adjudicate_sentence_alignment",
         [str(aligned.id)],
-        1,
+        0,
     )
     assert wait.due_at - wait.created_at > timedelta(minutes=29)
     monkeypatch.setattr(adjudication.gateway, "provider", Fake())

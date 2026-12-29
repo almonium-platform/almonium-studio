@@ -304,8 +304,8 @@ def test_a_dictionary_that_is_away_is_waited_out_and_a_refusal_is_not(settings, 
         jobs.sense_candidates.lookup("de", ["haus"])
 
 
+@pytest.mark.django_db
 def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
-    from celery.exceptions import Retry
 
     from almonium_studio.dictionary import tasks as dictionary_tasks
     from almonium_studio.dictionary.sense_candidates import DictionaryAway
@@ -314,13 +314,15 @@ def test_a_chapter_waits_for_the_dictionary_and_is_not_failed(monkeypatch):
         raise DictionaryAway("The dictionary answered 502.")
 
     monkeypatch.setattr(jobs, "advance", away)
-    retried = []
+    from celery.exceptions import Ignore
 
-    def retry(self=None, exc=None, countdown=None, **kwargs):
-        retried.append(countdown)
-        return Retry()
+    from almonium_studio.catalog.models import WaitingJob
 
-    monkeypatch.setattr(dictionary_tasks.resolve_book_chapter, "retry", retry)
-    with pytest.raises(Retry):
-        dictionary_tasks.resolve_book_chapter.run("00000000-0000-0000-0000-000000000000")
-    assert retried == [60]
+    job = dictionary_tasks.resolve_book_chapter
+    job.push_request(id="dictionary", called_directly=False, retries=500)
+    try:
+        with pytest.raises(Ignore):
+            job("00000000-0000-0000-0000-000000000000")
+    finally:
+        job.pop_request()
+    assert WaitingJob.objects.get().tries == 500

@@ -6,12 +6,14 @@ import logging
 
 from celery import shared_task
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio import __version__
 from almonium_studio.catalog.models import Edition, PipelineRun
 from almonium_studio.dictionary.tasks import queue_book_examples
 from almonium_studio.extras.tasks import queue_cover_choice
+from almonium_studio.jobs.delivery import current
 from almonium_studio.publishing.gate import (
     publication_blocker,
     publication_description_hash,
@@ -29,7 +31,6 @@ from almonium_studio.publishing.promotion import (
 )
 from almonium_studio.publishing.promotion_client import PromotionClient
 from almonium_studio.publishing.publication import (
-    PublicationError,
     PublicationRefused,
     publish_to_almonium,
     withdraw_from_almonium,
@@ -41,15 +42,21 @@ from almonium_studio.storage.purge import purge_edition, removal_blocker
 logger = logging.getLogger(__name__)
 
 
-# How often a job that tells Almonium something (a book is taken down, a reader's import is
-# ready) is tried. The waits double from a second to ten minutes at most, so this is up
-# to an hour and a half, longer than a release of the backend. It was 5 tries, half a minute in
-# all, and nothing sent the job again after them.
-TELLS_ALMONIUM = 16
+def _pin(edition, expected, digest=None):
+    """A late retry must never undo an editor's later publication or withdrawal."""
+    stamp = [str(edition.published_at), edition.keep_unpublished, edition.source_sha256, digest]
+    if expected is not None and expected != stamp:
+        raise ValueError("The edition changed since this action was requested.")
+    if (
+        expected is None
+        and (job := current.get())
+        and job.task in {publish_edition.name, unpublish_edition.name, withdraw_edition.name}
+    ):
+        job.checkpoint(expected=stamp)
 
 
 @shared_task(name="almonium_studio.catalog.tasks.publish_edition", acks_late=True)
-def publish_edition(edition_id: str) -> None:
+def publish_edition(edition_id: str, *, expected=None) -> None:
     edition = Edition.objects.select_related("work", "source_edition").get(id=edition_id)
     blocked = publication_blocker(edition)
     if blocked:
@@ -75,41 +82,43 @@ def publish_edition(edition_id: str) -> None:
     # about it changed: it would stay down otherwise.
     if run.status == PipelineRun.Status.SUCCEEDED and edition.status == Edition.Status.PUBLISHED:
         return
+    _pin(edition, expected, input_hash)
+    if (job := current.get()) and job.task in {publish_edition.name, promote_edition.name}:
+        job.watching(run.pk)
     run.status = PipelineRun.Status.RUNNING
     run.started_at = timezone.now()
     run.error = ""
     run.save(update_fields=["status", "started_at", "error", "updated_at"])
     try:
         book_id = publish_to_almonium(edition)
-        edition.published_book_id = book_id
-        edition.status = Edition.Status.PUBLISHED
-        edition.published_at = timezone.now()
-        edition.keep_unpublished = False
-        edition.hold_reason = edition.hold_note = None
-        edition.save(
-            update_fields=[
-                "published_book_id",
-                "status",
-                "published_at",
-                "keep_unpublished",
-                "hold_reason",
-                "hold_note",
-                "updated_at",
-            ]
-        )
-        run.status = PipelineRun.Status.SUCCEEDED
-        run.progress = 100
-        run.finished_at = timezone.now()
-        # sent with a stand-in level: once the level is judged this publication is redone by
-        # itself (release_state.publish_ready_automatically)
-        run.summary = {
-            "almonium_book_id": book_id,
-            "as_arrived": as_arrived,
-            "description_hash": publication_description_hash(edition),
-        }
-        run.save(update_fields=["status", "progress", "finished_at", "summary", "updated_at"])
-        queue_cover_choice(edition)
-        queue_book_examples(edition)
+        with transaction.atomic():
+            edition.published_book_id = book_id
+            edition.status = Edition.Status.PUBLISHED
+            edition.published_at = timezone.now()
+            edition.keep_unpublished = False
+            edition.hold_reason = edition.hold_note = None
+            edition.save(
+                update_fields=[
+                    "published_book_id",
+                    "status",
+                    "published_at",
+                    "keep_unpublished",
+                    "hold_reason",
+                    "hold_note",
+                    "updated_at",
+                ]
+            )
+            run.status = PipelineRun.Status.SUCCEEDED
+            run.progress = 100
+            run.finished_at = timezone.now()
+            # sent with a stand-in level: once the level is judged this publication is redone by
+            # itself (release_state.publish_ready_automatically)
+            run.summary = {
+                "almonium_book_id": book_id,
+                "as_arrived": as_arrived,
+                "description_hash": publication_description_hash(edition),
+            }
+            run.save(update_fields=["status", "progress", "finished_at", "summary", "updated_at"])
     except Exception as error:
         run.status = PipelineRun.Status.FAILED
         run.finished_at = timezone.now()
@@ -119,6 +128,8 @@ def publish_edition(edition_id: str) -> None:
         run.summary = {"refused": error.reason} if isinstance(error, PublicationRefused) else {}
         run.save(update_fields=["status", "finished_at", "error", "summary", "updated_at"])
         raise
+    queue_cover_choice(edition)
+    queue_book_examples(edition)
 
 
 @shared_task(name="almonium_studio.catalog.tasks.promote_edition")
@@ -134,7 +145,11 @@ def promote_edition(run_id: str, *, publish: bool = False) -> None:
     run = PipelineRun.objects.select_related("edition__work", "edition__source_edition").get(
         id=run_id
     )
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        return
     edition = run.edition
+    if (job := current.get()) and job.task in {publish_edition.name, promote_edition.name}:
+        job.watching(run.pk)
     run.status = PipelineRun.Status.RUNNING
     run.started_at = timezone.now()
     run.error = ""
@@ -225,13 +240,10 @@ def pull_from_target(target_name: str, slugs: list[str]) -> dict:
 
 @shared_task(
     name="almonium_studio.catalog.tasks.withdraw_edition",
-    autoretry_for=(Exception,),
     acks_late=True,
-    retry_backoff=True,
-    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
 def withdraw_edition(
-    edition_id: str, *, reason: str, notes: str = "", actor_id: int | None = None
+    edition_id: str, *, reason: str, notes: str = "", actor_id: int | None = None, expected=None
 ) -> None:
     """Take a published edition off Almonium, then purge what it left here.
 
@@ -246,6 +258,7 @@ def withdraw_edition(
     blocked = removal_blocker(edition)
     if blocked:
         raise ValueError(blocked)
+    _pin(edition, expected)
     withdraw_from_almonium(edition)
     actor = None
     if actor_id is not None:
@@ -256,12 +269,9 @@ def withdraw_edition(
 
 @shared_task(
     name="almonium_studio.catalog.tasks.unpublish_edition",
-    autoretry_for=(PublicationError,),
     acks_late=True,
-    retry_backoff=True,
-    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
-def unpublish_edition(edition_id: str) -> None:
+def unpublish_edition(edition_id: str, *, expected=None) -> None:
     """Take a published edition off Almonium and keep it here, ready to publish again.
 
     The product API stops serving the book and keeps every reader's progress,
@@ -272,6 +282,7 @@ def unpublish_edition(edition_id: str) -> None:
     edition = Edition.objects.select_related("work").get(id=edition_id)
     if blocked := unpublish_blocker(edition):
         raise ValueError(blocked)
+    _pin(edition, expected)
     withdraw_from_almonium(edition)
     # a person took it down: the automatic publication of ready editions leaves it alone
     Edition.objects.filter(id=edition.id).update(
@@ -282,10 +293,7 @@ def unpublish_edition(edition_id: str) -> None:
 
 @shared_task(
     name="almonium_studio.catalog.tasks.report_private_import_available",
-    autoretry_for=(Exception,),
     acks_late=True,
-    retry_backoff=True,
-    retry_kwargs={"max_retries": TELLS_ALMONIUM},
 )
 def report_private_import_available(edition_id: str) -> None:
     edition = Edition.objects.select_related("work").get(id=edition_id)
