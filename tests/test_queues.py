@@ -133,3 +133,32 @@ def test_the_dashboard_has_the_queues_and_gives_that_part_alone_to_whoever_asks_
 
 def test_the_queues_are_shown_to_staff_only(client):
     assert client.get(reverse("catalog:queues")).status_code == 302
+
+
+def test_receipts_do_not_count_as_waits_and_inputs_stay_private(staff):
+    from almonium_studio.catalog.models import JobDispatch, ServiceOutage, WaitingJob
+
+    now = timezone.now()
+    for index, reason in enumerate(("active", "active", "network", "plan", "scheduled", "circuit")):
+        WaitingJob.objects.create(
+            task="jobs.read_book",
+            key=str(index),
+            arguments=["private"],
+            reason=reason,
+            due_at=now + timedelta(minutes=1 if index else -1),
+        )
+    JobDispatch.objects.create(
+        task_id="send", task="jobs.book", options={"kwargs": {"text": "private"}}
+    )
+    ServiceOutage.objects.create(service="dictionary", failed_at=now, retry_at=now, failures=3)
+    seen = queues.queues(now)
+    assert seen["later"] == 4 and seen["health"] == {
+        "Active": 1,
+        "Expired": 1,
+        "Scheduled": 1,
+        "Retrying": 1,
+        "Blocked": 2,
+        "Unsent": 1,
+    }
+    part = staff.get(reverse("catalog:queues")).content.decode()
+    assert "private" not in part and "dictionary" in part and "Read book" in part

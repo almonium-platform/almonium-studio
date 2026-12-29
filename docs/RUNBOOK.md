@@ -679,14 +679,26 @@ moved on, and the book waited half an hour for each.
 Every Studio task uses `StudioTask` in `config/celery.py`. When a worker
 takes a message, `jobs/delivery.py` records its ID, arguments, queue,
 time limits and remaining chain in `WaitingJob`. The worker acknowledges
-the message after handling it. A broker outage during initial dispatch
-also leaves a wait. Expiring production ticks already have their own clock.
-Plain function calls use their caller's delivery.
+the message after handling it. Plain function calls use their caller's delivery.
+
+- **Initial dispatch.** Work queued with a database change gets a
+  `JobDispatch` in that transaction. A rollback cancels both. The commit
+  callback sends it immediately. The clock takes any unsent rows at least
+  30 seconds old, with the quarter-hour factory pass as backup. Both use
+  the same message ID and routing options. A failed broker send outside
+  a transaction also goes to this outbox. Expiring production ticks have
+  their own schedule. A send followed by a crash can still reach the
+  broker twice.
 
 - **Worker loss.** One heartbeat renews the receipt and the run or stage
   leases every minute. The clock sends the message after five minutes of
   silence. Another copy of the same message leaves the first one's receipt
-  alone. A delivery that repeatedly kills its worker stops after three
+  alone. Two different messages watching the same run serialize their
+  claim on the run. Workers check ownership around external calls, before
+  checkpointing and before chain completion. An expired worker cannot
+  renew its receipt. Its local write guard stops further ORM writes after
+  the deadline, including in parallel chapter work.
+  A delivery that repeatedly kills its worker stops after three
   recoveries. Inspect memory and the worker log before starting it again.
 - **Deployment.** A draining worker hands off before starting another job
   or at the next safe boundary in a long job. The clock can send it in
@@ -694,10 +706,25 @@ Plain function calls use their caller's delivery.
 - **Outage.** `jobs/retry.py` checks typed causes, including wrapped HTTP
   and database errors. The wait doubles from 30 seconds for transport
   failures and 5 seconds for database contention to at most 15 minutes.
-  A longer explicit service wait takes precedence. There is no attempt
+  Random variation spreads the retries by up to a quarter. An explicit
+  service wait including HTTP `Retry-After` sets the earliest attempt.
+  There is no attempt
   limit for outages. The clock runs every 30 seconds. If PostgreSQL cannot
   store a receipt the worker returns the message to the broker. A broker
   failure while sending due waits leaves the rows for the next round.
+- **Shared outages.** After three consecutive transport failures with
+  no gap longer than two minutes, workers pause calls to that service
+  for a minute. One worker gets a five-minute lease to try it again.
+  A successful probe clears the pause. Another transport failure doubles
+  the cooldown up to 15 minutes, subject to the service's minimum wait.
+  Other services continue. The checks cover model providers, book sources,
+  sense lookup, cover requests, import events, promotion and publication.
+- **Concurrent purchases.** A worker about to call a provider claims a
+  digest for five minutes and renews it on the heartbeat. Another worker
+  seeking that digest waits. An outside request rechecks its cache after
+  acquiring the claim and holds it until the ledger records the answer.
+  Direct provider calls release on return. Keep stage checkpoints and
+  saved answers for later attempts.
 - **Holds and decisions.** A closed plan waits for a trial or reopening.
   Spending holds use no job retries. Bad input, an editorial refusal, a
   publication conflict or an unknown exception keeps its own failure
@@ -1498,8 +1525,13 @@ every ten seconds.
   running now, read as the page is made. "Marked running and untouched for over an hour"
   (`SILENT_AFTER`) is a run whose worker is gone or that is stuck; find it with
   `PipelineRun.objects.filter(status="running", updated_at__lt=...)`.
-- The head also counts the jobs set to run again later (`WaitingJob`: the plan was used up,
-  or the book's other jobs were still at work).
+- The head separately counts active deliveries, deferred jobs and unsent
+  dispatches. Expand **Queues** for the breakdown. Scheduled, retrying and
+  blocked jobs make up the deferred count. Expired receipts await recovery.
+  Unsent dispatches are in `JobDispatch`. The next eight groups show task,
+  reason, dependency and earliest attempt. Closed plans and paused services
+  can hold a due job longer. An amber service line gives its next probe time
+  or says a check is under way. No task arguments or prompts appear here.
 - By hand: `./plan-manage shell -c "from almonium_studio.jobs.queues import look_at_queues, queues; look_at_queues(); print(queues())"`.
 
 ## Question workers on another machine (24 December 2026)
@@ -1793,8 +1825,8 @@ Two changes replace the order:
   nothing yet, so the order of the row locks after it cannot make a deadlock. 43 places take
   it. The row locks stay as they were. A second writer of the same book waits for the first
   to commit; a writer of another book does not wait.
-- **A job aborted to end a deadlock is run again** (`config/celery.py`, `StudioTask`), five
-  seconds later (`DEADLOCK_PAUSE`), counted against the task's `max_retries`. Before, it
+- **A job aborted to end a deadlock is run again** (`jobs/retry.py`).
+  The initial delay is about five seconds. Contention consumes no editorial retries. Before, it
   failed: 31 runs in three
   days (28 sentence splits, one alignment, one source check, and one level held with "'settle'
   kept breaking: OperationalError: deadlock detected"). All 31 were redone later by other

@@ -1,8 +1,28 @@
 {# Everything that waits, as last counted (jobs/queues.py). The inside of the dashboard's "Queues" panel; the page asks for it alone every few seconds. #}
 {% load catalog_extras %}<summary class="book-queue-head">
   <strong>Queues · {{ queues.waiting|thousands }} waiting</strong>
-  <span class="book-queue-tick">{% for row in queues.backlogs %}{{ row.name }}: {{ row.waiting|thousands }} waiting, {{ row.under_way }} under way · {% endfor %}{% for row in queues.sent %}{% if row.waiting %}{{ row.name }} {{ row.waiting|thousands }} · {% endif %}{% endfor %}{{ queues.later }} job{{ queues.later|pluralize }} set to run again later</span>
+  <span class="book-queue-tick">{% for row in queues.backlogs %}{{ row.name }}: {{ row.waiting|thousands }} waiting, {{ row.under_way }} under way · {% endfor %}{% for row in queues.sent %}{% if row.waiting %}{{ row.name }} {{ row.waiting|thousands }} · {% endif %}{% endfor %}{{ queues.health.Active }} active · {{ queues.later }} deferred · {{ queues.health.Unsent }} unsent{% if queues.health.Expired %} · {{ queues.health.Expired }} expired{% endif %}</span>
 </summary>
+<div class="queue-health">
+  {% for label, count in queues.health.items %}
+  <div{% if count and label == "Expired" or count and label == "Unsent" or count and label == "Blocked" %} class="needs-attention"{% endif %}>
+    <strong>{{ count|thousands }}</strong>{{ label }}
+  </div>
+  {% endfor %}
+</div>
+{% for row in queues.outages %}
+<div class="queue-outage">
+  <strong>{{ row.service }}</strong> · {{ row.failures }} consecutive failures · {% if row.checking %}Checking connection{% elif row.ready %}Ready to retry{% else %}Next check from {{ row.retry_at|date:"H:i T" }}{% endif %}
+</div>
+{% endfor %}
+{% if queues.waits %}
+<div class="queue-waits">
+  <div class="queue-wait-head"><strong>Next jobs</strong><span>Reason</span><span>Earliest attempt</span></div>
+  {% for row in queues.waits %}
+  <div><strong>{{ row.name }} × {{ row.count|thousands }}</strong><span>{{ row.why }}{% if row.dependency %} · {{ row.dependency }}{% endif %}</span><span>{% if row.due %}Due now{% else %}{{ row.next_at|date:"M j, H:i T" }}{% endif %}</span></div>
+  {% endfor %}
+</div>
+{% endif %}
 {% for row in queues.backlogs %}
 <div class="book-queue-row queue-row">
   <strong>{{ row.name }}</strong>
@@ -27,4 +47,4 @@
   <span>a step of a book</span>
 </div>
 {% endfor %}
-<p class="book-queue-empty">Three things can wait. Work that a pass of its own starts a few at a time (the book summaries) waits in no queue, so the pass counts it. A queue holds the jobs sent to the workers and not yet taken; when one is long and the servers are not busy, the plans' accounts are the limit. A step of a book counts the runs queued and running now. A job set to run again later is waiting for its time (the plan was used up, or the book's other jobs were still at work).</p>
+<p class="book-queue-empty">Active jobs still have a worker. The clock sends unsent jobs and recovers expired ones. {% if queues.waits %}Up to eight groups show when jobs can run, subject to plan and service availability. {% endif %} The headline adds queue, backlog and book step counts. One book can appear in several counts.</p>

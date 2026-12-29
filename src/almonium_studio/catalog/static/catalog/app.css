@@ -933,6 +933,26 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .book-queue-origin, .book-queue-step { color: var(--muted); }
 .book-queue-row.is-paused a { color: var(--muted); }
 .book-queue-step .status { font-size: .72rem; padding: .12rem .45rem; }
+.queue-health { display: grid; grid-template-columns: repeat(6, 1fr); padding: .8rem 1rem; gap: .75rem; border-top: 1px solid var(--line); color: var(--muted); }
+.queue-health strong { display: block; color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.queue-health .needs-attention strong { color: var(--amber); }
+.queue-outage { background: #f3e4c4; color: var(--amber); padding: .55rem 1rem; }
+.queue-waits { background: #faf6ef; color: var(--muted); }
+.queue-waits > div { display: grid; grid-template-columns: 1fr 1fr auto; align-items: baseline; gap: .3rem 1rem; padding: .5rem 1rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.queue-waits strong { color: var(--ink); }
+.queue-waits .queue-wait-head { font-weight: 600; }
+.queue-waits > div > :last-child { min-width: 11rem; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .queue-health { grid-template-columns: repeat(3, 1fr); }
+  .queue-waits .queue-wait-head { display: none; }
+  .queue-waits > div { grid-template-columns: 1fr auto; }
+  .queue-waits > div > :first-child { grid-column: 1 / -1; }
+  .queue-waits > div > :last-child { min-width: 0; }
+  #queues .queue-row { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+  #queues .queue-row strong { width: 100%; }
+  #queues .queue-row .server-load { white-space: normal; }
+  #queues .queue-row span:empty { display: none; }
+}
 .queue-row { grid-template-columns: minmax(0, 14rem) 17rem minmax(0, 1fr) auto; }
 .server-row { grid-template-columns: 7rem 17rem minmax(0, 1fr) auto; }
 .server-load { display: flex; align-items: center; gap: .5rem; color: var(--muted); white-space: nowrap; }
