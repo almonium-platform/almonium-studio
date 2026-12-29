@@ -155,6 +155,8 @@ PINNED = {
     # v4.35: v4.34's form rule was a mistake and is undone (the voices are driven by the transcription): every prompt is v4.33's again.
     ("en", "v4.35"): "5153e8c902c6", ("de", "v4.35"): "e686a9915834", ("fr", "v4.35"): "4a7d9fdfa57a", ("es", "v4.35"): "938ddbeb202d", ("it", "v4.35"): "19155180e9bf", ("pt", "v4.35"): "4b87744842a5",
     ("ru", "v4.35"): "8c18911bd5c6", ("uk", "v4.35"): "9eb4a515d299", ("pl", "v4.35"): "be08ec20a258", ("nl", "v4.35"): "fdb0e715e159", ("sv", "v4.35"): "eda78d876d73", ("tr", "v4.35"): "c276981ba741",
+    ("en", "v4.36"): "a9ec58e2ac24", ("de", "v4.36"): "b5093f4e3643", ("fr", "v4.36"): "8a8ae354e569", ("es", "v4.36"): "c30f0362486f", ("it", "v4.36"): "a45554381948", ("pt", "v4.36"): "b30b8248c9e7",
+    ("ru", "v4.36"): "07f24a5d0749", ("uk", "v4.36"): "c1459a000708", ("pl", "v4.36"): "726834a94d81", ("nl", "v4.36"): "056d3c11e05e", ("sv", "v4.36"): "3b4a4553959a", ("tr", "v4.36"): "a6b6b3c57729",
 }
 ANSWER = """# Review
 

@@ -1366,6 +1366,9 @@ def clean_entry(lang, raw, meta, previous=None, duplicates=None, aliases=(), rev
         for form in lexeme.get("forms") or []:
             if "senses" in form:
                 form["sense_ids"] = [senses[n - 1]["id"] for n in form.pop("senses") if 0 < n <= len(senses)]
+        # A writer hint is evidence for review only, never a published formation.
+        for relation in lexeme.get("relations") or []:
+            relation.pop("affix", None)
         read_frames(lang, lexeme)
         if retired:
             lexeme["retired"] = retired

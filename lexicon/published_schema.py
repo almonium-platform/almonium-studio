@@ -72,6 +72,7 @@ def published():
         "retired": {"type": "array", "items": closed(["id"], {"id": UUID, "definition": MAYBE_TEXT}),
                     "description": "Senses an earlier version of the lexeme had and this one has not."},
     })
+    defs["relation"]["properties"].pop("affix", None)  # private writer hint
     defs["relation"]["properties"]["target"] = closed(["id", "homograph"], {
         "id": UUID, "homograph": {"type": "integer", "minimum": 1},
     })

@@ -1932,6 +1932,11 @@
    ],
    "additionalProperties": false,
    "properties": {
+    "affix": {
+     "type": "string",
+     "pattern": "^(?:[^\\s.-]+-|-[^\\s.-]+|[^\\s.-]+-\\.\\.\\.-[^\\s.-]+)$",
+     "description": "Optional marked affix on an immediate derivational relation. Private candidate for review."
+    },
     "type": {
      "enum": [
       "diminutive_of",

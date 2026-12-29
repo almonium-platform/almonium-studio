@@ -98,6 +98,43 @@ to the editorial catalogue. Guides can include spelling variants and when to
 use them, and paired forms such as German *ge-...-e*. Neither step changes dictionary entries,
 publishes guides or infers word formation for other headwords.
 
+### Bulk checks for word formation
+
+The v4.36 writer can put an optional marked `affix` on a derivational
+relation. This is a suggestion for Studio. The original written file keeps
+it, and ingest removes it before publication. The service's entry schema
+and Discover's entry response stay the same.
+
+```bash
+.venv/bin/python lexicon/affix_candidates.py "$WORK/splits.csv"
+.venv/bin/python lexicon/affix_screen.py "$WORK/selected.csv" \
+  --work "$WORK/reviews" --opus claude-almo --astra .codex-2
+```
+
+The first command is local. It scans single-word headwords with ordinary
+lexemes in the clean dictionary. It excludes known guide examples and
+tries the guide spellings and their variants. A literal remainder must
+exist as a word. A near match for a suffix requires a base already named
+by a derivational relation. For a writer hint, the raw lexeme ID and
+relation must still match the clean entry, the base must exist, and the
+affix must resolve to a catalogue form. The evidence column distinguishes
+these cases. No spelling rule approves a split.
+
+For the second command select rows from the CSV, retaining the header.
+Each plan independently sees the same groups of up to 100 splits per
+language. A row contains only an ID, word, base and affix. The reader
+returns approved IDs. Missing votes count as no. Unknown or duplicate IDs
+invalidate the response. The run directory stores receipts, review.csv
+with both votes, and approved.csv containing only the intersection.
+Identical input and accounts reuse the receipts.
+
+Approval is at headword level. The readers do not select a sense or
+a numbered catalogue pattern. Before adding an approved pair to
+`affixes.json`, check the guide actually teaches that use and give it a
+gloss in the language. For example, a suffix used in an indefinite pronoun
+cannot be illustrated under a pattern for familiar personal names.
+Use the normal catalogue export. Neither command publishes by itself.
+
 ### Word formation pilot
 
 `lexicon/formation_pass.py` evaluates a frozen sample offline. It writes

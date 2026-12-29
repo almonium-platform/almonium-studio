@@ -1,5 +1,6 @@
 {
   "internal": {
+    "relation.affix": "Writer suggestion for independent checks. Ingest excludes it from learner entries.",
     "entry.reject": "Studio uses the reason for redirects and misses. Discover checks the resulting lookup.",
     "entry.retired_lexemes": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
     "entry.retired_lexemes.id": "Ingest's record of an identifier an earlier version of the entry had, so what was saved against it can follow. No client shows it.",
