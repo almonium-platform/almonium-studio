@@ -99,7 +99,24 @@ def call(directory, account, model, stage, payload):
         raise ValueError("Check provider or subscription in receipt")
     result = json.loads(response["text"])
     jsonschema.validate(result, request["schema"])
-    validate_ids(result["items"], payload["entries"])
+    try:
+        validate_ids(result["items"], payload["entries"])
+    except ValueError:
+        # On a single guide the editor can answer once per supporting word.
+        # Preserve those observations and buy a single synthesis, never a repeat.
+        if stage != "catalogue" or len(payload["entries"]) != 1 or "wordReadings" in payload:
+            raise
+        group = payload["entries"][0]
+        if not result["items"] or not all(x["id"] in group["cases"] for x in result["items"]):
+            raise
+        synthesis = dict(
+            payload,
+            wordReadings=result["items"],
+            requiredGroupIds=[group["id"]],
+            task="Synthesize the observations into exactly one decision for the whole guide.",
+        )
+        corrected = call(directory, account, model, stage, synthesis)
+        return dict(corrected, rejectedReceipt=path.stem)
     return dict(receipt=path.stem, items=result["items"])
 
 

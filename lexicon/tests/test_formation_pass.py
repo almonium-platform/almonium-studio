@@ -271,3 +271,36 @@ def test_preflight_rejects_contaminated_and_stale_batches(invalid):
         payload["patterns"]["-ness"] = []
     with pytest.raises(ValueError):
         flow.unpack([dict(name="a", payload=payload)], CAT)
+
+
+def test_single_guide_word_ids_get_one_cached_group_correction(tmp_path, monkeypatch):
+    payload = dict(language="fr", entries=[dict(id="fr/re-", cases={"fr1": [], "fr2": []})])
+    requests = []
+
+    def fake(*args, **kwargs):
+        requests.append(json.loads(kwargs["input"]))
+        ids = ["fr1", "fr2"] if len(requests) == 1 else ["fr/re-"]
+        items = [
+            dict(id=i, action="keep", supportingIds=[], proposedMeaning="", reason="ok")
+            for i in ids
+        ]
+        result = dict(
+            status="completed",
+            provider="claude-code",
+            model=plans.SEATS["opus"].split(":")[1],
+            plan_account="plan",
+            text=json.dumps(dict(items=items)),
+        )
+        return SimpleNamespace(stdout=json.dumps(result))
+
+    monkeypatch.setattr(plans.subprocess, "run", fake)
+
+    def run():
+        return plans.call(tmp_path, "plan", "opus", "catalogue", payload)
+
+    result = run()
+    assert result["items"][0]["id"] == "fr/re-"
+    assert result["rejectedReceipt"] != result["receipt"]
+    assert run() == result and len(requests) == 2
+    assert len(list((tmp_path / "receipts").glob("*.json"))) == 2
+    assert requests[1]["input"] != requests[0]["input"]
