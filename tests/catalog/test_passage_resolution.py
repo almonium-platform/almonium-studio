@@ -52,7 +52,6 @@ def test_passage_resolves_and_enriches_without_a_book(
         ),
     )
     monkeypatch.setattr(passage_resolution.resolver, "resolve_window", lambda *_a, **_k: units)
-    assert passage_resolution.advance(key) == 0
     assert passage_resolution.advance(key) is None
     assert passage_resolution.advance(key) is None
     assert PassageResolution.objects.get().gaps.count() == LexiconGap.objects.count() == 2
@@ -119,3 +118,59 @@ def test_reader_poll_resumes_only_its_due_passage_once(
     assert sent == [(name, {"args": [key], "retries": 2})]
     assert waiting.send_due() == 1
     assert sent[-1][1]["args"] == ["another"]
+
+
+@pytest.mark.django_db
+def test_poll_reads_pending_without_locking_the_workers_row(
+    django_capture_on_commit_callbacks, monkeypatch
+):
+    from django.db.models import QuerySet
+    from django.utils import timezone
+
+    sent = []
+    monkeypatch.setattr(dictionary_tasks.resolve_passage, "delay", sent.append)
+    text = "I sat on the river bank opposite the bank where I keep my money"
+    key = passage_resolution._key("en", text)
+    PassageResolution.objects.create(key=key, language="en", text=text)
+
+    with monkeypatch.context() as patch:
+
+        def no_lock(*args, **kwargs):
+            pytest.fail("A status read must not wait for the worker's transaction")
+
+        patch.setattr(QuerySet, "select_for_update", no_lock)
+        assert passage_resolution.submit("en", text) == {"status": "pending"}
+    PassageResolution.objects.filter(pk=key).update(
+        updated_at=timezone.now() - timezone.timedelta(minutes=6)
+    )
+    with django_capture_on_commit_callbacks(execute=True):
+        for _ in range(2):
+            assert passage_resolution.submit("en", text) == {"status": "pending"}
+    assert sent == [key]
+
+
+@pytest.mark.django_db
+def test_a_long_passage_checkpoints_between_windows_and_publishes_with_the_last(monkeypatch):
+    text = "One. Two."
+    job = PassageResolution.objects.create(key="passage", language="en", text=text)
+    windows = [
+        ([{"text": "One.", "tokens": [(1, "One")]}], [("One", 0, 3)]),
+        ([{"text": "Two.", "tokens": [(1, "Two")]}], [("Two", 5, 8)]),
+    ]
+    seen = []
+    monkeypatch.setattr(passage_resolution.resolver, "windows", lambda *_: iter(windows))
+
+    def resolve(language, sentences, tokens, **kwargs):
+        seen.append(sentences[0]["text"])
+        return []
+
+    monkeypatch.setattr(passage_resolution.resolver, "resolve_window", resolve)
+    assert passage_resolution.advance(job.pk) == 0
+    job.refresh_from_db()
+    assert job.status == "pending"
+    assert job.window == 1
+    assert passage_resolution.advance(job.pk) is None
+    job.refresh_from_db()
+    assert job.status == "completed"
+    assert seen == ["One.", "Two."]
+    assert [s["start"] for s in job.sentences] == [0, 5]

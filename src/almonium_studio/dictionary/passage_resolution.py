@@ -72,7 +72,9 @@ def submit(language, text, target=None, word_start=None):
             return result
         scope = _scope(language, text)
         key = hashlib.sha256(json.dumps([scope, target, word_start]).encode()).hexdigest()
-    job, created = PassageResolution.objects.select_for_update(no_key=True).get_or_create(
+    # A worker holds the row while tokenizing and reading dictionary candidates.
+    # Ordinary polls only need the last committed status, even during a cold start.
+    job, created = PassageResolution.objects.get_or_create(
         key=key,
         defaults={
             "language": language,
@@ -82,16 +84,25 @@ def submit(language, text, target=None, word_start=None):
             "target_scope": scope,
         },
     )
-    if created or (
-        job.status != "completed"
-        and job.updated_at < timezone.now() - timezone.timedelta(minutes=5)
-    ):
-        job.status = "pending"
-        job.save(update_fields=["status", "updated_at"])
+    stale = timezone.now() - timezone.timedelta(minutes=5)
+    if created:
         transaction.on_commit(lambda: resolve_passage.delay(key))
+    elif job.status != "completed" and job.updated_at < stale:
+        # Only recovery needs to write. Another poll or the worker may have
+        # advanced the job since the read above.
+        locked = (
+            PassageResolution.objects.select_for_update(skip_locked=True, no_key=True)
+            .filter(pk=key)
+            .first()
+        )
+        if locked is None:
+            return {"status": "pending"}
+        job = locked
+        if job.status != "completed" and job.updated_at < stale:
+            job.status = "pending"
+            job.save(update_fields=["status", "updated_at"])
+            transaction.on_commit(lambda: resolve_passage.delay(key))
     elif job.status == "pending":
-        # A waiting reader polls every two seconds. Otherwise every step, including
-        # the final write, would have to wait for the next 30-second clock round.
         transaction.on_commit(lambda: waiting.send_if_due(resolve_passage.name, [key]), robust=True)
     if job.status != "completed":
         return {"status": job.status}
@@ -134,7 +145,8 @@ def advance(key):
             )
             job.answers = {}
         else:
-            for index, (sentences, tokens) in enumerate(resolver.windows(job.text, job.language)):
+            windows = list(resolver.windows(job.text, job.language))
+            for index, (sentences, tokens) in enumerate(windows):
                 if index < job.window:
                     continue
                 units = resolver.resolve_window(
@@ -156,8 +168,11 @@ def advance(key):
                     job.sentences.append({"text": text, "start": start, "units": rows})
                 job.answers = {}
                 job.window += 1
-                job.save()
-                return 0
+                # Finish the final window in this transaction, without another
+                # trip through the queue just to publish the result.
+                if job.window < len(windows):
+                    job.save()
+                    return 0
         for sentence in job.sentences:
             for unit in sentence["units"]:
                 if unit["status"] in book_enrichment.GAPS:
