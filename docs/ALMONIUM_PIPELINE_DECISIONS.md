@@ -5399,7 +5399,10 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
 - **When**: after the source check, and a production waits for it. The corrections are made by
   themselves only while the book is coming in: nothing made from it, and not on the shelf, or
   imported within a day (`ARRIVING`), since a book a reader asked for is shelved as it arrives.
-  Of any other book, and whenever it is asked for by hand, the check only lists what it found, and `cross_check --apply` corrects the original.
+  Of any other book, and whenever it is asked for by hand, the check only lists what it found, and
+  `cross_check --apply` corrects the original and, where the same words stand in them, the
+  levels made from it (`cross_check.correct`, since 30 December 2026; every edition must stand
+  afterwards as it stood, or nothing is changed). Translations are named, not touched.
 - **A gap**: a passage of `MISSING_WORDS` = 40 words or more that two other editions have and we
   lack, away from the first and last hundredth of the book (`EDGE`), is the review item
   `passage_other_copies_have` and holds the book's production.
@@ -5407,7 +5410,62 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
 Measured on 26 December 2026: beside two other editions *Der Prozess* leaves 171 places of some
 900 differences and all 25 known misprints are among them; twelve other books in five languages
 leave 9 to 166, and *Dom Casmurro*, whose Wikisource copy is badly scanned and in another
-spelling, 1,036, of which `MAX_PLACES` = 420 are shown.
+spelling, 1,036. Until 30 December 2026 only the 420 likeliest of a book were shown to the
+models; every place is now ("Every difference is judged" below).
+
+## Every difference is judged, and a lost stretch is asked about as one (30 December 2026)
+
+Three things the pass over all 260 published originals (29 December) showed.
+
+- **No limit.** `MAX_PLACES` = 420 was set after *Dom Casmurro* so that a badly scanned copy
+  would not be paid for place by place. A call costs a third of a cent, and fourteen published
+  books had more places than that (*O Cortiço* 1,657, *Quincas Borba* 1,580): what came after
+  the 420th was read by nobody. The limit is gone.
+- **A stretch is its own question.** A place where the others have more than six words that
+  ours lacks was asked about like any word: is ours a misprint? Both models said "variant" of
+  nearly all of them, rightly by that rule, since a sentence that is gone leaves nothing
+  ungrammatical behind, and the sixteen stretches put back on 29 December were all found by
+  hand. Tried first: the typist's eye-skip (the lost words begin like the words after them).
+  It fits 5 of those 16 and more than 60 captions and headings, so it decides nothing. What
+  works is asking what the stretch is (`cross_check.LOST_RULES`): lost words, apparatus (a
+  heading, a caption, a note, a line printed twice) or another edition's wording. On the 565
+  stretches of the 260 books both models called all 16 lost, and 17 others, among them two
+  more sentences of *Анна Каренина* and one each of *Идиот*, *Мы* and *Little Women*; one
+  model alone called 39 more lost, most of them in books whose other copy is a longer edition
+  (*Tarzan of the Apes*, *The Railway Children*), and those stay listed.
+- **What goes in by itself.** A stretch counted lost like a misprint is counted (both models
+  with one other edition, one with two) goes in as the copy prints it, with the copy's
+  commas (`text_compare.Copy.stretches`), where it is plain prose inside a paragraph. Speech
+  is not put in: its quotation marks open and close around words we have. Nor is a line at
+  the head of a paragraph or in a heading, which may be the end of the paragraph before
+  (*Five Children and It* lost the last sentence of a chapter, and the comparison places it
+  in the next chapter's heading). Those are listed with what each model said (`longer`, `~`).
+
+## A word a check doubts (30 December 2026)
+
+The checks of meaning read every paragraph of a level and of a translation beside the
+original's, and now and then one says that the original itself is at fault ("'Trost' is
+probably a misprint for 'Frost' in the source"). It said so in a finding against the level,
+and nothing read it. Searched by hand on 29 December, 194 such remarks at places the
+comparison had not flagged held 85 real misprints in 43 published books.
+
+- **The checks are not asked another question.** What a check is asked is part of how a paid
+  reading is found again (`fidelity_audit._identity`, `stands_for`): a new field would have
+  every finished book read again. The remarks are found as they are written, by their words
+  (`sources/doubts.REMARK`), in the findings of every edition made from the original.
+- **Who settles one** (`doubts.settle`, stage `doubts`): the two models of
+  `CROSS_CHECK_SEATS`, each alone, are shown the original's paragraph, the remarks, and what
+  other copies read differently there. The word is corrected when at least one calls it a
+  misprint, neither says it can stand, they name one correction, and another copy of the book
+  has exactly those words between the same neighbours. A remark alone never changes a word:
+  more than half of the 194 were about the translation, or wrong.
+- **Where it goes**: into the original and, where the same words stand, its levels
+  (`cross_check.correct`), under the rule of every correction of a finished book: each
+  edition stands afterwards as it stood. A doubt no copy bears out is a note on the original
+  (`word_a_check_doubts`, kept with the import notices) and holds nothing.
+- **When**: the quarter-hour pass queues an original whose editions got such a remark in the
+  last three days (`doubts.queue_due`); `manage.py doubts <original> --queue` looks at all
+  of a book's remarks, `--report` without changing anything. A remark is looked at once.
 
 ## A file that is not the book is replaced where it stands (26 December 2026)
 

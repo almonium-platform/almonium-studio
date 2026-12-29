@@ -147,8 +147,9 @@ def lineage(source: Edition) -> list[Edition]:
 NOBODYS = timedelta(days=2)
 
 
-def busy(work_id, *, but: PipelineRun | None = None) -> bool:
-    """Whether a job of the work is queued or running.
+def busy(work_id, *, but: PipelineRun | None = None, own: PipelineRun | None = None) -> bool:
+    """Whether a job of the work is queued or running. ``own`` is the asking job's run and
+    is not counted; everything else is.
 
     ``but`` is the source check's own run: a production stands still until it is done, so
     neither of the two counts against it. Nor does a cross-check that has not begun, which
@@ -161,6 +162,8 @@ def busy(work_id, *, but: PipelineRun | None = None) -> bool:
     active = PipelineRun.objects.filter(edition__work_id=work_id, status__in=_ACTIVE).exclude(
         status=PipelineRun.Status.RUNNING, updated_at__lt=timezone.now() - NOBODYS
     )
+    if own is not None:
+        active = active.exclude(pk=own.pk)
     if but is not None:
         active = active.exclude(pk=but.pk).exclude(processor_version=PRODUCTION)
         if but.stage == PipelineRun.Stage.SOURCE_CHECK:

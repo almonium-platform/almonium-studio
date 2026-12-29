@@ -506,6 +506,7 @@ CELERY_TASK_ROUTES = {
     # queued only where a plan serves the model (source_check.applies)
     "almonium_studio.catalog.tasks.check_source_text": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.cross_check_text": {"queue": PLAN_QUEUE},
+    "almonium_studio.catalog.tasks.settle_doubts": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.generate_book_summary": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.write_book_pitch": {"queue": PLAN_QUEUE},
     "almonium_studio.catalog.tasks.introduce_author": {"queue": PLAN_QUEUE},

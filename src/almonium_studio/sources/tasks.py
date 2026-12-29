@@ -861,3 +861,51 @@ def cross_check_text(self, run_id: str) -> None:
         run.save(update_fields=["status", "updated_at"])
     if held:
         waiting.hold(self, [run_id], plan=held, seconds=PLAN_AGAIN_SECONDS)
+
+
+@shared_task(
+    name="almonium_studio.catalog.tasks.settle_doubts",
+    bind=True,
+    acks_late=True,
+    max_retries=None,
+)
+def settle_doubts(self, run_id: str) -> None:
+    """Look at what the checks of meaning remarked about an original (sources/doubts.py).
+
+    It waits for the book's other jobs and for a plan as the cross-check does.
+    """
+
+    from almonium_studio.jobs import waiting
+    from almonium_studio.jobs.watch import watched
+    from almonium_studio.sources import doubts
+    from almonium_studio.sources.text_cleanup import busy
+
+    run = PipelineRun.objects.select_related("edition__work").get(pk=run_id)
+    if run.status == PipelineRun.Status.SUCCEEDED:
+        return
+    if busy(run.edition.work_id, own=run):
+        waiting.run_again(self, [run_id], seconds=CHECK_AGAIN_SECONDS)
+        return
+    held = ""
+    with watched(self, [run_id], run_id) as ours:
+        if not ours:
+            return
+        run.refresh_from_db()
+        if run.status == PipelineRun.Status.SUCCEEDED:
+            return
+        run.status, run.started_at = PipelineRun.Status.RUNNING, timezone.now()
+        run.save(update_fields=["status", "started_at", "updated_at"])
+        try:
+            held = doubts.settle(run)
+        except StillRunning:
+            raise
+        except Exception as error:
+            run.status, run.error = PipelineRun.Status.FAILED, str(error)[:10000]
+            run.save(update_fields=["status", "error", "updated_at"])
+            raise
+        if not held:
+            return
+        run.status = PipelineRun.Status.QUEUED
+        run.save(update_fields=["status", "updated_at"])
+    if held:
+        waiting.hold(self, [run_id], plan=held, seconds=PLAN_AGAIN_SECONDS)

@@ -977,13 +977,26 @@ it comes in. For a book that is already finished it is asked by hand, and change
 ```bash
 python manage.py cross_check <original> --queue    # compare it, on both plans
 python manage.py cross_check <original>            # + is agreed, ? is one model's word only,
-                                                   # ~ is a stretch others have that was let stand
-python manage.py cross_check <original> --apply    # correct the agreed ones in the original
+                                                   # ~ is a stretch others have that was not put
+                                                   #   in, with what each model called it
+python manage.py cross_check <original> --apply    # correct the agreed ones
 ```
 
-`--apply` leaves the translations and levels as they are and names them: a misprint that carried
-over has to be corrected there by hand, in the same `clean` (`Cleaning(edits=...)`), so that
-nothing is paid for again.
+`--apply` corrects the original and, where the same words stand in them, its levels; it changes
+nothing when an edition would not stand afterwards as it stood. It names the translations: a
+misprint that carried over has to be corrected there by hand, in a `clean`
+(`Cleaning(edits=...)`), so that nothing is paid for again. So has a lost stretch that is
+speech (`~ … lost/lost`).
+
+A word of the original that the check of a level or a translation doubts is looked at by
+itself within a quarter of an hour, corrected when another copy bears it out and otherwise
+kept as a note on the original (decisions, "A word a check doubts"):
+
+```bash
+python manage.py doubts <original>                    # what the last look found: + corrected, ? noted
+python manage.py doubts <original> --queue            # look at all of the book's remarks
+python manage.py doubts --all --queue --report        # every book, changing nothing
+```
 
 `--remove` takes blocks or stretches by the original's block ids; levels and translations lose the
 same ones. No model is asked and nothing is paid for again. It refuses a book with a job in

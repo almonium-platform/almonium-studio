@@ -4,6 +4,22 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-30
+
+- The comparison with other copies judges every difference of a book: the limit of 420 places
+  is gone (fourteen published books had more). A stretch of more than six words the others
+  have and ours lacks is asked about on its own, as lost words, apparatus or another edition's
+  wording, and one both models call lost goes in as the copy prints it where it is plain
+  prose inside a paragraph (`cross_check.LOST_RULES`, `text_compare.Copy.stretches`). On the
+  565 stretches of 260 books the old question found none of the 16 put back by hand; the new
+  one found all 16 and 17 more. `cross_check --apply` now corrects the levels too where the
+  same words stand (`cross_check.correct`). Decisions, "Every difference is judged".
+- A word of the original that a check of meaning doubts is settled by itself
+  (`sources/doubts.py`, stage `doubts`, migration `0133`, `manage.py doubts`): the remark is
+  found by its words, two models look at the paragraph, and the word is corrected when another
+  copy has the correction; otherwise it is a note on the original. The checks themselves are
+  asked nothing new, so no paid reading is asked for again. Decisions, "A word a check doubts".
+
 ## 2026-12-29
 
 - The comparison with other copies no longer offers a copy's heading as part of a correction:

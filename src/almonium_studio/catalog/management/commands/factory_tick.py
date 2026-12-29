@@ -11,6 +11,7 @@ from almonium_studio.jobs import waiting
 from almonium_studio.productions import book_queues, clock
 from almonium_studio.productions.factory import tick
 from almonium_studio.productions.production import check_translations
+from almonium_studio.sources import doubts
 from almonium_studio.spending.outside_calls import recover_due
 from almonium_studio.spending.spend_guard import record_if_due
 from almonium_studio.translations import metadata_translation, translation_cefr
@@ -91,6 +92,12 @@ class Command(BaseCommand):
                 )
         except Exception:
             logger.exception("The book examples pass failed")
+        # a check of a level or a translation that said the original itself is at fault
+        try:
+            if slugs := doubts.queue_due():
+                self.stdout.write(f"doubted words looked at in {', '.join(slugs)}")
+        except Exception:
+            logger.exception("Could not look for words a check doubts")
         # an alignment whose job failed for a passing reason, or whose text changed under it
         try:
             if restarted := restart_failed():
