@@ -6545,3 +6545,18 @@ second time for nothing a guide says.
 - **What is not carried**: a clean-up that removes, puts in, joins or moves paragraphs, or
   changes which chapters are the story. The book says something else then, and the guide is
   written for it as before.
+
+## A corrected word passes a book with a first chapter at a level (29 December 2026)
+
+A clean-up refuses a family in which an edition lacks paragraphs of the original: it is a book
+cut short, and nothing may be moved under it. A level published as its first chapter
+(`Edition.sample`) lacks every other chapter by design, so the 26 misprints the comparison with
+other copies found in *Colomba* could not be corrected while its B1 chapter stood.
+
+- **A clean-up that only corrects words where they stand takes a sample as it is**
+  (`text_cleanup._check`): the sample has to hold every paragraph of the chapters it has, and
+  no more is asked of it. A word corrected in its chapter is corrected in it like in any level;
+  a word of another chapter is nothing to it, and the whole level is later written from the
+  corrected original.
+- **What is still refused**: a clean-up that removes, puts in, joins or moves paragraphs of a
+  book with a sample, and any edition that lacks paragraphs and is not a sample.

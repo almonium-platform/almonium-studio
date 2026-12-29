@@ -6,6 +6,11 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-29
 
+- A misprint is corrected in a book that has a first chapter at a level: a clean-up that only
+  corrects words no longer refuses the family because the sample lacks the other chapters
+  (`text_cleanup._check`; decisions, "A corrected word passes a book with a first chapter at a
+  level"). Found when the corrections from the comparison with other copies were put into 91
+  books and *Colomba* was refused.
 - A level can be written and published as the first chapter of its story alone
   (`Edition.sample`, migration 0127; `produce --levels B1 --first-chapter`, or "the first
   chapter only" on the edition page). Readers ask the product for the rest; the factory, or a

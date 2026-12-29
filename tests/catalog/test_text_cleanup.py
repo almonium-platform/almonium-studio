@@ -279,6 +279,30 @@ def test_a_corrected_word_does_not_buy_the_books_guide_again(family):
     assert guide.input_hash == after != book_summaries.stamps([original])[original.pk][0]
 
 
+def test_a_word_is_corrected_in_a_book_with_a_first_chapter_at_a_level(family):
+    original, level, _ = family
+    first = level.chapters.order_by("sequence").first()
+    level.chapters.exclude(pk=first.pk).delete()
+    block = original.blocks.get(block_id="c3.p1")
+    place = block.text.index("sucedió")
+    correction = Cleaning(reason="misprint", edits={block.pk: [Edit(place, place + 7, "ocurrió")]})
+
+    # a level that lacks chapters and is no first chapter is a book cut short
+    with pytest.raises(ValueError, match="does not mirror"):
+        clean(original, correction, apply=True)
+
+    Edition.objects.filter(pk=level.pk).update(sample=True)
+    counts = clean(original, correction, apply=True)
+
+    block.refresh_from_db()
+    assert counts["paragraphs edited"] == 1 and "ocurrió" in block.text
+    assert list(level.chapters.values_list("pk", flat=True)) == [first.pk]
+
+    # a paragraph that leaves the book is not a corrected word
+    with pytest.raises(ValueError, match="does not mirror"):
+        clean(original, Cleaning(reason="test", remove={"c3.p1"}), apply=True)
+
+
 def test_a_light_copy_is_cleaned_with_what_it_carries(family):
     original, level, translation = family
     senses = {

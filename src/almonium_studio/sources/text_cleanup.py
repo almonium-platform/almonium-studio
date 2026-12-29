@@ -220,7 +220,12 @@ def _check(editions: list[Edition], cleaning: Cleaning, but: PipelineRun | None)
         # a translation has no block for a picture or a separator; nothing else may be missing
         if any(ours.get(block) != chapter for block, chapter in theirs.items()):
             raise ValueError(f"{edition.slug} does not mirror the chapters of {source.slug}.")
-        if source.blocks.exclude(text="").exclude(block_id__in=theirs).exists():
+        lacking = source.blocks.exclude(text="").exclude(block_id__in=theirs)
+        if edition.sample and _words_only(cleaning):
+            # a first chapter at a level (levels/samples.py) holds that chapter and nothing
+            # else: a word corrected in another chapter is nothing to it
+            lacking = lacking.filter(chapter__sequence__in=set(theirs.values()))
+        if lacking.exists():
             raise ValueError(f"{edition.slug} does not mirror the chapters of {source.slug}.")
     if GlossNote.objects.filter(
         block__edition__in=editions, block__block_id__in=cleaning.remove | tails
