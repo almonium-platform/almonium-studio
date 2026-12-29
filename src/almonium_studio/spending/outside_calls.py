@@ -38,7 +38,12 @@ from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, spent_by
 from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
-from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+from almonium_studio.catalog.models import (
+    AIRun,
+    ModelConfiguration,
+    PromptTemplate,
+    PurchaseReceipt,
+)
 
 VERSION = 1
 PROMPT_NAME = "outside-call"
@@ -253,12 +258,19 @@ def ask(
 
     if found := _cached(digest):
         return found
-    if cached_only:
-        return {"status": "held", "reason": "No saved answer for the current input"}
-    with claim(digest) as acquired:
+    missing = {"status": "held", "reason": "No saved answer for the current input"}
+    if cached_only and not PurchaseReceipt.objects.filter(pk=digest, answer__isnull=False).exists():
+        return missing
+    attempt = uuid.uuid4()
+    with claim(digest, owner=attempt) as acquired:
         # A different caller could have finished after the first cache read.
         if found := _cached(digest):
             return found
+        if cached_only and (
+            not acquired
+            or not PurchaseReceipt.objects.filter(pk=digest, answer__isnull=False).exists()
+        ):
+            return missing
         if not acquired:
             if current.get() and started_call is None:
                 raise Pause(60, reason="paid_call")
@@ -268,7 +280,15 @@ def ask(
         token = already_claimed.set(True)
         try:
             return _purchase(
-                request, seat, search, digest, provider, started_call, preview, pipeline_run
+                request,
+                seat,
+                search,
+                digest,
+                provider,
+                started_call,
+                preview,
+                pipeline_run,
+                attempt,
             )
         finally:
             already_claimed.reset(token)
@@ -289,17 +309,22 @@ def _cached(digest):
     return None
 
 
-def _purchase(request, seat, search, digest, provider, started_call, preview, pipeline_run):
+def _purchase(
+    request, seat, search, digest, provider, started_call, preview, pipeline_run, attempt
+):
     from almonium_studio.jobs import handover, retry
     from almonium_studio.jobs.delivery import current
+    from almonium_studio.spending import receipts
 
     # An outside caller gets its own held response. Inside a book job keep the
     # typed cause until the worker can record the wait against the right run.
     managed = current.get() is not None and started_call is None
     if managed:
         handover.leave_if_asked()
+
     started = timezone.now()
-    try:
+
+    def send():
         adapter = provider or gateway.provider(seat, job=str(request["purpose"])[:50])
         if started_call is not None:
             started_call()
@@ -309,9 +334,11 @@ def _purchase(request, seat, search, digest, provider, started_call, preview, pi
             and isinstance(adapter, ClaudeCodeProvider)
             and request["purpose"] == "lexicon_entry"
         ):
-            response = adapter.respond(body, preview=preview)
-        else:
-            response = adapter.respond(body)
+            return adapter.respond(body, preview=preview)
+        return adapter.respond(body)
+
+    try:
+        response = receipts.buy(digest, attempt, seat.provider, "outside", send)
     except (AllowanceUsedUp, NetworkDown) as held:
         if managed:
             raise
@@ -335,12 +362,22 @@ def _purchase(request, seat, search, digest, provider, started_call, preview, pi
     if job := current.get():
         job.check_owner()
     text = response["output"][0]["content"][0]["text"]
-    return _said(
-        _record(
-            request, seat, digest, response, text=text, started=started, pipeline_run=pipeline_run
-        ),
-        cached=False,
-    )
+    # An interrupted ledger write rolls back both changes. The next caller
+    # adopts the saved answer even if this delivery never comes back.
+    with transaction.atomic():
+        receipts.check_claim(digest, attempt)
+        saved = PurchaseReceipt.objects.select_for_update(no_key=True).get(pk=digest)
+        run = _record(
+            request,
+            seat,
+            digest,
+            response,
+            text=text,
+            started=saved.started_at,
+            pipeline_run=pipeline_run,
+        )
+        saved.delete()
+        return _said(run, cached=saved.attempt != attempt)
 
 
 KEEP_ANSWERED = timezone.timedelta(days=1)

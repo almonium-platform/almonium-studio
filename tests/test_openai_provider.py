@@ -45,6 +45,12 @@ def build_provider(statuses: list[str], *, batch_failures: int = 0) -> OpenAIBat
     provider.client = SimpleNamespace(
         files=FakeFiles(statuses), batches=FakeBatches(batch_failures)
     )
+
+    def without_retries(*, max_retries):
+        assert max_retries == 0
+        return provider.client
+
+    provider.client.with_options = without_retries
     provider.file_ready_poll_seconds = 0
     provider.batch_create_backoff_seconds = 0
     return provider

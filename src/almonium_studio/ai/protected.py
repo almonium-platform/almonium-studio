@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import uuid
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
 
@@ -9,6 +11,19 @@ from almonium_studio.jobs.context import current
 
 # outside_calls holds its content claim through the ledger write.
 already_claimed = ContextVar("already_claimed", default=False)
+
+
+_reading = ContextVar("reading", default="")
+
+
+@contextmanager
+def reading(identity):
+    """Two intentional readings of the same prompt have different content keys."""
+    token = _reading.set(identity)
+    try:
+        yield
+    finally:
+        _reading.reset(token)
 
 
 def poll(fn):
@@ -29,15 +44,12 @@ def purchase(fn):
 
     @wraps(fn)
     def invoke(self, *args, **kwargs):
-        if current.get() is None:
+        if current.get() is None or already_claimed.get():
             return fn(self, *args, **kwargs)
-        from almonium_studio.jobs import circuits
         from almonium_studio.jobs.delivery import Pause
+        from almonium_studio.spending import receipts
         from almonium_studio.spending.claims import claim
 
-        if already_claimed.get():
-            with circuits.call(self.name):
-                return fn(self, *args, **kwargs)
         key = "requests" if fn.__name__ == "submit" else "body"
         body = args[0] if args else kwargs[key]
         if key == "requests":
@@ -47,11 +59,24 @@ def purchase(fn):
             else:
                 kwargs[key] = body
         content = (self.name, getattr(self, "model", None), fn.__name__, body)
+        if identity := _reading.get():
+            content = (*content, identity)
         digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
-        with claim(digest) as acquired:
+        attempt = uuid.uuid4()
+        recover = None
+        if key == "requests":
+            kwargs["metadata"] = {**kwargs["metadata"], "studio_attempt": str(attempt)}
+            recover = self.find_submission
+        with claim(digest, owner=attempt) as acquired:
             if not acquired:
                 raise Pause(60, reason="paid_call")
-            with circuits.call(self.name):
-                return fn(self, *args, **kwargs)
+            return receipts.buy(
+                digest,
+                attempt,
+                self.name,
+                fn.__name__,
+                lambda: fn(self, *args, **kwargs),
+                recover=recover,
+            )
 
     return invoke

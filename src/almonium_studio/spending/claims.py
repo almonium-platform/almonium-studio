@@ -32,9 +32,9 @@ def _take(digest, owner):
 
 
 @contextmanager
-def claim(digest):
+def claim(digest, *, owner=None):
     """Only the holder may release or renew. A dead worker's claim expires."""
-    owner = uuid.uuid4()
+    owner = owner or uuid.uuid4()
     if not _take(digest, owner):
         yield False
         return

@@ -723,8 +723,24 @@ the message after handling it. Plain function calls use their caller's delivery.
   digest for five minutes and renews it on the heartbeat. Another worker
   seeking that digest waits. An outside request rechecks its cache after
   acquiring the claim and holds it until the ledger records the answer.
-  Direct provider calls release on return. Keep stage checkpoints and
-  saved answers for later attempts.
+  Direct provider calls release the claim on return.
+- **Lost answers.** A worker records the attempt before sending, then
+  saves the reply in `PurchaseReceipt` before handing it to the caller.
+  Outside calls remove the receipt in the transaction that writes the
+  ledger. Other workers remove saved replies on successful job completion.
+  After worker loss the replacement reuses an available reply. For a
+  missing OpenAI batch confirmation it looks for the attempt UUID among
+  the first 100 batches returned by the provider. A failed lookup is
+  retried without resubmitting. A matching batch continues under its
+  original ID.
+- **Unconfirmed cost.** If the claim is free and there is no recoverable
+  answer or matching batch, the job can buy the request again without
+  operator intervention. A crash just before the reply was saved can
+  therefore cost a second charge. Spend guard reports the number of
+  replacement attempts with unknown earlier charges separately from
+  confirmed duplicates. This count measures exposure. A provider may
+  have charged neither attempt. The command `./plan-manage spend_guard`
+  and the dashboard show the count when it is nonzero.
 - **Holds and decisions.** A closed plan waits for a trial or reopening.
   Spending holds use no job retries. Bad input, an editorial refusal, a
   publication conflict or an unknown exception keeps its own failure

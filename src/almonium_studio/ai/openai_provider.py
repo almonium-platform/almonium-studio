@@ -63,6 +63,13 @@ class OpenAIBatchProvider:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
 
+    def find_submission(self, attempt):
+        """A matching creation proves acceptance. A missing match proves nothing."""
+        for batch in self.client.batches.list(limit=100).data:
+            if (batch.metadata or {}).get("studio_attempt") == str(attempt):
+                return batch
+        return None
+
     def _await_processed_file(self, file_id: str) -> None:
         deadline = time.monotonic() + self.file_ready_timeout_seconds
         while True:
@@ -88,7 +95,7 @@ class OpenAIBatchProvider:
         last_error: Exception | None = None
         for attempt in range(self.batch_create_attempts):
             try:
-                return self.client.batches.create(
+                return self.client.with_options(max_retries=0).batches.create(
                     input_file_id=file_id,
                     endpoint="/v1/responses",
                     completion_window="24h",

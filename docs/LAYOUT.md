@@ -143,7 +143,17 @@ Use a stable service name at the external adapter. `ai/protected.py`
 wraps model calls, including batch submissions. `spending/claims.py`
 leases a digest to one caller. For outside requests that lease covers
 the second cache lookup, purchase and ledger write. The claim contains
-no prompt or response. It supplements each stage's saved results.
+no prompt or response.
+
+`spending/receipts.py` commits a `PurchaseReceipt` before sending and
+saves the returned answer until the caller adopts it. Do not wrap the
+provider call in a database transaction. A direct call uses the request
+content, provider, model and operation. An intentional additional chapter
+reading also includes the window's existing reading hash. Outside calls
+use their existing identity, including any caller salt. A batch carries
+the attempt UUID in its metadata. `UncertainRetry` records a replacement
+attempt when the first reply could not be recovered. Keep each stage's
+own durable results and content checks.
 
 ## Author introductions
 

@@ -23,6 +23,10 @@ class Command(BaseCommand):
             f"{len(report['twins'])} twin edition group(s); {report['reasked_windows']} window(s) "
             f"re-asked; ${report['purged_usd']} of paid text purged in the window."
         )
+        if uncertain := report.get("uncertain_retries"):
+            self.stdout.write(
+                f"{uncertain} call(s) retried with the earlier charge unknown in the window."
+            )
         if report["refused_calls"]:
             self.stdout.write(
                 f"Paid for answers that were refused: ${report['refused_usd']} over "

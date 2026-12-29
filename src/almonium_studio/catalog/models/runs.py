@@ -537,3 +537,24 @@ class JobDispatch(models.Model):
     arguments = models.JSONField(default=list)
     options = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class PurchaseReceipt(models.Model):
+    """A request that may have been billed, until its caller durably adopts the answer."""
+
+    digest = models.CharField(primary_key=True, max_length=64)
+    attempt = models.UUIDField(unique=True)
+    provider = models.CharField(max_length=64)
+    operation = models.CharField(max_length=20)
+    started_at = models.DateTimeField(auto_now_add=True)
+    delivery_id = models.CharField(max_length=255, blank=True, db_index=True)
+    answer = models.JSONField(null=True)
+
+
+class UncertainRetry(models.Model):
+    """A replacement attempt after an unconfirmed purchase. It is not proof of a charge."""
+
+    attempt = models.UUIDField(primary_key=True)
+    provider = models.CharField(max_length=64)
+    operation = models.CharField(max_length=20)
+    retried_at = models.DateTimeField(auto_now_add=True, db_index=True)

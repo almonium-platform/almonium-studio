@@ -394,3 +394,25 @@ def test_an_identical_call_in_flight_is_held_then_reuses_the_committed_answer():
     assert outside_calls.ask(REQUEST, provider=First())["status"] == "completed"
     assert outside_calls.ask(REQUEST, provider=competing)["cached"]
     assert not competing.bodies and AIRun.objects.count() == 1
+
+
+def test_a_worker_lost_during_the_ledger_write_leaves_the_answer_for_the_next(monkeypatch):
+    from almonium_studio.catalog.models import PurchaseReceipt, UncertainRetry
+
+    fake = Fake()
+    record = outside_calls._record
+
+    def interrupted(*args, **kwargs):
+        record(*args, **kwargs)
+        raise SystemExit
+
+    with monkeypatch.context() as patch:
+        patch.setattr(outside_calls, "_record", interrupted)
+        with pytest.raises(SystemExit):
+            outside_calls.ask(REQUEST, provider=fake)
+    assert not AIRun.objects.exists()
+    assert PurchaseReceipt.objects.get().answer["id"] == "call-1"
+    found = outside_calls.ask(REQUEST, provider=fake, cached_only=True)
+    assert found["cached"] and found["cost_usd"] == 0
+    assert len(fake.bodies) == 1 and AIRun.objects.get().estimated_cost_usd > 0
+    assert not PurchaseReceipt.objects.exists() and not UncertainRetry.objects.exists()

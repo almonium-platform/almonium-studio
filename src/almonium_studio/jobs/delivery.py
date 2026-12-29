@@ -183,6 +183,17 @@ class Delivery:
             )
         logger.info("%s deferred for %s seconds", self.task, seconds)
 
+    @transaction.atomic
+    def finish(self):
+        """Release adopted replies only when this delivery completed its work."""
+        from almonium_studio.catalog.models import PurchaseReceipt
+
+        if not self.owned.delete()[0]:
+            raise Ignore()
+        PurchaseReceipt.objects.filter(
+            delivery_id=self.options["task_id"], answer__isnull=False
+        ).delete()
+
     def execute(self, task, args, kwargs):
         token = current.set(self)
         try:
@@ -241,8 +252,7 @@ class Delivery:
                     service=service,
                 )
                 raise Ignore() from error
-            if not self.owned.delete()[0]:
-                raise Ignore()
+            self.finish()
             return result
         finally:
             current.reset(token)

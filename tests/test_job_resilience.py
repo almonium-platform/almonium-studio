@@ -1,7 +1,7 @@
 """Crashes between a commit and a send, and competing workers around paid work."""
 
 from datetime import timedelta
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 import pytest
@@ -217,3 +217,162 @@ def test_timed_holds_and_polling_are_separate_from_scheduled_work(receipt):
         waiting.run_again(task, ["edition"], seconds=30)
     receipt.defer(poll.value.seconds, tries=poll.value.tries, reason=poll.value.reason)
     assert queues()["health"]["Retrying"] == 1
+
+
+def test_paid_reply_survives_worker_loss_until_the_replacement_finishes(receipt):
+    from almonium_studio.catalog.models import PurchaseReceipt, UncertainRetry
+
+    class Provider:
+        name = "test"
+        calls = 0
+
+        @purchase
+        def respond(self, body):
+            self.calls += 1
+            assert PurchaseReceipt.objects.get().answer is None
+            return {"answer": "paid"}
+
+    provider = Provider()
+    assert provider.respond({"input": "secret"}) == {"answer": "paid"}
+    saved = PurchaseReceipt.objects.get()
+    assert "secret" not in str(vars(saved))
+    # Simulate the clock removing the first worker's receipt before redelivery.
+    receipt.owned.delete()
+    next_worker = delivery.Delivery(task, ("edition",), {})
+    with pytest.raises(Ignore):
+        receipt.finish()
+
+    def resume():
+        return provider.respond({"input": "secret"})
+
+    with patch.object(task, "run", resume):
+        assert next_worker.execute(task, (), {}) == {"answer": "paid"}
+    assert provider.calls == 1
+    assert not PurchaseReceipt.objects.exists() and not UncertainRetry.objects.exists()
+
+
+def test_missing_reply_retries_automatically_and_reports_risk_separately(receipt):
+    from almonium_studio.catalog.models import PurchaseReceipt, UncertainRetry
+    from almonium_studio.spending.spend_guard import guard_report, record_report, summary_line
+
+    class Provider:
+        name = "test"
+        calls = 0
+
+        @purchase
+        def respond(self, body):
+            self.calls += 1
+            if self.calls == 1:
+                raise SystemExit
+            return {"id": "replacement"}
+
+    provider = Provider()
+    with pytest.raises(SystemExit):
+        provider.respond({"input": "private"})
+    old = PurchaseReceipt.objects.get()
+    assert old.answer is None and not UncertainRetry.objects.exists()
+    assert provider.respond({"input": "private"}) == {"id": "replacement"}
+    assert provider.respond({"input": "private"}) == {"id": "replacement"}
+    assert provider.calls == 2
+    assert PurchaseReceipt.objects.get().attempt != old.attempt
+    from almonium_studio.spending import receipts
+
+    with pytest.raises(delivery.LeaseLost):
+        receipts._save(old, {"id": "late"})
+    assert PurchaseReceipt.objects.get().answer["id"] == "replacement"
+    receipt.finish()
+    report = guard_report()
+    assert report["uncertain_retries"] == 1 and report["new_duplicate_calls"] == 0
+    kept = record_report(report)
+    assert kept.clean and "1 call retried with the earlier charge unknown" in summary_line(kept)
+
+
+def test_separate_readings_of_the_same_prompt_remain_distinct(receipt):
+    from almonium_studio.ai.protected import reading
+
+    class Provider:
+        name = "test"
+        count = 0
+
+        @purchase
+        def respond(self, body):
+            self.count += 1
+            return {"number": self.count}
+
+    provider = Provider()
+    for number in (1, 2, 3, 1):
+        with reading(str(number)):
+            assert provider.respond({"input": "same"}) == {"number": number}
+    assert provider.count == 3
+
+
+def test_circuit_and_budget_refusals_do_not_create_a_possible_second_charge(receipt):
+    from almonium_studio.ai.cli_calls import BudgetReached
+    from almonium_studio.catalog.models import PurchaseReceipt, UncertainRetry
+
+    class Provider:
+        name = "test"
+
+        @purchase
+        def respond(self, body):
+            raise BudgetReached("cap")
+
+    with pytest.raises(BudgetReached):
+        Provider().respond({})
+    now = timezone.now()
+    ServiceOutage.objects.create(
+        service="test", failed_at=now, retry_at=now + timedelta(minutes=2), failures=3
+    )
+    with pytest.raises(circuits.CircuitOpen):
+        Provider().respond({})
+    assert not PurchaseReceipt.objects.exists() and not UncertainRetry.objects.exists()
+
+
+def test_purchases_cannot_be_erased_by_a_callers_rollback(receipt):
+    class Provider:
+        name = "test"
+
+        @purchase
+        def respond(self, body):
+            pytest.fail("must commit the receipt before asking")
+
+    with transaction.atomic(), pytest.raises(RuntimeError, match="durable"):
+        Provider().respond({})
+
+
+@pytest.mark.parametrize("match", [True, False])
+def test_lost_batch_confirmation_looks_up_the_original_before_creating_again(receipt, match):
+    from types import SimpleNamespace
+
+    from almonium_studio.ai.openai_provider import OpenAIBatchProvider
+    from almonium_studio.catalog.models import PurchaseReceipt, UncertainRetry
+
+    provider = OpenAIBatchProvider.__new__(OpenAIBatchProvider)
+    provider.client = Mock()
+    client = provider.client
+    client.files.create.return_value.id = "file"
+    client.files.retrieve.return_value.status = "processed"
+    create = client.with_options.return_value.batches.create
+    second = SimpleNamespace(id="second", input_file_id="file", status="validating")
+    create.side_effect = [TimeoutError(), second]
+    requests = [{"custom_id": "first", "body": {"input": "chapter"}}]
+    with pytest.raises(TimeoutError):
+        provider.submit(requests, metadata={"purpose": "test"})
+    original = create.call_args.kwargs["metadata"]
+    assert original["studio_attempt"] == str(PurchaseReceipt.objects.get().attempt)
+    assert original["purpose"] == "test"
+    remote = SimpleNamespace(
+        id="batch",
+        input_file_id="file",
+        status="running",
+        metadata=original if match else {"studio_attempt": "unrelated"},
+    )
+    client.batches.list.side_effect = [TimeoutError(), SimpleNamespace(data=[remote])]
+    with pytest.raises(TimeoutError):
+        provider.submit(requests, metadata={})
+    assert create.call_count == 1
+    result = provider.submit(requests, metadata={})
+    assert result.id == ("batch" if match else "second")
+    assert provider.submit(requests, metadata={}).id == result.id
+    assert create.call_count == (1 if match else 2)
+    assert UncertainRetry.objects.count() == (0 if match else 1)

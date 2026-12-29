@@ -658,10 +658,13 @@ def _attempt(
     }
     result = None
     try:
-        response = (
-            provider
-            or gateway.provider(Seat(spec["provider"], spec["model"]), job="chapter-analysis")
-        ).respond(body)
+        from almonium_studio.ai.protected import reading
+
+        with reading(window["hash"]):
+            response = (
+                provider
+                or gateway.provider(Seat(spec["provider"], spec["model"]), job="chapter-analysis")
+            ).respond(body)
         if not _record_response(ai_run, response, spec):
             raise StaleAnalysis("Edition was removed while the provider was responding.")
         if response.get("status") != "completed":

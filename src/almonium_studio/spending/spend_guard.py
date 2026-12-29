@@ -37,6 +37,7 @@ from almonium_studio.catalog.models import (
     EditionTombstone,
     PipelineRun,
     SpendGuardReport,
+    UncertainRetry,
 )
 from almonium_studio.jobs.cut_off import cut_off_report, mark_cut_off
 
@@ -203,6 +204,7 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
     return {
         "window_hours": int(window.total_seconds() // 3600),
         "checked_runs": checked,
+        "uncertain_retries": UncertainRetry.objects.filter(retried_at__gte=since).count(),
         "new_duplicate_calls": new_calls,
         "new_duplicate_usd": str(new_usd.quantize(Decimal("0.0001"))),
         "total_duplicate_calls": total_calls,
@@ -295,6 +297,8 @@ def summary_line(report: SpendGuardReport) -> str:
         many(report.twin_editions, "twin edition"),
         f"{many(report.reasked_windows, 'window')} re-asked",
     ]
+    if uncertain := report.report.get("uncertain_retries"):
+        parts.append(f"{many(uncertain, 'call')} retried with the earlier charge unknown")
     retries = report.report.get("retry_calls", 0)
     if retries:
         parts.append(f"{retries} retr{'y' if retries == 1 else 'ies'} after a failed answer")
