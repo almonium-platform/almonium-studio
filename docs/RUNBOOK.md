@@ -982,6 +982,16 @@ python manage.py cross_check <original>            # + is agreed, ? is one model
 python manage.py cross_check <original> --apply    # correct the agreed ones
 ```
 
+A book the catalogue knows no other copy of can be given one that somebody found, from a
+library the Studio already reads (Wikisource, Gutenberg, Standard Ebooks, ELTeC, ilibrary.ru,
+UkrLib):
+
+```bash
+python manage.py other_copy <original> <page of the copy> --note "the 1901 edition"
+python manage.py other_copy <original>                        # the copies kept for it
+python manage.py cross_check <original> --queue --again       # compare it once more
+```
+
 `--apply` corrects the original and, where the same words stand in them, its levels; it changes
 nothing when an edition would not stand afterwards as it stood. It names the translations: a
 misprint that carried over has to be corrected there by hand, in a `clean`

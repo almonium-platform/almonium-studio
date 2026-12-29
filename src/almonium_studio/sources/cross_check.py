@@ -274,14 +274,19 @@ def copies_known(edition: Edition) -> list[dict]:
 
     from almonium_studio.publishing.publication import check_rights
 
-    work = check_rights(edition).catalog_work_id
-    if not work:
-        return []
-    base = os.environ["ALMONIUM_API_URL"].rstrip("/")
-    with urlopen(f"{base}/public/catalog/works/{work}/sources", timeout=20) as response:
-        listed = json.load(response)
     own = SourceDownload.objects.filter(edition=edition).values_list("source_page_url", flat=True)
     seen, found = set(own), []
+    # a copy somebody found for this book comes before what the catalogue lists
+    for copy in edition.work.other_copies.all():
+        if copy.page_url not in seen:
+            seen.add(copy.page_url)
+            found.append({"kind": copy.kind, "page": copy.page_url, "url": copy.download_url})
+    work = check_rights(edition).catalog_work_id
+    listed = []
+    if work:
+        base = os.environ["ALMONIUM_API_URL"].rstrip("/")
+        with urlopen(f"{base}/public/catalog/works/{work}/sources", timeout=20) as response:
+            listed = json.load(response)
     for row in listed:
         kind, page = str(row.get("kind")).lower(), row.get("pageUrl")
         if (

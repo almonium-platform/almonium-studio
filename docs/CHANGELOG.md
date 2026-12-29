@@ -14,6 +14,10 @@ keeps only what is open. Cross-repository work names its repository.
   565 stretches of 260 books the old question found none of the 16 put back by hand; the new
   one found all 16 and 17 more. `cross_check --apply` now corrects the levels too where the
   same words stand (`cross_check.correct`). Decisions, "Every difference is judged".
+- A second copy of a book that somebody found is kept on the work and compared with ours
+  before what the catalogue lists (`OtherCopy`, migration `0134`, `manage.py other_copy`;
+  `cross_check --queue --again` compares a text once more). 87 of 260 published originals had
+  no copy of another edition. Decisions, "A second copy somebody found".
 - A word of the original that a check of meaning doubts is settled by itself
   (`sources/doubts.py`, stage `doubts`, migration `0133`, `manage.py doubts`): the remark is
   found by its words, two models look at the paragraph, and the word is corrected when another

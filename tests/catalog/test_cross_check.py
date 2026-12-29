@@ -6,7 +6,7 @@ from datetime import timedelta
 from urllib.error import URLError
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from almonium_studio.catalog.content_hashes import _edition_content_hash
@@ -466,3 +466,62 @@ def test_a_book_another_job_takes_up_meanwhile_is_corrected_later(source, monkey
     run.refresh_from_db()
     assert run.status == PipelineRun.Status.SUCCEEDED and run.summary["corrected"] == 1
     assert source.blocks.get(block_id="c1.p13").text == THEIRS
+
+
+def test_a_copy_somebody_found_is_compared_though_the_catalogue_names_none(source, monkeypatch):
+    page = "https://en.wikisource.org/wiki/The_Road_(1901)"
+    call_command("other_copy", source.slug, page, "--note", "the 1901 edition")
+    copy = source.work.other_copies.get()
+    assert copy.kind == "wikisource"
+    assert copy.download_url == (
+        "https://ws-export.wmcloud.org/?lang=en&page=The_Road_%281901%29&format=epub-3"
+    )
+    _library(monkeypatch, [], {page: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+
+    run = _run(source)
+
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS
+    assert [row["page"] for row in run.summary["copies"]] == [page]
+
+
+@pytest.mark.parametrize(
+    ("page", "kind", "download"),
+    [
+        (
+            "https://www.gutenberg.org/ebooks/22367",
+            "gutenberg",
+            "https://www.gutenberg.org/ebooks/22367.epub3.images",
+        ),
+        (
+            "https://github.com/COST-ELTeC/ELTeC-deu/blob/master/level1/DEU007.xml",
+            "eltec",
+            "https://raw.githubusercontent.com/COST-ELTeC/ELTeC-deu/master/level1/DEU007.xml",
+        ),
+        (
+            "https://www.ukrlib.com.ua/books/printit.php?tid=907",
+            "ukrlib",
+            "https://www.ukrlib.com.ua/books/getfile.php?tid=907&type=2",
+        ),
+        (
+            "https://standardebooks.org/ebooks/jane-austen/persuasion",
+            "standard_ebooks",
+            "https://standardebooks.org/ebooks/jane-austen/persuasion/downloads/"
+            "jane-austen_persuasion.epub?source=download",
+        ),
+        ("https://ilibrary.ru/text/96/index.html", "ilibrary", None),
+    ],
+)
+def test_a_found_copy_is_fetched_from_where_its_library_keeps_the_text(
+    source, page, kind, download
+):
+    call_command("other_copy", source.slug, page)
+
+    copy = source.work.other_copies.get()
+    assert (copy.kind, copy.download_url) == (kind, download or page)
+
+
+def test_a_page_of_no_library_the_studio_reads_is_refused(source):
+    with pytest.raises(CommandError):
+        call_command("other_copy", source.slug, "https://example.org/the-road.txt")
+    assert not source.work.other_copies.exists()

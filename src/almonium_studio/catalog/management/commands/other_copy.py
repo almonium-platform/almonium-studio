@@ -1,0 +1,93 @@
+import re
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+from django.core.management.base import BaseCommand, CommandError
+
+from almonium_studio.catalog.models import Edition, OtherCopy, SourceDownload
+from almonium_studio.sources.source_download import (
+    DownloadRefused,
+    check_download_url,
+    check_page_url,
+)
+
+Kind = SourceDownload.Kind
+
+
+def copy_of(page: str) -> tuple[str, str]:
+    """The library a page is of, and where its text is fetched from."""
+
+    parts = urlsplit(page)
+    host, path = (parts.hostname or "").lower(), parts.path
+    if host.endswith(".wikisource.org") and path.startswith("/wiki/"):
+        title = quote(unquote(path[len("/wiki/") :]), safe="")
+        language = host.split(".")[0]
+        return (
+            Kind.WIKISOURCE,
+            f"https://ws-export.wmcloud.org/?lang={language}&page={title}&format=epub-3",
+        )
+    if host in ("www.gutenberg.org", "gutenberg.org") and (
+        found := re.fullmatch(r"/ebooks/(\d+)", path)
+    ):
+        return Kind.GUTENBERG, f"https://www.gutenberg.org/ebooks/{found[1]}.epub3.images"
+    if host == "github.com" and "/blob/" in path:
+        return Kind.ELTEC, f"https://raw.githubusercontent.com{path.replace('/blob/', '/', 1)}"
+    if host == "ilibrary.ru":
+        return Kind.ILIBRARY, page
+    if host == "www.ukrlib.com.ua" and (number := parse_qs(parts.query).get("tid")):
+        return Kind.UKRLIB, f"https://www.ukrlib.com.ua/books/getfile.php?tid={number[0]}&type=2"
+    if host == "standardebooks.org" and (
+        found := re.fullmatch(r"/ebooks/([a-z0-9-]+)/([a-z0-9-]+(?:/[a-z0-9-]+)*)/?", path)
+    ):
+        name = f"{found[1]}_{found[2].replace('/', '_')}"
+        return (
+            Kind.STANDARD_EBOOKS,
+            f"https://standardebooks.org/ebooks/{found[1]}/{found[2]}/downloads/{name}.epub"
+            "?source=download",
+        )
+    raise CommandError(
+        f"{page} is not a page of a library the Studio reads: Wikisource (/wiki/<page>), "
+        "Gutenberg (/ebooks/<id>), Standard Ebooks (/ebooks/<author>/<title>), ELTeC "
+        "(github.com/COST-ELTeC/…/blob/master/level1/<file>.xml), ilibrary.ru, UkrLib "
+        "(printit.php?tid=<n>)."
+    )
+
+
+class Command(BaseCommand):
+    help = (
+        "Another copy of a book's original, found by a search, for the comparison with other "
+        "copies (cross_check). Give the original's slug and the copy's page; without a page "
+        "the book's copies are listed. --remove takes one away. Then compare: "
+        "cross_check <original> --queue --again."
+    )
+
+    def add_arguments(self, parser):
+        parser.add_argument("slug", help="The original's slug.")
+        parser.add_argument("page", nargs="?", help="The copy's page in its library.")
+        parser.add_argument("--note", default="", help="Which edition it follows, what is odd.")
+        parser.add_argument("--remove", action="store_true")
+
+    def handle(self, *args, slug, page, note, remove, **options):
+        original = Edition.objects.select_related("work").filter(slug=slug).first()
+        if original is None or original.source_edition_id:
+            raise CommandError(f"{slug} is not an original.")
+        copies = original.work.other_copies
+        if not page:
+            for copy in copies.all():
+                self.stdout.write(f"{copy.kind}  {copy.page_url}  {copy.note}")
+            return
+        if remove:
+            gone, _ = copies.filter(page_url=page).delete()
+            self.stdout.write(f"{slug}: {gone} copy removed")
+            return
+        kind, download = copy_of(page)
+        try:
+            check_page_url(page, kind)
+            check_download_url(download, kind)
+        except DownloadRefused as error:
+            raise CommandError(str(error)) from error
+        _, made = OtherCopy.objects.update_or_create(
+            work=original.work,
+            page_url=page,
+            defaults={"kind": kind, "download_url": download, "note": note},
+        )
+        self.stdout.write(f"{slug}: {kind} copy {'kept' if made else 'already known'}")

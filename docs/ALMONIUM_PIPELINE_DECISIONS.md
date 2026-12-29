@@ -5441,6 +5441,22 @@ Three things the pass over all 260 published originals (29 December) showed.
   (*Five Children and It* lost the last sentence of a chapter, and the comparison places it
   in the next chapter's heading). Those are listed with what each model said (`longer`, `~`).
 
+## A second copy somebody found (30 December 2026)
+
+Of the 260 published originals 87 had no copy of another edition to be laid beside: the
+catalogue named none (most German, Italian and Portuguese books), named a page that is a list
+of printings, or named our own text again (a Gutenberg file beside the Gutenberg file we
+came from: it shows a typing slip of ours and no misprint of the edition). The owner: "let's
+find a second source for every book".
+
+A copy found by a search is kept on the work (`OtherCopy`, migration `0134`;
+`manage.py other_copy <original> <page>`), and the comparison reads it before what the
+catalogue lists (`cross_check.copies_known`). Only a page of a library the Studio already
+downloads from is taken: the command works out where that library keeps the text and the
+download rules check it. The copy is compared with ours and nothing else: no reader is given
+it and no book is made from it. `cross_check <original> --queue --again` then compares a
+text that was compared before.
+
 ## A word a check doubts (30 December 2026)
 
 The checks of meaning read every paragraph of a level and of a translation beside the

@@ -16,6 +16,11 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("slugs", nargs="+", help="The originals' slugs.")
         parser.add_argument("--queue", action="store_true")
+        parser.add_argument(
+            "--again",
+            action="store_true",
+            help="With --queue: compare a text that was compared before (a new copy was found).",
+        )
         parser.add_argument("--apply", action="store_true")
 
     def handle(self, *args, slugs, queue, apply, **options):
@@ -27,7 +32,7 @@ class Command(BaseCommand):
                 if not cross_check.applies(source):
                     raise CommandError("Only a public original, where both plans can be asked.")
                 run = cross_check.latest(source)
-                if run is None or run.status != PipelineRun.Status.SUCCEEDED:
+                if options["again"] or run is None or run.status != PipelineRun.Status.SUCCEEDED:
                     run = cross_check.queue_check(source, report=True)
                 self.stdout.write(f"{slug}: {run.status} {run.pk}")
                 continue

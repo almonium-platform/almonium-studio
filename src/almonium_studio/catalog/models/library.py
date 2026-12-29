@@ -448,6 +448,31 @@ class SourceDownload(TimestampedModel):
         return f"{self.get_source_kind_display()} · {self.download_url}"
 
 
+class OtherCopy(TimestampedModel):
+    """Another copy of a work's original text, found by a search, to compare ours with.
+
+    The catalogue says where else a book can be had (``cross_check.copies_known``), and of 87
+    of the 260 published originals it named no copy of another edition (30 December 2026).
+    A copy somebody found is kept here. It is laid beside ours and nothing else: it is not a
+    text a reader is given, and not one a book is made from.
+    """
+
+    work = models.ForeignKey(Work, related_name="other_copies", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=20, choices=SourceDownload.Kind.choices)
+    page_url = models.URLField(max_length=1000)
+    download_url = models.URLField(max_length=1000)
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["work", "page_url"], name="catalog_other_copy_once")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} · {self.page_url}"
+
+
 class Chapter(TimestampedModel):
     class AnalysisRole(models.TextChoices):
         BODY = "body", "Substantive chapter"
