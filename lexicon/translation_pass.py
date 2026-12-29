@@ -13,7 +13,10 @@ into the entries' own files (a sense's `translations`: docs/LEXICON.md, "Transla
             hard words) into batches under the work folder
   fill      the fill: draw every sense the written entries hold with an identifier and without translations (of the
             levels named, the lowest level first) into batches. A sense a batch of the folder holds already, under
-            the same definition, is not drawn again, so a second run draws only what is new or was reworded
+            the same definition, is not drawn again, so a second run draws only what is new or was reworded.
+            --more draws the senses that have translations and lack a language of the list (one added since they
+            were asked about): such a batch names the languages it asks for ("to"), and its name has a plus after
+            the level, so that it is asked before the batches of that level that have no translations yet
   ask       each batch to one writer; the answers are kept beside the batches, a writer's under its seat. With
             --apply each answer is written into the entries as it comes. A plan that refuses ends the run
   mend      send back, once, what the answers already kept hold out of form (see "Form" below)
@@ -35,7 +38,8 @@ sends back once what may or may not be right (an open place as a full word, a pr
 an adjective or a noun, a comma): the second answer stands for those.
 
 A sense is left as it is, and counted under the reason, when the entry no longer has it, it was reworded since it
-was asked about (the next fill draws it again), it has translations already, the repair step has a record of the
+was asked about (the next fill draws it again), it has translations already in every language the answer gives (a
+sense that has some takes only the languages it lacks), the repair step has a record of the
 file, or the dictionary's check would keep the new entry out and takes the old one. A translation is left out when
 code can see it is no word of the language: a broken character, Cyrillic letters in a language written in Latin
 ones or none in Russian and Ukrainian, a letter Ukrainian or Russian does not have, a stress mark. A when is left
@@ -43,7 +47,7 @@ off its translation only for a broken character.
 
 Usage (from the studio repository root; ask and judge are paid, on a plan, through the studio's gateway):
   translation_pass.py collect [--langs en,de,pl] [--senses 165]     (LEXICON_TRANSLATION_DIR names the work folder)
-  translation_pass.py fill [--langs en,de,...] [--levels A1,A2,B1] [--senses N]
+  translation_pass.py fill [--langs en,de,...] [--levels A1,A2,B1] [--senses N] [--more]
   translation_pass.py ask --seat claude:opus:medium [--workers 3] [--limit N] [--apply]
   translation_pass.py mend --seat claude:opus:medium [--workers 3] [--writer FOLDER]
   translation_pass.py apply [--writer claude-claude-opus-5-6-medium] [--dry-run] [--again]
@@ -63,14 +67,15 @@ import note_pass  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
 from current_models import seat as read_seat  # noqa: E402
-from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, fill_v4  # noqa: E402
+from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, TARGET_LANGUAGES, fill_v4  # noqa: E402
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_TRANSLATION_DIR", Path.home() / ".cache/almonium-translations/work"))
 # the languages a sense is translated into: those a reader may know. Chosen by who learns, not by what the
 # dictionary has entries in. Dutch was one until 29 December 2026 (the owner: its readers learn through English);
-# what was written into it stands in the entries, nothing more is asked.
-READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl")
+# what was written into it stands in the entries, nothing more is asked. Turkish, Arabic, Romanian and Persian
+# joined that day, after a trial (docs/LEXICON.md): the learners of German and English the nine did not reach.
+READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl", "tr", "ar", "ro", "fa")
 # A language on trial before it joins the list: LEXICON_TRANSLATION_READERS=tr,ar,ro,fa names the languages of one
 # run (a trial's work folder), and the list above stands for everything else.
 if os.environ.get("LEXICON_TRANSLATION_READERS"):
@@ -142,6 +147,7 @@ HANGING = {"en": "of to from with at for into onto upon towards against about", 
            "fa": "به از با در بر برای تا"}
 GOVERNS = ("VERB", "ADJ", "NOUN")
 BATCH = 25  # senses a call, about; a lexeme is never cut
+BATCH_MORE = 50  # where only the languages a sense lacks are asked for: a third of the answer a sense
 # words whose translation is known to depend on the sense, the construction, the aspect or the person
 HARD = {"en": ("know", "miss", "get up", "you", "room", "fare", "bank"),
         "de": ("kennen", "wissen", "Bank", "aufstehen", "gern", "Schloss"),
@@ -187,12 +193,22 @@ MEND = """Some translations you gave are not in the form above. For each sense b
 
 Give the whole list of each such language again, in form: correct what is at fault, keep the rest as it was, in the same order. A remark in brackets that says the language has no word becomes an item with "n". Two alternatives in one text become two translations (three a language at most). A text that is in form after all (the word named is itself said in the phrase; the comma belongs to a formula) is given again unchanged. Leave every language that is not shown an empty list."""
 
-ANSWER = {"type": "object", "required": ["senses"], "additionalProperties": False, "properties": {"senses": {"type": "array", "items": {
-    "type": "object", "required": ["l", "s", "to"], "additionalProperties": False, "properties": {
-        "l": {"type": "integer"}, "s": {"type": "integer"},
-        "to": {"type": "object", "required": list(READERS), "additionalProperties": False, "properties": {lang: {"type": "array", "items": {
-            "type": "object", "required": ["t", "w", "n"], "additionalProperties": False,
-            "properties": {"t": {"type": "string"}, "w": {"type": "string"}, "n": {"type": "string"}}}} for lang in READERS}}}}}}}
+def answer_shape(readers):
+    return {"type": "object", "required": ["senses"], "additionalProperties": False, "properties": {"senses": {"type": "array", "items": {
+        "type": "object", "required": ["l", "s", "to"], "additionalProperties": False, "properties": {
+            "l": {"type": "integer"}, "s": {"type": "integer"},
+            "to": {"type": "object", "required": list(readers), "additionalProperties": False, "properties": {lang: {"type": "array", "items": {
+                "type": "object", "required": ["t", "w", "n"], "additionalProperties": False,
+                "properties": {"t": {"type": "string"}, "w": {"type": "string"}, "n": {"type": "string"}}}} for lang in readers}}}}}}}
+
+
+ANSWER = answer_shape(READERS)
+
+
+def asked_of(batch):
+    """The languages a batch asks for, and the shape of its answer: the whole list (the word's own language an empty
+    list), or the languages the batch names, which its senses lack."""
+    return (batch["to"], answer_shape(batch["to"])) if batch.get("to") else ([r for r in READERS if r != batch["lang"]], ANSWER)
 
 JUDGE = """You check the translation line of a learner's dictionary.
 
@@ -272,66 +288,79 @@ def collect(langs, senses):
         print(f"{lang}: {len(every)} lexemes; drawn {len(drawn)} with {count} senses in {len(batches)} batches; {dict(sorted(levels.items()))}")
 
 
-def wanted(lang, levels=()):
+def lacks(lang, sense):
+    """The languages of the list a sense that has translations lacks."""
+    return tuple(r for r in READERS if r != lang and r not in sense["translations"])
+
+
+def wanted(lang, levels=(), more=False):
     """Every lexeme of the language's written entries with a sense to translate: (the file, by its place in the
-    out folder; the headword; the lexeme with those senses alone). Such a sense has an identifier (ingest has
-    taken the entry in), no translations, and one of the levels named, if any are."""
+    out folder; the headword; the lexeme with those senses alone; the languages they lack, when more). Such a sense
+    has an identifier (ingest has taken the entry in), no translations, and one of the levels named, if any are.
+    more: the senses that have translations and lack a language of the list, those that lack the same together."""
     for stem, (entry, meta) in sorted(ingest_v4.load_raw(lang).items()):
         for lexeme in entry.get("lexemes") or []:
             if not isinstance(lexeme, dict) or not lexeme.get("id") or not lexeme.get("lemma") or not lexeme.get("pos"):
                 continue
-            senses = [s for s in lexeme.get("senses") or [] if isinstance(s, dict) and s.get("id") and not s.get("translations")
+            senses = [s for s in lexeme.get("senses") or [] if isinstance(s, dict) and s.get("id") and bool(s.get("translations")) == more
                       and s.get("definition") and s.get("example") and (not levels or s.get("cefr") in levels)]
-            if senses:
-                yield f"{meta['writer']}/{lang}/{stem}.json", entry["headword"], {**lexeme, "senses": senses}
+            if not more and senses:
+                yield f"{meta['writer']}/{lang}/{stem}.json", entry["headword"], {**lexeme, "senses": senses}, ()
+            for missing in sorted({lacks(lang, s) for s in senses} - {()}) if more else ():
+                yield f"{meta['writer']}/{lang}/{stem}.json", entry["headword"], {**lexeme, "senses": [s for s in senses if lacks(lang, s) == missing]}, missing
 
 
 def rank(sense):
     return LEVELS.index(sense["cefr"]) if sense.get("cefr") in LEVELS else len(LEVELS)
 
 
-def fill(langs, levels=(), senses=None):
+def fill(langs, levels=(), senses=None, more=False):
     """Draw the senses that still lack translations into batches of the work folder, the lowest level first (a
     batch is named by the level of its first word, so the batches of A1 are asked before those of A2). A sense
     some batch holds already under the same definition is not drawn: asked once, it is not paid for again, and a
-    sense reworded since is. senses: no more than about this many a language."""
+    sense reworded since is. senses: no more than about this many a language. more: the senses that have
+    translations and lack a language of the list; a batch holds senses that lack the same languages and names them
+    ("to"), and a sense a batch asked those languages for already is not drawn."""
     (WORK / "batches").mkdir(parents=True, exist_ok=True)
     asked, last = set(), Counter()
     for path in (WORK / "batches").glob("*.json"):
         last[path.stem.rpartition("-")[0]] = max(last[path.stem.rpartition("-")[0]], int(path.stem.rpartition("-")[2]))
-        for item in json.loads(path.read_text(encoding="utf-8"))["items"]:
-            asked.update((s.get("id"), norm(s["definition"])) for s in item["senses"])
+        batch = json.loads(path.read_text(encoding="utf-8"))
+        for item in batch["items"]:
+            asked.update((s.get("id"), norm(s["definition"]), *([tuple(batch["to"])] if batch.get("to") else [])) for s in item["senses"])
     for lang in langs:
         drawn, count = [], 0
-        for file, headword, lexeme in wanted(lang, levels):
-            new = [s for s in lexeme["senses"] if (s["id"], norm(s["definition"])) not in asked]
+        for file, headword, lexeme, missing in wanted(lang, levels, more):
+            new = [s for s in lexeme["senses"] if (s["id"], norm(s["definition"]), *([missing] if more else [])) not in asked]
             if new:
-                drawn.append((min(map(rank, new)), file, headword, {**lexeme, "senses": new}))
+                drawn.append((min(map(rank, new)), file, headword, {**lexeme, "senses": new}, missing))
         rng = random.Random(f"{lang}#{sum(last.values())}")
         rng.shuffle(drawn)  # every batch a mix of words, as in the trial
-        drawn.sort(key=lambda row: row[0])
+        drawn.sort(key=lambda row: (row[4], row[0]))
         batches, batch, size = [], [], 0
-        for level, file, headword, lexeme in drawn:
+        for level, file, headword, lexeme, missing in drawn:
             if senses and count >= senses:
                 break
-            batch.append((level, {"file": file, **shown(lang, headword, lexeme)})), (size := size + len(lexeme["senses"])), (count := count + len(lexeme["senses"]))
-            if size >= BATCH:
+            if batch and batch[0][2] != missing:
+                batches.append(batch), (batch := []), (size := 0)
+            batch.append((level, {"file": file, **shown(lang, headword, lexeme)}, missing)), (size := size + len(lexeme["senses"])), (count := count + len(lexeme["senses"]))
+            if size >= (BATCH_MORE if more else BATCH):
                 batches.append(batch), (batch := []), (size := 0)
         if batch:
             batches.append(batch)
         for items in batches:
-            prefix = f"{LEVELS[items[0][0]].lower() if items[0][0] < len(LEVELS) else 'zz'}-{lang}"
+            prefix = f"{LEVELS[items[0][0]].lower() if items[0][0] < len(LEVELS) else 'zz'}{'+' if more else ''}-{lang}"
             last[prefix] += 1
             (WORK / "batches" / f"{prefix}-{last[prefix]:05d}.json").write_text(
-                json.dumps({"lang": lang, "items": [item for _, item in items]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        by_level = Counter(str(s["cefr"]) for items in batches for _, item in items for s in item["senses"])
+                json.dumps({"lang": lang, **({"to": list(items[0][2])} if more else {}), "items": [item for _, item, _ in items]}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        by_level = Counter(str(s["cefr"]) for items in batches for _, item, _ in items for s in item["senses"])
         print(f"{lang}: {count} senses of {sum(map(len, batches))} lexemes drawn into {len(batches)} batches; {dict(sorted(by_level.items()))}", flush=True)
 
 
 def question(batch):
     lang = batch["lang"]
-    others = ", ".join(f"{NAME[r]} ({r})" for r in READERS if r != lang)
-    lines = [f"The words are {NAME[lang]} ({lang}). Translate every sense into: {others}.", ""]
+    others = ", ".join(f"{NAME[r]} ({r})" for r in asked_of(batch)[0])
+    lines = [f"The words are {NAME[lang]} ({lang}). Translate every sense into: {others}." + (" Give these languages alone." if batch.get("to") else ""), ""]
     for l, item in enumerate(batch["items"], 1):
         lines.append(json.dumps({"l": l, "word": item["lemma"], "pos": item["pos"], **({"grammar": item["grammar"]} if item.get("grammar") else {}),
                                  "senses": [{"s": s, "definition": sense["definition"], "example": sense["example"],
@@ -388,7 +417,7 @@ def ask(seat, workers, limit, apply_too=False):
     and both answers are kept in the batch's file."""
     def one(name):
         batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
-        answer, usage = review_v4.ask_gateway(seat, question(batch), SYSTEM, ANSWER, purpose="lexicon_translation", prompt_cache=True)
+        answer, usage = review_v4.ask_gateway(seat, question(batch), SYSTEM, asked_of(batch)[1], purpose="lexicon_translation", prompt_cache=True)
         return answer, usage, {"mend": mended(seat, batch, answer)}
 
     def write(name, answer, more):
@@ -637,7 +666,7 @@ def mended(seat, batch, answer):
     faults = at_fault(batch, answer)
     if not faults:
         return None
-    again, usage = review_v4.ask_gateway(seat, MEND + "\n\n" + mend_question(batch, answer, faults), SYSTEM, ANSWER, purpose="lexicon_translation", prompt_cache=True)
+    again, usage = review_v4.ask_gateway(seat, MEND + "\n\n" + mend_question(batch, answer, faults), SYSTEM, asked_of(batch)[1], purpose="lexicon_translation", prompt_cache=True)
     return {"answer": again, "usage": usage, "faults": sum(len(lists) for per in faults.values() for lists in per.values())}
 
 
@@ -645,10 +674,11 @@ def with_translations(lang, entry, asked, said, told=None, second=None, again=Fa
     """(the entry with the translations an answer gives its senses, how many senses took some, how many
     translations), or None when the answer gives the entry none. asked: the
     batch's items of this entry with their number in the batch, [(l, item)]; said: {(l, s): the answer's "to"}.
-    A sense is found by its identifier, and takes the translations only while it has none and still says what
-    the writer was shown. second: {(l, s): the "to" of the answer given when lists were sent back}. again: a sense
-    that has translations takes these in their place where they differ (the pass is the only one that writes them:
-    after a rule of form changed, or after lists were sent back)."""
+    A sense is found by its identifier, and takes the translations only while it still says what the writer was
+    shown: all of them while it has none, and where it has some only the languages it lacks (a language added to the
+    list since). second: {(l, s): the "to" of the answer given when lists were sent back}. again: a sense that has
+    translations takes these in their place where they differ (the pass is the only one that writes them: after a
+    rule of form changed, or after lists were sent back); a language no longer on the list keeps what it has."""
     told = told if told is not None else Counter()
     new, given, texts = copy.deepcopy(entry), 0, 0
     held = {sense.get("id"): sense for lexeme in new.get("lexemes") or [] if isinstance(lexeme, dict)
@@ -656,18 +686,26 @@ def with_translations(lang, entry, asked, said, told=None, second=None, again=Fa
     for l, item in asked:
         for s, shown_sense in enumerate(item["senses"], 1):
             sense, to = held.get(shown_sense.get("id")), said.get((l, s))
+            have = (sense or {}).get("translations") or {}
             if to is None:
                 told["senses left: the answer has nothing for it"] += 1
             elif sense is None:
                 told["senses left: the entry no longer has the sense"] += 1
-            elif sense.get("translations") and not again:
+            elif have and not again and not any(given_to for reader, given_to in to.items() if reader not in have):
                 told["senses left: translated already"] += 1
             elif norm(sense.get("definition")) != norm(shown_sense["definition"]):
                 told["senses left: reworded since it was asked about"] += 1
-            elif not (found := accepted(lang, item, to, told, (second or {}).get((l, s)))) or not takes(found):
-                told["senses left: the answer gives nothing an entry can hold"] += 1
-            elif found != sense.get("translations"):
-                sense["translations"], given, texts = found, given + 1, texts + sum(map(len, found.values()))
+            else:
+                found = accepted(lang, item, to, told, (second or {}).get((l, s)))
+                if again:  # in the place of what the pass wrote; a language that left the list stands
+                    whole = {**{reader: lists for reader, lists in have.items() if reader not in READERS}, **found}
+                else:
+                    whole = {**have, **{reader: lists for reader, lists in found.items() if reader not in have}}
+                if not found or not takes(whole):
+                    told["senses left: the answer gives nothing an entry can hold"] += 1
+                elif whole != have:
+                    texts += sum(len(lists) for reader, lists in whole.items() if have.get(reader) != lists)
+                    sense["translations"], given = whole, given + 1
     return (new, given, texts) if given else None
 
 
@@ -938,9 +976,10 @@ def main():
         else:
             p.add_argument("--writer", help="the folder under written/ whose answers are sent back, when it is not the seat's own")
     f = sub.add_parser("fill")
-    f.add_argument("--langs", default=",".join(READERS))
+    f.add_argument("--langs", default=",".join(TARGET_LANGUAGES), help="the languages whose entries are drawn from")
     f.add_argument("--levels", default="", help="A1,A2,B1: only senses of these levels; every level when not given")
     f.add_argument("--senses", type=int, help="no more than about this many senses a language")
+    f.add_argument("--more", action="store_true", help="the senses that have translations and lack a language of the list")
     a = sub.add_parser("apply")
     a.add_argument("--writer", help="the folder under written/ whose answers are written; not needed when there is one")
     a.add_argument("--dry-run", action="store_true")
@@ -950,7 +989,7 @@ def main():
     if args.command == "collect":
         collect(args.langs.split(","), args.senses)
     elif args.command == "fill":
-        fill(args.langs.split(","), tuple(filter(None, args.levels.split(","))), args.senses)
+        fill(args.langs.split(","), tuple(filter(None, args.levels.split(","))), args.senses, args.more)
     elif args.command == "apply":
         for name, n in sorted(apply(args.writer, args.dry_run, args.again).items()):
             print(f"{name}: {n:,}")

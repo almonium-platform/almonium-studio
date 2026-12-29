@@ -6018,6 +6018,19 @@ What a week holds, measured on the fill: 94,000 senses into nine languages moved
 so one such week is about 400,000 senses on Opus. At the plan's share Studio counts, a week of the larger Codex
 account is about 110,000 senses on Sol and 26,000 on Astra.
 
+The owner, the same evening: "yeah we can onboard 4 new languages if you checked that the quality is good enough".
+Opus's first choices into them are faulted as often as into the nine (Arabic 2.0%, about Ukrainian's 1.6%), so:
+
+- **The four are on `READERS`.** A batch that is asked from now on is asked for thirteen languages.
+- **The senses translated before lack them.** `fill --more` draws every sense that has translations and lacks a
+  language of the list into batches that name the languages asked for (`"to"`), fifty senses a batch
+  (`BATCH_MORE`), named `a1+-en-00001.json`: the plus sorts before the hyphen, so the additions of a level are
+  asked before that level's senses that have no translations yet. A sense is drawn once for the languages it
+  lacks; an answer gives a sense that has translations only the languages it lacks.
+- **`apply --again` keeps a language that left the list.** It writes the answer in the place of what the pass
+  wrote for the languages of the list, and Dutch stays as it is.
+- **Not done yet:** right-to-left display of Arabic and Persian in the web and mobile clients.
+
 ## Decisions
 
 - Opus at high effort writes. Low effort lost a blind comparison to the old entries 9:17; Haiku

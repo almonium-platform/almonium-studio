@@ -244,3 +244,42 @@ def test_a_language_without_entries_is_read_by_its_own_rules():
 def test_every_language_translated_into_has_a_name_and_a_rule_for_open_places():
     for reader in (*translation_pass.READERS, *translation_pass.OTHER_READERS):
         assert translation_pass.NAME[reader] and translation_pass.places(reader)
+
+
+def test_a_sense_that_has_translations_takes_only_the_languages_it_lacks():
+    had = entry()
+    had["lexemes"][0]["senses"][0]["translations"] = {"de": [{"text": "wissen"}], "nl": [{"text": "weten"}]}
+    # an answer in a new language is added; what the sense has stands, whatever the answer says for it
+    said = {(1, 1): to(de=[("kennen", "")], tr=[("bilmek", "")], fa=[("دانستن", "")])}
+    new, given, texts = translation_pass.with_translations("en", had, [(1, item(had["lexemes"][0]["senses"][0]))], said, told := Counter())
+    assert new["lexemes"][0]["senses"][0]["translations"] == {"de": [{"text": "wissen"}], "nl": [{"text": "weten"}], "tr": [{"text": "bilmek"}],
+                                                              "fa": [{"text": "دانستن"}]}
+    assert (given, texts, told) == (1, 2, {})
+    assert translation_pass.with_translations("en", new, [(1, item(had["lexemes"][0]["senses"][0]))], said, told := Counter()) is None
+    assert told == {"senses left: translated already": 1}
+    # again: the answer in the place of what the pass wrote, and a language that left the list keeps what it has
+    new, given, texts = translation_pass.with_translations("en", had, [(1, item(had["lexemes"][0]["senses"][0]))], said, again=True)
+    assert new["lexemes"][0]["senses"][0]["translations"] == {"nl": [{"text": "weten"}], "de": [{"text": "kennen"}], "tr": [{"text": "bilmek"}],
+                                                              "fa": [{"text": "دانستن"}]}
+
+
+def test_the_fill_draws_the_senses_that_lack_a_language_once_and_asks_for_those_alone(tmp_path, monkeypatch, capsys):
+    path, work = folders(tmp_path, monkeypatch)
+    has = entry()
+    every = {reader: [{"text": "x"}] for reader in translation_pass.READERS if reader != "en"}
+    has["lexemes"][0]["senses"][0]["translations"] = {reader: lists for reader, lists in every.items() if reader not in ("tr", "fa")}
+    has["lexemes"][0]["senses"][1]["translations"] = every
+    path.write_text(json.dumps(has), encoding="utf-8")
+    translation_pass.fill(["en"], more=True)
+    assert [p.name for p in sorted((work / "batches").glob("*"))] == ["a1+-en-00001.json"]  # before a1-en-…: asked first
+    batch = json.loads((work / "batches" / "a1+-en-00001.json").read_text(encoding="utf-8"))
+    assert batch["to"] == ["tr", "fa"] and [s["id"] for s in batch["items"][0]["senses"]] == [KNOW]
+    assert translation_pass.question(batch).startswith("The words are English (en). Translate every sense into: Turkish (tr), Persian (fa). Give these languages alone.")
+    readers, shape = translation_pass.asked_of(batch)
+    assert readers == ["tr", "fa"] and shape["properties"]["senses"]["items"]["properties"]["to"]["required"] == ["tr", "fa"]
+    translation_pass.fill(["en"], more=True)
+    assert len(list((work / "batches").glob("*"))) == 1
+    # the fill of senses without translations does not draw it, and a batch without "to" asks for the whole list
+    translation_pass.fill(["en"])
+    assert len(list((work / "batches").glob("*"))) == 1
+    assert translation_pass.asked_of({"lang": "en", "items": []}) == ([r for r in translation_pass.READERS if r != "en"], translation_pass.ANSWER)
