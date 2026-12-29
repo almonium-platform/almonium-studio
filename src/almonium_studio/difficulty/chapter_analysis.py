@@ -53,7 +53,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.jobs import retry
+from almonium_studio.jobs import outbox, retry
 from almonium_studio.jobs.causes import ALREADY_RUNNING, StillRunning
 from almonium_studio.jobs.handover import HandedOver, leave_if_asked
 from almonium_studio.jobs.heartbeat import pulse
@@ -428,19 +428,7 @@ def queue_analysis(edition_id: str, *, only: set[str] | None = None) -> Pipeline
             run.summary = {**run.summary, "only": sorted(only or ())}
             run.save(update_fields=["status", "error", "finished_at", "summary", "updated_at"])
 
-            def dispatch():
-                try:
-                    analyze_edition_chapters.delay(str(run.id))
-                except Exception:
-                    PipelineRun.objects.filter(id=run.id, status=PipelineRun.Status.QUEUED).update(
-                        status=PipelineRun.Status.FAILED,
-                        error="Could not reach the job queue. Use Analyze / resume to try again.",
-                        finished_at=timezone.now(),
-                        updated_at=timezone.now(),
-                    )
-                    raise ValueError("Could not reach the job queue. Please retry.") from None
-
-            transaction.on_commit(dispatch)
+            outbox.enqueue(analyze_edition_chapters, str(run.id))
     return run
 
 

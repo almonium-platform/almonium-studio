@@ -83,7 +83,7 @@ def queues(now=None) -> dict:
     from django.db.models import Count, Q
     from django.utils import timezone
 
-    from almonium_studio.catalog.models import PipelineRun, QueueSeen, WaitingJob
+    from almonium_studio.catalog.models import PipelineRun, QueueSeen
 
     now = now or timezone.now()
     seen = {row.name: row for row in QueueSeen.objects.all()}
@@ -126,8 +126,79 @@ def queues(now=None) -> dict:
         "sent": sent,
         "steps": steps,
         "backlogs": backlogs,
-        "later": WaitingJob.objects.count(),
+        **_health(now),
         "waiting": sum(row["waiting"] for row in sent)
         + sum(row["queued"] for row in steps)
         + sum(row["waiting"] for row in backlogs),
     }
+
+
+def _health(now):
+    """Count receipts separately. Group by routing data only, never by a job's input."""
+    from django.db.models import Count, Min, Q
+
+    from almonium_studio.catalog.models import JobDispatch, ServiceOutage, WaitingJob
+
+    receipts = WaitingJob.objects.filter(reason="active").aggregate(
+        active=Count("pk", filter=Q(due_at__gt=now)),
+        expired=Count("pk", filter=Q(due_at__lte=now)),
+    )
+    reasons = {
+        "network": ("Retrying", "Connection failed"),
+        "retry": ("Retrying", "Waiting for a result"),
+        "busy": ("Retrying", "Work in progress"),
+        "circuit": ("Blocked", "Service paused"),
+        "paid_call": ("Blocked", "Request in progress"),
+        "allowance": ("Blocked", "Allowance used up"),
+        "plan": ("Blocked", "Plan paused"),
+        "handover": ("Scheduled", "Worker handover"),
+    }
+    totals = {
+        "Active": receipts["active"],
+        "Scheduled": 0,
+        "Retrying": 0,
+        "Blocked": 0,
+        "Unsent": JobDispatch.objects.count(),
+        "Expired": receipts["expired"],
+    }
+    groups = (
+        WaitingJob.objects.exclude(reason="active")
+        .values("reason", "plan", "service", "task")
+        .annotate(count=Count("pk"), next_at=Min("due_at"))
+        .order_by("next_at", "task")
+    )
+    waits = []
+    later = 0
+    for row in groups:
+        category, label = reasons.get(
+            "plan" if row["plan"] else row["reason"], ("Scheduled", "Scheduled")
+        )
+        totals[category] += row["count"]
+        later += row["count"]
+        if len(waits) < 8:
+            waits.append(
+                dict(
+                    name=row["task"].split(".")[-1].replace("_", " ").capitalize(),
+                    why=label,
+                    dependency=row["plan"] or row["service"],
+                    count=row["count"],
+                    next_at=row["next_at"],
+                    due=row["next_at"] <= now,
+                )
+            )
+    outages = ServiceOutage.objects.filter(retry_at__isnull=False).order_by("retry_at")
+    return dict(
+        later=later,
+        health=totals,
+        waits=waits,
+        outages=[
+            dict(
+                service=row.service,
+                failures=row.failures,
+                checking=bool(row.probe and row.retry_at > now),
+                retry_at=row.retry_at,
+                ready=row.retry_at <= now,
+            )
+            for row in outages
+        ],
+    )

@@ -24,6 +24,7 @@ from almonium_studio.ai.models import by_line
 from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels.adaptation import (
@@ -391,7 +392,7 @@ def queue_probe(
     run.finished_at = None
     run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     if dispatch:
-        transaction.on_commit(lambda: run_floor_probe.delay(str(run.id)))
+        outbox.enqueue(run_floor_probe, str(run.id))
     return run
 
 

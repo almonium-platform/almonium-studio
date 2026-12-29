@@ -17,6 +17,7 @@ from almonium_studio.catalog.models import (
     ContentBlock,
     Edition,
 )
+from almonium_studio.jobs import outbox
 
 
 @transaction.atomic
@@ -328,5 +329,5 @@ def translate_coverage_gap(
 
     from almonium_studio.catalog.tasks import split_edition_sentences
 
-    transaction.on_commit(lambda: split_edition_sentences.delay(str(edition.id)))
+    outbox.enqueue(split_edition_sentences, str(edition.id))
     return target_block

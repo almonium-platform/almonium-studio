@@ -26,7 +26,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         from almonium_studio.extras.recovery import resume_publications
+        from almonium_studio.jobs import outbox
 
+        try:
+            outbox.relay(waiting.ROUND)
+        except Exception:
+            logger.exception("Could not dispatch committed work")
         self._productions_standing_still()
         try:
             resume_publications()

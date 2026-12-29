@@ -43,7 +43,7 @@ def test_a_database_interruption_is_run_again_by_the_clock(state, seconds):
     finally:
         job.pop_request()
     wait = WaitingJob.objects.get()
-    assert seconds - 2 < (wait.due_at - timezone.now()).total_seconds() <= seconds
+    assert seconds * 0.75 - 2 < (wait.due_at - timezone.now()).total_seconds() <= seconds * 1.25
     assert wait.tries == 8
     assert seen == {"tries": 8, "book": "emma"}
 

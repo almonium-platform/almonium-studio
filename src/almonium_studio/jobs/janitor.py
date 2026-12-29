@@ -25,6 +25,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PipelineRun
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import left_behind
 
 logger = logging.getLogger(__name__)
@@ -119,7 +120,7 @@ def restart_readings_left_behind() -> int:
             run.status = PipelineRun.Status.QUEUED
             run.summary = {**(run.summary or {}), "taken_back": taken + 1}
             run.save(update_fields=["status", "summary", "updated_at"])
-            transaction.on_commit(lambda pk=pk: analyze_edition_chapters.delay(str(pk)))
+            outbox.enqueue(analyze_edition_chapters, str(pk))
             sent += 1
     if sent:
         logger.warning("Sent %s reading(s) of a book again that a stopped worker left.", sent)

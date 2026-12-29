@@ -39,6 +39,7 @@ from django.conf import settings
 
 from almonium_studio.ai import gateway
 from almonium_studio.extras import cover_crops, museums
+from almonium_studio.jobs import circuits
 from almonium_studio.jobs.retry import Unavailable
 from almonium_studio.spending import outside_calls
 
@@ -211,6 +212,7 @@ def judge_here() -> bool:
     return seat.on_plan and not gateway.unavailable(seat)
 
 
+@circuits.protect("covers")
 def almonium(
     path: str,
     payload: dict[str, Any],

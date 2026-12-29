@@ -32,6 +32,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.languages import LANGUAGE_CHOICES
 from almonium_studio.translations.ai_translation import (
     PROMPT_NAME,
@@ -222,9 +223,9 @@ def start_translation_job(
         edition.auto_publish = auto_publish
         edition.save(update_fields=["external_job_id", "auto_publish", "updated_at"])
         if mode == "batch":
-            transaction.on_commit(lambda: prepare_translation.delay(str(edition.id), tier=tier))
+            outbox.enqueue(prepare_translation, str(edition.id), tier=tier)
         else:
-            transaction.on_commit(lambda: translate_edition_inline.delay(str(edition.id), tier))
+            outbox.enqueue(translate_edition_inline, str(edition.id), tier)
     return edition, True
 
 

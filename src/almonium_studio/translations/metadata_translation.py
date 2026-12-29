@@ -54,6 +54,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     QAWarning,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest, record_response
 from almonium_studio.translations import known_titles
 from almonium_studio.translations.ai_translation import (
@@ -303,7 +304,7 @@ def queue_metadata_translation(edition_id: str, *, dispatch: bool = True) -> Pip
     run.finished_at = None
     run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     if dispatch:
-        transaction.on_commit(lambda: translate_edition_metadata.delay(str(run.id)))
+        outbox.enqueue(translate_edition_metadata, str(run.id))
     return run
 
 

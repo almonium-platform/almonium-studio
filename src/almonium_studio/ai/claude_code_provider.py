@@ -25,6 +25,7 @@ from almonium_studio.ai.cli_calls import (
     on_open_account,
 )
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
+from almonium_studio.ai.protected import purchase
 
 # The CLI writes every prompt to a one-hour cache and charges that write above the input
 # price. A request here is one chapter under one prompt: almost nothing is ever read back
@@ -318,6 +319,7 @@ class ClaudeCodeProvider:
                 lexeme["properties"] = {**first, **properties}
         return json.dumps(converted, ensure_ascii=False).replace("#/$defs/", "#/definitions/")
 
+    @purchase
     def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:
         """One request on the first open account, tried once more if the CLI fails in passing.
 

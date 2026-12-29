@@ -1035,33 +1035,30 @@ def test_classifying_glosses_reuses_paid_character_requests(source, ukrainian, r
     assert glosses.public_notes(ukrainian)["c1.p1"][0]["quote"] == "Женеви"
 
 
-def test_approval_queues_only_changed_reusable_notes_after_commit(
-    reader_material, django_capture_on_commit_callbacks, monkeypatch
-):
+def test_approval_coalesces_changes_to_a_reusable_note(reader_material):
+    from django.utils import timezone
+
+    from almonium_studio.catalog.models import WaitingJob
     from almonium_studio.extras import glosses
     from almonium_studio.extras import tasks as extras_tasks
 
-    queued = []
-    monkeypatch.setattr(
-        extras_tasks.queue_approved_gloss,
-        "apply_async",
-        lambda *, args, countdown: queued.append((args[0], countdown)),
-    )
     note = reader_material[1]["Walton"]
-    with django_capture_on_commit_callbacks(execute=True):
-        glosses.review(note.pk, actor=None, approve=True)
-        assert not queued
-    assert queued == [(str(note.pk), 45)]
-    with django_capture_on_commit_callbacks(execute=True):
-        glosses.review(note.pk, actor=None, approve=True)
-        glosses.review(note.pk, actor=None, approve=True, scope="LANGUAGE")
-        glosses.review(note.pk, actor=None, approve=True, scope="")
-        glosses.review(note.pk, actor=None, approve=False)
-    assert len(queued) == 1
-    with django_capture_on_commit_callbacks(execute=True):
-        glosses.review(note.pk, actor=None, approve=True, scope="MIXED")
-        glosses.review(note.pk, actor=None, approve=True, body="New explanation.")
-    assert len(queued) == 3
+    queued = WaitingJob.objects.filter(
+        task=extras_tasks.queue_approved_gloss.name, arguments=[str(note.pk)]
+    )
+    glosses.review(note.pk, actor=None, approve=True)
+    first = queued.get()
+    assert first.arguments == [str(note.pk)]
+    assert 40 < (first.due_at - timezone.now()).total_seconds() <= 45
+    first.delete()
+    glosses.review(note.pk, actor=None, approve=True)
+    glosses.review(note.pk, actor=None, approve=True, scope="LANGUAGE")
+    glosses.review(note.pk, actor=None, approve=True, scope="")
+    glosses.review(note.pk, actor=None, approve=False)
+    assert not queued.exists()
+    glosses.review(note.pk, actor=None, approve=True, scope="MIXED")
+    glosses.review(note.pk, actor=None, approve=True, body="New explanation.")
+    assert queued.count() == 1
 
 
 def test_approvals_share_a_chapter_job_and_preserve_other_chapters_and_cast(

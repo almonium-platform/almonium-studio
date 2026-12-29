@@ -130,6 +130,21 @@ delivery through `jobs/delivery.py`. The worker and the clock share
 `jobs/waiting.py` sends due work. Domain code owns eligibility, input
 hashes, checkpoints and editorial limits. See the runbook for recovery.
 
+Use `jobs.outbox.enqueue(task, *args, **kwargs)` inside the transaction
+that makes work eligible. It stores a `JobDispatch` with the change and
+sends on commit. The clock relays missed sends. Celery chains started
+inside a transaction use the same outbox through `StudioTask.apply_async`.
+For a deliberate wait use `jobs.waiting`. An active receipt is also a
+`WaitingJob`, distinguished by its reason. In thread pools wrap each
+piece with `jobs.delivery.worker_thread` on the submitting thread.
+
+`jobs/circuits.py` shares cooldowns and recovery probes across workers.
+Use a stable service name at the external adapter. `ai/protected.py`
+wraps model calls, including batch submissions. `spending/claims.py`
+leases a digest to one caller. For outside requests that lease covers
+the second cache lookup, purchase and ledger write. The claim contains
+no prompt or response. It supplements each stage's saved results.
+
 ## Author introductions
 
 The factory's quarter-hour pass queues `introduce_author` on the plans

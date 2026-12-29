@@ -13,6 +13,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.catalog.text_revisions import _finish_text_revision, _record_block_revision
 from almonium_studio.difficulty.chapter_projections import LEVELS
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import PILOT_VERSIONS, digest, source_snapshot
 
 
@@ -175,5 +176,5 @@ def apply_pilot(*, pilot_id, target_id, expected_revision, editor, notes):
     _finish_text_revision(target, changed)
     from almonium_studio.levels.tasks import reassess_applied_pilot
 
-    transaction.on_commit(lambda: reassess_applied_pilot.delay(str(target.id)))
+    outbox.enqueue(reassess_applied_pilot, str(target.id))
     return len(changed)

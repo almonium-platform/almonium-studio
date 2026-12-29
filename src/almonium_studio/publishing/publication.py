@@ -126,6 +126,9 @@ def _signed_post(
     """Send a signed body to the product API's internal books surface (``ALMONIUM_API_URL``
     unless another base URL is named)."""
 
+    from almonium_studio.jobs import circuits
+
+    service = "mirror" if api_url else "almonium"
     api_url = (api_url or os.getenv("ALMONIUM_API_URL", "")).rstrip("/")
     token = os.getenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "")
     if not api_url or not token:
@@ -148,7 +151,7 @@ def _signed_post(
         method=method,
     )
     try:
-        with urlopen(request, timeout=READ_TIMEOUT_SECONDS) as response:  # noqa: S310
+        with circuits.call(service), urlopen(request, timeout=READ_TIMEOUT_SECONDS) as response:  # noqa: S310
             body = response.read()
             return json.loads(body) if body else None  # a 204 has no body
     except HTTPError as error:
@@ -170,11 +173,13 @@ def announce_to_mirrors(
     fails is logged and reported, never raised: production's catalogue does not wait on
     staging's. Returns the failures by mirror."""
 
+    from almonium_studio.jobs.circuits import CircuitOpen
+
     failures: dict[str, str] = {}
     for url in mirror_urls():
         try:
             _signed_post(path, payload, failure=failure, api_url=url, method=method)
-        except PublicationError as error:
+        except (PublicationError, CircuitOpen) as error:
             failures[url] = str(error)
             logger.warning("Mirror %s was not told %s: %s", url, path, error)
     return failures

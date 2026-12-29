@@ -22,6 +22,7 @@ from almonium_studio.ai.cli_calls import (
     on_open_account,
 )
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, LIST_COST, has_price, list_cost
+from almonium_studio.ai.protected import purchase
 
 
 def codex_home(home: str | Path | None = None) -> Path:
@@ -164,6 +165,7 @@ class CodexProvider:
         self.workdir = Path(tempfile.gettempdir()) / "almonium-codex-empty"
         self.workdir.mkdir(parents=True, exist_ok=True)
 
+    @purchase
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
         """One request on the first open account, tried once more if the CLI fails in passing.
 

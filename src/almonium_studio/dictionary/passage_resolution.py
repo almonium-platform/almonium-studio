@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import PassageResolution
 from almonium_studio.dictionary import book_enrichment, book_senses, sense_candidates
-from almonium_studio.jobs import waiting
+from almonium_studio.jobs import outbox, waiting
 from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing import word_senses
 from almonium_studio.processing.sense_instructions import instructions
@@ -86,7 +86,7 @@ def submit(language, text, target=None, word_start=None):
     )
     stale = timezone.now() - timezone.timedelta(minutes=5)
     if created:
-        transaction.on_commit(lambda: resolve_passage.delay(key))
+        outbox.enqueue(resolve_passage, key)
     elif job.status != "completed" and job.updated_at < stale:
         # Only recovery needs to write. Another poll or the worker may have
         # advanced the job since the read above.
@@ -101,7 +101,7 @@ def submit(language, text, target=None, word_start=None):
         if job.status != "completed" and job.updated_at < stale:
             job.status = "pending"
             job.save(update_fields=["status", "updated_at"])
-            transaction.on_commit(lambda: resolve_passage.delay(key))
+            outbox.enqueue(resolve_passage, key)
     elif job.status == "pending":
         transaction.on_commit(lambda: waiting.send_if_due(resolve_passage.name, [key]), robust=True)
     if job.status != "completed":

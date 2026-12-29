@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import Chapter, Edition, EditionArtifact, PipelineRun, Work
 from almonium_studio.dictionary import sense_candidates
+from almonium_studio.jobs import outbox
 from almonium_studio.languages import normalize_language_code
 from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing.sense_instructions import instructions
@@ -169,7 +170,7 @@ def queue_edition(edition, sequence=None):
             run.error = ""
             run.finished_at = None
             run.save(update_fields=["status", "summary", "error", "finished_at", "updated_at"])
-            transaction.on_commit(lambda pk=str(run.pk): resolve_book_chapter.delay(pk))
+            outbox.enqueue(resolve_book_chapter, str(run.pk))
             count += 1
     return count
 

@@ -46,7 +46,7 @@ def test_every_worker_resumes_outages_and_hands_over_at_release(monkeypatch, nam
         task()
     note = WaitingJob.objects.get()
     assert note.tries == 700 and note.options["headers"]["studio_outages"] == 401
-    assert 895 < (note.due_at - timezone.now()).total_seconds() <= 900
+    assert 670 < (note.due_at - timezone.now()).total_seconds() <= 900
     note.delete()
     monkeypatch.setattr(handover, "asked", lambda: True)
     with worker(task), pytest.raises(Ignore):
@@ -121,7 +121,9 @@ def test_a_failed_initial_send_is_recovered_with_keywords_and_route(monkeypatch)
     monkeypatch.setattr(app.conf, "task_always_eager", False)
     monkeypatch.setattr(Task, "apply_async", offline)
     result = detect_edition_metadata.apply_async(("edition",), {"then_on": "live"}, queue="plans")
-    note = WaitingJob.objects.get()
+    from almonium_studio.catalog.models import JobDispatch
+
+    note = JobDispatch.objects.get()
     assert note.task == detect_edition_metadata.name
     assert note.arguments == ["edition"]
     assert note.options == {"task_id": result.id, "queue": "plans", "kwargs": {"then_on": "live"}}

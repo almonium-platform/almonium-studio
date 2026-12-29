@@ -44,6 +44,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
 )
 from almonium_studio.ingest.epub_cover import has_cover
+from almonium_studio.jobs import outbox
 from almonium_studio.languages import LANGUAGES, normalize_language_code
 from almonium_studio.models import EditionMetadata
 from almonium_studio.titles import address_of, calm_title
@@ -378,7 +379,7 @@ def confirm_metadata(
             from almonium_studio.sources.tasks import process_normalized_edition
 
             edition.status = Edition.Status.PROCESSING
-            transaction.on_commit(lambda: process_normalized_edition.delay(str(edition.id)))
+            outbox.enqueue(process_normalized_edition, str(edition.id))
         edition.save(
             update_fields=[
                 "slug",
@@ -430,7 +431,7 @@ def name_levels(edition: Edition) -> list[str]:
     levels.update(title=edition.title, updated_at=timezone.now())
     live = [slug for slug, status in named.items() if status == Edition.Status.PUBLISHED]
     if live:
-        transaction.on_commit(lambda: queue_publications(live))
+        queue_publications(live)
     return sorted(named)
 
 

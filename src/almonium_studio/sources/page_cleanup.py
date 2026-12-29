@@ -25,6 +25,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.ingest.common import normalize_text, parse_html
 from almonium_studio.ingest.page_markers import MARKUP_HINT, page_markers
+from almonium_studio.jobs import outbox
 from almonium_studio.processing.nlp import split_sentences
 from almonium_studio.processing.punctuation import fold_punctuation
 from almonium_studio.sources.image_cleanup import (
@@ -261,7 +262,7 @@ def apply_page_cleanup(edits):
         if edition.artifacts.filter(
             kind=EditionArtifact.Kind.USEFUL_WORDS, is_current=True
         ).exists():
-            transaction.on_commit(lambda pk=str(edition.pk): analyze_edition_lexicon.delay(pk))
+            outbox.enqueue(analyze_edition_lexicon, str(edition.pk))
             stats["local vocabulary jobs"] += 1
 
     for previous, hashes in alignments:

@@ -33,7 +33,7 @@ from almonium_studio.ai import gateway
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun
 from almonium_studio.extras import recovery
-from almonium_studio.jobs import handover, retry
+from almonium_studio.jobs import handover, outbox, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls, plan_health
@@ -201,7 +201,7 @@ def dispatch_all_due():
             run.edition = e
             run.status = STATUS.QUEUED
             run.save(update_fields=["edition", "status", "updated_at"])
-            transaction.on_commit(lambda key=str(run.id): write_book_pitch.delay(key))
+            outbox.enqueue(write_book_pitch, str(run.id))
             started.append(e.work.slug)
     from almonium_studio.jobs.queues import record_backlog
 
@@ -238,7 +238,7 @@ def again(work_slug):
             run.summary["more_rounds"] = run.summary.get("more_rounds", 0) + MORE_ROUNDS
             run.status, run.error = STATUS.QUEUED, ""
             run.save(update_fields=["status", "error", "summary", "updated_at"])
-            transaction.on_commit(lambda key=str(run.id): write_book_pitch.delay(key))
+            outbox.enqueue(write_book_pitch, str(run.id))
         return work_slug
     return None
 

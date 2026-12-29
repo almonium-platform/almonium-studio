@@ -9,8 +9,10 @@ from urllib.request import Request, urlopen
 
 from almonium_studio.catalog.metadata import metadata_payload
 from almonium_studio.catalog.models import Edition
+from almonium_studio.jobs import circuits
 
 
+@circuits.protect("almonium")
 def send_private_import_event(
     edition: Edition,
     *,

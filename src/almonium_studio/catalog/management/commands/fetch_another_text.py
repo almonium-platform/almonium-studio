@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from almonium_studio.catalog.models import Edition, SourceDownload
+from almonium_studio.jobs import outbox
 from almonium_studio.sources.reingest import CannotReingest, reset_for_another_text
 from almonium_studio.sources.tasks import (
     download_source_edition,
@@ -55,9 +56,7 @@ class Command(BaseCommand):
             try:
                 with transaction.atomic():
                     reset_for_another_text(edition)
-                    transaction.on_commit(
-                        lambda edition_id=str(edition.id): download_source_edition.delay(edition_id)
-                    )
+                    outbox.enqueue(download_source_edition, str(edition.id))
             except CannotReingest as error:
                 raise CommandError(str(error)) from error
             self.stdout.write(f"{slug}: download queued")

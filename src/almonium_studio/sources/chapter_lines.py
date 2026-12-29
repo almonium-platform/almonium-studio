@@ -57,6 +57,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
 )
 from almonium_studio.ingest.chapter_split import MAX_LABEL_CHARS, SPELLED_LABEL
+from almonium_studio.jobs import outbox
 
 REASON = "chapter-lines"
 LINKS = EditionArtifact.Kind.SENTENCE_ALIGNMENT
@@ -459,5 +460,5 @@ def _words_again(state, counts: Counter) -> None:
     from almonium_studio.catalog.tasks import analyze_edition_lexicon
 
     edition_id = str(state.edition.pk)
-    transaction.on_commit(lambda: analyze_edition_lexicon.delay(edition_id))
+    outbox.enqueue(analyze_edition_lexicon, edition_id)
     counts["local vocabulary jobs"] += 1

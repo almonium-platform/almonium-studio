@@ -433,6 +433,9 @@ def _asked(edition: Edition, target: str, found, workers: int) -> list[tuple[dic
     if workers <= 1 or len(found) <= 1:
         return [_answer(edition, target, stretch, configuration, prompt) for stretch in found]
 
+    from almonium_studio.jobs.delivery import worker_thread
+
+    @worker_thread
     def one(stretch):
         try:
             return _answer(edition, target, stretch, configuration, prompt)

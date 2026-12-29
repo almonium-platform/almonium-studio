@@ -30,6 +30,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest, record_response
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
@@ -302,7 +303,7 @@ def queue_chapter(chapter_id, *, dispatch=True, regenerate=False) -> PipelineRun
     run.error = ""
     run.save(update_fields=["status", "error", "updated_at"])
     if dispatch:
-        transaction.on_commit(lambda: generate_chapter_glosses.delay(str(run.id)))
+        outbox.enqueue(generate_chapter_glosses, str(run.id))
     return run
 
 
@@ -546,10 +547,9 @@ def review(note_id, *, actor, approve: bool, body: str = "", scope: str | None =
         from almonium_studio.extras.tasks import queue_approved_gloss
 
         # Give a reviewer time to approve neighbouring notes in one chapter batch.
-        transaction.on_commit(
-            lambda: queue_approved_gloss.apply_async(args=[str(note.pk)], countdown=45),
-            robust=True,
-        )
+        from almonium_studio.jobs import waiting
+
+        waiting.once(queue_approved_gloss.name, [str(note.pk)], seconds=45)
     return note
 
 

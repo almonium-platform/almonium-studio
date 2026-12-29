@@ -21,6 +21,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.difficulty.chapter_projections import LEVELS, percentile
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls
 
@@ -473,7 +474,7 @@ def finish(run, edition, payload):
         if blocker := publication_blocker(edition):
             run.summary["publication_blocker"] = blocker
         else:
-            transaction.on_commit(lambda: publish_edition.delay(str(edition.pk)), robust=True)
+            outbox.enqueue(publish_edition, str(edition.pk))
 
 
 @transaction.atomic

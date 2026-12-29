@@ -21,7 +21,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
     Work,
 )
-from almonium_studio.jobs import retry
+from almonium_studio.jobs import outbox, retry
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.jobs.side_by_side import side_by_side
@@ -258,7 +258,7 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL, sample=False):
     run.finished_at = None
     run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     Edition.objects.filter(pk=run.edition_id).update(status=Edition.Status.QUEUED)
-    transaction.on_commit(lambda: adapt_book.delay(str(run.id)))
+    outbox.enqueue(adapt_book, str(run.id))
     return run
 
 
@@ -660,4 +660,4 @@ def _materialize(run, results):
         "review_required": True,
     }
     run.save()
-    transaction.on_commit(lambda: enrich_adapted_book.delay(str(target.id)))
+    outbox.enqueue(enrich_adapted_book, str(target.id))

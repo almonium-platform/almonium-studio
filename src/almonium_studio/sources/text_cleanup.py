@@ -62,6 +62,7 @@ from almonium_studio.dictionary import book_senses
 from almonium_studio.difficulty.chapter_projections import reckon_book
 from almonium_studio.extras import character_cast
 from almonium_studio.ingest.common import BLOCK_PREFIX
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.processing.text_edits import (
     Edit,
@@ -1699,7 +1700,7 @@ def _have_read(state: _Edition, counts: Counter) -> None:
         state.edition.chapters.filter(pk__in=state.grown).values_list("sequence", flat=True)
     )
     edition_id = str(state.edition.pk)
-    transaction.on_commit(lambda: review_edition_translation.delay(edition_id, chapters))
+    outbox.enqueue(review_edition_translation, edition_id, chapters)
     counts["translations sent to the editors"] += 1
 
 
@@ -1731,7 +1732,7 @@ def _follow_up(state: _Edition, counts: Counter) -> None:
         jobs.append(publish_edition.si(str(edition.pk)))
         counts["publications"] += 1
     if jobs:
-        transaction.on_commit(lambda: chain(*jobs).apply_async())
+        chain(*jobs).apply_async()
 
 
 def _fresh(editions):

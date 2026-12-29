@@ -60,10 +60,12 @@ class PromotionClient:
         self.base_url = target.base_url.rstrip("/")
 
     def _fetch(self, request: Request, *, timeout: int, failure: str, accept: str) -> bytes:
+        from almonium_studio.jobs import circuits
+
         request.add_header(TOKEN_HEADER, self.target.token)
         request.add_header("Accept", accept)
         try:
-            with urlopen(request, timeout=timeout) as response:  # noqa: S310
+            with circuits.call("promotion"), urlopen(request, timeout=timeout) as response:  # noqa: S310
                 return response.read()
         except HTTPError as error:
             if error.code == 404:

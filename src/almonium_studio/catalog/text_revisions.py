@@ -19,6 +19,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
+from almonium_studio.jobs import outbox
 
 logger = logging.getLogger(__name__)
 
@@ -83,11 +84,7 @@ def _finish_text_revision(edition: Edition, changed_block_ids: set[uuid.UUID]) -
     from almonium_studio.catalog.tasks import refresh_edition_after_revision
     from almonium_studio.jobs import waiting
 
-    transaction.on_commit(
-        lambda: waiting.once(
-            refresh_edition_after_revision.name, [str(edition.id)], seconds=REFRESH_AFTER
-        )
-    )
+    waiting.once(refresh_edition_after_revision.name, [str(edition.id)], seconds=REFRESH_AFTER)
     if edition.is_parallel_translation:
         from almonium_studio.translations.translation_cefr import queue
 
@@ -144,7 +141,7 @@ def revise_by_hand(*, edition: Edition, block_id: uuid.UUID, **revision) -> Cont
         and read_since_written(edition)
     ):
         chapter = revised.block.chapter.sequence
-        transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), [chapter]))
+        outbox.enqueue(review_edition_translation, str(edition.id), [chapter])
     return revised
 
 

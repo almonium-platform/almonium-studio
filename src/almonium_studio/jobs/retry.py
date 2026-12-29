@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from http.client import IncompleteRead, RemoteDisconnected
+from math import ceil
 from socket import gaierror
 from ssl import SSLCertVerificationError
 from urllib.error import HTTPError, URLError
@@ -65,6 +68,49 @@ def cause(error: BaseException) -> Cause | None:
     return None
 
 
+def _retry_after(error):
+    """HTTP permits either a number of seconds or an absolute date."""
+    headers = getattr(error, "headers", None) or getattr(
+        getattr(error, "response", None), "headers", None
+    )
+    value = (headers or {}).get("Retry-After")
+    if not isinstance(value, str):
+        return 0
+    try:
+        if value.strip().isdigit():
+            seconds = int(value)
+            # Ignore dates beyond what a database timestamp can represent.
+            return seconds if seconds < 10**11 else 0
+        return ceil((parsedate_to_datetime(value) - datetime.now(UTC)).total_seconds())
+    except (ValueError, TypeError, OverflowError):
+        return 0
+
+
+def details(error):
+    """Preserve the service and its minimum delay through adapter exceptions."""
+    service, hint, blocked = "", 0, False
+    seen = set()
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        service = service or getattr(error, "studio_service", "")
+        blocked |= bool(getattr(error, "circuit_open", False))
+        hint = max(hint, _retry_after(error))
+        seconds = getattr(error, "retry_after", None)
+        if isinstance(seconds, int):
+            hint = max(hint, seconds)
+        error = error.__cause__
+    return service, hint, blocked
+
+
 def delay(attempt: int, *, busy: bool = False) -> int:
     """Seconds before trying again. Cap the delay, never the length of an outage."""
     return min(900, (5 if busy else 30) * 2 ** min(attempt, 8))
+
+
+def spread(seconds: int, *, minimum: int = 0) -> int:
+    """Stagger retries even at the ceiling. Respect the service's minimum delay."""
+    import random
+
+    low = max(1, seconds * 3 // 4, minimum)
+    high = max(minimum, min(900, max(seconds, minimum) * 5 // 4))
+    return random.randint(low, high)  # noqa: S311

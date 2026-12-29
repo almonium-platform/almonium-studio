@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from almonium_studio.catalog.models import Edition
+from almonium_studio.jobs import outbox
 from almonium_studio.translations.carried_translation import carry, stored
 
 
@@ -47,11 +48,7 @@ class Command(BaseCommand):
                     if options["start"]:
                         from almonium_studio.translations.tasks import translate_edition_on_plan
 
-                        transaction.on_commit(
-                            lambda edition=edition: translate_edition_on_plan.delay(
-                                str(edition.id), options["tier"]
-                            )
-                        )
+                        outbox.enqueue(translate_edition_on_plan, str(edition.id), options["tier"])
             except ValueError as error:
                 raise CommandError(f"{slug}: {error}") from error
             how = ", ".join(f"{number} {name}" for name, number in sorted(found.how.items()))

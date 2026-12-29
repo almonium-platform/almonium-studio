@@ -26,6 +26,7 @@ from almonium_studio.ai.output_language import (
 from almonium_studio.catalog.models import Edition, EditionArtifact, GlossNote, PipelineRun, Work
 from almonium_studio.extras import character_cast, glosses
 from almonium_studio.extras.character_mentions import linkable_names
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls
 
@@ -468,7 +469,7 @@ def queue_reader_notes(edition, *, dispatch, approval=None, cast_only=False):
     run.finished_at = None
     run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     if dispatch:
-        transaction.on_commit(lambda: translate_reader_notes.delay(str(run.id)))
+        outbox.enqueue(translate_reader_notes, str(run.id))
     return run
 
 

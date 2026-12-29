@@ -248,6 +248,33 @@ def ask(
     _images(request, seat)
 
     digest = identity(request)
+    from almonium_studio.jobs.delivery import Pause, current
+    from almonium_studio.spending.claims import claim
+
+    if found := _cached(digest):
+        return found
+    if cached_only:
+        return {"status": "held", "reason": "No saved answer for the current input"}
+    with claim(digest) as acquired:
+        # A different caller could have finished after the first cache read.
+        if found := _cached(digest):
+            return found
+        if not acquired:
+            if current.get() and started_call is None:
+                raise Pause(60, reason="paid_call")
+            return {"status": "held", "reason": "Another worker is answering this request"}
+        from almonium_studio.ai.protected import already_claimed
+
+        token = already_claimed.set(True)
+        try:
+            return _purchase(
+                request, seat, search, digest, provider, started_call, preview, pipeline_run
+            )
+        finally:
+            already_claimed.reset(token)
+
+
+def _cached(digest):
     found = (
         AIRun.objects.filter(
             input_hash=digest,
@@ -259,9 +286,10 @@ def ask(
     )
     if found is not None and found.response_payload.get("text"):
         return _said(found, cached=True)
-    if cached_only:
-        return {"status": "held", "reason": "No saved answer for the current input"}
+    return None
 
+
+def _purchase(request, seat, search, digest, provider, started_call, preview, pipeline_run):
     from almonium_studio.jobs import handover, retry
     from almonium_studio.jobs.delivery import current
 
@@ -304,6 +332,8 @@ def ask(
         if managed and not spent and retry.cause(error):
             raise
         return {"status": "failed", "error": str(error)[:500]}
+    if job := current.get():
+        job.check_owner()
     text = response["output"][0]["content"][0]["text"]
     return _said(
         _record(

@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from almonium_studio.catalog.models import Edition
+from almonium_studio.jobs import outbox
 from almonium_studio.sources.reingest import CannotReingest, reset_for_reingest
 from almonium_studio.sources.tasks import process_book_pipeline
 
@@ -36,11 +37,7 @@ class Command(BaseCommand):
                 with transaction.atomic():
                     purged = reset_for_reingest(edition)
                     if not options["inline"]:
-                        transaction.on_commit(
-                            lambda edition_id=str(edition.id): process_book_pipeline.delay(
-                                edition_id
-                            )
-                        )
+                        outbox.enqueue(process_book_pipeline, str(edition.id))
             except CannotReingest as error:
                 raise CommandError(str(error)) from error
             if purged:

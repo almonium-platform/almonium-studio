@@ -26,19 +26,30 @@ class StudioTask(Task):
     def apply_async(self, args=None, kwargs=None, task_id=None, **options):
         """A dispatch that cannot reach the broker still has a way to the clock."""
         from celery.utils import uuid
+        from django.db import connection
         from kombu.exceptions import OperationalError
 
+        from almonium_studio.jobs import outbox
+
+        sending = outbox.sending.get()
+        if sending and sending[0] == self.name:
+            # Consume once. A child sent eagerly must get its own ID.
+            outbox.sending.set(None)
+            return super().apply_async(args=args, kwargs=kwargs, task_id=sending[1], **options)
         task_id = task_id or uuid()
+        if (
+            connection.in_atomic_block
+            and not self.app.conf.task_always_eager
+            and not options.get("expires")
+        ):
+            return outbox.store(self, args or (), kwargs or {}, task_id, options)
         try:
             return super().apply_async(args=args, kwargs=kwargs, task_id=task_id, **options)
-        except OperationalError:
+        except (OperationalError, ConnectionError, TimeoutError):
             # Expiring production ticks already have a durable schedule of their own.
             if options.get("expires") or self.app.conf.task_always_eager:
                 raise
-            from almonium_studio.jobs.delivery import unsent
-
-            unsent(self.name, task_id, args or (), kwargs or {}, options)
-            return self.AsyncResult(task_id)
+            return outbox.store(self, args or (), kwargs or {}, task_id, options, immediate=False)
 
     def __call__(self, *args, **kwargs):
         """Keep the worker request visible to run(). Plain calls stay synchronous."""

@@ -10,51 +10,59 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
-from contextvars import ContextVar
+from contextvars import copy_context
 from datetime import timedelta
 
 from celery.exceptions import Ignore, Reject, Retry
-from django.db import InterfaceError, OperationalError, transaction
+from django.db import InterfaceError, OperationalError, connection, transaction
+from django.db.models.functions import Now
 from django.utils import timezone
 
 from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import PipelineRun, WaitingJob
 from almonium_studio.jobs import handover, retry
 from almonium_studio.jobs.causes import Cause, StillRunning
+from almonium_studio.jobs.context import current
 from almonium_studio.jobs.heartbeat import pulse
 from almonium_studio.jobs.watch import SILENT, TAKEN_BACK_AT_MOST
 
 logger = logging.getLogger(__name__)
-current = ContextVar("delivery", default=None)
 
 
-def unsent(name, task_id, args, kwargs, options):
-    """Preserve a failed initial send. A simultaneous broker delivery sees this receipt."""
-    saved = {
-        key: options[key]
-        for key in ("queue", "chain", "time_limit", "soft_time_limit")
-        if options.get(key) is not None
-    }
-    WaitingJob.objects.get_or_create(
-        task=name,
-        key=_key(task_id),
-        defaults={
-            "arguments": list(args),
-            "options": dict(saved, task_id=task_id, kwargs=kwargs),
-            "due_at": timezone.now() + timedelta(seconds=options.get("countdown") or 0),
-        },
-    )
-    logger.warning("The broker was away. The clock will send %s.", name)
+def worker_thread(fn):
+    """Pass the receipt and heartbeat to each piece on its own connection."""
+    context = copy_context()
+
+    def invoke(*args):
+        job = current.get()
+        if job is None:
+            return fn(*args)
+        try:
+            with connection.execute_wrapper(job.guard_writes):
+                job.check_owner()
+                return fn(*args)
+        finally:
+            connection.close()
+
+    def run(*args):
+        return context.copy().run(invoke, *args)
+
+    return run
 
 
 def _key(task_id):
     return hashlib.sha256(f"delivery:{task_id}".encode()).hexdigest()
 
 
+class LeaseLost(BaseException):
+    """A newer delivery owns the work. Unwind without failing its run."""
+
+
 class Pause(BaseException):
     """Suspend the whole chain, including any dependent tasks."""
 
-    def __init__(self, seconds, tries, plan):
+    def __init__(self, seconds, tries=None, plan="", reason="scheduled", service=""):
+        self.reason, self.service = reason, service
         self.seconds, self.tries, self.plan = seconds, tries, plan
 
 
@@ -90,31 +98,65 @@ class Delivery:
                 tries=request.retries or 0,
                 options=self.options,
                 due_at=self.started + SILENT,
+                reason="active",
             ),
         )
         if not created:
             raise Ignore()
-        self.owned = WaitingJob.objects.filter(pk=note.pk)
+        self.pk = note.pk
+        self.deadline = note.due_at
+        self.owned = WaitingJob.objects.filter(pk=note.pk, reason="active", due_at__gt=Now())
 
+    def check_owner(self):
+        """Check the receipt at boundaries where a second execution would cost money."""
+        if timezone.now() >= self.deadline or not self.owned.exists():
+            raise LeaseLost
+
+    def guard_writes(self, execute, sql, params, many, context):
+        # Stop a process that woke up after its lease expired, including a local
+        # computation with no more network calls. Never prevent transaction cleanup.
+        if timezone.now() >= self.deadline and sql.lstrip().upper().startswith(
+            ("INSERT", "UPDATE", "DELETE", "WITH")
+        ):
+            raise LeaseLost
+        return execute(sql, params, many, context)
+
+    @transaction.atomic
     def watching(self, run_id):
-        self.run_id = run_id
         if run_id is not None:
+            # Two different task IDs can name the same run. Serialize registration
+            # before either worker makes a call or changes the run.
+            PipelineRun.objects.select_for_update(no_key=True).filter(pk=run_id).first()
+            if (
+                WaitingJob.objects.filter(
+                    reason="active", due_at__gt=Now(), options__headers__studio_run=str(run_id)
+                )
+                .exclude(pk=self.pk)
+                .exists()
+            ):
+                raise StillRunning("Run")
+            self.run_id = run_id
             self.options["headers"]["studio_run"] = str(run_id)
             if not self.owned.update(options=self.options):
-                raise Ignore()
+                raise LeaseLost
 
     def checkpoint(self, **values):
         """Resume a completed phase using its result as a keyword argument."""
         self.options["kwargs"] = {**self.options["kwargs"], **values}
         if not self.owned.update(options=self.options):
-            raise Ignore()
+            raise LeaseLost
         handover.leave_if_asked()
 
     def renew(self):
-        self.owned.update(due_at=timezone.now() + SILENT)
+        until = timezone.now() + SILENT
+        if not self.owned.update(due_at=until):
+            self.deadline = timezone.now()
+            return False
+        self.deadline = until
+        return True
 
     @transaction.atomic
-    def defer(self, seconds, *, outage=False, plan="", tries=None):
+    def defer(self, seconds, *, outage=False, plan="", tries=None, reason="scheduled", service=""):
         self.options["headers"].update(
             studio_outages=self.attempt + int(outage),
             studio_losses=self.losses,
@@ -123,6 +165,8 @@ class Delivery:
         if not self.owned.update(
             **changes,
             plan=plan,
+            reason="plan" if plan else reason,
+            service=service,
             due_at=timezone.now() + timedelta(seconds=seconds),
             options=self.options,
         ):
@@ -150,13 +194,22 @@ class Delivery:
                         take_back(self.lost_run, losses=self.losses - 1)
                     raise RuntimeError(f"{self.task} repeatedly lost its worker")
                 handover.leave_if_asked()
-                with pulse(self.renew):
+                with pulse(None, owner=self.renew), connection.execute_wrapper(self.guard_writes):
                     result = task.run(*args, **kwargs)
+                    self.check_owner()
+            except LeaseLost:
+                raise Ignore() from None
             except Pause as pause:
-                self.defer(pause.seconds, plan=pause.plan, tries=pause.tries)
+                self.defer(
+                    pause.seconds,
+                    plan=pause.plan,
+                    tries=pause.tries,
+                    reason=pause.reason,
+                    service=pause.service,
+                )
                 raise Ignore() from None
             except handover.HandedOver:
-                self.defer(0)
+                self.defer(0, reason="handover")
                 raise Ignore() from None
             except AllowanceUsedUp as held:
                 from almonium_studio.jobs.waiting import PLAN_REST
@@ -166,10 +219,10 @@ class Delivery:
                 if plan and not plan_health.is_open(plan):
                     self.defer(PLAN_REST, plan=plan)
                 else:
-                    self.defer(1800)
+                    self.defer(1800, reason="allowance")
                 raise Ignore() from None
             except StillRunning:
-                self.defer(int(SILENT.total_seconds()))
+                self.defer(int(SILENT.total_seconds()), reason="busy")
                 raise Ignore() from None
             except (Ignore, Reject, Retry):
                 self.owned.delete()
@@ -179,13 +232,17 @@ class Delivery:
                 if cause is None:
                     self.owned.delete()
                     raise
+                service, hint, blocked = retry.details(error)
                 delay = retry.delay(self.attempt, busy=cause == Cause.BUSY)
-                hint = getattr(error, "retry_after", None)
-                if isinstance(hint, int):
-                    delay = max(delay, hint)
-                self.defer(delay, outage=True)
+                self.defer(
+                    retry.spread(delay, minimum=hint),
+                    outage=True,
+                    reason="circuit" if blocked else cause.value,
+                    service=service,
+                )
                 raise Ignore() from error
-            self.owned.delete()
+            if not self.owned.delete()[0]:
+                raise Ignore()
             return result
         finally:
             current.reset(token)

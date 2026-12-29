@@ -39,7 +39,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog.models import Edition, EditionArtifact, PipelineRun, SubjectHeading
 from almonium_studio.extras import recovery
 from almonium_studio.extras.book_pitches import Held, Transient, books, checker
-from almonium_studio.jobs import handover, retry
+from almonium_studio.jobs import handover, outbox, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls, plan_health
@@ -138,7 +138,7 @@ def _queue(run):
 
     run.status = STATUS.QUEUED
     run.save(update_fields=["status", "updated_at"])
-    transaction.on_commit(lambda key=str(run.id): describe_book_subjects.delay(key))
+    outbox.enqueue(describe_book_subjects, str(run.id))
 
 
 def dispatch_all_due():

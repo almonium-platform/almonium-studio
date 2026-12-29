@@ -9,6 +9,8 @@ from typing import Any
 
 from django.conf import settings
 
+from almonium_studio.ai.protected import poll, purchase
+
 # A direct request may carry a long window at high effort; the Batch path has no such clock.
 DIRECT_TIMEOUT_SECONDS = 1800.0
 
@@ -44,6 +46,7 @@ class OpenAIBatchProvider:
             raise RuntimeError("Install worker dependencies to use OpenAI alignment") from error
         self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
 
+    @purchase
     def submit(self, requests: Iterable[dict[str, Any]], *, metadata: dict[str, str]) -> Any:
         _within_budget()
         temporary_path: Path | None = None
@@ -100,6 +103,7 @@ class OpenAIBatchProvider:
         assert last_error is not None
         raise last_error
 
+    @purchase
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
         """Run one Batch-shaped request body synchronously.
 
@@ -116,6 +120,7 @@ class OpenAIBatchProvider:
         response = client.responses.create(**body)
         return response.model_dump()
 
+    @poll
     def retrieve(self, batch_id: str) -> Any:
         return self.client.batches.retrieve(batch_id)
 
@@ -124,6 +129,7 @@ class OpenAIBatchProvider:
 
         return self.client.batches.cancel(batch_id)
 
+    @poll
     def output_lines(self, output_file_id: str) -> list[dict[str, Any]]:
         content = self.client.files.content(output_file_id)
         text = content.text if hasattr(content, "text") else content.read().decode()

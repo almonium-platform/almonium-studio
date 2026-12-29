@@ -255,6 +255,16 @@ def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) ->
     library gets seconds to answer, not minutes.
     """
 
+    from almonium_studio.jobs import circuits
+
+    try:
+        with circuits.call(f"library.{source_kind}"):
+            return _fetch_book(url, source_kind, urlopen=urlopen, live=live)
+    except circuits.CircuitOpen as error:
+        raise DownloadUnavailable(str(error)) from error
+
+
+def _fetch_book(url, source_kind, *, urlopen, live):
     if not live:
         patience = (READ_TIMEOUT_SECONDS, DEADLINE_SECONDS)
     elif source_kind == SourceDownload.Kind.WIKISOURCE:

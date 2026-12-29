@@ -30,7 +30,15 @@ ROUND = 500
 OVERDUE = timedelta(minutes=10)
 
 
-def later(name: str, args: list, *, seconds: int, tries: int = 0, plan: str = "") -> WaitingJob:
+def later(
+    name: str,
+    args: list,
+    *,
+    seconds: int,
+    tries: int = 0,
+    plan: str = "",
+    reason: str = "scheduled",
+) -> WaitingJob:
     """Have the task of this name sent with ``args`` in ``seconds``; one wait for a job.
 
     With ``plan`` it is sent after that only once the plan is open.
@@ -46,6 +54,7 @@ def later(name: str, args: list, *, seconds: int, tries: int = 0, plan: str = ""
             "due_at": timezone.now() + timedelta(seconds=seconds),
             "tries": tries,
             "plan": plan,
+            "reason": "plan" if plan else reason,
         },
     )
     return wait
@@ -75,15 +84,15 @@ def once(name: str, args: list, *, seconds: int) -> None:
 PLAN_REST = 60
 
 
-def pause(task, args, *, seconds, tries=None, plan=""):
+def pause(task, args, *, seconds, tries=None, plan="", reason="scheduled"):
     """Keep the current delivery and chain together. Direct calls leave a normal wait."""
     from almonium_studio.jobs.delivery import Pause, current
 
     if tries is None:
         tries = task.request.retries or 0
     if current.get() is not None:
-        raise Pause(seconds, tries, plan)
-    later(task.name, args, seconds=seconds, tries=tries, plan=plan)
+        raise Pause(seconds, tries, plan, reason=reason)
+    later(task.name, args, seconds=seconds, tries=tries, plan=plan, reason=reason)
 
 
 def hold(task, args: list, *, plan: str, seconds: int) -> None:
@@ -93,7 +102,7 @@ def hold(task, args: list, *, plan: str, seconds: int) -> None:
     if plan and not plan_health.is_open(plan):
         pause(task, args, seconds=PLAN_REST, plan=plan)
     else:
-        pause(task, args, seconds=seconds)
+        pause(task, args, seconds=seconds, reason="allowance")
 
 
 def run_again(task, args: list, *, seconds: int, cause: Exception | None = None) -> None:
@@ -110,7 +119,7 @@ def run_again(task, args: list, *, seconds: int, cause: Exception | None = None)
         raise task.MaxRetriesExceededError(
             f"{task.name}{tuple(args)} waited {task.max_retries} times and is not run again."
         )
-    pause(task, args, seconds=seconds, tries=tries)
+    pause(task, args, seconds=seconds, tries=tries, reason="retry")
 
 
 def send_due() -> int:
@@ -124,6 +133,7 @@ def send_due() -> int:
     the rows stay and the next round sends them.
     """
 
+    from almonium_studio.jobs import outbox
     from almonium_studio.spending import plan_health
 
     with transaction.atomic():
@@ -137,7 +147,7 @@ def send_due() -> int:
             if first is not None and plan_health.take_trial(plan):
                 due.append(first)
         _send(due)
-    return len(due)
+    return len(due) + outbox.relay(ROUND)
 
 
 @transaction.atomic

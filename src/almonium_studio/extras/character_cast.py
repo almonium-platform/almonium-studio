@@ -10,6 +10,7 @@ from django.utils import timezone
 from almonium_studio.ai import character_cast, gateway
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import Chapter, Edition, EditionArtifact, PipelineRun, Work
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.publishing import reader_copy
 from almonium_studio.spending import outside_calls
@@ -205,11 +206,7 @@ def queue_cast(edition_id, *, dispatch=True):
         run.finished_at = None
         run.save(update_fields=["status", "error", "finished_at", "updated_at"])
     if dispatch:
-        transaction.on_commit(
-            lambda: generate_character_cast.apply_async(
-                args=[str(run.id)], queue=settings.PLAN_QUEUE
-            )
-        )
+        outbox.enqueue(generate_character_cast, str(run.id), queue=settings.PLAN_QUEUE)
     return run
 
 
@@ -395,9 +392,7 @@ def review_cast(edition_id, token, *, index=None, replacement=None, publish=Fals
         if not current_release or current_release.payload["cast"] != released:
             from almonium_studio.extras.tasks import queue_published_cast
 
-            transaction.on_commit(
-                lambda: queue_published_cast.delay(str(edition.pk), digest(released)), robust=True
-            )
+            outbox.enqueue(queue_published_cast, str(edition.pk), digest(released))
         return
     if index is None and replacement is not None:
         rows.append(replacement)

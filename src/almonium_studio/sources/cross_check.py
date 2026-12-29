@@ -47,6 +47,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.processing.text_edits import Edit
 from almonium_studio.sources import text_compare
 from almonium_studio.sources.text_cleanup import Cleaning, clean, lineage
@@ -192,7 +193,7 @@ def queue_check(edition: Edition, *, report: bool = False) -> PipelineRun:
             run.status, run.error = PipelineRun.Status.QUEUED, ""
             run.summary = {"report": report}
             run.save(update_fields=["status", "error", "summary", "updated_at"])
-        transaction.on_commit(lambda: cross_check_text.delay(str(run.pk)))
+        outbox.enqueue(cross_check_text, str(run.pk))
     return run
 
 

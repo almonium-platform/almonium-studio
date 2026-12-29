@@ -24,6 +24,7 @@ from almonium_studio.catalog.models import (
     PipelineRun,
     Work,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.processing import remote_embeddings
 from almonium_studio.processing.nlp import embedding_runtime
 from almonium_studio.processing.sentence_correspondence import (
@@ -147,18 +148,7 @@ def queue_alignment(primary_id, secondary_id, model=None, *, local_only=False):
             run.summary = {**run.summary, "local_only": True}
             run.save(update_fields=["summary", "updated_at"])
 
-        def dispatch():
-            try:
-                align_edition_sentences.delay(str(run.id))
-            except Exception:
-                PipelineRun.objects.filter(pk=run.id, status=PipelineRun.Status.QUEUED).update(
-                    status=PipelineRun.Status.FAILED,
-                    error="Worker queue unavailable; retry this job.",
-                    finished_at=timezone.now(),
-                )
-                raise ValueError("Worker queue unavailable; retry this job.") from None
-
-        transaction.on_commit(dispatch)
+        outbox.enqueue(align_edition_sentences, str(run.id))
     run.refresh_from_db()
     return run
 

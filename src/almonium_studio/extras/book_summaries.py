@@ -44,7 +44,7 @@ from almonium_studio.difficulty.chapter_analysis import (
 )
 from almonium_studio.difficulty.chapter_projections import SUMMARY_VERSION
 from almonium_studio.extras import recovery
-from almonium_studio.jobs import handover, retry
+from almonium_studio.jobs import handover, outbox, retry
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import digest
 from almonium_studio.spending import outside_calls
@@ -512,7 +512,7 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
             else:
                 run.summary.pop("repairAccount", None)
             run.save(update_fields=["status", "summary", "updated_at"])
-            transaction.on_commit(lambda key=str(run.id): generate_book_summary.delay(key))
+            outbox.enqueue(generate_book_summary, str(run.id))
             started.append(e.slug)
     if not edition_slug:
         from almonium_studio.jobs.queues import record_backlog

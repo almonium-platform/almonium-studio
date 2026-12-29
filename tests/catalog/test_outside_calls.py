@@ -381,3 +381,16 @@ def test_a_request_with_worker_local_images_can_be_handed_off(monkeypatch):
     monkeypatch.setattr(answer_outside_request, "delay", sent.append)
     row = outside_calls.queue({**CLAUDE, "images": ["/only-on-the-worker/image.jpg"]})
     assert sent == [str(row.pk)]
+
+
+def test_an_identical_call_in_flight_is_held_then_reuses_the_committed_answer():
+    competing = Fake()
+
+    class First(Fake):
+        def respond(self, body):
+            assert outside_calls.ask(REQUEST, provider=competing)["status"] == "held"
+            return super().respond(body)
+
+    assert outside_calls.ask(REQUEST, provider=First())["status"] == "completed"
+    assert outside_calls.ask(REQUEST, provider=competing)["cached"]
+    assert not competing.bodies and AIRun.objects.count() == 1

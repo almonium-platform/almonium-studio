@@ -32,6 +32,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.jobs.watch import take_back
@@ -366,7 +367,7 @@ def queue_pilot(
     run.summary = {**run.summary, "ai_run_id": str(ai.id)}
     run.save()
     if dispatch:
-        transaction.on_commit(lambda: adapt_chapter_pilot.delay(str(run.id)))
+        outbox.enqueue(adapt_chapter_pilot, str(run.id))
     return run
 
 

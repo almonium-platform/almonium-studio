@@ -25,6 +25,7 @@ from almonium_studio.catalog.models import (
 from almonium_studio.ingest.common import HEADING_TAGS, normalize_text, parse_html
 from almonium_studio.ingest.digital_wrappers import is_digital_wrapper
 from almonium_studio.ingest.page_markers import MARKUP_HINT, page_markers
+from almonium_studio.jobs import outbox
 from almonium_studio.sources.image_cleanup import (
     _analysis_plan,
     _carry,
@@ -313,7 +314,7 @@ def apply_source_wrappers(targets):
         if edition.artifacts.filter(
             kind=EditionArtifact.Kind.USEFUL_WORDS, is_current=True
         ).exists():
-            transaction.on_commit(lambda pk=str(edition.pk): analyze_edition_lexicon.delay(pk))
+            outbox.enqueue(analyze_edition_lexicon, str(edition.pk))
             counts["local vocabulary jobs"] += 1
     for previous, hashes in alignments:
         queue_alignment(

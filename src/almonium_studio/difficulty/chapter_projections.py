@@ -18,6 +18,7 @@ from almonium_studio.catalog.models import (
     EditionArtifact,
     PipelineRun,
 )
+from almonium_studio.jobs import outbox
 
 DIFFICULTY_VERSION = "chapter-difficulty-v1"
 SUMMARY_VERSION = "chapter-summary-v1"
@@ -673,13 +674,7 @@ def projection_context(edition: Edition, analysis: dict) -> dict:
 def enqueue_projection(run_id: str) -> None:
     from almonium_studio.difficulty.tasks import project_chapter_analysis
 
-    def dispatch():
-        try:
-            project_chapter_analysis.delay(run_id)
-        except Exception:
-            raise ValueError("Could not queue the projection refresh. Please retry.") from None
-
-    transaction.on_commit(dispatch)
+    outbox.enqueue(project_chapter_analysis, run_id)
 
 
 def queue_projection_refresh(edition_id: str) -> None:

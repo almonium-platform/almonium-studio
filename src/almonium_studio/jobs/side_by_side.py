@@ -136,6 +136,9 @@ def side_by_side(
             take(piece, do(piece))
         return
 
+    from almonium_studio.jobs.delivery import worker_thread
+
+    @worker_thread
     def in_thread(piece: Any) -> Any:
         try:
             return do(piece)

@@ -54,6 +54,7 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.jobs.heartbeat import heartbeat
@@ -1023,7 +1024,7 @@ def queue_edition_audit(edition_id, *, tier: str | None = None, record: bool = T
         run.error = ""
         run.finished_at = None
         run.save(update_fields=["status", "error", "finished_at", "updated_at"])
-        transaction.on_commit(lambda: audit_edition_fidelity.delay(str(run.id)))
+        outbox.enqueue(audit_edition_fidelity, str(run.id))
     return run
 
 

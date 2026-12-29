@@ -218,6 +218,9 @@ def check_edition(edition: Edition, *, provider=None, workers: int = 1) -> dict[
     def read(chapter: Chapter):
         return check_chapter(edition, chapter, provider=provider)
 
+    from almonium_studio.jobs.delivery import worker_thread
+
+    @worker_thread
     def in_thread(chapter: Chapter):
         try:
             return read(chapter)

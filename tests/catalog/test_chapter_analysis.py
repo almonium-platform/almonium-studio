@@ -794,7 +794,7 @@ def test_non_staff_cannot_queue_paid_work(edition):
     assert not edition.pipeline_runs.exists()
 
 
-def test_broker_failure_is_visible_and_same_job_can_be_requeued(
+def test_broker_failure_leaves_the_same_job_for_the_clock(
     edition,
     monkeypatch,
     django_capture_on_commit_callbacks,
@@ -805,22 +805,23 @@ def test_broker_failure_is_visible_and_same_job_can_be_requeued(
     monkeypatch.setattr(
         "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", unavailable
     )
-    with (
-        pytest.raises(ValueError, match="job queue"),
-        django_capture_on_commit_callbacks(execute=True),
-    ):
+    from almonium_studio.catalog.models import JobDispatch
+    from almonium_studio.jobs import outbox
+
+    with django_capture_on_commit_callbacks(execute=True):
         run = queue_analysis(str(edition.id))
     run.refresh_from_db()
-    assert run.status == "failed"
-    calls = []
-    monkeypatch.setattr(
-        "almonium_studio.difficulty.tasks.analyze_edition_chapters.delay", calls.append
-    )
-    with django_capture_on_commit_callbacks(execute=True):
-        retry = queue_analysis(str(edition.id))
-    assert retry.id == run.id
-    assert retry.status == "queued"
-    assert calls == [str(run.id)]
+    assert run.status == "queued"
+    pending = JobDispatch.objects.get()
+    assert pending.arguments == [str(run.id)]
+    JobDispatch.objects.update(created_at=timezone.now() - timezone.timedelta(minutes=1))
+    from almonium_studio.config.celery import app
+
+    sent = []
+    monkeypatch.setattr(app, "send_task", lambda task, **options: sent.append(options))
+    assert outbox.relay(1) == 1
+    assert sent[0]["task_id"] == pending.task_id
+    assert not JobDispatch.objects.exists()
 
 
 def book_assessment(edition):
@@ -1119,7 +1120,7 @@ def test_language_edit_invalidates_persisted_projections(edition):
     assert analysis_context(edition)["projection_state"] == "stale"
 
 
-def test_projection_broker_failure_is_reported_without_changing_analysis(
+def test_projection_waits_for_the_broker_without_changing_analysis(
     edition,
     monkeypatch,
     django_capture_on_commit_callbacks,
@@ -1136,11 +1137,11 @@ def test_projection_broker_failure_is_reported_without_changing_analysis(
         "almonium_studio.difficulty.tasks.project_chapter_analysis.delay",
         unavailable,
     )
-    with (
-        pytest.raises(ValueError, match="Could not queue the projection"),
-        django_capture_on_commit_callbacks(execute=True),
-    ):
+    from almonium_studio.catalog.models import JobDispatch
+
+    with django_capture_on_commit_callbacks(execute=True):
         queue_projection_refresh(str(edition.id))
+    assert JobDispatch.objects.filter(task__endswith="project_chapter_analysis").exists()
     run.refresh_from_db()
     assert run.status == "succeeded"
     assert book_assessment(edition).payload["complete"]

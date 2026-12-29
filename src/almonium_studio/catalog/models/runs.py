@@ -491,6 +491,8 @@ class WaitingJob(models.Model):
     arguments = models.JSONField(default=list)
     # Keywords, route and remaining chain, including work handed over at a release.
     options = models.JSONField(default=dict, blank=True, db_default={})
+    reason = models.CharField(max_length=40, default="scheduled", db_default="scheduled")
+    service = models.CharField(max_length=100, blank=True, default="", db_default="")
     # the arguments' fingerprint, so that one job waits once
     key = models.CharField(max_length=64)
     due_at = models.DateTimeField(db_index=True)
@@ -507,3 +509,31 @@ class WaitingJob(models.Model):
 
     def __str__(self) -> str:
         return f"{self.task.rsplit('.', 1)[-1]}{tuple(self.arguments)} at {self.due_at:%H:%M:%S}"
+
+
+class CallClaim(models.Model):
+    """Temporary ownership of an in-flight request. Never stores prompt or answer."""
+
+    digest = models.CharField(max_length=64, primary_key=True)
+    owner = models.UUIDField()
+    expires_at = models.DateTimeField(db_index=True)
+
+
+class ServiceOutage(models.Model):
+    """Shared failure count, cooldown and single probe per dependency."""
+
+    service = models.CharField(max_length=100, primary_key=True)
+    failures = models.PositiveIntegerField()
+    failed_at = models.DateTimeField()
+    retry_at = models.DateTimeField(null=True)
+    probe = models.UUIDField(null=True)
+
+
+class JobDispatch(models.Model):
+    """Committed alongside a state change, removed once sent to the broker."""
+
+    task_id = models.CharField(primary_key=True, max_length=255)
+    task = models.CharField(max_length=200)
+    arguments = models.JSONField(default=list)
+    options = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

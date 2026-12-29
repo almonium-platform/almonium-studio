@@ -26,6 +26,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.difficulty.chapter_analysis import analysis_context
+from almonium_studio.jobs import outbox
 from almonium_studio.levels.adaptation import digest, record_response
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
@@ -259,7 +260,7 @@ def queue_advice(edition_id, *, dispatch=True) -> PipelineRun:
     run.error = ""
     run.save(update_fields=["summary", "status", "error", "updated_at"])
     if dispatch:
-        transaction.on_commit(lambda: modernisation_advice.delay(str(run.id)))
+        outbox.enqueue(modernisation_advice, str(run.id))
     return run
 
 

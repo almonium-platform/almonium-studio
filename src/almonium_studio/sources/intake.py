@@ -27,6 +27,7 @@ from almonium_studio.catalog.models import (
     Work,
 )
 from almonium_studio.ingest.common import further_pieces
+from almonium_studio.jobs import outbox
 from almonium_studio.models import (
     BookArtifact,
     IngestionWarningSeverity,
@@ -55,7 +56,7 @@ def create_source_edition(*, source_file: File, **fields) -> Edition:
 
     from almonium_studio.sources.tasks import process_book_pipeline
 
-    transaction.on_commit(lambda: process_book_pipeline.delay(str(edition.id)))
+    outbox.enqueue(process_book_pipeline, str(edition.id))
     return edition
 
 
@@ -318,7 +319,7 @@ def create_source_ingest(
                 shelf_only=shelf_only,
                 fallbacks=[dict(fallback) for fallback in fallbacks or []],
             )
-            transaction.on_commit(lambda: queue_source_download(str(edition.id), live=live))
+            queue_source_download(str(edition.id), live=live)
     except IntegrityError:
         existing = _source_ingest_by_id(external_id)
         if existing is None:
@@ -393,7 +394,7 @@ def create_private_import(
 
     from almonium_studio.sources.tasks import process_book_pipeline
 
-    transaction.on_commit(lambda: process_book_pipeline.delay(str(edition.id)))
+    outbox.enqueue(process_book_pipeline, str(edition.id))
     return edition
 
 
@@ -542,5 +543,5 @@ def release_private_import(
 
     from almonium_studio.publishing.tasks import report_private_import_available
 
-    transaction.on_commit(lambda: report_private_import_available.delay(str(edition.id)))
+    outbox.enqueue(report_private_import_available, str(edition.id))
     return decision

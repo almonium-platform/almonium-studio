@@ -22,6 +22,7 @@ from almonium_studio.catalog.tasks import (
     split_edition_sentences,
 )
 from almonium_studio.ingest.source import ingest_source, source_format
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.publishing.gate import publishes_as_arrived, shelf_check_blocker
 from almonium_studio.publishing.tasks import publish_edition
@@ -314,7 +315,7 @@ def download_source_edition(self, edition_id: str, live: bool = False) -> None:
                     "updated_at",
                 ]
             )
-            transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=live))
+            _queue_book_pipeline(edition_id, live=live)
     finally:
         fetched.path.unlink(missing_ok=True)
 
@@ -465,7 +466,7 @@ def _put_in_place(edition: Edition, fetched, used: dict, refused: list[dict]) ->
                 code__in=(NOT_WHOLE_WARNING, STORY_WARNING, UNREADABLE_WARNING), resolved_at=None
             ).delete()
             edition_id = str(edition.id)
-            transaction.on_commit(lambda: _queue_book_pipeline(edition_id, live=False))
+            _queue_book_pipeline(edition_id, live=False)
     finally:
         fetched.path.unlink(missing_ok=True)
 
@@ -532,20 +533,18 @@ def queue_source_download(edition_id: str, *, live: bool) -> None:
     """Queue a source ingest's fetch: beside the reader who waits for it, or with the rest."""
 
     if live:
-        download_source_edition.apply_async(
-            (edition_id,), {"live": True}, queue=settings.LIVE_QUEUE
-        )
+        outbox.enqueue(download_source_edition, edition_id, live=True, queue=settings.LIVE_QUEUE)
     else:
-        download_source_edition.delay(edition_id)
+        outbox.enqueue(download_source_edition, edition_id)
 
 
 def _queue_book_pipeline(edition_id: str, *, live: bool) -> None:
     # the pipeline queues the word lists and the text checks itself, on the ordinary
     # queue, so a second reader's book is not kept waiting for the first one's
     if live:
-        process_book_pipeline.apply_async((edition_id,), queue=settings.LIVE_QUEUE)
+        outbox.enqueue(process_book_pipeline, edition_id, queue=settings.LIVE_QUEUE)
     else:
-        process_book_pipeline.delay(edition_id)
+        outbox.enqueue(process_book_pipeline, edition_id)
 
 
 def _unreadable(path: Path, edition: Edition, download_url: str) -> str | None:
@@ -589,7 +588,7 @@ def retry_source_download(edition: Edition) -> bool:
         record.save(update_fields=["status", "error", "updated_at"])
         edition.status = Edition.Status.QUEUED
         edition.save(update_fields=["status", "updated_at"])
-        transaction.on_commit(lambda: download_source_edition.delay(str(edition.id)))
+        outbox.enqueue(download_source_edition, str(edition.id))
     return True
 
 
@@ -747,7 +746,7 @@ def shelve_checked(edition_id) -> bool:
     if blocked := publication_blocker(edition):
         logger.error("%s is kept off the shelf: %s", edition.slug, blocked)
         return False
-    transaction.on_commit(lambda: publish_edition.delay(str(edition.id)))
+    outbox.enqueue(publish_edition, str(edition.id))
     return True
 
 

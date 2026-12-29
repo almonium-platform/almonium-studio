@@ -77,7 +77,12 @@ def _note(name: str, args: list, tries: int) -> None:
     WaitingJob.objects.update_or_create(
         task=name,
         key=_note_key(args),
-        defaults={"arguments": args, "due_at": timezone.now() + SILENT, "tries": tries},
+        defaults={
+            "arguments": args,
+            "due_at": timezone.now() + SILENT,
+            "tries": tries,
+            "reason": "active",
+        },
     )
 
 
@@ -88,7 +93,9 @@ def look_again(task, args: list) -> None:
 
     from almonium_studio.jobs import waiting
 
-    waiting.pause(task, list(args), seconds=int(SILENT.total_seconds()), tries=_tries(task))
+    waiting.pause(
+        task, list(args), seconds=int(SILENT.total_seconds()), tries=_tries(task), reason="busy"
+    )
 
 
 def take_back(run_id, *, losses=0) -> bool:

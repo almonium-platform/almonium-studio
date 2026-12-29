@@ -58,7 +58,7 @@ from almonium_studio.catalog.models import (
     QAWarning,
     TextQualityFinding,
 )
-from almonium_studio.jobs import causes
+from almonium_studio.jobs import causes, outbox
 from almonium_studio.jobs.causes import Cause, StillRunning, causes_of
 from almonium_studio.jobs.heartbeat import pulse
 from almonium_studio.levels.fidelity_audit import backed
@@ -266,7 +266,7 @@ def queue_production(
                 "log": [],
             },
         )
-        transaction.on_commit(lambda: produce_edition.delay(str(run.id)))
+        outbox.enqueue(produce_edition, str(run.id))
     return run
 
 
@@ -1934,7 +1934,7 @@ def _sign_off(edition: Edition, run: PipelineRun) -> None:
         from almonium_studio.translations.tasks import publish_assessed_translation
 
         # one that was ordered goes out, and one readers have already is brought up to date
-        transaction.on_commit(lambda: publish_assessed_translation.delay(str(edition.id)))
+        outbox.enqueue(publish_assessed_translation, str(edition.id))
 
 
 def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
@@ -1960,7 +1960,7 @@ def _promote(run: PipelineRun, state: dict, level: str) -> tuple:
             summary={"target": target.name, "target_url": target.base_url, "publish": publish},
         )
         promotions[level] = str(promotion.id)
-        transaction.on_commit(lambda: promote_edition.delay(str(promotion.id), publish=publish))
+        outbox.enqueue(promote_edition, str(promotion.id), publish=publish)
         return ("wait", f"Promotion to {target.name} is queued.")
     promotion = PipelineRun.objects.get(pk=promotions[level])
     if promotion.status == PipelineRun.Status.SUCCEEDED:
@@ -2038,7 +2038,7 @@ def _translate(run: PipelineRun, state: dict, language: str) -> tuple:
         interrupted=writing is not None and writing.status == "submitted",
     )
     tier = settings.PRODUCTION_TRANSLATION_TIER
-    transaction.on_commit(lambda: translate_edition_on_plan.delay(str(edition.id), tier))
+    outbox.enqueue(translate_edition_on_plan, str(edition.id), tier)
     return ("wait", "The translation is being written.")
 
 
@@ -2112,7 +2112,7 @@ def _review(run: PipelineRun, state: dict, language: str) -> tuple:
     if chapters is not None:
         reading += f" after {len(rewritten)} rewritten"
     _started(state, reading, interrupted=_interrupted(review, REVIEW_STALL))
-    transaction.on_commit(lambda: review_edition_translation.delay(str(edition.id), chapters))
+    outbox.enqueue(review_edition_translation, str(edition.id), chapters)
     return ("wait", "The editors are reading the translation.")
 
 

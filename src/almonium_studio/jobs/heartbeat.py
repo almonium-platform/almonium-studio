@@ -18,10 +18,10 @@ _active = ContextVar("heartbeat", default=None)
 
 
 @contextmanager
-def pulse(renew, every: float = BEAT):
+def pulse(renew, every: float = BEAT, *, owner=None):
     """Renew the worker's note and touch all runs in its scope on the same connection."""
     active = _active.get()
-    if active is not None:
+    if active is not None and owner is None:
         runs, callbacks, lock = active
         with lock:
             callbacks.add(renew)
@@ -39,6 +39,8 @@ def pulse(renew, every: float = BEAT):
     def beat() -> None:
         while not done.wait(every):
             try:
+                if owner is not None and not owner():
+                    return
                 with lock:
                     ids = list(runs)
                     renewals = list(callbacks)

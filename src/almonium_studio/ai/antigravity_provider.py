@@ -24,6 +24,7 @@ from almonium_studio.ai.cli_calls import (
     let_go_of_the_database,
     on_open_account,
 )
+from almonium_studio.ai.protected import purchase
 
 # The CLI keeps one login a machine user, in the system keyring, so the plan has one account
 # here; it is named like the directory that holds the CLI's settings.
@@ -185,6 +186,7 @@ class AntigravityProvider:
         self.clock = clock
         self.workdir = _workdir()
 
+    @purchase
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
         from almonium_studio.jobs.cut_off import in_flight
         from almonium_studio.spending import budgets

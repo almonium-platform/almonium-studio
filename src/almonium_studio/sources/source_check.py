@@ -36,6 +36,7 @@ from django.utils import timezone
 from almonium_studio.ai import gateway
 from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
+from almonium_studio.jobs import outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.sources import only_chapter, repeats
 from almonium_studio.sources.text_cleanup import Cleaning, clean
@@ -353,7 +354,7 @@ def queue_check(edition: Edition) -> PipelineRun:
                 return run
             run.status, run.error = PipelineRun.Status.QUEUED, ""
             run.save(update_fields=["status", "error", "updated_at"])
-        transaction.on_commit(lambda: check_source_text.delay(str(run.pk)))
+        outbox.enqueue(check_source_text, str(run.pk))
     return run
 
 
@@ -516,7 +517,7 @@ def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:
     logger.error("%s: %s", edition.slug, message)
     from almonium_studio.sources.tasks import replace_source_text
 
-    transaction.on_commit(lambda: replace_source_text.delay(str(edition.pk)))
+    outbox.enqueue(replace_source_text, str(edition.pk))
     return True
 
 

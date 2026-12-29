@@ -141,7 +141,7 @@ def choose_work_cover(self, work_slug: str, *, decision=None) -> None:
 
         if current.get():
             raise
-        waiting.pause(self, [work_slug], seconds=busy.retry_after)
+        waiting.pause(self, [work_slug], seconds=busy.retry_after, reason="busy")
         return
     logger.info("Cover for %s: %s %s", work_slug, said["status"], said["reason"][:200])
 
