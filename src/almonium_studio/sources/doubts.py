@@ -55,6 +55,8 @@ ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
 # The quarter-hour pass looks at the findings written since this long ago; the command looks
 # at all of a book's.
 LOOK_BACK = timedelta(days=3)
+# A look that has said nothing for this long is sent again.
+QUIET = timedelta(minutes=30)
 PER_CALL = 20
 # How much of a long paragraph is shown on each side of the words the remark quotes.
 SHOWN = 900
@@ -193,7 +195,31 @@ def queue(original: Edition, *, report: bool = False, everything: bool = False) 
     return run
 
 
+def send_quiet_again() -> int:
+    """Send a look that went quiet once more.
+
+    A job sent while a release hands the work over may reach a worker of the release before,
+    which does not know it and drops it: the first seventeen looks of 29 December stayed
+    queued, and a queued run keeps its book from every correction.
+    """
+
+    from almonium_studio.sources.tasks import settle_doubts
+
+    quiet = PipelineRun.objects.filter(
+        stage=PipelineRun.Stage.DOUBTS, status__in=ACTIVE, updated_at__lt=timezone.now() - QUIET
+    )
+    sent = 0
+    for run in quiet:
+        with transaction.atomic():
+            run.status = PipelineRun.Status.QUEUED
+            run.save(update_fields=["status", "updated_at"])
+            outbox.enqueue(settle_doubts, str(run.pk))
+        sent += 1
+    return sent
+
+
 def queue_due() -> list[str]:
+    send_quiet_again()
     return [queue(original).edition.slug for original in due()]
 
 

@@ -6,6 +6,7 @@ import json
 
 import pytest
 from django.core.management import call_command
+from django.utils import timezone
 
 from almonium_studio.catalog.models import (
     Edition,
@@ -171,3 +172,16 @@ def test_the_pass_queues_a_book_with_a_new_remark_once(source, level, monkeypatc
     assert doubts.queue_due() == [source.slug]
     assert doubts.queue_due() == []
     assert PipelineRun.objects.filter(stage=PipelineRun.Stage.DOUBTS).count() == 1
+
+
+def test_a_look_that_went_quiet_is_sent_again(source, level, monkeypatch):
+    sent = []
+    monkeypatch.setattr("almonium_studio.jobs.outbox.enqueue", lambda task, run: sent.append(run))
+    _remark(level)
+    run = doubts.queue(source)
+    assert doubts.send_quiet_again() == 0
+
+    PipelineRun.objects.filter(pk=run.pk).update(updated_at=timezone.now() - 2 * doubts.QUIET)
+
+    assert doubts.send_quiet_again() == 1
+    assert sent == [str(run.pk), str(run.pk)]
