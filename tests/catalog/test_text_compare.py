@@ -125,6 +125,16 @@ def test_a_reading_that_crosses_a_line_of_the_copy_keeps_the_line_break():
     assert [(p.ours, p.theirs) for p in places] == [("Bols", "Chapter the Tenth\nBowls")]
 
 
+def test_a_word_only_we_have_is_a_place_with_nothing_to_read_in_the_copy():
+    # Wuthering Heights, 29 December 2026: the copy's words at such a place are none, and
+    # putting line breaks between none of them failed the whole comparison
+    ours = "He sat sat down in one of the chairs of wood and waited for his supper."
+
+    places, _ = text_compare.places(_book(ours), {"a": _text(ours.replace("sat sat", "sat"))})
+
+    assert [(p.ours, p.theirs) for p in places] == [("sat", "")]
+
+
 LOST = "which his father had made with his own two hands"
 WHOLE = f"He sat down in one of the chairs of wood, {LOST}, and waited for his supper."
 BROKEN = WHOLE.replace(f"{LOST}, ", "")

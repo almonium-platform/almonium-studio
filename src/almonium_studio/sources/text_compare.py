@@ -195,10 +195,10 @@ def _across_lines(text: str, found: list[Word]) -> str:
     """
 
     parts = []
-    for word, following in zip(found, [*found[1:], None], strict=True):
+    for place, word in enumerate(found):
+        if place:
+            parts.append("\n" if "\n" in text[found[place - 1].end : word.start] else " ")
         parts.append(word.text)
-        if following is not None:
-            parts.append("\n" if "\n" in text[word.end : following.start] else " ")
     return "".join(parts)
 
 
