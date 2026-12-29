@@ -21,7 +21,9 @@ def test_one_form_can_have_multiple_uses_but_only_one_entry():
         affixes.validate([entry, entry])
 
 
-@pytest.mark.parametrize("patch", [{"form": "un"}, {"form": "-un"}, {"kind": "suffix"}, {"lexemes": []}])
+@pytest.mark.parametrize(
+    "patch", [{"form": "un"}, {"form": "-un"}, {"kind": "suffix"}, {"lexemes": []}]
+)
 def test_affixes_have_a_direction_and_their_own_shape(patch):
     entry = next(e for e in affixes.read("affixes.json") if e["form"] == "un-")
     with pytest.raises(ValidationError):
@@ -49,3 +51,28 @@ def test_review_levels_belong_to_individual_patterns():
     paired["patterns"][0]["level"] = "frequent"
     with pytest.raises(ValidationError):
         affixes.validate([paired])
+
+
+def test_reviewed_patterns_distinguish_result_classes_and_directions():
+    entries = {(e["language"], e["form"]): e for e in affixes.read("affixes.json")}
+
+    def uses(language, form):
+        return {(p["baseClass"], p["resultClass"]) for p in entries[language, form]["patterns"]}
+
+    assert {("verb", "verb"), ("noun", "noun"), ("noun", "adverb")} <= uses("en", "under-")
+    assert {("verb", "noun"), ("verb", "adjective")} <= uses("en", "-ing")
+    assert ("verb", "adjective") in uses("en", "-ed")
+    assert any(
+        base.startswith("noun") and result == "adjective" for base, result in uses("en", "-ed")
+    )
+    assert ("verb", "noun") in uses("en", "-or")
+    assert ("verbe", "adjectif") in uses("fr", "-eur")
+    assert ("существительное", "прилагательное") in uses("ru", "-ист")
+    assert ("глагол совершенного вида", "глагол несовершенного вида") in uses("ru", "-ва")
+    assert ("дієслово доконаного виду", "дієслово недоконаного виду") in uses("uk", "-увати")
+    countable = next(
+        p
+        for p in entries["de", "-heit"]["patterns"]
+        if any(e["word"] == "Peinlichkeit" for e in p["examples"])
+    )
+    assert countable["level"] == "restricted"
