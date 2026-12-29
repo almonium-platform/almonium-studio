@@ -20,9 +20,11 @@ def copy_of(page: str) -> tuple[str, str]:
 
     parts = urlsplit(page)
     host, path = (parts.hostname or "").lower(), parts.path
-    if host.endswith(".wikisource.org") and path.startswith("/wiki/"):
+    wikisource = host == "wikisource.org" or host.endswith(".wikisource.org")
+    if wikisource and path.startswith("/wiki/"):
         title = quote(unquote(path[len("/wiki/") :]), safe="")
-        language = host.split(".")[0]
+        # wikisource.org itself is the Wikisource of no one language: the export calls it mul
+        language = host.split(".")[0] if host.count(".") == 2 else "mul"
         return (
             Kind.WIKISOURCE,
             f"https://ws-export.wmcloud.org/?lang={language}&page={title}&format=epub-3",

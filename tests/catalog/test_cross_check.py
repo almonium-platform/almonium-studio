@@ -489,6 +489,11 @@ def test_a_copy_somebody_found_is_compared_though_the_catalogue_names_none(sourc
     ("page", "kind", "download"),
     [
         (
+            "https://wikisource.org/wiki/Professor_Unrat",
+            "wikisource",
+            "https://ws-export.wmcloud.org/?lang=mul&page=Professor_Unrat&format=epub-3",
+        ),
+        (
             "https://www.gutenberg.org/ebooks/22367",
             "gutenberg",
             "https://www.gutenberg.org/ebooks/22367.epub3.images",
