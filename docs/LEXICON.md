@@ -135,6 +135,21 @@ and exact local definitions or the complete guide index. It freezes these
 lookups in `lookup.json`. Both models reconsider only the entries that
 gained evidence, once, without seeing the original answers.
 
+To rate usefulness, assume the formation is genuine and ask what someone
+who knows the base meaning and the affix could infer before seeing the
+definition. A defining clue, a reusable grammatical contrast or a specific
+spelling change can be sufficient. An obvious pattern can be valuable.
+A connection that suggests the wrong reading gets a no. Reserve uncertain
+for a partial clue that leaves an important step unexplained. Check each
+sense separately, including any matching figurative meaning in the base.
+
+For calibration, `formation_plans.run_batches` also accepts the stage
+`usefulness`. Each entry supplies `id`, `word`, `definition`, `base`,
+`baseDefinition`, `form` and `guide`. This controlled task uses the same
+rubric with the link held fixed. It returns a rating and reason, leaving
+the morphological analysis untouched. Keep reference ratings out of the
+inputs. The normal pass does not buy an extra rating call.
+
 Differences in either judgement, scope, evidence or analysis, and any
 invalid references, go to Opus with both anonymous readings in varying
 order. Opus also independently audits a seeded 10% of agreements, rounded

@@ -304,3 +304,30 @@ def test_single_guide_word_ids_get_one_cached_group_correction(tmp_path, monkeyp
     assert run() == result and len(requests) == 2
     assert len(list((tmp_path / "receipts").glob("*.json"))) == 2
     assert requests[1]["input"] != requests[0]["input"]
+
+
+def test_fixed_sense_calibration_uses_the_same_rubric_without_reanalysing_the_word():
+    import jsonschema
+
+    trial = plans.request_for("opus", "usefulness", {"entries": [{"id": "example"}]})
+    for stage in ("first", "lookup", "judge", "audit"):
+        request = plans.request_for("astra", stage, PAYLOAD)
+        assert plans.USEFULNESS in request["instructions"]
+        assert request["schema"] != trial["schema"]
+    assert plans.USEFULNESS in trial["instructions"]
+    for value in ("yes", "uncertain", "no"):
+        item = dict(id="example", useful=value, why="The parts give a clue.")
+        jsonschema.validate(dict(items=[item]), trial["schema"])
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(dict(items=[dict(item, real="yes")]), trial["schema"])
+
+
+def test_same_formation_can_help_only_one_sense():
+    answer = opinion()
+    answer["links"].append(opinion(senses=[2], useful="no")["links"][0])
+    row = flow.compile_results({"a": PAYLOAD}, {"opus": {"a": answer}}, {}, {})[0]
+    assert row["errors"] == []
+    assert [(q["real"], q["state"]) for q in row["decisions"]] == [
+        ("yes", "shortlist"),
+        ("yes", "research"),
+    ]

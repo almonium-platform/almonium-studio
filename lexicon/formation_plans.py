@@ -11,7 +11,16 @@ import formation_catalogue
 import jsonschema
 from affix_pass import STUDIO, Held, pinned, save
 from current_models import seat
-from formation_review import RULES, SCHEMA, STAGES, compact, validate_ids
+from formation_review import (
+    FIXED_LINKS,
+    RULES,
+    SCHEMA,
+    STAGES,
+    USEFULNESS,
+    USEFULNESS_SCHEMA,
+    compact,
+    validate_ids,
+)
 
 SEATS = {"astra": seat("codex:astra:high"), "opus": seat("claude-code:opus:high")}
 
@@ -26,7 +35,7 @@ def ask_plan():
     if (
         request["seat"] not in SEATS.values()
         or request["purpose"] != "lexicon_entry"
-        or request["schema"] not in (SCHEMA, formation_catalogue.SCHEMA)
+        or request["schema"] not in (SCHEMA, formation_catalogue.SCHEMA, USEFULNESS_SCHEMA)
     ):
         raise ValueError("Unexpected formation request")
     if PipelineRun.objects.filter(status__in=["running", "queued"]).exists():
@@ -46,13 +55,18 @@ def ask_plan():
 
 
 def request_for(model, stage, payload):
-    catalogue = stage == "catalogue"
+    if stage == "catalogue":
+        instructions, schema = formation_catalogue.INSTRUCTIONS, formation_catalogue.SCHEMA
+    elif stage == "usefulness":
+        instructions, schema = FIXED_LINKS + USEFULNESS, USEFULNESS_SCHEMA
+    else:
+        instructions, schema = RULES + STAGES[stage], SCHEMA
     return dict(
         seat=SEATS[model],
         caller="formation_pass",
         purpose="lexicon_entry",
-        instructions=formation_catalogue.INSTRUCTIONS if catalogue else RULES + STAGES[stage],
-        schema=formation_catalogue.SCHEMA if catalogue else SCHEMA,
+        instructions=instructions,
+        schema=schema,
         input=compact(payload),
     )
 
