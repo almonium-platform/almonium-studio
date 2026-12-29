@@ -5994,6 +5994,30 @@ Not built: the tour has no case for a translation, its `when` or `no_word`.
   in; the owner's rule is who learns: a language is on the list for the readers who know it. What was written
   into Dutch stands in the entries. Dutch entries are translated as before.
 
+### 29 December 2026: Turkish, Arabic, Romanian and Persian on trial
+
+The owner: "stop dutch, add turkish, arabic, romanian, maybe persian too", and asked again how Sol and Astra
+compare, Codex being the plan with room. The pass got rules for the four (`OTHER_READERS`, `HANGING`, the checks of
+script) and `LEXICON_TRANSLATION_READERS` to name the languages of one run. None is on `READERS` yet.
+
+The trial: the 496 senses of 26 December (English, German, Polish), asked of three writers into thirteen languages
+at once (the nine and the four), under the rules of form, read by three judges (Fable, Opus, Astra). Work folder
+on andromeda: `~/lexicon/writers/translation-trial-20261229`. Faulted by two judges or more:
+
+| writer | first choices | all | called wrong | plan's share a thousand senses |
+|---|---|---|---|---|
+| Opus | 0.88% | 1.52% | 0.18% | $0.35 |
+| Astra | 0.89% | 1.60% | 0.17% | $1.20 |
+| Sol | 1.90% | 2.48% | 0.36% | $0.27 |
+
+First choices faulted, into each new language: Opus tr 0.8, ar 2.0, ro 0.8, fa 0.8; Astra tr 1.6, ar 1.4, ro 0.8,
+fa 1.8; Sol tr 2.8, ar 3.6, ro 1.8, fa 2.2. The faults read are faults of translation (another sense, an
+explanation for a word, the example translated), not of the form the rules ask for; one stray tatweel.
+
+What a week holds, measured on the fill: 94,000 senses into nine languages moved claude-almo's week by 21 points,
+so one such week is about 400,000 senses on Opus. At the plan's share Studio counts, a week of the larger Codex
+account is about 110,000 senses on Sol and 26,000 on Astra.
+
 ## Decisions
 
 - Opus at high effort writes. Low effort lost a blind comparison to the old entries 9:17; Haiku

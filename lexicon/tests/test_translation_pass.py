@@ -226,6 +226,7 @@ def test_a_language_without_entries_is_read_by_its_own_rules():
     assert translation_pass.refused("می\u200cشود", "en") == "a broken character"
     assert translation_pass.refused("در فارسی نمی\u200cآید", read_by="fa") is None
     assert translation_pass.written_as("fa", "به كسي کمک کردن") == "به کسی کمک کردن"
+    assert translation_pass.written_as("ar", "أجـاد شيئًا") == "أجاد شيئًا"
     # a word left in Latin letters for an Arabic reader was not translated, unless it is the name or abbreviation itself
     assert translation_pass.refused("help", "ar") == "no Arabic letter"
     assert translation_pass.refused("DVD", "ar", "DVD") is None

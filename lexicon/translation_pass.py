@@ -503,6 +503,8 @@ def written_as(reader, text):
         text = re.sub(SHORTENED[reader], r"\1", text)
     for other, own in OTHER_READERS.get(reader, {}).get("respell", {}).items():
         text = text.replace(other, own)
+    if reader in ("ar", "fa"):
+        text = text.replace("\u0640", "")  # the stroke that only stretches a word (أجـاد)
     return text
 
 
