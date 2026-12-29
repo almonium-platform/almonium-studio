@@ -7,9 +7,10 @@ from almonium_studio.sources import cross_check
 class Command(BaseCommand):
     help = (
         "Lay originals beside other copies of them. Without an option it prints what the last "
-        "check found; --queue asks for a check; --apply corrects the original's words, and names "
-        "what was made from it, which has to be corrected by hand where the misprint carried "
-        "over. A line marked ~ is a stretch other copies have that the models let stand."
+        "check found; --queue asks for a check; --apply corrects the words in the original and, "
+        "where they stand in them, in its levels, and names the translations, which are to be "
+        "read by hand. A line marked ~ is a stretch other copies have that was not put in, with "
+        "what each model called it (lost, apparatus, edition)."
     )
 
     def add_arguments(self, parser):
@@ -40,8 +41,11 @@ class Command(BaseCommand):
                     self.stdout.write(f"  corrected: {cross_check.apply(run)}")
                 except ValueError as error:
                     raise CommandError(str(error)) from error
+                run.refresh_from_db()
+                self.stdout.write(f"  in its levels: {run.summary['corrected_in_levels']}")
                 for made in cross_check.lineage(source)[1:]:
-                    self.stdout.write(f"  read the same places in {made.slug}")
+                    if made.language != source.language:
+                        self.stdout.write(f"  read the same places in {made.slug}")
 
     def _show(self, slug: str, summary: dict) -> None:
         beside = [copy for copy in summary["copies"] if copy.get("edition")]
@@ -63,7 +67,8 @@ class Command(BaseCommand):
                 continue
             self.stdout.write(
                 f"  ~ {row['block']} {row['before']}⟦{row['ours']}⟧{row['after']} "
-                f"<= {row['editions']} other edition(s): {row['theirs']}".replace("\n", " ")
+                f"<= {row['editions']} other edition(s), {'/'.join(row['verdicts'])}: "
+                f"{row['theirs']}".replace("\n", " ")
             )
         for gap in summary["missing"]:
             self.stdout.write(f"  lacks after {gap['after']}: {gap['text'][:120]}…")

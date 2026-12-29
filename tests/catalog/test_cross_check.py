@@ -226,6 +226,14 @@ def test_a_finished_book_is_only_reported_until_someone_applies_it(source, monke
         edition_type=Edition.EditionType.ADAPTATION,
         source_edition=source,
     )
+    german = _edition(
+        source.work,
+        "road-de",
+        ["Er setzte sich auf einen der Stühle aus Holz und wartete.", "Niemand kannte das Meer."],
+        edition_type=Edition.EditionType.MACHINE_TRANSLATION,
+        source_edition=source,
+    )
+    Edition.objects.filter(pk=german.pk).update(language="de")
     _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
     _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
     _run(source)
@@ -237,8 +245,11 @@ def test_a_finished_book_is_only_reported_until_someone_applies_it(source, monke
 
     call_command("cross_check", source.slug, "--apply")
     out = capsys.readouterr().out
-    assert "corrected: 1" in out and "read the same places in road-en-b1" in out
+    assert "corrected: 1" in out and "in its levels: 1" in out
     assert source.blocks.get(block_id="c1.p13").text == THEIRS
+    # the level kept the sentence and the misprint with it; a translation is only named
+    assert Edition.objects.get(slug="road-en-b1").blocks.get(block_id="c1.p13").text == THEIRS
+    assert "read the same places in road-de" in out
 
 
 def test_a_line_the_file_lost_is_put_back_and_one_the_models_let_stand_is_listed(
@@ -265,6 +276,51 @@ def test_a_line_the_file_lost_is_put_back_and_one_the_models_let_stand_is_listed
     _run(source)
 
     assert source.blocks.get(block_id="c1.p13").text == WHOLE
+
+
+def test_a_stretch_both_models_call_lost_goes_in_as_the_copy_prints_it(source, monkeypatch):
+    source.blocks.filter(block_id="c1.p13").update(text=BROKEN)
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(WHOLE, SECOND)})
+    asked = _models(monkeypatch, claude_code=("lost", ""), codex=("lost", ""))
+
+    run = _run(source)
+
+    # asked whether the words are lost, not whether ours is a misprint, and with its comma
+    assert "has a stretch of" in asked[0]["instructions"]
+    assert "1. (paragraph) " in asked[0]["input"]
+    assert source.blocks.get(block_id="c1.p13").text == WHOLE
+    assert run.summary["corrected"] == 1
+    assert run.summary["longer"][0]["verdicts"] == ["lost", "lost"]
+
+
+@pytest.mark.parametrize(
+    ("ours", "theirs"),
+    [
+        # speech: the marks open and close around words we have
+        (
+            "He sat down and waited for his supper.",
+            "He sat down “in the best chair my father ever made,” he said, and waited for his "
+            "supper.",
+        ),
+        # a line at the head of a paragraph may be another paragraph's, or a caption
+        (
+            "And waited for his supper in the kitchen.",
+            "He sat down in the chair his father had made. And waited for his supper in the "
+            "kitchen.",
+        ),
+    ],
+)
+def test_lost_speech_and_a_line_at_the_head_of_a_paragraph_are_listed(
+    source, monkeypatch, ours, theirs
+):
+    source.blocks.filter(block_id="c1.p13").update(text=ours)
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(theirs, SECOND)})
+    _models(monkeypatch, claude_code=("lost", ""), codex=("lost", ""))
+
+    run = _run(source)
+
+    assert source.blocks.get(block_id="c1.p13").text == ours
+    assert [row["correct"] for row in run.summary["findings"]] == [False]
 
 
 def test_a_heading_of_the_copy_is_not_put_into_the_paragraph_under_it(source, monkeypatch):

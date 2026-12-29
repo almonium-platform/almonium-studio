@@ -13,14 +13,25 @@ another word. A place is corrected when
 
 What goes in is always a wording another copy has, never a model's own. Words the others have
 and ours lacks are places like any other, up to forty of them: a line the file lost in the
-middle of a sentence is a misprint. A longer stretch the models let stand is still listed
-(``longer``), since a sentence that is gone leaves nothing ungrammatical behind.
+middle of a sentence is a misprint. A stretch of more than six such words is asked about on
+its own (``LOST_RULES``): asked whether ours is a misprint, both models called nearly every
+one a variant, since a sentence that is gone leaves nothing ungrammatical behind; asked
+whether the words are lost, a caption or heading, or another edition's, both found all 16
+stretches that had been put back by hand and 17 more in the 565 of 260 books (30 December
+2026). One both call lost goes in as the copy prints it, where it is plain prose inside a
+paragraph; speech, with quotation marks to open and close, and a line at the head of a
+paragraph are listed (``longer``) with what the models said.
 
 The check is optional: most books outside English and French have no second copy (26 December
 2026: 1 of 45 Russian originals). Such a book goes on as it is and its run says it was not
 cross-checked. The corrections are made by themselves only while the book is coming in: nothing
 is made from it and it is on no shelf. Of any other book the check only lists what it found;
-``manage.py cross_check --apply`` then corrects the original, and names what was made from it.
+``manage.py cross_check --apply`` then corrects the original and, where the same words stand in
+them, the levels made from it (``correct``), and names its translations.
+
+Every place is shown to the models. Until 30 December 2026 only the 420 likeliest of a book
+were, and fourteen published books had more (O Cortiço 1,657): the rest was looked at by
+nobody. A call costs a third of a cent.
 """
 
 from __future__ import annotations
@@ -72,10 +83,16 @@ LIBRARIES = (
     SourceDownload.Kind.ILIBRARY,
 )
 MAX_COPIES = 4
-# How many places one call shows, and how many of a book are shown at all: a badly scanned copy
-# in an older spelling differs in a thousand (Dom Casmurro). The likeliest are shown first.
+# How many places one call shows.
 PLACES_PER_CALL = 60
-MAX_PLACES = 420
+STRETCHES_PER_CALL = 50
+# How much of our paragraph is shown on each side of a stretch the others have.
+AROUND = (300, 220)
+# A stretch with one of these is speech or more than one paragraph: its marks open and close
+# around words we have, so it is not put in as printed.
+NOT_PLAIN = frozenset('"“”„«»\n')
+# How much of a paragraph stands on each side of a correction that is looked for in a level.
+LEVEL_CONTEXT = 14
 
 RULES = """You are a textual editor. A digital copy of a public-domain book is about to be read \
 by people learning its language. Below are places where our copy (A, marked ⟦ ⟧ in its sentence) \
@@ -98,6 +115,50 @@ change of word order shown in a neighbouring place.
 In "read" give the words that belong in ⟦ ⟧: for a misprint those of B, spelled and capitalised \
 as our copy spells and with the punctuation that belongs between them, otherwise those of A. Keep \
 "why" under ten words. Answer for every place."""
+
+LOST_RULES = """You are a textual editor. Our digital copy (A) of a public-domain book has \
+been compared with other copies of the same book (B). At each place below, B has a stretch of \
+words that A lacks. A's own words at that place are inside ⟦ ⟧ in its sentence; an empty ⟦⟧ \
+means A has nothing there. Decide what B's stretch is:
+
+- "lost": words of the author's running text that our copy has lost in typing or scanning: a \
+clause, a sentence or a line dropped from inside a sentence or from between two sentences of \
+the paragraph. Signs: A reads broken, abrupt or illogical without them; a reply or a step of \
+the narration is missing; or the missing words begin or end with the same words as their \
+neighbours in A, so that a typist's eye could skip from one to the other.
+- "apparatus": not the author's running text at this place: a heading, a running title, a line \
+of the contents, the caption of an illustration (it often repeats words of the text nearby), a \
+footnote, an editor's or transcriber's note, a line printed twice.
+- "edition": the wording of another edition: A reads complete and natural as it stands, and B \
+expands, rewrites or reorders it.
+- "unsure".
+
+Judge from what is shown; use no tools or files. Keep "why" under twelve words. Answer for \
+every place."""
+
+LOST_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["verdicts"],
+    "properties": {
+        "verdicts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["id", "verdict", "why"],
+                "properties": {
+                    "id": {"type": "integer"},
+                    "verdict": {
+                        "type": "string",
+                        "enum": ["lost", "apparatus", "edition", "unsure"],
+                    },
+                    "why": {"type": "string"},
+                },
+            },
+        }
+    },
+}
 
 SCHEMA = {
     "type": "object",
@@ -270,28 +331,6 @@ def _blocks(edition: Edition) -> list[tuple[str, str]]:
     )
 
 
-def _likeliest(places: list, blocks: list[tuple[str, str]]) -> list:
-    """At most ``MAX_PLACES``: two editions first, then a word we have once against one we know."""
-
-    if len(places) <= MAX_PLACES:
-        return places
-    from collections import Counter
-
-    known = Counter(word.folded for word in text_compare.words(blocks))
-
-    def rank(place):
-        ours = [text_compare.fold(word) for word in place.ours.split()]
-        theirs = [text_compare.fold(word) for word in place.theirs.split()]
-        return (
-            place.editions > 1,
-            bool(theirs) and all(known[word] for word in theirs),
-            bool(ours) and min(known[word] for word in ours) <= 1,
-        )
-
-    chosen = set(sorted(places, key=rank, reverse=True)[:MAX_PLACES])
-    return [place for place in places if place in chosen]
-
-
 def _question(edition: Edition, places: list, first: int) -> str:
     lines = [
         f"BOOK: {edition.title} — {edition.author} — language: {edition.language} — "
@@ -305,59 +344,118 @@ def _question(edition: Edition, places: list, first: int) -> str:
     return "\n".join(lines)
 
 
+def _is_stretch(place) -> bool:
+    return len(text_compare.WORD.findall(place.theirs)) > text_compare.MAX_WORDS
+
+
+def _stretches(edition: Edition, places: list, first: int, blocks: dict) -> str:
+    """The stretches the others have, each in more of our paragraph than a word needs."""
+
+    lines = [
+        f"BOOK: {edition.title} — {edition.author} — language: {edition.language} — "
+        f"first published: {edition.work.publication_year or 'unknown'}",
+        "",
+        "PLACES",
+    ]
+    for number, place in enumerate(places, first):
+        text, kind = blocks[place.block]
+        shown = (
+            f"{text[max(0, place.start - AROUND[0]) : place.start]}⟦{place.ours}⟧"
+            f"{text[place.end : place.end + AROUND[1]]}"
+        ).replace("\n", " ")
+        theirs = place.theirs.replace("\n", " ")
+        lines += [f"{number}. ({kind}) {shown}", f"   A: “{place.ours}”  B: “{theirs}”"]
+    return "\n".join(lines)
+
+
 def _verdicts(run: PipelineRun, places: list) -> list[list[dict]]:
-    """What each model says of each place. An answer already paid for is found again."""
+    """What each model says of each place. An answer already paid for is found again.
+
+    A word is asked about as a misprint; a stretch the others have, whether it is lost.
+    """
 
     from almonium_studio.spending import outside_calls
     from almonium_studio.spending.plan_health import plan_of_seat
 
+    edition = run.edition
+    blocks = {
+        block: (text, kind)
+        for block, text, kind in edition.blocks.values_list("block_id", "text", "block_type")
+    }
     said: list[list[dict]] = [[] for _ in places]
-    for start in range(0, len(places), PLACES_PER_CALL):
-        shown = places[start : start + PLACES_PER_CALL]
-        # a run that says nothing for half an hour is taken for dead
-        run.progress = 100 * start // len(places)
-        run.save(update_fields=["progress", "updated_at"])
-        for seat in _seats():
-            answer = outside_calls.ask(
-                {
-                    "seat": seat,
-                    "purpose": "cross_check",
-                    "caller": "cross-check",
-                    "instructions": RULES,
-                    "input": _question(run.edition, shown, start + 1),
-                    "schema": SCHEMA,
-                },
-                pipeline_run=run,
+    words = [number for number, place in enumerate(places) if not _is_stretch(place)]
+    stretches = [number for number, place in enumerate(places) if _is_stretch(place)]
+    asked = 0
+    for numbers, size, rules, schema in (
+        (words, PLACES_PER_CALL, RULES, SCHEMA),
+        (stretches, STRETCHES_PER_CALL, LOST_RULES, LOST_SCHEMA),
+    ):
+        for start in range(0, len(numbers), size):
+            shown = [places[number] for number in numbers[start : start + size]]
+            # a run that says nothing for half an hour is taken for dead
+            run.progress = 100 * asked // len(places)
+            run.save(update_fields=["progress", "updated_at"])
+            asked += len(shown)
+            question = (
+                _question(edition, shown, start + 1)
+                if rules is RULES
+                else _stretches(edition, shown, start + 1, blocks)
             )
-            if answer["status"] == "held":
-                raise Held(plan_of_seat(gateway.route(seat)))
-            if answer["status"] != "completed":
-                raise RuntimeError(answer.get("error") or "The cross-check got no answer.")
-            by_id = {row["id"]: row for row in json.loads(answer["text"])["verdicts"]}
-            for number in range(len(shown)):
-                row = by_id.get(start + number + 1)
-                if row:
-                    said[start + number].append({**row, "seat": seat})
+            for seat in _seats():
+                answer = outside_calls.ask(
+                    {
+                        "seat": seat,
+                        "purpose": "cross_check",
+                        "caller": "cross-check",
+                        "instructions": rules,
+                        "input": question,
+                        "schema": schema,
+                    },
+                    pipeline_run=run,
+                )
+                if answer["status"] == "held":
+                    raise Held(plan_of_seat(gateway.route(seat)))
+                if answer["status"] != "completed":
+                    raise RuntimeError(answer.get("error") or "The cross-check got no answer.")
+                by_id = {row["id"]: row for row in json.loads(answer["text"])["verdicts"]}
+                for place, number in enumerate(numbers[start : start + size], start + 1):
+                    if row := by_id.get(place):
+                        said[number].append({**row, "seat": seat})
     return said
 
 
-def _finding(place, said: list[dict]) -> dict | None:
-    """A place at least one model calls a misprint, and whether that is enough to correct it."""
+def _as_printed(place, kind: str) -> str | None:
+    """A lost stretch as the copy prints it, where it can go in so: plain prose of one
+    paragraph, after words of ours. Speech and a line at a paragraph's head are for a person.
+    """
 
-    against = [row for row in said if row["verdict"] == "misprint"]
+    stretch = place.stretch
+    plain = stretch and not NOT_PLAIN & set(stretch) and not stretch.startswith(("—", "–"))
+    inside = not place.ours and place.before.strip() and kind == "paragraph"
+    return stretch if plain and inside else None
+
+
+def _finding(place, said: list[dict], kind: str = "paragraph") -> dict | None:
+    """A place at least one model calls a misprint or lost words, and whether that is enough
+    to correct it."""
+
+    against = [row for row in said if row["verdict"] in ("misprint", "lost")]
     if not against:
         return None
-    # only a wording another copy has goes in; the model gives it our spelling and its commas
-    theirs = [text_compare.fold(word) for word in text_compare.WORD.findall(place.theirs)]
-    read = next(
-        (
-            row["read"].strip()
-            for row in against
-            if [text_compare.fold(word) for word in text_compare.WORD.findall(row["read"])]
-            == theirs
-        ),
-        None,
-    )
+    if any(row["verdict"] == "lost" for row in against):
+        read = _as_printed(place, kind)
+    else:
+        # only a wording another copy has goes in; the model gives it our spelling and commas
+        theirs = [text_compare.fold(word) for word in text_compare.WORD.findall(place.theirs)]
+        read = next(
+            (
+                row["read"].strip()
+                for row in against
+                if [text_compare.fold(word) for word in text_compare.WORD.findall(row["read"])]
+                == theirs
+            ),
+            None,
+        )
     enough = len(against) >= (1 if place.editions > 1 else 2)
     return {
         "block": place.block,
@@ -392,12 +490,17 @@ def check(run: PipelineRun) -> str:
         for beside in used:
             if beside.name == copy["page"]:
                 copy |= {"edition": beside.edition, "differences": len(beside.differences)}
-    judged = _likeliest(places, blocks)
+    judged = places
     try:
         said = _verdicts(run, judged)
     except Held as held:
         return str(held)
-    findings = [found for found in map(_finding, judged, said) if found]
+    kinds = dict(edition.blocks.values_list("block_id", "block_type"))
+    findings = [
+        found
+        for place, rows in zip(judged, said, strict=True)
+        if (found := _finding(place, rows, kinds.get(place.block, "")))
+    ]
     gaps = text_compare.missing(used, text_compare.words(blocks))
     report = run.summary.get("report", False)
     run.summary = {
@@ -468,17 +571,90 @@ def edits(edition: Edition, findings: list[dict]) -> dict:
     return {pk: sorted(rows) for pk, rows in found.items()}
 
 
+def _near(text: str, tail: bool) -> str:
+    """About ``LEVEL_CONTEXT`` characters next to a place, begun or ended at a word."""
+
+    if tail:
+        cut = text[-LEVEL_CONTEXT:]
+        return cut[cut.find(" ") + 1 :] if " " in cut and len(text) > LEVEL_CONTEXT else cut
+    cut = text[:LEVEL_CONTEXT]
+    return cut[: cut.rfind(" ")] if " " in cut and len(text) > LEVEL_CONTEXT else cut
+
+
+def _level_edit(text: str, row: dict) -> Edit | None:
+    """The correction in a level's paragraph, where the original's words stand in it once."""
+
+    before, after = _near(row["before"], True), _near(row["after"], False)
+    if len(before.strip()) < 4 or len(after.strip()) < 4:
+        return None
+    old = before + row["ours"] + after
+    if text.count(old) != 1:
+        return None
+    read = row["read"]
+    if not row["ours"]:
+        read += "" if read.endswith(("-", "'", "’")) else " "
+        if before + read + after in text:
+            return None
+    start = text.index(old) + len(before)
+    end = start + len(row["ours"])
+    if not read and text[end : end + 1] == " ":
+        end += 1
+    return Edit(start, end, read)
+
+
+def correct(
+    edition: Edition, findings: list[dict], *, reason: str = "misprint", but=None
+) -> tuple[int, int]:
+    """Put these corrections into the original, and into what was made from it in its language.
+
+    A level keeps most of the original's sentences, and the misprint with them: it is corrected
+    there where the same words stand once (``_level_edit``). A translation is not touched; its
+    writer read the word in its sentence and mostly wrote what was meant. Of a finished book
+    every edition must stand afterwards as it stood (``spelling_mend.carried_out``), or
+    nothing is changed and ``ValueError`` says why. Returns how many places were corrected in
+    the original and in the levels.
+    """
+
+    from almonium_studio.spellings.spelling_mend import carried_out
+
+    changes = edits(edition, findings)
+    count = sum(map(len, changes.values()))
+    if not count:
+        return 0, 0
+    family = lineage(edition)
+    if len(family) == 1:
+        clean(edition, Cleaning(reason=reason, edits=changes), apply=True, but=but)
+        return count, 0
+    in_levels = 0
+    for made in family[1:]:
+        if made.language != edition.language:
+            continue
+        held = {
+            block.block_id: block
+            for block in made.blocks.filter(block_id__in={row["block"] for row in findings})
+        }
+        for row in findings:
+            block = held.get(row["block"])
+            edit = block and _level_edit(block.text, row)
+            if edit and not any(
+                edit.start < other.end and other.start < edit.end
+                for other in changes.get(block.pk, [])
+            ):
+                changes.setdefault(block.pk, []).append(edit)
+                in_levels += 1
+    with transaction.atomic():
+        carried_out(edition, family, {pk: sorted(rows) for pk, rows in changes.items()}, reason)
+    return count, in_levels
+
+
 @transaction.atomic
 def apply(run: PipelineRun, *, but: PipelineRun | None = None) -> int:
-    """Correct the original's words. What was made from it is not touched here."""
+    """Correct the words two sources agree on, in the original and in its levels."""
 
     edition = Edition.objects.select_related("work").get(pk=run.edition_id)
     wanted = [row for row in run.summary["findings"] if row["correct"]]
-    changes = edits(edition, wanted)
-    if changes:
-        clean(edition, Cleaning(reason="misprint", edits=changes), apply=True, but=but)
-    count = sum(map(len, changes.values()))
-    run.summary = {**run.summary, "corrected": count}
+    count, in_levels = correct(edition, wanted, but=but)
+    run.summary = {**run.summary, "corrected": count, "corrected_in_levels": in_levels}
     run.save(update_fields=["summary", "updated_at"])
     return count
 

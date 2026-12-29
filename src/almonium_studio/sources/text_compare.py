@@ -68,6 +68,8 @@ class Copy:
     missing: list[tuple[int, str]]
     covered: list[tuple[int, int]] = field(default_factory=list)
     edition: int = 0
+    # the copy's own letters and punctuation of a stretch we lack, by the same place
+    stretches: dict[tuple[int, int], str] = field(default_factory=dict)
 
     def covers(self, start: int, end: int) -> bool:
         place = bisect_left(self.covered, (start + 1, 0)) - 1
@@ -90,6 +92,8 @@ class Place:
     editions: int
     before: str
     after: str
+    # a stretch the others have and ours lacks, as the copy prints it up to its next word
+    stretch: str = ""
 
 
 def fold(word: str) -> str:
@@ -168,7 +172,7 @@ def against(ours: list[Word], name: str, text: str) -> Copy:
     """Our text beside one other copy."""
 
     theirs = words([("", text)])
-    differences, missing, covered, same = {}, [], [], 0
+    differences, missing, covered, same, stretches = {}, [], [], 0, {}
     mine, others = [word.folded for word in ours], [word.folded for word in theirs]
     for kind, a, b, c, d in _differences(mine, others):
         if kind == "same":
@@ -184,7 +188,10 @@ def against(ours: list[Word], name: str, text: str) -> Copy:
             missing.append((a, reading))
         if kind == "other" and whole and "".join(mine[a:b]) != "".join(others[c:d]):
             differences[(a, b)] = _across_lines(text, theirs[c:d])
-    return Copy(name, differences, same / max(1, len(ours)), missing, covered)
+            if a == b and d - c > MAX_WORDS:
+                end = theirs[d].start if d < len(theirs) else len(text)
+                stretches[(a, b)] = text[theirs[c].start : end].rstrip()
+    return Copy(name, differences, same / max(1, len(ours)), missing, covered, stretches=stretches)
 
 
 def _across_lines(text: str, found: list[Word]) -> str:
@@ -313,16 +320,25 @@ def places(
             continue
         start, end = (first.start, ours[b - 1].end) if b > a else (first.start, first.start)
         text = by_block[first.block]
+        theirs = sorted(reading for _, reading in readings)[0]
         found.append(
             Place(
                 block=first.block,
                 start=start,
                 end=end,
                 ours=text[start:end],
-                theirs=sorted(reading for _, reading in readings)[0],
+                theirs=theirs,
                 editions=editions,
                 before=text[max(0, start - _CONTEXT[0]) : start],
                 after=text[end : end + _CONTEXT[1]],
+                stretch=next(
+                    (
+                        copy.stretches[(a, b)]
+                        for copy in copies
+                        if copy.differences.get((a, b)) == theirs and (a, b) in copy.stretches
+                    ),
+                    "",
+                ),
             )
         )
     return found, copies
