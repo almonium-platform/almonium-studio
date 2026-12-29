@@ -804,6 +804,12 @@ class _Edition:
                 title=" ".join(heading.text.split())[:500],
                 analysis_role=old.analysis_role,
             )
+            named = " ".join(old.title.split())
+            if named and named == chapter.title and not _opens_with_heading(old):
+                # the import called the chapter by this heading, the first it found in it; what
+                # stands above it is the end of the chapter before
+                self.archive["titles"].append([old.sequence, old.title, ""])
+                Chapter.objects.filter(pk=old.pk).update(title="")
             moving = old.blocks.filter(sequence__gte=heading.sequence).order_by("sequence")
             # ``updated_at`` is left alone: a translation's request is filed under it
             for place, pk in enumerate(list(moving.values_list("pk", flat=True)), 1):
@@ -1592,6 +1598,13 @@ def _content(edition: Edition) -> str:
     from almonium_studio.catalog.content_hashes import _edition_content_hash
 
     return _edition_content_hash(edition)
+
+
+def _opens_with_heading(chapter: Chapter) -> bool:
+    """Whether a chapter's first words are a heading: then its name is its own."""
+
+    first = chapter.blocks.exclude(text="").order_by("sequence").first()
+    return first is not None and first.block_type == ContentBlock.BlockType.HEADING
 
 
 def _level_passed(edition: Edition) -> bool:

@@ -35,6 +35,7 @@ import statistics
 from typing import Any
 
 from almonium_studio.catalog.front_matter import chapter_roles, prose_words
+from almonium_studio.ingest.common import further_pieces
 from almonium_studio.models import BlockType, BookArtifact
 
 # A book this long cut into this few pieces was not cut at its chapters.
@@ -51,6 +52,12 @@ TINY_CHAPTER_SHARE = 0.25
 # Dernier Jour d'un condamné, with Hugo's long preface). Guessed from titles, Mumu came out
 # at 0% (the story untitled, its editor's notes the one "chapter") and Just So Stories at 46%.
 STORY_SHARE = 0.60
+# Nameless chapters of nearly one length are our own cuts, which must say so
+# (``Chapter.continues``): authors do not write by the page. This many of them, of at least
+# this length, and this share within a tenth of the middle one.
+PIECES_LEAST = 3
+PIECE_CHARS = 8_000
+PIECES_EVEN_SHARE = 0.6
 # Less text than this is a title page, a list of editions or a book of pictures, not a book.
 MIN_BOOK_CHARS = 2_000
 # Prose whose paragraphs are the lines of the print: enough of them to tell, none longer than
@@ -214,6 +221,17 @@ def unreadable_file(path, *, title: str = "", language: str = "") -> str | None:
     return unreadable(measure(artifact))
 
 
+def unmarked_pieces(chars: list[int]) -> int:
+    """How many of the nameless chapters, given by their lengths, look like cuts of ours."""
+
+    if len(chars) < PIECES_LEAST:
+        return 0
+    middle = statistics.median(chars)
+    even = sum(1 for length in chars if abs(length - middle) <= 0.1 * middle)
+    cuts = middle >= PIECE_CHARS and even >= max(PIECES_LEAST, PIECES_EVEN_SHARE * len(chars))
+    return len(chars) if cuts else 0
+
+
 def measure(artifact: BookArtifact) -> dict[str, Any]:
     """What ingest would store of this book, in numbers: chapters, their roles, sizes, titles."""
 
@@ -240,6 +258,8 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
     )
     for chapter, role in zip(ordered, roles, strict=True):
         chapter["role"] = role
+    for sequence in further_pieces(artifact.blocks):
+        chapters[sequence]["goes_on"] = True
     body = [chapter for chapter in ordered if chapter["role"] == "body"]
     body_chars = sum(chapter["chars"] for chapter in body)
     body_numbers = {
@@ -269,6 +289,9 @@ def measure(artifact: BookArtifact) -> dict[str, Any]:
         ),
         "median_body_chars": int(statistics.median(c["chars"] for c in body)) if body else None,
         "tiny_body_chapters": sum(1 for c in body if c["chars"] < TINY_CHAPTER_CHARS),
+        "unmarked_pieces": unmarked_pieces(
+            [c["chars"] for c in body if not c["title"] and not c.get("goes_on")]
+        ),
         "first_sequence": min(chapters) if chapters else None,
         "first_role": ordered[0]["role"] if ordered else None,
         "matter_titles_in_body": [
@@ -303,6 +326,8 @@ def judge(metrics: dict[str, Any]) -> tuple[str, list[str]]:
     tiny = metrics["tiny_body_chapters"]
     if body and tiny / body > TINY_CHAPTER_SHARE:
         reasons.append(f"{tiny} of {body} body chapters under {TINY_CHAPTER_CHARS} characters")
+    if pieces := metrics.get("unmarked_pieces"):
+        reasons.append(f"{pieces} nameless chapters of nearly one length")
     if said := unreadable(metrics):
         reasons.append(
             f"hardly any text: {chars:,} characters"
@@ -326,6 +351,7 @@ REASON_KINDS = (
     ("matter_in_story", re.compile(r"^matter pages counted as body: ")),
     ("small_story", re.compile(r"^the story is ")),
     ("tiny_chapters", re.compile(r" body chapters under \d+ characters$")),
+    ("unmarked_pieces", re.compile(r" nameless chapters of nearly one length$")),
     ("hardly_any_text", re.compile(r"^hardly any text: ")),
     ("no_paragraph_breaks", re.compile(r"^a paragraph of ")),
     ("prose_as_verse", re.compile(r" lines of prose set as verse$")),

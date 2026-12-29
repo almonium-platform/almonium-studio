@@ -331,3 +331,20 @@ def test_every_reason_the_judgement_gives_has_a_kind_to_be_counted_by():
         ["the story is 46% of the text", "x"],
     )
     assert read_note("Shape ok: 12 body chapter(s) of 14") == ("ok", "12 body chapter(s) of 14", [])
+
+
+def test_nameless_chapters_of_one_length_are_cuts_that_do_not_say_so():
+    from almonium_studio.sources.source_shape import reason_kind, unmarked_pieces
+
+    # Der Schimmelreiter: twelve "chapters" of one story, the last what was left of it
+    rider = [19_400, 19_800, 18_700, 19_600, 19_700, 19_500, 19_800, 19_300, 19_400, 19_900, 14_000]
+    assert unmarked_pieces(rider) == 11
+    # a book in letters, and three nameless parts of an author's
+    assert unmarked_pieces([3_900, 6_300, 1_400, 6_800, 1_900, 2_500, 1_600]) == 0
+    assert unmarked_pieces([12_000, 31_000, 22_000]) == 0
+    assert unmarked_pieces([19_000, 19_100]) == 0
+    # aphorisms and diary entries are of one length and short
+    assert unmarked_pieces([700, 710, 690, 705]) == 0
+
+    verdict, reasons = judge(metrics(unmarked_pieces=11))
+    assert verdict == "suspect" and [reason_kind(r) for r in reasons] == ["unmarked_pieces"]

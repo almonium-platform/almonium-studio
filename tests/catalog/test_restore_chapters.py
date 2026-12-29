@@ -7,7 +7,13 @@ import pytest
 from django.core.management import CommandError, call_command
 
 from almonium_studio.alignment.parallel_content import inherited_pairs, pair_hash
-from almonium_studio.catalog.models import AIRun, ContentBlock, Edition, EditionArtifact
+from almonium_studio.catalog.models import (
+    AIRun,
+    Chapter,
+    ContentBlock,
+    Edition,
+    EditionArtifact,
+)
 from almonium_studio.difficulty.chapter_analysis import (
     PART_READ,
     analyze_chapters,
@@ -230,3 +236,18 @@ def test_a_book_whose_readings_are_lost_is_not_read_whole(
             assert row == before[row["id"]]
     # asked for the whole book later, it reads the whole book
     assert queue_analysis(str(original.pk)).summary["only"] == []
+
+
+def test_what_stands_above_a_heading_that_named_the_chapter_loses_the_name(swallowed, asked):
+    """L'Épave: the import called the last pages of Boule de Suif by the tale that follows."""
+
+    for one in swallowed:
+        heading = one.blocks.get(block_id=INSIDE)
+        Chapter.objects.filter(pk=heading.chapter_id).update(title=heading.text)
+
+    clean(swallowed[0], Cleaning(reason="x", splits=[INSIDE]), apply=True)
+
+    for one in swallowed:
+        heading = one.blocks.select_related("chapter").get(block_id=INSIDE)
+        above = one.chapters.get(sequence=heading.chapter.sequence - 1)
+        assert heading.chapter.title == heading.text and above.title == ""

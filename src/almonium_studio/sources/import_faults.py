@@ -72,6 +72,7 @@ REASONS = {
     "few_chapters": "A long book in one or two chapters",
     "one_big_chapter": "One chapter holds much of the book",
     "tiny_chapters": "Many chapters of a few lines",
+    "unmarked_pieces": "Pieces of a chapter that stand as chapters (mark_pieces)",
     "matter_in_story": "A contents list or a preface counted as the story",
     CHAPTERS_WARNING: "The source check doubts the chapter division",
     NAMELESS_NOTE: "Chapters without a name",
