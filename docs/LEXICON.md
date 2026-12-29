@@ -5919,6 +5919,23 @@ One place stays one place: *о ком/о чём* (the Russian rule's own spellin
 
 Not built: the tour has no case for a translation, its `when` or `no_word`.
 
+### 29 December 2026: the servers, the levels above B1, and Dutch
+
+- **Where it runs.** The fill moved from the laptop to andromeda's dictionary workspace: the work folder is
+  `~/lexicon/writers/translations-20261229`, the unit `almonium-translation-fill` (script `run.sh` in that folder,
+  `EnvironmentFile` one of the writers' for the gateway's address and secret). With `ALMONIUM_GATEWAY_URL` set
+  every call goes to the Studio's question queue and runs on whichever of the three servers has room; the entries
+  are written on andromeda, where they are published from. B1's last 55,001 senses took an hour (30 batches a
+  minute with 40 calls at once, 7 on the laptop) and 14 points of one Claude week.
+- **The work folder is the record.** `fill` knows a sense was asked from the batches of its work folder, so the
+  folder that runs must hold every earlier batch and answer: the laptop's were copied there first.
+- **Above B1.** The owner: "now do B2 and above the same way". `fill --levels A1,A2,B1,B2,C1,C2` over the twelve
+  entry languages drew 662,302 senses into 26,082 batches (B2 206,659, C1 262,486, C2 172,419, and 20,738 easy
+  senses of entries written since the 26th). Senses without a level (names) are not drawn.
+- **Dutch is no longer translated into** (`READERS`). The list had been the languages the dictionary has entries
+  in; the owner's rule is who learns: a language is on the list for the readers who know it. What was written
+  into Dutch stands in the entries. Dutch entries are translated as before.
+
 ## Decisions
 
 - Opus at high effort writes. Low effort lost a blind comparison to the old entries 9:17; Haiku

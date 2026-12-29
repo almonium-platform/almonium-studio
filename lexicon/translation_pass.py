@@ -67,8 +67,10 @@ from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, fill_v4  # noq
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_TRANSLATION_DIR", Path.home() / ".cache/almonium-translations/work"))
-# the languages a reader may know: the ten the dictionary has entries in
-READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl", "nl")
+# the languages a sense is translated into: those a reader may know. Chosen by who learns, not by what the
+# dictionary has entries in. Dutch was one until 29 December 2026 (the owner: its readers learn through English);
+# what was written into it stands in the entries, nothing more is asked.
+READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl")
 EASY = ("A1", "A2", "B1")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # the letters each of the two has and the other lacks: a Ukrainian word with one of Russian's is a Russian word respelled

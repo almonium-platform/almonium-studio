@@ -112,7 +112,7 @@ PARTS = {
     ("note_fields.py", "SIDES"): (DECIDE, "a language whose adjectives stand on either side of the noun"),
     ("note_forms.py", "FEMININE_IS_A_FORM"): (DECIDE, "a language whose nouns and adjectives are listed with a feminine form"),
     ("note_pass.py", "SLAVIC"): (DECIDE, "a language with aspect pairs and animacy, for the pass that reads notes into fields"),
-    ("translation_pass.py", "READERS"): (DECIDE, "the languages a sense is translated into: a language a reader may know, once the dictionary has entries in it"),
+    ("translation_pass.py", "READERS"): (DECIDE, "the languages a sense is translated into: a language a reader may know, whether or not the dictionary has entries in it"),
     ("translation_pass.py", "HARD"): (DECIDE, "a few words of a language whose translation turns on the sense, for a trial of the translation pass in it"),
     ("translation_pass.py", "NOT_OF"): (DECIDE, "letters a language lacks that a neighbour written in the same script has, so that a translation in the neighbour's spelling is refused"),
     ("translation_pass.py", "FULL_PLACE"): (DECIDE, "the full words a writer may give for an open place in a translation where the language's entries write an abbreviation: asked about once more"),
