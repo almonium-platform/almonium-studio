@@ -14,6 +14,11 @@ keeps only what is open. Cross-repository work names its repository.
   565 stretches of 260 books the old question found none of the 16 put back by hand; the new
   one found all 16 and 17 more. `cross_check --apply` now corrects the levels too where the
   same words stand (`cross_check.correct`). Decisions, "Every difference is judged".
+- A copy once found to be of our own edition stays so when the book is compared again
+  (`cross_check._own_edition`). Every corrected word is one more difference from the file
+  the book came from: after its seventy corrections *Wuthering Heights*' own first edition
+  counted as another edition, its agreeing with us silenced the third copy's readings, and
+  the comparison of 30 December showed 1 place of 525 (*Dom Casmurro* 0 of 1,036).
 - A second copy of a book that somebody found is kept on the work and compared with ours
   before what the catalogue lists (`OtherCopy`, migration `0134`, `manage.py other_copy`;
   `cross_check --queue --again` compares a text once more). 87 of 260 published originals had

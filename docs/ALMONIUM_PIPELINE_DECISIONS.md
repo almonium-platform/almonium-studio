@@ -5384,7 +5384,9 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
   sentence that is gone leaves nothing ungrammatical behind.
 - **Which copies count as one**: two that share half of their differences from ours
   (`SAME_EDITION` = 0.5) were set from one edition. A copy with under `OURS_PER_10K` = 5
-  differences in ten thousand words is of our own edition and proves nothing.
+  differences in ten thousand words is of our own edition and proves nothing; and a copy once
+  found to be so stays so (`cross_check._own_edition`, 30 December 2026), since every word
+  corrected in ours is one more difference from the file it came from.
 - **Who decides**: the two models of `CROSS_CHECK_SEATS`, each alone. Where copies of two editions
   agree against ours, one model calling ours a misprint is enough: on *Der Prozess* one of the
   two called 12 of the 25 variants, both famous ones among them. With one other edition both

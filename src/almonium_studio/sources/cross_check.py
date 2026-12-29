@@ -301,6 +301,27 @@ def copies_known(edition: Edition) -> list[dict]:
     return found[:MAX_COPIES]
 
 
+def _own_edition(edition: Edition) -> set[str]:
+    """The copies an earlier comparison found to be of our own edition. They stay so.
+
+    Every word corrected in ours is one more difference from the file it came from. After
+    seventy corrections the first edition of Wuthering Heights, which is our text, differed
+    from ours enough to count as another edition, and where it read as we do the place was
+    taken for the third copy's own variant: 524 of 525 places were shown to nobody when the
+    book was compared again (30 December 2026).
+    """
+
+    earlier = edition.pipeline_runs.filter(
+        stage=PipelineRun.Stage.CROSS_CHECK, status=PipelineRun.Status.SUCCEEDED
+    ).values_list("summary", flat=True)
+    return {
+        copy["page"]
+        for summary in earlier
+        for copy in summary.get("copies", [])
+        if copy.get("edition") == 0 and "differences" in copy
+    }
+
+
 def _read(copy: dict, language: str) -> str:
     """The text of another copy, read by the same import as our books."""
 
@@ -488,7 +509,10 @@ def check(run: PipelineRun) -> str:
         copies = []
     blocks = _blocks(edition)
     places, used = text_compare.places(
-        blocks, _texts(edition, copies), {copy["page"] for copy in copies if copy["kind"] in KIN}
+        blocks,
+        _texts(edition, copies),
+        {copy["page"] for copy in copies if copy["kind"] in KIN},
+        _own_edition(edition),
     )
     for copy in copies:
         copy.pop("url")

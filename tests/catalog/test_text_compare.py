@@ -46,6 +46,22 @@ def test_a_copy_of_our_own_edition_checks_nothing():
     assert copies[0].edition == 0
 
 
+def test_the_file_the_book_came_from_agreeing_with_us_proves_nothing():
+    # ours has been corrected in many places since: its own file now differs like an edition
+    other = "They had long known that the harbour was empty of ships."
+    mended = [line.replace("slowly", "slowlie") for line in FILLER]
+    ours = _book(OURS, other)
+    texts = {
+        "own": "\n".join([*mended[:12], OURS, other, *mended[12:]]),
+        "b": _text(THEIRS, other),
+    }
+
+    assert not text_compare.places(ours, texts)[0]
+    found, copies = text_compare.places(ours, texts, own={"own"})
+    assert [(p.ours, p.theirs) for p in found if p.ours == "bols"] == [("bols", "wood")]
+    assert {copy.name: copy.edition for copy in copies}["own"] == 0
+
+
 def test_a_place_where_another_edition_reads_as_we_do_is_left():
     other = "They had long known that the harbour was empty of ships."
     ours, texts = (

@@ -253,11 +253,12 @@ def _style(copy: Copy, ours: list[Word]) -> tuple[set[tuple[int, int]], set[tupl
     return style, perhaps
 
 
-def _editions(copies: list[Copy], total: int, kin: set[str]) -> None:
+def _editions(copies: list[Copy], total: int, kin: set[str], own: set[str]) -> None:
     """Number the copies by the edition they were set from; 0 is ours.
 
     The copies named in ``kin`` descend from one another, so they are one edition however
-    much one of them has been corrected.
+    much one of them has been corrected. Those named in ``own`` are known to be of our own
+    edition, however many words of ours have been corrected since.
     """
 
     def theirs(copy):
@@ -266,7 +267,7 @@ def _editions(copies: list[Copy], total: int, kin: set[str]) -> None:
     found: list[tuple[int, set]] = []
     for copy in copies:
         said = theirs(copy)
-        if len(said) * 10_000 < OURS_PER_10K * total:
+        if copy.name in own or len(said) * 10_000 < OURS_PER_10K * total:
             copy.edition = 0
             continue
         for number, known in found:
@@ -284,15 +285,19 @@ def _editions(copies: list[Copy], total: int, kin: set[str]) -> None:
 
 
 def places(
-    blocks, texts: dict[str, str], kin: set[str] = frozenset()
+    blocks, texts: dict[str, str], kin: set[str] = frozenset(), own: set[str] = frozenset()
 ) -> tuple[list[Place], list[Copy]]:
-    """The places worth a model's look, and the copies that are copies of this book."""
+    """The places worth a model's look, and the copies that are copies of this book.
+
+    ``own`` names copies known to be of our own edition (the file the book came from): where
+    such a copy reads as we do it proves nothing.
+    """
 
     blocks = [(block, text) for block, text in blocks if text.strip()]
     by_block, ours = dict(blocks), words(blocks)
     copies = [against(ours, name, text) for name, text in texts.items()]
     copies = [copy for copy in copies if copy.is_a_copy(len(ours))]
-    _editions(copies, len(ours), kin)
+    _editions(copies, len(ours), kin, own)
     styles = {copy.name: _style(copy, ours) for copy in copies}
     spots = sorted(
         {spot for copy in copies for spot in copy.differences if spot not in styles[copy.name][0]}
