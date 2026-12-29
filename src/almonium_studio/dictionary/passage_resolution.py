@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from almonium_studio.catalog.models import PassageResolution
 from almonium_studio.dictionary import book_enrichment, book_senses, sense_candidates
+from almonium_studio.jobs import waiting
 from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing import word_senses
 from almonium_studio.processing.sense_instructions import instructions
@@ -88,6 +89,10 @@ def submit(language, text, target=None, word_start=None):
         job.status = "pending"
         job.save(update_fields=["status", "updated_at"])
         transaction.on_commit(lambda: resolve_passage.delay(key))
+    elif job.status == "pending":
+        # A waiting reader polls every two seconds. Otherwise every step, including
+        # the final write, would have to wait for the next 30-second clock round.
+        transaction.on_commit(lambda: waiting.send_if_due(resolve_passage.name, [key]), robust=True)
     if job.status != "completed":
         return {"status": job.status}
     return _completed(job)

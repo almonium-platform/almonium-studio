@@ -124,8 +124,6 @@ def send_due() -> int:
     the rows stay and the next round sends them.
     """
 
-    from celery import current_app
-
     from almonium_studio.spending import plan_health
 
     with transaction.atomic():
@@ -138,12 +136,31 @@ def send_due() -> int:
             first = ready.filter(plan=plan).order_by("due_at").first()
             if first is not None and plan_health.take_trial(plan):
                 due.append(first)
-        for wait in due:
-            current_app.send_task(
-                wait.task, args=wait.arguments, retries=wait.tries, **wait.options
-            )
-        WaitingJob.objects.filter(pk__in=[wait.pk for wait in due]).delete()
+        _send(due)
     return len(due)
+
+
+@transaction.atomic
+def send_if_due(name, args):
+    """Let a reader's poll send just its due wait, using the clock's lock and delivery.
+
+    Never wake a job held for a plan, a future retry or a worker's active receipt.
+    """
+    due = list(
+        WaitingJob.objects.select_for_update(skip_locked=True, no_key=True).filter(
+            task=name, arguments=args, plan="", due_at__lte=timezone.now()
+        )
+    )
+    _send(due)
+
+
+def _send(due):
+    from celery import current_app
+
+    for wait in due:
+        current_app.send_task(wait.task, args=wait.arguments, retries=wait.tries, **wait.options)
+    if due:
+        WaitingJob.objects.filter(pk__in=[wait.pk for wait in due]).delete()
 
 
 def _closed_plans() -> list[str]:

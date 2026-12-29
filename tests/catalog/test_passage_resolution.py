@@ -89,3 +89,33 @@ def test_passage_resolves_and_enriches_without_a_book(
         "senseId": chosen,
     }
     assert missing["status"] == "missing_sense"
+
+
+@pytest.mark.django_db
+def test_reader_poll_resumes_only_its_due_passage_once(
+    monkeypatch, django_capture_on_commit_callbacks, settings
+):
+    from almonium_studio.config.celery import app
+    from almonium_studio.jobs import waiting
+
+    name = dictionary_tasks.resolve_passage.name
+    assert settings.CELERY_TASK_ROUTES[name]["queue"] == settings.LIVE_QUEUE
+    sent = []
+    monkeypatch.setattr(app, "send_task", lambda task, **kwargs: sent.append((task, kwargs)))
+    text = "I sat on the river bank opposite the bank where I keep my money."
+    key = passage_resolution._key("en", text)
+    passage_resolution.submit("en", text)
+    waiting.later(name, ["another"], seconds=0)
+    waiting.later(name, [key], seconds=60)
+    with django_capture_on_commit_callbacks(execute=True):
+        assert passage_resolution.submit("en", text) == {"status": "pending"}
+    assert not sent
+    waiting.later(name, [key], seconds=0, tries=2)
+    assert passage_resolution.cached("en", text) == {"status": "unresolved"}
+    assert not sent
+    with django_capture_on_commit_callbacks(execute=True):
+        for _ in range(2):
+            assert passage_resolution.submit("en", text) == {"status": "pending"}
+    assert sent == [(name, {"args": [key], "retries": 2})]
+    assert waiting.send_due() == 1
+    assert sent[-1][1]["args"] == ["another"]

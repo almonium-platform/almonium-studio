@@ -472,6 +472,8 @@ OPENAI_BATCH_POLL_SECONDS = int(os.getenv("OPENAI_BATCH_POLL_SECONDS", "60"))
 
 # A step with no seat of its own falls back to a model, which may itself run on a plan here.
 CELERY_TASK_ROUTES = {
+    # Interactive passage work checks queued answers. Provider calls stay on the asks queues.
+    "almonium_studio.catalog.tasks.resolve_passage": {"queue": LIVE_QUEUE},
     **step_task_routes(
         {
             "quality": OPENAI_TRANSLATION_QUALITY_MODEL,
