@@ -534,3 +534,29 @@ def test_a_found_copy_kept_on_several_pages_is_one_copy(source):
     copy = source.work.other_copies.get()
     assert copy.page_url == first
     assert copy.further == ["https://ws-export.wmcloud.org/?lang=ru&page=Road%2F2&format=epub-3"]
+
+
+def test_a_copy_of_any_other_site_is_kept_as_its_words_and_never_fetched(
+    source, monkeypatch, tmp_path
+):
+    page = "https://bd.camara.leg.br/bd/handle/bdcamara/1234"
+    words = tmp_path / "copy.txt"
+    words.write_text("too short", encoding="utf-8")
+    with pytest.raises(CommandError, match="not a book"):
+        call_command("other_copy", source.slug, page, "--text", str(words))
+    text = "\n".join([_text(THEIRS, SECOND)] * 40)
+    words.write_text(text, encoding="utf-8")
+
+    call_command("other_copy", source.slug, page, "--text", str(words), "--note", "1881")
+    call_command("other_copy", source.slug, page, "--text", str(words))  # once more: one copy
+
+    copy = source.work.other_copies.get()
+    assert (copy.kind, copy.download_url, copy.text) == ("text", "", text)
+    reader = cross_check._read
+    _library(monkeypatch, [], {})
+    monkeypatch.setattr(
+        "almonium_studio.sources.source_download.download",
+        lambda url, kind: pytest.fail("a kept copy is not fetched"),
+    )
+    (known,) = cross_check.copies_known(source)
+    assert known["page"] == page and reader(known, "en") == text

@@ -185,3 +185,25 @@ def test_a_look_that_went_quiet_is_sent_again(source, level, monkeypatch):
 
     assert doubts.send_quiet_again() == 1
     assert sent == [str(run.pk), str(run.pk)]
+
+
+def test_a_noted_doubt_is_looked_at_again_when_a_copy_was_found(source, level, monkeypatch):
+    _remark(level)
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(OURS, SECOND)})
+    _models(monkeypatch, claude_code=MISPRINT, codex=MISPRINT)
+    _look(source)
+    assert source.warnings.filter(code=doubts.NOTE_CODE).count() == 1
+    assert not doubts.remarks(source)
+
+    # no copy yet: a second look says the same thing once, not twice
+    _look(source, again=True)
+    assert source.warnings.filter(code=doubts.NOTE_CODE).count() == 1
+
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    run = _look(source, again=True)
+
+    assert run.summary["corrected"] == 1
+    assert source.blocks.get(block_id="c1.p13").text == THEIRS
+    assert not source.warnings.filter(code=doubts.NOTE_CODE).exists()
+    # settled: nothing is left to look at again
+    assert not doubts.remarks(source, again=True)

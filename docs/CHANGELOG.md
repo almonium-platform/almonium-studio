@@ -23,6 +23,9 @@ keeps only what is open. Cross-repository work names its repository.
   before what the catalogue lists (`OtherCopy`, migration `0134`, `manage.py other_copy`;
   `cross_check --queue --again` compares a text once more). 87 of 260 published originals had
   no copy of another edition. Decisions, "A second copy somebody found".
+- A copy that exists only on a site the Studio does not download from is kept as its words
+  (`other_copy --text`, migration `0135`), and a doubt that was only noted is looked at again
+  once the book has a copy (`doubts --queue --again`).
 - A word of the original that a check of meaning doubts is settled by itself
   (`sources/doubts.py`, stage `doubts`, migration `0133`, `manage.py doubts`): the remark is
   found by its words, two models look at the paragraph, and the word is corrected when another

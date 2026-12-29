@@ -5459,6 +5459,21 @@ download rules check it. The copy is compared with ours and nothing else: no rea
 it and no book is made from it. `cross_check <original> --queue --again` then compares a
 text that was compared before.
 
+A copy that a library keeps on several pages (the four parts of *The Brothers Karamazov* on
+Wikisource) is one copy: the first page is its address and the others are read after it
+(`OtherCopy.further`).
+
+A copy that exists only on a site the Studio does not download from (a parliament's digital
+library, a typed text of a society, a scan read by machine) is kept as its words
+(`other_copy <original> <page> --text <file>`, migration `0135`, kind `text`): somebody fetched
+it once, as plain text, and the comparison reads the kept words and goes nowhere. The search
+of 30 December named some twenty such sites for 87 books, most of them for one or two; a
+downloader for each would be twenty sets of rules for a text that is fetched once.
+
+A doubt that was only noted for want of a copy (below) is looked at again when the book gets
+one: `doubts <original> --queue --again`. The note of a paragraph is then said anew or
+removed.
+
 ## A word a check doubts (30 December 2026)
 
 The checks of meaning read every paragraph of a level and of a translation beside the

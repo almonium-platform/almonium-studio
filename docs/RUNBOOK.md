@@ -988,8 +988,13 @@ UkrLib):
 
 ```bash
 python manage.py other_copy <original> <page of the copy> --note "the 1901 edition"
+python manage.py other_copy <original> <part 1> <part 2> …    # one copy on several pages
+python manage.py other_copy <original> <page> --text copy.txt # a copy of any other site, as
+                                                              #   plain text (- reads stdin)
 python manage.py other_copy <original>                        # the copies kept for it
 python manage.py cross_check <original> --queue --again       # compare it once more
+python manage.py doubts <original> --queue --again            # and look again at the doubts
+                                                              #   no copy had borne out
 ```
 
 `--apply` corrects the original and, where the same words stand in them, its levels; it changes

@@ -286,6 +286,7 @@ def copies_known(edition: Edition) -> list[dict]:
                     "page": copy.page_url,
                     "url": copy.download_url,
                     "further": copy.further,
+                    "text": copy.text,
                 }
             )
     work = check_rights(edition).catalog_work_id
@@ -335,6 +336,8 @@ def _read(copy: dict, language: str) -> str:
     from almonium_studio.ingest.source import ingest_source
     from almonium_studio.sources.source_download import download
 
+    if copy.get("text"):
+        return copy["text"]  # its words are kept with the book: nothing is fetched
     lines = []
     # a copy somebody found may be kept on several pages: they are read one after another
     for url in (copy["url"], *copy.get("further", [])):
@@ -530,6 +533,7 @@ def check(run: PipelineRun) -> str:
     for copy in copies:
         copy.pop("url")
         copy.pop("further", None)
+        copy.pop("text", None)
         for beside in used:
             if beside.name == copy["page"]:
                 copy |= {"edition": beside.edition, "differences": len(beside.differences)}

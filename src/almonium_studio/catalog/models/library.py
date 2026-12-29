@@ -457,10 +457,17 @@ class OtherCopy(TimestampedModel):
     text a reader is given, and not one a book is made from.
     """
 
+    # The library it is fetched from, or ``TEXT``: the copy's words are kept here.
+    TEXT = "text"
+
     work = models.ForeignKey(Work, related_name="other_copies", on_delete=models.CASCADE)
-    kind = models.CharField(max_length=20, choices=SourceDownload.Kind.choices)
+    kind = models.CharField(max_length=20)
     page_url = models.URLField(max_length=1000)
-    download_url = models.URLField(max_length=1000)
+    download_url = models.URLField(max_length=1000, blank=True)
+    # The copy's own words, where it is from a library the Studio does not download from (a
+    # parliament's digital library, a scan read by machine): somebody fetched it once, and it
+    # is only ever compared.
+    text = models.TextField(blank=True)
     # Where the rest of the text is fetched from, in order, when the library keeps the book
     # on several pages with no page over them (Бесы: one page a part).
     further = models.JSONField(default=list, blank=True)
@@ -473,7 +480,7 @@ class OtherCopy(TimestampedModel):
         ]
 
     def __str__(self) -> str:
-        return f"{self.get_kind_display()} · {self.page_url}"
+        return f"{self.kind} · {self.page_url}"
 
 
 class Chapter(TimestampedModel):

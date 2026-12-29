@@ -1,4 +1,5 @@
 import re
+import sys
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from django.core.management.base import BaseCommand, CommandError
@@ -11,6 +12,7 @@ from almonium_studio.sources.source_download import (
 )
 
 Kind = SourceDownload.Kind
+MIN_WORDS = 300
 
 
 def copy_of(page: str) -> tuple[str, str]:
@@ -57,14 +59,16 @@ class Command(BaseCommand):
         "Another copy of a book's original, found by a search, for the comparison with other "
         "copies (cross_check). Give the original's slug and the copy's page; several pages, "
         "where the library keeps the book in parts, are read one after another as one copy. "
-        "Without a page the book's copies are listed. --remove takes one away. Then compare: "
-        "cross_check <original> --queue --again."
+        "A copy of any other site is given as its words: --text <file> (or - for what is piped "
+        "in), plain text, with the page it came from. Without a page the book's copies are "
+        "listed. --remove takes one away. Then compare: cross_check <original> --queue --again."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("slug", help="The original's slug.")
         parser.add_argument("pages", nargs="*", help="The copy's page(s) in its library.")
         parser.add_argument("--note", default="", help="Which edition it follows, what is odd.")
+        parser.add_argument("--text", help="A file with the copy's words, or - for stdin.")
         parser.add_argument("--remove", action="store_true")
 
     def handle(self, *args, slug, pages, note, remove, **options):
@@ -81,6 +85,9 @@ class Command(BaseCommand):
         if remove:
             gone, _ = copies.filter(page_url=page).delete()
             self.stdout.write(f"{slug}: {gone} copy removed")
+            return
+        if options["text"]:
+            self._keep_words(original, slug, pages, options["text"], note)
             return
         found = [copy_of(each) for each in pages]
         kind, download = found[0]
@@ -103,3 +110,23 @@ class Command(BaseCommand):
             },
         )
         self.stdout.write(f"{slug}: {kind} copy {'kept' if made else 'already known'}")
+
+    def _keep_words(self, original, slug, pages, source, note):
+        if len(pages) != 1 or not pages[0].startswith(("https://", "http://")):
+            raise CommandError("Name the one page the words came from.")
+        with sys.stdin if source == "-" else open(source, encoding="utf-8") as file:
+            text = file.read()
+        if len(text.split()) < MIN_WORDS:
+            raise CommandError(f"That is under {MIN_WORDS} words: not a book.")
+        OtherCopy.objects.update_or_create(
+            work=original.work,
+            page_url=pages[0],
+            defaults={
+                "kind": OtherCopy.TEXT,
+                "download_url": "",
+                "further": [],
+                "text": text,
+                "note": note,
+            },
+        )
+        self.stdout.write(f"{slug}: a copy of {len(text.split())} words kept")

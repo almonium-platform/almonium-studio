@@ -123,8 +123,12 @@ SCHEMA = {
 }
 
 
-def remarks(original: Edition, *, since=None) -> dict[str, list[dict]]:
-    """The remarks about the original nobody has looked at, by the paragraph they are about."""
+def remarks(original: Edition, *, since=None, again: bool = False) -> dict[str, list[dict]]:
+    """The remarks about the original nobody has looked at, by the paragraph they are about.
+
+    ``again`` takes those of a paragraph that carries a note as well: another copy of the book
+    has been found, and a doubt no copy bore out may be borne out now.
+    """
 
     made = [edition.pk for edition in lineage(original)[1:]]
     seen = {
@@ -134,6 +138,13 @@ def remarks(original: Edition, *, since=None) -> dict[str, list[dict]]:
         ).values_list("summary", flat=True)
         for number in summary.get("seen", [])
     }
+    noted = set()
+    if again:
+        noted = set(
+            original.warnings.filter(code=NOTE_CODE, resolved_at=None).values_list(
+                "block__block_id", flat=True
+            )
+        )
     findings = TextQualityFinding.objects.filter(
         edition_id__in=made, code__startswith="fidelity_"
     ).exclude(stable_block_id="")
@@ -141,7 +152,9 @@ def remarks(original: Edition, *, since=None) -> dict[str, list[dict]]:
         findings = findings.filter(created_at__gte=since)
     found: dict[str, list[dict]] = {}
     for row in findings.values("id", "stable_block_id", "message", "evidence").order_by("id"):
-        if str(row["id"]) in seen or not REMARK.search(row["message"]):
+        if not REMARK.search(row["message"]):
+            continue
+        if str(row["id"]) in seen and row["stable_block_id"] not in noted:
             continue
         found.setdefault(row["stable_block_id"], []).append(
             {
@@ -177,8 +190,11 @@ def due() -> list[Edition]:
     return found
 
 
-def queue(original: Edition, *, report: bool = False, everything: bool = False) -> PipelineRun:
-    """Queue a look at the original's remarks. ``report`` says what it would do and does not."""
+def queue(
+    original: Edition, *, report: bool = False, everything: bool = False, again: bool = False
+) -> PipelineRun:
+    """Queue a look at the original's remarks. ``report`` says what it would do and does not;
+    ``again`` looks once more at the doubts that were only noted (a new copy was found)."""
 
     from almonium_studio.sources.tasks import settle_doubts
 
@@ -189,7 +205,7 @@ def queue(original: Edition, *, report: bool = False, everything: bool = False) 
             processor_version=VERSION,
             input_hash="",
             idempotency_key=f"{original.pk}:doubts:{uuid.uuid4().hex}",
-            summary={"report": report, "everything": everything},
+            summary={"report": report, "everything": everything or again, "again": again},
         )
         outbox.enqueue(settle_doubts, str(run.pk))
     return run
@@ -378,7 +394,7 @@ def settle(run: PipelineRun) -> str:
     original = Edition.objects.select_related("work").get(pk=run.edition_id)
     report = run.summary.get("report", False)
     since = None if run.summary.get("everything") else timezone.now() - LOOK_BACK
-    waiting = remarks(original, since=since)
+    waiting = remarks(original, since=since, again=run.summary.get("again", False))
     blocks = cross_check._blocks(original)
     by_block = dict(blocks)
     items = [
@@ -422,6 +438,10 @@ def settle(run: PipelineRun) -> str:
                 for row in wanted:
                     row["outcome"] = "noted"
         if not report:
+            # one note a paragraph: what an earlier look noted there is said anew, or is settled
+            original.warnings.filter(
+                code=NOTE_CODE, block__block_id__in=[row["block"] for row in rows]
+            ).delete()
             for row in rows:
                 if row["outcome"] == "noted":
                     _note(run, original, row, refused if row.get("correct") else "")
