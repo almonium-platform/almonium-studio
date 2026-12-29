@@ -141,8 +141,8 @@ def test_manual_request_queues_current_chapter_map_and_adopts_gateway_request(
     assert artifact.payload["blocks"]["p"][1]["status"] == "missing_entry"
     assert jobs.reader_spans(edition) == {
         "p": [
-            {"start": 0, "end": 5, "senseId": chosen},
-            {"start": 11, "end": 14, "senseId": chosen},
+            {"start": 0, "end": 5, "senseId": chosen, "unit": 1},
+            {"start": 11, "end": 14, "senseId": chosen, "unit": 1},
         ]
     }
     from almonium_studio.publishing.reader_copy import supplements

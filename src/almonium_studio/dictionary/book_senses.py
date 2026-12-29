@@ -98,6 +98,7 @@ def reader_spans(edition, chapter=None):
             continue
         for block_id, text in rows:
             spans = []
+            separated = 0
             for unit in mapping["blocks"].get(block_id, []):
                 try:
                     key = str(UUID(unit["senseId"]))
@@ -112,7 +113,16 @@ def reader_spans(edition, chapter=None):
                         parts[-1][1] = end
                     else:
                         parts.append([start, end])
-                spans.extend({"start": start, "end": end, "senseId": key} for start, end in parts)
+                # An expression other words come between ("turned the job down") is several
+                # ranges. They share a number within the paragraph, so the reader can light
+                # them together: the sense alone cannot say which "the" goes with which.
+                shared = {}
+                if len(parts) > 1:
+                    separated += 1
+                    shared = {"unit": separated}
+                spans.extend(
+                    {"start": start, "end": end, "senseId": key, **shared} for start, end in parts
+                )
             if spans:
                 result[block_id] = sorted(spans, key=lambda span: span["start"])
     return result

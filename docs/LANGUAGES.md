@@ -111,6 +111,8 @@ For an existing published edition, run `manage.py resolve_book_senses SLUG [--ch
 Studio stores the result as a current Book word senses chapter artifact. Text revisions refresh it.
 The artifact contains each unit's headword and Unicode code-point ranges within its block,
 including separate ranges for a separated particle. A match carries the dictionary sense key.
+In the reader's copy, the ranges of one separated expression share a `unit` number within their
+paragraph (30 December 2026), so that a tap on one piece lights the others.
 Unresolved units distinguish a missing headword, a missing contextual sense, ambiguity and
 skipped material. Gap evidence includes a short meaning in the edition's language for later review.
 
