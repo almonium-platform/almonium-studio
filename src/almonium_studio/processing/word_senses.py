@@ -31,7 +31,7 @@ SCHEMA = object_schema(
 )
 
 
-def occurrence(language, text, target):
+def occurrence(language, text, target, word_start=None):
     """Clients with only a surface cannot disambiguate repeated occurrences."""
     found = None
     for sentences, tokens in windows(text, language):
@@ -42,12 +42,14 @@ def occurrence(language, text, target):
                 (tokens[i - 1][1] - start, tokens[i - 1][2] - start) for i, _ in sentence["tokens"]
             ]
             for i, (a, _) in enumerate(spans):
+                if word_start is not None and start + a != word_start:
+                    continue
                 for j in range(i, len(spans)):
                     value = sentence["text"][a : spans[j][1]].lower()
                     if value == target:
                         if found:
                             return None
-                        found = sentence["text"], spans, list(range(i + 1, j + 2))
+                        found = start, sentence["text"], spans, list(range(i + 1, j + 2))
                     if len(value) >= len(target):
                         break
     return found
@@ -80,11 +82,11 @@ def _options(language, words, tap, lookup):
     return sorted(choices.values())[:100]
 
 
-def resolve(language, text, target, *, ask, lookup, state):
-    found = occurrence(language, text, target)
+def resolve(language, text, target, *, ask, lookup, state, word_start=None):
+    found = occurrence(language, text, target, word_start)
     if not found:
         return []
-    sentence, spans, tap = found
+    start, sentence, spans, tap = found
     words = [sentence[a:b] for a, b in spans]
     if "options" not in state:
         state["options"] = _options(language, words, tap, lookup)
@@ -150,4 +152,4 @@ def resolve(language, text, target, *, ask, lookup, state):
         unit.update(status="missing_sense" if options else "missing_entry", meaning=meaning)
     else:
         unit.update(status="uncertain", headword=target, parts=[spans[i - 1] for i in tap])
-    return [dict(text=sentence, units=[unit])]
+    return [dict(text=sentence, start=start, units=[unit])]

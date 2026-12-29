@@ -78,6 +78,7 @@ def test_paid_target_is_resumable_and_shared_by_component(
     assert result["sentences"] == [
         dict(
             text=TEXT,
+            start=0,
             units=[
                 dict(
                     parts=[[6, 12], [23, 27]], headword="turn down", status="matched", senseId=sense
@@ -182,3 +183,38 @@ def test_ambiguous_or_absent_target_never_spends():
             word_senses.resolve("en", "Down and down", target, ask=None, lookup=None, state={})
             == []
         )
+
+
+@pytest.mark.django_db
+def test_same_surface_at_two_positions_has_independent_answers(client, monkeypatch):
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test")
+    text = "🙂 Bank by the river bank."
+
+    def request(start, read=False):
+        return client.post(
+            "/api/v1/internal/resolve/" + ("cached/" if read else ""),
+            {"language": "en", "text": text, "entry": "bank", "wordStart": start},
+            content_type="application/json",
+            HTTP_X_ALMONIUM_STUDIO_SECRET="test",
+        )
+
+    def answer(req, _):
+        tap = json.loads(req["input"])["tap"]
+        choice = {(1,): 1, (5,): 2}[tuple(tap)]
+        return json.dumps(dict(parts=tap, choice=choice, headword="bank", meaning=""))
+
+    monkeypatch.setattr(book_senses, "queued_answer", answer)
+    monkeypatch.setattr(
+        passages.sense_candidates,
+        "lookup",
+        lambda *_: {"bank": [("a", "bank", "noun", "lender"), ("b", "bank", "noun", "shore")]},
+    )
+    for bad in [True, -1, 3, len(text)]:
+        assert request(bad).status_code == 400
+    for start in [2, text.rindex("bank")]:
+        assert request(start, True).json() == {"status": "unresolved"}
+        assert request(start).status_code == request(start).status_code == 202
+        passages.advance(PassageResolution.objects.get(target_start=start).key)
+    assert request(None, True).json() == {"status": "unresolved"}
+    for start, expected in [(2, "a"), (text.rindex("bank"), "b")]:
+        assert request(start, True).json()["sentences"][0]["units"][0]["senseId"] == expected

@@ -23,7 +23,15 @@ class PassageResolutionView(APIView):
             if not isinstance(target, str) or not target.strip() or len(target) > 2000:
                 return Response({"error": "Supply a selected word."}, status=400)
             target = target.strip().lower()
+        start = request.data.get("wordStart")
+        if start is not None and (
+            type(start) is not int
+            or not target
+            or not 0 <= start < len(text)
+            or not text[start:].lower().startswith(target)
+        ):
+            return Response({"error": "Invalid selected word position."}, status=400)
         if self.cache_only:
-            return Response(cached(language, text, target))
-        result = submit(language, text, target)
+            return Response(cached(language, text, target, start))
+        result = submit(language, text, target, start)
         return Response(result, status=202 if result["status"] == "pending" else 200)

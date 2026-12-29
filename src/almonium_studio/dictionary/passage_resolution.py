@@ -32,44 +32,54 @@ def _scope(language, text):
     return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
 
 
-def _covers(job, target):
-    if job.target == target:
+def _covers(job, target, word_start):
+    if job.target == target and job.target_start == word_start:
         return True
     for sentence in job.sentences:
         for unit in sentence["units"]:
             if unit["status"] == "uncertain":
                 continue
-            if any(sentence["text"][a:b].lower() == target for a, b in unit["parts"]):
-                # A saved particle must not choose between repeated verbs or vice versa.
-                return job.text.lower().count(target) == 1
+            for a, b in unit["parts"]:
+                if sentence["text"][a:b].lower() != target:
+                    continue
+                if word_start is None or "start" not in sentence:
+                    return job.text.lower().count(target) == 1
+                if sentence["start"] + a == word_start:
+                    return True
     return False
 
 
-def cached(language, text, target=None):
+def cached(language, text, target=None, word_start=None):
     job = PassageResolution.objects.filter(key=_key(language, text), status="completed").first()
     if target and not job:
         jobs = PassageResolution.objects.filter(
             target_scope=_scope(language, text), status="completed"
         )
-        job = next((item for item in jobs if _covers(item, target)), None)
+        job = next((item for item in jobs if _covers(item, target, word_start)), None)
     return _completed(job) if job else {"status": "unresolved"}
 
 
 @transaction.atomic
-def submit(language, text, target=None):
+def submit(language, text, target=None, word_start=None):
     from almonium_studio.dictionary.tasks import resolve_passage
 
     scope = None
     key = _key(language, text)
     if target:
-        result = cached(language, text, target)
+        result = cached(language, text, target, word_start)
         if result["status"] == "completed":
             return result
         scope = _scope(language, text)
-        key = hashlib.sha256((scope + target).encode()).hexdigest()
+        key = hashlib.sha256(json.dumps([scope, target, word_start]).encode()).hexdigest()
     job, created = PassageResolution.objects.select_for_update(no_key=True).get_or_create(
         key=key,
-        defaults={"language": language, "text": text, "target": target, "target_scope": scope},
+        defaults={
+            "language": language,
+            "text": text,
+            "target": target,
+            "target_start": word_start,
+            "target_scope": scope,
+        },
     )
     if created or (
         job.status != "completed"
@@ -112,6 +122,7 @@ def advance(key):
                 job.language,
                 job.text,
                 job.target,
+                word_start=job.target_start,
                 ask=ask,
                 lookup=sense_candidates.lookup,
                 state=job.answers,
@@ -137,7 +148,7 @@ def advance(key):
                                     "parts": [[a - start, b - start] for a, b in unit["parts"]],
                                 }
                             )
-                    job.sentences.append({"text": text, "units": rows})
+                    job.sentences.append({"text": text, "start": start, "units": rows})
                 job.answers = {}
                 job.window += 1
                 job.save()
