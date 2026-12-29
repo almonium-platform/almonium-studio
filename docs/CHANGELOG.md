@@ -12,6 +12,9 @@ keeps only what is open. Cross-repository work names its repository.
   button on Book queues, writes the whole level, which takes the checked chapter in and the
   sample's address over (decisions, "A level published as its first chapter"). `almonium-be`
   keeps the requests, `almonium-fe` asks readers at the end of the chapter.
+- The one chapter of a collection is a story chosen for it, not its preface: the source check
+  asks which chapter to give a reader who gets only one (`sources/only_chapter.py`; `manage.py
+  only_chapter` for the books checked before).
 
 ## 2026-12-28
 

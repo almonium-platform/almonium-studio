@@ -16,6 +16,9 @@ question rode in on the outline the model already reads. An answer given before 
 no word on it and is taken as it stands: a book is asked once per text (``latest`` finds its
 check by the text's hash, never by the wording of the question), so no checked book is asked
 again for the new question.
+
+Since 29 December 2026 it names the one chapter to give a reader who gets only one
+(``only_chapter``), in the same way; the books checked before were asked that alone.
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ from almonium_studio.ai import gateway
 from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
 from almonium_studio.jobs.causes import StillRunning
-from almonium_studio.sources import repeats
+from almonium_studio.sources import only_chapter, repeats
 from almonium_studio.sources.text_cleanup import Cleaning, clean
 
 logger = logging.getLogger(__name__)
@@ -67,7 +70,7 @@ MIN_STORY_SHARE = 0.50
 MAX_SHARE = 0.10
 MAX_INSIDE_WORDS = 80
 
-RULES = """You check the text of a public-domain book before people learning its language read \
+RULES = f"""You check the text of a public-domain book before people learning its language read \
 it. The text came from a digitised file. A splitter cut it into chapters; you see every \
 chapter's title, word count, and its opening and closing blocks, each block with its id. "…" \
 marks text left out. The first and last chapters show every block, those in their middle by \
@@ -124,7 +127,8 @@ diary entries, a play in acts or scenes, chapters without titles, and chapters m
 chapter before goes on)": those were cut by length in a text its author did not divide. Leave \
 it true when you are not sure.
 - chapters_note: when chapters_plausible is false, what is wrong, in under 20 words; \
-otherwise empty."""
+otherwise empty.
+{only_chapter.QUESTION}"""
 
 
 def _object(**properties) -> dict:
@@ -155,6 +159,7 @@ SCHEMA = _object(
     incomplete=_YES_NO,
     chapters_plausible=_YES_NO,
     chapters_note=_TEXT,
+    **only_chapter.FIELDS,
 )
 
 
@@ -418,6 +423,7 @@ def act(run: PipelineRun, answer: dict) -> None:
     from almonium_studio.catalog.content_hashes import _edition_content_hash
 
     edition = Edition.objects.select_related("work").get(pk=run.edition_id)
+    places = _Places(edition)  # as the model was shown them
     # A file that is not the book is replaced, or waits for a person: nothing in it is trimmed.
     # (A trim that a published book refuses would otherwise fail the run before it said so.)
     whole = not (answer.get("repeated") or answer.get("incomplete"))
@@ -452,6 +458,7 @@ def act(run: PipelineRun, answer: dict) -> None:
             if cleaning.roles
             else {}
         ),
+        **_only_chapter(places, cleaning, answer),
         "unsure": len(unsure),
         "problems": answer["problems"],
     }
@@ -465,6 +472,19 @@ def act(run: PipelineRun, answer: dict) -> None:
         from almonium_studio.sources import import_faults
 
         import_faults.look_for_patterns()
+
+
+def _only_chapter(places: _Places, cleaning: Cleaning, answer: dict) -> dict:
+    """The chapter the answer names, by its first paragraph that stays in the book."""
+
+    if not cleaning.roles:
+        return {}
+    first: dict[int, str] = {}
+    for block_id, chapter, words in zip(places.ids, places.chapter, places.words, strict=True):
+        if words and block_id not in cleaning.remove:
+            first.setdefault(chapter, block_id)
+    kept = only_chapter.kept(answer, first)
+    return {} if kept is None else {"only_chapter": kept}
 
 
 def _not_whole(edition: Edition, run: PipelineRun, answer: dict) -> bool:

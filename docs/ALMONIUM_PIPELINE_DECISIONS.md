@@ -6502,3 +6502,26 @@ written by the second writer, by hand, for under a cent.
 - **Existing books.** No published or unpublished edition holds such a paragraph after the
   mend of *O Cortiço* (counted on 29 December over every level and translation). Nothing is
   read again for this rule: a written translation is not validated a second time.
+
+## The one chapter a reader is given of a collection (29 December 2026)
+
+The first collection to be made as a first chapter, Hauff's *Märchen-Almanach auf das Jahr
+1826*, would have opened with his allegory about the queen of fantasy. The source check had
+marked it as the story, and rightly: it is the author's and part of the work. After it stands
+the frame of the travellers' caravan, and only then a tale. The owner: "use Kalif Storch as the
+first chapter instead", and to have the model asked rather than pick by hand.
+
+- **The question**: "if a reader is given one chapter of this book and no more, which one?"
+  (`sources/only_chapter.py`). It rides in the source check of every new book (`collection`,
+  `only_chapter`, `only_chapter_why`). Kept on the check's run by paragraph
+  (`summary["only_chapter"]`), so it holds when chapters are cut anew.
+- **Only a collection opens elsewhere than at its first chapter.** Of a novel, a play or a
+  memoir the first chapter stands, whatever chapter the model names. A choice whose paragraph
+  is gone from the book falls back to the first chapter too.
+- **Books checked before** are asked that alone, over the openings of their story's chapters
+  (`manage.py only_chapter`); the rest of the check is not asked or paid for again.
+- **Another choice than an earlier sample's.** An unpublished sample of another chapter is set
+  aside and keeps its text; the whole level takes in what was checked of both. A published one
+  keeps its readers until the new one takes its address (`samples.take_place`).
+- **What readers are told** (`sample.oneStory`): "one story from this book" in place of "chapter
+  1 of 8". When the whole book arrives it opens at its beginning, not after the story they read.

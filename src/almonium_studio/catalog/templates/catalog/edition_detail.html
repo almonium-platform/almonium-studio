@@ -336,7 +336,7 @@
     <form method="post" action="{% url 'catalog:queue-production' edition.id %}" class="production-form">{% csrf_token %}
       <span>Make every step run by itself:</span>
       {% for rung in adaptation_ladder %}{% if rung.state != "reached" %}<label><input type="checkbox" name="levels" value="{{ rung.level }}" checked> {{ rung.level }}</label>{% endif %}{% endfor %}
-      {% if not sample_refused %}<label><input type="checkbox" name="extent" value="first"> the first chapter only</label>{% endif %}
+      {% if not sample_refused %}<label><input type="checkbox" name="extent" value="first"> {% if sample_opens %}one chapter only: {{ sample_opens }}{% else %}the first chapter only{% endif %}</label>{% endif %}
       <label>translate into <input type="text" name="languages" placeholder="uk, de" size="10"></label>
       <label><input type="checkbox" name="confirm" required> sign off without a person</label>
       {% if long_book %}<label class="long-book"><input type="checkbox" name="long_book" required> make this long book: <strong>{{ long_book.words }} words</strong> (the limit is {{ long_book.limit }})</label>{% endif %}

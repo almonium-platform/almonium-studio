@@ -85,6 +85,7 @@ PURPOSE_LABELS = {
     "cover_queries": "Cover search",
     "publication_year": "Year of publication",
     "source_check": "Source check",
+    "only_chapter": "Which chapter is given first",
     "cross_check": "Comparison with other copies",
 }
 

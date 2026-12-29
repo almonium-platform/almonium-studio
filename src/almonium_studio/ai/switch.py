@@ -93,6 +93,7 @@ JOBS = (
     Job("original_variety", "Which English a book is in", "sources"),
     Job("publication_year", "Year of first publication", "sources"),
     Job("source_check", "Where the author's text starts and ends", "sources"),
+    Job("only_chapter", "Which one chapter a reader is given first", "sources"),
     Job("cross_check", "Comparing with other copies", "sources"),
     Job("sentence_adjudication", "Sentence pairs the aligner left open", "sources"),
     Job("alignment_adjudication", "Paragraph pairs the aligner left open", "sources"),

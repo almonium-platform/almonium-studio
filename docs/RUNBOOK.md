@@ -2238,6 +2238,12 @@ price. docs/ALMONIUM_PIPELINE_DECISIONS.md, "Plan or API is one switch".
 - **Start one**: `python manage.py produce <slug of the original> --levels B1 --first-chapter`,
   or tick "the first chapter only" beside the levels on the original's page. It is refused while
   "Finish only what is started" is on, like every new work.
+- **Which chapter it is**: the first of the story, or in a collection the one the source check
+  chose; the edition page names it ("one chapter only: Kalif Storch"). Books checked before 29
+  December 2026 are asked with `python manage.py only_chapter` (lists them), then
+  `only_chapter --all --apply`; run it again if it was cut off, no book is asked twice. To
+  overrule the choice, change `block` in `summary["only_chapter"]` of the `source_check` run to
+  a paragraph of the chapter wanted.
 - **See what readers want**: Book queues, "Readers asked for the rest". The factory starts the
   most asked for by itself when it is running; while it is paused, press "Write the whole B1".
 - **A request that is not started**: its row shows how the earlier production of that level

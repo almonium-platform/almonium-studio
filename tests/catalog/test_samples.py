@@ -233,3 +233,120 @@ def test_the_form_asks_for_the_first_chapter(client, source):
         {"levels": ["B1"], "extent": "first", "confirm": "on"},
     )
     assert source.pipeline_runs.get(processor_version=VERSION).summary["sample"] is True
+
+
+def _chosen(source, block="c5.p1", collection=True):
+    """The source check said which one chapter of the book a reader is given."""
+
+    return PipelineRun.objects.create(
+        edition=source,
+        stage=PipelineRun.Stage.SOURCE_CHECK,
+        status="succeeded",
+        processor_version="source-check-v2",
+        idempotency_key=uuid.uuid4().hex,
+        summary={"only_chapter": {"collection": collection, "block": block, "why": "A tale."}},
+    )
+
+
+def test_a_collection_opens_with_the_story_chosen_for_it(source):
+    _chosen(source)
+    run = queue_book(source.id, target_level="B1", sample=True)
+    run_book(run.id, provider=Provider())
+
+    sample = Edition.objects.get(pk=run.edition_id)
+    assert list(sample.chapters.values_list("sequence", flat=True)) == [5]
+    assert samples.chosen_title(source) == "Three"
+    assert samples.place(sample) == {"chapters": 1, "of": 6, "next": 6, "oneStory": True}
+
+
+@pytest.mark.parametrize(
+    ("block", "collection"), [("c5.p1", False), ("", True), ("cut away", True)]
+)
+def test_a_novel_and_a_choice_that_is_gone_open_at_the_first_chapter(source, block, collection):
+    _chosen(source, block, collection)
+
+    assert [c[0].sequence for c in samples.opening(source)] == [2]
+    assert samples.chosen_title(source) == ""
+
+
+def test_another_chapter_is_written_beside_the_one_an_earlier_sample_holds(source):
+    from almonium_studio.productions.production import _written
+
+    first = written_sample(source, status="ready")
+    address = first.slug
+    assert _written(source, "B1", sample=True) == first
+    _chosen(source)
+    assert _written(source, "B1", sample=True) is None
+
+    second = written_sample(source, status="ready")
+    first.refresh_from_db()
+    assert second.pk != first.pk and second.slug == address
+    assert first.keep_unpublished and first.hold_reason == Edition.HoldReason.REPLACED
+    # the whole book takes in what was checked of both
+    whole = queue_book(source.id, target_level="B1")
+    provider = Provider()
+    run_book(whole.id, provider=provider)
+    assert provider.calls == 5
+
+
+def test_a_published_sample_keeps_its_readers_until_another_chapter_takes_its_address(source):
+    first = written_sample(source)
+    address = first.slug
+    _chosen(source)
+    second = written_sample(source, status="ready")
+    first.refresh_from_db()
+    assert first.slug == address and first.status == "published"
+
+    assert samples.take_place(second) == first
+    second.refresh_from_db()
+    first.refresh_from_db()
+    assert second.slug == address and first.keep_unpublished
+
+
+def test_books_checked_before_the_question_are_asked_it_alone_and_once(source, monkeypatch):
+    from django.core.management import call_command
+
+    from almonium_studio.sources import only_chapter, source_check
+    from almonium_studio.spending import outside_calls
+
+    monkeypatch.setattr(source_check, "applies", lambda edition: True)
+    assert only_chapter.missing([source]) == []  # not checked yet: the check will ask it
+    PipelineRun.objects.create(
+        edition=source,
+        stage=PipelineRun.Stage.SOURCE_CHECK,
+        status="succeeded",
+        processor_version="source-check-v2",
+        idempotency_key="old",
+        summary={"story": {"start": "c2.p1", "end": "c8.p1"}},
+    )
+    asked = []
+
+    def ask(request, *, pipeline_run=None):
+        asked.append(request)
+        text = '{"collection": true, "only_chapter": 5, "only_chapter_why": "The first tale."}'
+        return {"status": "completed", "text": text}
+
+    monkeypatch.setattr(outside_calls, "ask", ask)
+    call_command("only_chapter")
+    assert not asked
+    assert only_chapter.missing([source]) == [source]
+
+    only_chapter.ask(source)
+    assert only_chapter.said(source)["block"] == "c5.p1"
+    assert only_chapter.missing([source]) == []
+    assert "Preface" not in asked[0]["input"] and "== chapter 5 | title: Three" in asked[0]["input"]
+    # what the check had said before stands
+    assert source.pipeline_runs.get(idempotency_key="old").summary["story"]["start"] == "c2.p1"
+
+
+def test_a_plan_that_cannot_be_asked_leaves_the_question_open(source, monkeypatch):
+    from almonium_studio.sources import only_chapter
+    from almonium_studio.spending import outside_calls
+
+    run = _chosen(source)
+    run.summary = {}
+    run.save()
+    monkeypatch.setattr(
+        outside_calls, "ask", lambda *a, **k: {"status": "held", "reason": "the week is used up"}
+    )
+    assert only_chapter.ask(source) is None and only_chapter.said(source) is None

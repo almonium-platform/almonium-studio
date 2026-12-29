@@ -195,6 +195,7 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL, sample=False):
             raise ValueError(refused)
         only = [str(piece.id) for chapter in samples.opening(source) for piece in chapter]
         plan = {**book_plan(source, chapter_ids=only), "only": only}
+        samples.set_aside_others(source, target_level)
     else:
         plan = book_plan(source)
     spec = generation_spec(target_level, source.language)

@@ -7,6 +7,9 @@ judged, mended, audited and published by the same steps as a whole level, on its
 it never stands for the level of the book: the ladder, the floor and "is this level written"
 leave samples out.
 
+Of a collection the chapter is not always the first: a preface of the author's own or a frame
+stands before the tales, and the one tale to give a reader is asked once (``only_chapter``).
+
 When the whole book is written at that level, the sample's chapter goes into it as it was
 checked (``written_text``), and at its publication the book takes the sample's address
 (``take_place``), so a link, a saved place and a favourite go on working.
@@ -19,6 +22,7 @@ import uuid
 from django.db import transaction
 
 from almonium_studio.catalog.models import Chapter, Edition
+from almonium_studio.sources import only_chapter
 
 # A book of fewer chapters is written whole: one chapter of three is most of it.
 LEAST_CHAPTERS = 5
@@ -66,14 +70,31 @@ def refusal(source: Edition) -> str:
 def opening(source: Edition) -> list[list[Chapter]]:
     """The chapters a sample of this book holds: nearly always one (``LEAST_WORDS``)."""
 
+    chapters = story(source)
     taken: list[list[Chapter]] = []
     words = 0
-    for chapter in story(source):
+    for chapter in chapters[only_chapter.place_in(only_chapter.said(source), chapters) :]:
         taken.append(chapter)
         words += _words(chapter)
         if words >= LEAST_WORDS:
             break
     return taken
+
+
+def chosen_title(source: Edition) -> str:
+    """The name of the chapter a sample would hold, where it is not simply the first."""
+
+    said = only_chapter.said(source)
+    chapters = story(source) if said and said["collection"] else []
+    place = only_chapter.place_in(said, chapters)
+    return chapters[place][0].title if place else ""
+
+
+def holds_the_opening(edition: Edition) -> bool:
+    """Whether a sample is of the chapter a sample of its book holds today."""
+
+    held = set(edition.chapters.values_list("sequence", flat=True))
+    return held == {p.sequence for chapter in opening(edition.source_edition) for p in chapter}
 
 
 def samples(source: Edition, level: str | None = None) -> list[Edition]:
@@ -99,11 +120,22 @@ def place(edition: Edition) -> dict | None:
     held = set(edition.chapters.values_list("sequence", flat=True))
     chapters = story(source)
     after = [c for c in chapters if held and c[0].sequence > max(held)]
-    return {
+    told = {
         "chapters": sum(chapter[0].sequence in held for chapter in chapters),
         "of": len(chapters),
         "next": after[0][0].sequence if after else None,
     }
+    said = only_chapter.said(source)
+    if said and said["collection"] and held and _begins_at_choice(said, chapters, held):
+        # "that was one story of this book", not "chapter 1 of 8": it may be the third
+        told["oneStory"] = True
+    return told
+
+
+def _begins_at_choice(said: dict, chapters: list[list[Chapter]], held: set[int]) -> bool:
+    return bool(chapters) and chapters[only_chapter.place_in(said, chapters)][0].sequence == min(
+        held
+    )
 
 
 def written_text(source: Edition, level: str) -> dict[str, dict]:
@@ -116,6 +148,8 @@ def written_text(source: Edition, level: str) -> dict[str, dict]:
     from almonium_studio.levels.book_adaptation import book_plan
 
     done = (Edition.Status.READY, Edition.Status.PUBLISHED)
+    written: dict[str, dict] = {}
+    # more than one where another chapter came to stand for the book
     for sample in samples(source, level):
         if sample.status not in done:
             continue
@@ -125,22 +159,22 @@ def written_text(source: Edition, level: str) -> dict[str, dict]:
             continue
         ids = [chapters[sequence] for sequence in held]
         today = book_plan(source, chapter_ids=ids)["source_hash"]
-        written: dict[str, dict] = {chapter_id: {} for chapter_id in ids}
         blocks = list(sample.blocks.select_related("chapter"))
         if any(
             (b.attributes.get("adaptation") or {}).get("source_revision") != today for b in blocks
         ):
             continue
+        here: dict[str, dict] = {chapter_id: {} for chapter_id in ids}
         for block in blocks:
             made = block.attributes["adaptation"]
-            written[chapters[block.chapter.sequence]][block.block_id] = {
+            here.setdefault(chapters[block.chapter.sequence], {})[block.block_id] = {
                 "text": block.text,
                 "decision": made["decision"],
                 "reason": made["reason"],
                 "ai_run_id": made["ai_run_id"],
             }
-        return written
-    return {}
+        written = {**here, **written}
+    return written
 
 
 def _step_aside(sample: Edition, slug: str) -> None:
@@ -163,9 +197,34 @@ def _step_aside(sample: Edition, slug: str) -> None:
     )
 
 
+def set_aside_others(source: Edition, level: str) -> None:
+    """Another chapter is to stand for the book: what is written of the old one stays here.
+
+    A published one keeps its readers until the new one takes its address (``take_place``).
+    """
+
+    for sample in samples(source, level):
+        if (
+            sample.status == Edition.Status.PUBLISHED
+            or sample.hold_reason == Edition.HoldReason.REPLACED
+            or not sample.blocks.exists()
+            or holds_the_opening(sample)
+        ):
+            continue
+        sample.slug = f"sample-{uuid.uuid4().hex}"
+        sample.keep_unpublished = True
+        sample.hold_reason = Edition.HoldReason.REPLACED
+        sample.hold_note = "Another chapter was chosen to stand for the book at this level."
+        sample.save(
+            update_fields=["slug", "keep_unpublished", "hold_reason", "hold_note", "updated_at"]
+        )
+
+
 @transaction.atomic
 def take_place(edition: Edition) -> Edition | None:
-    """Give a whole level, about to be published, the address of its published sample.
+    """Give a level, about to be published, the address of its published sample.
+
+    A whole level, or a sample of another chapter of the same book.
 
     The product API knows an edition by its slug: published under the sample's, the book is the
     same row there, and every reader's place, favourite and request stays on it. Returns the
@@ -176,7 +235,6 @@ def take_place(edition: Edition) -> Edition | None:
 
     if (
         edition.edition_type != Edition.EditionType.ADAPTATION
-        or edition.sample
         or edition.literary_register == Edition.LiteraryRegister.LIGHTLY_MODERNISED
         or edition.source_edition_id is None
         or edition.status == Edition.Status.PUBLISHED
@@ -184,7 +242,11 @@ def take_place(edition: Edition) -> Edition | None:
         return None
     level = adaptation_target(edition)
     sample = next(
-        (e for e in samples(edition.source_edition, level) if e.status == Edition.Status.PUBLISHED),
+        (
+            e
+            for e in samples(edition.source_edition, level)
+            if e.status == Edition.Status.PUBLISHED and e.pk != edition.pk
+        ),
         None,
     )
     if level is None or sample is None:
@@ -192,6 +254,10 @@ def take_place(edition: Edition) -> Edition | None:
     address, freed = sample.slug, edition.slug
     # an address belongs to one edition at a time: the sample waits on one of its own
     _step_aside(sample, f"sample-{uuid.uuid4().hex}")
+    if edition.sample:
+        Edition.objects.filter(pk=sample.pk).update(
+            hold_note="Another chapter stands for the book at this level, at this address."
+        )
     edition.slug = address
     edition.save(update_fields=["slug", "updated_at"])
     Edition.objects.filter(pk=sample.pk).update(slug=freed)

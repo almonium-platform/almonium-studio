@@ -556,3 +556,33 @@ def test_the_model_is_asked_about_the_chapters_and_told_which_were_cut_by_length
         "| (the chapter before goes on)"
     )
     assert "goes on" not in next(line for line in lines if line.startswith("== chapter 1"))
+
+
+def test_the_check_names_the_one_chapter_a_reader_is_given(source, monkeypatch):
+    from almonium_studio.sources import only_chapter
+
+    request = source_check._request(source)
+    assert set(only_chapter.FIELDS) <= set(request["schema"]["required"])
+    assert "if a reader is given one chapter" in request["instructions"]
+
+    # the heading of the chapter it names goes with the publisher's lines: the next block says it
+    answer = _answer(
+        _item("c2.h1"), collection=True, only_chapter=2, only_chapter_why="The first whole tale."
+    )
+    _said(monkeypatch, _completed(answer))
+    check_source_text(str(source_check.queue_check(source).pk))
+
+    assert only_chapter.said(source) == {
+        "collection": True,
+        "block": "c2.p2",
+        "why": "The first whole tale.",
+    }
+
+
+def test_an_answer_from_before_the_question_names_no_chapter(source, monkeypatch):
+    from almonium_studio.sources import only_chapter
+
+    _said(monkeypatch, _completed(_answer()))
+    check_source_text(str(source_check.queue_check(source).pk))
+
+    assert only_chapter.said(source) is None

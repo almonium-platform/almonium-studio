@@ -792,6 +792,7 @@ def ladder_context(edition: Edition, analysis: dict | None = None) -> dict:
     return {
         "adaptation_ladder": rows,
         "sample_refused": samples.refusal(edition),
+        "sample_opens": samples.chosen_title(edition),
         "adaptation_original_level": original_level(edition, analysis),
         "adaptation_floor": edition.work.adapts_to,
         "adaptation_floor_found": any(r["state"] == "probe_failed" for r in rows),

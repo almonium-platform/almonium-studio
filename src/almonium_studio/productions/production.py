@@ -1326,12 +1326,14 @@ def _busy(edition: Edition) -> str:
 def _written(source: Edition, level: str, *, sample: bool = False) -> Edition | None:
     """The newest adaptation of ``source`` at ``level`` whose text stands, or None.
 
-    The whole book, or with ``sample`` its first chapter alone. A write that finished leaves
+    The whole book, or with ``sample`` the one chapter that stands for it today. A write that
+    finished leaves
     the edition in review, ready or published; one that is still going, or that failed, has no
     text worth adopting.
     """
 
     from almonium_studio.levels.adaptation_quality import adaptation_target
+    from almonium_studio.levels.samples import holds_the_opening
 
     standing = (
         source.work.editions.filter(
@@ -1347,7 +1349,10 @@ def _written(source: Edition, level: str, *, sample: bool = False) -> Edition | 
         (
             e
             for e in standing
-            if bool(e.sample) == sample and adaptation_target(e) == level and e.blocks.exists()
+            if bool(e.sample) == sample
+            and adaptation_target(e) == level
+            and e.blocks.exists()
+            and (not sample or holds_the_opening(e))
         ),
         None,
     )
