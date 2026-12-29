@@ -616,6 +616,39 @@ def test_a_refused_passage_goes_whole_to_the_second_writer(source, second_writer
     assert run.summary["second_writer"] == window
 
 
+class LeavingNotes(Refusing):
+    """Writes the passage but for these paragraphs, and leaves a line in brackets in their place."""
+
+    def respond(self, body):
+        blocks = [b["block_id"] for b in json.loads(body["input"])["blocks"]]
+        self.asked.append((body["model"], blocks))
+        response = Provider.respond(self, body)
+        left = self.refused.get(body["model"], set())
+        answer = json.loads(response["output"][0]["content"][0]["text"])
+        for block in answer["blocks"]:
+            if block["block_id"] in left:
+                block.update(text="[Passage left out.]", decision="adapted", reason="Omitted.")
+        response["output"][0]["content"][0]["text"] = json.dumps(answer)
+        return response
+
+
+def test_a_note_where_a_paragraph_belongs_is_a_refusal_of_the_passage(source, second_writer):
+    _long_chapter(source, ["heading", "paragraph", "paragraph"])
+    run = queue_book(source.id, target_level="B2")
+    provider = LeavingNotes({"test-model": {"c5.b2"}})
+
+    run_book(run.id, provider=provider)
+
+    run.refresh_from_db()
+    window = ["c5.b1", "c5.b2", "c5.b3"]
+    assert run.status == "succeeded" and run.summary["second_writer"] == window
+    assert [ask for ask in provider.asked if len(ask[1]) > 1] == [
+        ("test-model", window),
+        (SECOND, window),
+    ]
+    assert not run.edition.blocks.filter(text__startswith="[").exists()
+
+
 def test_where_both_refuse_the_rest_is_written_and_the_paragraph_is_named(source, second_writer):
     from almonium_studio.levels.book_adaptation import UNWRITTEN
 

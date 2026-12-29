@@ -20,7 +20,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, recorded_
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_rewritten_language
 from almonium_studio.ai.seats import Seat
-from almonium_studio.ai.second_writer import with_second
+from almonium_studio.ai.second_writer import note_in_place, with_second
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
@@ -531,6 +531,12 @@ def _refused(result, source) -> bool:
         and block["type"] != "heading"
         and block["type"] not in ContentBlock.PROTECTED_VERSE
     }
+    # a note where a paragraph belongs is the same refusal, of that paragraph
+    originals = {block["block_id"]: block["text"] for block in source["blocks"]}
+    if any(
+        note_in_place(b.text, originals[b.block_id]) for b in result.blocks if b.block_id in prose
+    ):
+        return True
     if not prose or any(b.text.strip() for b in result.blocks if b.block_id in prose):
         return False
     # an answer that is only cut short gives no reason, and is asked over its halves

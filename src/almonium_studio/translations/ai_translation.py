@@ -29,7 +29,7 @@ from almonium_studio.ai.output_language import (
     validate_output_language,
 )
 from almonium_studio.ai.seats import Seat
-from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN, with_second
+from almonium_studio.ai.second_writer import SPLIT_DEPTH, UNWRITTEN, note_in_place, with_second
 from almonium_studio.ai.translation import (
     TRANSLATION_OUTPUT_SCHEMA,
     TRANSLATION_SYSTEM_PROMPT,
@@ -59,6 +59,17 @@ PROMPT_NAME = "literary-block-translation"
 PROMPT_VERSION = 1
 # What a passage its writer refused is said to have failed of.
 DECLINED = "the writer refused it"
+
+
+class LeftOut(ValueError):
+    """An answer sound in everything but the paragraphs it holds a note in place of
+    (``second_writer.note_in_place``): those are another writer's, and the rest stands."""
+
+    def __init__(self, block_ids: list[str]):
+        super().__init__(f"Blocks hold a note in place of their translation: {block_ids}")
+        self.block_ids = block_ids
+
+
 # Characters of prose from which a passage's language is checked by itself.
 LANGUAGE_TOLD_AT = 400
 # The line of the user prompt the paragraphs stand under (``TRANSLATION_USER_TEMPLATE``).
@@ -547,10 +558,12 @@ def _validate_chapter(
     empty = [block.block_id for block in translation.blocks if not block.text.strip()]
     if empty:
         raise ValueError(f"Translated blocks must not be empty: {empty}")
-    if source_edition is not None and target_language is not None:
-        source = {
-            block.block_id: block for block in source_edition.blocks.filter(block_id__in=expected)
-        }
+    if source_edition is None:
+        return
+    source = {
+        block.block_id: block for block in source_edition.blocks.filter(block_id__in=expected)
+    }
+    if target_language is not None:
         # A title page, dedication or notes page is names, places and dates that read the
         # same in every language: Der Schimmelreiter's and Pinocchio's publisher lines came
         # back unchanged and were refused as copied, and Marianela's title page read as Latin
@@ -588,6 +601,14 @@ def _validate_chapter(
             validate_output_language(
                 prose, target_language, source_language=source_edition.language
             )
+    # last, so that an answer refused for this is one with nothing else against it
+    left_out = [
+        block.block_id
+        for block in translation.blocks
+        if note_in_place(block.text, source[block.block_id].text)
+    ]
+    if left_out:
+        raise LeftOut(left_out)
 
 
 def _estimated_cost(
@@ -615,9 +636,11 @@ def _materialize_chapter(
     chapter_manifest: dict[str, Any],
     *,
     model: str,
+    models: dict[str, str] | None = None,
     ai_run: AIRun | None = None,
 ) -> dict[str, Any]:
-    """Persist one translated chapter, inheriting canonical block groups."""
+    """Persist one translated chapter, inheriting canonical block groups. ``models`` names
+    the writer of each block another model than the chapter's wrote."""
 
     source_blocks = {
         block.block_id: block
@@ -679,7 +702,7 @@ def _materialize_chapter(
                             if ai_run
                             else {}
                         ),
-                        "model": model,
+                        "model": (models or {}).get(translated.block_id, model),
                         "confidence": translated.confidence,
                         "sentence_count_changed": translated.sentence_count_changed,
                         **({"note": translated.note} if translated.note.strip() else {}),
@@ -892,6 +915,7 @@ def _complete_translation_batch_locked(
     validated: dict[str, ChapterTranslation] = {}
     # a chapter taken from another run names the model that wrote it (``_paid_before``)
     writers: dict[str, str] = {}
+    block_writers: dict[str, dict[str, str]] = {}
     invalid: dict[str, str] = {}
     seen: set[str] = set()
 
@@ -921,6 +945,10 @@ def _complete_translation_batch_locked(
             continue
         validated[custom_id] = translation
         writers[custom_id] = (line.get("written_by") or {}).get("model") or model
+        # the paragraphs of the chapter its first writer wrote (``_by_the_second_writer``)
+        first = line.get("kept_from_first") or {}
+        theirs = (first.get("written_by") or {}).get("model") or model
+        block_writers[custom_id] = dict.fromkeys(first.get("block_ids") or [], theirs)
 
     for custom_id in sorted(set(manifest) - seen):
         invalid[custom_id] = "Batch output omitted this request"
@@ -976,6 +1004,7 @@ def _complete_translation_batch_locked(
                     validated[custom_id],
                     manifest[custom_id],
                     model=writers[custom_id],
+                    models=block_writers[custom_id],
                     ai_run=ai_run,
                 )
             )
@@ -1176,6 +1205,7 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
                 edition,
                 second,
                 passages,
+                first_writer=seat,
                 ask=lambda request: ask(request, second),
                 keep=keep,
                 keep_passage=keep_passage,
@@ -1202,8 +1232,8 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         own = done.model_configuration
         written = Counter(
             (
-                (line.get("written_by") or {}).get("provider") or own.provider,
-                (line.get("written_by") or {}).get("model") or own.model,
+                (_most_by(line) or {}).get("provider") or own.provider,
+                (_most_by(line) or {}).get("model") or own.model,
             )
             for line in lines.values()
         )
@@ -1211,6 +1241,13 @@ def run_translation_inline(edition_id: str, *, tier: str = "quality", provider=N
         done.model_configuration = _writer_configuration(provider_name, model, own)
         done.save(update_fields=["response_payload", "model_configuration", "updated_at"])
     return ai_run
+
+
+def _most_by(line: dict[str, Any]) -> dict[str, Any] | None:
+    """Who wrote the chapter: its first writer still, where the second wrote only the
+    paragraphs the first had left a note in place of."""
+
+    return (line.get("kept_from_first") or {}).get("written_by") or line.get("written_by")
 
 
 def _first_key(entry: dict[str, Any]) -> str:
@@ -1224,7 +1261,8 @@ def _declined(line: dict[str, Any], manifest: dict[str, Any], edition: Edition) 
 
     GPT sent back the headings of Die Verwandlung's three chapters and nothing else, each with
     a note that a content filter had stopped it. It is told by that shape, since the note comes
-    in any language: no prose, and a reason given. An answer outside the form is one too.
+    in any language: no prose, and a reason given. An answer outside the form is one too, and
+    so is one that holds a note where a paragraph belongs (``second_writer.note_in_place``).
     """
 
     response = line.get("response") or {}
@@ -1234,14 +1272,39 @@ def _declined(line: dict[str, Any], manifest: dict[str, Any], edition: Edition) 
         blocks = ChapterTranslation.model_validate_json(_output_text(response["body"])).blocks
     except ValueError:
         return True
-    prose = set(
+    originals = dict(
         edition.source_edition.blocks.filter(block_id__in=manifest[line["custom_id"]]["block_ids"])
         .exclude(block_type__in=[ContentBlock.BlockType.HEADING, ContentBlock.BlockType.SEPARATOR])
-        .values_list("block_id", flat=True)
+        .values_list("block_id", "text")
     )
-    if not prose or any(block.text.strip() for block in blocks if block.block_id in prose):
+    if any(note_in_place(b.text, originals[b.block_id]) for b in blocks if b.block_id in originals):
+        return True
+    if not originals or any(b.text.strip() for b in blocks if b.block_id in originals):
         return False
     return any(block.note.strip() for block in blocks)
+
+
+def _written_but_for_notes(
+    line: dict[str, Any] | None, entry: dict[str, Any], edition: Edition
+) -> tuple[dict[str, dict], list[str]] | None:
+    """What the first writer wrote of a chapter and the paragraphs it left a note in place of,
+    where that is all there is against its answer. Otherwise None: the chapter is written anew.
+    """
+
+    response = (line or {}).get("response") or {}
+    if response.get("status_code") != 200:
+        return None
+    try:
+        answer = ChapterTranslation.model_validate_json(_output_text(response["body"]))
+        _validate_chapter(
+            answer, entry, source_edition=edition.source_edition, target_language=edition.language
+        )
+    except LeftOut as left:
+        stands = {b.block_id: b.model_dump() for b in answer.blocks}
+        return {b: stands[b] for b in stands if b not in left.block_ids}, left.block_ids
+    except ValueError:
+        return None
+    return None
 
 
 def _by_the_second_writer(
@@ -1251,6 +1314,7 @@ def _by_the_second_writer(
     writer: Seat,
     passages: dict[str, Any],
     *,
+    first_writer: Seat,
     ask,
     keep,
     keep_passage,
@@ -1261,6 +1325,9 @@ def _by_the_second_writer(
     the writer declines, ``SPLIT_DEPTH`` times when the answer is mangled or late. Every answer
     is kept as it arrives, so a translation started again asks only for what it lacks. A
     chapter with a passage nobody would write is kept as unwritten, and names it.
+
+    A chapter the first writer wrote but for a note in place of some paragraphs keeps what it
+    wrote: only those paragraphs are asked for, each run of them as one passage.
     """
 
     by_id = {request["custom_id"]: request for request in requests}
@@ -1330,7 +1397,30 @@ def _by_the_second_writer(
             line = _with_usage_of(line, passages[name])
         keep_passage(name, {**line, "written_by": said})
 
-    pending = [(custom_id, manifest[custom_id]["block_ids"], 0) for custom_id in by_id]
+    pending: list[tuple[str, list[str], int]] = []
+    kept_from_first: dict[str, dict[str, Any]] = {}
+    for custom_id in by_id:
+        block_ids = manifest[custom_id]["block_ids"]
+        first = passages.get(_first_key(manifest[custom_id]))
+        stands = _written_but_for_notes(first, manifest[custom_id], edition)
+        if stands is None:
+            pending.append((custom_id, block_ids, 0))
+            continue
+        written[custom_id].update(stands[0])
+        kept_from_first[custom_id] = {
+            "block_ids": [b for b in block_ids if b in stands[0]],
+            "written_by": (first or {}).get("written_by")
+            or {"provider": first_writer.provider, "model": first_writer.model},
+        }
+        run: list[str] = []
+        for block_id in block_ids:
+            if block_id in stands[1]:
+                run.append(block_id)
+            elif run:
+                pending.append((custom_id, run, 0))
+                run = []
+        if run:
+            pending.append((custom_id, run, 0))
     while pending:
         # a plan that refuses ends the attempt here, and the caller makes the translation wait
         side_by_side(ask_passage, [p for p in pending if to_ask(*p)], take)
@@ -1351,6 +1441,8 @@ def _by_the_second_writer(
 
     for custom_id in by_id:
         line = {"custom_id": custom_id, "written_by": said}
+        if custom_id in kept_from_first:
+            line["kept_from_first"] = kept_from_first[custom_id]
         if custom_id not in unwritten:
             answer = {"blocks": [written[custom_id][b] for b in manifest[custom_id]["block_ids"]]}
             content = [{"type": "output_text", "text": json.dumps(answer, ensure_ascii=False)}]

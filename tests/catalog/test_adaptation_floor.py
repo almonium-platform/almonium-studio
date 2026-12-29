@@ -1062,6 +1062,36 @@ def test_a_suggestion_that_repeats_the_words_it_is_about_is_no_correction(
     assert repeated.status == "open"  # still a finding: the adapter rewrites its paragraph
 
 
+def test_a_suggestion_that_would_leave_a_note_in_place_of_the_paragraph_is_not_written_in(
+    adaptation, django_capture_on_commit_callbacks
+):
+    # O Cortiço in Spanish, 24 December 2026: a paragraph the translator had refused was to be
+    # "corrected" to "[Pasaje omitido en esta edición.]", and was.
+    from almonium_studio.catalog.findings import apply_fidelity_findings
+
+    run = queue_edition_audit(adaptation.id)
+    note = {**MATERIAL, "suggested_correction": "[Passage omitted in this edition.]"}
+    second = {
+        **MATERIAL,
+        "block_id": "c1.b2",
+        "source_quote": "afraid",
+        "adapted_quote": "afraid",
+        "severity": "minor",
+        "suggested_correction": "terrified",
+    }
+    run_edition_audit(run.id, provider=Auditor([note, second]))
+
+    with django_capture_on_commit_callbacks(execute=True):
+        applied = apply_fidelity_findings(
+            edition=adaptation, reviewer=None, severities=["material", "minor"], carry=False
+        )
+
+    assert applied == 1
+    assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he left."
+    assert adaptation.blocks.get(block_id="c1.b2").text == "He was terrified."
+    assert adaptation.text_quality_findings.get(code="fidelity_material").status == "open"
+
+
 def test_fidelity_suggestions_are_applied_in_bulk_as_audited_revisions(
     adaptation, django_capture_on_commit_callbacks
 ):
@@ -2629,6 +2659,34 @@ def test_a_translated_paragraph_both_editors_fault_is_rewritten_for_its_meaning(
     assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he had already gone."
     revision = adaptation.blocks.get(block_id="c1.b1").revisions.latest("created_at")
     assert "both editors" in revision.notes
+
+
+def test_a_rewrite_never_leaves_a_note_and_a_note_is_no_measure_of_the_paragraph(adaptation):
+    from types import SimpleNamespace
+
+    from almonium_studio.levels.adaptation_wording import repair_translation_chapter
+
+    chapter = adaptation.chapters.get(sequence=1)
+    stuck = SimpleNamespace(
+        stable_block_id="c1.b1", evidence={"adapted_quote": "he left"}, message="Say it all."
+    )
+
+    note = repair_translation_chapter(
+        adaptation, chapter, [stuck], provider=SpotFixer("[Passage omitted.]")
+    )
+
+    assert note["changed"] == 0
+    assert note["skipped"] == ["c1.b1: a note in place of the paragraph"]
+
+    # a paragraph that holds such a note is written at the length of the original, not its own
+    adaptation.blocks.filter(block_id="c1.b1").update(text="[Left out.]")
+    stuck.evidence = {"adapted_quote": "[Left out.]"}
+    written = repair_translation_chapter(
+        adaptation, chapter, [stuck], provider=SpotFixer("Before dawn, he had already gone.")
+    )
+
+    assert written["changed"] == 1
+    assert adaptation.blocks.get(block_id="c1.b1").text == "Before dawn, he had already gone."
 
 
 def test_a_worker_told_to_finish_leaves_the_windows_it_has_not_begun_to_the_next(

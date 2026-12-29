@@ -1488,6 +1488,105 @@ def test_where_both_translators_refuse_the_paragraph_is_named_and_only_it_is_ask
     assert edition.blocks.filter(chapter__sequence=2).count() == 4
 
 
+class _LeavingNotes(_Refusing):
+    """Writes every paragraph it is shown but these, and leaves a line in brackets in their
+    place, as GPT did 25 paragraphs of O Cortiço's eleventh chapter in German and Spanish."""
+
+    def respond(self, body):
+        ids = re.findall(r"\bc\d+\.[a-z]\d+\b", body["input"])
+        self.asked.append((body["model"], ids))
+        left = self.refused.get(body["model"], set())
+        blocks = [
+            translated(
+                b,
+                "Розділ"
+                if ".h" in b
+                else "[Цей уривок пропущено через його зміст.]"
+                if b in left
+                else "Дощ похмуро стукав у шибки цілу ніч.",
+            )
+            for b in ids
+        ]
+        return output_line("chapter", blocks)["response"]["body"]
+
+
+def test_a_note_in_place_of_a_paragraph_is_no_translation_of_it() -> None:
+    from almonium_studio.translations.ai_translation import (
+        ChapterTranslation,
+        LeftOut,
+        _validate_chapter,
+    )
+
+    source = canonical_edition()
+    entry = {"block_ids": ["c1.h1", "c1.p2"], "chapter_sequence": 1}
+
+    def check(text: str) -> None:
+        answer = ChapterTranslation.model_validate(
+            {"blocks": [translated("c1.h1", "Розділ I"), translated("c1.p2", text)]}
+        )
+        _validate_chapter(answer, entry, source_edition=source, target_language="uk")
+
+    with pytest.raises(LeftOut, match=r"note in place of their translation: \['c1.p2'\]"):
+        check("[Цей уривок пропущено через його зміст.]")
+    # words of the book in brackets are still its words
+    check("Тієї похмурої листопадової ночі я побачив [як він сам каже] завершення своєї праці.")
+    # and a paragraph the book itself prints in brackets is translated as one
+    source.blocks.filter(block_id="c1.p2").update(text="[Here the manuscript breaks off.]")
+    check("[Тут рукопис уривається.]")
+
+
+def test_only_the_paragraphs_the_translator_left_a_note_for_go_to_the_second_writer(
+    settings,
+) -> None:
+    edition = _refusable(settings)
+    first = settings.CODEX_TRANSLATION_MODEL
+    provider = _LeavingNotes({first: {"c2.p2", "c2.p3"}})
+
+    run = _translate(edition, provider)
+
+    # the first writer is not asked again, and the second is asked for nothing it wrote well
+    assert sorted(provider.asked) == sorted(
+        [(first, ["c1.h1", "c1.p2"]), (first, CHAPTER_TWO), (SECOND, ["c2.p2", "c2.p3"])]
+    )
+    run.refresh_from_db()
+    assert run.status == "succeeded" and run.output_tokens == 3 * 1100
+    # the translation is still the first writer's, and each paragraph names who wrote it
+    assert run.model_configuration.model == first
+    blocks = {b.block_id: b for b in edition.blocks.order_by("pk")}
+    models = {block_id: b.attributes["translation"]["model"] for block_id, b in blocks.items()}
+    assert {models[b] for b in ("c1.p2", "c2.p1", "c2.p4")} == {first}
+    assert {models[b] for b in ("c2.p2", "c2.p3")} == {SECOND}
+    assert not any(b.text.startswith("[") for b in blocks.values())
+
+
+def test_a_paragraph_both_translators_leave_a_note_for_is_named_and_asked_for_alone(
+    settings,
+) -> None:
+    edition = _refusable(settings)
+    first = settings.CODEX_TRANSLATION_MODEL
+    provider = _LeavingNotes({first: {"c2.p2", "c2.p3"}, SECOND: {"c2.p3"}})
+
+    with pytest.raises(ValueError, match="unusable"):
+        _translate(edition, provider)
+
+    run = edition.ai_runs.get()
+    said = run.response_payload["invalid_outputs"]
+    assert said == {"chapter-2": "No writer could write c2.p3: the writer refused it"}
+    assert not edition.blocks.exists()
+    assert [ids for model, ids in provider.asked if model == SECOND] == [
+        ["c2.p2", "c2.p3"],
+        ["c2.p2"],
+        ["c2.p3"],
+    ]
+
+    again = _LeavingNotes({first: {"c2.p2", "c2.p3"}})
+    run = _translate(edition, again)
+    run.refresh_from_db()
+    assert again.asked == [(SECOND, ["c2.p3"])]
+    assert run.status == "succeeded"
+    assert not edition.blocks.filter(text__startswith="[").exists()
+
+
 def test_a_used_up_second_plan_makes_the_translation_wait_and_keeps_what_is_written(
     settings,
 ) -> None:

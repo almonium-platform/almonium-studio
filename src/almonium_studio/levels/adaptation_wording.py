@@ -29,6 +29,7 @@ from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, recorded_
 from almonium_studio.ai.openai_provider import response_output_text
 from almonium_studio.ai.output_language import validate_rewritten_language
 from almonium_studio.ai.pricing import call_cost, has_price, plan_priced
+from almonium_studio.ai.second_writer import note_in_place
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     AIRun,
@@ -808,9 +809,14 @@ def _rewrite_paragraphs(
             text = item.text.strip()
             if block is None or not text or text == block.text:
                 continue
+            original = originals.get(item.block_id, "")
+            if note_in_place(text, original):
+                skipped.append(f"{item.block_id}: a note in place of the paragraph")
+                continue
             measures = [block.text]
-            if length_of == "original" and originals.get(item.block_id):
-                measures.insert(0, originals[item.block_id])
+            # a paragraph that is a note itself says nothing of the length it should have
+            if original and (length_of == "original" or note_in_place(block.text, original)):
+                measures.insert(0, original)
             ratios = [len(text) / max(1, len(measure)) for measure in measures]
             if not any(SPOT_FIX_LENGTH[0] <= ratio <= SPOT_FIX_LENGTH[1] for ratio in ratios):
                 skipped.append(f"{item.block_id}: length {ratios[0]:.2f} of the original")

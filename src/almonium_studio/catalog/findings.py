@@ -8,6 +8,7 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.db import transaction
 from django.utils import timezone
 
+from almonium_studio.ai.second_writer import note_in_place
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
@@ -149,6 +150,15 @@ def apply_fidelity_findings(
             edition=edition, id__in=list(by_block)
         )
     }
+    originals = (
+        dict(
+            edition.source_edition.blocks.filter(
+                block_id__in=[block.block_id for block in blocks.values()]
+            ).values_list("block_id", "text")
+        )
+        if edition.source_edition_id
+        else {}
+    )
     reviewed_at = timezone.now()
     applied = 0
     changed_blocks = set()
@@ -170,6 +180,11 @@ def apply_fidelity_findings(
             written.append(finding)
         if not notes or text.strip() == block.text:
             continue  # the paragraph would read as it does: nothing is written, they stay open
+        if note_in_place(text, originals.get(block.block_id, block.text)):
+            # O Cortiço in Spanish, 24 December 2026: the suggestion for a paragraph the
+            # translator had refused was "[Pasaje omitido en esta edición.]", and it was
+            # written in. A paragraph is never corrected into a line about itself.
+            continue
         for finding in written:
             finding.status = TextQualityFinding.Status.APPLIED
             finding.reviewed_by = reviewer

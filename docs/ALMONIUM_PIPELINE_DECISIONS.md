@@ -5319,7 +5319,9 @@ their headings with a note; that translation was then written by Claude, started
   form. It is not asked of the same writer again. A chapter that is only mangled is asked for
   once more, as before, and then goes to the second writer too.
 - **The second writer gets the chapter whole**, then its halves: down to the paragraph when it
-  refuses, `SPLIT_DEPTH` times otherwise. Each block names the model that wrote it.
+  refuses, `SPLIT_DEPTH` times otherwise. Each block names the model that wrote it. (Since
+  29 December a chapter written but for some paragraphs sends only those: see "A note in place
+  of a paragraph".)
 - **Every answer is kept on the run** (`response_payload["passages"]`) until the book is
   written, so a translation started again asks only for the paragraph it lacks.
 - **The chapter is refused by name** when nobody would write a paragraph, and the production is
@@ -6467,3 +6469,36 @@ users who finished the chapter into signing up to get more".
   new book obeys: the factory's switch, "finish only what is started", the plans' room, long
   books, "no more spending". While the factory is paused the Book queues page lists the
   requests with a button.
+
+## A note in place of a paragraph is a refusal of that paragraph (29 December 2026)
+
+GPT translated the eleventh chapter of *O Cortiço* into German and Spanish on 25 November but
+for 25 paragraphs. In their place it left a line in brackets: "[Sexualisierte Darstellung einer
+Minderjährigen ausgelassen.]", "[No puedo traducir este pasaje sexual explícito que involucra
+a una menor.]" (the novel gives the character's age as about eighteen). The chapters had prose
+and no empty block, so every check passed and both translations were published. A correction
+of 2 December rewrote the German notes as summaries in brackets, and one of 24 December put
+"[Pasaje omitido en esta edición.]" over a Spanish one. They were found on 29 December and
+written by the second writer, by hand, for under a cent.
+
+- **What a note is** (`ai/second_writer.note_in_place`): the whole paragraph stands in one pair
+  of square brackets, with at most marks around it, and the original's paragraph does not. The
+  words are not read. A paragraph the book itself prints in brackets is translated as one.
+- **A translated chapter with such a paragraph is refused** (`_validate_chapter`, `LeftOut`),
+  and counts as declined: the first writer is not asked again.
+- **Only those paragraphs go to the second writer** (`_by_the_second_writer`,
+  `_written_but_for_notes`). What the first writer wrote of the chapter stands, where the notes
+  are all there is against its answer; each run of neighbouring notes is asked for as one
+  passage and halved down to the paragraph if the second writer declines too. Each block names
+  the model that wrote it, and the translation stays the first writer's. A chapter with
+  another fault besides is written whole by the second writer, as before.
+- **A level does the same by its own way round** (`adaptation._refused`): the window goes
+  whole to the second writer, and down to the paragraph when nobody is left.
+- **A correction never writes one in.** A suggestion that would turn a paragraph into a note
+  is left open (`findings.apply_fidelity_findings`), and a rewrite that comes back as one is
+  skipped (`adaptation_wording._rewrite_paragraphs`). A paragraph that holds a note already is
+  rewritten at the length of the original: measured against the note, a real translation was
+  "too long" and was thrown away.
+- **Existing books.** No published or unpublished edition holds such a paragraph after the
+  mend of *O Cortiço* (counted on 29 December over every level and translation). Nothing is
+  read again for this rule: a written translation is not validated a second time.
