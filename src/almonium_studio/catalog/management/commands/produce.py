@@ -20,6 +20,12 @@ class Command(BaseCommand):
         parser.add_argument("slug", help="The source edition, an original.")
         parser.add_argument("--levels", default="", help="Levels to adapt to, e.g. B2,B1.")
         parser.add_argument(
+            "--first-chapter",
+            action="store_true",
+            help="Make each level as the first chapter of the story alone (levels/samples.py); "
+            "the rest is written when readers ask for it.",
+        )
+        parser.add_argument(
             "--languages", default="", help="Languages to translate into, e.g. uk,de."
         )
         parser.add_argument("--register", default="", help="The translations' literary register.")
@@ -67,11 +73,13 @@ class Command(BaseCommand):
                 promote_to=options["promote_to"],
                 publish=options["publish"],
                 long_book=options["long_book"],
+                sample=options["first_chapter"],
             )
         except ValueError as error:
             raise CommandError(str(error)) from error
         made = [*run.summary["levels"], *run.summary.get("languages", [])]
-        self.stdout.write(f"Production {run.id} of {', '.join(made)}.")
+        first = "the first chapter at " if run.summary.get("sample") else ""
+        self.stdout.write(f"Production {run.id} of {first}{', '.join(made)}.")
         if not options["follow"]:
             return
         shown = 0

@@ -108,7 +108,15 @@ def rows() -> list[dict]:
     works = list(Work.objects.filter(visibility=Work.Visibility.PUBLIC))
     editions = defaultdict(list)
     for edition in Edition.objects.filter(work__in=works).only(
-        "id", "work_id", "slug", "language", "edition_type", "cefr_level", "word_count", "status"
+        "id",
+        "work_id",
+        "slug",
+        "language",
+        "edition_type",
+        "cefr_level",
+        "word_count",
+        "status",
+        "sample",
     ):
         editions[edition.work_id].append(edition)
     spent = {
@@ -131,8 +139,11 @@ def rows() -> list[dict]:
                 "levels": sorted(
                     e.cefr_level
                     for e in own
-                    if e.edition_type == Edition.EditionType.ADAPTATION and e.cefr_level
+                    if e.edition_type == Edition.EditionType.ADAPTATION
+                    and e.cefr_level
+                    and not e.sample
                 ),
+                "samples": sorted(e.cefr_level for e in own if e.sample and e.cefr_level),
                 # Written, and no level confirmed for them: still at work, or not reached.
                 "unconfirmed": sum(
                     e.edition_type == Edition.EditionType.ADAPTATION and not e.cefr_level

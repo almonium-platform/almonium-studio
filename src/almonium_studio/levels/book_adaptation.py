@@ -78,14 +78,19 @@ def generation_spec(target_level, language):
     }
 
 
-def book_plan(source):
+def book_plan(source, *, chapter_ids=None):
+    """What is written from ``source``: every chapter, or only those named (a sample)."""
+
     if source.work.visibility != Work.Visibility.PUBLIC or source.withdrawal_requested_at:
         raise ValueError("Choose an available public source edition.")
     if not source.supports_parallel_reading:
         raise ValueError(STANDS_ALONE)
     chapters, windows, signature = [], [], []
     count = 0
-    for chapter in source.chapters.order_by("sequence").prefetch_related("blocks"):
+    chosen = source.chapters.order_by("sequence").prefetch_related("blocks")
+    if chapter_ids is not None:
+        chosen = chosen.filter(pk__in=chapter_ids)
+    for chapter in chosen:
         blocks = sorted(chapter.blocks.all(), key=lambda b: b.sequence)
         chapters.append(
             {
@@ -134,7 +139,13 @@ def book_plan(source):
     return {"chapters": chapters, "windows": windows, "blocks": count, "source_hash": source_hash}
 
 
-def _stranded(source, target_level: str, modernisation: bool):
+def _plan_as_begun(source, plan):
+    """The plan of the same chapters as the source stands now: all of them, or the sample's."""
+
+    return book_plan(source, chapter_ids=plan.get("only"))
+
+
+def _stranded(source, target_level: str, modernisation: bool, sample: bool = False):
     """An edition this operation began earlier and never finished: written into again.
 
     A write that failed leaves an edition with no text. The plan may have moved since (a
@@ -151,7 +162,7 @@ def _stranded(source, target_level: str, modernisation: bool):
         withdrawal_requested_at__isnull=True,
     ).order_by("-created_at")
     for edition in stranded:
-        if edition.blocks.exists():
+        if bool(edition.sample) != sample or edition.blocks.exists():
             continue
         books = edition.pipeline_runs.filter(
             stage=PipelineRun.Stage.ADAPT, summary__target_level=target_level
@@ -162,8 +173,11 @@ def _stranded(source, target_level: str, modernisation: bool):
 
 
 @transaction.atomic
-def queue_book(source_id, *, target_level=TARGET_LEVEL):
+def queue_book(source_id, *, target_level=TARGET_LEVEL, sample=False):
+    """Queue the writing of a level: the whole book, or its first chapter (``samples.py``)."""
+
     book_lock.take(source_id)
+    from almonium_studio.levels import samples
     from almonium_studio.levels.tasks import adapt_book
 
     if reason := gateway.unavailable(generator_seat()):
@@ -174,14 +188,24 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
         source.edition_type != Edition.EditionType.ORIGINAL or source.cefr_level != target_level
     ):
         raise ValueError("Modernisation keeps the original's current editorial level.")
-    plan = book_plan(source)
+    if sample:
+        if modernisation:
+            raise ValueError("A sample is written at a level below the book's own.")
+        if refused := samples.refusal(source):
+            raise ValueError(refused)
+        only = [str(piece.id) for chapter in samples.opening(source) for piece in chapter]
+        plan = {**book_plan(source, chapter_ids=only), "only": only}
+    else:
+        plan = book_plan(source)
     spec = generation_spec(target_level, source.language)
     input_hash = digest([plan, spec])
     operation = "modernisation" if modernisation else f"{target_level.lower()}-book"
+    if sample:
+        operation = f"{target_level.lower()}-sample"
     key = f"{source.id}:{operation}:{input_hash}"
     run = PipelineRun.objects.filter(idempotency_key=key).select_related("edition").first()
     if run is None:
-        stranded = _stranded(source, target_level, modernisation)
+        stranded = _stranded(source, target_level, modernisation, sample)
         if stranded is None and not modernisation and only_started():
             raise ValueError(
                 "Only work already started is being finished. A probe does not start a full book."
@@ -206,6 +230,7 @@ def queue_book(source_id, *, target_level=TARGET_LEVEL):
             parallel_role=Edition.ParallelRole.PARALLEL,
             status=Edition.Status.QUEUED,
             auto_publish=False,
+            sample=True if sample else None,
             # Target is in the run, not passed off as an assessed editorial level.
             cefr_level=None,
         )
@@ -436,6 +461,8 @@ def _write(run, source, chapter, block_ids, provider, *, seat: int = 0, depth: i
 
 
 def run_book(run_id, *, provider=None):
+    from almonium_studio.levels import samples
+
     if not PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
         status=PipelineRun.Status.RUNNING, started_at=timezone.now(), progress=1
     ):
@@ -455,6 +482,9 @@ def run_book(run_id, *, provider=None):
         windows = plan["windows"]
         chapters = {str(chapter.id): chapter for chapter in source.chapters.all()}
         probed = probe_chapters(source, run.summary["target_level"])
+        if not run.edition.sample:
+            # a sample's chapter was checked and put right after it was written
+            probed.update(samples.written_text(source, run.summary["target_level"]))
         results, reused, todo = {}, set(), []
         for window in windows:
             blocks = list(source.blocks.filter(block_id__in=window["block_ids"]))
@@ -497,7 +527,7 @@ def run_book(run_id, *, provider=None):
             # a source changed under the book ends it here, not after every chapter is paid for
             if time.monotonic() - checked_at > CHECK_SOURCE_SECONDS:
                 source.refresh_from_db()
-                if book_plan(source)["source_hash"] != plan["source_hash"]:
+                if _plan_as_begun(source, plan)["source_hash"] != plan["source_hash"]:
                     raise ValueError(
                         "Source changed; saved results retained, edition not materialized."
                     )
@@ -538,7 +568,7 @@ def _materialize(run, results):
     )
     target = Edition.objects.select_for_update(no_key=True).get(pk=run.edition_id)
     plan = run.summary["plan"]
-    if book_plan(source)["source_hash"] != plan["source_hash"]:
+    if _plan_as_begun(source, plan)["source_hash"] != plan["source_hash"]:
         raise ValueError("Source changed before materialization.")
     if (
         target.blocks.exists()
@@ -547,7 +577,9 @@ def _materialize(run, results):
     ):
         raise ValueError("Target changed; refusing to overwrite it.")
     source_blocks = list(
-        source.blocks.select_related("chapter").order_by("chapter__sequence", "sequence")
+        source.blocks.filter(chapter_id__in=[entry["id"] for entry in plan["chapters"]])
+        .select_related("chapter")
+        .order_by("chapter__sequence", "sequence")
     )
     if set(results) != {b.block_id for b in source_blocks}:
         raise ValueError(

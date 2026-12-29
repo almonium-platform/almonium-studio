@@ -69,6 +69,7 @@ from almonium_studio.catalog.models import (
     TextQualityFinding,
     Work,
 )
+from almonium_studio.levels.samples import make_room_for
 from almonium_studio.publishing import edition_pieces, reader_copy
 
 logger = logging.getLogger(__name__)
@@ -626,6 +627,9 @@ def _edition_section(
 ) -> dict[str, Any]:
     section: dict[str, Any] = {"edition": _row(edition, EDITION_FIELDS, None)}
     # A generated or legacy-imported edition has no upload; its text is its blocks.
+    if edition.sample:
+        # said only of a sample, so a build that does not know the word reads every other bundle
+        section["edition"]["sample"] = True
     section["edition"]["source_file"] = (
         Path(edition.source_file.name).name if edition.source_file else None
     )
@@ -1067,8 +1071,11 @@ def _import_edition(
 ) -> Edition:
     row = _parse(section["edition"])
     source_name = row.pop("source_file")
+    if not row.get("sample"):
+        make_room_for(row["id"], row["slug"])
     _slug_conflict(Edition, row["slug"], row["id"])
     values = {name: row[name] for name in EDITION_FIELDS if name != "id"}
+    values["sample"] = row.get("sample")
     # Publication is this environment's own state: the bundle's status says the
     # edition was reviewed, so it lands ready here unless it is already live.
     values["status"] = (

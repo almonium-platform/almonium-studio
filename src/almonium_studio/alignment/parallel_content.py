@@ -90,14 +90,16 @@ def inherited_pairs(edition, other, read=None):
     # This path promises complete 1:1 inherited groups, never guesses or drops a gap.
     # A block without text (a scene-break separator, a bare image) is never sent to
     # translation, so a parallel edition lacks it by design; it has nothing to read
-    # beside anything and is the only kind of group allowed to be one-sided.
+    # beside anything and is the only kind of group allowed to be one-sided. A sample
+    # (levels/samples.py) holds one chapter by design: what the other edition has beyond it is
+    # no gap, and every paragraph of the sample still has to have its partner.
     left = {b.align_group: b for b in primary if b.align_group}
     right = {b.align_group: b for b in secondary if b.align_group}
     one_sided = [
         block
-        for blocks, other in ((left, right), (right, left))
+        for blocks, across, part in ((left, right, other.sample), (right, left, edition.sample))
         for group, block in blocks.items()
-        if group not in other
+        if not part and group not in across
     ]
     if (
         not primary

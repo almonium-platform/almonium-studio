@@ -590,6 +590,8 @@ def refresh_adaptation_floor(work: Work) -> Work:
     for edition in work.editions.filter(edition_type=Edition.EditionType.ADAPTATION).select_related(
         "work", "source_edition"
     ):
+        if edition.sample:
+            continue  # one chapter says nothing about the book (levels/samples.py)
         if edition.literary_register == Edition.LiteraryRegister.LIGHTLY_MODERNISED:
             continue  # A same-level register variant does not establish a lower floor.
         reached = edition_reached(edition)
@@ -706,7 +708,7 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
                 source_edition=edition,
                 withdrawal_requested_at__isnull=True,
             ).select_related("work", "source_edition")
-            if adaptation_target(candidate) == level
+            if not candidate.sample and adaptation_target(candidate) == level
         ]
         probe = (
             edition.pipeline_runs.filter(
@@ -776,9 +778,12 @@ def ladder(edition: Edition, analysis: dict | None = None) -> list[dict]:
 
 
 def ladder_context(edition: Edition, analysis: dict | None = None) -> dict:
+    from almonium_studio.levels import samples
     from almonium_studio.productions.only_started import only_started, writing_begun
 
     rows = ladder(edition, analysis)
+    for row in rows:
+        row["samples"] = samples.samples(edition, row["level"])
     if only_started():
         for row in rows:
             if row["can_generate"] and not writing_begun(edition, row["level"]):
@@ -786,6 +791,7 @@ def ladder_context(edition: Edition, analysis: dict | None = None) -> dict:
                 row["note"] = "Result saved. Full adaptation waits until new work is allowed."
     return {
         "adaptation_ladder": rows,
+        "sample_refused": samples.refusal(edition),
         "adaptation_original_level": original_level(edition, analysis),
         "adaptation_floor": edition.work.adapts_to,
         "adaptation_floor_found": any(r["state"] == "probe_failed" for r in rows),

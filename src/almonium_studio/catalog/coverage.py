@@ -67,6 +67,7 @@ def _published():
         Edition.objects.filter(
             work__visibility=Work.Visibility.PUBLIC,
             work__owner_id__isnull=True,
+            sample__isnull=True,  # one chapter does not fill the cell of a level
             status=Edition.Status.PUBLISHED,
             withdrawal_requested_at=None,
         )

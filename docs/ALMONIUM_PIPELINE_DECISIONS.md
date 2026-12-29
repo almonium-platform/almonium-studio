@@ -6223,14 +6223,11 @@ ledger, at plan prices, the levels are USD 83, the translations into English USD
 other languages USD 38, of USD 365 for all book work. The 316 stay published; no more are
 queued.
 
-**Not built.** Today the rule is kept by whoever queues the work.
+**Built on 29 December**: the one-chapter level and the reader's request for the rest (below,
+"A level published as its first chapter").
 
-- A production writes whole books. Its first step already writes and judges one chapter
-  (`levels/adaptation_floor.queue_probe`), but that chapter is the one that fits the trial's
-  size limits (`levels/adaptation.fits_one_pilot`), not the first, and a level is published
-  when the whole book is written.
-- Nothing shows a reader a level that holds one chapter, and nothing takes "the rest of this
-  book" as a request.
+**Not built.** Today this part of the rule is kept by whoever queues the work.
+
 - `produce --languages` takes any language; nothing refuses a pair without English.
 - Nobody looks for a free human translation before a machine one is queued.
 
@@ -6438,3 +6435,35 @@ chapters, and the next three when the slowest had come. Replaced by `jobs/side_b
   and `--workers` of `review_translation` and `adjudicate_sentence_alignment`.
 - **To watch**: a plan's week goes faster, and a key's monthly budget can be passed by the
   calls that were out when it was reached.
+
+## A level published as its first chapter (29 December 2026)
+
+The rule of 27 December ("What is made first") had nothing behind it: a production wrote whole
+books. The owner, 29 December: "let's prepare that mode of publication / also -FE should bait
+users who finished the chapter into signing up to get more".
+
+- **A sample is an edition of its own** (`Edition.sample`, `levels/samples.py`): an adaptation
+  that holds the first chapter of the story. It is written, judged, mended, audited, corrected,
+  aligned and published by the same steps as a whole level, on its own text.
+- **Which chapter.** The first with the role "body", as the chapter analysis gave it, in all the
+  pieces it is stored in. A first chapter under `LEAST_WORDS` = 300 words takes the next with it.
+  A book of fewer than `LEAST_CHAPTERS` = 5 story chapters is refused.
+- **No probe.** A probe buys three chapters to learn whether a level can be written; the one
+  chapter meets the level's own gates. A level the book was found not to reach stays closed.
+- **It is not the level of the book.** The ladder, the floor (`adapts_to`), the library's
+  coverage and "is this level written" leave it out. A first chapter that would not come down
+  is kept unpublished and closes nothing for the book.
+- **The rest is written into the same address.** The whole level takes the sample's checked
+  chapter in as it stands (while the source's chapter is unchanged) and does not buy it again.
+  At its publication it takes the sample's slug (`samples.take_place`), so the product API has
+  the same book as before: links, places, favourites and requests stay on it. The sample steps
+  aside: ready, kept unpublished, hold reason "replaced".
+- **What readers are told.** The publication carries `sample: {chapters, of, next}`; `next` is
+  the place in the original where the story goes on. Absent for a whole edition.
+- **Who asks for the rest.** A signed-in reader, at the end of the chapter; the product API
+  keeps the requests and writes to the reader when the whole book is there.
+  `productions/rest_requests.py` reads them; the factory starts the most asked for, one a
+  tick, ahead of opened and wanted books, and tries each level once. It obeys every rule a
+  new book obeys: the factory's switch, "finish only what is started", the plans' room, long
+  books, "no more spending". While the factory is paused the Book queues page lists the
+  requests with a button.

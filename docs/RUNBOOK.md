@@ -2181,9 +2181,9 @@ the edition's page in Studio, under the publish line.
 The order is in the decisions document, "What is made first: a first chapter at a level, and
 English beside the original". In short:
 
-- A level before a translation; one chapter of a level before a whole book (not built yet:
-  `produce --levels` writes the whole book, so until it is, start whole levels only for
-  books the owner names).
+- A level before a translation; one chapter of a level before a whole book:
+  `produce <slug> --levels B1 --first-chapter`, or "the first chapter only" on the edition
+  page. Whole levels only for books the owner names, or readers asked for.
 - `produce <slug> --languages en` for a non-English original that has no English beside it,
   after looking for a human translation that is free to use. No other language unless a
   reader asked for it.
@@ -2233,3 +2233,14 @@ add a key, resume it, or raise its budget. Google's models have no key; they sta
 plan. What a job cost on a key is in the ledger under the key's account (`key-…`) at list
 price. docs/ALMONIUM_PIPELINE_DECISIONS.md, "Plan or API is one switch".
 
+## A first chapter, and the readers who ask for the rest (29 December 2026)
+
+- **Start one**: `python manage.py produce <slug of the original> --levels B1 --first-chapter`,
+  or tick "the first chapter only" beside the levels on the original's page. It is refused while
+  "Finish only what is started" is on, like every new work.
+- **See what readers want**: Book queues, "Readers asked for the rest". The factory starts the
+  most asked for by itself when it is running; while it is paused, press "Write the whole B1".
+- **A request that is not started**: its row shows how the earlier production of that level
+  ended. A level is tried once; start it again from the original's page.
+- **After the whole book is published** the sample is still in Studio, held as "replaced", at the
+  slug the whole book was written under. Leave it: its chapter is part of the whole book.

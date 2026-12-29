@@ -179,7 +179,9 @@ def guard_report(*, window: timedelta = WINDOW) -> dict:
     for edition in Edition.objects.filter(edition_type=Edition.EditionType.ADAPTATION).exclude(
         literary_register=Edition.LiteraryRegister.LIGHTLY_MODERNISED
     ):
-        by_level[(edition.source_edition_id, adaptation_target(edition))].append(edition.slug)
+        # a first chapter and the whole book at its level are not twins
+        kind = (edition.source_edition_id, adaptation_target(edition), bool(edition.sample))
+        by_level[kind].append(edition.slug)
     twins = [sorted(slugs) for slugs in by_level.values() if len(slugs) > 1]
 
     purged = []

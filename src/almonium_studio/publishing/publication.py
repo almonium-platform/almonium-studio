@@ -16,6 +16,7 @@ from urllib.request import HTTPHandler, HTTPSHandler, Request, build_opener
 from almonium_studio.catalog import counts_ahead
 from almonium_studio.catalog.models import Edition, EditionArtifact
 from almonium_studio.levels.adaptation_floor import reached_levels
+from almonium_studio.levels.samples import place
 from almonium_studio.spellings.spelling import published_spelling, spelling_updated
 
 # A product API that is up answers a publication in well under a second, so a
@@ -254,6 +255,10 @@ def publication_payload(edition: Edition) -> dict[str, Any]:
         "editionId": str(edition.id),
         "externalJobId": str(edition.external_job_id) if edition.external_job_id else None,
     }
+    if held := place(edition):
+        # the first chapter of a level whose rest is written when readers ask for it; absent
+        # for a whole edition, so the product API takes the book for whole again once it is
+        payload["sample"] = held
     # an original whose spelling we brought to today's, in its author's English: the reader
     # is told that the letters are not the printing's. Absent for every other book.
     if spelling_updated(edition):

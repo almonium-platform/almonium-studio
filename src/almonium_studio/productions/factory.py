@@ -41,7 +41,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
 )
 from almonium_studio.languages import LANGUAGE_CODES
-from almonium_studio.productions import long_books
+from almonium_studio.productions import long_books, rest_requests
 from almonium_studio.productions.only_started import only_started
 from almonium_studio.publishing.promotion import (
     PromotionError,
@@ -91,6 +91,9 @@ def _tick() -> dict[str, Any]:
         return _result(reported, busy, None, f"{len(busy)} book(s) under way already.")
     if (room := plans_room()) is not None:
         return _result(reported, busy, None, room)
+    # readers who read a level's first chapter and asked for the rest are the surest want there is
+    if (asked := rest_requests.start_requested()) is not None:
+        return _result(reported, busy, asked.slug, f"Started the rest of {asked.title!r}.")
     try:
         # a reader is already reading it: its levels come before the next wanted book. With no
         # levels to make (FACTORY_LEVELS empty) there is nothing to take it for: pulled, it would
@@ -245,12 +248,13 @@ def under_way() -> list[Edition]:
 
 
 def live_under_way() -> list[Edition]:
-    """The books readers opened as they arrived whose levels are being made here."""
+    """The books readers opened as they arrived whose levels are being made here, and the ones
+    whose rest they asked for."""
 
     from almonium_studio.productions.production import VERSION
 
     runs = PipelineRun.objects.filter(
-        processor_version=VERSION, status__in=ACTIVE, summary__origin=LIVE
+        processor_version=VERSION, status__in=ACTIVE, summary__origin__in=(LIVE, rest_requests.REST)
     ).select_related("edition")
     return [run.edition for run in runs]
 

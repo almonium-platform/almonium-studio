@@ -173,6 +173,8 @@ class EditionRow:
     def level_label(self) -> str | None:
         """The level chip: the edition's own level, or "B1 target" for an adaptation."""
 
+        if self.edition.sample:
+            return f"{self.token_level} · first chapter"
         if self.cefr_level:
             return self.cefr_level
         return f"{self.target_level} target" if self.target_level else None

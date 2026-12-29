@@ -179,6 +179,7 @@ def queue_production(
     origin: str = "",
     editions: dict | None = None,
     long_book: bool = False,
+    sample: bool = False,
 ) -> PipelineRun:
     """Start a production from a source edition, or return the one under way.
 
@@ -191,10 +192,12 @@ def queue_production(
     made from it, so a reading copy of it will do. ``long_book`` is the owner's yes for a
     source over ``LONG_BOOK_WORDS``, which is otherwise refused (``productions/long_books.py``).
     A book the owner marked "no more spending" is refused whoever asks
-    (``catalog/book_worth.py``).
+    (``catalog/book_worth.py``). With ``sample`` each level is made as the first chapter of
+    the story alone (``levels/samples.py``); translations are not made that way.
     """
 
     from almonium_studio.difficulty.chapter_projections import LEVELS
+    from almonium_studio.levels import samples
     from almonium_studio.levels.adaptation_floor import PROBE_LEVELS
     from almonium_studio.productions.tasks import produce_edition
 
@@ -206,6 +209,8 @@ def queue_production(
     )
     if not levels and not languages:
         raise ValueError("Name at least one level or one language to produce.")
+    if sample and languages:
+        raise ValueError("Only a level is made as a first chapter; a translation is made whole.")
     register = register or Edition.LiteraryRegister.values[0]
     if register not in Edition.LiteraryRegister.values:
         raise ValueError(f"Unknown register: {register}")
@@ -224,6 +229,8 @@ def queue_production(
             raise ValueError(long_books.refusal(source))
         if carried is None and book_worth.held(source):
             raise ValueError(book_worth.refusal(source))
+        if carried is None and sample and (refused := samples.refusal(source)):
+            raise ValueError(refused)
         if carried is None and only_started():
             raise ValueError(
                 "Only work already started is being finished (the dashboard's setting); "
@@ -243,6 +250,7 @@ def queue_production(
                 "sign_off": sign_off,
                 "promote_to": promote_to,
                 "publish": publish,
+                "sample": sample,
                 "origin": origin,
                 "editions": dict(editions or {}),
                 "starts": {},
@@ -558,6 +566,7 @@ def requeue_held(
                     sign_off=state.get("sign_off", True),
                     promote_to=state.get("promote_to", ""),
                     publish=state.get("publish", False),
+                    sample=state.get("sample", False),
                     carried=state,
                     origin=state.get("origin", ""),
                     editions=written,
@@ -1087,7 +1096,10 @@ def _not_begun(run: PipelineRun, state: dict, track: str, target: str, step: str
     """
 
     if step == "write":
-        return not (state.get("books", {}).get(target) or writing_begun(run.edition, target))
+        return not (
+            state.get("books", {}).get(target)
+            or writing_begun(run.edition, target, sample=bool(state.get("sample")))
+        )
     if step == "source":
         return "source analysis" not in state["starts"] and not begun(
             run, state, target, is_level=True
@@ -1311,11 +1323,12 @@ def _busy(edition: Edition) -> str:
     return ", ".join(sorted(set(names)))
 
 
-def _written(source: Edition, level: str) -> Edition | None:
+def _written(source: Edition, level: str, *, sample: bool = False) -> Edition | None:
     """The newest adaptation of ``source`` at ``level`` whose text stands, or None.
 
-    A write that finished leaves the edition in review, ready or published; one that is still
-    going, or that failed, has no text worth adopting.
+    The whole book, or with ``sample`` its first chapter alone. A write that finished leaves
+    the edition in review, ready or published; one that is still going, or that failed, has no
+    text worth adopting.
     """
 
     from almonium_studio.levels.adaptation_quality import adaptation_target
@@ -1330,7 +1343,14 @@ def _written(source: Edition, level: str) -> Edition | None:
         .exclude(literary_register=Edition.LiteraryRegister.LIGHTLY_MODERNISED)
         .order_by("-created_at")
     )
-    return next((e for e in standing if adaptation_target(e) == level and e.blocks.exists()), None)
+    return next(
+        (
+            e
+            for e in standing
+            if bool(e.sample) == sample and adaptation_target(e) == level and e.blocks.exists()
+        ),
+        None,
+    )
 
 
 def _stalled(job: PipelineRun | None, after: timedelta = STALL) -> bool:
@@ -1474,6 +1494,8 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
     if row is None:
         # the ladder starts below the book's own level: nothing to make, and no rung is missed
         return ("skip", f"The book itself reads at {level} or below it.")
+    if state.get("sample"):
+        return _sample(run, state, level, row)
     if row["state"] in ("reached", "generated"):
         edition = (
             source.work.editions.filter(
@@ -1484,7 +1506,7 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
         )
         from almonium_studio.levels.adaptation_quality import adaptation_target
 
-        found = next((e for e in edition if adaptation_target(e) == level), None)
+        found = next((e for e in edition if not e.sample and adaptation_target(e) == level), None)
         if found is None:
             raise Held(f"The {level} edition the ladder speaks of could not be found.")
         state["editions"][level] = str(found.id)
@@ -1519,12 +1541,31 @@ def _probe(run: PipelineRun, state: dict, level: str) -> tuple:
     return ("wait", "The probe is running.")
 
 
+def _sample(run: PipelineRun, state: dict, level: str, row: dict) -> tuple:
+    """Whether the first chapter alone is still to be written at this level.
+
+    There is no probe: three chapters are not bought to learn whether one can be written, and
+    the chapter meets the gates of a level itself. A level the book was found not to reach
+    stays closed, and one written whole has nothing left to show.
+    """
+
+    if row["state"] in ("not_reached", "probe_failed"):
+        return ("dropped", f"The book does not come down to {level}: {row['note']}")
+    if row["state"] in ("reached", "generated") or _written(run.edition, level):
+        return ("skip", f"The whole book is written at {level} already.")
+    if written := _written(run.edition, level, sample=True):
+        state["editions"][level] = str(written.id)
+        return ("goto", "levels", f"The first chapter is written already: {written.slug}.")
+    return ("goto", "write", "The first chapter is written on its own; it needs no probe.")
+
+
 def _write(run: PipelineRun, state: dict, level: str) -> tuple:
     from almonium_studio.levels.book_adaptation import queue_book
 
+    sample = bool(state.get("sample"))
     books = state.setdefault("books", {})
     book = PipelineRun.objects.filter(pk=books.get(level)).first() if books.get(level) else None
-    if book is None and (written := _written(run.edition, level)):
+    if book is None and (written := _written(run.edition, level, sample=sample)):
         state["editions"][level] = str(written.id)
         return ("goto", "levels", f"A {level} edition is written already: {written.slug}.")
     # a writing whose worker stopped is taken up again, not waited for (``_left``)
@@ -1536,7 +1577,9 @@ def _write(run: PipelineRun, state: dict, level: str) -> tuple:
             raise Held(said)
         _started(state, f"book {level}", last=said or None, interrupted=_interrupted(book))
         with transaction.atomic():
-            book = queue_book(run.edition_id, target_level=level)
+            # named only for a first chapter, which is the one that differs
+            only = {"sample": True} if sample else {}
+            book = queue_book(run.edition_id, target_level=level, **only)
         books[level] = str(book.id)
         state["editions"][level] = str(book.edition_id)
     if book.status == PipelineRun.Status.SUCCEEDED:
@@ -1696,7 +1739,9 @@ def _drop(run: PipelineRun, state: dict, level: str, edition: Edition, reason: s
         refresh_adaptation_floor,
     )
 
-    record_unreached(run.edition, level, reason, production=run)
+    if not edition.sample:
+        # one chapter that would not come down says nothing of the book, which stays open
+        record_unreached(run.edition, level, reason, production=run)
     # this production is done with it; the edition itself stays in review, unpublished
     state["editions"].pop(level, None)
     refresh_adaptation_floor(run.edition.work)

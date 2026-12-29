@@ -16,6 +16,8 @@ or when an edition of it exists already (a level of the source's own language, o
 
 from __future__ import annotations
 
+from django.db.models import Q
+
 from almonium_studio.catalog.models import Edition, FactorySwitch, PipelineRun
 
 # the outcome a level gets when the one above it was held: nothing of it was done
@@ -64,9 +66,13 @@ def _begun_in(state: dict, target: str) -> bool:
     return any(_step_target(key) == target for key in (state.get("starts") or {}))
 
 
-def writing_begun(source: Edition, level: str) -> bool:
-    """Look for the full book job, including a prior attempt without an assessed level."""
+def writing_begun(source: Edition, level: str, *, sample: bool = False) -> bool:
+    """Look for the full book job, including a prior attempt without an assessed level.
+
+    With ``sample``, for the job that writes its first chapter alone: neither begins the other.
+    """
     return source.derived_editions.filter(
+        Q(sample=True) if sample else ~Q(sample=True),
         edition_type=Edition.EditionType.ADAPTATION,
         withdrawal_requested_at__isnull=True,
         pipeline_runs__stage=PipelineRun.Stage.ADAPT,
@@ -82,10 +88,12 @@ def begun(run: PipelineRun, state: dict, target: str, *, is_level: bool) -> bool
         return True
     source = run.edition
     editions = Edition.objects.filter(source_edition=source)
+    sample = bool(state.get("sample"))
     if is_level:
+        made = editions.filter(language=source.language, cefr_level=target)
         if (
-            writing_begun(source, target)
-            or editions.filter(language=source.language, cefr_level=target).exists()
+            writing_begun(source, target, sample=sample)
+            or made.filter(Q(sample=True) if sample else ~Q(sample=True)).exists()
         ):
             return True
     elif editions.filter(language=target).exists():
@@ -93,4 +101,9 @@ def begun(run: PipelineRun, state: dict, target: str, *, is_level: bool) -> bool
     earlier = PipelineRun.objects.filter(
         edition=source, processor_version=run.processor_version
     ).exclude(pk=run.pk)
-    return any(_begun_in(other.summary or {}, target) for other in earlier.only("summary"))
+    return any(
+        _begun_in(other.summary or {}, target)
+        for other in earlier.only("summary")
+        # a first chapter begun is not the book begun, nor the other way round
+        if not is_level or bool((other.summary or {}).get("sample")) == sample
+    )

@@ -16,7 +16,7 @@
     <div class="rail-chips">
       {% if is_private and edition.status == "ready" %}<span class="status status-ready">Available</span>{% elif edition.on_hold %}<span class="status status-held">{{ edition.hold_label }}</span>{% else %}<span class="status status-{{ edition.status }}">{{ edition.get_status_display }}</span>{% endif %}
       {% if not is_private %}<span class="role-badge role-badge-{{ edition.parallel_role }}">{{ role_label }}</span>{% endif %}
-      {% if edition.cefr_level or not is_private %}<span class="level-chip{% if not edition.cefr_level %} level-chip-pending{% endif %}" title="{% if edition.cefr_level_source %}{{ edition.get_cefr_level_source_display }}{% elif is_parallel_translation %}Full-text assessment pending{% elif edition.cefr_level %}Set at upload; chapter analysis will replace it{% else %}Chapter analysis sets the level when it completes{% endif %}">{{ edition.cefr_level|default:"Level pending" }}</span>{% endif %}
+      {% if edition.cefr_level or not is_private %}<span class="level-chip{% if not edition.cefr_level %} level-chip-pending{% endif %}" title="{% if edition.cefr_level_source %}{{ edition.get_cefr_level_source_display }}{% elif is_parallel_translation %}Full-text assessment pending{% elif edition.cefr_level %}Set at upload; chapter analysis will replace it{% else %}Chapter analysis sets the level when it completes{% endif %}">{{ edition.cefr_level|default:"Level pending" }}{% if edition.sample %} · first chapter{% endif %}</span>{% endif %}
     </div>
     {% if edition.on_hold and edition.hold_note %}<p class="rail-note">{{ edition.hold_note }}</p>{% endif %}
   </div>
@@ -63,8 +63,8 @@
   <div class="rail-tree">
     <span class="rail-label">In this work</span>
     {% for row in work_tree %}
-      {% if row.current %}<span class="rail-tree-row rail-tree-current"><span><span class="edition-lang">{{ row.language }}</span> {{ row.role_label }}{% if row.edition.cefr_level %} · {{ row.edition.cefr_level }}{% endif %}{% if row.slug %}<code class="edition-slug">{{ row.slug }}</code>{% endif %}</span><span class="rail-tree-status rail-tree-this">This edition</span></span>
-      {% else %}<a class="rail-tree-row" href="{{ row.url }}"><span><span class="edition-lang">{{ row.language }}</span> {{ row.role_label }}{% if row.edition.cefr_level %} · {{ row.edition.cefr_level }}{% endif %}{% if row.slug %}<code class="edition-slug">{{ row.slug }}</code>{% endif %}</span><span class="rail-tree-status rail-tree-{{ row.edition.status }}">{{ row.edition.get_status_display }}</span></a>{% endif %}
+      {% if row.current %}<span class="rail-tree-row rail-tree-current"><span><span class="edition-lang">{{ row.language }}</span> {{ row.role_label }}{% if row.edition.cefr_level %} · {{ row.edition.cefr_level }}{% endif %}{% if row.edition.sample %} · first chapter{% endif %}{% if row.slug %}<code class="edition-slug">{{ row.slug }}</code>{% endif %}</span><span class="rail-tree-status rail-tree-this">This edition</span></span>
+      {% else %}<a class="rail-tree-row" href="{{ row.url }}"><span><span class="edition-lang">{{ row.language }}</span> {{ row.role_label }}{% if row.edition.cefr_level %} · {{ row.edition.cefr_level }}{% endif %}{% if row.edition.sample %} · first chapter{% endif %}{% if row.slug %}<code class="edition-slug">{{ row.slug }}</code>{% endif %}</span><span class="rail-tree-status rail-tree-{{ row.edition.status }}">{{ row.edition.get_status_display }}</span></a>{% endif %}
     {% endfor %}
   </div>
   {% endif %}
@@ -336,12 +336,13 @@
     <form method="post" action="{% url 'catalog:queue-production' edition.id %}" class="production-form">{% csrf_token %}
       <span>Make every step run by itself:</span>
       {% for rung in adaptation_ladder %}{% if rung.state != "reached" %}<label><input type="checkbox" name="levels" value="{{ rung.level }}" checked> {{ rung.level }}</label>{% endif %}{% endfor %}
+      {% if not sample_refused %}<label><input type="checkbox" name="extent" value="first"> the first chapter only</label>{% endif %}
       <label>translate into <input type="text" name="languages" placeholder="uk, de" size="10"></label>
       <label><input type="checkbox" name="confirm" required> sign off without a person</label>
       {% if long_book %}<label class="long-book"><input type="checkbox" name="long_book" required> make this long book: <strong>{{ long_book.words }} words</strong> (the limit is {{ long_book.limit }})</label>{% endif %}
       <button class="button" type="submit">Produce</button>
     </form>
-    <p class="muted">A production probes, writes, has the judges read, mends, audits and applies the corrections both auditors stand behind, level by level; then translates into each language named, has two editors read it and applies what both stand behind. It ends with each one ready or held with the reasons. Nothing is promoted from here.</p>
+    <p class="muted">A production probes, writes, has the judges read, mends, audits and applies the corrections both auditors stand behind, level by level; then translates into each language named, has two editors read it and applies what both stand behind. With "the first chapter only" each level is that one chapter, without a probe, published as a sample; the rest is written when readers ask for it. It ends with each one ready or held with the reasons. Nothing is promoted from here.</p>
     {% endif %}
   </div>
   <div class="adaptation-ladder" id="adaptation-ladder">
@@ -354,6 +355,7 @@
         {% if rung.probe %}<a href="#run-{{ rung.probe.id }}">probe {{ rung.probe.id|stringformat:"s"|slice:":8" }}</a>{% if rung.probe.summary.cost_usd %} · {{ rung.probe.summary.cost_usd|usd }}{% endif %}{% endif %}
         {% for result in rung.probe.summary.results %}<div class="muted">{{ result.title|default:"chapter" }}: judge {{ result.judge_max_level }}{% if result.judge_estimate != result.judge_max_level %} (est. {{ result.judge_estimate }}){% endif %} · fidelity {{ result.material }} material / {{ result.minor }} minor / {{ result.uncertain }} uncertain · <a href="{% url 'catalog:adaptation-pilot' edition.id result.pilot_id %}">pilot</a></div>{% endfor %}
         {% for item in rung.editions %}<div class="muted"><a href="{% url 'catalog:edition-detail' item.edition.id %}">{{ item.edition.slug }}</a> · {{ item.edition.get_status_display }} · difficulty gate {% if item.difficulty_ok %}passed{% else %}not passed{% endif %} · fidelity audit {% if item.fidelity_ok %}clean{% elif item.fidelity_state == "current" %}{{ item.fidelity_open_findings }} open material finding{{ item.fidelity_open_findings|pluralize }}{% else %}{{ item.fidelity_state }}{% endif %}</div>{% endfor %}
+        {% for sample in rung.samples %}<div class="muted">First chapter only: <a href="{% url 'catalog:edition-detail' sample.id %}">{{ sample.slug }}</a> · {{ sample.get_status_display }}</div>{% endfor %}
         {% if rung.can_probe and chapter_analysis_enabled %}<form method="post" action="{% url 'catalog:queue-floor-probe' edition.id %}">{% csrf_token %}<button class="button button-secondary" type="submit" name="target_level" value="{{ rung.level }}"{% cost_attrs costs.probe|at:rung.level %}>Probe {{ rung.level }} on 3 chapters{% cost costs.probe|at:rung.level %}</button></form>{% endif %}
         {% if rung.can_retry and chapter_analysis_enabled %}<form method="post" action="{% url 'catalog:queue-floor-probe' edition.id %}">{% csrf_token %}<input type="hidden" name="again" value="1"><button class="button button-secondary" type="submit" name="target_level" value="{{ rung.level }}"{% cost_attrs costs.probe|at:rung.level %}>Probe {{ rung.level }} again{% cost costs.probe|at:rung.level %}</button></form>{% endif %}
         {% if rung.can_write_afresh and chapter_analysis_enabled %}<form method="post" action="{% url 'catalog:queue-floor-probe' edition.id %}">{% csrf_token %}<input type="hidden" name="afresh" value="1"><button class="button button-secondary" type="submit" name="target_level" value="{{ rung.level }}"{% cost_attrs costs.probe|at:rung.level %}>Write {{ rung.level }} afresh with {{ rung.writer }} and probe{% cost costs.probe|at:rung.level %}</button></form>{% endif %}

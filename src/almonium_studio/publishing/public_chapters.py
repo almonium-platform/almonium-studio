@@ -133,7 +133,9 @@ def chapter_outline(edition) -> list[list[int]]:
     )
     if root != edition.id:
         own = list(edition.chapters.order_by("sequence").values_list("sequence", flat=True))
-        if own != [sequence for sequence, _ in rows]:
+        if edition.sample:
+            rows = [row for row in rows if row[0] in set(own)]
+        elif own != [sequence for sequence, _ in rows]:
             rows = [(sequence, False) for sequence in own]
     outline: list[list[int]] = []
     for sequence, continues in rows:

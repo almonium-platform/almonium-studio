@@ -238,6 +238,7 @@ def available_companions(editions):
             "work_id",
             "slug",
             "parallel_role",
+            "sample",
             "source_edition__source_edition__id",
         )
     }

@@ -30,16 +30,19 @@ def queue_production_view(request: HttpRequest, edition_id: str) -> HttpResponse
             languages=request.POST.get("languages", "").replace(" ", "").split(","),
             # the owner's yes for a book over LONG_BOOK_WORDS, asked for on the form
             long_book=bool(request.POST.get("long_book")),
+            sample=request.POST.get("extent") == "first",
         )
     except ValueError as error:
         messages.error(request, str(error))
     else:
         made = [*run.summary["levels"], *run.summary.get("languages", [])]
+        first = "the first chapter at " if run.summary.get("sample") else ""
         messages.success(
             request,
-            f"Production of {', '.join(made)} started. Each level is probed, written, read by "
-            "the judges, mended, audited and corrected in turn, and each language translated, "
-            "read by two editors and corrected; this panel shows where it is and, at the end, "
+            f"Production of {first}{', '.join(made)} started. "
+            "Each level is probed, written, read by the judges, mended, audited and corrected in "
+            "turn, and each language translated, read by two editors and corrected; this panel "
+            "shows where it is and, at the end, "
             "whether each is ready or held and why.",
         )
     return redirect("catalog:edition-detail", edition_id=edition.id)

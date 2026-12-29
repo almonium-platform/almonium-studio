@@ -4,6 +4,15 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-29
+
+- A level can be written and published as the first chapter of its story alone
+  (`Edition.sample`, migration 0127; `produce --levels B1 --first-chapter`, or "the first
+  chapter only" on the edition page). Readers ask the product for the rest; the factory, or a
+  button on Book queues, writes the whole level, which takes the checked chapter in and the
+  sample's address over (decisions, "A level published as its first chapter"). `almonium-be`
+  keeps the requests, `almonium-fe` asks readers at the end of the chapter.
+
 ## 2026-12-28
 
 - A book job no longer makes a fixed number of model calls at a time. Its chapters start while

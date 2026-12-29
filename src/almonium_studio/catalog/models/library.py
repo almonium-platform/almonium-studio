@@ -241,6 +241,9 @@ class Edition(TimestampedModel):
     spelling_updated = models.BooleanField(null=True, editable=False)
     reader_supplements = models.JSONField(null=True, blank=True, editable=False)
     working_copy = models.BooleanField(null=True, editable=False)
+    # A level that holds the first chapter of the story and nothing else (levels/samples.py).
+    # Set when it is begun. Nullable for the reason given at ``spelling_updated``.
+    sample = models.BooleanField(null=True, editable=False)
     # Withdrawing a published edition is a request Almonium has to confirm
     # before the text may go, so it is not instantaneous and it can fail.
     # Recording it here is the only thing that makes a removal visible while it

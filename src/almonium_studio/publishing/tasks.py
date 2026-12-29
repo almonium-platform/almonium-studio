@@ -14,6 +14,7 @@ from almonium_studio.catalog.models import Edition, PipelineRun
 from almonium_studio.dictionary.tasks import queue_book_examples
 from almonium_studio.extras.tasks import queue_cover_choice
 from almonium_studio.jobs.delivery import current
+from almonium_studio.levels.samples import take_place
 from almonium_studio.publishing.gate import (
     publication_blocker,
     publication_description_hash,
@@ -61,6 +62,8 @@ def publish_edition(edition_id: str, *, expected=None) -> None:
     blocked = publication_blocker(edition)
     if blocked:
         raise ValueError(blocked)
+    if sample := take_place(edition):
+        logger.info("%s takes the address of its sample %s", edition.slug, sample.id)
     as_arrived = publishes_as_arrived(edition)
     # an edition that arrived in a bundle was never through the lexical step here
     try:

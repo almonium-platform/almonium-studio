@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from almonium_studio.catalog import book_references
 from almonium_studio.catalog.models import PreparedBookQueue
+from almonium_studio.productions import rest_requests
 from almonium_studio.productions.book_queues import (
     Goal,
     bring_in,
@@ -16,6 +17,7 @@ from almonium_studio.productions.book_queues import (
     sources,
     waits_for_its_day,
 )
+from almonium_studio.publishing.publication import PublicationError
 
 
 @staff_member_required
@@ -40,10 +42,16 @@ def queues(request):
             error = str(exc)
         else:
             return redirect("catalog:book-queue", pk=queue.pk)
+    try:
+        asked, asked_failed = rest_requests.requested(), ""
+    except PublicationError as exc:
+        asked, asked_failed = [], str(exc)
     return render(
         request,
         "catalog/book_queues.html",
         {
+            "asked": asked,
+            "asked_failed": asked_failed,
             "queues": PreparedBookQueue.objects.order_by("-created_at"),
             "goals": Goal.choices,
             "sources": sources(),

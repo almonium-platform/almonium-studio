@@ -18,6 +18,17 @@
   </table></div>
   {% else %}<p class="muted">No queues prepared yet.</p>{% endif %}
 </section>
+<section class="panel" id="asked-for">
+  <h2>Readers asked for the rest</h2>
+  <p class="muted">A level published as its first chapter, and readers who want the whole book. The factory writes the most asked for first; while it is paused, start one here.</p>
+  {% if asked_failed %}<p class="message warning">{{ asked_failed }}</p>
+  {% elif asked %}
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>Book</th><th>Level</th><th class="num">Readers</th><th>First asked</th><th></th></tr></thead>
+    <tbody>{% for row in asked %}<tr><td><a href="{% url 'catalog:edition-detail' row.sample.pk %}">{{ row.sample.title }}</a> <span class="muted">{{ row.sample.author }} · {{ row.sample.language|upper }}</span></td><td>{{ row.level }}</td><td class="num">{{ row.readers }}</td><td class="nowrap muted">{{ row.since|default:"" }}</td><td>{% if row.production %}<a href="{% url 'catalog:edition-detail' row.source.pk %}#production">{{ row.production.get_status_display }}</a>{% else %}<form method="post" action="{% url 'catalog:queue-production' row.source.pk %}">{% csrf_token %}<input type="hidden" name="levels" value="{{ row.level }}"><label><input type="checkbox" name="confirm" required> sign off without a person</label> <button class="button button-small button-secondary" type="submit">Write the whole {{ row.level }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">Nobody has asked yet.</p>{% endif %}
+</section>
 <form method="post" class="panel form-panel">
   {% csrf_token %}
   <h2>Prepare a queue</h2>
