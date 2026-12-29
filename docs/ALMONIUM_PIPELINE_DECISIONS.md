@@ -5375,8 +5375,13 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
 - **What is compared** (`sources/text_compare.py`, no model, about a second a book): every word.
   Not a place: a pair of words that differs `STYLE_AT` = 3 times or more; the same letters
   changed in `STYLE_LETTERS_AT` = 5 different words, when one edition alone has it and its word
-  is one our text never uses (honorable, honourable); a stretch over `MAX_WORDS` = 6; and any
-  place where another edition reads as we do. Accents count: "Barte" for "Bärte" is a misprint.
+  is one our text never uses (honorable, honourable); a stretch of ours over `MAX_WORDS` = 6;
+  and any place where another edition reads as we do. Accents count: "Barte" for "Bärte" is a
+  misprint. Words the others have and ours lacks are a place up to `MISSING_WORDS`, whatever
+  their number (since 29 December 2026: a stretch of 7 to 39 words was neither a place nor a
+  gap, and the ten words *Oliver Twist* had lost in mid-sentence were shown to nobody). One the
+  models let stand is still listed in the run (`longer`, `~` in the command's output): a
+  sentence that is gone leaves nothing ungrammatical behind.
 - **Which copies count as one**: two that share half of their differences from ours
   (`SAME_EDITION` = 0.5) were set from one edition. A copy with under `OURS_PER_10K` = 5
   differences in ten thousand words is of our own edition and proves nothing.

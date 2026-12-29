@@ -112,3 +112,18 @@ def test_a_passage_two_editions_have_inside_the_book_is_missing_and_a_title_page
 
     assert [copy.edition for copy in copies] == [1, 2]
     assert gaps == [("c1.p13", passage)]
+
+
+LOST = "which his father had made with his own two hands"
+WHOLE = f"He sat down in one of the chairs of wood, {LOST}, and waited for his supper."
+BROKEN = WHOLE.replace(f"{LOST}, ", "")
+
+
+def test_a_line_the_others_have_and_we_have_not_is_a_place():
+    # Oliver Twist, 29 December 2026: ten words gone in mid-sentence were too many for a place
+    # and too few for a missing passage, and no check showed them to anyone
+    places, _ = text_compare.places(_book(BROKEN), {"a": _text(WHOLE)})
+
+    assert [(p.ours, p.theirs) for p in places] == [("", LOST)]
+    assert places[0].before.endswith("chairs of wood, ")
+    assert places[0].after.startswith("and waited")

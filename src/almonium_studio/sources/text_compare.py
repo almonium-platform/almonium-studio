@@ -27,7 +27,10 @@ STYLE_AT = 3
 # The same letters changed in this many different words are the copy's spelling too (honorable,
 # honourable; geraten, gerathen), when its word is one our text never uses.
 STYLE_LETTERS_AT = 5
-# A longer difference is a passage, not a word: another version of the text, or a gap.
+# A longer difference is a passage, not a word: another version of the text. Words the others
+# have and we have not are a place up to ``MISSING_WORDS``, whatever their number: a line the
+# file lost. Until 29 December 2026 a stretch of seven to thirty-nine was neither a place nor
+# a missing passage, and nobody was shown the ten words Oliver Twist had lost in mid-sentence.
 MAX_WORDS = 6
 # Two copies that share this part of their differences from ours were set from one edition.
 SAME_EDITION = 0.5
@@ -171,7 +174,7 @@ def against(ours: list[Word], name: str, text: str) -> Copy:
         if kind == "same":
             same += b - a
         reading = " ".join(word.text for word in theirs[c:d])
-        whole = kind == "same" or max(b - a, d - c) <= MAX_WORDS
+        whole = kind == "same" or (b - a <= MAX_WORDS and d - c - (b - a) < MISSING_WORDS)
         if whole:
             if covered and covered[-1][1] == a:
                 covered[-1] = (covered[-1][0], b)

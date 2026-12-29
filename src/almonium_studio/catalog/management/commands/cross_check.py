@@ -8,7 +8,8 @@ class Command(BaseCommand):
     help = (
         "Lay originals beside other copies of them. Without an option it prints what the last "
         "check found; --queue asks for a check; --apply corrects the original's words, and names "
-        "what was made from it, which has to be corrected by hand where the misprint carried over."
+        "what was made from it, which has to be corrected by hand where the misprint carried "
+        "over. A line marked ~ is a stretch other copies have that the models let stand."
     )
 
     def add_arguments(self, parser):
@@ -55,6 +56,14 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"  {sign} {row['block']} {row['before']}⟦{row['ours']}⟧{row['after']} "
                 f"=> {row['read']} ({row['why']})".replace("\n", " ")
+            )
+        found = {(row["block"], row["ours"], row["before"]) for row in summary["findings"]}
+        for row in summary.get("longer", []):
+            if (row["block"], row["ours"], row["before"]) in found:
+                continue
+            self.stdout.write(
+                f"  ~ {row['block']} {row['before']}⟦{row['ours']}⟧{row['after']} "
+                f"<= {row['editions']} other edition(s): {row['theirs']}".replace("\n", " ")
             )
         for gap in summary["missing"]:
             self.stdout.write(f"  lacks after {gap['after']}: {gap['text'][:120]}…")

@@ -933,7 +933,8 @@ it comes in. For a book that is already finished it is asked by hand, and change
 
 ```bash
 python manage.py cross_check <original> --queue    # compare it, on both plans
-python manage.py cross_check <original>            # + is agreed, ? is one model's word only
+python manage.py cross_check <original>            # + is agreed, ? is one model's word only,
+                                                   # ~ is a stretch others have that was let stand
 python manage.py cross_check <original> --apply    # correct the agreed ones in the original
 ```
 

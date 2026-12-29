@@ -11,7 +11,10 @@ another word. A place is corrected when
 - copies of two editions agree against ours, and one model calls ours a misprint; or
 - there is one other edition only, and both models call it one.
 
-What goes in is always a wording another copy has, never a model's own.
+What goes in is always a wording another copy has, never a model's own. Words the others have
+and ours lacks are places like any other, up to forty of them: a line the file lost in the
+middle of a sentence is a misprint. A longer stretch the models let stand is still listed
+(``longer``), since a sentence that is gone leaves nothing ungrammatical behind.
 
 The check is optional: most books outside English and French have no second copy (26 December
 2026: 1 of 45 Russian originals). Such a book goes on as it is and its run says it was not
@@ -403,6 +406,19 @@ def check(run: PipelineRun) -> str:
         "places": len(places),
         "judged": len(judged),
         "findings": findings,
+        "longer": [
+            {
+                "block": place.block,
+                "ours": place.ours,
+                "theirs": place.theirs,
+                "before": place.before[-60:],
+                "after": place.after[:40],
+                "editions": place.editions,
+                "verdicts": [row["verdict"] for row in rows],
+            }
+            for place, rows in zip(judged, said, strict=True)
+            if len(text_compare.WORD.findall(place.theirs)) > text_compare.MAX_WORDS
+        ],
         "missing": [{"after": block, "text": text[:600]} for block, text in gaps],
     }
     with transaction.atomic():

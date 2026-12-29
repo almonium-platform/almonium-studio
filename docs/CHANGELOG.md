@@ -15,6 +15,15 @@ keeps only what is open. Cross-repository work names its repository.
 - The one chapter of a collection is a story chosen for it, not its preface: the source check
   asks which chapter to give a reader who gets only one (`sources/only_chapter.py`; `manage.py
   only_chapter` for the books checked before).
+- A paragraph a writer answers with a line in brackets ("[… ausgelassen.]") is a refusal of
+  that paragraph: a translation keeps the rest of the chapter and sends only those paragraphs
+  to the second writer, a level treats its window as refused, and no correction writes such a
+  line in (decisions, "A note in place of a paragraph"). *O Cortiço* had 25 in German and
+  Spanish; they were written by the second writer.
+- The comparison with other copies shows words the others have and ours lacks up to forty of
+  them, not six: a line lost in mid-sentence is judged like a misprint, and one the models let
+  stand is listed (`~`). Words lost from the files of 13 books were put back in every edition
+  from a second copy.
 
 ## 2026-12-28
 

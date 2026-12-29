@@ -21,7 +21,7 @@ from almonium_studio.catalog.models import (
 from almonium_studio.sources import cross_check
 from almonium_studio.sources.tasks import cross_check_text
 from almonium_studio.sources.text_cleanup import busy
-from tests.catalog.test_text_compare import OURS, THEIRS, _book, _text
+from tests.catalog.test_text_compare import BROKEN, LOST, OURS, THEIRS, WHOLE, _book, _text
 
 pytestmark = pytest.mark.django_db
 
@@ -239,6 +239,32 @@ def test_a_finished_book_is_only_reported_until_someone_applies_it(source, monke
     out = capsys.readouterr().out
     assert "corrected: 1" in out and "read the same places in road-en-b1" in out
     assert source.blocks.get(block_id="c1.p13").text == THEIRS
+
+
+def test_a_line_the_file_lost_is_put_back_and_one_the_models_let_stand_is_listed(
+    source, monkeypatch, capsys
+):
+    source.blocks.filter(block_id="c1.p13").update(text=BROKEN)
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(WHOLE, SECOND)})
+    _models(monkeypatch, claude_code=("variant", ""), codex=("variant", ""))
+    run = cross_check.queue_check(source, report=True)
+    cross_check_text(str(run.pk))
+    run.refresh_from_db()
+
+    # nothing is corrected, and the stretch is still there to be read
+    assert not run.summary["findings"]
+    assert [(row["theirs"], row["verdicts"]) for row in run.summary["longer"]] == [
+        (LOST, ["variant", "variant"])
+    ]
+    call_command("cross_check", source.slug)
+    assert (
+        "~ c1.p13 He sat down in one of the chairs of wood, ⟦⟧and waited" in capsys.readouterr().out
+    )
+
+    _models(monkeypatch, claude_code=("misprint", f"{LOST},"), codex=("misprint", f"{LOST},"))
+    _run(source)
+
+    assert source.blocks.get(block_id="c1.p13").text == WHOLE
 
 
 @pytest.mark.parametrize("why", ["on the shelf", "asked for by hand"])
