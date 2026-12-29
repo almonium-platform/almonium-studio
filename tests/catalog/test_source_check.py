@@ -567,7 +567,11 @@ def test_the_check_names_the_one_chapter_a_reader_is_given(source, monkeypatch):
 
     # the heading of the chapter it names goes with the publisher's lines: the next block says it
     answer = _answer(
-        _item("c2.h1"), collection=True, only_chapter=2, only_chapter_why="The first whole tale."
+        _item("c2.h1"),
+        collection=True,
+        only_chapter=2,
+        only_chapter_last=2,
+        only_chapter_why="A whole tale.",
     )
     _said(monkeypatch, _completed(answer))
     check_source_text(str(source_check.queue_check(source).pk))
@@ -575,7 +579,8 @@ def test_the_check_names_the_one_chapter_a_reader_is_given(source, monkeypatch):
     assert only_chapter.said(source) == {
         "collection": True,
         "block": "c2.p2",
-        "why": "The first whole tale.",
+        "last": "",
+        "why": "A whole tale.",
     }
 
 

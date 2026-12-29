@@ -1091,6 +1091,12 @@ standard input) that says, by the block a chapter opens with and by edition slug
 put above it: `{"c6.p1": {"der-prozess-de-original": ["SIEBENTES KAPITEL", "..."], ...}}`. It is a
 rehearsal without `--apply`, and takes a minute for a book of 160 paragraphs in four editions.
 
+**A chapter shown as many nameless ones** is a chapter the import cut by size without saying so:
+`python manage.py mark_pieces` reads every original with nameless chapters again and lists the
+ones that only go on with the chapter before; `--apply` marks them and tells Almonium. It calls no
+model. For a site that prints one story on several pages, name them: `mark_pieces
+shinel-ru-original --chapters 1-6 --apply`.
+
 ## Word counts
 
 The lexical step (free, no model) also stores each edition's `word_counts` artifact: every
@@ -2240,11 +2246,12 @@ price. docs/ALMONIUM_PIPELINE_DECISIONS.md, "Plan or API is one switch".
   or tick "the first chapter only" beside the levels on the original's page. It is refused while
   "Finish only what is started" is on, like every new work.
 - **Which chapter it is**: the first of the story, or in a collection the one the source check
-  chose; the edition page names it ("one chapter only: Kalif Storch"). Books checked before 29
+  chose; the edition page names it ("one story only: Kalif Storch"). Books checked before 29
   December 2026 are asked with `python manage.py only_chapter` (lists them), then
   `only_chapter --all --apply`; run it again if it was cut off, no book is asked twice. To
   overrule the choice, change `block` in `summary["only_chapter"]` of the `source_check` run to
-  a paragraph of the chapter wanted.
+  a paragraph of the chapter wanted, and `last` to one of the chapter the story ends with
+  (empty for a story in one chapter). To have it asked anew: `only_chapter <slug> --again --apply`.
 - **See what readers want**: Book queues, "Readers asked for the rest". The factory starts the
   most asked for by itself when it is running; while it is paused, press "Write the whole B1".
 - **A request that is not started**: its row shows how the earlier production of that level

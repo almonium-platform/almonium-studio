@@ -23,7 +23,11 @@ keeps only what is open. Cross-repository work names its repository.
   keeps the requests, `almonium-fe` asks readers at the end of the chapter.
 - The one chapter of a collection is a story chosen for it, not its preface: the source check
   asks which chapter to give a reader who gets only one (`sources/only_chapter.py`; `manage.py
-  only_chapter` for the books checked before).
+  only_chapter` for the books checked before). A story its author divided into chapters is
+  given whole.
+- Pieces of a chapter that stood as nameless chapters are marked as pieces in the books
+  imported before pieces were marked (`manage.py mark_pieces`; decisions, "Pieces stored before
+  pieces were marked"), and an import that leaves some unmarked is listed for a person.
 - A paragraph a writer answers with a line in brackets ("[… ausgelassen.]") is a refusal of
   that paragraph: a translation keeps the rest of the chapter and sends only those paragraphs
   to the second writer, a level treats its window as refused, and no correction writes such a

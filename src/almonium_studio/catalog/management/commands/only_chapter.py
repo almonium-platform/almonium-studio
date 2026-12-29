@@ -3,6 +3,7 @@
 ./manage.py only_chapter                      the books that were not asked, nothing is paid
 ./manage.py only_chapter <originals> --apply  these are asked
 ./manage.py only_chapter --all --apply        every one of them; run again, it goes on
+./manage.py only_chapter <originals> --again --apply   asked anew, over the answer they have
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +26,11 @@ class Command(BaseCommand):
         parser.add_argument("--all", action="store_true")
         parser.add_argument("--apply", action="store_true", help="Ask; otherwise only listed.")
 
-    def handle(self, *args, slugs, all, apply, **options):
+        parser.add_argument(
+            "--again", action="store_true", help="Ask the books named also where they have one."
+        )
+
+    def handle(self, *args, slugs, all, apply, again, **options):
         originals = Edition.objects.filter(
             edition_type=Edition.EditionType.ORIGINAL, withdrawal_requested_at=None
         ).select_related("work")
@@ -33,7 +38,9 @@ class Command(BaseCommand):
             originals = originals.filter(slug__in=slugs)
         elif apply and not all:
             raise CommandError("Name the originals, or say --all.")
-        books = only_chapter.missing(originals.order_by("slug"))
+        if again and not slugs:
+            raise CommandError("Name the originals to ask again.")
+        books = only_chapter.missing(originals.order_by("slug"), again=again)
         self.stdout.write(f"{len(books)} books to ask about.")
         if not apply:
             for book in books:
@@ -51,8 +58,10 @@ class Command(BaseCommand):
                 return f"{book.slug}: the plan cannot be asked now; run this again later"
             if not answer["collection"]:
                 return f"{book.slug}: first chapter"
-            title = samples.opening(book)[0][0].title or "(no title)"
-            return f"{book.slug}: COLLECTION, opens with {title!r}: {answer['why']}"
+            opening = samples.opening(book)
+            title = opening[0][0].title or "(no title)"
+            chapters = f" ({len(opening)} chapters)" if len(opening) > 1 else ""
+            return f"{book.slug}: COLLECTION, opens with {title!r}{chapters}: {answer['why']}"
         except Exception as error:  # one book's failure is that book's
             return f"{book.slug}: FAILED {error}"
         finally:

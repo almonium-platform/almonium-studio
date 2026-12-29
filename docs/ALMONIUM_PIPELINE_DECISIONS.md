@@ -6534,6 +6534,13 @@ first chapter instead", and to have the model asked rather than pick by hand.
   keeps its readers until the new one takes its address (`samples.take_place`).
 - **What readers are told** (`sample.oneStory`): "one story from this book" in place of "chapter
   1 of 8". When the whole book arrives it opens at its beginning, not after the story they read.
+- **A tale its author divided is given whole** (added the same day, the owner's yes). The first
+  answers passed over "The Lady with the Dog" in the book named after it, because Chekhov cut
+  it into four numbered chapters and one chapter of it is no story. The question now also asks
+  where the piece ends (`only_chapter_last`, kept as `last`), and all its chapters are the
+  sample (`only_chapter.tale_in`). Its readers are told of one story, however many chapters it
+  has (`samples.place`). The question asks for about 8,000 words; a piece in several chapters
+  of more than `LONGEST_TALE` (12,000) is not given, and the first chapter stands.
 
 ## A corrected word does not buy the book's guide again (29 December 2026)
 
@@ -6564,3 +6571,29 @@ other copies found in *Colomba* could not be corrected while its B1 chapter stoo
   corrected original.
 - **What is still refused**: a clean-up that removes, puts in, joins or moves paragraphs of a
   book with a sample, and any edition that lacks paragraphs and is not a sample.
+
+## Pieces stored before pieces were marked (29 December 2026)
+
+`Chapter.continues` says that a stored row is not a chapter but the next piece of one the import
+cut by size. The migration that brought it (0102, 25 December) filled it from a note the cut
+leaves on its paragraphs, and the imports of October had not left one yet. So *Der
+Schimmelreiter* and *Törleß*, books without chapters, stood in the shop as 12 and 16 nameless
+ones, *Der Untertan* as 52 for its six, *In der Strafkolonie* as 4 and *Boule de Suif* as 15.
+Gutenberg saws a long book into files in the middle of a chapter, and three such ends of a
+chapter stood alone too: in *Le Fantôme de l'Opéra* (two pages of footnotes) and in *Vingt mille
+lieues* (the end of chapter VIII).
+
+- **The file tells** (`sources/unmarked_pieces.py`, `manage.py mark_pieces`): read again with
+  today's rules, a nameless chapter that opens in the same chapter of the author's as the
+  paragraph before it is a piece. Where today's reading spells the paragraphs otherwise and
+  finds none, two rows that share a file of the book are one chapter. No model is asked, and no
+  text, title or number is touched: levels, translations and readings stand.
+- **Not every nameless chapter is ours.** The letters of *Бедные люди*, the entries of *Записки
+  сумасшедшего* and the fables of *Just So Stories* have no name and are the author's; the rule
+  leaves them. *Шинель* came from ilibrary.ru on seven pages, each a file of its own, cut in
+  the middle of a scene: the file cannot tell, and its pages were named by hand (`--chapters`).
+- **A new import marks its own pieces.** Should one fail to, nameless chapters of nearly one
+  length are a reason on the page of imports to look at (`source_shape.unmarked_pieces`).
+- **A tale inside another's last pages.** The import had called the end of "Boule de Suif"
+  "L'Épave", after the first heading it met in that piece. `restore_chapters --split` begins the
+  tale at its heading, and what stands above it now loses the name (`text_cleanup._split`).

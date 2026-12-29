@@ -11,6 +11,10 @@ of a book checked before that day, over a much shorter outline. The answer is ke
 check's run by paragraph (``summary["only_chapter"]``), as where the story starts is, so it
 holds when chapters are numbered or cut anew. Only a collection can open anywhere but at its
 first chapter: whatever the model names for a novel, its reader starts at the start.
+
+A tale its author divided is given whole: "The Lady with the Dog" is four chapters of its book,
+and until the question asked where the piece ends, the title story of a collection was passed
+over for one that fits in a chapter.
 """
 
 from __future__ import annotations
@@ -27,15 +31,20 @@ holds them together. False for a novel, a novella, a play, a memoir or any book 
 also when its chapters have names of their own or are episodes about the same people.
 - only_chapter: if a reader is given one chapter of this book and no more, which one? The \
 number of the chapter. When collection is false: the first chapter of the story. When it is \
-true: the earliest chapter that is a complete piece of its own and shows what the book is \
-like. Pass over a preface, an allegory or address to the reader, a frame that only sets up the \
-pieces, and a fragment; pass over a piece of more than about 8,000 words when a shorter one \
-serves as well.
+true: the chapter that begins the earliest complete piece that shows what the book is like. A \
+piece may stand in several chapters, because its author divided it: a tale's name over the \
+first, then "II", "III" and so on. It is as good a choice as a piece in one chapter. Pass over \
+a preface, an allegory or address to the reader, a frame that only sets up the pieces, and a \
+fragment; pass over a piece of more than about 8,000 words, all its chapters together, when a \
+shorter one serves as well.
+- only_chapter_last: the last chapter of that same piece. The same number as only_chapter when \
+the piece is one chapter, and when collection is false.
 - only_chapter_why: the reason, in under 15 words."""
 
 FIELDS = {
     "collection": {"type": "boolean"},
     "only_chapter": {"type": "integer"},
+    "only_chapter_last": {"type": "integer"},
     "only_chapter_why": {"type": "string"},
 }
 
@@ -54,6 +63,9 @@ SCHEMA = {
 }
 
 OPENING, ENDING = 400, 200
+# A piece in several chapters is given whole up to this many words. The question asks for about
+# 8,000; this is where an answer that ran on into the next tale, or took a novel for one, stops.
+LONGEST_TALE = 12_000
 
 
 def outline(source: Edition, story: list[list[Chapter]]) -> str:
@@ -90,10 +102,16 @@ def kept(answer: dict, first_block: dict[int, str]) -> dict | None:
 
     if "collection" not in answer:
         return None
-    block = first_block.get(answer["only_chapter"], "") if answer["collection"] else ""
+    begins, ends = answer["only_chapter"], answer.get("only_chapter_last", 0)
+    block = first_block.get(begins, "") if answer["collection"] else ""
+    last = first_block.get(ends, "") if block and ends > begins else ""
+    if ends > begins and not last:
+        block = ""  # a piece without its end is no whole piece
     return {
         "collection": answer["collection"],
         "block": block,
+        # the chapter the piece ends with, by its first paragraph too; empty where it is one
+        "last": last,
         "why": answer["only_chapter_why"][:300],
     }
 
@@ -113,14 +131,33 @@ def said(source: Edition) -> dict | None:
     return run.summary["only_chapter"] if run else None
 
 
-def place_in(answer: dict | None, story: list[list[Chapter]]) -> int:
-    """Where in the story's chapters the one a reader is given stands; the first unless said."""
+def tale_in(answer: dict | None, story: list[list[Chapter]]) -> tuple[int, int] | None:
+    """Where in the story's chapters the piece chosen from a collection stands: from, up to.
 
-    if answer and answer["collection"] and answer["block"]:
-        for place, chapter in enumerate(story):
-            if any(b.block_id == answer["block"] for piece in chapter for b in piece.blocks.all()):
-                return place
-    return 0
+    ``None`` where the reader starts at the start: a book told in order, a piece that is gone
+    from the book, and one in several chapters that is too long to give away.
+    """
+
+    if not (answer and answer["collection"] and answer["block"]):
+        return None
+    start = _with_block(answer["block"], story)
+    end = _with_block(answer["last"], story) if answer.get("last") else start
+    if start is None or end is None or end < start:
+        return None
+    words = sum(
+        len(block.text.split())
+        for chapter in story[start : end + 1]
+        for piece in chapter
+        for block in piece.blocks.all()
+    )
+    return None if end > start and words > LONGEST_TALE else (start, end + 1)
+
+
+def _with_block(block_id: str, story: list[list[Chapter]]) -> int | None:
+    for place, chapter in enumerate(story):
+        if any(b.block_id == block_id for piece in chapter for b in piece.blocks.all()):
+            return place
+    return None
 
 
 def _checked(source: Edition) -> PipelineRun | None:
@@ -135,8 +172,11 @@ def _checked(source: Edition) -> PipelineRun | None:
     )
 
 
-def missing(sources) -> list[Edition]:
-    """Those of ``sources`` that could be given as one chapter and were not asked about it."""
+def missing(sources, *, again: bool = False) -> list[Edition]:
+    """Those of ``sources`` that could be given as one chapter and were not asked about it.
+
+    ``again`` takes those that were asked too.
+    """
 
     from almonium_studio.levels import samples
     from almonium_studio.sources import source_check
@@ -146,7 +186,7 @@ def missing(sources) -> list[Edition]:
         for source in sources
         if source_check.applies(source)
         and _checked(source) is not None
-        and said(source) is None
+        and (again or said(source) is None)
         and not samples.refusal(source)
     ]
 

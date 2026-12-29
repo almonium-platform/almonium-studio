@@ -235,7 +235,7 @@ def test_the_form_asks_for_the_first_chapter(client, source):
     assert source.pipeline_runs.get(processor_version=VERSION).summary["sample"] is True
 
 
-def _chosen(source, block="c5.p1", collection=True):
+def _chosen(source, block="c5.p1", collection=True, last=""):
     """The source check said which one chapter of the book a reader is given."""
 
     return PipelineRun.objects.create(
@@ -244,7 +244,14 @@ def _chosen(source, block="c5.p1", collection=True):
         status="succeeded",
         processor_version="source-check-v2",
         idempotency_key=uuid.uuid4().hex,
-        summary={"only_chapter": {"collection": collection, "block": block, "why": "A tale."}},
+        summary={
+            "only_chapter": {
+                "collection": collection,
+                "block": block,
+                "last": last,
+                "why": "A tale.",
+            }
+        },
     )
 
 
@@ -257,6 +264,45 @@ def test_a_collection_opens_with_the_story_chosen_for_it(source):
     assert list(sample.chapters.values_list("sequence", flat=True)) == [5]
     assert samples.chosen_title(source) == "Three"
     assert samples.place(sample) == {"chapters": 1, "of": 6, "next": 6, "oneStory": True}
+
+
+def test_a_tale_its_author_divided_is_given_whole_and_counts_as_one_story(source):
+    _chosen(source, "c5.p1", last="c7.p1")
+    run = queue_book(source.id, target_level="B1", sample=True)
+    run_book(run.id, provider=Provider())
+
+    sample = Edition.objects.get(pk=run.edition_id)
+    assert list(sample.chapters.values_list("sequence", flat=True)) == [5, 6, 7]
+    assert samples.holds_the_opening(sample)
+    assert samples.place(sample) == {"chapters": 1, "of": 6, "next": 8, "oneStory": True}
+
+
+def test_a_tale_in_several_chapters_that_opens_the_book_is_named_on_its_page(source):
+    _chosen(source, "c2.p1", last="c4.p1")
+
+    assert [c[0].sequence for c in samples.opening(source)] == [2, 4]
+    assert samples.chosen_title(source) == "One"
+
+
+@pytest.mark.parametrize("last", ["cut away", "c4.p1"])
+def test_a_tale_without_its_end_or_ending_before_it_begins_is_not_chosen(source, last):
+    _chosen(source, "c5.p1", last=last)
+
+    assert [c[0].sequence for c in samples.opening(source)] == [2]
+    assert samples.chosen_title(source) == ""
+
+
+def test_a_tale_too_long_to_give_away_leaves_the_first_chapter(source, monkeypatch):
+    monkeypatch.setattr("almonium_studio.sources.only_chapter.LONGEST_TALE", 1000)
+    _chosen(source, "c5.p1", last="c7.p1")
+    assert [c[0].sequence for c in samples.opening(source)] == [2]
+
+
+def test_an_answer_that_ends_nowhere_chooses_nothing():
+    from almonium_studio.sources.only_chapter import kept
+
+    answer = {"collection": True, "only_chapter": 5, "only_chapter_last": 9, "only_chapter_why": ""}
+    assert kept(answer, {5: "c5.p1"})["block"] == ""
 
 
 @pytest.mark.parametrize(
@@ -323,7 +369,10 @@ def test_books_checked_before_the_question_are_asked_it_alone_and_once(source, m
 
     def ask(request, *, pipeline_run=None):
         asked.append(request)
-        text = '{"collection": true, "only_chapter": 5, "only_chapter_why": "The first tale."}'
+        text = (
+            '{"collection": true, "only_chapter": 5, "only_chapter_last": 6, '
+            '"only_chapter_why": "The first tale."}'
+        )
         return {"status": "completed", "text": text}
 
     monkeypatch.setattr(outside_calls, "ask", ask)
@@ -333,7 +382,9 @@ def test_books_checked_before_the_question_are_asked_it_alone_and_once(source, m
 
     only_chapter.ask(source)
     assert only_chapter.said(source)["block"] == "c5.p1"
+    assert only_chapter.said(source)["last"] == "c6.p1"
     assert only_chapter.missing([source]) == []
+    assert only_chapter.missing([source], again=True) == [source]
     assert "Preface" not in asked[0]["input"] and "== chapter 5 | title: Three" in asked[0]["input"]
     # what the check had said before stands
     assert source.pipeline_runs.get(idempotency_key="old").summary["story"]["start"] == "c2.p1"

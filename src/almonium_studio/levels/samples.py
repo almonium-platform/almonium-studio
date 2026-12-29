@@ -7,8 +7,9 @@ judged, mended, audited and published by the same steps as a whole level, on its
 it never stands for the level of the book: the ladder, the floor and "is this level written"
 leave samples out.
 
-Of a collection the chapter is not always the first: a preface of the author's own or a frame
-stands before the tales, and the one tale to give a reader is asked once (``only_chapter``).
+Of a collection it is one tale, and not always the first: a preface of the author's own or a
+frame stands before the tales, and the one to give a reader is asked once (``only_chapter``). A
+tale its author divided into chapters is given whole.
 
 When the whole book is written at that level, the sample's chapter goes into it as it was
 checked (``written_text``), and at its publication the book takes the sample's address
@@ -68,26 +69,28 @@ def refusal(source: Edition) -> str:
 
 
 def opening(source: Edition) -> list[list[Chapter]]:
-    """The chapters a sample of this book holds: nearly always one (``LEAST_WORDS``)."""
+    """The chapters a sample of this book holds.
+
+    Nearly always one: a tale chosen from a collection may stand in several, and a first
+    chapter of a few words takes the next one with it (``LEAST_WORDS``).
+    """
 
     chapters = story(source)
-    taken: list[list[Chapter]] = []
-    words = 0
-    for chapter in chapters[only_chapter.place_in(only_chapter.said(source), chapters) :]:
-        taken.append(chapter)
-        words += _words(chapter)
-        if words >= LEAST_WORDS:
-            break
-    return taken
+    start, end = only_chapter.tale_in(only_chapter.said(source), chapters) or (0, 1)
+    while end < len(chapters) and sum(map(_words, chapters[start:end])) < LEAST_WORDS:
+        end += 1
+    return chapters[start:end]
 
 
 def chosen_title(source: Edition) -> str:
-    """The name of the chapter a sample would hold, where it is not simply the first."""
+    """The name of the tale a sample would hold, where it is not simply the first chapter."""
 
     said = only_chapter.said(source)
-    chapters = story(source) if said and said["collection"] else []
-    place = only_chapter.place_in(said, chapters)
-    return chapters[place][0].title if place else ""
+    if not said or not said["collection"]:
+        return ""
+    chapters = story(source)
+    tale = only_chapter.tale_in(said, chapters)
+    return chapters[tale[0]][0].title if tale and tale != (0, 1) else ""
 
 
 def holds_the_opening(edition: Edition) -> bool:
@@ -125,17 +128,14 @@ def place(edition: Edition) -> dict | None:
         "of": len(chapters),
         "next": after[0][0].sequence if after else None,
     }
-    said = only_chapter.said(source)
-    if said and said["collection"] and held and _begins_at_choice(said, chapters, held):
-        # "that was one story of this book", not "chapter 1 of 8": it may be the third
+    tale = only_chapter.tale_in(only_chapter.said(source), chapters)
+    whole = chapters[slice(*tale)] if tale else []
+    if held and whole and whole[0][0].sequence == min(held) and whole[-1][0].sequence in held:
+        # "that was one story of this book", not "chapter 1 of 8": it may be the third. Its
+        # readers are told stories, so a story in four chapters counts as one
         told["oneStory"] = True
+        told["chapters"] -= len(whole) - 1
     return told
-
-
-def _begins_at_choice(said: dict, chapters: list[list[Chapter]], held: set[int]) -> bool:
-    return bool(chapters) and chapters[only_chapter.place_in(said, chapters)][0].sequence == min(
-        held
-    )
 
 
 def written_text(source: Edition, level: str) -> dict[str, dict]:
