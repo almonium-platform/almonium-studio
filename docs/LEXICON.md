@@ -457,6 +457,9 @@ to judge writers: a calibration set with known facts and a blind-pair judge.
 
 ## One shape: what schema 4 takes from each line
 
+The [vocabulary topics design](LEXICON_TOPICS.md) proposes how everyday meanings could
+form study decks alongside specialist domains. Topics are still a proposal, outside schema 4.
+
 Decided 17 November 2026: schema 4 stays, and takes the best of both.
 
 | From November (already in schema 4) | From October (to add) |
