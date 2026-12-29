@@ -24,6 +24,9 @@ keeps only what is open. Cross-repository work names its repository.
   them, not six: a line lost in mid-sentence is judged like a misprint, and one the models let
   stand is listed (`~`). Words lost from the files of 13 books were put back in every edition
   from a second copy.
+- A word corrected in an original no longer has the book's guide and its translations written
+  again: a clean-up that only corrects words where they stand carries the guide
+  (`text_cleanup._carry_guide`). The 13 books above had bought theirs a second time.
 
 ## 2026-12-28
 

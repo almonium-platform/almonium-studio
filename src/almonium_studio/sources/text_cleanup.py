@@ -1462,6 +1462,7 @@ def clean(
         source, cleaning.remove | cleaning.keep
     )
     counts = Counter(editions=len(editions))
+    guide = _guide_stamp(source) if _words_only(cleaning) else None
     states = [_Edition(edition) for edition in editions]
     runs = _link_runs(editions)
     edits = {pk: [Edit(*edit) for edit in found] for pk, found in cleaning.edits.items() if found}
@@ -1520,6 +1521,8 @@ def clean(
     _carry_link_runs([(run, *_fresh(two)) for run, *two in runs])
     for state in states:
         state.verify()
+    if guide:
+        _carry_guide(source, guide, counts)
     for state in states:
         if state.cut:
             _read_again(state, counts, apply)
@@ -1534,6 +1537,50 @@ def clean(
     for state in states:
         _have_read(state, counts)
     return counts
+
+
+def _words_only(cleaning: Cleaning) -> bool:
+    """Whether paragraphs are only corrected where they stand: none goes, comes, joins or moves."""
+
+    return bool(cleaning.edits) and not (
+        cleaning.remove
+        or cleaning.chapters
+        or cleaning.keep
+        or cleaning.roles
+        or cleaning.kinds
+        or cleaning.joins
+        or cleaning.inserts
+        or cleaning.opening
+        or cleaning.splits
+        or cleaning.heads
+    )
+
+
+def _guide_stamp(source: Edition) -> str | None:
+    from almonium_studio.extras.book_summaries import stamps
+
+    return stamps([source]).get(source.pk, (None,))[0]
+
+
+def _carry_guide(source: Edition, before: str, counts: Counter) -> None:
+    """The book's guide stands for the corrected words as it stood for the misprinted ones.
+
+    A guide is keyed on every paragraph of its book (``book_summaries.stamps``), so one word
+    put right had the whole guide written again, and then every translation of it: the lost
+    words put back into thirteen books on 29 December 2026 bought their guides a second time.
+    A guide being written at this moment is carried too, and is not thrown away at its end.
+    """
+
+    from almonium_studio.extras.book_summaries import STAGE
+
+    after = _guide_stamp(source)
+    guides = EditionArtifact.objects.filter(edition=source, kind=KINDS.BOOK_SUMMARY)
+    if not after or after == before or guides.filter(input_hash=after).exists():
+        return
+    counts["guides carried"] += guides.filter(input_hash=before).update(input_hash=after)
+    PipelineRun.objects.filter(edition=source, stage=STAGE, input_hash=before).update(
+        input_hash=after
+    )
 
 
 def _content(edition: Edition) -> str:

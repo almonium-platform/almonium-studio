@@ -6530,3 +6530,18 @@ first chapter instead", and to have the model asked rather than pick by hand.
   keeps its readers until the new one takes its address (`samples.take_place`).
 - **What readers are told** (`sample.oneStory`): "one story from this book" in place of "chapter
   1 of 8". When the whole book arrives it opens at its beginning, not after the story they read.
+
+## A corrected word does not buy the book's guide again (29 December 2026)
+
+A guide is keyed on every paragraph of its book (`book_summaries.stamps`). Putting ten lost
+words back into *Oliver Twist* therefore had the whole guide written and reviewed again, and
+then each translation of it; the thirteen books mended on 29 December bought their guides a
+second time for nothing a guide says.
+
+- **A clean-up that only corrects words where they stand carries the guide**
+  (`text_cleanup._carry_guide`): the approved guide, and a guide being written at that
+  moment, are restamped to the corrected words. Nothing is asked, and the translations of the
+  guide stay, since they are keyed on the guide.
+- **What is not carried**: a clean-up that removes, puts in, joins or moves paragraphs, or
+  changes which chapters are the story. The book says something else then, and the guide is
+  written for it as before.

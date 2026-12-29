@@ -236,6 +236,49 @@ def test_a_mark_inside_a_sentence_goes_and_its_readings_links_and_glosses_stay(f
     assert review.input_hash == review_plan(translation)["hash"]
 
 
+def test_a_corrected_word_does_not_buy_the_books_guide_again(family):
+    from almonium_studio.extras import book_summaries
+
+    original, _, _ = family
+    before = book_summaries.stamps([original])[original.pk][0]
+    written = PipelineRun.objects.create(
+        edition=original,
+        stage=book_summaries.STAGE,
+        processor_version=book_summaries.VERSION,
+        idempotency_key=f"{original.pk}:{book_summaries.VERSION}:{before}",
+        input_hash=before,
+        status=PipelineRun.Status.SUCCEEDED,
+    )
+    guide = EditionArtifact.objects.create(
+        edition=original,
+        kind=EditionArtifact.Kind.BOOK_SUMMARY,
+        processor_version=book_summaries.VERSION,
+        input_hash=before,
+        pipeline_run=written,
+        payload={"chapters": []},
+        is_current=True,
+    )
+    block = original.blocks.get(block_id="c3.p1")
+    place = block.text.index("sucedió")
+
+    counts = clean(
+        original,
+        Cleaning(reason="misprint", edits={block.pk: [Edit(place, place + 7, "ocurrió")]}),
+        apply=True,
+    )
+
+    after = book_summaries.stamps([original])[original.pk][0]
+    guide.refresh_from_db()
+    written.refresh_from_db()
+    assert counts["guides carried"] == 1
+    assert before != after == guide.input_hash == written.input_hash
+
+    # a passage that leaves the book is another matter: the guide is written for what is left
+    clean(original, Cleaning(reason="test", remove={"c3.p1"}), apply=True)
+    guide.refresh_from_db()
+    assert guide.input_hash == after != book_summaries.stamps([original])[original.pk][0]
+
+
 def test_a_light_copy_is_cleaned_with_what_it_carries(family):
     original, level, translation = family
     senses = {
