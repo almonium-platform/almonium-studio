@@ -72,18 +72,23 @@ def blocks(edition: Edition) -> list[dict]:
 
 
 def attach_cast(blocks, primary, secondary=None):
+    """Give each chapter its people, once each, in the language being read.
+
+    A parallel page listed both casts until 29 December 2026, so everybody stood in it twice.
+    The companion's cast is used only for an original that has none. A name in the companion
+    still opens its own note, which travels with the mention and not with this list.
+    """
+
     for chapter, group in groupby(blocks, key=itemgetter("chapter")):
         rows = list(group)
-        sides = [(primary, chapter, "primary_" if secondary else "")]
+        source, sequence, prefix = primary, chapter, ""
         if secondary:
+            prefix = "primary_"
             # A primary chapter can span several companion chapters. Never
             # reveal a companion update beyond the first aligned passage.
-            sides.append(
-                (secondary, min(row.pop("secondary_chapter") for row in rows), "secondary_")
-            )
-        cast = []
-        for source, sequence, prefix in sides:
-            mentions = (hit for row in rows for hit in row.get(f"{prefix}character_mentions", []))
-            cast.extend(source.contents(sequence, mentions))
-        if cast:
+            companion_chapter = min(row.pop("secondary_chapter") for row in rows)
+            if not primary.cards:
+                source, sequence, prefix = secondary, companion_chapter, "secondary_"
+        mentions = (hit for row in rows for hit in row.get(f"{prefix}character_mentions", []))
+        if cast := source.contents(sequence, mentions):
             rows[0]["character_cast"] = cast

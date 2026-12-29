@@ -258,8 +258,10 @@ provider is contacted by these tests.
 The first block of each chapter carries its optional `character_cast` for Contents.
 Each row has the approved name, aliases and reminder from before this chapter.
 `mentioned` groups exact matched names in this chapter above the remaining cast.
-Parallel text includes both editions, with the companion cutoff at its first
-aligned chapter. The list travels with downloaded text.
+Parallel text lists each person once, from the edition being read. The
+companion's list is used only when that edition has none, with its cutoff at the
+first aligned chapter. (Until 29 December 2026 both lists were joined, and every
+person stood in it twice.) The list travels with downloaded text.
 
 
 Open **Who’s Who** on an edition’s studio page. Generation uses the saved,

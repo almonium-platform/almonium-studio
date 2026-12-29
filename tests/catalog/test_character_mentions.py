@@ -148,7 +148,13 @@ def test_parallel_character_mentions_use_each_editions_chapter(client):
     companion_chapter.save(update_fields=["sequence"])
     row = client.get(url).json()["blocks"][0]
     assert row["secondary_character_mentions"][0]["name"] == "Віктор"
-    assert [entry["name"] for entry in row["character_cast"]] == ["Victor", "Віктор"]
+    assert [entry["name"] for entry in row["character_cast"]] == ["Victor"]
+    # an original without a Who's Who shows the companion's
+    EditionArtifact.objects.filter(edition=primary).delete()
+    row = client.get(url).json()["blocks"][0]
+    assert [(entry["name"], entry["mentioned"]) for entry in row["character_cast"]] == [
+        ("Віктор", True)
+    ]
 
 
 def test_contents_keeps_unlinked_people_and_uses_only_prior_updates():
