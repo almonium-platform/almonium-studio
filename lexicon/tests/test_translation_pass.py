@@ -217,3 +217,29 @@ def test_an_answer_is_written_into_the_file_in_its_layout_and_not_into_one_the_r
     (work / "batches" / "a1-en-00001.json").write_text(json.dumps(batch), encoding="utf-8")
     (work / "written" / "opus" / "a1-en-00001.json").write_text(json.dumps({"answer": answer}), encoding="utf-8")
     assert translation_pass.apply() == {"batches": 1, "senses left: translated already": 2}
+
+
+def test_a_language_without_entries_is_read_by_its_own_rules():
+    verb = {"lemma": "help", "pos": "VERB"}
+    # Persian keeps its zero-width non-joiner and gets its own letters; nobody else may hold an invisible character
+    assert translation_pass.refused("می\u200cشود", "fa") is None
+    assert translation_pass.refused("می\u200cشود", "en") == "a broken character"
+    assert translation_pass.refused("در فارسی نمی\u200cآید", read_by="fa") is None
+    assert translation_pass.written_as("fa", "به كسي کمک کردن") == "به کسی کمک کردن"
+    # a word left in Latin letters for an Arabic reader was not translated, unless it is the name or abbreviation itself
+    assert translation_pass.refused("help", "ar") == "no Arabic letter"
+    assert translation_pass.refused("DVD", "ar", "DVD") is None
+    # the open place, the hanging preposition and the two marks of a list, in each script
+    assert translation_pass.out_of_form("ar", verb, "ساعد شخصًا") is None
+    assert translation_pass.out_of_form("ar", verb, "اعتمد على") == ("soft", "a preposition left hanging: its open place is not written")
+    assert translation_pass.out_of_form("ar", verb, "كبير، ضخم")[0] == "soft"
+    assert translation_pass.out_of_form("ar", verb, "كبير؛ ضخم")[0] == "hard"
+    assert translation_pass.out_of_form("ro", verb, "depinde de")[0] == "soft"
+    assert translation_pass.out_of_form("ro", verb, "depinde de cineva/ceva") is None
+    assert translation_pass.out_of_form("fa", verb, "منتظر کسی/چیزی بودن") is None
+    assert translation_pass.out_of_form("tr", verb, "birine yardım etmek") is None
+
+
+def test_every_language_translated_into_has_a_name_and_a_rule_for_open_places():
+    for reader in (*translation_pass.READERS, *translation_pass.OTHER_READERS):
+        assert translation_pass.NAME[reader] and translation_pass.places(reader)

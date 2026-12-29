@@ -71,6 +71,54 @@ WORK = Path(os.environ.get("LEXICON_TRANSLATION_DIR", Path.home() / ".cache/almo
 # dictionary has entries in. Dutch was one until 29 December 2026 (the owner: its readers learn through English);
 # what was written into it stands in the entries, nothing more is asked.
 READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl")
+# A language on trial before it joins the list: LEXICON_TRANSLATION_READERS=tr,ar,ro,fa names the languages of one
+# run (a trial's work folder), and the list above stands for everything else.
+if os.environ.get("LEXICON_TRANSLATION_READERS"):
+    READERS = tuple(os.environ["LEXICON_TRANSLATION_READERS"].split(","))
+# A language senses are translated into that the dictionary writes no entries in has no rules among the writers'
+# (prompting): its name, how its dictionaries write an open place, the marks of that place for the checks below, and
+# what the writer must be told of its script and its dictionary forms. respell: letters of a neighbour's keyboard
+# rewritten to the language's own. joiner: its spelling uses the zero-width non-joiner.
+OTHER_READERS = {
+    "tr": {"note": "Turkish: a verb in its infinitive in -mek or -mak; a noun without a case or possessive ending."},
+    "ro": {"name": "Romanian",
+           "places": 'In Romanian a person is cineva and a thing is ceva, in the form the word governs (cuiva for the dative, pe cineva '
+                     'for a person as direct object); a verb in an open place is "a face ceva", a clause "că ..." or "să ...": '
+                     '"aștepta pe cineva", "da ceva cuiva", "depinde de cineva/ceva", "se gândi la ceva", "începe să ...".',
+           "open": "cineva|ceva|cuiva|a face ceva",
+           "note": "Romanian with its own letters (ă, â, î, ș and ț with a comma below). A verb is the infinitive as Romanian dictionaries "
+                   "head it, without a (merge, se gândi); a noun without the article at its end (casă, not casa)."},
+    "ar": {"name": "Arabic",
+           "places": 'In Arabic a person is شخص and a thing is شيء: written شخصًا and شيئًا as the direct object of the verb, شخص and شيء '
+                     'after a preposition, with a one-letter preposition joined on (لشخص, بشيء); a clause is "أن ...": "ساعد شخصًا", '
+                     '"اعتمد على شخص/شيء", "أعطى شخصًا شيئًا", "بحث عن شيء", "سمح لشخص بشيء".',
+           "open": "شخص|شخصًا|شخصا|لشخص|بشخص|شيء|شيئًا|شيئا|بشيء|لشيء",
+           "note": "Arabic is Modern Standard Arabic, written without vowel marks; one mark is allowed only where two different words "
+                   "would otherwise be spelled alike. Rule 1 for Arabic: a verb is given as Arabic dictionaries give it, in the past "
+                   "tense, third person masculine singular (كتب, ساعد), not as a verbal noun; a noun in the singular without ال; an "
+                   "adjective in the masculine singular."},
+    "fa": {"name": "Persian",
+           "places": 'In Persian a person is کسی and a thing is چیزی, with the preposition or را the verb takes; a clause is "که ...": '
+                     '"به کسی کمک کردن", "از چیزی ترسیدن", "چیزی را به کسی دادن", "منتظر کسی/چیزی بودن".',
+           "open": "کسی|چیزی",
+           "note": "Persian is the standard written Persian of Iran, in Persian letters (ی and ک, never the Arabic ي and ك), with the "
+                   "zero-width non-joiner wherever the spelling has one (می‌شود, کتاب‌ها). A verb in the infinitive (رفتن, کمک کردن).",
+           "respell": {"ي": "ی", "ك": "ک"}, "joiner": True},
+}
+NAME = {**LANG_NAME, **{lang: of["name"] for lang, of in OTHER_READERS.items() if "name" in of}}
+READER_OPEN = {lang: re.compile(r"(?<!\w)(?:" + "|".join(sorted(of["open"].split("|"), key=len, reverse=True)) + r")(?!\w)")
+               for lang, of in OTHER_READERS.items() if "open" in of}
+
+
+def places(reader):
+    """How the language's dictionaries write an open place: the writers' rule, or the one kept here."""
+    return fill_v4(FRAME_PLACES_V4, reader, PROMPT_VERSION) or OTHER_READERS[reader]["places"]
+
+
+def open_place_in(reader, text):
+    """Whether the text holds a mark of an open place of the language."""
+    pattern = ingest_v4.OPEN_PLACE.get(reader) or READER_OPEN.get(reader)
+    return bool(pattern and pattern.search(text))
 EASY = ("A1", "A2", "B1")
 LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 # the letters each of the two has and the other lacks: a Ukrainian word with one of Russian's is a Russian word respelled
@@ -89,7 +137,9 @@ HANGING = {"en": "of to from with at for into onto upon towards against about", 
            "fr": "à de sur avec pour contre dans par", "es": "a de en con por para sobre contra", "it": "a di da in con su per",
            "pt": "a de em com por para sobre contra", "nl": "aan op van voor met naar over om uit bij tot tegen",
            "pl": "z ze w we na do od o za u po przy nad pod przed", "ru": "в во на с со к ко о об от до за у по из над под при для без",
-           "uk": "в у на з із зі до від за по про при над під для без"}
+           "uk": "в у на з із зі до від за по про при над під для без",
+           "ro": "la de cu în pe pentru din spre despre către prin sub peste lângă", "ar": "في على إلى من عن مع حول ضد نحو",
+           "fa": "به از با در بر برای تا"}
 GOVERNS = ("VERB", "ADJ", "NOUN")
 BATCH = 25  # senses a call, about; a lexeme is never cut
 # words whose translation is known to depend on the sense, the construction, the aspect or the person
@@ -107,7 +157,7 @@ FORM = """How each translation is written. A translation is held to the form of 
 3. No word. Where the language says this sense by its grammar or does not say it at all (an article, a case ending, an auxiliary, a particle), do not make up a text and do not put a remark in brackets: leave "t" and "w" empty and say in "n", in the reader's language and in a few words, what the language does instead: "wird nicht übersetzt", "celownik, bez przyimka", "передається родовим відмінком". At most one such item a language; it may stand beside real translations (a preposition that is sometimes a word and sometimes a case). In every other item "n" is empty.
 
 How an open place is written, language by language:
-""" + "\n".join(f"- {LANG_NAME[r]} ({r}): {fill_v4(FRAME_PLACES_V4, r, PROMPT_VERSION)}" for r in READERS)
+""" + "\n".join(f"- {NAME[r]} ({r}): {places(r)}" for r in READERS)
 
 SYSTEM = """You write the translation line of a learner's dictionary.
 
@@ -122,13 +172,16 @@ What to give:
 - Where the language has a word or phrase only for part of the sense, give the shortest natural phrase a dictionary would print, never an explanation.
 - A name gets the name it has in each language, in that language's script.
 - Portuguese as written in Brazil. Ukrainian words must be Ukrainian, not Russian ones respelled.
-- Never leave a language empty, except the word's own language, which is always an empty list.
+@OTHER_READERS@- Never leave a language empty, except the word's own language, which is always an empty list.
 
 """ + FORM + """
 
 "w" says when this translation is the one to use, and is empty in most cases. Fill it only when the translations you give for the sense are not interchangeable, or when the translation is narrower than the sense. Write it in the language of the translation (the reader's language), a few words, at most 40 characters: "von Personen", "про факти", "formal".
 
 Answer for every sense you are shown, by the numbers l (the word) and s (the sense)."""
+
+# what a writer is told of a language the dictionary writes no entries in, when a run translates into it
+SYSTEM = SYSTEM.replace("@OTHER_READERS@", "".join(f"- {OTHER_READERS[r]['note']}\n" for r in READERS if r in OTHER_READERS))
 
 MEND = """Some translations you gave are not in the form above. For each sense below, "given" holds, for the languages concerned only, the whole list you gave; a translation that is not in form says why under "fault".
 
@@ -277,8 +330,8 @@ def fill(langs, levels=(), senses=None):
 
 def question(batch):
     lang = batch["lang"]
-    others = ", ".join(f"{LANG_NAME[r]} ({r})" for r in READERS if r != lang)
-    lines = [f"The words are {LANG_NAME[lang]} ({lang}). Translate every sense into: {others}.", ""]
+    others = ", ".join(f"{NAME[r]} ({r})" for r in READERS if r != lang)
+    lines = [f"The words are {NAME[lang]} ({lang}). Translate every sense into: {others}.", ""]
     for l, item in enumerate(batch["items"], 1):
         lines.append(json.dumps({"l": l, "word": item["lemma"], "pos": item["pos"], **({"grammar": item["grammar"]} if item.get("grammar") else {}),
                                  "senses": [{"s": s, "definition": sense["definition"], "example": sense["example"],
@@ -403,17 +456,24 @@ def cyrillic(ch):
     return "\u0400" <= ch <= "\u04ff"
 
 
-def refused(text, reader=None, lemma=""):
+def arabic(ch):
+    return "\u0600" <= ch <= "\u06ff" or "\u0750" <= ch <= "\u077f" or "\ufb50" <= ch <= "\ufdff" or "\ufe70" <= ch <= "\ufefc"
+
+
+def refused(text, reader=None, lemma="", read_by=None):
     """Why code will not write this text for a reader of the language, or None. Only what is certain without
     knowing the language: a judge found such faults once in thousands, and they are not a matter of taste. lemma
     is given for an abbreviation or a name, which may stand as it is in any script (DVD stays DVD in Russian); any
-    other word left in Latin letters for a Russian or Ukrainian reader was not translated. With no reader named the script
-    is not looked at: a when may cite the word it is about, and mark a stress that tells two verbs apart."""
+    other word left in Latin letters for a Russian, Ukrainian, Arabic or Persian reader was not translated. With no
+    reader named the script is not looked at: a when may cite the word it is about, and mark a stress that tells two
+    verbs apart. read_by names the reader of a when or a no_word, whose spelling may need the zero-width non-joiner
+    (Persian می‌شود): no other invisible character is ever taken."""
     if not text:
         return "empty"
     if len(text) > 80:
         return "longer than a translation is"
-    if "\ufffd" in text or any(unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Cn") for ch in text):
+    joined = "\u200c" if OTHER_READERS.get(reader or read_by, {}).get("joiner") else ""
+    if "\ufffd" in text or any(unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Cn") and ch != joined for ch in text):
         return "a broken character"
     has = any(cyrillic(ch) for ch in text)
     if reader is None:
@@ -428,6 +488,8 @@ def refused(text, reader=None, lemma=""):
             return "a letter the language does not have"
     elif has:
         return "Cyrillic letters"
+    elif reader in ("ar", "fa") and not any(arabic(ch) for ch in text):
+        return None if norm(text) == norm(lemma) or len(text) == 1 else "no Arabic letter"
     return None
 
 
@@ -439,12 +501,14 @@ def written_as(reader, text):
         text = ingest_v4.FRAME_PLACE[reader].sub(lambda m: ingest_v4.FRAME_PLACES[reader][m.group(0)], text)
     if reader in SHORTENED:
         text = re.sub(SHORTENED[reader], r"\1", text)
+    for other, own in OTHER_READERS.get(reader, {}).get("respell", {}).items():
+        text = text.replace(other, own)
     return text
 
 
 def said_whole(text):
     """Whether the text is a formula said as a sentence: its punctuation is its own."""
-    return text[-1:] in "?!"
+    return text[-1:] in "?!؟"
 
 
 # "о ком/о чём", as the Russian frame rule itself writes the prepositional: one place, its preposition said twice
@@ -455,7 +519,7 @@ def one_place(reader, token):
     """Whether a token with a slash is one open place and not two translations: "sb/sth", "кого/что", and after a
     plus sign the kinds of word a place takes ("+ nom/adj")."""
     token = token.rstrip(",:?!")
-    named = ingest_v4.OPEN_PLACES.get(reader, "").split("|")
+    named = (ingest_v4.OPEN_PLACES.get(reader) or OTHER_READERS.get(reader, {}).get("open", "")).split("|")
     return bool(ingest_v4._slot(reader, token)) or all(mark in named or mark.rstrip(".") in named for mark in token.split("/"))
 
 
@@ -465,7 +529,7 @@ def out_of_form(reader, item, text):
     the sense belongs to."""
     if re.search(r"[()\[\]]", text):
         return "hard", "brackets: the text holds the word, phrase or pattern alone"
-    if ";" in text:
+    if ";" in text or "؛" in text:
         return "hard", "two alternatives in one text"
     tokens = text.split()
     if "/" in text and item.get("kind") != "abbreviation" and not all(one_place(reader, token) for token in REPEATED.sub(r"\1 \2/\3", text).split() if "/" in token):
@@ -476,7 +540,7 @@ def out_of_form(reader, item, text):
         return "soft", "an open place written as a full word"
     if item.get("pos") in GOVERNS and tokens[-1].lower() in HANGING.get(reader, "").split():
         return "soft", "a preposition left hanging: its open place is not written"
-    if "," in text and item.get("pos") != "INTJ" and not ingest_v4.OPEN_PLACE[reader].search(text):
+    if ("," in text or "،" in text) and item.get("pos") != "INTJ" and not open_place_in(reader, text):
         return "soft", "a comma: two alternatives in one text, or an explanation"
     return None
 
@@ -491,8 +555,8 @@ def read(lang, item, reader, given, told=None):
     for place, raw in enumerate(given or [] if reader != lang else []):
         text, when, none = written_as(reader, raw.get("t")), tidy(raw.get("w")), tidy(raw.get("n"))
         if none and not text:
-            if refused(none) or len(none) > 120:
-                faults.append((place, "hard", "no_word: " + (refused(none) or "longer than a few words")))
+            if refused(none, read_by=reader) or len(none) > 120:
+                faults.append((place, "hard", "no_word: " + (refused(none, read_by=reader) or "longer than a few words")))
             elif not any("no_word" in one for one in kept):
                 kept.append({"no_word": none})
             continue
@@ -505,7 +569,7 @@ def read(lang, item, reader, given, told=None):
         if (fault and fault[0] == "hard") or norm(text) in seen or sum("text" in one for one in kept) == 3:
             continue
         seen.add(norm(text))
-        if when and refused(when):
+        if when and refused(when, read_by=reader):
             when = ""
             if told is not None:
                 told["a when left off its translation"] += 1
@@ -548,7 +612,7 @@ def at_fault(batch, answer):
 
 def mend_question(batch, answer, faults):
     lang = batch["lang"]
-    lines = [f"The words are {LANG_NAME[lang]} ({lang}).", ""]
+    lines = [f"The words are {NAME[lang]} ({lang}).", ""]
     said = {(s["l"], s["s"]): s.get("to") or {} for s in answer.get("senses") or []}
     for l, item in enumerate(batch["items"], 1):
         senses = []
@@ -730,7 +794,7 @@ def candidates(name, round_=1):
 def judge_question(name, round_=1):
     batch = json.loads((WORK / "batches" / name).read_text(encoding="utf-8"))
     listed = candidates(name, round_)
-    lines = [f"The words are {LANG_NAME[batch['lang']]} ({batch['lang']}).", ""]
+    lines = [f"The words are {NAME[batch['lang']]} ({batch['lang']}).", ""]
     for l, item in enumerate(batch["items"], 1):
         senses = []
         for s, sense in enumerate(item["senses"], 1):
@@ -757,6 +821,7 @@ def report():
     faulted = {j: Counter() for j in judges}
     two, wrong_two, by_all, read_two, first_two, by_pair, by_pair_bad = Counter(), Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
     same_first, pairs_seen, senses, cost, tokens, missing = Counter(), Counter(), 0, Counter(), Counter(), Counter()
+    into, into_bad, into_first, into_first_bad = Counter(), Counter(), Counter(), Counter()
     examples = []
     for name in names():
         batch, said = written(name)
@@ -807,12 +872,16 @@ def report():
                         faulted[j][(w, f["verdict"])] += 1
                 if len(found) >= 2:
                     read_two[w] += 1
+                    into[(w, reader)] += 1
+                    into_first[(w, reader)] += place == 0
                     by_all[w] += len(flags) == len(found)
                     if len(flags) >= 2:
                         worst = "wrong" if sum(f["verdict"] == "wrong" for f in flags) >= 2 else "faulted"
                         two[w] += 1
                         wrong_two[w] += worst == "wrong"
                         by_pair_bad[(w, batch["lang"], reader)] += 1
+                        into_bad[(w, reader)] += 1
+                        into_first_bad[(w, reader)] += place == 0
                         first_two[w] += place == 0
                         item = batch["items"][l - 1]
                         examples.append((worst, w, batch["lang"], item["lemma"], item["senses"][s - 1]["definition"][:70], reader, text, "; ".join(f["why"] for f in flags)[:200]))
@@ -831,6 +900,12 @@ def report():
     print("\nthe same first choice, of the sense-languages both answered:")
     for (a, b), n in sorted(pairs_seen.items()):
         print(f"   {a} and {b}: {100 * same_first[(a, b)] / n:.1f}% of {n}")
+    if into:
+        print("\nfaulted by two judges or more, by writer and the language translated into: first choices, then all")
+        for w in writers:
+            print(f"   {w}: " + "; ".join(
+                f"{r} {100 * into_first_bad[(w, r)] / (into_first[(w, r)] or 1):.1f}% of {into_first[(w, r)]}, {100 * into_bad[(w, r)] / into[(w, r)]:.1f}% of {into[(w, r)]}"
+                for r in READERS if into[(w, r)]))
     if examples:
         print("\nfaulted by two judges or more, by language pair (every writer together):")
         table = defaultdict(lambda: [0, 0])
