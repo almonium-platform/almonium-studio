@@ -2,7 +2,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from almonium_studio.api.views import InternalBooksPermission
-from almonium_studio.dictionary.passage_resolution import cached, submit
+from almonium_studio.dictionary.passage_resolution import add_definitions, cached, submit
 from almonium_studio.languages import LANGUAGE_CODES
 
 
@@ -31,7 +31,8 @@ class PassageResolutionView(APIView):
             or not text[start:].lower().startswith(target)
         ):
             return Response({"error": "Invalid selected word position."}, status=400)
-        if self.cache_only:
-            return Response(cached(language, text, target, start))
-        result = submit(language, text, target, start)
+        resolve = cached if self.cache_only else submit
+        result = resolve(language, text, target, start)
+        if not target and result["status"] == "completed":
+            add_definitions(result)
         return Response(result, status=202 if result["status"] == "pending" else 200)

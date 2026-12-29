@@ -36,7 +36,7 @@ class DictionaryAway(Unavailable):
     """The dictionary service could not be reached or failed in passing; ask again later."""
 
 
-def _ask(language, words):
+def _ask(language, words, timeout):
     body = json.dumps({"language": language, "words": words}, ensure_ascii=False).encode()
     timestamp = str(int(time.time()))
     signed = hmac.new(
@@ -51,7 +51,7 @@ def _ask(language, words):
                 "X-Almonium-Studio-Timestamp": timestamp,
                 "X-Almonium-Studio-Signature": signed.hexdigest(),
             },
-            timeout=60,
+            timeout=timeout,
         )
     except (requests.ConnectionError, requests.Timeout) as error:
         raise DictionaryAway(f"The dictionary did not answer: {error}") from error
@@ -61,13 +61,13 @@ def _ask(language, words):
     return response.json()["candidates"]
 
 
-def lookup(language, words, *, with_headword=False):
+def lookup(language, words, *, with_headword=False, timeout=60):
     candidates = defaultdict(list)
     if not words:
         return candidates
     if settings.LEXICON_URL:
         for start in range(0, len(words), WORDS_AT_ONCE):
-            for found in _ask(language, words[start : start + WORDS_AT_ONCE]):
+            for found in _ask(language, words[start : start + WORDS_AT_ONCE], timeout):
                 row = (found["sense"], found["lemma"], found["pos"], found["definition"])
                 candidates[found["word"]].append(
                     (*row, found["headword"]) if with_headword else row

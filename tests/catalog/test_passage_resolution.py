@@ -86,6 +86,7 @@ def test_passage_resolves_and_enriches_without_a_book(
         "parts": [[0, 4], [8, 12]],
         "status": "matched",
         "senseId": chosen,
+        "definition": "to refuse",
     }
     assert missing["status"] == "missing_sense"
 
@@ -174,3 +175,67 @@ def test_a_long_passage_checkpoints_between_windows_and_publishes_with_the_last(
     assert job.status == "completed"
     assert seen == ["One.", "Two."]
     assert [s["start"] for s in job.sentences] == [0, 5]
+
+
+@pytest.mark.django_db
+def test_whole_text_returns_exact_definitions_in_one_read_only_batch(client, monkeypatch):
+    text = "river bank or bank"
+    job = PassageResolution.objects.create(
+        key=passage_resolution._key("en", text),
+        language="en",
+        text=text,
+        status="completed",
+        sentences=[
+            {
+                "text": text,
+                "units": [
+                    {
+                        "parts": [[0, 5], [6, 10]],
+                        "headword": "river bank",
+                        "senseId": "shore",
+                        "status": "matched",
+                    },
+                    {"parts": [[11, 13]], "headword": "or", "status": "uncertain"},
+                    {
+                        "parts": [[14, 18]],
+                        "headword": "bank",
+                        "senseId": "finance",
+                        "status": "matched",
+                    },
+                ],
+            }
+        ],
+    )
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test")
+    calls = []
+
+    def lookup(language, words, *, timeout):
+        calls.append((language, words, timeout))
+        return {
+            "bank": [("wrong", "bank", "NOUN", "a row"), ("finance", "bank", "NOUN", "a lender")],
+            "river bank": [("shore", "riverbank", "NOUN", "land beside a river")],
+        }
+
+    monkeypatch.setattr(passage_resolution.sense_candidates, "lookup", lookup)
+
+    def read(path, **extra):
+        response = client.post(
+            "/api/v1/internal/resolve/" + path,
+            {"language": "en", "text": text, **extra},
+            content_type="application/json",
+            HTTP_X_ALMONIUM_STUDIO_SECRET="test",
+        )
+        assert response.status_code == 200
+        return response.json()["sentences"][0]["units"]
+
+    expected = ["land beside a river", None, "a lender"]
+    for path in ("cached/", ""):
+        assert [unit.get("definition") for unit in read(path)] == expected
+    assert read("cached/", entry="bank", wordStart=14) == job.sentences[0]["units"]
+    assert calls == [("en", ["bank", "river bank"], 1.5)] * 2
+
+    def away(*args, **kwargs):
+        raise passage_resolution.sense_candidates.DictionaryAway("offline")
+
+    monkeypatch.setattr(passage_resolution.sense_candidates, "lookup", away)
+    assert read("cached/") == job.sentences[0]["units"]

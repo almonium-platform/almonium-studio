@@ -121,6 +121,34 @@ def _completed(job):
     return {"status": "completed", "language": language, "sentences": job.sentences}
 
 
+def add_definitions(result):
+    """Read the published wording for whole texts without changing saved analysis."""
+    matched = []
+    forms = set()
+    for sentence in result["sentences"]:
+        for unit in sentence["units"]:
+            if unit["status"] != "matched" or not unit.get("senseId"):
+                continue
+            matched.append(unit)
+            forms.add(unit["headword"].strip().lower())
+            if len(unit["parts"]) == 1:
+                start, end = unit["parts"][0]
+                forms.add(sentence["text"][start:end].lower())
+    if not matched:
+        return
+    try:
+        candidates = sense_candidates.lookup(result["language"], sorted(forms), timeout=1.5)
+    except sense_candidates.DictionaryAway:
+        # A temporary outage must not hide saved matches or start a new analysis.
+        return
+    definitions = {
+        key: definition for rows in candidates.values() for key, _, _, definition in rows
+    }
+    for unit in matched:
+        if definition := definitions.get(unit["senseId"]):
+            unit["definition"] = definition
+
+
 @transaction.atomic
 def advance(key):
     job = PassageResolution.objects.select_for_update(no_key=True).get(pk=key)
