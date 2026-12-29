@@ -183,8 +183,23 @@ def against(ours: list[Word], name: str, text: str) -> Copy:
         elif d - c - (b - a) >= MISSING_WORDS and b - a <= MAX_WORDS:
             missing.append((a, reading))
         if kind == "other" and whole and "".join(mine[a:b]) != "".join(others[c:d]):
-            differences[(a, b)] = reading
+            differences[(a, b)] = _across_lines(text, theirs[c:d])
     return Copy(name, differences, same / max(1, len(ours)), missing, covered)
+
+
+def _across_lines(text: str, found: list[Word]) -> str:
+    """A copy's words at a place, with a line break where the copy begins another line.
+
+    Words of two paragraphs are not one reading of ours: a chapter's heading and the first
+    word under it came together as the correction of that word.
+    """
+
+    parts = []
+    for word, following in zip(found, [*found[1:], None], strict=True):
+        parts.append(word.text)
+        if following is not None:
+            parts.append("\n" if "\n" in text[word.end : following.start] else " ")
+    return "".join(parts)
 
 
 def _folded(reading: str) -> str:

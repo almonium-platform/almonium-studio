@@ -5388,7 +5388,11 @@ and translation repeated them. Only a copy of *another* edition shows such a fau
 - **Who decides**: the two models of `CROSS_CHECK_SEATS`, each alone. Where copies of two editions
   agree against ours, one model calling ours a misprint is enough: on *Der Prozess* one of the
   two called 12 of the 25 variants, both famous ones among them. With one other edition both
-  must. What goes in is always a wording another copy has.
+  must. What goes in is always a wording another copy has, and one it has in a single
+  paragraph: the copy's words keep the line break between them, and a reading that crosses one
+  is listed and never put in (since 29 December 2026: both models agreed that "L'envelope" in
+  *Le Fantôme de l'Opéra* should read "Chapitre X" and "L'enveloppe", the copy's heading and
+  the word under it).
 - **It is optional.** Of 242 published originals about 75 of 84 English and 31 of 37 French books
   have a second copy, 10 of 29 German and 1 of 45 Russian. With no usable copy, a catalogue that
   does not answer, or a check that fails, the book goes on; the run's `checked` says which.

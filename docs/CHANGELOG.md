@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-29
 
+- The comparison with other copies no longer offers a copy's heading as part of a correction:
+  a reading that crosses a line break of the copy is listed and never put in
+  (`text_compare._across_lines`, `cross_check._finding`). One of the 1,024 agreed corrections of
+  29 December was such a reading.
 - A misprint is corrected in a book that has a first chapter at a level: a clean-up that only
   corrects words no longer refuses the family because the sample lacks the other chapters
   (`text_cleanup._check`; decisions, "A corrected word passes a book with a first chapter at a

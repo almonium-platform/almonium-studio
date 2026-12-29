@@ -114,6 +114,17 @@ def test_a_passage_two_editions_have_inside_the_book_is_missing_and_a_title_page
     assert gaps == [("c1.p13", passage)]
 
 
+def test_a_reading_that_crosses_a_line_of_the_copy_keeps_the_line_break():
+    # Le Fantôme de l'Opéra, 29 December 2026: "Chapitre X" and the first word under it were
+    # offered, and agreed, as the correction of that word
+    ours = "Bols were set on the table and he waited for his supper."
+    theirs = "Chapter the Tenth\n" + ours.replace("Bols", "Bowls")
+
+    places, _ = text_compare.places(_book(ours), {"a": _text(theirs)})
+
+    assert [(p.ours, p.theirs) for p in places] == [("Bols", "Chapter the Tenth\nBowls")]
+
+
 LOST = "which his father had made with his own two hands"
 WHOLE = f"He sat down in one of the chairs of wood, {LOST}, and waited for his supper."
 BROKEN = WHOLE.replace(f"{LOST}, ", "")

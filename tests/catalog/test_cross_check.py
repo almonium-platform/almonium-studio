@@ -267,6 +267,20 @@ def test_a_line_the_file_lost_is_put_back_and_one_the_models_let_stand_is_listed
     assert source.blocks.get(block_id="c1.p13").text == WHOLE
 
 
+def test_a_heading_of_the_copy_is_not_put_into_the_paragraph_under_it(source, monkeypatch):
+    ours = "Bols were set on the table and he waited for his supper."
+    source.blocks.filter(block_id="c1.p13").update(text=ours)
+    theirs = "Chapter the Tenth\n" + ours.replace("Bols", "Bowls")
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(theirs, SECOND)})
+    said = ("misprint", "Chapter the Tenth\n\nBowls")
+    _models(monkeypatch, claude_code=said, codex=said)
+
+    run = _run(source)
+
+    assert [(row["models"], row["correct"]) for row in run.summary["findings"]] == [(2, False)]
+    assert source.blocks.get(block_id="c1.p13").text == ours
+
+
 @pytest.mark.parametrize("why", ["on the shelf", "asked for by hand"])
 def test_a_book_on_the_shelf_or_asked_for_by_hand_is_not_changed(source, monkeypatch, why):
     _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})

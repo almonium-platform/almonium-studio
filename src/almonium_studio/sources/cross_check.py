@@ -368,7 +368,8 @@ def _finding(place, said: list[dict]) -> dict | None:
         "editions": place.editions,
         "models": len(against),
         "why": against[0]["why"][:200],
-        "correct": enough and read is not None,
+        # words of two paragraphs of the copy are no reading of one place of ours
+        "correct": enough and read is not None and "\n" not in place.theirs,
     }
 
 
