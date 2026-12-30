@@ -131,5 +131,19 @@
           <span{% if t.run and t.run.error %} title="{{ t.run.error }}"{% endif %}><strong>{{ t.label }}:</strong> {% if t.run %}{% if t.run.status == 'succeeded' %}{{ t.run.accepted }} accepted{% if t.run.rejected %}, {{ t.run.rejected }} rejected{% endif %} · {{ t.run.finished_at|timesince }} ago{% elif t.run.status == 'failed' %}{% if t.run.accepted or t.run.rejected %}{{ t.run.accepted }} accepted, <span class="ops-error">{{ t.run.rejected }} rejected</span> · {{ t.run.finished_at|timesince }} ago{% else %}<span class="ops-error">failed</span>{% if t.run.last_line %} ({{ t.run.last_line|truncatechars:80 }}){% endif %}{% endif %}{% else %}{{ t.run.status }}…{% endif %}{% else %}never published{% endif %}</span>{% if not forloop.last %} · {% endif %}
         {% endfor %}
       </p>
+      {% for t in lexicon_publish.targets %}
+        {% if t.run.audit %}
+          {% if t.run.audit.details %}
+            <details class="ops-publish-status">
+              <summary class="ops-error">{{ t.label }} audit · {{ t.run.audit.summary }}</summary>
+              <ul class="ops-audit-findings">
+                {% for finding in t.run.audit.details %}<li>{{ finding }}</li>{% endfor %}
+              </ul>
+            </details>
+          {% else %}
+            <p class="muted ops-publish-status">{{ t.label }} audit · {{ t.run.audit.summary }}</p>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
     </div>
     {% endif %}

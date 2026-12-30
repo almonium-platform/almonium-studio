@@ -10,6 +10,7 @@ import jsonschema
 
 import check_v4
 import entry_file
+import writer_claim
 import in_place
 import prompting
 import repair_v4
@@ -121,13 +122,12 @@ class NameBatches:
         self.pending = out / ".name-batches"
         self.stopped, self.charge = stopped, charge
         self.inventories = {v: check_v4.symbols(v) for v in prompting.VARIETIES[lang]}
-        self.written = {p.stem.lower() for folder in prompting.dictionary_folders(lang, out)
-                        for p in folder.glob("*.json") if not p.name.endswith(".meta.json")} if args.for_dictionary else set()
+        self.out = out
 
     def have(self, row):
         stem = entry_file.stem(row["headword"])
-        return ((self.folder / f"{stem}.json").exists() or stem.lower() in self.written
-                or (self.args.for_dictionary and prompting.already_written(self.lang, stem)))
+        return ((self.folder / f"{stem}.json").exists()
+                or (self.args.for_dictionary and writer_claim.existing(self.out, self.lang, row["headword"])))
 
     def call(self, user):
         for attempt in range(4):
@@ -148,6 +148,10 @@ class NameBatches:
                 time.sleep(15 * (attempt + 1))
 
     def write(self, group):
+        with writer_claim.claim(self.out, self.lang, (r["headword"] for r in group), self.args.for_dictionary):
+            return self._write(group)
+
+    def _write(self, group):
         # Keep the list boundaries stable across restarts. A receipt survives a stop between two
         # files of one answer. The gateway can also replay a call interrupted before this save.
         missing = [r for r in group if not self.have(r)]

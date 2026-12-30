@@ -109,7 +109,7 @@ def test_hold_stops_new_groups_and_other_writers_keep_their_words(writer, tmp_pa
     run, calls, replies, path = writer
     existing = tmp_path / "cc-other-v4/en"
     existing.mkdir(parents=True)
-    (existing / "thames.json").write_text("{}")
+    (existing / "thames.json").write_text(json.dumps(entry("Thames")))
     replies.append(review_v4.Wall("paused"))
     with pytest.raises(SystemExit) as stopped:
         run("--limit", "10")
@@ -177,3 +177,46 @@ def test_a_sense_refers_to_declared_spellings_by_text_and_keeps_their_order():
     sense["spellings"] = list(unknown)
     name_batches.sense_spellings(name)
     assert sense["spellings"] == unknown
+
+
+def test_concurrent_dictionary_batch_waits_for_another_writer_then_reuses_its_answer(writer, tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import writer_claim
+
+    run, calls, replies, _ = writer
+    replies.append([entry("Maria")])
+    other = tmp_path / "cc-other-v4/en"
+    other.mkdir(parents=True)
+    from threading import Event
+
+    waiting = Event()
+    original = writer_claim.fcntl.flock
+
+    def lock(file, operation):
+        if file.name == claimed:
+            waiting.set()
+        return original(file, operation)
+
+    with ThreadPoolExecutor(1) as pool:
+        with writer_claim.claim(tmp_path, "en", ["thames"]):
+            claimed = next((tmp_path / ".writer-locks/en").iterdir()).as_posix()
+            monkeypatch.setattr(writer_claim.fcntl, "flock", lock)
+            task = pool.submit(run)
+            assert waiting.wait(5) and not calls
+            (other / "thames.json").write_text(json.dumps(entry("Thames")))
+        task.result(timeout=10)
+    assert len(calls) == 1 and "Headword: Thames" not in calls[0] and "Headword: Maria" in calls[0]
+
+
+def test_a_case_variant_requires_evidence_of_the_same_word(tmp_path, monkeypatch):
+    import writer_claim
+    import lemma_gate
+
+    folder = tmp_path / "cc-other-v4/en"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(lemma_gate, "index_path", lambda lang: Path(__file__))
+    monkeypatch.setattr(lemma_gate, "load", lambda lang: {"Polish": (), "polish": (), "Andaman": ()})
+    for word in ("Polish", "Andaman"):
+        (folder / f"{word}.json").write_text(json.dumps(entry(word)))
+    assert not writer_claim.existing(tmp_path, "en", "polish")
+    assert writer_claim.existing(tmp_path, "en", "andaman") == "Andaman"

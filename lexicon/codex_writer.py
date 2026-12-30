@@ -22,9 +22,10 @@ from pathlib import Path
 sys.path.insert(0, "lexicon")
 from current_models import current
 import entry_file
+import writer_claim
 import lemma_gate
 import repair_v4
-from prompting import HERE, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, spoken_for, system_prompt, user_prompt
+from prompting import HERE, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, system_prompt, user_prompt
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
@@ -35,11 +36,6 @@ EMPTY.mkdir(parents=True, exist_ok=True)
 # set while the plan refuses calls: the other workers hold until one worker's probe gets through
 LIMIT_HIT = threading.Event()
 LIMIT_LOCK = threading.Lock()
-
-
-def has_entry(lang, headword):
-    name = entry_file.stem(headword)
-    return any((d / f"{name}.json").exists() for d in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")) or spoken_for(lang, name)
 
 
 def parse(text):
@@ -54,9 +50,17 @@ def parse(text):
 
 
 def write_one(model, effort, lang, system, row, shared=False, attempt=1):
+    dictionary = not shared
+    with writer_claim.claim(OUT, lang, [row["headword"]], dictionary):
+        if dictionary and writer_claim.existing(OUT, lang, row["headword"]):
+            return "skip"
+        return _write_one(model, effort, lang, system, row, shared, attempt)
+
+
+def _write_one(model, effort, lang, system, row, shared, attempt):
     d = OUT / f"codex-{model}-{effort}{WRITER_SUFFIX}" / lang
     # a quality comparison needs the same words another model wrote; everything else skips them
-    if (d / f"{entry_file.stem(row['headword'])}.json").exists() or (not shared and has_entry(lang, row["headword"])):
+    if (d / f"{entry_file.stem(row['headword'])}.json").exists():
         return "skip"
     if lemma_gate.stop(lang, row, f"codex-{model}-{effort}{WRITER_SUFFIX}", GATE):
         return "gated"
@@ -96,7 +100,7 @@ def write_one(model, effort, lang, system, row, shared=False, attempt=1):
                 LIMIT_HIT.set()
         time.sleep(900)
         LIMIT_HIT.clear()
-        return write_one(model, effort, lang, system, row, shared, attempt)
+        return _write_one(model, effort, lang, system, row, shared, attempt)
     meta = {"wall_s": wall, "prompt_version": PROMPT_VERSION, "prompt_sha": hashlib.sha256(system.encode("utf-8")).hexdigest()[:12],
             "schema_version": SCHEMA_VERSION, "headword": row["headword"], "set": row["set"], "model": model, "effort": effort,
             "covered": [f"{l} ({p})" for l, p in covered] or None,
@@ -108,7 +112,7 @@ def write_one(model, effort, lang, system, row, shared=False, attempt=1):
         # a malformed answer (a stray comma, a cut-off string) is the model's slip, not the word's: one more try
         if attempt == 1:
             print(f"codex-{model}-{effort} {lang} {row['headword']:20} not JSON, retrying once", flush=True)
-            return write_one(model, effort, lang, system, row, shared, attempt=2)
+            return _write_one(model, effort, lang, system, row, shared, attempt=2)
         entry = {"error": f"not JSON: {e}", "raw": text}
     if "error" in entry:
         # kept for a look outside the writer's directory, so the next run writes the word

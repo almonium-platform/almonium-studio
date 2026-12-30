@@ -34,10 +34,11 @@ from pathlib import Path
 
 sys.path.insert(0, "lexicon")
 import entry_file
+import writer_claim
 import lemma_gate
 import repair_v4
 import review_v4
-from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, NAME_LISTS, list_path, list_prompt, list_rows, since_v4, spoken_for, user_prompt, writer_schema
+from prompting import HERE, PILOT_LANGUAGES, PROMPT_VERSION, TARGET_LANGUAGES, SCHEMA_VERSION, WRITER_SUFFIX, require_pilot_folder, NAME_LISTS, list_path, list_prompt, list_rows, since_v4, user_prompt, writer_schema
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 GATE = True  # --no-gate turns off the Wiktionary check that keeps inflected forms from being written
@@ -157,16 +158,18 @@ def through_gateway(model, effort, lang, system, row, prompt, d, f, about_eviden
 
 
 def write_one(model, effort, lang, system, row, pause_session=70, stop_week=0, retries=0):
+    dictionary = not TRIAL_FOLDER
+    with writer_claim.claim(OUT, lang, [row["headword"]], dictionary):
+        if dictionary and writer_claim.existing(OUT, lang, row["headword"]):
+            return "skip"
+        return _write_one(model, effort, lang, system, row, pause_session, stop_week, retries)
+
+
+def _write_one(model, effort, lang, system, row, pause_session, stop_week, retries):
     d = OUT / (TRIAL_FOLDER or f"cc-{model}{WRITER_SUFFIX}") / lang
     d.mkdir(parents=True, exist_ok=True)
     f = d / f"{entry_file.stem(row['headword'])}.json"
     if f.exists():
-        return "skip"
-    # a v4 entry from any writer (the API writer, Codex) is the word's entry: never buy it twice. A trial folder is
-    # the exception it was made for: the same words written a second way, kept apart from the dictionary's entries.
-    if WRITER_SUFFIX and not TRIAL_FOLDER and any((o / f"{entry_file.stem(row['headword'])}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}")):
-        return "skip"
-    if not TRIAL_FOLDER and spoken_for(lang, entry_file.stem(row["headword"])):  # another plan's writer has it
         return "skip"
     # a reader asked for a spelling Wiktionary has only as an abbreviation or a misspelling (answer_wanted.row): the
     # gate cannot tell which, so the writer is asked, and it refuses a misspelling

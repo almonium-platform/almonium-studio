@@ -28,12 +28,13 @@ from pathlib import Path
 
 HERE = Path("lexicon")
 sys.path.insert(0, str(HERE))
+import writer_claim  # noqa: E402
 import entry_file  # noqa: E402
 import current_models  # noqa: E402
 import jsonschema  # noqa: E402
 import repair_v4  # noqa: E402
 import review_v4  # noqa: E402
-from prompting import NAME_LISTS, require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, WRITER_SUFFIX, spoken_for, list_prompt, list_rows, user_prompt, writer_schema  # noqa: E402
+from prompting import NAME_LISTS, require_pilot_folder, PROMPT_VERSION, SCHEMA_VERSION, SPOKEN_FOR, TARGET_LANGUAGES, list_prompt, list_rows, user_prompt, writer_schema  # noqa: E402
 
 OUT = Path(os.environ.get("LEXICON_OUT") or HERE / "out")
 SCHEMA = writer_schema()  # without the identifiers, which ingest sets
@@ -41,14 +42,19 @@ _lock, _spent, _stop = threading.Lock(), [0.0], []
 
 
 def write_one(a, lang, system, row):
+    dictionary = getattr(a, "for_dictionary", False)
+    with writer_claim.claim(OUT, lang, [row["headword"]], dictionary):
+        if dictionary and writer_claim.existing(OUT, lang, row["headword"]):
+            return "have"
+        return _write_one(a, lang, system, row)
+
+
+def _write_one(a, lang, system, row):
     folder = OUT / a.out / lang
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{entry_file.stem(row['headword'])}.json"
     if target.exists():
         return "have"
-    if getattr(a, "for_dictionary", False) and (spoken_for(lang, entry_file.stem(row["headword"]), but=a.out)
-                             or any((o / f"{entry_file.stem(row['headword'])}.json").exists() for o in OUT.glob(f"*{WRITER_SUFFIX}/{lang}"))):
-        return "have"  # the dictionary has the word, or another plan's writer does
     if _stop or _spent[0] >= a.budget_usd or (a.stop_file and Path(a.stop_file).exists()):
         return "stopped"
     while True:

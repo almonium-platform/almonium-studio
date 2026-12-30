@@ -140,7 +140,7 @@ def test_an_abbreviation_asked_for_without_its_point_is_written_as_the_writer_sa
     assert told["published"] == [] and len(told["refused"]) == 1
 
 
-def test_a_shortening_a_reader_asked_for_is_written_past_the_gate(monkeypatch):
+def test_a_shortening_a_reader_asked_for_is_written_past_the_gate(monkeypatch, tmp_path):
     """Wiktionary's index has one name for an abbreviation and a misspelling, and the gate stops both. The service
     hands such a word out only when a reader asked for its entry, so the writer is the one to say which it is."""
     import collections
@@ -156,9 +156,7 @@ def test_a_shortening_a_reader_asked_for_is_written_past_the_gate(monkeypatch):
 
     asked = []
     monkeypatch.setattr(lemma_gate, "stop", lambda lang, row, writer, enabled=True: asked.append((row["headword"], enabled)) or True)
-    monkeypatch.setattr(claude_code_writer, "OUT", Path("/nonexistent-for-the-test"))
-    monkeypatch.setattr(Path, "mkdir", lambda *args, **kwargs: None)
-    monkeypatch.setattr(claude_code_writer, "spoken_for", lambda lang, headword: False)
+    monkeypatch.setattr(claude_code_writer, "OUT", tmp_path)
     for word in ("thx", "walked"):
         claude_code_writer.write_one("m", "high", "en", "system", answer_wanted.row("en", word))
     assert asked == [("thx", False), ("walked", claude_code_writer.GATE)]

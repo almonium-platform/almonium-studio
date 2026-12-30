@@ -18,6 +18,7 @@ for the target languages only.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import subprocess
@@ -598,6 +599,16 @@ def record_publish(found: dict) -> int:
     timer, after new entries arrived) and a row is made, so the page shows every pass.
     """
 
+    if found.get("audit_only"):
+        last = LexiconPublishRun.objects.filter(
+            target=found.get("target"), finished_at__isnull=False
+        ).first()
+        if last is None:
+            return 0
+        last.audit = found["audit"]
+        last.save(update_fields=["audit"])
+        return last.id
+
     status = str(found.get("status") or "")
     if status not in (
         LexiconPublishRun.Status.RUNNING,
@@ -621,6 +632,7 @@ def record_publish(found: dict) -> int:
     run.finished_at = None if status == LexiconPublishRun.Status.RUNNING else now
     run.accepted = int(found.get("accepted") or 0)
     run.rejected = int(found.get("rejected") or 0)
+    run.audit = found.get("audit")
     run.last_line = str(found.get("last_line") or "")[:300]
     run.error = str(found.get("error") or "")[:1000]
     run.save()
@@ -741,6 +753,14 @@ def reconcile_publishes(*, runner: Runner = subprocess.run) -> list[str]:
         accepted, rejected, last_line = _parse_publish_counts(combined)
         run.accepted = accepted
         run.rejected = rejected
+        run.audit = next(
+            (
+                json.loads(line.removeprefix("Publication audit "))
+                for line in combined.splitlines()
+                if line.startswith("Publication audit ")
+            ),
+            None,
+        )
         run.last_line = last_line
         if publish.returncode != 0:
             run.status = LexiconPublishRun.Status.FAILED
@@ -800,6 +820,7 @@ def reconcile_publishes(*, runner: Runner = subprocess.run) -> list[str]:
             "status",
             "accepted",
             "rejected",
+            "audit",
             "last_line",
             "error",
             "finished_at",

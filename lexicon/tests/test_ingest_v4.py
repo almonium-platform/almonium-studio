@@ -990,3 +990,34 @@ def test_a_new_prompt_version_has_no_entry_made_again_and_what_ingest_reads_of_t
                 read.add(node.attr)
     known = set(ingest_v4.READ_OF_PROMPTING) | set(ingest_v4.READ_OF_PROMPTING_CODE) | set(ingest_v4.NOT_AN_ENTRYS)
     assert read <= known, f"read of prompting.py and in no list of ingest_v4's: {sorted(read - known)}"
+
+
+@pytest.mark.parametrize("different", [False, True])
+def test_case_twins_are_aliased_only_if_equivalent_and_conflicts_stay_held(out, monkeypatch, different):
+    import ownership
+    import publish_entries
+
+    folder = out / META["writer"] / "en"
+    for word in ("Andaman", "andaman"):
+        noun = lexeme("Andaman", "PROPN")
+        if different and word == "andaman":
+            noun["senses"][0]["definition"] = "a different place that shares this name"
+        (folder / f"{word}.json").write_text(json.dumps(entry(word, noun)))
+    monkeypatch.setattr(publish_entries, "OUT", out)
+    monkeypatch.setattr(publish_entries, "CLEAN", out / "lexicon-s4")
+    for _ in range(2):
+        _, duplicates, aliases = ingest_v4.ingest("en")
+        inventory = ownership.read(ownership.path_for(out, "en"))
+        held = ownership.held(inventory)
+        sent = {p.stem for p, doc in publish_entries.publications(["en"], 0) if doc["entry"]["lexemes"]}
+        if different:
+            assert held == {"Andaman", "andaman"}
+            assert not held & sent
+            assert inventory["overlaps"] == [["Andaman", "PROPN", 1, ["Andaman", "andaman"]]]
+            assert "color" in sent
+        else:
+            assert not held
+            assert duplicates["andaman"] == {0: "Andaman"}
+            assert aliases["andaman"]["to"] == "Andaman"
+            assert "Andaman" in sent and "andaman" not in sent
+        assert (folder / "andaman.json").exists()

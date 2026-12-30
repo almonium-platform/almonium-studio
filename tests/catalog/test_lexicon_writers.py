@@ -509,10 +509,16 @@ def test_a_host_without_this_code_runs_the_publish_passes_and_says_how_each_went
     assert asked.finished_at
 
     # a pass the host's timer started by itself gets a row of its own
+    audit = {"summary": "1 overlap", "details": ["Andaman, andaman"]}
     own = lexicon_writers.record_publish(
-        {"target": "dictionary", "status": "succeeded", "accepted": 12}
+        {"target": "dictionary", "status": "succeeded", "accepted": 12, "audit": audit}
     )
     row = LexiconPublishRun.objects.get(id=own)
+    assert row.audit == audit
+    update = {"target": "dictionary", "audit_only": True, "audit": {"summary": "checked"}}
+    assert lexicon_writers.record_publish(update) == own
+    row.refresh_from_db()
+    assert row.audit == update["audit"]
     assert (row.target, row.status, row.accepted, row.requested_by) == (
         "dictionary",
         "succeeded",

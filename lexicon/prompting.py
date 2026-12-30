@@ -208,10 +208,10 @@ def list_path(root, word_list, lang):
 def list_rows(root, word_list, lang, for_dictionary):
     rows = json.loads(list_path(root, word_list, lang).read_text(encoding="utf-8"))
     if word_list in NAME_LISTS and for_dictionary:
-        # A writer may already have written Matusalém under the lowercase input matusalém.
-        written = {p.stem.lower() for d in dictionary_folders(lang) for p in d.glob("*.json")
-                   if not p.name.endswith(".meta.json")}
-        rows = [row for row in rows if row["headword"].lower() not in written]
+        import writer_claim
+
+        folders = dictionary_folders(lang)
+        rows = [row for row in rows if not writer_claim.existing(OUT, lang, row["headword"], folders)]
     return rows
 
 

@@ -62,7 +62,7 @@ def test_names_do_not_enter_the_ordinary_queue(tmp_path, monkeypatch):
 
 def test_written_names_skip_both_casings_only_for_dictionary_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(prompting, "dictionary_folders", lambda lang: [tmp_path])
-    (tmp_path / "matusalém.json").write_text("{}")
+    (tmp_path / "matusalém.json").write_text('{"lexemes":[{"lemma":"Matusalém","pos":"PROPN"}]}')
     path = prompting.list_path(tmp_path, "booknames", "pt")
     path.parent.mkdir(parents=True)
     path.write_text('[{"headword":"Matusalém"}]')

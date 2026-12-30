@@ -32,6 +32,8 @@ from pathlib import Path
 import requests
 from wordfreq import get_frequency_dict, get_frequency_list, zipf_frequency
 
+import ownership
+import publication_audit
 import relation_targets
 from prompting import TARGET_LANGUAGES
 from studio_env import publisher_secret
@@ -45,7 +47,7 @@ TIMEOUT = 300
 KEEP_EVERY = 5000  # entries answered between two writings of what the backend has taken
 
 
-def publications(langs, limit, words=(), untouched=None, observed=None):
+def publications(langs, limit, words=(), untouched=None, observed=None, inventories=None):
     """Yield (path, body) for every clean entry of the languages, with the meta of the entry it was derived from.
     untouched(path) says a file need not be read at all: the backend has it as it is."""
     count = 0
@@ -55,7 +57,13 @@ def publications(langs, limit, words=(), untouched=None, observed=None):
         if not folder.is_dir():
             print(f"no entries under {folder}: run ingest_v4.py first", file=sys.stderr)
             continue
+        inventory = ownership.inventory_for(OUT, folder)
+        if inventories is not None:
+            inventories[lang] = inventory
+        held = ownership.held(inventory)
         for path in sorted(folder.glob("*.json")):
+            if path.stem in held:
+                continue
             if path.name.startswith("_") or (words and path.stem not in words):  # _aliases.json, _report.json
                 continue
             if untouched and untouched(path):
@@ -179,6 +187,11 @@ def send(backend, token, batch):
     return response.json()
 
 
+def audit(backend, path, inventories, taken, changed, refused):
+    summary, details = publication_audit.check(backend, path, inventories, taken, changed, refused)
+    print("Publication audit " + json.dumps({"summary": summary, "details": details}, ensure_ascii=False))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--langs", default=",".join(TARGET_LANGUAGES), help="comma-separated language folders under out/lexicon-s4")
@@ -188,11 +201,16 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--batch", type=int, default=50)
     parser.add_argument("--changed-only", action="store_true", help="skip what this backend took before, unchanged since")
+    parser.add_argument("--audit-only", action="store_true", help="continue checking public lookups without publishing")
     args = parser.parse_args()
 
-    token = publisher_secret()
-
     langs = [lang.strip() for lang in args.langs.split(",") if lang.strip()]
+    audit_path = remembered_path(args.backend).with_suffix(".audit.json")
+    if args.audit_only:
+        inventories = {lang: ownership.inventory_for(OUT, CLEAN / lang) for lang in langs if (CLEAN / lang).is_dir()}
+        audit(args.backend, audit_path, inventories, remembered(args.backend), set(), {})
+        return
+    token = publisher_secret()
     words = {word.strip() for word in args.words.split(",") if word.strip()}
     accepted, rejected, failed_batches = 0, 0, 0
     rejections, reasons, refused = [], {}, {}
@@ -204,7 +222,7 @@ def main():
     seen_path = remembered_path(args.backend).with_suffix(".files.json")
     seen = json.loads(seen_path.read_text(encoding="utf-8")) if seen_path.is_file() else {}
 
-    observed = {}
+    observed, inventories, changed = {}, {}, set()
 
     def untouched(path):
         key = f"{path.parent.name}/{path.stem}"
@@ -224,9 +242,11 @@ def main():
                     rejections.append((f"batch of {len(batch)} from {batch[0][0].name}", str(exception)))
             return
         with lock:
-            for (path, _, key, mark), result in zip(batch, results):
+            for (path, publication, key, mark), result in zip(batch, results):
                 if result.get("accepted"):
                     accepted += 1
+                    if taken.get(key) != mark:
+                        changed.update(f"{path.parent.name}/{w}" for w in publication_audit.touched(publication["entry"]))
                     taken[key] = mark
                     seen[key] = observed.pop(path)
                 else:
@@ -250,7 +270,7 @@ def main():
         signal.signal(signal.SIGTERM, stopped)
     try:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed)
+            entries = publications(langs, args.limit, words, untouched if args.changed_only else None, observed, inventories)
             owed = to_send(entries, taken, args.changed_only, same=lambda path, key: seen.__setitem__(key, observed.pop(path)))
             dispatch(pool, work, batched(owed, args.batch), args.workers)
     finally:
@@ -260,6 +280,7 @@ def main():
         remembered_path(args.backend).with_suffix(".refused.json").write_text(
             json.dumps(refused, ensure_ascii=False, sort_keys=True, indent=1), encoding="utf-8"
         )
+    audit(args.backend, audit_path, inventories, taken, changed, refused)
     elapsed = time.time() - started
     if args.changed_only:
         print(f"{to_send.skipped + publications.unread} unchanged since this backend took them, not sent")

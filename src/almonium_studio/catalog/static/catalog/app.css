@@ -1045,6 +1045,7 @@ span.toolbar-step { color: var(--line); background: transparent; }
 .ops-publish-bar { padding-top: .8rem; margin: .2rem 0 1rem; border-top: 1px solid var(--line); }
 .ops-publish-bar .ops-writer-form { margin: 0 0 .45rem; }
 .ops-publish-status { margin: 0; font-size: .8rem; }
+.ops-audit-findings { max-height: 14rem; overflow: auto; overflow-wrap: anywhere; }
 /* the same writers on the dashboard, inside their folded panel */
 .entry-writers { padding: .2rem 1.1rem .6rem; overflow-x: auto; }
 .entry-writers .ops-table { font-size: .82rem; margin-bottom: .9rem; }

@@ -69,6 +69,7 @@ class LexiconPublishRun(TimestampedModel):
     finished_at = models.DateTimeField(null=True, blank=True)
     accepted = models.PositiveIntegerField(default=0)
     rejected = models.PositiveIntegerField(default=0)
+    audit = models.JSONField(null=True, blank=True)
     last_line = models.CharField(max_length=300, blank=True)
     error = models.TextField(blank=True)
 

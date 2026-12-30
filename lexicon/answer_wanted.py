@@ -303,8 +303,13 @@ def derive(lang, word):
 
 
 def publish(backend, secret, publication):
+    import ownership
     import publish_entries
 
+    entry = publication["entry"]
+    inventory = ownership.read(ownership.path_for(OUT, entry["language"]))
+    if entry_file.stem(entry["headword"]) in ownership.held(inventory):
+        raise Later("publication held for competing lexeme owners")
     result = publish_entries.send(backend, secret, [(None, publication)])[0]
     if not result.get("accepted"):
         raise Later(f"the dictionary refused the entry: {str(result.get('message'))[:200]}")
@@ -317,6 +322,10 @@ def entry_of(lang, word, model, effort):
     said = ""
     if publication is None:
         said = write(lang, word, model, effort)
+        if said == "skip":
+            import writer_claim
+
+            word = writer_claim.existing(OUT, lang, word) or word
         with _deriving:
             publication = derive(lang, word)
     if publication is None:

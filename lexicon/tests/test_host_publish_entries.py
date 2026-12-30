@@ -187,3 +187,23 @@ def test_as_many_languages_at_once_as_processors_are_idle_and_memory_allows_and_
     monkeypatch.setattr(host, "memory_places", lambda: 1)  # the unit's memory holds one derive
     load[0] = 0.2
     assert host.places(0) == 1
+
+
+def test_an_idle_tick_continues_the_lookup_audit_without_publishing(host, tmp_path, monkeypatch):
+    monkeypatch.setattr(host, "HOME", tmp_path)
+    calls, told = [], []
+    report = {"summary": "1 overlap", "details": ["Andaman, andaman"]}
+
+    def run(*args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, "Publication audit " + json.dumps(report), "")
+
+    monkeypatch.setattr(host, "run", run)
+    monkeypatch.setattr(host, "tell", lambda page, result: told.append(result))
+    assert host.continue_audit("page")
+    assert len(calls) == 1 and "--audit-only" in calls[0]
+    assert told == [{"target": "dictionary", "audit_only": True, "audit": report}]
+    path = tmp_path / "data/out/lexicon-s4/_published/lexicon-almonium-com-v1.audit.json"
+    path.parent.mkdir(parents=True)
+    path.write_text('{"pending": 0, "errors": []}')
+    assert host.continue_audit("page") and len(calls) == 1

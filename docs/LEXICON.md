@@ -3538,6 +3538,36 @@ its stress mark and is /za.kɔn.ˈɲi.t͡sɨ/, as both models and the English Wi
 *bouwmateriaal* are written. After that no transcription of any language has a dot beside a stress or tie mark, a
 doubled dot or a capital letter, and no Polish or Dutch one lacks its dots.
 
+## Competing headwords and the publication audit
+
+A dictionary writer holds a per-language lock for each requested word from the last
+check through saving the answer. All production plans use the same writer workspace,
+even when calls run on other servers. The locks in `out/.writer-locks` are local to
+that filesystem. Independent checkouts and deliberate comparisons do not share them.
+A batch takes its locks in order. A waiting writer rechecks the files and can take over
+if the first writer failed. A case variant needs evidence in the lemma or the spelling
+index. For instance, the verb *polish* does not cover *Polish*.
+
+Ingest checks the same key as Lexicon, comprising language, exact lemma, part of speech
+and homograph number. Equivalent copies with the same content, including translations,
+use the normal spelling alias mechanism. A previous sole owner wins, then the headword
+matching the lemma. Ingest keeps divergent copies and records both owners in
+`out/ingest-state/<language>.ownership.json`. Studio holds the **entire** competing entries
+until the sources agree, including when just one headword was requested. The dictionary
+service also refuses any incoming entry that would take another headword's lexeme.
+The last published versions stay readable. Resolving a disagreement in the source
+files releases the hold on the next ingest.
+
+The dashboard's **Entries** section lists the overlaps and names missing from public
+lookup. Every publication pass checks up to 300 spellings, prioritising changed words,
+forms and aliases. Idle five-minute ticks finish the outstanding work. The remaining
+capacity on later passes revisits older names. A name is hidden when the expected
+proper-noun lemma and homograph with senses is absent, regardless of result order.
+Lookup failures are reported separately and retried. History and outstanding work live
+in `lexicon-s4/_published/<backend>.audit.json`. To continue checking without any
+publisher credential or AI calls, run `lexicon/publish_entries.py --backend URL --audit-only`
+with the workspace Python. The host timer forwards its report to Studio.
+
 ## How long a new entry waits to be published (25 December 2026)
 
 A written entry reaches the dictionary by the host's publish pass (`lexicon/host/publish-entries`): ingest derives

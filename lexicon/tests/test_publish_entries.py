@@ -135,7 +135,7 @@ def test_a_pass_that_is_cut_off_has_written_down_what_the_backend_took(tmp_path,
     folder = tmp_path / "lexicon-s4" / "en"
     folder.mkdir(parents=True)
     for word in ("lead", "sign", "wind"):
-        entry = {"headword": word, "source": {"writer": "cc-x-v4"}, "lexemes": [{"lemma": word, "senses": [{"definition": f"what {word} means"}]}]}
+        entry = {"headword": word, "source": {"writer": "cc-x-v4"}, "lexemes": [{"lemma": word, "pos": "NOUN", "homograph": 1, "senses": [{"definition": f"what {word} means"}]}]}
         (folder / f"{word}.json").write_text(json.dumps(entry), encoding="utf-8")
     sent = []
 
@@ -163,3 +163,25 @@ def test_a_pass_that_is_cut_off_has_written_down_what_the_backend_took(tmp_path,
         assert end.code == 0
     assert again == [["en/wind"]]
     assert sorted(publish_entries.remembered("https://dictionary.test/v1")) == ["en/lead", "en/sign", "en/wind"]
+
+
+def test_the_lookup_audit_has_no_publisher_credential_and_cannot_write_to_the_service(tmp_path, monkeypatch):
+    import json
+    import publication_audit
+
+    monkeypatch.setattr(publish_entries, "OUT", tmp_path)
+    monkeypatch.setattr(publish_entries, "CLEAN", tmp_path / "lexicon-s4")
+    monkeypatch.setattr(publish_entries, "PUBLISHED", tmp_path / "lexicon-s4" / "_published")
+    monkeypatch.setattr(publish_entries, "publisher_secret", lambda: 1 / 0)
+    monkeypatch.setattr(publish_entries, "send", lambda *args: 1 / 0)
+    folder = tmp_path / "lexicon-s4/en"
+    folder.mkdir(parents=True)
+    noun = {"lemma": "Kansas", "pos": "PROPN", "homograph": 1}
+    (folder / "Kansas.json").write_text(json.dumps({"lexemes": [noun]}))
+    backend = "https://dictionary.test/v1"
+    publish_entries.remember(backend, {"en/Kansas": "fingerprint"})
+    monkeypatch.setattr(publication_audit, "lookup", lambda backend, key: {("Kansa", 1)})
+    monkeypatch.setattr(sys, "argv", ["publish_entries.py", "--backend", backend, "--audit-only"])
+    publish_entries.main()
+    report = json.loads(publish_entries.remembered_path(backend).with_suffix(".audit.json").read_text())
+    assert report["new"] == ["en/Kansas"] and not report["pending"]

@@ -6,8 +6,8 @@ minutes). A backend serves them from its own database, which a publish pass fill
 ingest step derives the clean entries (it owns the stable ids of senses, kept only on this host
 in data/out/lexicon-s4), and publish_entries.py sends them. A timer runs this every five minutes:
 
-- nothing is done unless the entries changed since the last pass, or a pass was asked for on
-  production's studio dashboard;
+- an idle pass can finish looking up names from a previous pass. It sends no entries unless
+  entries changed or a pass was requested on production's studio dashboard;
 - they go to one place, the dictionary service (lexicon.almonium.com), which production and
   staging both ask; no backend holds a dictionary any more. The page calls that target
   "dictionary" ("prod" until 4 December 2026, from when production's backend held it);
@@ -76,6 +76,31 @@ def counts(output):
     return 0, 0, 0, 0, (lines[-1] if lines else "no output")[:300]
 
 
+def report_from(output):
+    return next((json.loads(line.removeprefix("Publication audit ")) for line in output.splitlines()
+                 if line.startswith("Publication audit ")), None)
+
+
+def continue_audit(page):
+    """An idle tick can finish a large publication's lookup checks. It never sends entries."""
+    for target, backend in BACKENDS.items():
+        name = re.sub(r"[^a-z0-9]+", "-", backend.lower().split("://")[-1]).strip("-")
+        path = HOME / "data" / "out" / "lexicon-s4" / "_published" / f"{name}.audit.json"
+        if path.is_file():
+            state = json.loads(path.read_text())
+            if not state.get("pending") and not state.get("errors"):
+                continue
+        done = run("nice", "-n", "15", PYTHON, "lexicon/publish_entries.py", "--backend", backend,
+                   "--audit-only", cwd=CHECKOUT)
+        audit = report_from(done.stdout)
+        if not audit or done.returncode:
+            print(f"{target} audit failed: {done.stderr[-500:]}")
+            return False
+        print(f"{target} audit: {audit['summary']}")
+        tell(page, {"target": target, "audit_only": True, "audit": audit})
+    return True
+
+
 def refused_before(target):
     """How many entries this backend refused in the last whole pass: they are sent again each time."""
     name = re.sub(r"[^a-z0-9]+", "-", BACKENDS[target].lower().split("://")[-1]).strip("-")
@@ -87,18 +112,22 @@ def refused_before(target):
 
 
 def publish(target, languages, changed_only):
-    """One publish to a backend: (accepted, rejected, whole batches failed, skipped, last line)."""
+    """One publish to a backend: (accepted, rejected, whole batches failed, skipped, last line, audit)."""
     web = web_container("prod")  # the studio whose secret signs for the dictionary service
     if web is None:
-        return 0, 0, 1, 0, "no running studio container to read the publisher secret from"
+        return 0, 0, 1, 0, "no running studio container to read the publisher secret from", None
     secret = run("docker", "exec", web, "printenv", "ALMONIUM_STUDIO_PUBLISHER_SECRET").stdout.strip()
     if not secret:
-        return 0, 0, 1, 0, "the studio's container has no publisher secret"
+        return 0, 0, 1, 0, "the studio's container has no publisher secret", None
     command = ["nice", "-n", "15", PYTHON, "lexicon/publish_entries.py", "--backend", BACKENDS[target], "--workers", "2"]
     command += ["--langs", languages] if languages else []
     command += ["--changed-only"] if changed_only else []
     done = run(*command, cwd=CHECKOUT, env={"PATH": "/usr/bin:/bin", "ALMONIUM_STUDIO_PUBLISHER_SECRET": secret})
-    return counts(f"{done.stdout}\n{done.stderr}")
+    audit = report_from(done.stdout)
+    result = counts(f"{done.stdout}\n{done.stderr}")
+    if done.returncode and not result[1] and not result[2]:
+        return 0, 0, 1, 0, result[-1], None
+    return *result, audit
 
 
 def spellings():
@@ -176,15 +205,15 @@ def send(page, languages=()):
     usable_all = True
     for target in BACKENDS:
         known = refused_before(target)
-        accepted, rejected, batches, skipped, line = publish(target, ",".join(languages), changed_only=True)
+        accepted, rejected, batches, skipped, line, audit = publish(target, ",".join(languages), changed_only=True)
         print(f"{target}: {line}; {skipped} unchanged, not sent")
         # the entries a backend refuses stay refused and are sent again each pass; that is not
         # a backend that cannot read: nothing taken and more refused than before is
         usable = batches == 0 and (accepted > 0 or rejected <= known)
         usable_all = usable_all and usable
-        if accepted or batches or not usable:
+        if accepted or batches or not usable or audit:
             tell(page, {"target": target, "status": "succeeded" if usable else "failed", "accepted": accepted,
-                        "rejected": rejected, "last_line": f"{line}; {skipped} unchanged, not sent"})
+                        "rejected": rejected, "audit": audit, "last_line": f"{line}; {skipped} unchanged, not sent"})
         if not usable:
             print(f"{target} could not take the entries")
     return usable_all
@@ -315,7 +344,7 @@ def main():
             asked = []
     new_entries = bool(head) and head != state.get("head")
     if not new_entries and not asked:
-        return 0 if spelled and suggested else 1
+        return 0 if (page is None or continue_audit(page)) and spelled and suggested else 1
 
     def failed_ingest(ingest):
         why = f"ingest_v4.py failed: {(ingest.stderr or ingest.stdout).strip()[-600:]}"
@@ -358,10 +387,10 @@ def main():
         if one.get("target") not in BACKENDS:
             continue
         tell(page, {**one, "status": "running"})
-        accepted, rejected, batches, _, line = publish(one["target"], one.get("languages") or "", changed_only=False)
+        accepted, rejected, batches, _, line, audit = publish(one["target"], one.get("languages") or "", changed_only=False)
         print(f"asked on the page, {one['target']}: {line}")
         tell(page, {**one, "status": "failed" if rejected or batches else "succeeded", "accepted": accepted,
-                    "rejected": rejected, "last_line": line})
+                    "rejected": rejected, "audit": audit, "last_line": line})
     return 1 if failed or not spelled or not suggested else 0
 
 

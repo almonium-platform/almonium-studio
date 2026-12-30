@@ -54,6 +54,7 @@ import book_additions  # noqa: E402
 import initial  # noqa: E402
 import note_fields  # noqa: E402
 import note_forms  # noqa: E402
+import ownership
 import note_links  # noqa: E402
 import form_sounds  # noqa: E402
 import said_when  # noqa: E402
@@ -1435,7 +1436,40 @@ def lists(lexeme, headword):
     return any((s.get("text") or "").lower() == headword.lower() for s in lexeme.get("spellings") or [])
 
 
-def find_duplicates(raw, zipf):
+def equivalent_copies(lang, raw, duplicates, target):
+    """Fold only identical content into the existing alias mechanism. Distinct keys and
+    disagreements are left intact for the final ownership check on the actual clean entries.
+    Only simulate assignment of identifiers for a lemma claimed by multiple headwords."""
+    first, repeated = {}, set()
+    for stem, (entry, _) in raw.items():
+        for lx in entry.get("lexemes") or ():
+            key = lx.get("lemma"), lx.get("pos")
+            if first.setdefault(key, stem) != stem:
+                repeated.update((first[key], stem))
+    groups = defaultdict(list)
+    for stem in sorted(repeated):
+        entry = raw[stem][0]
+        path = target / f"{stem}.json"
+        previous = ownership.read(path)
+        prepared = identified(lang, entry, previous, duplicates.get(stem))
+        bare = unidentified(prepared)
+        for i, lx in enumerate(prepared["lexemes"]):
+            if i in duplicates.get(stem, {}) or not is_own(entry["headword"], lx):
+                continue
+            key = lx["lemma"], lx["pos"], lx["homograph"]
+            was_owner = any((old["lemma"], old["pos"], old["homograph"]) == key for old in previous.get("lexemes", ()))
+            rank = (not was_owner, entry["headword"] != lx["lemma"], stem)
+            translations = [sense.get("translations") for sense in lx.get("senses") or ()]
+            groups[key].append((rank, stem, i, (bare["lexemes"][i], translations)))
+    for group in groups.values():
+        if len(group) < 2 or any(row[3] != group[0][3] for row in group):
+            continue
+        winner, *copies = sorted(group)
+        for _, stem, i, _ in copies:
+            duplicates[stem][i] = winner[1]
+
+
+def find_duplicates(raw, zipf, lang=None, target=None):
     """Lexemes written twice because a word has two spellings and both were headwords.
 
     When a lexeme of entry A lists the headword of entry B among its spellings, and B has a lexeme of the
@@ -1457,7 +1491,8 @@ def find_duplicates(raw, zipf):
                 text = (spelling.get("text") or "").lower()
                 for b in by_lower.get(text, []) if text != a.lower() else []:
                     candidates = [(alike(mine, theirs), j, theirs) for j, theirs in enumerate(raw[b][0].get("lexemes") or [])
-                                  if is_own(b, theirs) and theirs.get("pos") == mine.get("pos")]
+                                  if is_own(b, theirs) and theirs.get("pos") == mine.get("pos")
+                                  and theirs.get("lemma") != mine.get("lemma")]
                     if not candidates:
                         continue
                     score, j, theirs = max(candidates, key=lambda c: (lists(c[2], a), c[0]))
@@ -1467,6 +1502,8 @@ def find_duplicates(raw, zipf):
                         duplicates[b][j] = a
                     else:
                         duplicates[a][i] = b
+    if target is not None:
+        equivalent_copies(lang, raw, duplicates, target)
     aliases = {}
     for headword, (entry, _) in raw.items():
         own = [i for i, lx in enumerate(entry.get("lexemes") or []) if is_own(headword, lx)]
@@ -1568,7 +1605,7 @@ def ingest(lang, dry_run=False, everything=False, new_only=False):
     raw = load_raw(lang)
     # a word still broken is kept out; a mended one is mended in its own file (repair_v4.py)
     raw, withheld = repair_v4.apply_records(lang, raw, OUT)
-    duplicates, aliases = find_duplicates(raw, zipf_of(lang))
+    duplicates, aliases = find_duplicates(raw, zipf_of(lang), lang, CLEAN / lang)
     covered_by = defaultdict(set)
     for spelling, alias in aliases.items():
         covered_by[alias["to"]].add(spelling)
@@ -1597,6 +1634,8 @@ def ingest(lang, dry_run=False, everything=False, new_only=False):
                 and path.exists() and file_mark(path) == known["file"]):
             counts.update(known["counts"])  # nothing it is made from has changed since it was made
             skipped += 1
+            if "claims" not in known:
+                known["claims"] = ownership.claims(ownership.read(path))
             made[headword] = known
             continue
         # The file is the entry: what the rules and a second look change in it is written into the written file,
@@ -1709,7 +1748,8 @@ def ingest(lang, dry_run=False, everything=False, new_only=False):
             counts["files written"] += 1
         counts.update(own)
         if not dry_run:
-            made[headword] = {"mark": mark, "code": code, "schema": schema, "file": file_mark(path), "counts": dict(own)}
+            made[headword] = {"mark": mark, "code": code, "schema": schema, "file": file_mark(path), "counts": dict(own),
+                              "claims": ownership.claims(clean)}
     counts["aliases"] = len(aliases)
     counts["kept out until mended"] = len(withheld)
     if not dry_run:
@@ -1718,6 +1758,15 @@ def ingest(lang, dry_run=False, everything=False, new_only=False):
         (OUT / "ingest-state").mkdir(parents=True, exist_ok=True)
         (OUT / "ingest-state" / f"{lang}.withheld.json").write_text(json.dumps(withheld, ensure_ascii=False, indent=1), encoding="utf-8")
         (target / "_aliases.json").write_text(json.dumps(dict(sorted(aliases.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        records = {stem: info["claims"] for stem, info in made.items()}
+        # Publication enumerates the entire clean folder, including an old file left after
+        # its writer's source disappeared. Such a file must not bypass the check.
+        for path in target.glob("*.json"):
+            if not path.name.startswith("_") and path.stem not in records:
+                records[path.stem] = ownership.claims(ownership.read(path))
+        inventory = ownership.report(records)
+        counts["overlapping lexemes held"] = len(inventory["overlaps"])
+        ownership.save(ownership.path_for(OUT, lang), inventory)
         state_path.parent.mkdir(parents=True, exist_ok=True)
         state_path.write_text(json.dumps(made, ensure_ascii=False), encoding="utf-8")
         (target / "_report.json").write_text(json.dumps(dict(counts), indent=1) + "\n", encoding="utf-8")
