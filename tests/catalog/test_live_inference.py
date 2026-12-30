@@ -197,3 +197,14 @@ def test_discover_uses_claude_when_codex_is_exhausted_and_reuses_the_purchase(mo
     assert [b["model"] for b in calls] == [current("sol"), current("sonnet")]
     assert all(b["learner_text"] for b in calls)
     assert AIRun.objects.get().model_configuration.purpose == "discover_resolution"
+
+
+@pytest.mark.parametrize("purpose", ["fluency_prompts", "fluency_feedback"])
+def test_fluency_uses_the_live_queue(purpose, monkeypatch):
+    calls = []
+    monkeypatch.setattr(gateway, "provider", lambda seat, **kw: Reply(seat, calls))
+    request = dict(REQUEST, purpose=purpose)
+    run(request)
+    assert run(request)["cached"]
+    assert all(call["learner_text"] for call in calls)
+    assert AIRun.objects.get().model_configuration.purpose == purpose

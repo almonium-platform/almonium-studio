@@ -65,6 +65,8 @@ GROUPS = {
 
 JOBS = (
     Job("daily_read", "Daily Read", "live"),
+    Job("fluency_prompts", "Fluency exercises", "live"),
+    Job("fluency_feedback", "Fluency feedback", "live"),
     Job("almo_chat", "Chat with Almo", "live"),
     Job("sense_comparison", "Compare meanings", "live"),
     Job("discover_resolution", "Meanings in Discover and Reader", "live"),
