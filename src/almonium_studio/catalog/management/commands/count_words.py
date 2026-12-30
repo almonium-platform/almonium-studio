@@ -1,7 +1,8 @@
 """Count the words of every edition whose text has no current count."""
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 
 from almonium_studio.catalog.models import ContentBlock, Edition, EditionArtifact, PipelineRun
 from almonium_studio.catalog.tasks import analyze_edition_lexicon
@@ -12,7 +13,7 @@ from almonium_studio.processing.word_counts import WORD_COUNTS_VERSION
 def uncounted():
     """Editions with text and no current count, the ones a peer made and counts left out.
 
-    A language without a lemmatizer is recorded as such once and not tried again.
+    A language without a lemmatizer is recorded as such once and retried once a model is configured.
     """
 
     return (
@@ -30,8 +31,9 @@ def uncounted():
                 )
             )
         )
-        .exclude(
-            Exists(
+        .filter(
+            Q(language__in=settings.NLP_SPACY_MODELS)
+            | ~Exists(
                 PipelineRun.objects.filter(
                     edition=OuterRef("pk"),
                     stage=PipelineRun.Stage.LEXICAL,

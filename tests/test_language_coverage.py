@@ -18,7 +18,12 @@ def _pinned_spacy_models() -> set[str]:
     return {
         match.group(1)
         for requirement in worker
-        if (match := re.match(r"(\w+) @ https://github.com/explosion/spacy-models/", requirement))
+        if (
+            match := re.match(
+                r"(\w+) @ https://(?:github\.com/explosion/spacy-models|huggingface\.co/huspacy)/",
+                requirement,
+            )
+        )
     }
 
 

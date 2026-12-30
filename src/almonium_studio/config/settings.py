@@ -198,6 +198,7 @@ _SPACY_DEFAULT_MODELS = {
     "fi": "fi_core_news_sm",
     "fr": "fr_core_news_sm",
     "hr": "hr_core_news_sm",
+    "hu": "hu_core_news_md",
     "it": "it_core_news_sm",
     "ja": "ja_core_news_sm",
     "ko": "ko_core_news_sm",

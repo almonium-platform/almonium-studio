@@ -349,6 +349,27 @@ def test_an_unpublished_book_is_announced_by_nobody(monkeypatch) -> None:
     assert _counted(monkeypatch, _edition()) == []
 
 
+def test_backfill_retries_a_cancelled_language_when_its_model_arrives(
+    settings, monkeypatch, capsys
+):
+    edition = _edition()
+    edition.language = "hu"
+    edition.save(update_fields=["language"])
+
+    def unavailable(language):
+        raise LexicalModelUnavailable(language)
+
+    monkeypatch.setattr("almonium_studio.catalog.tasks.lexical_runtime_signature", unavailable)
+    settings.NLP_SPACY_MODELS = {}
+    analyze_edition_lexicon.run(str(edition.id))
+    call_command("count_words", "--dry-run")
+    assert "0 editions to count." in capsys.readouterr().out
+
+    settings.NLP_SPACY_MODELS = {"hu": "hu_core_news_md"}
+    call_command("count_words", "--dry-run")
+    assert "1 editions to count." in capsys.readouterr().out
+
+
 def test_the_backfill_takes_only_what_is_not_counted(monkeypatch, capsys) -> None:
     edition = _edition()
     call_command("count_words", "--dry-run")

@@ -23,7 +23,7 @@ prompts and the calibration fixtures. Regenerate it when any of those changes;
 | fr | French | fr_core_news_sm | yes | yes | | human translation, standalone |
 | ga | Irish | — | no | yes | | |
 | hr | Croatian | hr_core_news_sm | as `sh` | as `hbs` | | |
-| hu | Hungarian | — | yes | yes | | |
+| hu | Hungarian | hu_core_news_md | yes | yes | | original |
 | is | Icelandic | — | yes | yes | | |
 | it | Italian | it_core_news_sm | yes | yes | | |
 | ja | Japanese | ja_core_news_sm | yes (cjk) | no; lemma from the SudachiPy tokenizer | | |
@@ -52,6 +52,9 @@ Every spaCy model named is pinned as a wheel in the `worker` extra, one per
 EPUB/TEI aliases (`eng`, `deu`/`ger`, `fra`/`fre`, `nb`/`nn` → `no`, …) and
 `normalize_language_code` collapses `en-GB` to `en`.
 
+Hungarian uses [HuSpaCy 3.8.1](https://huggingface.co/huspacy/hu_core_news_md) by SzegedAI and MILAB,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), distributed unchanged.
+
 ## What each feature needs
 
 - **Ingestion** works for every code in the registry. Nothing is refused at
@@ -64,8 +67,8 @@ EPUB/TEI aliases (`eng`, `deu`/`ger`, `fra`/`fre`, `nb`/`nn` → `no`, …) and
 - **Vocabulary analysis** (`processing/lexical.py`) refuses to run without a
   spaCy model rather than inventing lemmas with a blank pipeline. simplemma is
   the fallback for a token the pipeline cannot lemmatize, and wordfreq gives
-  the Zipf frequency; the two aliases above are resolved there. The eleven
-  languages without a model (`bg cs et ga hu is lv mt sk sr tr`) are therefore
+  the Zipf frequency; the two aliases above are resolved there. The ten
+  languages without a model (`bg cs et ga is lv mt sk sr tr`) are therefore
   ingestible but not analysable until a wheel is pinned.
 - **Paid prompts** are language-parameterised: translation, alignment and
   metadata prompts are templated on the language names; chapter analysis uses

@@ -6,6 +6,10 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-30
 
+- Hungarian books use HuSpaCy for sentences and vocabulary. `count_words` retries editions
+  skipped for lack of a model once their language has one. The web and mobile clients show
+  vocabulary figures for every language with a profile.
+
 - The comparison with other copies judges every difference of a book: the limit of 420 places
   is gone (fourteen published books had more). A stretch of more than six words the others
   have and ours lacks is asked about on its own, as lost words, apparatus or another edition's
