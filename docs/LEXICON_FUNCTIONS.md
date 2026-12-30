@@ -185,6 +185,20 @@ uses, choose an example that supports the selected function. If none does, keep 
 for browsing but omit it from production practice for that function. Deduplicate by sense
 ID in a combined deck. Keep the learner’s progress when the same sense appears elsewhere.
 
+## Joint classifier prompt
+
+[Version 2](../lexicon/prompts/sense_classification/v2.md) replaces the short instruction
+used for the first Sol and Opus comparison. Both pilots can build their instructions with
+`lexicon.sense_classification.instructions(topics, functions)`, passing the two decoded
+catalogue exports. Send numbered senses separately. Keep the same response schema and
+fingerprint the rendered instructions together with that schema. The topic and function
+catalogue versions are independent of this prompt revision.
+
+For a repeat evaluation, keep the old inputs and measure extra labels as well as missed
+ones. Check descriptions of feelings against expressions of thanks or apology, estimates
+against uncertainty, and a reply to a proposal against assent to an opinion. The first
+pilot informed these rules. Use fresh examples for a separate check of generalisation.
+
 ## Pilot and revision
 
 Use the [topic pilot and revision policy](LEXICON_TOPICS.md#how-to-evaluate-the-design)
