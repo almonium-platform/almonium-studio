@@ -42,3 +42,19 @@ def choices(request: dict) -> list[str]:
 def ranked(request: dict):
     groups = (tiers.lines(f"{group}:{request['effort']}") for group in _order(request))
     yield from tiers.ranked(groups, request["purpose"])
+
+
+def prepare_fluency(**_):
+    """Do the CLI handshake only. Admission, account selection and purchase still run per check."""
+    import logging
+
+    from almonium_studio.ai import gateway
+
+    job = "fluency_feedback"
+    try:
+        choice = next(ranked({"purpose": job, "tier": "fast", "effort": "low"}), None)
+        if choice and choice[1].provider == "codex":
+            seat = choice[1]
+            gateway.provider(seat, job=job, respect_meters=True).prepare_fluency(seat.model)
+    except Exception:
+        logging.getLogger(__name__).warning("Fluency will start on demand", exc_info=True)

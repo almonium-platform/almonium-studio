@@ -21,7 +21,7 @@ from almonium_studio.ai.cli_calls import (
     let_go_of_the_database,
     on_open_account,
 )
-from almonium_studio.ai.codex_stream import stream_turn
+from almonium_studio.ai.codex_stream import prime, stream_turn
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, LIST_COST, has_price, list_cost
 from almonium_studio.ai.protected import purchase
 
@@ -165,6 +165,11 @@ class CodexProvider:
         self.pause = pause
         self.workdir = Path(tempfile.gettempdir()) / "almonium-codex-empty"
         self.workdir.mkdir(parents=True, exist_ok=True)
+
+    def prepare_fluency(self, model):
+        accounts = self.accounts()
+        if accounts and not self._on_key(accounts[0]):
+            prime(self.binary, self._environment(accounts[0]), self.workdir, model)
 
     @purchase
     def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:

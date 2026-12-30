@@ -352,7 +352,11 @@ class AIRun(TimestampedModel):
     class Meta:
         ordering = ["-created_at"]
         # Operations and Spending read the ledger by date: the newest calls, one month's sum.
-        indexes = [models.Index(fields=["created_at"], name="catalog_airun_created_idx")]
+        indexes = [
+            models.Index(fields=["created_at"], name="catalog_airun_created_idx"),
+            # Live questions look up all eligible models' completed answers before purchase.
+            models.Index(fields=["input_hash"], name="catalog_airun_input_idx"),
+        ]
 
     USAGE_FIELDS = (
         "input_tokens",

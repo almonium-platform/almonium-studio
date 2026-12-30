@@ -137,3 +137,16 @@ def _close_what_the_last_worker_left(sender=None, **_) -> None:
             logging.getLogger(__name__).warning("Closed %s abandoned job(s).", closed)
     except Exception:  # the worker must come up whatever the state of the ledger
         logging.getLogger(__name__).exception("Could not close abandoned jobs.")
+
+
+@celeryd_after_setup.connect
+def _prepare_live_workers(instance=None, **_):
+    """Only the dedicated interactive pool keeps an empty session per prefork child."""
+    from celery.signals import worker_process_init, worker_process_shutdown
+    from django.conf import settings
+
+    if set(instance.app.amqp.queues.consume_from) == {settings.LIVE_ASK_QUEUE}:
+        from almonium_studio.ai import codex_stream, live
+
+        worker_process_init.connect(live.prepare_fluency)
+        worker_process_shutdown.connect(codex_stream.shutdown)

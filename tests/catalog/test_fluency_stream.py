@@ -3,8 +3,8 @@ import sys
 from io import StringIO
 from types import SimpleNamespace
 
+from almonium_studio.ai import codex_stream
 from almonium_studio.ai.claude_stream import run_stream
-from almonium_studio.ai.codex_stream import read_turn
 from almonium_studio.ai.fluency_stream import draft_feedback
 
 
@@ -51,9 +51,11 @@ def test_codex_emits_before_turn_end_and_keeps_usage():
         yield event("turn/completed", turn={"status": "completed"})
 
     process = SimpleNamespace(stdin=StringIO(), stdout=events())
-    text, usage, error = read_turn(
+    thread = codex_stream._prepare(process, "model", {})
+    assert "turn/start" not in process.stdin.getvalue()
+    text, usage, error = codex_stream.read_turn(
         process,
-        model="model",
+        thread,
         instructions="Coach",
         prompt="check",
         effort="low",
@@ -93,3 +95,62 @@ def test_claude_feedback_only_uses_structured_output(tmp_path):
     )
     assert seen == [{}, {"natural": "Hello", "fixes": []}]
     assert json.loads(completed.stdout) == {"type": "result"}
+
+
+def test_empty_session_is_single_use_and_bound_to_the_chosen_account(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    (tmp_path / "config.toml").write_text("[mcp_servers.editor]\ncommand='editor'\n")
+    started = []
+
+    def start(binary, env, cwd):
+        process = Mock()
+        process.poll.return_value = None
+        process.stdout = StringIO('{"id":1}\n{"id":2,"result":{"thread":{"id":"empty"}}}\n')
+        process.stdin = StringIO()
+        started.append(process)
+        return process
+
+    def turn(process, thread, **kwargs):
+        assert thread == "empty"
+        return process
+
+    monkeypatch.setattr(codex_stream, "_start", start)
+    monkeypatch.setattr(codex_stream, "read_turn", turn)
+    monkeypatch.setattr(
+        codex_stream, "Thread", lambda target, daemon: SimpleNamespace(start=target)
+    )
+    config = dict(binary="codex", env={"CODEX_HOME": str(tmp_path)}, cwd=tmp_path, model="example")
+    try:
+        codex_stream.prime(**config)
+        frames = [json.loads(line) for line in started[0].stdin.getvalue().splitlines()]
+        assert [f["method"] for f in frames] == ["initialize", "initialized", "thread/start"]
+        assert frames[-1]["params"]["config"]["mcp_servers"] == {"editor": {"enabled": False}}
+        assert codex_stream.stream_turn(**config, timeout=5) is started[0]
+        started[0].kill.assert_called_once()
+        assert len(started) == 2
+        config["env"] = {"CODEX_HOME": str(tmp_path / "another")}
+        assert codex_stream.stream_turn(**config, timeout=5) is started[2]
+        started[1].kill.assert_called_once()
+        started[2].kill.assert_called_once()
+    finally:
+        codex_stream.shutdown()
+    started[3].kill.assert_called_once()
+
+
+def test_only_the_live_worker_registers_for_startup(settings, monkeypatch):
+    from celery.signals import worker_process_init, worker_process_shutdown
+
+    from almonium_studio.ai import live
+    from almonium_studio.config.celery import _prepare_live_workers
+
+    connected = []
+    monkeypatch.setattr(worker_process_init, "connect", connected.append)
+    monkeypatch.setattr(worker_process_shutdown, "connect", connected.append)
+    queues = SimpleNamespace(consume_from={"jobs"})
+    worker = SimpleNamespace(app=SimpleNamespace(amqp=SimpleNamespace(queues=queues)))
+    _prepare_live_workers(instance=worker)
+    assert not connected
+    queues.consume_from = {settings.LIVE_ASK_QUEUE}
+    _prepare_live_workers(instance=worker)
+    assert connected == [live.prepare_fluency, codex_stream.shutdown]
