@@ -72,6 +72,9 @@ def _seat_and_search(written: str) -> tuple[Seat, bool]:
 
 
 def identity(request: dict[str, Any]) -> str:
+    # Pending learner requests have no seat yet. Purchases below always identify the actual seat.
+    if "tier" in request and "seat" not in request:
+        return hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
     seat, search = _seat_and_search(request["seat"])
     content = {
         "version": VERSION,
@@ -419,7 +422,7 @@ def queue(request: dict[str, Any]):
 
     if isinstance(request, dict) and "tier" in request:
         live.choices(request)  # reject a mixed request before it reaches a worker
-        active_key = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+        active_key = identity(request)
         urgent = True
     else:
         if not isinstance(request, dict) or not request.get("seat") or "input" not in request:
@@ -516,7 +519,14 @@ def _answer_live(row, started_call):
     if receipt:
         return ask(by_hash[receipt.pk], cached_only=True)
 
-    deadline = row.created_at + live.MAX_WAIT
+    # A passage can have 100 units and a large sense inventory. Leave room for another
+    # provider within the live worker's 175 s soft limit, even after a queue delay.
+    passage = request["purpose"] == "discover_resolution"
+    deadline = (
+        timezone.now() + timezone.timedelta(seconds=150)
+        if passage
+        else row.created_at + live.MAX_WAIT
+    )
     refused = set()
     # Try a different provider before a second line on the one that just failed.
     choices = list(live.ranked(request))
@@ -527,7 +537,9 @@ def _answer_live(row, started_call):
         remaining = (deadline - timezone.now()).total_seconds()
         if remaining < 2:
             break
-        adapter = gateway.provider(seat, job=request["purpose"], live_timeout=min(12, remaining))
+        adapter = gateway.provider(
+            seat, job=request["purpose"], live_timeout=min(65 if passage else 12, remaining)
+        )
         result = ask(candidates[written], provider=adapter, started_call=started_call)
         if result["status"] == "line_failed":
             choices.sort(key=lambda pair: pair[1].provider == seat.provider)

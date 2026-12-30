@@ -185,3 +185,15 @@ def test_an_unavailable_line_can_use_another_on_the_only_open_provider(settings,
     monkeypatch.setattr(gateway, "provider", lambda *args, **kw: Caller())
     assert run()["model"] == current("terra")
     assert called == [current("luna"), current("terra")]
+
+
+def test_discover_uses_claude_when_codex_is_exhausted_and_reuses_the_purchase(monkeypatch):
+    request = dict(REQUEST, purpose="discover_resolution", tier="balanced")
+    assert all("luna" not in line and "terra" not in line for line in live.choices(request))
+    calls = []
+    monkeypatch.setattr(gateway, "provider", lambda seat, **kw: Reply(seat, calls))
+    assert run(request)["model"] == current("sonnet")
+    assert run(request)["cached"]
+    assert [b["model"] for b in calls] == [current("sol"), current("sonnet")]
+    assert all(b["learner_text"] for b in calls)
+    assert AIRun.objects.get().model_configuration.purpose == "discover_resolution"

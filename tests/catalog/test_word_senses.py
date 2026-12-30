@@ -59,7 +59,8 @@ def test_paid_target_is_resumable_and_shared_by_component(
         return {k: bank[k] for k in terms if k in bank}
 
     def answer(req, state):
-        assert req["live"]
+        assert req["tier"] == "balanced" and "seat" not in req
+        assert req["purpose"] == "discover_resolution"
         data = json.loads(req["input"])
         assert data["tap"] == [5]
         if not state.get("waiting"):

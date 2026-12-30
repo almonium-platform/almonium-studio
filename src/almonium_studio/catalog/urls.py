@@ -6,6 +6,7 @@ from almonium_studio.alignment.sentence_preview_views import (
     sentence_preview,
 )
 from almonium_studio.catalog import book_worth_views, reader_views, views
+from almonium_studio.dictionary import resolver_views
 from almonium_studio.dictionary import views as dictionary_views
 from almonium_studio.difficulty import views as difficulty_views
 from almonium_studio.extras import character_cast_views, gloss_views
@@ -28,6 +29,8 @@ from almonium_studio.translations import views as translations_views
 app_name = "catalog"
 
 urlpatterns = [
+    path("resolver/", resolver_views.playground, name="resolver"),
+    path("resolver/activity/", resolver_views.activity, name="resolver-activity"),
     path("book-worth/", book_worth_views.worth, name="book-worth"),
     path("book-worth/<uuid:work_id>/mark/", book_worth_views.mark, name="book-worth-mark"),
     path("imports-to-look-at/", import_fault_views.imports_to_look_at, name="imports-to-look-at"),

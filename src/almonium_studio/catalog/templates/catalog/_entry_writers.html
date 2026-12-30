@@ -1,6 +1,6 @@
 {# The dictionary's entry writers: each one's state with Start and Pause, its list's meter, and the form that adds one. #}
 {% load catalog_extras %}
-    <p class="muted">Writers start or pause within two minutes and stop when their list is complete. Pause at % applies to Claude sessions.</p>
+    <p class="muted"><a href="{% url 'catalog:resolver' %}">Resolver playground</a> · Writers start or pause within two minutes and stop when their list is complete. Pause at % applies to Claude sessions.</p>
     {% if writer_choices.astra %}
     <p class="muted">For <code>names</code> or <code>booknames</code>, choose <strong>codex</strong> and <strong>{{ writer_choices.astra }}</strong>. Astra sends eight names per request using the open accounts in Plans. The servers share {{ writer_choices.max_workers }} slots. Other writers allow up to {{ writer_choices.ordinary_max }} workers each.</p>
     {% endif %}

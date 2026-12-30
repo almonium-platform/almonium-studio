@@ -6566,14 +6566,26 @@ repeated or absent surfaces yield an empty targeted result without spending quot
 
 The targeted cache adds the normalized surface and the word prompt, verification prompt and
 schema to the passage identity. The worker looks up nearby forms, builds possible phrases
-from their dictionary lemmas, then asks Sol about the selected unit in its sentence. The
+from their dictionary lemmas, then asks the live router about the selected unit in its sentence. The
 candidate snapshot is retained across polling and retries. A proposed gap gets a second
 lookup by canonical headword and a verification call before enrichment. A disagreement
 on boundaries or headword leaves the unit uncertain. Both calls use the metered gateway.
 
 Discover evidence stays with the submitted passage. It shares the book gap queue by language,
 headword and contextual meaning. A subsequent read picks up newly linked senses. The same
-six writing languages and 35 recheck languages apply to both sources.
+writer languages in `dictionary/lexicon_writers.py` and the same recheck rules apply to both sources.
+
+Staff can open the [resolver playground](/resolver/) from Entries, paste text and choose
+a word occurrence or all words. Checking saved results never starts a job. Run resolver
+uses Discover's queue and cache. Each row shows the marked parts, the selected meaning,
+and the current dictionary senses for its headword. These may differ from the candidates
+at the time of the original run. See [the trial](RESOLVER_TRIAL.md) for examples.
+
+Live requests, including gap verification, use Studio's balanced tier at low effort.
+The router ranks Sol and Sonnet by available allowance, then tries the frontier tier.
+Fast models are excluded because of missed units in the passage trial. The paid identity
+uses the actual provider and model line. The admission key uses the whole tier request.
+Finished passage keys are unchanged. Offline chapter processing has its own model policy.
 
 ## Resolving family links for publication
 

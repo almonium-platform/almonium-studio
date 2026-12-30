@@ -50,28 +50,37 @@ def _covers(job, target, word_start):
     return False
 
 
-def cached(language, text, target=None, word_start=None):
+def cached_job(language, text, target=None, word_start=None):
     job = PassageResolution.objects.filter(key=_key(language, text), status="completed").first()
     if target and not job:
         jobs = PassageResolution.objects.filter(
             target_scope=_scope(language, text), status="completed"
         )
         job = next((item for item in jobs if _covers(item, target, word_start)), None)
+    return job
+
+
+def cached(language, text, target=None, word_start=None):
+    job = cached_job(language, text, target, word_start)
     return _completed(job) if job else {"status": "unresolved"}
+
+
+def job_key(language, text, target, word_start):
+    if not target:
+        return _key(language, text)
+    inputs = [_scope(language, text), target, word_start]
+    return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
 
 
 @transaction.atomic
 def submit(language, text, target=None, word_start=None):
     from almonium_studio.dictionary.tasks import resolve_passage
 
-    scope = None
-    key = _key(language, text)
     if target:
         result = cached(language, text, target, word_start)
         if result["status"] == "completed":
             return result
-        scope = _scope(language, text)
-        key = hashlib.sha256(json.dumps([scope, target, word_start]).encode()).hexdigest()
+    key = job_key(language, text, target, word_start)
     # A worker holds the row while tokenizing and reading dictionary candidates.
     # Ordinary polls only need the last committed status, even during a cold start.
     job, created = PassageResolution.objects.get_or_create(
@@ -81,7 +90,7 @@ def submit(language, text, target=None, word_start=None):
             "text": text,
             "target": target,
             "target_start": word_start,
-            "target_scope": scope,
+            "target_scope": _scope(language, text) if target else None,
         },
     )
     stale = timezone.now() - timezone.timedelta(minutes=5)
@@ -157,7 +166,16 @@ def advance(key):
 
     def ask(request):
         return book_senses.queued_answer(
-            dict(request, purpose="discover_resolution", caller="discover", live=True), job.answers
+            {
+                "purpose": "discover_resolution",
+                "tier": "balanced",
+                "effort": "low",
+                "salt": resolver.VERSION,
+                "instructions": request["instructions"],
+                "input": request["input"],
+                "schema": request["schema"],
+            },
+            job.answers,
         )
 
     try:

@@ -67,6 +67,7 @@ JOBS = (
     Job("daily_read", "Daily Read", "live"),
     Job("almo_chat", "Chat with Almo", "live"),
     Job("sense_comparison", "Compare meanings", "live"),
+    Job("discover_resolution", "Meanings in Discover and Reader", "live"),
     # levels
     Job("level_adaptation", "Writing a level", "levels"),
     Job("chapter-analysis", "Reading a chapter's level", "levels"),
@@ -114,7 +115,6 @@ JOBS = (
     Job("lexicon_book_recheck", "Words our books lack", "dictionary"),
     Job("book_examples", "Examples from books", "dictionary"),
     Job("book_senses", "Senses in a book's sentences", "dictionary"),
-    Job("discover_resolution", "The sense of a word a reader tapped", "dictionary"),
 )
 JOB = {job.key: job for job in JOBS}
 

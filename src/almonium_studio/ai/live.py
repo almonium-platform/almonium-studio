@@ -25,6 +25,13 @@ ORDER = {
 MAX_WAIT = timedelta(seconds=25)
 
 
+def _order(request):
+    # Smaller lines skipped ordinary words in passage trials. Keep that floor on fallback too.
+    if request["purpose"] == "discover_resolution":
+        return ("balanced", "frontier")
+    return ORDER[request["tier"]]
+
+
 def choices(request: dict) -> list[str]:
     tier = request.get("tier")
     effort = request.get("effort")
@@ -39,7 +46,7 @@ def choices(request: dict) -> list[str]:
     for field in ("input", "instructions", "salt"):
         if not isinstance(request.get(field), str) or not request[field].strip():
             raise ValueError(f"Missing live {field}")
-    return [f"{line}:{effort}" for group in ORDER[tier] for line in LINES[group]]
+    return [f"{line}:{effort}" for group in _order(request) for line in LINES[group]]
 
 
 def room(seat: Seat, job: str) -> dict[str, int]:
@@ -90,7 +97,7 @@ def room(seat: Seat, job: str) -> dict[str, int]:
 def ranked(request: dict):
     """Keep the requested quality first, then prefer the provider with more room."""
     scores = {}
-    for group in ORDER[request["tier"]]:
+    for group in _order(request):
         candidates = []
         for line in LINES[group]:
             written = f"{line}:{request['effort']}"

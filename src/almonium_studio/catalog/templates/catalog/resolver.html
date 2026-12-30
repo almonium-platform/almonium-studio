@@ -1,0 +1,58 @@
+{% extends "catalog/base.html" %}
+{% load static catalog_extras %}
+{% block title %}Resolver playground · Almonium Studio{% endblock %}
+{% block extra_head %}
+<script src="{% static 'catalog/resolver.js' %}" defer></script>
+<style>
+.resolver { max-width: 860px; margin: auto; overflow-wrap: anywhere }
+.resolver textarea, .resolver .sample { font: 1.25rem/1.6 Georgia,serif }
+.resolver .button-row { align-items: center; margin-top: 1rem }
+.resolver select { width: auto; max-width: 100% }
+.resolver .target { background: transparent; border: 1px solid var(--line); padding: .4rem .7rem; border-radius: 8px; cursor: pointer; color: var(--accent) }
+.resolver .target[aria-pressed=true], .resolver mark { background: #f3dfbb; color: #654121 }
+.resolver summary { cursor: pointer; color: var(--accent) }
+.resolver .sample { white-space: pre-wrap; margin: .7rem 0 }
+.resolver .result { padding-block: 1rem; border-bottom: 1px solid var(--line) }
+.resolver .result:last-child { border: 0 }
+.resolver .result strong { margin-right: .5rem }
+.resolver .result p { margin: .45rem 0 }
+</style>
+{% endblock %}
+{% block content %}
+<div class="resolver">
+  <header class="page-heading"><div><a href="{% url 'catalog:operations' %}?show=entries">Dictionary</a><h1>Resolver playground</h1></div></header>
+  <form method="post" class="panel" id="resolve-form">
+    {% csrf_token %}
+    <label>Language <select name="language">{% for language in languages %}<option value="{{ language.code }}"{% if query.language == language.code %} selected{% endif %}>{{ language.name }}</option>{% endfor %}</select></label>
+    <p><textarea dir="auto" name="text" aria-label="Passage" rows="3" maxlength="2000" required>{{ query.text }}</textarea></p>
+    <input type="hidden" name="part" value="{{ query.part }}">
+    <span class="muted">Pick a word to simulate a tap in Discover, or analyze every word and phrase.</span>
+    <div class="button-row" id="resolve-words" role="group" aria-label="Selection"></div>
+    <div class="button-row">
+      <button class="button button-secondary" name="action" value="cache">Check saved results</button>
+      <button class="button" name="action" value="run" {% cost_attrs price %}>Run resolver{% cost price %}</button>
+    </div>
+    <p class="muted">Saved results are reused. New analyses can add missing entries and senses to dictionary enrichment.</p>
+  </form>
+  <section aria-live="polite" data-live="{% url 'catalog:resolver-activity' %}" data-live-fingerprint="{{ state }}">
+    {% if state == "pending" %}<p class="panel">Resolving the selection… Results appear here automatically.</p>
+    {% elif state == "failed" %}<p class="panel run-error">Resolution failed. Check the worker log before retrying.</p>
+    {% elif state == "completed" %}
+    <div class="panel">
+      <div class="section-heading"><h2>Results</h2><span class="muted">{% if job.target %}Word request{% else %}Full analysis{% endif %} · {{ job.updated_at|date:"d M H:i" }}</span></div>
+      {% for row in rows %}
+        <article class="result">
+          <strong>{{ row.headword }}</strong> <span class="status {% if row.senseId %}status-ready{% else %}status-review{% endif %}">{{ row.label }}</span>
+          <p dir="auto" class="sample">{% for piece, hit in row.pieces %}{% if hit %}<mark>{{ piece }}</mark>{% else %}{{ piece }}{% endif %}{% endfor %}</p>
+          <p dir="auto">{% firstof row.definition row.meaning %}</p>
+          <details><summary>Dictionary senses ({{ row.choices|length }}) and offsets</summary>
+            <p class="muted">Sentence ranges {{ row.parts }}{% if row.senseId %} · {{ row.senseId }}{% endif %}</p>
+            {% for key, lemma, pos, definition in row.choices %}<p>{% if key == row.senseId %}<strong>Selected</strong>{% endif %}{{ lemma }} · {{ pos }} — {{ definition }}</p>{% empty %}No published senses available.{% endfor %}
+          </details>
+        </article>
+      {% empty %}<p>No unit covered this selection.</p>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
