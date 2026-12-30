@@ -1987,15 +1987,18 @@ next 25, text only**, and the command `manage.py book_queue bring-in <name>
   fetches, has no known year, is on the shelf already or is being prepared. The
   refusal is kept beside the book on the queue's page and the book is not asked
   about again.
-- The text is fetched like any source ingest, marked `SourceDownload.shelf_only`,
-  and goes to the shelf as soon as its sentences are split, with the stand-in
-  level a reader-opened book has ("not rated yet" in the product).
-- Nothing else is made of it: no level is judged (`chapter_analysis`), no source
-  check is asked, no summary written, no adaptation or translation started, and
-  the factory never takes it (`start_live_levels` reads `live`, not
-  `shelf_only`). The two cheap steps every import has still run: metadata
-  detection (a fraction of a cent) and, for English and Portuguese, the question
-  of which variety the work was written in.
+- The disk worker fetches the file and imports its paragraphs. The metadata
+  worker reads the title page and asks which variety of the language was used
+  where applicable. For a shelf import (`SourceDownload.shelf_only`) it then
+  sends the database text to `TEXT_QUEUE` for sentence splitting when that
+  queue is configured. Otherwise the job returns to the original queue.
+  Imports for waiting readers keep their own queue. Publication and file
+  access stay on the Studio host.
+- The source check holds publication until it clears the text. An optional
+  comparison can ask two readers about differences with other copies. The
+  original goes on the shelf with a provisional level ("not rated yet").
+  Published works can receive automatic summaries, pitches and subjects.
+  This queue orders no level assessment, adaptation or translation.
 - Each call starts at most `--limit` downloads (`book_queues.BRING_IN_AT_ONCE`,
   25), so a library is not asked for a thousand files at once; the next call
   goes on where this one stopped. A reference by Wikidata or Gutenberg number

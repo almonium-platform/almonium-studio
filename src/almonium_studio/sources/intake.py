@@ -273,7 +273,7 @@ def create_source_ingest(
     factory (``productions/factory.py``) starts that production when the shelf pipeline ends.
 
     ``shelf_only`` is a book brought in for the shelf alone (``book_queues.bring_in``): its
-    original goes to the shelf as it arrives, without a judged level or a source check.
+    original waits for its source check and goes to the shelf without a judged level.
 
     The edition exists at once, without a file, so the product API can watch
     it; ``tasks.download_source_edition`` fetches the EPUB, attaches it and

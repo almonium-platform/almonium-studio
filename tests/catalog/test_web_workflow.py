@@ -287,11 +287,40 @@ def test_an_import_hands_its_metadata_step_to_the_worker_that_holds_the_plan(
     # workers and failed on every import
     settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "plans-local"}}
 
-    _delivered(process_book_pipeline, queue, "an-edition")
+    settings.TEXT_QUEUE = "text"
+    _delivered(process_book_pipeline, queue, str(uuid.uuid4()))
 
     assert import_steps == [
         ("ran", "process_source_edition"),
         ("sent", "detect_edition_metadata", {"then_on": queue}, target),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text_queue", "shelf", "expected"),
+    [("text", True, "text"), ("", True, "celery"), ("text", False, "celery")],
+)
+def test_only_shelf_imports_share_sentence_work_after_metadata(
+    settings, import_steps, text_queue, shelf, expected
+):
+    from almonium_studio.sources.intake import create_source_ingest
+
+    settings.TEXT_QUEUE = text_queue
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "plans-local"}}
+    edition, _ = create_source_ingest(
+        external_id=uuid.uuid4(),
+        download_url="https://www.gutenberg.org/ebooks/11.epub3.images",
+        source_kind="gutenberg",
+        source_page_url="https://www.gutenberg.org/ebooks/11",
+        title="Alice",
+        author="Lewis Carroll",
+        language="en",
+        shelf_only=shelf,
+    )
+    _delivered(process_book_pipeline, "celery", str(edition.id))
+    assert import_steps == [
+        ("ran", "process_source_edition"),
+        ("sent", "detect_edition_metadata", {"then_on": expected}, "plans-local"),
     ]
 
 

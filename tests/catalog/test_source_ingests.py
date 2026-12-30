@@ -1259,6 +1259,37 @@ def test_a_text_a_reader_waits_for_does_not_wait_for_its_source_check(queued) ->
     assert gate.publication_blocker(edition) == ""
 
 
+@pytest.mark.parametrize("checked", [False, True])
+def test_a_text_worker_leaves_publication_of_a_checked_shelf_import_on_the_disk_worker(
+    monkeypatch, settings, queued, checked
+):
+    from almonium_studio.sources import source_check
+
+    settings.TEXT_QUEUE = "text"
+    edition = shelf_only()
+    _check(edition, PipelineRun.Status.SUCCEEDED if checked else PipelineRun.Status.QUEUED)
+    monkeypatch.setattr(source_check, "applies", lambda edition: True)
+    monkeypatch.setattr(source_check, "queue_check", lambda edition: None)
+    monkeypatch.setattr(tasks.split_edition_sentences, "run", lambda edition_id: None)
+    for task in (tasks.analyze_edition_lexicon, tasks.analyze_edition_source_quality):
+        monkeypatch.setattr(task, "delay", lambda edition_id: None)
+    sent = []
+    monkeypatch.setattr(
+        sources_tasks.outbox, "enqueue", lambda task, pk: sent.append((task.name, pk))
+    )
+    monkeypatch.setattr(
+        publishing_tasks.publish_edition, "run", lambda pk: pytest.fail("published on text worker")
+    )
+    task = sources_tasks.process_normalized_edition
+    task.push_request(called_directly=False, delivery_info={"routing_key": "text"})
+    try:
+        task.run(str(edition.pk))
+    finally:
+        task.pop_request()
+    expected = [(publishing_tasks.publish_edition.name, str(edition.pk))] if checked else []
+    assert sent == expected
+
+
 def test_the_pipeline_keeps_a_shelf_text_back_until_its_check_has_answered(
     monkeypatch, queued, django_capture_on_commit_callbacks
 ) -> None:

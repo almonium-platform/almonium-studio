@@ -183,10 +183,19 @@ def process_book_pipeline(self, edition_id: str) -> None:
         if there and here and there != here:
             # The metadata step asks a model on a plan, and the plan's program is only in the
             # workers of that step's queue. Run in place it found no program in the ordinary
-            # workers and failed on every import (186 books, 25 to 27 December 2026), so the
-            # import hands the step over and the rest of the import follows it, on the queue
-            # this one came by (a reader's book stays with the readers' worker).
-            detect_edition_metadata.apply_async((edition_id,), {"then_on": here}, queue=there)
+            # workers and failed on every import (186 books, 25 to 27 December 2026).
+            # For shelf imports the paragraphs are now in the database. Let the text
+            # workers split them while the disk worker fetches the next books.
+            then_on = here
+            if (
+                settings.TEXT_QUEUE
+                and here != settings.LIVE_QUEUE
+                and SourceDownload.objects.filter(
+                    edition_id=edition_id, shelf_only=True, live=False
+                ).exists()
+            ):
+                then_on = settings.TEXT_QUEUE
+            detect_edition_metadata.apply_async((edition_id,), {"then_on": then_on}, queue=there)
             return
         detect_edition_metadata.run(edition_id)
         process_normalized_edition.run(edition_id)
@@ -688,7 +697,12 @@ def process_normalized_edition(self, edition_id: str) -> None:
         # brought in for the shelf alone waits for the check queued above (shelve_checked).
         if publishes_as_arrived(edition) and not shelf_check_blocker(edition):
             try:
-                publish_edition.run(edition_id)
+                if settings.TEXT_QUEUE and _queue_of(self) == settings.TEXT_QUEUE:
+                    # A shelf import with a current check (or checks off). Only the
+                    # ordinary worker has the files needed for publication.
+                    outbox.enqueue(publish_edition, edition_id)
+                else:
+                    publish_edition.run(edition_id)
             except Exception as error:
                 from almonium_studio.jobs import retry
 
