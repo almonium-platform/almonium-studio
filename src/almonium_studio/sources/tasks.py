@@ -176,6 +176,10 @@ def process_book_pipeline(self, edition_id: str) -> None:
         process_source_edition.run(edition_id)
         here = "" if self.request.called_directly else _queue_of(self)
         there = _metadata_queue()
+        if there and here == settings.LIVE_QUEUE:
+            # Only the reader's first pass. Scheduled imports, rechecks and editor
+            # reruns keep the normal disk-local route.
+            there = settings.LIVE_ASK_QUEUE
         if there and here and there != here:
             # The metadata step asks a model on a plan, and the plan's program is only in the
             # workers of that step's queue. Run in place it found no program in the ordinary

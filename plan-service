@@ -10,6 +10,7 @@
 # ~/.config/almonium/plan-worker-<name>.env and the service is almonium-plan-worker@<name>.
 #
 # Usage: ./plan-service install <name> [codex home] [claude config dir]
+#        ./plan-service install-live <name>    add only the live worker to an existing installation
 #        ./plan-service restart [name]      after changing src/; every worker when unnamed
 #        ./plan-service status | logs <name> [lines] | uninstall <name>
 #        ./plan-service install-lexicon     the timer that runs the dictionary's entry writers as
@@ -34,7 +35,35 @@ units() {
   systemctl --user list-units --all --plain --no-legend 'almonium-plan-worker@*' | awk '{print $1}'
 }
 
+live_unit="almonium-asks-live@$name.service"
+
+install_live() {
+    [ -n "$name" ] && [ -f "$config/almonium/plan-worker-$name.env" ] || {
+      echo "Choose an installed plan worker name" >&2
+      exit 2
+    }
+    cat > "$config/systemd/user/almonium-asks-live@.service" <<UNIT
+[Unit]
+Description=Almonium Studio learner requests on %i
+
+[Service]
+WorkingDirectory=$repo
+Environment=PATH=$PATH
+EnvironmentFile=%h/.config/almonium/plan-worker-%i.env
+ExecStart=$repo/plan-worker live
+Restart=always
+RestartSec=15
+TimeoutStopSec=190
+
+[Install]
+WantedBy=default.target
+UNIT
+    systemctl --user daemon-reload
+    systemctl --user enable --now "$live_unit"
+}
+
 case "${1:-}" in
+  install-live) install_live ;;
   install)
     [ -n "$name" ] || { echo "name the worker: ./plan-service install main"; exit 2; }
     mkdir -p "$(dirname "$file")" "$config/almonium"
@@ -133,6 +162,7 @@ WantedBy=timers.target
 UNIT
     systemctl --user daemon-reload
     systemctl --user enable --now "$unit" almonium-plan-meter.timer almonium-factory.timer almonium-spend-guard.timer
+    install_live
     # without lingering, a user's services start at login and stop at logout
     loginctl show-user "$USER" -p Linger | grep -q "=yes" ||
       echo "Starts at login. To start it at boot: sudo loginctl enable-linger $USER"
@@ -140,6 +170,7 @@ UNIT
     ;;
   uninstall)
     [ -n "$name" ] || { echo "name the worker to remove"; exit 2; }
+    systemctl --user disable --now "$live_unit" || true
     systemctl --user disable --now "$unit" || true
     rm -f "$config/almonium/plan-worker-$name.env"
     if [ -z "$(units)" ]; then
@@ -159,8 +190,10 @@ UNIT
       echo "$busy"
       exit 3
     fi
-    if [ -n "$name" ]; then systemctl --user restart "$unit"; else
-      for running in $(units); do systemctl --user restart "$running"; done
+    if [ -n "$name" ]; then systemctl --user restart "$unit" "$live_unit"; else
+      for running in $(units); do
+        systemctl --user restart "$running" "${running/almonium-plan-worker/almonium-asks-live}"
+      done
     fi
     ;;
   install-lexicon)
@@ -251,7 +284,7 @@ UNIT
     systemctl --user daemon-reload
     systemctl --user enable --now almonium-backup.timer
     ;;
-  status) systemctl --user --no-pager status 'almonium-plan-worker@*' ;;
+  status) systemctl --user --no-pager status 'almonium-plan-worker@*' 'almonium-asks-live@*' ;;
   logs) journalctl --user -u "$unit" -n "${3:-100}" --no-pager ;;
   *)
     sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'

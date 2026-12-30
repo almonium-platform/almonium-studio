@@ -110,7 +110,7 @@ def test_a_single_question_goes_to_the_plan_workers_unless_a_queue_is_named_for_
     assert queue("asks") == "asks"
 
 
-def test_a_question_somebody_waits_on_has_a_queue_of_its_own_only_where_one_is_named():
+def test_live_inference_never_joins_the_batch_consumer():
     import os
     import subprocess
     import sys
@@ -122,9 +122,16 @@ def test_a_question_somebody_waits_on_has_a_queue_of_its_own_only_where_one_is_n
         done = subprocess.run([sys.executable, "-c", read], env=env, capture_output=True, text=True)
         return done.stdout.strip()
 
-    assert queue("", "") == PLAN_QUEUE
-    assert queue("asks", "") == "asks"
-    assert queue("asks", "asks-live") == "asks-live"
+    assert queue("", "") == "asks-live"
+    assert queue("asks", "") == "asks-live"
+    assert queue("asks", "interactive") == "interactive"
+    for batch in ("plans", "asks"):
+        env = {**os.environ, "ASK_QUEUE": "asks", "LIVE_ASK_QUEUE": batch}
+        result = subprocess.run(
+            [sys.executable, "-c", read], env=env, capture_output=True, text=True
+        )
+        assert result.returncode != 0
+        assert "dedicated inference worker" in result.stderr
 
 
 def test_the_job_that_reads_an_upload_goes_to_the_studios_own_host_where_a_queue_is_named():
@@ -150,7 +157,7 @@ def test_the_job_that_reads_an_upload_goes_to_the_studios_own_host_where_a_queue
     # unset, as on the owner's machine, where the plan worker has the disk
     assert queues("") == [PLAN_QUEUE, PLAN_QUEUE]
     # production: workers on another host take `plans` too, and have no upload to open
-    assert queues("asks-live") == ["asks-live", PLAN_QUEUE]
+    assert queues("plans-local") == ["plans-local", PLAN_QUEUE]
 
 
 def test_what_follows_a_change_of_text_has_a_queue_of_its_own_only_where_one_is_named():

@@ -366,17 +366,14 @@ PLAN_QUEUE = "plans"
 # its own for the questions, name it here and they stop waiting behind a book (production's
 # "asks" container, several at a time). Unset, they go to the plan workers as before.
 ASK_QUEUE = os.getenv("ASK_QUEUE", "").strip() or PLAN_QUEUE
-# A question somebody is waiting on at a screen (a reader's word that has no entry yet) is
-# marked ``live`` by its asker. Where a worker is kept for those alone, name its queue here
-# and such a question never stands behind the list writers' (production's "asks_live"
-# container, one at a time). Unset, it goes where every question goes.
-LIVE_ASK_QUEUE = os.getenv("LIVE_ASK_QUEUE", "").strip() or ASK_QUEUE
-# A plan job that reads an edition's uploaded file has to run where the studio's disk is.
-# Production's plans queue is also taken by workers another host lends (the reserve), which
-# reach the database and the queue and have no such disk; a queue only the studio's own host
-# takes is named here for the one job that needs it (detect_edition_metadata, which opens a
-# reader's upload to see whether it carries a cover). Unset, it goes with the other plan jobs.
+# Interactive inference has its own consumers even on a developer machine. A live
+# request's deadline includes queue time, so a free place behind a book is too late.
+LIVE_ASK_QUEUE = os.getenv("LIVE_ASK_QUEUE", "").strip() or "asks-live"
+# Scheduled metadata and retries need the Studio disk. Only an import from LIVE_QUEUE
+# may send this step to the interactive worker (sources.tasks.process_book_pipeline).
 LOCAL_PLAN_QUEUE = os.getenv("LOCAL_PLAN_QUEUE", "").strip() or PLAN_QUEUE
+if LIVE_ASK_QUEUE in {PLAN_QUEUE, ASK_QUEUE, LOCAL_PLAN_QUEUE, LIVE_QUEUE}:
+    raise ImproperlyConfigured("LIVE_ASK_QUEUE needs a dedicated inference worker")
 NEEDS_THE_STUDIO_DISK = frozenset({"detect_edition_metadata"})
 # What follows a change of an edition's text and needs the database alone: its sentences, its
 # word counts, the checks of its text. They are processor work, a minute for a novel's word

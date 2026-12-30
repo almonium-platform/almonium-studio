@@ -279,19 +279,19 @@ def _delivered(task, queue: str, *arguments, **keywords):
         task.pop_request()
 
 
-@pytest.mark.parametrize("queue", ["celery", "live"])
+@pytest.mark.parametrize(("queue", "target"), [("celery", "plans-local"), ("live", "asks-live")])
 def test_an_import_hands_its_metadata_step_to_the_worker_that_holds_the_plan(
-    settings, import_steps, queue
+    settings, import_steps, queue, target
 ) -> None:
     # 25 to 27 December 2026: run in place, the step found no plan program in the ordinary
     # workers and failed on every import
-    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "asks-live"}}
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "plans-local"}}
 
     _delivered(process_book_pipeline, queue, "an-edition")
 
     assert import_steps == [
         ("ran", "process_source_edition"),
-        ("sent", "detect_edition_metadata", {"then_on": queue}, "asks-live"),
+        ("sent", "detect_edition_metadata", {"then_on": queue}, target),
     ]
 
 
@@ -315,7 +315,7 @@ def test_an_import_runs_whole_where_the_metadata_step_is_not_sent_elsewhere(
 
     # a command that runs the import in place is waiting for all of it
     del import_steps[:]
-    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "asks-live"}}
+    settings.CELERY_TASK_ROUTES = {METADATA_TASK: {"queue": "plans-local"}}
     process_book_pipeline.run("an-edition")
     assert import_steps == whole
 

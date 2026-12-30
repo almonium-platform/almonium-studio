@@ -255,6 +255,13 @@ Level adaptation can run on one of the owner's plans instead of the API: set
   running: one cut off mid-way goes back to the queue and its run may need
   retrying from the edition page. `./plan-worker` in a terminal still works
   for a one-off; do not run both.
+- Each installation also runs a separate `./plan-worker live` process on
+  `asks-live`. For an existing installation run `./plan-service install-live <name>`
+  once. This starts only the interactive worker and leaves batch jobs running.
+  Almo, Daily Read, meaning lookups and the metadata step of a reader's live
+  import share this queue. Scheduled imports and metadata retries use
+  `LOCAL_PLAN_QUEUE` (`plans` locally, `plans-local` on the Studio server).
+  The live inference queue must be distinct from batch queues.
 - **Pausing one plan account, or all of them.** The dashboard's meter panel
   has a Pause/Run button per account, an optional "Pause at" percent that
   pauses the account when the meter timer sees its week cross it, and Pause

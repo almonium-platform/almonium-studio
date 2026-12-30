@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The owner's host worker. It takes only the queue of tasks that run on a plan (PLAN_QUEUE in
-# settings), because the Claude Code and Codex CLIs are signed in on this machine and not in
-# the worker container. Everything else stays with the container worker.
+# Host workers can use the signed-in CLIs. Each process listens to exactly one queue.
+# ./plan-worker takes batch jobs and ./plan-worker live takes learner requests.
 #
 # One worker works on one account of each plan: the Codex account CODEX_HOME names (~/.codex
 # when unset) and the Claude account CLAUDE_CONFIG_DIR names (~/.claude). Another pair of
@@ -13,6 +12,12 @@ set -euo pipefail
 source "$(dirname "$0")/plan-env"
 
 name="${PLAN_WORKER_NAME:-$(basename "${CODEX_HOME:-$HOME/.codex}")}"
+if [[ "${1:-}" == live ]]; then
+  queue="$(.venv/bin/python -c 'from almonium_studio.config.settings import LIVE_ASK_QUEUE; print(LIVE_ASK_QUEUE)')"
+  exec .venv/bin/python -m celery -A almonium_studio.config worker \
+    --queues "$queue" --hostname "asks-live-$name@%h" --loglevel INFO \
+    --concurrency 1 --prefetch-multiplier 1
+fi
 exec .venv/bin/python -m celery -A almonium_studio.config worker \
   --queues plans --hostname "plans-$name@%h" --loglevel INFO \
   --concurrency "${PLAN_WORKER_CONCURRENCY:-2}"
