@@ -244,3 +244,48 @@ def test_fluency_draft_visible_while_one_answer_is_being_bought(monkeypatch, set
     assert outside_calls.answer_of(key)["status"] == "completed"
     assert "draft" not in outside_calls.answer_of(key)
     assert AIRun.objects.count() == 1
+
+
+def test_chat_publishes_the_reply_first_without_an_extra_purchase(monkeypatch, settings):
+    from almonium_studio.ai.codex_provider import CodexProvider
+    from almonium_studio.ai.live_drafts import parser_for
+
+    settings.AI_PLANS = "codex"
+    request = {
+        **REQUEST,
+        "purpose": "almo_chat",
+        "schema": {
+            "type": "object",
+            "properties": {
+                k: {"type": "string"}
+                for k in ["memory_suggestion", "translation", "reply", "intent"]
+            },
+        },
+    }
+    key = str(outside_calls.queue(request).id)
+    answer = {
+        "intent": "conversation",
+        "reply": "Hello?",
+        "translation": "Hi?",
+        "memory_suggestion": "note",
+    }
+
+    def respond(self, body, *, preview):
+        schema = body["text"]["format"]["schema"]
+        assert list(schema["properties"])[:2] == ["intent", "reply"]
+        preview(parser_for(schema)(json.dumps(answer)))
+        assert outside_calls.answer_of(key)["draft"] == {
+            "intent": "conversation",
+            "reply": "Hello?",
+        }
+        return {
+            "output": [{"content": [{"text": json.dumps(answer)}]}],
+            "usage": {"input_tokens": 20, "output_tokens": 10},
+            "plan_account": "first",
+        }
+
+    monkeypatch.setattr(CodexProvider, "respond", respond)
+    outside_calls.answer_queued(key)
+    assert json.loads(outside_calls.answer_of(key)["text"]) == answer
+    assert run(request)["cached"]
+    assert AIRun.objects.count() == 1

@@ -148,5 +148,5 @@ def _prepare_live_workers(instance=None, **_):
     if set(instance.app.amqp.queues.consume_from) == {settings.LIVE_ASK_QUEUE}:
         from almonium_studio.ai import codex_stream, live
 
-        worker_process_init.connect(live.prepare_fluency)
+        worker_process_init.connect(live.prepare_live_session)
         worker_process_shutdown.connect(codex_stream.shutdown)

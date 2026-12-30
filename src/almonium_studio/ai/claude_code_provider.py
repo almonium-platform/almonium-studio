@@ -24,7 +24,7 @@ from almonium_studio.ai.cli_calls import (
     let_go_of_the_database,
     on_open_account,
 )
-from almonium_studio.ai.fluency_stream import draft_feedback
+from almonium_studio.ai.live_drafts import parser_for
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
 from almonium_studio.ai.protected import purchase
 
@@ -430,7 +430,7 @@ class ClaudeCodeProvider:
                     if preview is None
                     else {
                         "preview": preview,
-                        **({"parse": draft_feedback} if body.get("learner_text") else {}),
+                        **({"parse": parser_for(schema)} if body.get("learner_text") else {}),
                     }
                 ),
                 timeout=self.timeout_seconds,

@@ -166,10 +166,12 @@ class CodexProvider:
         self.workdir = Path(tempfile.gettempdir()) / "almonium-codex-empty"
         self.workdir.mkdir(parents=True, exist_ok=True)
 
-    def prepare_fluency(self, model):
+    def prepare_live_session(self, model):
         accounts = self.accounts()
         if accounts and not self._on_key(accounts[0]):
             prime(self.binary, self._environment(accounts[0]), self.workdir, model)
+            return True
+        return False
 
     @purchase
     def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:

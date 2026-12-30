@@ -43,7 +43,7 @@ from almonium_studio.ai.cli_calls import (
     spent_by,
 )
 from almonium_studio.ai.codex_provider import CodexProvider
-from almonium_studio.ai.fluency_stream import ordered_schema
+from almonium_studio.ai.live_drafts import PREVIEW_FIELDS, ordered_schema
 from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import (
@@ -360,11 +360,11 @@ def _purchase(
         if (
             preview
             and request.get("tier")
-            and request["purpose"] == "fluency_feedback"
+            and request["purpose"] in PREVIEW_FIELDS
             and isinstance(adapter, (CodexProvider, ClaudeCodeProvider))
         ):
             shape = body["text"]["format"]
-            shape["schema"] = ordered_schema(shape["schema"])
+            shape["schema"] = ordered_schema(shape["schema"], request["purpose"])
             return adapter.respond(body, preview=preview)
         if (
             preview is not None
@@ -665,7 +665,7 @@ def answer_queued(request_id: str, time_limit=None) -> None:
 
         if "tier" in row.request:
             said = _answer_live(
-                row, started, report_draft if row.request["purpose"] == "fluency_feedback" else None
+                row, started, report_draft if row.request["purpose"] in PREVIEW_FIELDS else None
             )
         else:
             said = ask(

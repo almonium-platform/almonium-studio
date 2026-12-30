@@ -44,17 +44,20 @@ def ranked(request: dict):
     yield from tiers.ranked(groups, request["purpose"])
 
 
-def prepare_fluency(**_):
+def prepare_live_session(**_):
     """Do the CLI handshake only. Admission, account selection and purchase still run per check."""
     import logging
 
     from almonium_studio.ai import gateway
 
-    job = "fluency_feedback"
-    try:
-        choice = next(ranked({"purpose": job, "tier": "fast", "effort": "low"}), None)
-        if choice and choice[1].provider == "codex":
-            seat = choice[1]
-            gateway.provider(seat, job=job, respect_meters=True).prepare_fluency(seat.model)
-    except Exception:
-        logging.getLogger(__name__).warning("Fluency will start on demand", exc_info=True)
+    # Both tasks use the same model tier. Only an unused, account-matched session can be taken.
+    for job in ("fluency_feedback", "almo_chat"):
+        try:
+            choice = next(ranked({"purpose": job, "tier": "fast", "effort": "low"}), None)
+            if choice and choice[1].provider == "codex":
+                seat = choice[1]
+                adapter = gateway.provider(seat, job=job, respect_meters=True)
+                if adapter.prepare_live_session(seat.model):
+                    return
+        except Exception:
+            logging.getLogger(__name__).warning("Live session will start on demand", exc_info=True)

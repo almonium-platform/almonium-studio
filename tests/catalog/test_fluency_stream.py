@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from almonium_studio.ai import codex_stream
 from almonium_studio.ai.claude_stream import run_stream
-from almonium_studio.ai.fluency_stream import draft_feedback
+from almonium_studio.ai.live_drafts import draft_feedback, draft_reply, parser_for
 
 
 def test_only_full_fields_are_published():
@@ -153,4 +153,16 @@ def test_only_the_live_worker_registers_for_startup(settings, monkeypatch):
     assert not connected
     queues.consume_from = {settings.LIVE_ASK_QUEUE}
     _prepare_live_workers(instance=worker)
-    assert connected == [live.prepare_fluency, codex_stream.shutdown]
+    assert connected == [live.prepare_live_session, codex_stream.shutdown]
+
+
+def test_chat_draft_only_exposes_a_complete_in_scope_reply():
+    parse = parser_for({"properties": {"intent": {}, "reply": {}}})
+    assert parse is draft_reply
+    assert parse('{"intent":"practice","reply":"wait') == {}
+    assert parse('{"intent":"redirect","reply":"not allowed"}') == {}
+    assert parse('{"reply":"missing intent"}') == {}
+    assert parse(
+        '{"intent":"conversation","memory_suggestion":"private","reply":"Hello?","translation":"'
+    ) == {"intent": "conversation", "reply": "Hello?"}
+    assert parse(json.dumps({"intent": "practice", "reply": "a" * 501})) == {}
