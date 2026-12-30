@@ -8,18 +8,35 @@ specific difficulties, not an estimate of accuracy. This run used Sol before liv
 
 | Sentence | Tapped | Result for the tap and the full passage unless noted |
 |---|---|---|
-| She turned down the street. | down | along a road, correctly separate |
-| He made the entire story up. | up | make up, invent |
-| They made up after the argument. | up | make up, reconcile |
-| Women make up half the workforce. | up | make up, constitute |
-| I can't put up with his attitude. | up | put up with, tolerate |
-| She got away with murder. | away | get away with murder, escape punishment. A literal reading is also possible. |
-| He took what she said with a grain of salt. | salt | tap uncertain. Full analysis found the idiom and skepticism but no matching dictionary entry |
-| The bank refused to finance a hotel on the river bank. | both banks | lender and land by water. The tap grouped riverbank. The full pass separated river and bank. |
-| I read yesterday what I usually read on Sundays. | both occurrences of read | same correct reading sense. The sheet offered /riːd/ for both and marked neither pronunciation as contextual. The first needs /rɛd/. |
-| The old man kicked the bucket while trying to move it. | bucket | physical container. The full pass also identified the literal kick. |
-| He looked the unfamiliar word up rather than looking up at me. | both occurrences of up | search and raise one's eyes. The full pass separated the second look and up, preserving direction. |
-| She gave the book she had borrowed from me three years ago back. | back | give back, return. The object and its relative clause stay outside the verb. |
+| [She turned down the street.](https://almonium.com/discover/en?text=She%20turned%20down%20the%20street.) | down | along a road, correctly separate |
+| [He made the entire story up.](https://almonium.com/discover/en?text=He%20made%20the%20entire%20story%20up.) | up | make up, invent |
+| [They made up after the argument.](https://almonium.com/discover/en?text=They%20made%20up%20after%20the%20argument.) | up | make up, reconcile |
+| [Women make up half the workforce.](https://almonium.com/discover/en?text=Women%20make%20up%20half%20the%20workforce.) | up | make up, constitute |
+| [I can't put up with his attitude.](https://almonium.com/discover/en?text=I%20can%27t%20put%20up%20with%20his%20attitude.) | up | put up with, tolerate |
+| [She got away with murder.](https://almonium.com/discover/en?text=She%20got%20away%20with%20murder.) | away | get away with murder, escape punishment. A literal reading is also possible. |
+| [He took what she said with a grain of salt.](https://almonium.com/discover/en?text=He%20took%20what%20she%20said%20with%20a%20grain%20of%20salt.) | salt | tap uncertain. Full analysis found the idiom and skepticism but no matching dictionary entry |
+| [The bank refused to finance a hotel on the river bank.](https://almonium.com/discover/en?text=The%20bank%20refused%20to%20finance%20a%20hotel%20on%20the%20river%20bank.) | both banks | lender and land by water. The tap grouped riverbank. The full pass separated river and bank. |
+| [I read yesterday what I usually read on Sundays.](https://almonium.com/discover/en?text=I%20read%20yesterday%20what%20I%20usually%20read%20on%20Sundays.) | both occurrences of read | same correct reading sense. The sheet offered /riːd/ for both and marked neither pronunciation as contextual. The first needs /rɛd/. |
+| [The old man kicked the bucket while trying to move it.](https://almonium.com/discover/en?text=The%20old%20man%20kicked%20the%20bucket%20while%20trying%20to%20move%20it.) | bucket | physical container. The full pass also identified the literal kick. |
+| [He looked the unfamiliar word up rather than looking up at me.](https://almonium.com/discover/en?text=He%20looked%20the%20unfamiliar%20word%20up%20rather%20than%20looking%20up%20at%20me.) | both occurrences of up | search and raise one's eyes. The full pass separated the second look and up, preserving direction. |
+| [She gave the book she had borrowed from me three years ago back.](https://almonium.com/discover/en?text=She%20gave%20the%20book%20she%20had%20borrowed%20from%20me%20three%20years%20ago%20back.) | back | give back, return. The object and its relative clause stay outside the verb. |
+
+## Replaying the trial in Discover
+
+Open a sentence above and tap the word in the second column. In the browser, 14 of
+the 15 selections went through the sentence view. The two instances of *bank* gave
+different meanings. Tapping *salt* gave “No exact meaning found in this context.”
+
+*She got away with murder* took a shortcut. Discover checks whether the dictionary
+recognizes the input before opening a sentence. The dictionary returned *get away with
+murder* directly. That gives the idiomatic reading but leaves no individual word to tap.
+Use the [Studio playground](https://studio.almonium.com/resolver/) to inspect the full
+breakdown. Checking a saved result after the trial shows the full analysis even when
+you select a single word.
+
+After the router change, a new tap on *down* in [They turned the music down before dinner.](https://almonium.com/discover/en?text=They%20turned%20the%20music%20down%20before%20dinner.)
+matched *turned … down* to reducing sound. Compare [She turned the job down](https://almonium.com/discover/en?text=She%20turned%20the%20job%20down)
+for refusing an offer and the street example above for direction.
 
 ## What failed
 
