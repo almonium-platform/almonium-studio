@@ -44,3 +44,11 @@ def test_changed_form_gets_priority_in_the_bounded_sweep(tmp_path, monkeypatch):
     for keys in ({f"en/{w}" for w in changed}, set()):
         audit.check("example", tmp_path / "audit.json", inventory, taken, keys, {}, limit=1)
     assert looked == [("en", "Kansas"), ("en", "Alabama")]
+
+
+def test_an_ownership_hold_does_not_hide_a_previously_published_name_from_the_audit():
+    inventory = {"names": {"Pashto": [["Pashto", 1, ["Pushto"]]], "Unsent": [["Unsent", 1, []]]},
+                 "overlaps": [["Pashto", "ADJ", 1, ["Pashto", "pashto"]]]}
+    assert ownership.held(inventory) == {"Pashto", "pashto"}
+    assert ownership.expected("en", inventory, {"en/Pashto": "hash"}) == {
+        ("en", "Pashto"): {("Pashto", 1)}, ("en", "Pushto"): {("Pashto", 1)}}

@@ -50,9 +50,8 @@ def held(inventory):
 def expected(lang, inventory, taken):
     """A spelling can legitimately return several different proper nouns."""
     names = defaultdict(set)
-    blocked = held(inventory)
     for stem, proper in inventory.get("names", {}).items():
-        if stem in blocked or f"{lang}/{stem}" not in taken:
+        if f"{lang}/{stem}" not in taken:
             continue
         for lemma, number, spellings in proper:
             for spelling in (lemma, *spellings):
