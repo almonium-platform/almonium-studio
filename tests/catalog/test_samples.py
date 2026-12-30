@@ -375,7 +375,7 @@ def test_books_checked_before_the_question_are_asked_it_alone_and_once(source, m
         )
         return {"status": "completed", "text": text}
 
-    monkeypatch.setattr(outside_calls, "ask", ask)
+    monkeypatch.setattr(outside_calls, "ask_for_job", ask)
     call_command("only_chapter")
     assert not asked
     assert only_chapter.missing([source]) == [source]
@@ -398,6 +398,8 @@ def test_a_plan_that_cannot_be_asked_leaves_the_question_open(source, monkeypatc
     run.summary = {}
     run.save()
     monkeypatch.setattr(
-        outside_calls, "ask", lambda *a, **k: {"status": "held", "reason": "the week is used up"}
+        outside_calls,
+        "ask_for_job",
+        lambda *a, **k: {"status": "held", "reason": "the week is used up"},
     )
     assert only_chapter.ask(source) is None and only_chapter.said(source) is None

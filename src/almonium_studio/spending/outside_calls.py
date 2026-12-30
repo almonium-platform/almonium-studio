@@ -33,7 +33,7 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 from kombu.exceptions import OperationalError
 
-from almonium_studio.ai import gateway, live
+from almonium_studio.ai import gateway, live, tiers
 from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
 from almonium_studio.ai.cli_calls import (
     AllowanceUsedUp,
@@ -239,6 +239,7 @@ def ask(
     preview=None,
     pipeline_run=None,
     cached_only=False,
+    reroute_on_refusal=False,
 ) -> dict[str, Any]:
     """The answer to one request from outside: found by its content, else bought and recorded.
 
@@ -258,7 +259,7 @@ def ask(
         raise Refused("Only a codex or a claude-code seat searches the web here")
     if not request.get("schema") and seat.provider != "codex":
         raise Refused(f"A {seat.provider} seat answers in a JSON schema; the request has none")
-    if reason := gateway.unavailable(seat):
+    if not cached_only and (reason := gateway.unavailable(seat)):
         raise Refused(reason)
     _images(request, seat)
 
@@ -299,6 +300,7 @@ def ask(
                 preview,
                 pipeline_run,
                 attempt,
+                reroute_on_refusal,
             )
         finally:
             already_claimed.reset(token)
@@ -320,7 +322,16 @@ def _cached(digest):
 
 
 def _purchase(
-    request, seat, search, digest, provider, started_call, preview, pipeline_run, attempt
+    request,
+    seat,
+    search,
+    digest,
+    provider,
+    started_call,
+    preview,
+    pipeline_run,
+    attempt,
+    reroute_on_refusal,
 ):
     from almonium_studio.jobs import handover, retry
     from almonium_studio.jobs.delivery import current
@@ -355,10 +366,24 @@ def _purchase(
     try:
         response = receipts.buy(digest, attempt, seat.provider, "outside", send)
     except (AllowanceUsedUp, NetworkDown) as held:
-        if request.get("tier"):
+        if reroute_on_refusal or request.get("tier"):
             if spent := spent_by(held):
-                _record(request, seat, digest, spent, error=type(held).__name__, started=started)
-            return {"status": "unavailable"}
+                _record(
+                    request,
+                    seat,
+                    digest,
+                    spent,
+                    error=type(held).__name__,
+                    started=started,
+                    pipeline_run=pipeline_run,
+                )
+            elif reroute_on_refusal and (
+                isinstance(held, AllowanceUsedUp) or getattr(held, "circuit_open", False)
+            ):
+                # A definite refusal before dispatch is safe to try elsewhere.
+                return {"status": "refused"}
+            if request.get("tier"):
+                return {"status": "unavailable"}
         if managed:
             raise
         return {"status": "held", "reason": str(held)[:500]}
@@ -494,6 +519,60 @@ def recover_due():
         dispatch_due(request_id)
 
 
+def _saved_answer(by_hash, *, pipeline_run=None):
+    saved = (
+        AIRun.objects.filter(
+            input_hash__in=by_hash, status=AIRun.Status.SUCCEEDED, prompt_template__name=PROMPT_NAME
+        )
+        .select_related("model_configuration")
+        .first()
+    )
+    if saved and saved.response_payload.get("text"):
+        return _said(saved, cached=True)
+    receipt = PurchaseReceipt.objects.filter(pk__in=by_hash, answer__isnull=False).first()
+    if receipt:
+        return ask(by_hash[receipt.pk], cached_only=True, pipeline_run=pipeline_run)
+
+
+def ask_for_job(request, *, pipeline_run):
+    """Ask one interchangeable model on the regular worker, keeping its actual purchase.
+
+    A tier shares a claim across all its models. The individual purchases keep their old
+    identities, so a completed answer (including a receipt awaiting adoption) wins over
+    today's preference. An unresolved charge stays with the same seat.
+    """
+    from almonium_studio.spending.claims import claim
+
+    lines = tiers.lines(request["seat"])
+    if len(lines) == 1:
+        return ask(request, pipeline_run=pipeline_run)
+    candidates = {line: {**request, "seat": line} for line in lines}
+    by_hash = {identity(candidate): candidate for candidate in candidates.values()}
+    held = {"status": "held", "reason": "No available model at this tier"}
+    if not candidates:
+        return held
+    key = hashlib.sha256("".join(sorted(by_hash)).encode()).hexdigest()
+    with claim(key) as acquired:
+        if not acquired:
+            return {"status": "held", "reason": "Another worker is answering this request"}
+        if saved := _saved_answer(by_hash, pipeline_run=pipeline_run):
+            return saved
+        pending = PurchaseReceipt.objects.filter(pk__in=by_hash).first()
+        for line, seat in tiers.ranked([lines], request["purpose"]):
+            candidate = candidates[line]
+            if pending and identity(candidate) != pending.pk:
+                continue
+            response = ask(
+                candidate,
+                pipeline_run=pipeline_run,
+                provider=gateway.provider(seat, job=request["purpose"], respect_meters=True),
+                reroute_on_refusal=True,
+            )
+            if response["status"] != "refused":
+                return response
+    return held
+
+
 def _answer_live(row, started_call):
     """Coalesce by question at admission. Recover purchases by actual seat before routing."""
     request = row.request
@@ -506,18 +585,8 @@ def _answer_live(row, started_call):
         for written in live.choices(request)
     }
     by_hash = {identity(candidate): candidate for candidate in candidates.values()}
-    saved = (
-        AIRun.objects.filter(
-            input_hash__in=by_hash, status=AIRun.Status.SUCCEEDED, prompt_template__name=PROMPT_NAME
-        )
-        .select_related("model_configuration")
-        .first()
-    )
-    if saved and saved.response_payload.get("text"):
-        return _said(saved, cached=True)
-    receipt = PurchaseReceipt.objects.filter(pk__in=by_hash, answer__isnull=False).first()
-    if receipt:
-        return ask(by_hash[receipt.pk], cached_only=True)
+    if saved := _saved_answer(by_hash):
+        return saved
 
     # A passage can have 100 units and a large sense inventory. Leave room for another
     # provider within the live worker's 175 s soft limit, even after a queue delay.

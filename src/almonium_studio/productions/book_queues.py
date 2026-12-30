@@ -155,9 +155,9 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
     For each catalogue work Almonium is asked for the original's best free text
     (``POST /internal/books/factory/shelf``): it checks the rights, refuses a work that is
     on the shelf or being prepared, and reserves the rest. The text is then fetched like any
-    source ingest and goes to the shelf as it arrives (``SourceDownload.shelf_only``):
-    no level is judged, no source check asked, no summary written, and the factory leaves
-    it alone. A production started for the book later does all of that.
+    source ingest. A shelf import (``SourceDownload.shelf_only``) waits for its source
+    check before publication. Published originals can receive automatic summaries, pitches
+    and subjects. Importing a list does not order levels or translations.
 
     ``limit`` is how many downloads are started in one call, so a library is not asked for
     a thousand files at once; books already started or refused do not count toward it, and

@@ -204,7 +204,7 @@ def ask(source: Edition) -> dict | None:
     if run is None:
         raise ValueError(f"{source.slug} has no finished source check; the check will ask it.")
     story = samples.story(source)
-    answered = outside_calls.ask(
+    answered = outside_calls.ask_for_job(
         {
             "seat": settings.SOURCE_CHECK_SEAT,
             "purpose": "only_chapter",

@@ -33,7 +33,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from almonium_studio.ai import gateway
+from almonium_studio.ai import gateway, tiers
 from almonium_studio.catalog.front_matter import Story
 from almonium_studio.catalog.models import ContentBlock, Edition, PipelineRun, QAWarning, Work
 from almonium_studio.jobs import outbox
@@ -315,8 +315,11 @@ def applies(edition: Edition) -> bool:
         or not settings.SOURCE_CHECK_SEAT.strip()
     ):
         return False
-    seat = gateway.route(settings.SOURCE_CHECK_SEAT)
-    return seat.on_plan and not gateway.unavailable(seat)
+    # Capacity is checked only by the worker. A full plan still owes this book a check.
+    return any(
+        seat.on_plan and not gateway.unavailable(seat)
+        for seat in map(gateway.route, tiers.lines(settings.SOURCE_CHECK_SEAT))
+    )
 
 
 def latest(edition: Edition) -> PipelineRun | None:
@@ -361,10 +364,11 @@ def queue_check(edition: Edition) -> PipelineRun:
 def waits_for() -> str:
     """The plan a held check waits for (``spending/plan_health.py``)."""
 
-    from almonium_studio.ai import gateway
     from almonium_studio.spending.plan_health import plan_of_seat
 
-    return plan_of_seat(gateway.route(settings.SOURCE_CHECK_SEAT))
+    # A tier waits on the clock so either provider can take it on the next pass.
+    lines = tiers.lines(settings.SOURCE_CHECK_SEAT)
+    return plan_of_seat(gateway.route(lines[0])) if len(lines) == 1 else ""
 
 
 @transaction.atomic
@@ -406,7 +410,7 @@ def ask(run: PipelineRun) -> dict | None:
 
     if run.summary.get("answer"):
         return run.summary["answer"]
-    said = outside_calls.ask(_request(run.edition), pipeline_run=run)
+    said = outside_calls.ask_for_job(_request(run.edition), pipeline_run=run)
     if said["status"] == "held":
         return None
     if said["status"] != "completed":

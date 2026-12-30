@@ -255,9 +255,8 @@ SENTENCE_ALIGNMENT_MODEL = os.getenv("SENTENCE_ALIGNMENT_MODEL", "sentence-trans
 SENTENCE_ADJUDICATION_MODEL = env_seats("SENTENCE_ADJUDICATION_MODEL", "sonnet")
 
 # The model that says once per imported book where the author's own text starts and ends
-# (sources/source_check.py), as the gateway writes a seat. Asked on a plan only: where AI_PLANS
-# has none that serves it, nothing is asked. Empty turns the check off.
-SOURCE_CHECK_SEAT = env_seats("SOURCE_CHECK_SEAT", "claude-code:sonnet:low")
+# (sources/source_check.py). Choose a tier and effort, or pin a plan seat. Empty disables it.
+SOURCE_CHECK_SEAT = env_seats("SOURCE_CHECK_SEAT", "balanced:low")
 
 # The model asked under which title a work is known in a translation's language
 # (translations/metadata_translation.py), as the gateway writes a seat. Not the model that

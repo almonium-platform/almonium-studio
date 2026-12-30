@@ -95,7 +95,7 @@ def _said(monkeypatch, said):
         asked.append(request)
         return said
 
-    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask", ask)
+    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask_for_job", ask)
     return asked
 
 
@@ -495,7 +495,7 @@ def test_a_book_checked_before_the_question_about_chapters_is_not_asked_again(so
     def never(request, *, pipeline_run=None):
         raise AssertionError("A checked book was asked again.")
 
-    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask", never)
+    monkeypatch.setattr("almonium_studio.spending.outside_calls.ask_for_job", never)
     queued = []
     monkeypatch.setattr(source_check, "queue_check", lambda edition: queued.append(edition))
 
@@ -591,3 +591,119 @@ def test_an_answer_from_before_the_question_names_no_chapter(source, monkeypatch
     check_source_text(str(source_check.queue_check(source).pk))
 
     assert only_chapter.said(source) is None
+
+
+@pytest.fixture
+def both_plans(source, settings, monkeypatch, tmp_path):
+    from almonium_studio.spending import plan_pause
+
+    settings.AI_PLANS = "codex,claude-code"
+    settings.CODEX_HOMES = [str(tmp_path / "codex")]
+    settings.CLAUDE_CONFIG_DIRS = [str(tmp_path / "claude")]
+    monkeypatch.setattr(plan_pause, "apply_to_workers", lambda: {})
+    return source_check.queue_check(source)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_source_check_uses_low_effort_and_recovers_either_seat(both_plans, monkeypatch, settings):
+    from almonium_studio.ai import gateway
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.ai.models import current
+    from almonium_studio.catalog.models import AIRun
+    from almonium_studio.spending import outside_calls
+
+    run = both_plans
+    sent = []
+
+    class Answer:
+        def respond(self, body):
+            sent.append(body)
+            if body["model"] == current("sol"):
+                raise AllowanceUsedUp("quota")
+            return {"output": [{"content": [{"text": json.dumps(_answer())}]}]}
+
+    def provider(seat, *, job, respect_meters):
+        assert job == "source_check" and respect_meters
+        return Answer()
+
+    monkeypatch.setattr(gateway, "provider", provider)
+    assert source_check.ask(run) == _answer()
+    assert [r["model"] for r in sent] == [current("sol"), current("sonnet")]
+    assert all(r["reasoning"] == {"effort": "low"} and "learner_text" not in r for r in sent)
+    assert AIRun.objects.get().pipeline_run == run
+    # A different worker can recover the older Sonnet answer with only Codex installed.
+    settings.AI_PLANS = "codex"
+    assert source_check.applies(run.edition)
+    assert outside_calls.ask_for_job(source_check._request(run.edition), pipeline_run=run)["cached"]
+    assert len(sent) == 2
+
+
+def test_exhausted_models_keep_the_shelf_gate_and_wait_for_either(both_plans, monkeypatch):
+    from almonium_studio.ai import gateway
+    from almonium_studio.catalog.models import PlanMeterReading
+
+    for provider, name in [("codex", "codex"), ("claude-code", "claude")]:
+        PlanMeterReading.objects.create(provider=provider, account=name, week_percent=100)
+    monkeypatch.setattr(gateway, "provider", lambda *a, **kw: pytest.fail("no lower tier"))
+    assert source_check.applies(both_plans.edition)
+    check_source_text(str(both_plans.pk))
+    both_plans.refresh_from_db()
+    assert both_plans.status == PipelineRun.Status.QUEUED
+    assert not WaitingJob.objects.get().plan
+
+
+@pytest.mark.django_db(transaction=True)
+def test_unfinished_charge_keeps_its_seat_then_adopts_the_receipt(both_plans, monkeypatch):
+    import uuid
+
+    from almonium_studio.ai import gateway
+    from almonium_studio.catalog.models import PlanMeterReading, PurchaseReceipt
+    from almonium_studio.spending import outside_calls
+
+    run = both_plans
+    request = {**source_check._request(run.edition), "seat": "claude-code:sonnet:low"}
+    receipt = PurchaseReceipt.objects.create(
+        digest=outside_calls.identity(request),
+        attempt=uuid.uuid4(),
+        provider="claude-code",
+        operation="outside",
+    )
+    PlanMeterReading.objects.create(provider="claude-code", account="claude", week_percent=100)
+    monkeypatch.setattr(gateway, "provider", lambda *a, **kw: pytest.fail("already bought"))
+    assert source_check.ask(run) is None
+    receipt.answer = {"output": [{"content": [{"text": json.dumps(_answer())}]}]}
+    receipt.save()
+    assert source_check.ask(run) == _answer()
+    assert not PurchaseReceipt.objects.exists()
+    assert run.ai_runs.get().model_configuration.provider == "claude-code"
+
+
+def test_source_check_can_still_be_pinned_or_disabled(source, settings):
+    settings.SOURCE_CHECK_SEAT = "claude-code:sonnet:low"
+    assert source_check.applies(source) and source_check.waits_for() == "claude-code"
+    settings.AI_PLANS = "codex"
+    assert not source_check.applies(source)
+    settings.SOURCE_CHECK_SEAT = ""
+    assert not source_check.applies(source)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_check_uses_sol_when_sonnet_is_full_and_records_spent_failure(both_plans, monkeypatch):
+    from almonium_studio.ai import gateway
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.ai.models import current
+    from almonium_studio.catalog.models import PlanMeterReading
+
+    PlanMeterReading.objects.create(provider="claude-code", account="claude", week_percent=100)
+    attempts = []
+
+    class PaidFailure:
+        def respond(self, body):
+            attempts.append(body["model"])
+            raise AllowanceUsedUp("week", {"usage": {"input_tokens": 10000}})
+
+    monkeypatch.setattr(gateway, "provider", lambda *args, **kwargs: PaidFailure())
+    assert source_check.ask(both_plans) is None
+    failure = both_plans.ai_runs.get()
+    assert failure.status == "failed" and failure.estimated_cost_usd > 0
+    assert attempts == [current("sol")]

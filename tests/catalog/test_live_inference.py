@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
-from almonium_studio.ai import gateway, live
+from almonium_studio.ai import gateway, live, tiers
 from almonium_studio.ai.cli_calls import AllowanceUsedUp, CallFailed
 from almonium_studio.ai.models import current
 from almonium_studio.catalog.models import AIRun, PlanAccount, PlanMeterReading, ProviderBudget
@@ -117,7 +117,7 @@ def test_session_limit_reset_and_budget(monkeypatch):
         session_percent=100,
         session_resets_at=timezone.now(),
     )
-    assert live.room(gateway.route("codex:sol"), "daily_read") == {"second": 90}
+    assert tiers.room(gateway.route("codex:sol"), "daily_read") == {"second": 90}
     ProviderBudget.objects.create(provider="codex", monthly_usd=0)
     calls = []
     original = gateway.provider

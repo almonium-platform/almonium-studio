@@ -160,6 +160,7 @@ def provider(
     claude_plans: set[str] | None = None,
     subscriptions_only: bool = False,
     live_timeout: float | None = None,
+    respect_meters: bool = False,
 ):
     """The caller for a seat. Every one answers ``respond(body)`` with a Responses-shaped body
     and checks the owner's monthly cap for its provider first (spending/budgets.py).
@@ -175,14 +176,15 @@ def provider(
         raise ValueError("A Claude plan request requires a Claude Code seat.")
     # imported here: the CLI providers read settings when they are built
     options = {}
-    if live_timeout is not None:
-        from almonium_studio.ai import live
+    if live_timeout is not None or respect_meters:
+        from almonium_studio.ai import tiers
 
         def available():
-            allowed = live.room(seat, job)
+            allowed = tiers.room(seat, job)
             return [a for a in accounts_for(job, seat.provider)() if a.name in allowed]
 
-        options = dict(timeout_seconds=live_timeout, pause=None)
+        if live_timeout is not None:
+            options = dict(timeout_seconds=live_timeout, pause=None)
     else:
         available = accounts_for(job, seat.provider)
     if seat.provider == "claude-code":

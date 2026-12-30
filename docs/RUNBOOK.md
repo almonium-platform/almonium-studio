@@ -1050,8 +1050,18 @@ was replaced is kept in `SourceDownload.refused` and not fetched for that book a
 cases are only logged and left: a book with levels or translations made from it, and a book
 with no other text. By hand: `python manage.py fetch_another_text <original>`.
 
-`SOURCE_CHECK_SEAT` names the model; empty turns the check off. Without a plan (`AI_PLANS`) nothing
-is asked and productions do not wait.
+`SOURCE_CHECK_SEAT` defaults to `balanced:low`. The source check and the separate
+`only_chapter` question for older books use Sol or Sonnet at low effort. The plans worker
+checks both lines for an existing answer first. It prefers the provider with more allowance
+left, subject to the job switch, pauses, refusals and account limits. A definite refusal
+before spending lets the other provider answer. An uncertain purchase stays with its
+original provider. When both are exhausted, the source check stays queued and the clock
+tries again in 15 minutes. It never drops to a cheaper tier.
+
+An explicit seat such as `claude-code:sonnet:low` pins the call. An empty setting disables
+the check. As before, an environment without a configured plan for the check queues none.
+A shelf import can publish after a successful check. The independent cross-check, original
+difficulty assessment and adaptation reviews retain their own model requirements.
 
 ## A book whose paragraphs came in wrong (24 December 2026)
 

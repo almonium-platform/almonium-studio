@@ -6705,3 +6705,18 @@ lieues* (the end of chapter VIII).
 - **A tale inside another's last pages.** The import had called the end of "Boule de Suif"
   "L'Épave", after the first heading it met in that piece. `restore_chapters --split` begins the
   tale at its heading, and what stands above it now loses the name (`text_cleanup._split`).
+
+
+## One source check on either balanced model (31 December 2026)
+
+The 22 December survey used Sonnet and Sol on the same 118 originals. It recorded no
+comparison favoring one for the import check. The check and the standalone choice of an
+opening chapter now ask for `balanced:low`. The plans worker uses the same model lines and
+account ranking as learner requests, with its own queue, timeouts and retry rules.
+
+The check still runs once per text. The worker takes a claim across the candidate request
+hashes before choosing a provider. Each answer and receipt keeps its concrete model line,
+effort, instructions, input and schema in its identity. An earlier Sonnet answer therefore
+survives a switch to Sol. The rules for trimming text, holding a suspect source and
+publishing an original have not changed. Checks requiring two independent readers still
+require both.
