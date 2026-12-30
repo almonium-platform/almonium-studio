@@ -7,7 +7,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.catalog.models import PassageResolution
-from almonium_studio.dictionary import book_enrichment, book_senses, sense_candidates
+from almonium_studio.dictionary import (
+    book_enrichment,
+    book_senses,
+    grammar_translation,
+    sense_candidates,
+)
 from almonium_studio.jobs import outbox, waiting
 from almonium_studio.processing import book_senses as resolver
 from almonium_studio.processing import context_grammar, word_senses
@@ -121,6 +126,8 @@ def submit(language, text, target=None, word_start=None):
 
 def _completed(job):
     language = job.language
+    for index, note in enumerate(grammar_translation.notes(job)):
+        note.update(ref=job.key, index=index)
     links = dict(job.gaps.exclude(sense_id=None).values_list("key", "sense_id"))
     for sentence in job.sentences:
         for unit in sentence["units"]:

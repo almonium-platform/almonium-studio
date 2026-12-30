@@ -6588,6 +6588,14 @@ construction's tense. Other units leave it empty. Grammar is collected with the
 lexical decision and adds no model call. The prompt and schema participate in the
 passage key. Offline chapter jobs keep their own schema.
 
+Each live grammar note also carries the saved passage key as `ref` and its
+zero-based occurrence `index`. Posting `ref` and a target language code to
+`internal/resolve/grammar/` returns translated labels and explanations in this
+order. Only `generate: true` queues missing translations. The shared result
+stays in English while the translation is pending. Studio masks quoted examples,
+checks that each comes back once and caches translations on the passage by
+language. This uses the same live routing as the original analysis.
+
 Both live paths look up contiguous expressions of three words and up. Each window
 considers up to 1,000 spans, shortest first. A tap restricts those spans to ones
 containing that token and also checks separated pairs and their lemmas. A full

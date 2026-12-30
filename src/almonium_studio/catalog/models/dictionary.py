@@ -100,6 +100,7 @@ class LexiconGap(TimestampedModel):
 
 
 class PassageResolution(TimestampedModel):
+    grammar_translations = models.JSONField(null=True)
     target = models.TextField(null=True)
     target_start = models.PositiveIntegerField(null=True)
     target_scope = models.CharField(max_length=64, null=True, db_index=True)

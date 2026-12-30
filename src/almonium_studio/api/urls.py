@@ -9,7 +9,7 @@ from almonium_studio.api.language_coverage import (
     language_coverage,
     library_coverage,
 )
-from almonium_studio.api.passage_resolution import PassageResolutionView
+from almonium_studio.api.passage_resolution import GrammarTranslationView, PassageResolutionView
 from almonium_studio.api.views import (
     AiRequestView,
     EditionViewSet,
@@ -52,6 +52,7 @@ urlpatterns = [
     path("public/languages/library/", library_coverage, name="public-library-coverage"),
     path("public/languages/", language_coverage, name="public-languages"),
     path("public/examples/", PublicExamplesView.as_view(), name="public-examples"),
+    path("internal/resolve/grammar/", GrammarTranslationView.as_view()),
     path("internal/resolve/cached/", PassageResolutionView.as_view(cache_only=True)),
     path("internal/resolve/", PassageResolutionView.as_view()),
     path("internal/book-dictionary/<int:run_id>/", BookDictionaryView.as_view()),
