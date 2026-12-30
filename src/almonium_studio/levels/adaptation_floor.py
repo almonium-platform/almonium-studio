@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import pilot_prompt
-from almonium_studio.ai.cli_calls import recorded_error
+from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, recorded_error
 from almonium_studio.ai.models import by_line
 from almonium_studio.catalog.models import (
     Chapter,
@@ -31,7 +31,7 @@ from almonium_studio.catalog.models import (
 )
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
-from almonium_studio.jobs import outbox
+from almonium_studio.jobs import independent, outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.levels.adaptation import (
@@ -156,7 +156,7 @@ def judged_pilot(
 
         try:
             pilot = written_by_someone(ask, run)
-        except StillRunning:
+        except (StillRunning, AllowanceUsedUp, NetworkDown):
             raise
         except Exception as error:
             detail = recorded_error(error, ValueError)
@@ -403,6 +403,7 @@ def queue_probe(
     return run
 
 
+@independent.reading_pass()
 def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
     if not PipelineRun.objects.filter(pk=run_id, status=PipelineRun.Status.QUEUED).update(
         status=PipelineRun.Status.RUNNING, started_at=timezone.now(), progress=1
@@ -418,22 +419,27 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
         results = []
         # the three chapters the probe was queued with; a probe run again starts from them
         entries = [entry for entry in run.summary["chapters"] if not entry.get("extra")]
+        pending = independent.Pending()
         for entry in entries:
             leave_if_asked()
             title = entry["title"] or f"chapter {entry['sequence']}"
             chapter = source.chapters.get(pk=entry["id"])
+            outcome = None
             try:
-                outcome = judged_pilot(
-                    source,
-                    chapter,
-                    level,
-                    provider=provider,
-                    judge=judge,
-                    auditor=auditor,
-                    afresh=bool(run.summary.get("afresh")),
-                )
+                with pending.attempt():
+                    outcome = judged_pilot(
+                        source,
+                        chapter,
+                        level,
+                        provider=provider,
+                        judge=judge,
+                        auditor=auditor,
+                        afresh=bool(run.summary.get("afresh")),
+                    )
             except GenerationFailed as error:
                 raise ValueError(f"{title}: {error}") from error
+            if outcome is None:
+                continue
             pilot, assessment, review = outcome["pilot"], outcome["assessment"], outcome["review"]
             judged = assessment["max_level"]
             results.append(
@@ -471,6 +477,7 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
             run.progress = int(95 * len(results) / len(entries))
             run.save(update_fields=["summary", "progress", "updated_at"])
 
+        pending.finish()
         reasons = _probe_reasons(results, level)
         run.summary = {
             **run.summary,
@@ -485,6 +492,11 @@ def run_probe(run_id, *, provider=None, judge=None, auditor=None) -> None:
         run.progress = 100
         run.finished_at = timezone.now()
         run.save(update_fields=["summary", "status", "progress", "finished_at", "updated_at"])
+    except (AllowanceUsedUp, NetworkDown):
+        PipelineRun.objects.filter(pk=run_id).update(
+            status=PipelineRun.Status.QUEUED, updated_at=timezone.now()
+        )
+        raise
     except StillRunning:
         # a chapter is another worker's for now: the probe is put back and looks again
         # (jobs/watch.py); what it has read is kept
@@ -507,8 +519,12 @@ def judge_standalone_pilot(pilot_id, *, judge=None, auditor=None) -> None:
         "source_edition_id"
     ) != str(pilot.edition_id):
         return
-    assess_pilot(pilot.id, provider=judge)
-    audit_pilot(pilot.id, provider=auditor)
+    pending = independent.Pending()
+    with pending.attempt():
+        assess_pilot(pilot.id, provider=judge)
+    with pending.attempt():
+        audit_pilot(pilot.id, provider=auditor)
+    pending.finish()
 
 
 # ---------------------------------------------------------------------------

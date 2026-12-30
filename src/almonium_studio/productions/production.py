@@ -841,7 +841,7 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
         return True, set()
     moved = set()
     finishing = only_started()
-    for name, track in _tracks(state).items():
+    for name, track in list(_tracks(state).items()):
         if track["index"] >= len(track["targets"]) or (only is not None and name not in only):
             continue
         target = track["targets"][track["index"]]
@@ -859,10 +859,17 @@ def _advance_once(run_id, only: set[str] | None = None) -> tuple[bool, set[str]]
             moved.add(name)
             continue
         try:
-            if waiting := _refusal(run, state, target):
+            if waiting := _refusal(run, state, target, step):
                 # the plan's wait is not the step's: its clock starts when the plan answers
                 track["since"] = timezone.now().isoformat()
                 move = ("wait", waiting)
+                # A requested translation can proceed while a different language
+                # waits for its editors. The levels still depend on the rung above.
+                following = track["index"] + 1
+                if target in state.get("languages", ()) and following < len(track["targets"]):
+                    rest = track["targets"][following:]
+                    track["targets"] = track["targets"][:following]
+                    state["tracks"][f"languages:{rest[0]}"] = _fresh_tracks([], rest)["languages"]
             else:
                 move = STEPS[step](run, state, target)
                 # the step answered: what broke before is behind it (``BROKEN``)
@@ -1175,7 +1182,7 @@ def _started(
     state["starts"][key] = count + 1
 
 
-def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
+def _refusal(run: PipelineRun, state: dict, target: str, step: str) -> str | None:
     """Why the target waits for a plan or the network instead of going on, or None.
 
     A job of the book refused for a used-up allowance, for every account of a plan paused, or
@@ -1186,17 +1193,59 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
     16 November 2026 forty-five translations whose reviewer found both Claude accounts full.
 
     A refusal is a job (a PipelineRun) or a model call (an AIRun: a translation's chapter, a
-    reviewer's window) of the source or the target's edition that failed with a refusal's
-    words since the production started.
+    reviewer's window) on this step's edition. A parked delivery owns its retry.
     """
+
+    from almonium_studio.jobs import book_work
+    from almonium_studio.levels.adaptation_floor import PROBE_VERSION
+    from almonium_studio.levels.book_adaptation import BOOK_VERSIONS
+    from almonium_studio.levels.fidelity_audit import AUDIT_VERSION, TRANSLATION_REVIEW_VERSION
 
     if inline := state.get("inline_refusals", {}).get(target):
         if again := _waits_again(inline["said"], parse_datetime(inline["at"])):
             return f"{inline['said']} {again}."
         del state["inline_refusals"][target]
-    editions = [run.edition_id]
-    if target_edition := state.get("editions", {}).get(target):
-        editions.append(target_edition)
+    # A refused judge of a probe has no bearing on a translation, even
+    # before the translation has an edition. Nor does a book's summary.
+    edition = (
+        run.edition_id if step in {"source", "probe"} else state.get("editions", {}).get(target)
+    )
+    if not edition:
+        return None
+    if parked := book_work.held_for(step, edition, target):
+        return parked
+    jobs = PipelineRun.objects.filter(edition_id=edition, status=PipelineRun.Status.FAILED).exclude(
+        processor_version=VERSION
+    )
+    calls = AIRun.objects.filter(edition_id=edition, status=AIRun.Status.FAILED)
+    if step == "source":
+        jobs = jobs.filter(
+            stage__in=[
+                PipelineRun.Stage.SOURCE_CHECK,
+                PipelineRun.Stage.CROSS_CHECK,
+                PipelineRun.Stage.CHAPTER_ANALYSIS,
+            ]
+        )
+    elif step == "probe":
+        jobs = jobs.filter(processor_version=PROBE_VERSION, summary__target_level=target)
+    elif step == "write":
+        jobs = jobs.filter(processor_version__in=BOOK_VERSIONS)
+    elif step == "levels":
+        jobs = jobs.filter(stage=PipelineRun.Stage.CHAPTER_ANALYSIS)
+    elif step == "audit":
+        jobs = jobs.filter(processor_version=AUDIT_VERSION)
+    elif step == "review":
+        jobs = jobs.filter(processor_version=TRANSLATION_REVIEW_VERSION)
+    elif step == "translate":
+        jobs = jobs.filter(stage=PipelineRun.Stage.TRANSLATE).exclude(
+            processor_version=TRANSLATION_REVIEW_VERSION
+        )
+        # The translation writer owns an AIRun directly.
+        calls = calls.filter(
+            model_configuration__purpose__in=["literary_translation", "translation"]
+        )
+    if step in {"source", "probe", "write", "levels", "audit", "review"}:
+        calls = calls.filter(pipeline_run__in=jobs)
     # when the job failed, not when its row was made: a probe or a book run is reused across
     # productions and keeps the date of the first
     since = Q(finished_at__gte=run.created_at) | Q(
@@ -1204,14 +1253,8 @@ def _refusal(run: PipelineRun, state: dict, target: str) -> str | None:
     )
     worded = causes.failed_for(*REFUSALS)
     candidates = [
-        *PipelineRun.objects.filter(
-            since, worded, edition_id__in=editions, status=PipelineRun.Status.FAILED
-        )
-        .exclude(processor_version=VERSION)
-        .order_by("-updated_at")[:1],
-        *AIRun.objects.filter(
-            since, worded, edition_id__in=editions, status=AIRun.Status.FAILED
-        ).order_by("-updated_at")[:1],
+        *jobs.filter(since, worded).order_by("-updated_at")[:1],
+        *calls.filter(since, worded).order_by("-updated_at")[:1],
     ]
     if not candidates:
         return None

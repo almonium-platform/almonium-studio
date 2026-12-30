@@ -49,6 +49,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from almonium_studio.ai import gateway
+from almonium_studio.ai.cli_calls import AllowanceUsedUp
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     ContentBlock,
@@ -58,7 +59,7 @@ from almonium_studio.catalog.models import (
     SourceDownload,
     Work,
 )
-from almonium_studio.jobs import outbox
+from almonium_studio.jobs import independent, outbox
 from almonium_studio.processing.text_edits import Edit
 from almonium_studio.sources import text_compare
 from almonium_studio.sources.text_cleanup import Cleaning, clean, lineage
@@ -183,8 +184,12 @@ SCHEMA = {
 }
 
 
-class Held(Exception):
-    """A plan cannot be asked now; the name of the plan to wait for."""
+class Held(AllowanceUsedUp):
+    """The outside call already knows the plan and model scope it needs."""
+
+    def __init__(self, plan):
+        super().__init__(plan)
+        self.waiting_plans = (plan,)
 
 
 def _seats() -> list[str]:
@@ -411,20 +416,45 @@ def _stretches(edition: Edition, places: list, first: int, blocks: dict) -> str:
     return "\n".join(lines)
 
 
+def read_panel(run, caller, rules, question, schema):
+    """Ask each source reader separately. Only a full panel can change the text."""
+    from almonium_studio.spending import outside_calls
+    from almonium_studio.spending.plan_health import plan_of_seat
+
+    def read(seat):
+        answer = outside_calls.ask(
+            {
+                "seat": seat,
+                "purpose": "cross_check",
+                "caller": caller,
+                "instructions": rules,
+                "input": question,
+                "schema": schema,
+            },
+            pipeline_run=run,
+        )
+        if answer["status"] == "held":
+            raise Held(plan_of_seat(gateway.route(seat)))
+        if answer["status"] != "completed":
+            raise RuntimeError(answer.get("error") or f"The {caller} got no answer.")
+        return seat, {row["id"]: row for row in json.loads(answer["text"])["verdicts"]}
+
+    return independent.panel(_seats(), read)
+
+
+@independent.reading_pass()
 def _verdicts(run: PipelineRun, places: list) -> list[list[dict]]:
     """What each model says of each place. An answer already paid for is found again.
 
     A word is asked about as a misprint; a stretch the others have, whether it is lost.
     """
 
-    from almonium_studio.spending import outside_calls
-    from almonium_studio.spending.plan_health import plan_of_seat
-
     edition = run.edition
     blocks = {
         block: (text, kind)
         for block, text, kind in edition.blocks.values_list("block_id", "text", "block_type")
     }
+    pending = independent.Pending()
     said: list[list[dict]] = [[] for _ in places]
     words = [number for number, place in enumerate(places) if not _is_stretch(place)]
     stretches = [number for number, place in enumerate(places) if _is_stretch(place)]
@@ -444,26 +474,14 @@ def _verdicts(run: PipelineRun, places: list) -> list[list[dict]]:
                 if rules is RULES
                 else _stretches(edition, shown, start + 1, blocks)
             )
-            for seat in _seats():
-                answer = outside_calls.ask(
-                    {
-                        "seat": seat,
-                        "purpose": "cross_check",
-                        "caller": "cross-check",
-                        "instructions": rules,
-                        "input": question,
-                        "schema": schema,
-                    },
-                    pipeline_run=run,
-                )
-                if answer["status"] == "held":
-                    raise Held(plan_of_seat(gateway.route(seat)))
-                if answer["status"] != "completed":
-                    raise RuntimeError(answer.get("error") or "The cross-check got no answer.")
-                by_id = {row["id"]: row for row in json.loads(answer["text"])["verdicts"]}
-                for place, number in enumerate(numbers[start : start + size], start + 1):
-                    if row := by_id.get(place):
-                        said[number].append({**row, "seat": seat})
+
+            with pending.attempt():
+                readings = read_panel(run, "cross-check", rules, question, schema)
+                for seat, by_id in readings:
+                    for place, number in enumerate(numbers[start : start + size], start + 1):
+                        if row := by_id.get(place):
+                            said[number].append({**row, "seat": seat})
+    pending.finish()
     return said
 
 
@@ -542,7 +560,7 @@ def check(run: PipelineRun) -> str:
     try:
         said = _verdicts(run, judged)
     except Held as held:
-        return str(held)
+        return "|".join(held.waiting_plans)
     kinds = dict(edition.blocks.values_list("block_id", "block_type"))
     findings = [
         found

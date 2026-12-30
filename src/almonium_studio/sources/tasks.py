@@ -869,6 +869,7 @@ def cross_check_text(self, run_id: str) -> None:
 
 @shared_task(
     name="almonium_studio.catalog.tasks.settle_doubts",
+    one_per_run=True,
     bind=True,
     acks_late=True,
     max_retries=None,

@@ -6720,3 +6720,36 @@ effort, instructions, input and schema in its identity. An earlier Sonnet answer
 survives a switch to Sol. The rules for trimming text, holding a suspect source and
 publishing an original have not changed. Checks requiring two independent readers still
 require both.
+
+## Work while one plan is unavailable (31 December 2026)
+
+A job can make progress with one provider even when both are required for its verdict.
+The clock owns the retry. The paid units remain the existing generation, reading,
+comparison and second-opinion requests, with unchanged text, prompt and model keys.
+There is no second writer queue or alternate path to publication.
+
+- Source cleanup takes precedence over comparison with other copies, which precedes
+  doubts. Within a kind, the oldest queued run goes first. A running editor still
+  excludes every other editor. An unanswered doubt already in the outbox or on a
+  worker's receipt needs no rescue message. Duplicate standalone messages for the
+  same doubt share one lease even when their broker IDs differ.
+- The factory admits a new book with headroom on one subscription and checks the
+  starting task's configured providers. A full writer can leave room for an import.
+  Pauses, the reserve, the cap on simultaneous productions, rights, length, spending
+  holds and finish-only mode still apply. Reader demand and explicit production
+  orders determine what may be started. A free plan alone creates no new orders.
+- A production looks for waits on its own step and edition. A blocked language
+  yields to the next requested language. A lower level still needs the result of
+  the higher one. An unfinished source check or a possible correction of the text
+  still stops work that depends on that text.
+- A probe can finish the fixed drafts and the available blind readings. A revision
+  still needs the panel, and only the text that stands is audited. Extra chapters
+  still need a wavering result. Edition audits, translation reviews, source
+  comparisons and their second opinions keep each independent answer. Only a
+  complete panel can produce findings or authorize a correction. Translation level
+  batches release their pending slots when a judge is held.
+- A plan refusal or provider outage suspends the affected reader for this pass.
+  The other readers continue over independent pieces within existing server limits.
+  Validation failures still stop the pass. When several plans refuse, a single
+  delivery can wait for either. The worker reuses completed answers, then waits for
+  whichever readers remain. The publication gates and model assignments are unchanged.

@@ -152,8 +152,8 @@ def busy(work_id, *, but: PipelineRun | None = None, own: PipelineRun | None = N
     is not counted; everything else is.
 
     ``but`` is the source check's own run: a production stands still until it is done, so
-    neither of the two counts against it. Nor does a cross-check that has not begun, which
-    itself waits for the source check: each would wait for the other for ever. A job silent
+    neither counts against it. Source checks precede cross-checks and both precede doubts.
+    Within a stage the oldest goes first. Only queued checks can yield to another job. A job silent
     for ``NOBODYS`` is nobody's, whatever its row says.
     """
 
@@ -165,11 +165,24 @@ def busy(work_id, *, but: PipelineRun | None = None, own: PipelineRun | None = N
     if own is not None:
         active = active.exclude(pk=own.pk)
     if but is not None:
-        active = active.exclude(pk=but.pk).exclude(processor_version=PRODUCTION)
-        if but.stage == PipelineRun.Stage.SOURCE_CHECK:
-            active = active.exclude(
-                stage=PipelineRun.Stage.CROSS_CHECK, status=PipelineRun.Status.QUEUED
-            )
+        active = active.exclude(pk=but.pk)
+        if but.stage != PipelineRun.Stage.DOUBTS:
+            active = active.exclude(processor_version=PRODUCTION)
+    check = but or own
+    order = (
+        PipelineRun.Stage.SOURCE_CHECK,
+        PipelineRun.Stage.CROSS_CHECK,
+        PipelineRun.Stage.DOUBTS,
+    )
+    if check and check.stage in order:
+        later = order[order.index(check.stage) + 1 :]
+        younger = Q(created_at__gt=check.created_at) | Q(
+            created_at=check.created_at, pk__gt=check.pk
+        )
+        active = active.exclude(
+            Q(stage__in=later) | (Q(stage=check.stage) & younger),
+            status=PipelineRun.Status.QUEUED,
+        )
     return active.exists()
 
 

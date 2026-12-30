@@ -90,9 +90,19 @@ class Delivery:
             "studio_outages": self.attempt,
             "studio_losses": self.losses + 1,
         }
+        # Recovery and an old retry may arrive under different broker IDs.
+        # Only standalone, run-scoped jobs can share the same lease and wait.
+        identity = request.id
+        if (
+            getattr(task, "one_per_run", False)
+            and len(args) == 1
+            and not kwargs
+            and not request.chain
+        ):
+            identity = f"run:{args[0]}"
         note, created = WaitingJob.objects.select_for_update(no_key=True).get_or_create(
             task=task.name,
-            key=_key(request.id),
+            key=_key(identity),
             defaults=dict(
                 arguments=list(args),
                 tries=request.retries or 0,
@@ -226,8 +236,9 @@ class Delivery:
                 from almonium_studio.jobs.waiting import PLAN_REST
                 from almonium_studio.spending import plan_health
 
-                plan = plan_health.plan_of_error(str(held))
-                if plan and not plan_health.is_open(plan):
+                plans = getattr(held, "waiting_plans", (plan_health.plan_of_error(str(held)),))
+                plan = "|".join(plans)
+                if all(plans) and not any(plan_health.is_open(p) for p in plans):
                     self.defer(PLAN_REST, plan=plan)
                 else:
                     self.defer(1800, reason="allowance")

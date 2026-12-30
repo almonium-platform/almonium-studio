@@ -403,6 +403,8 @@ def collect(run, requests):
     waiting = {question: (key, request) for key, (question, request) in asking.items()}
     pending = run.summary.setdefault("pending", {})
     failures = run.summary.setdefault("failures", {})
+    now = timezone.now().timestamp()
+    resting = {seat: until for seat, until in run.summary.get("resting", {}).items() if until > now}
     for question, pk in list(pending.items()):
         if question not in waiting:
             del pending[question]
@@ -413,7 +415,8 @@ def collect(run, requests):
         del pending[question]
         if answer and answer["status"] == "held":
             run.error = answer.get("reason", "Waiting for allowance")[:500]
-            return None, 300
+            resting[waiting[question][1]["seat"]] = now + 300
+            continue
         if answer:
             failures[question] = failures.get(question, 0) + 1
             if failures[question] >= 3:
@@ -424,7 +427,7 @@ def collect(run, requests):
     for question, (key, request) in waiting.items():
         if len(pending) >= 4:
             break
-        if question in pending:
+        if question in pending or request["seat"] in resting:
             continue
         if question != key and question not in asked_again.setdefault(key, []):
             if len(asked_again[key]) >= FOLLOW_UPS:
@@ -436,6 +439,11 @@ def collect(run, requests):
             asked_again[key].append(question)
         pending[question] = str(outside_calls.queue(request).pk)
     run.progress = 99 * (len(requests) - len(asking)) // len(requests)
+    # Keep the four slots available to the other judge during a refusal.
+    # Once only held batches remain the clock owns the wait.
+    run.summary["resting"] = resting if pending else {}
+    if resting and asking and not pending:
+        return None, max(1, math.ceil(min(resting.values()) - now))
     run.error = ""
     if not asking:
         return project(requests, {key: [found[key][i] for i in ids[key]] for key in requests}), None

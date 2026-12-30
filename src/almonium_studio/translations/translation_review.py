@@ -52,9 +52,9 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
+from almonium_studio.jobs import independent
 from almonium_studio.jobs.handover import HandedOver, put_back
 from almonium_studio.jobs.heartbeat import heartbeat
-from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.jobs.watch import SILENT
 from almonium_studio.levels.fidelity_audit import (
     FINDING_PREFIX,
@@ -645,7 +645,7 @@ def second_opinions(run, edition, pairs: dict, findings: list[dict], panel, name
     the replacement away: the finding stays for a person, and cannot be applied with a click.
     """
 
-    for reviewer in panel:
+    def confirm(reviewer):
         items = [
             f
             for f in findings
@@ -653,7 +653,7 @@ def second_opinions(run, edition, pairs: dict, findings: list[dict], panel, name
             and f["evidence"]["reviewers"] != [reviewer["name"]]
         ]
         if not items:
-            continue
+            return
         payload = _payload(
             pairs,
             items,
@@ -691,6 +691,8 @@ def second_opinions(run, edition, pairs: dict, findings: list[dict], panel, name
                 finding["suggested_correction"] = ""
                 finding["severity"] = "uncertain"
             finding["confidence"] = CONFIDENCE[evidence["agreement"]]
+
+    independent.panel(panel, confirm)
     findings.sort(key=lambda f: -f["confidence"])
 
 
@@ -814,7 +816,8 @@ def review_translation(
             unread = [pair for pair in blocks if _pair_key(pair) not in covered]
             texts = {pair["block_id"]: pair["adapted"] for pair in blocks}
             per_reviewer, sent = {}, set()
-            for reviewer in panel:
+
+            def review(reviewer):
                 per_reviewer[reviewer["name"]], block_ids = _review_window(
                     run,
                     edition,
@@ -825,6 +828,8 @@ def review_translation(
                     (providers or {}).get(reviewer["name"]),
                 )
                 sent.update(block_ids)
+
+            independent.panel(panel, review)
             found = merge(per_reviewer, texts, author)
             pairs = {pair["block_id"]: pair for pair in blocks}
             second_opinions(run, edition, pairs, found, panel, names, providers)
@@ -839,7 +844,7 @@ def review_translation(
             run.save(update_fields=["progress", "updated_at"])
 
         numbers = range(len(plan["windows"]))
-        side_by_side(lambda number: window_findings(plan["windows"][number]), numbers, take)
+        independent.across(lambda number: window_findings(plan["windows"][number]), numbers, take)
         issues = [issue for number in numbers for issue in by_window[number]]
         # The page names the models, which is what a reader recognises.
         models = {reviewer["name"]: reviewer["model"] for reviewer in panel}

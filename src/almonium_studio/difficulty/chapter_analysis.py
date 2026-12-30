@@ -53,11 +53,10 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     Work,
 )
-from almonium_studio.jobs import outbox, retry
+from almonium_studio.jobs import independent, outbox, retry
 from almonium_studio.jobs.causes import ALREADY_RUNNING, StillRunning
 from almonium_studio.jobs.handover import HandedOver, leave_if_asked
 from almonium_studio.jobs.heartbeat import pulse
-from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.translations.ai_translation import TRANSLATION_MODEL_PRICING
 
 LEASE_DURATION = timedelta(minutes=10)
@@ -916,7 +915,7 @@ def _read_with_judges(run: PipelineRun, token: str, spec: dict, plan: dict, prov
 
     refresh_projections(str(run.id), token=token)
     with _lease_kept(run, token):
-        side_by_side(read, windows, take)
+        independent.across(read, windows, take)
 
 
 def carry_analysis_forward(edition: Edition, *, max_change: float = 0.02) -> dict | None:

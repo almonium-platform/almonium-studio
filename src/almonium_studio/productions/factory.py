@@ -3,7 +3,7 @@
 Readers want books; Almonium ranks the wants and knows where each work's free text is. This
 host owns the plan accounts the writers and judges run on, so the factory lives here: a timer
 calls ``tick`` every quarter of an hour. A tick tells Almonium how every book under way is
-getting on, and if fewer than ``FACTORY_MAX_PRODUCTIONS`` are under way and each plan has more
+getting on, and if fewer than ``FACTORY_MAX_PRODUCTIONS`` are under way and a plan has more
 than ``FACTORY_RESERVE_PERCENT`` of its week left, it asks Almonium for the queue, reserves the
 first wanted work that has a free text in a language the processor reads, and ingests that text.
 When the text reaches the shelf (``tasks._finish_normalized_pipeline``) the production the ingest
@@ -57,7 +57,7 @@ logger = logging.getLogger(__name__)
 
 QUEUE_PATH = "/internal/books/factory/queue"
 PREPARATIONS_PATH = "/internal/books/factory/preparations"
-# the plans the books need: a production with no room on either is not started
+# The plans that can prepare a book independently.
 PROVIDERS = ("codex", "claude-code")
 # the production's statuses the book is still under way in
 ACTIVE = (PipelineRun.Status.QUEUED, PipelineRun.Status.RUNNING)
@@ -89,16 +89,29 @@ def _tick() -> dict[str, Any]:
         )
     if len(busy) >= settings.FACTORY_MAX_PRODUCTIONS:
         return _result(reported, busy, None, f"{len(busy)} book(s) under way already.")
-    if (room := plans_room()) is not None:
+    from almonium_studio.jobs.book_work import providers
+
+    room_by_plan = capacity()
+    available = {name for name, reason in room_by_plan.items() if not reason}
+
+    def can_start(job):
+        needed = providers(job)
+        return not needed.intersection(PROVIDERS) or bool(needed & available)
+
+    if (room := plans_room(room_by_plan)) is not None:
         return _result(reported, busy, None, room)
     # readers who read a level's first chapter and asked for the rest are the surest want there is
-    if (asked := rest_requests.start_requested()) is not None:
+    if can_start("level_adaptation") and (asked := rest_requests.start_requested()) is not None:
         return _result(reported, busy, asked.slug, f"Started the rest of {asked.title!r}.")
     try:
         # a reader is already reading it: its levels come before the next wanted book. With no
         # levels to make (FACTORY_LEVELS empty) there is nothing to take it for: pulled, it would
         # be refused a production and pulled again on every tick.
-        opened = start_live_levels() if settings.FACTORY_LEVELS else None
+        opened = (
+            start_live_levels()
+            if settings.FACTORY_LEVELS and can_start("chapter-analysis")
+            else None
+        )
     except (PromotionError, ValueError) as error:
         logger.warning("The factory could not take a book a reader opened: %s", error)
         opened = None
@@ -106,6 +119,8 @@ def _tick() -> dict[str, Any]:
         return _result(reported, busy, opened.slug, f"Started the levels of {opened.title!r}.")
     if not settings.FACTORY_WANTED_QUEUE:
         return _result(reported, busy, None, "Only books readers opened are made here.")
+    if not can_start("source_check"):
+        return _result(reported, busy, None, "The configured source checker has no room.")
     try:
         queue = _signed_post(QUEUE_PATH, {}, failure="The wanted queue could not be read")
     except PublicationError as error:
@@ -213,29 +228,45 @@ def _ingest_step(edition: Edition) -> str:
     return "ingesting"
 
 
-def plans_room() -> str | None:
-    """Why the plans leave no room for another book; ``None`` when they do.
-
-    Each plan needs an open account with more than the reserve left; a paused account takes no
-    calls, one that refuses gives no answers, and a meter the host's timer has not refreshed
-    for over an hour says nothing, so none of them counts as room.
-    """
-
-    meters = [
-        meter
-        for meter in plan_meters()
-        if not meter.stale and not meter.paused and not meter.refused_since
-    ]
+def capacity(*, reserve=None) -> dict[str, str]:
+    """Admission for new books. Existing jobs keep their own spending and routing rules."""
+    meters = plan_meters()
+    if reserve is None:
+        reserve = settings.FACTORY_RESERVE_PERCENT
+    reasons = {}
     for provider in PROVIDERS:
-        own = [meter for meter in meters if meter.provider == provider]
+        label = PlanMeter.label(provider)
+        own = [
+            m
+            for m in meters
+            if m.provider == provider
+            and not m.is_key
+            and not (m.stale or m.paused or m.refused_since or m.archived)
+        ]
         if not own:
-            return f"No open {PlanMeter.label(provider)} account with a fresh meter reading."
-        if all(100 - meter.week_percent <= settings.FACTORY_RESERVE_PERCENT for meter in own):
-            return (
-                f"Every {PlanMeter.label(provider)} account is within the reserve of "
-                f"{settings.FACTORY_RESERVE_PERCENT}% of its week."
+            reasons[provider] = f"No open {label} account with a fresh meter reading."
+        elif all(100 - m.week_percent <= reserve for m in own):
+            reasons[provider] = (
+                f"Every {label} account is within the reserve of {reserve}% of its week."
+                if reserve
+                else f"{label} has used its weekly allowance."
             )
-    return None
+        elif not any(
+            100 - m.week_percent > reserve
+            and m.week_percent < (m.pause_at_percent or 100)
+            and (m.session_percent or 0) < (m.pause_at_session_percent or 100)
+            for m in own
+        ):
+            reasons[provider] = f"{label} has reached its session or account limit."
+        else:
+            reasons[provider] = ""
+    return reasons
+
+
+def plans_room(reasons=None) -> str | None:
+    """Admit work when at least one subscription can prepare it."""
+    reasons = capacity() if reasons is None else reasons
+    return " ".join(reasons.values()) if all(reasons.values()) else None
 
 
 def under_way() -> list[Edition]:

@@ -25,7 +25,6 @@ wrong. A remark is looked at once (``seen`` in the run), whatever came of it.
 
 from __future__ import annotations
 
-import json
 import logging
 import re
 import uuid
@@ -34,15 +33,16 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from almonium_studio.ai import gateway
 from almonium_studio.catalog import book_lock
 from almonium_studio.catalog.models import (
     Edition,
+    JobDispatch,
     PipelineRun,
     QAWarning,
     TextQualityFinding,
+    WaitingJob,
 )
-from almonium_studio.jobs import outbox
+from almonium_studio.jobs import independent, outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.sources import cross_check, text_compare
 from almonium_studio.sources.text_cleanup import lineage
@@ -225,8 +225,14 @@ def send_quiet_again() -> int:
         stage=PipelineRun.Stage.DOUBTS, status__in=ACTIVE, updated_at__lt=timezone.now() - QUIET
     )
     sent = 0
-    for run in quiet:
+    for pk in quiet.values_list("pk", flat=True):
         with transaction.atomic():
+            run = quiet.select_for_update(no_key=True, skip_locked=True).filter(pk=pk).first()
+            if run is None or any(
+                model.objects.filter(task=settle_doubts.name, arguments=[str(pk)]).exists()
+                for model in (WaitingJob, JobDispatch)
+            ):
+                continue
             run.status = PipelineRun.Status.QUEUED
             run.save(update_fields=["status", "updated_at"])
             outbox.enqueue(settle_doubts, str(run.pk))
@@ -285,37 +291,26 @@ def _question(items: list[dict], first: int) -> str:
     return "\n".join(lines)
 
 
+@independent.reading_pass()
 def _verdicts(run: PipelineRun, items: list[dict]) -> list[list[dict]]:
     """What each model says of each paragraph. An answer already paid for is found again."""
 
-    from almonium_studio.spending import outside_calls
-    from almonium_studio.spending.plan_health import plan_of_seat
-
+    pending = independent.Pending()
     said: list[list[dict]] = [[] for _ in items]
     for start in range(0, len(items), PER_CALL):
         shown = items[start : start + PER_CALL]
         run.progress = 100 * start // len(items)
         run.save(update_fields=["progress", "updated_at"])
-        for seat in cross_check._seats():
-            answer = outside_calls.ask(
-                {
-                    "seat": seat,
-                    "purpose": "cross_check",
-                    "caller": "doubts",
-                    "instructions": RULES,
-                    "input": _question(shown, start + 1),
-                    "schema": SCHEMA,
-                },
-                pipeline_run=run,
+
+        with pending.attempt():
+            readings = cross_check.read_panel(
+                run, "doubts", RULES, _question(shown, start + 1), SCHEMA
             )
-            if answer["status"] == "held":
-                raise cross_check.Held(plan_of_seat(gateway.route(seat)))
-            if answer["status"] != "completed":
-                raise RuntimeError(answer.get("error") or "The doubts got no answer.")
-            by_id = {row["id"]: row for row in json.loads(answer["text"])["verdicts"]}
-            for number in range(len(shown)):
-                if row := by_id.get(start + number + 1):
-                    said[start + number].append({**row, "seat": seat})
+            for seat, by_id in readings:
+                for number in range(len(shown)):
+                    if row := by_id.get(start + number + 1):
+                        said[start + number].append({**row, "seat": seat})
+    pending.finish()
     return said
 
 
@@ -416,7 +411,7 @@ def settle(run: PipelineRun) -> str:
         try:
             said = _verdicts(run, items)
         except cross_check.Held as held:
-            return str(held)
+            return "|".join(held.waiting_plans)
         rows = [_settled(item, told, copies) for item, told in zip(items, said, strict=True)]
     wanted = [row for row in rows if row["outcome"] == "corrected"]
     count = in_levels = 0
@@ -430,7 +425,7 @@ def settle(run: PipelineRun) -> str:
             run.status = PipelineRun.Status.SUCCEEDED
             run.save(update_fields=["status", "updated_at"])
             try:
-                count, in_levels = cross_check.correct(original, wanted)
+                count, in_levels = cross_check.correct(original, wanted, but=run)
             except StillRunning:
                 raise
             except ValueError as error:

@@ -2834,3 +2834,60 @@ def test_a_probe_whose_chapter_another_worker_writes_does_not_fail(source, monke
 
     run.refresh_from_db()
     assert run.status == "running" and not run.error
+
+
+@pytest.mark.parametrize("offline", ["claude", "gpt"])
+def test_probe_finishes_fixed_drafts_and_available_readings_then_resumes(
+    source, two_judges, offline
+):
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+
+    refused = []
+
+    class OneAway(Judge):
+        def respond(self, body):
+            if body["model"].startswith(offline):
+                refused.append(body["model"])
+                raise AllowanceUsedUp("Claude" if offline == "claude" else "Codex")
+            return super().respond(body)
+
+    run = queue_probe(source.id, "B2")
+    writer, judge, audit = Generator(), OneAway(), Auditor()
+    with pytest.raises(AllowanceUsedUp):
+        run_probe(run.id, provider=writer, judge=judge, auditor=audit)
+    run.refresh_from_db()
+    assert run.status == "queued" and not run.summary.get("verdict")
+    assert writer.calls == judge.calls == 3
+    assert len(refused) == 1
+    assert audit.calls == 0  # A revision could still change the text to audit.
+    back = Judge()
+    run_probe(run.id, provider=writer, judge=back, auditor=audit)
+    run.refresh_from_db()
+    assert run.summary["verdict"] == "passed"
+    assert writer.calls == back.calls == audit.calls == 3
+
+
+def test_an_auditor_can_read_before_its_partner_and_only_missing_opinions_are_bought(
+    source, two_auditors
+):
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.levels.fidelity_audit import auditor_specs
+
+    pilot = _pilot(source)
+
+    class Partial(Auditor):
+        def respond(self, body):
+            if body["model"].startswith("claude"):
+                raise AllowanceUsedUp("Claude")
+            return super().respond(body)
+
+    available = Partial([MATERIAL])
+    with pytest.raises(AllowanceUsedUp):
+        audit_pilot(pilot.id, provider=available)
+    pilot.refresh_from_db()
+    assert "fidelity_audit" not in pilot.summary
+    assert available.calls == 1
+    back = TwoAuditors({spec["model"]: [] for spec in auditor_specs()}, confirms=True)
+    review = audit_pilot(pilot.id, provider=back)
+    assert [step for step, _, _ in back.calls] == ["fidelity_review", "fidelity_second_opinion"]
+    assert review["counts"]["material"] == 1

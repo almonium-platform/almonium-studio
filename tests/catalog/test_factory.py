@@ -192,11 +192,19 @@ def test_with_no_levels_set_a_want_in_the_texts_own_language_stops_at_the_shelf(
     assert not edition.pipeline_runs.exists()
 
 
-def test_nothing_starts_without_room_on_both_plans(almonium):
-    meters(codex=90)
-    assert "Codex" in factory.tick()["reason"]
-    meters(claude=86)
-    assert "Claude" in factory.tick()["reason"]
+@pytest.mark.parametrize("codex, claude", [(90, 40), (30, 86)])
+def test_either_plan_can_start_a_book(almonium, codex, claude):
+    meters(codex, claude)
+    assert factory.tick()["started"]
+
+
+def test_nothing_starts_without_room_on_either_plan(almonium):
+    meters(codex=90, claude=86)
+    reason = factory.tick()["reason"]
+    assert "Codex" in reason and "Claude" in reason
+    meters(codex=10, claude=86)
+    PlanMeterReading.objects.filter(provider="codex").update(session_percent=100)
+    assert "session" in factory.tick()["reason"]
     meters(stale=True)
     assert "fresh" in factory.tick()["reason"]
     assert not SourceDownload.objects.exists()
@@ -205,7 +213,7 @@ def test_nothing_starts_without_room_on_both_plans(almonium):
 def test_a_paused_account_is_no_room_however_empty_its_week(almonium):
     from almonium_studio.catalog.models import PlanAccountPause
 
-    meters(codex=5)
+    meters(codex=5, claude=100)
     PlanAccountPause.objects.create(provider="codex", account=".x")
 
     assert "No open Codex account" in factory.tick()["reason"]
@@ -725,3 +733,18 @@ def test_a_book_marked_no_more_spending_is_passed_over_and_the_next_one_is_made(
 
     Work.objects.filter(pk=held.work_id).update(no_spending=False)
     assert factory.tick()["started"] == held.slug
+
+
+def test_factory_respects_pinned_source_checker_and_skips_an_unavailable_writer(
+    almonium, settings, monkeypatch
+):
+    meters(codex=15, claude=100)
+    settings.SOURCE_CHECK_SEAT = "claude-code:sonnet"
+    settings.ADAPTATION_GENERATOR = "claude-code:opus"
+    monkeypatch.setattr(
+        factory.rest_requests, "start_requested", lambda: pytest.fail("closed writer")
+    )
+    assert "source checker" in factory.tick()["reason"]
+    assert not SourceDownload.objects.exists()
+    settings.SOURCE_CHECK_SEAT = "balanced:low"
+    assert factory.tick()["started"]

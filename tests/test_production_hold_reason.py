@@ -83,10 +83,10 @@ def test_a_job_refused_for_a_used_up_allowance_makes_the_book_wait_not_hold():
 
     # a refusal from before this production is an old story
     _job(source, "Chapter 0 window 1/1: Allowance used up: old", hours_ago=5)
-    assert _refusal(production, state, "B2") is None
+    assert _refusal(production, state, "B2", "source") is None
     # a failure of its own is for the step's counters
     _job(source, "Chapter 3 window 1/2: ValueError: the answer did not complete validation.")
-    assert _refusal(production, state, "B2") is None
+    assert _refusal(production, state, "B2", "source") is None
 
     _job(
         source,
@@ -94,7 +94,7 @@ def test_a_job_refused_for_a_used_up_allowance_makes_the_book_wait_not_hold():
         "limit. Visit https://chatgpt.com/settings/usage or try again at Oct 30th, 2026 7:43 PM. "
         "— retry reuses validated windows.",
     )
-    waiting = _refusal(production, state, "B2")
+    waiting = _refusal(production, state, "B2", "source")
 
     assert waiting.startswith(
         "The plan's allowance is used up, said the 'chapter_analysis' job: Allowance used up"
@@ -104,7 +104,7 @@ def test_a_job_refused_for_a_used_up_allowance_makes_the_book_wait_not_hold():
     # the refused attempt's start is given back
     assert state["starts"] == {"probe B2": 0}
     # asked again on the next tick, it is the same refusal: no second refund
-    assert _refusal(production, state, "B2") == waiting
+    assert _refusal(production, state, "B2", "source") == waiting
     assert state["starts"] == {"probe B2": 0}
 
 
@@ -119,12 +119,12 @@ def test_a_refused_book_tries_again_once_the_wait_is_over():
     source, production = _book("w1")
     _job(source, "Allowance used up: You've hit your 5-hour limit")
     state = {"editions": {}, "starts": {}, "log": []}
-    assert _refusal(production, state, "B2")
+    assert _refusal(production, state, "B2", "source")
 
     for key in state["refusals"]:
         state["refusals"][key] = (timezone.now() - REFUSAL_RETRY - timedelta(minutes=1)).isoformat()
 
-    assert _refusal(production, state, "B2") is None
+    assert _refusal(production, state, "B2", "source") is None
 
 
 @pytest.mark.django_db
@@ -135,9 +135,9 @@ def test_a_reviewer_refused_by_type_name_alone_is_a_refusal_too():
 
     source, production = _book("w4")
     _job(source, "AllowanceUsedUp", stage="translate", version="translation-review-v3")
-    state = {"editions": {}, "starts": {"review fr": 1}, "log": []}
+    state = {"editions": {"fr": str(source.id)}, "starts": {"review fr": 1}, "log": []}
 
-    waiting = _refusal(production, state, "fr")
+    waiting = _refusal(production, state, "fr", "review")
 
     assert waiting.startswith("The plan's allowance is used up, said the 'translate' job")
     assert state["starts"] == {"review fr": 0}
@@ -175,12 +175,14 @@ def test_a_translation_chapter_refused_by_the_plan_makes_the_language_wait():
     )
     state = {"editions": {"fr": str(translation.id)}, "starts": {"translation fr": 2}, "log": []}
 
-    waiting = _refusal(production, state, "fr")
+    waiting = _refusal(production, state, "fr", "translate")
 
     assert waiting.startswith("The plan's allowance is used up, said the 'model call' job")
     assert state["starts"] == {"translation fr": 1}
     # another language of the same book does not wait for it
-    assert _refusal(production, {"editions": {}, "starts": {}, "log": []}, "es") is None
+    assert (
+        _refusal(production, {"editions": {}, "starts": {}, "log": []}, "es", "translate") is None
+    )
 
 
 @pytest.mark.django_db
@@ -195,9 +197,9 @@ def test_a_job_that_could_not_reach_its_provider_makes_the_book_wait():
         stage="adapt",
         version="fidelity-audit-v1",
     )
-    state = {"editions": {}, "starts": {}, "log": []}
+    state = {"editions": {"B2": str(source.id)}, "starts": {}, "log": []}
 
-    assert "could not be reached" in _refusal(production, state, "B2")
+    assert "could not be reached" in _refusal(production, state, "B2", "audit")
 
 
 @pytest.mark.django_db
@@ -213,9 +215,9 @@ def test_a_book_whose_every_claude_account_is_paused_waits_for_one():
         stage="adapt",
         version="fidelity-audit-v1",
     )
-    state = {"editions": {}, "starts": {}, "log": []}
+    state = {"editions": {"B2": str(source.id)}, "starts": {}, "log": []}
 
-    assert "No Claude account is open" in _refusal(production, state, "B2")
+    assert "No Claude account is open" in _refusal(production, state, "B2", "audit")
 
 
 @pytest.mark.django_db

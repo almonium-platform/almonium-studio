@@ -448,3 +448,35 @@ def test_ordered_publication_waits_for_both_jobs(target, monkeypatch):
     target.save()
     translations_tasks.publish_assessed_translation.run(str(target.pk))
     assert sent == [str(target.pk)]
+
+
+def test_a_held_judge_leaves_slots_for_the_remaining_batches(target, monkeypatch):
+    monkeypatch.setattr(cefr, "MAX_SECTIONS", 1)
+    run = start(target)
+    sent = []
+
+    def send(request):
+        sent.append(request)
+        return SimpleNamespace(pk=str(len(sent)))
+
+    monkeypatch.setattr(outside_calls, "queue", send)
+    monkeypatch.setattr(outside_calls, "answer_of", lambda _: {"status": "held"})
+    assert cefr.advance(run.pk) == 20
+    assert len(sent) == 4
+    for request in sent:
+        if request["seat"].startswith("codex:"):
+            answer(request, ["B1"])
+    assert cefr.advance(run.pk) == 20
+    assert len(sent) == 6
+    assert all(r["seat"].startswith("codex:") for r in sent[4:])
+    for request in sent[4:]:
+        answer(request, ["B1"])
+    assert 0 < cefr.advance(run.pk) <= 300
+    assert not cefr.current(target)
+    assert cefr.advance(run.pk) == 20
+    assert len(sent) == 10
+    for request in sent[6:]:
+        assert request["seat"].startswith("claude-code:")
+        answer(request, ["B2"])
+    assert cefr.advance(run.pk) is None
+    assert cefr.current(target)

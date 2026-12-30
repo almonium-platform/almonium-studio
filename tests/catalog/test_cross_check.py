@@ -430,6 +430,12 @@ def test_the_two_checks_of_a_text_do_not_wait_for_each_other(source):
     assert busy(source.work_id, but=second)
     PipelineRun.objects.filter(pk=second.pk).update(status=PipelineRun.Status.RUNNING)
     assert busy(source.work_id, but=first)
+    third = queued(PipelineRun.Stage.DOUBTS)
+    assert busy(source.work_id, own=third)
+    PipelineRun.objects.filter(pk=first.pk).update(status=PipelineRun.Status.SUCCEEDED)
+    assert not busy(source.work_id, but=second)
+    PipelineRun.objects.filter(pk=third.pk).update(status=PipelineRun.Status.RUNNING)
+    assert busy(source.work_id, but=second)
 
 
 def test_a_book_another_job_takes_up_meanwhile_is_corrected_later(source, monkeypatch):
@@ -653,3 +659,24 @@ def test_a_doubled_word_before_a_mark_is_left_to_a_reader(source):
     source.blocks.filter(block_id="c1.p13").update(text=plain)
     ((gone,),) = cross_check.edits(source, [_doubled(plain, "to")]).values()
     assert plain[: gone.start] + plain[gone.end :] == "He went down to the sea that evening."
+
+
+def test_when_first_reader_is_held_the_second_still_reads_without_changing_the_book(
+    source, monkeypatch
+):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    asked = _models(monkeypatch, claude_code=("held", ""), codex=MISPRINT)
+    run = _run(source)
+    assert run.status == PipelineRun.Status.QUEUED
+    assert len(asked) == 2 and asked[-1]["seat"].startswith("codex:")
+    assert source.blocks.get(block_id="c1.p13").text == OURS
+
+
+def test_two_held_source_readers_wake_when_either_returns(source, monkeypatch):
+    _library(monkeypatch, [GUTENBERG], {GUTENBERG["pageUrl"]: _text(THEIRS, SECOND)})
+    _models(monkeypatch, claude_code=("held", ""), codex=("held", ""))
+    monkeypatch.setattr("almonium_studio.spending.plan_health.is_open", lambda plan: False)
+    run = _run(source)
+    wait = WaitingJob.objects.get(task=cross_check_text.name, arguments=[str(run.pk)])
+    assert {p.split(":")[0] for p in wait.plan.split("|")} == {"codex", "claude-code"}
+    assert source.blocks.get(block_id="c1.p13").text == OURS

@@ -366,9 +366,8 @@ def waits_for() -> str:
 
     from almonium_studio.spending.plan_health import plan_of_seat
 
-    # A tier waits on the clock so either provider can take it on the next pass.
     lines = tiers.lines(settings.SOURCE_CHECK_SEAT)
-    return plan_of_seat(gateway.route(lines[0])) if len(lines) == 1 else ""
+    return "|".join(sorted({plan_of_seat(gateway.route(line)) for line in lines}))
 
 
 @transaction.atomic

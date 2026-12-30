@@ -598,3 +598,24 @@ def test_the_translator_is_the_model_of_the_translation_not_of_the_summaries_aft
     succeeded("literary-chapter-summary", "codex", "gpt-5.6-terra")
 
     assert _translated_by(edition) == ("claude-code", "claude-opus-5-6")
+
+
+def test_unavailable_first_editor_does_not_block_any_window_or_publish_partial_findings():
+    from almonium_studio.ai.cli_calls import NetworkDown
+    from tests.catalog.test_ai_translation import _two_chapters
+
+    _, edition, translator = _two_chapters()
+    run_translation_inline(str(edition.id), tier="codex", provider=translator(second_fails=False))
+
+    class Away:
+        def respond(self, body):
+            raise NetworkDown("offline")
+
+    other = FakeReviewer([])
+    with pytest.raises(NetworkDown):
+        review_translation(str(edition.id), providers={"claude-code": Away(), "codex": other})
+    assert len(other.bodies) == 2
+    assert not edition.text_quality_findings.exists()
+    back = FakeReviewer([])
+    result = review_translation(str(edition.id), providers={"claude-code": back, "codex": other})
+    assert result.status == "succeeded" and len(other.bodies) == len(back.bodies) == 2

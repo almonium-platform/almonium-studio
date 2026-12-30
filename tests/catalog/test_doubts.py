@@ -207,3 +207,29 @@ def test_a_noted_doubt_is_looked_at_again_when_a_copy_was_found(source, level, m
     assert not source.warnings.filter(code=doubts.NOTE_CODE).exists()
     # settled: nothing is left to look at again
     assert not doubts.remarks(source, again=True)
+
+
+def test_a_deferred_look_keeps_one_receipt_across_recovery_and_duplicate_messages(source, level):
+    from celery.exceptions import Ignore
+
+    from almonium_studio.catalog.models import JobDispatch, WaitingJob
+    from almonium_studio.jobs.delivery import Delivery
+
+    run = doubts.queue(source)
+    PipelineRun.objects.filter(pk=run.pk).update(updated_at=timezone.now() - 2 * doubts.QUIET)
+    assert JobDispatch.objects.exists()
+    assert doubts.send_quiet_again() == 0
+    JobDispatch.objects.all().delete()
+
+    def receive(task_id):
+        settle_doubts.push_request(id=task_id)
+        try:
+            return Delivery(settle_doubts, (str(run.pk),), {})
+        finally:
+            settle_doubts.pop_request()
+
+    receive("one").defer(300, plan="claude-code")
+    assert doubts.send_quiet_again() == 0
+    with pytest.raises(Ignore):
+        receive("two")
+    assert WaitingJob.objects.get().plan == "claude-code"

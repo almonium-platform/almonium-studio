@@ -99,7 +99,7 @@ def hold(task, args: list, *, plan: str, seconds: int) -> None:
     """Neither a closed plan nor a spending hold uses up the job's tries."""
     from almonium_studio.spending import plan_health
 
-    if plan and not plan_health.is_open(plan):
+    if plan and not any(plan_health.is_open(p) for p in plan.split("|")):
         pause(task, args, seconds=PLAN_REST, plan=plan)
     else:
         pause(task, args, seconds=seconds, reason="allowance")
@@ -144,7 +144,7 @@ def send_due() -> int:
         due = list(ready.exclude(plan__in=closed).order_by("due_at")[:ROUND])
         for plan in closed:
             first = ready.filter(plan=plan).order_by("due_at").first()
-            if first is not None and plan_health.take_trial(plan):
+            if first is not None and any(plan_health.take_trial(p) for p in plan.split("|")):
                 due.append(first)
         _send(due)
     return len(due) + outbox.relay(ROUND)
@@ -179,7 +179,13 @@ def _closed_plans() -> list[str]:
     from almonium_studio.spending import plan_health
 
     waited_for = WaitingJob.objects.exclude(plan="").order_by().values_list("plan", flat=True)
-    return [plan for plan in waited_for.distinct() if not plan_health.is_open(plan)]
+    # Independent readers can be missing on several plans. One coming
+    # back is enough to finish its share, then the job parks on the rest.
+    return [
+        plan
+        for plan in waited_for.distinct()
+        if not any(plan_health.is_open(p) for p in plan.split("|"))
+    ]
 
 
 def overdue(after: timedelta = OVERDUE) -> list[WaitingJob]:

@@ -2554,3 +2554,53 @@ def test_a_step_the_database_always_refuses_holds_the_book_at_last(world, monkey
 
     assert run.summary["held_for"] == ["broken"]
     assert "kept breaking: deadlock detected" in run.error and "DETAIL" not in run.error
+
+
+def test_a_parked_probe_stops_its_clock_but_never_the_requested_translation(translating):
+    from almonium_studio.jobs import waiting
+    from almonium_studio.levels.adaptation_floor import PROBE_VERSION
+    from almonium_studio.levels.tasks import run_floor_probe
+
+    world = translating
+    run = queue_production(world.source.pk, ["B2"], languages=["uk"])
+    probe = PipelineRun.objects.create(
+        edition=world.source,
+        stage="adapt",
+        processor_version=PROBE_VERSION,
+        summary={"target_level": "B2"},
+        idempotency_key="parked",
+    )
+    waiting.later(run_floor_probe.name, [str(probe.pk)], seconds=60, plan="claude-code")
+    PipelineRun.objects.create(
+        edition=world.source,
+        stage="book_summary",
+        status="failed",
+        error="Allowance used up: Claude",
+        idempotency_key="other",
+    )
+    assert not advance(run.id)
+    run.refresh_from_db()
+    assert world.calls == ["translation uk codex"]
+    assert any("waiting for claude-code" in entry["note"] for entry in run.summary["log"])
+    assert "probe B2" not in run.summary["starts"]
+
+
+def test_a_language_waiting_for_an_editor_yields_to_the_next_requested_language(translating):
+    from almonium_studio.jobs import waiting
+    from almonium_studio.translations.tasks import review_edition_translation
+
+    world = translating
+    run = queue_production(world.source.pk, [], languages=["uk", "fr"])
+    assert not advance(run.pk)
+    edition = world.written("uk")
+    assert not advance(run.pk)
+    wait = waiting.later(
+        review_edition_translation.name, [str(edition.pk), None], seconds=60, plan="claude-code"
+    )
+    for _ in range(2):
+        assert not advance(run.pk)
+    assert world.calls == ["translation uk codex", "translation fr codex"]
+    wait.delete()
+    world.reviewed(edition)
+    world.reviewed(world.written("fr"))
+    assert run_to_the_end(run).status == "succeeded"

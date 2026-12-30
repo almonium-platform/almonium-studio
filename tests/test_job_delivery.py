@@ -179,3 +179,30 @@ def test_a_closed_plan_and_budget_do_not_use_up_a_jobs_tries(monkeypatch):
         assert note.tries == 50 and note.plan == plan
         assert note.options["headers"]["studio_outages"] == 0
         note.delete()
+
+
+def test_two_closed_readers_resume_as_soon_as_either_is_available(monkeypatch):
+    from almonium_studio.ai.cli_calls import AllowanceUsedUp
+    from almonium_studio.jobs import independent
+    from almonium_studio.spending import plan_health
+
+    task = app.tasks["almonium_studio.catalog.tasks.run_floor_probe"]
+    opened = set()
+    monkeypatch.setattr(plan_health, "is_open", lambda plan: plan in opened)
+    monkeypatch.setattr(plan_health, "take_trial", lambda plan: False)
+
+    def closed(reader):
+        raise AllowanceUsedUp(reader)
+
+    monkeypatch.setattr(task, "run", lambda: independent.panel(["Claude", "Codex"], closed))
+    with worker(task), pytest.raises(Ignore):
+        task()
+    note = WaitingJob.objects.get()
+    assert set(note.plan.split("|")) == {"claude-code", "codex"}
+    WaitingJob.objects.update(due_at=timezone.now())
+    sent = []
+    monkeypatch.setattr(app, "send_task", lambda name, **kw: sent.append(name))
+    assert waiting.send_due() == 0
+    opened.add("codex")
+    assert waiting.send_due() == 1
+    assert sent == [task.name]

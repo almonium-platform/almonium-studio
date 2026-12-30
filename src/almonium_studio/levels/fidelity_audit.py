@@ -54,11 +54,10 @@ from almonium_studio.catalog.models import (
     PromptTemplate,
     TextQualityFinding,
 )
-from almonium_studio.jobs import outbox
+from almonium_studio.jobs import independent, outbox
 from almonium_studio.jobs.causes import StillRunning
 from almonium_studio.jobs.handover import leave_if_asked
 from almonium_studio.jobs.heartbeat import heartbeat
-from almonium_studio.jobs.side_by_side import side_by_side
 from almonium_studio.jobs.watch import take_back
 from almonium_studio.levels.adaptation import (
     PILOT_VERSIONS,
@@ -605,14 +604,16 @@ def _cross_checked(run, reads: list[dict], specs: list[dict], pairs, language, p
         match["raised_by"].append(second["model"])
         match["severity"] = max(match["severity"], issue["severity"], key=STRICTNESS.index)
     opinions = []
-    for asked, raiser in ((specs[1], first["model"]), (specs[0], second["model"])):
+
+    def confirm(asked):
+        raiser = first["model"] if asked is specs[1] else second["model"]
         items = [
             issue
             for issue in merged
             if issue["severity"] == "material" and issue["raised_by"] == [raiser]
         ]
         if not items:
-            continue
+            return
         ai, verdicts = _second_opinion(run, asked, items, pairs, language, provider)
         opinions.append(ai)
         for index, issue in enumerate(items):
@@ -625,6 +626,8 @@ def _cross_checked(run, reads: list[dict], specs: list[dict], pairs, language, p
             }
             if not confirmed:
                 issue["severity"] = "uncertain"
+
+    independent.panel(reversed(specs), confirm)
     return {
         "prompt_version": first["prompt_version"],
         "model": " + ".join(read["model"] for read in reads),
@@ -733,8 +736,8 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
     alive = ExitStack()
     alive.enter_context(heartbeat(run.id))
     try:
-        reads = []
-        for auditor in specs:
+
+        def read(auditor):
             configuration, prompt = _configuration(auditor)
             results = [
                 _audit_window(
@@ -750,7 +753,9 @@ def audit_pilot(pilot_id, *, provider=None) -> dict:
                 )
                 for part in _windows(pairs, auditor)
             ]
-            reads.append(_review(results, auditor, len(pairs)))
+            return _review(results, auditor, len(pairs))
+
+        reads = independent.panel(specs, read)
         review = (
             reads[0]
             if len(reads) == 1
@@ -1121,8 +1126,10 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
     covered = read_by_all(edition, specs) if records else set()
 
     def read(sequence: int) -> tuple[dict, set[str]]:
-        reads, pairs, seen = [], [], None
-        for auditor, plan, (configuration, prompt) in zip(specs, plans, configured, strict=True):
+        def one(auditor):
+            index = specs.index(auditor)
+            plan = plans[index]
+            configuration, prompt = configured[index]
             windows = [w for w in plan["windows"] if w["data"]["chapter_sequence"] == sequence]
             results = [
                 result
@@ -1141,12 +1148,13 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
                 is not None
             ]
             pairs = [pair for window in windows for pair in window["data"]["blocks"]]
-            reads.append(_review(results, auditor, len(pairs)))
-            # a paragraph was read here when both were sent it: one auditor's reading alone
-            # (the other's was cut off, and found the paragraph read when it started again)
-            # does not stand in for what the two found in it together
-            seen = _sent(results) if seen is None else seen & _sent(results)
-        return _cross_checked(run, reads, specs, pairs, edition.language, provider), seen
+            return _review(results, auditor, len(pairs)), pairs, _sent(results)
+
+        answers = independent.panel(specs, one)
+        reads = [review for review, _, _ in answers]
+        # A paragraph counts only where both were sent it.
+        seen = set.intersection(*(sent for _, _, sent in answers))
+        return _cross_checked(run, reads, specs, answers[-1][1], edition.language, provider), seen
 
     sequences = [chapter["sequence"] for chapter in chapters]
     by_chapter, sent = {}, set()
@@ -1158,7 +1166,7 @@ def _run_cross_checked_audit(run, edition, specs: list[dict], provider) -> None:
         run.progress = int(95 * len(by_chapter) / len(sequences))
         run.save(update_fields=["summary", "progress", "updated_at"])
 
-    side_by_side(read, sequences, take)
+    independent.across(read, sequences, take)
     reviews = [by_chapter[sequence] for sequence in sequences]
     if _edition_audit_hash(edition, specs) != run.input_hash:
         raise ValueError("The text changed during the audit; queue it again.")

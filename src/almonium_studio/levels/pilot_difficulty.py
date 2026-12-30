@@ -38,6 +38,7 @@ from almonium_studio.difficulty.chapter_analysis import (
     window_parts,
 )
 from almonium_studio.difficulty.chapter_projections import LEVELS, percentile
+from almonium_studio.jobs import independent
 from almonium_studio.jobs.heartbeat import heartbeat
 from almonium_studio.levels.adaptation import PILOT_VERSIONS
 
@@ -204,7 +205,7 @@ def panel_readings(read, specs: list[dict], readings: int, standing=None) -> lis
 
     def verdicts(count: int) -> list[dict]:
         have = standing(count) if standing else [None] * len(specs)
-        return [made or read(spec, count) for spec, made in zip(specs, have, strict=True)]
+        return independent.panel(specs, lambda spec: read(spec, count), standing=have)
 
     full = standing(readings) if standing else None
     if full and all(full):
