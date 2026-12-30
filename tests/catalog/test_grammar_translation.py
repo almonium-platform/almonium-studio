@@ -96,3 +96,18 @@ def test_rejects_changed_examples(line):
             json.dumps({"notes": [{"index": 0, "label": "Past", "explanation": line}]}),
             [grammar._mask({"label": "Past", "explanation": "He “read”."})],
         )
+
+
+def test_english_sentence_punctuation_is_not_doubled_in_saved_translations(passage):
+    passage.grammar_translations = {
+        "uk": {
+            "notes": [
+                {"label": "Дієслово", "explanation": "Це форма “read.”."},
+                {"label": "Назва", "explanation": "Назву “Dr. Smith” залишаємо без змін."},
+            ]
+        }
+    }
+    passage.save()
+    notes = grammar.translate(passage.pk, "uk", generate=False)["notes"]
+    assert notes[0]["explanation"] == "Це форма “read”."
+    assert notes[1]["explanation"] == "Назву “Dr. Smith” залишаємо без змін."

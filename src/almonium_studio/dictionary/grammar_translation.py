@@ -102,6 +102,21 @@ def _restore(text, batch):
     return translated
 
 
+def _completed(translated):
+    # English often puts a sentence's full stop inside the closing quote.
+    # The translator sees a placeholder and can supply another stop outside.
+    return {
+        "status": "completed",
+        "notes": [
+            {
+                **note,
+                "explanation": re.sub(r"""(?<=[a-z])\.([”’"'])\.""", r"\1.", note["explanation"]),
+            }
+            for note in translated
+        ],
+    }
+
+
 @transaction.atomic
 def translate(key, target, *, generate):
     jobs = PassageResolution.objects.filter(pk=key, status="completed")
@@ -117,7 +132,7 @@ def translate(key, target, *, generate):
     translations = job.grammar_translations or {}
     state = translations.get(target)
     if state and "notes" in state:
-        return {"status": "completed", "notes": state["notes"]}
+        return _completed(state["notes"])
     if not generate:
         return {"status": "unresolved"}
 
@@ -151,4 +166,4 @@ def translate(key, target, *, generate):
     if done or dirty:
         job.grammar_translations = translations
         job.save(update_fields=["grammar_translations"])
-    return {"status": "completed", "notes": translated} if done else {"status": "pending"}
+    return _completed(translated) if done else {"status": "pending"}
