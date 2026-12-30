@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from django.db.models import Count, Q
 
+from almonium_studio.catalog import library_queue
 from almonium_studio.catalog.book_worth import TRANSLATIONS
 from almonium_studio.catalog.catalogue import language_name
 from almonium_studio.catalog.models import Chapter, Edition, EditionArtifact, PipelineRun, Work
@@ -52,7 +53,12 @@ class Book:
     samples: list[tuple[str, Edition]] = field(default_factory=list)
     full: list[tuple[str, Edition]] = field(default_factory=list)
     translations: list[Edition] = field(default_factory=list)
+    jobs: set[str] = field(default_factory=set)
     cautions: list[str] = field(default_factory=list)
+
+    @property
+    def job_labels(self):
+        return sorted(self.jobs)
 
     @property
     def probe_cells(self):
@@ -263,17 +269,20 @@ def _books():
     for book in books.values():
         key = book.source.pk
         book.classify(finished[key], results[key], book.work.pk in busy)
-    return list(books.values())
+    return list(books.values()), library_queue.annotate(books, editions)
 
 
 def overview(params):
-    books = _books()
+    books, capacity = _books()
     lang = params.get("lang", "")
     translated = params.get("translated", "")
     query = params.get("q", "").strip()
     shortlist = params.get("shortlist") == "1"
     sort = params.get("sort", "")
-    selected = set(params.get("show", "").split(",")) & (STAGES | GAPS | PROBES).keys()
+    selected = (
+        set(params.get("show", "").split(","))
+        & (STAGES | GAPS | PROBES | library_queue.FILTERS).keys()
+    )
     selected.discard("all")
     scope = [
         b
@@ -319,6 +328,9 @@ def overview(params):
         "slugs": "\n".join(b.source.slug for b in matched),
         "stages": list(choices(STAGES)),
         "gaps": list(choices(GAPS)),
+        "queue": list(choices(library_queue.FILTERS)),
+        "capacity": capacity,
+        "estimates": library_queue.estimates(),
         "probes": list(choices(PROBES)),
         "show": ",".join(sorted(selected)),
         "q": query,

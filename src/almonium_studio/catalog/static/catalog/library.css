@@ -63,3 +63,11 @@
   .lib-tools label { grid-column: 2 / -1; }
   .lib-tools a { text-align: center; }
 }
+
+.lib-plans { display: flex; gap: .4rem 1.2rem; flex-wrap: wrap; font-size: .8rem; margin: .8rem 0; }
+.lib-plans b { margin-right: .2rem; }
+.library tbody th .lib-job { color: var(--accent); font-weight: 600; }
+.lib-costs summary { font-weight: 600; color: var(--accent); }
+.lib-costs table { max-width: 60rem; }
+.lib-costs label { margin-top: .75rem; display: inline-flex; gap: .5rem; align-items: center; }
+.lib-costs input { width: 7rem; padding: .4rem; }

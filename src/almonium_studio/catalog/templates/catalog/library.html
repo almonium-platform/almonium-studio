@@ -39,6 +39,11 @@
       {% endfor %}
     </div>
     <div class="lib-options">
+      <div><strong>Queue</strong>
+        {% for item in queue %}
+        <button type="submit" name="show" value="{{ item.value }}" aria-pressed="{{ item.active|yesno:'true,false' }}">{{ item.label }} <b>{{ item.count }}</b></button>
+        {% endfor %}
+      </div>
       <div><strong>Probes</strong>
         {% for item in probes %}
         <button type="submit" name="show" value="{{ item.value }}" aria-pressed="{{ item.active|yesno:'true,false' }}">
@@ -53,9 +58,26 @@
       </div>
     </div>
   </form>
+  <div class="lib-plans">
+    {% for provider, reason in capacity %}
+      <span title="{{ reason|default:'Subscription capacity available' }}"><b class="{% if reason %}lib-warning{% else %}lib-ok{% endif %}">●</b> {% if reason %}{{ reason }}{% else %}{{ provider }} available{% endif %}</span>
+    {% endfor %}
+  </div>
+  <details class="lib-help lib-costs">
+    <summary>Estimate quota by task and provider</summary>
+    <label>Number of new requests <input type="number" id="quota-requests" value="100" min="1" max="100000" step="1"></label>
+    <p>Public books over the past 30 days. Each row uses the average cost of successful subscription purchases for this task. Points measure a share of one account’s week. A book can require many requests. A translation purchase can cover a whole edition. Cached answers and API keys are excluded.</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Work</th><th>Provider</th><th>Purchases</th><th>Estimated plan cost</th><th>Weekly points</th></tr></thead>
+      <tbody>{% for label, provider, n, cost, points in estimates %}
+        <tr><th scope="row">{{ label }}</th><td>{{ provider }}</td><td>{{ n|thousands }}</td><td data-cost="{{ cost|floatformat:'8u' }}">~${{ cost|floatformat:2 }}</td><td data-points="{{ points|floatformat:'8u' }}">~{{ points|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5">No recent subscription purchases for public books.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
   <details class="lib-help">
     <summary>How counts and filters work</summary>
     <p>Each public work with an original counts once per category. Counts follow the search, languages and shortlist. Select several categories to find books matching all of them. The shortlist keeps published originals and skips long books, paused books, spending holds and active jobs.</p>
+    <p>Runnable means queued work with an available starting provider. A second reader may still be needed. Provider waits include parked jobs and queued jobs without a fresh open route. One book can have several jobs. A production pause stops new starts while existing jobs keep their own status. Source checks, writing, chapter analysis, audits, translation review and book descriptions appear here. Worker and offline queues are on the dashboard.</p>
     <p>Dry imports came in for the shelf alone and have no chapter analysis, level, summary, pitch, subjects, probes or writing yet. Offline vocabulary counts can already exist. Analysis shows recorded successes or saved results on the original. Senses shows how many chapters of a published original have a saved dictionary analysis.</p>
     <p>One chapter means a written Studio sample, sometimes a short opening plus the next chapter or a whole tale. Samples skip probes. Full adaptations show the level targeted. Probe gaps start from the original or a reached level and exclude lower levels already tried or written in full. Missing English shows non-English originals without a written English translation, human or machine.</p>
   </details>
@@ -83,6 +105,7 @@
             <a href="{% url 'catalog:edition-detail' book.source.id %}">{{ book.work.title }}</a>
             {% if "dry" in book.flags %}<span class="status">Dry</span>{% endif %}
             <small>{{ book.work.author }} · {{ book.source.language|upper }}{% if book.source.cefr_level %} {{ book.source.cefr_level }}{% endif %} · {{ book.source.word_count|thousands }} words{% if book.work.shelf_score %} · ★ {{ book.work.shelf_score }}{% endif %}</small>
+            {% for job in book.job_labels %}<small class="lib-job">{{ job }}</small>{% endfor %}
             {% if book.cautions %}<small class="lib-warning">{{ book.cautions|join:" · " }}</small>{% endif %}
           </th>
           <td>{% if "chapters" in book.flags %}<b class="lib-ok" aria-label="Chapter analysis complete" title="Chapter analysis complete">✓</b>{% else %}–{% endif %}</td>

@@ -2373,3 +2373,18 @@ account at call time.
 Opus and Fable for frontier. It can cross tiers when needed. Only adapters that
 can disable tools receive learner text. A refusal goes to another provider without
 the batch retry delay. The worker starts no further calls after 25 seconds.
+
+### Library work during a plan outage
+
+Open **Library overview → Queue**. Combine a provider wait with **Runnable** to
+find books with other queued work that can start. Expand the quota estimate to
+price a chosen number of similar purchases using the last 30 days of public books.
+Each line covers one task on one provider. One book can take many calls and some
+ledger entries cover a whole translation. The estimate excludes cached responses
+and API keys. A weekly point is one percent of a single account's allowance.
+
+A provider wait belongs to the clock. A plan field such as
+`claude-code|codex` lets either plan wake the same delivery. A successful partial
+pass can leave a wait for just one plan. Do not send a second copy or restart the
+production. The dashboard's production pause prevents new starts while already
+dispatched jobs keep their receipts. The factory switch controls new books.

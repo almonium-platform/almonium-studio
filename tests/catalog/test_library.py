@@ -150,7 +150,9 @@ def test_shortlist_filters_and_copies_every_match_across_pages(
     edition("E")
     Work.objects.filter(slug="E").update(no_spending=True)
     BookPause.objects.create(edition=edition("F"))
-    with django_assert_num_queries(9):
+    monkeypatch.setattr(library.library_queue.factory, "capacity", lambda **kw: {})
+    # One query each for the receipts and current jobs, regardless of book count.
+    with django_assert_num_queries(11):
         result = library.overview({"sort": "short", "shortlist": "1"})
     assert result["matched"] == 2
     assert result["slugs"] == "B\nA"
@@ -172,3 +174,53 @@ def test_read_only_staff_page_excludes_private_owned_and_withdrawn_books(admin_c
     assert "No books match" in page.content.decode()
     assert page.context["total"] == 0
     assert not PipelineRun.objects.exists()
+
+
+def test_available_panel_and_parked_job_are_filterable_on_the_same_book(settings, admin_client):
+    from almonium_studio.catalog.models import PlanMeterReading
+    from almonium_studio.jobs import waiting
+    from almonium_studio.levels.tasks import run_floor_probe
+
+    settings.DIFFICULTY_JUDGES = "claude-code:opus,codex:sol"
+    for plan, used in (("claude-code", 100), ("codex", 45)):
+        PlanMeterReading.objects.create(provider=plan, account="home", week_percent=used)
+    book = edition("A")
+    run(book, "adapt", status="queued", version=PROBE_VERSION, target_level="B2")
+    probe = book.pipeline_runs.get()
+    waiting.later(run_floor_probe.name, [str(probe.pk)], plan="claude-code", seconds=60)
+    run(book, "chapter_analysis", status="queued")
+    run(edition("B"), "book_summary", status="queued")
+    BookPause.objects.create(edition=edition("C"))
+    assert matches("runnable,needs-claude-code") == ["A"]
+    assert matches("needs-claude-code") == ["A", "B"]
+    assert matches("needs-codex") == []
+    assert matches("paused") == ["C"]
+    page = admin_client.get(reverse("catalog:library"))
+    assert "Probe B2 · waiting for Claude" in page.content.decode()
+    assert "Chapter levels · can start on Codex" in page.content.decode()
+
+
+def test_plan_estimate_counts_only_paid_public_subscription_answers():
+    from decimal import Decimal
+
+    from almonium_studio.ai.pricing import plan_week_usd
+    from almonium_studio.catalog.library_queue import estimates
+    from almonium_studio.catalog.models import AIRun, ModelConfiguration, PromptTemplate
+
+    book = edition("A")
+    model = ModelConfiguration.objects.create(
+        name="writer", provider="codex", model="sol", purpose="level_adaptation"
+    )
+    prompt = PromptTemplate.objects.create(name="pilot", version=1, purpose="level_adaptation")
+    for account, status in [("home", "succeeded"), ("key-1", "succeeded"), ("home", "failed")]:
+        AIRun.objects.create(
+            edition=book,
+            model_configuration=model,
+            prompt_template=prompt,
+            plan_account=account,
+            status=status,
+            estimated_cost_usd=Decimal("0.10"),
+        )
+    [(label, provider, count, usd, points)] = list(estimates())
+    assert provider == "Codex" and count == 1 and usd == 10
+    assert round(points, 2) == round(1000 / plan_week_usd("codex", "home"), 2)
