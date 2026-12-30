@@ -33,9 +33,15 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 from kombu.exceptions import OperationalError
 
-from almonium_studio.ai import gateway
+from almonium_studio.ai import gateway, live
 from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
-from almonium_studio.ai.cli_calls import AllowanceUsedUp, NetworkDown, spent_by
+from almonium_studio.ai.cli_calls import (
+    AllowanceUsedUp,
+    CallFailed,
+    NetworkDown,
+    NoAnswerInTime,
+    spent_by,
+)
 from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import (
@@ -119,6 +125,7 @@ def _body(request: dict[str, Any], seat: Seat, search: bool) -> dict[str, Any]:
         "input": request["input"],
         "reasoning": {"effort": seat.effort or "medium"},
         "store": False,
+        **({"learner_text": True} if request.get("tier") else {}),
         "text": {
             "format": (
                 {"type": "json_schema", "name": "answer", "strict": True, "schema": schema}
@@ -345,6 +352,10 @@ def _purchase(
     try:
         response = receipts.buy(digest, attempt, seat.provider, "outside", send)
     except (AllowanceUsedUp, NetworkDown) as held:
+        if request.get("tier"):
+            if spent := spent_by(held):
+                _record(request, seat, digest, spent, error=type(held).__name__, started=started)
+            return {"status": "unavailable"}
         if managed:
             raise
         return {"status": "held", "reason": str(held)[:500]}
@@ -361,6 +372,14 @@ def _purchase(
                 started=started,
                 pipeline_run=pipeline_run,
             )
+        if request.get("tier") and isinstance(error, (CallFailed, OSError)):
+            if (
+                isinstance(error, CallFailed)
+                and not isinstance(error, NoAnswerInTime)
+                and not spent
+            ):
+                return {"status": "line_failed"}
+            return {"status": "unavailable"}
         if managed and not spent and retry.cause(error):
             raise
         return {"status": "failed", "error": str(error)[:500]}
@@ -398,25 +417,28 @@ def queue(request: dict[str, Any]):
 
     from almonium_studio.catalog.models import OutsideRequest
 
-    if not isinstance(request, dict) or not request.get("seat") or "input" not in request:
-        raise Refused("A request is one JSON object with a seat and an input")
-    # somebody is waiting on this one at a screen: it goes to the worker kept for such questions
-    live = bool(request.get("live"))
-    _seat_and_search(request["seat"])
-    # Image paths belong to the worker's filesystem. It validates and hashes the files before
-    # buying anything. Text requests, including every live word, can be coalesced at admission.
-    active_key = uuid.uuid4().hex if request.get("images") else identity(request)
+    if isinstance(request, dict) and "tier" in request:
+        live.choices(request)  # reject a mixed request before it reaches a worker
+        active_key = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+        urgent = True
+    else:
+        if not isinstance(request, dict) or not request.get("seat") or "input" not in request:
+            raise Refused("A request is one JSON object with a seat and an input")
+        urgent = bool(request.get("live"))
+        _seat_and_search(request["seat"])
+        # Image paths belong to the worker's filesystem.
+        active_key = uuid.uuid4().hex if request.get("images") else identity(request)
     row, created = OutsideRequest.objects.get_or_create(
         active_key=active_key,
         status=OutsideRequest.Status.QUEUED,
         defaults={
             "request": {k: v for k, v in request.items() if k != "live"},
-            "live": live,
+            "live": urgent,
             "redispatch_at": timezone.now(),
         },
     )
     promoted = (
-        live
+        urgent
         and not row.live
         and OutsideRequest.objects.filter(pk=row.pk, claim__isnull=True, status="queued").update(
             live=True, redispatch_at=timezone.now()
@@ -469,6 +491,55 @@ def recover_due():
         dispatch_due(request_id)
 
 
+def _answer_live(row, started_call):
+    """Coalesce by question at admission. Recover purchases by actual seat before routing."""
+    request = row.request
+    candidates = {
+        written: {
+            **request,
+            "seat": written,
+            "salt": [request["purpose"], request["tier"], request["salt"]],
+        }
+        for written in live.choices(request)
+    }
+    by_hash = {identity(candidate): candidate for candidate in candidates.values()}
+    saved = (
+        AIRun.objects.filter(
+            input_hash__in=by_hash, status=AIRun.Status.SUCCEEDED, prompt_template__name=PROMPT_NAME
+        )
+        .select_related("model_configuration")
+        .first()
+    )
+    if saved and saved.response_payload.get("text"):
+        return _said(saved, cached=True)
+    receipt = PurchaseReceipt.objects.filter(pk__in=by_hash, answer__isnull=False).first()
+    if receipt:
+        return ask(by_hash[receipt.pk], cached_only=True)
+
+    deadline = row.created_at + live.MAX_WAIT
+    refused = set()
+    # Try a different provider before a second line on the one that just failed.
+    choices = list(live.ranked(request))
+    while choices:
+        written, seat = choices.pop(0)
+        if seat.provider in refused:
+            continue
+        remaining = (deadline - timezone.now()).total_seconds()
+        if remaining < 2:
+            break
+        adapter = gateway.provider(seat, job=request["purpose"], live_timeout=min(12, remaining))
+        result = ask(candidates[written], provider=adapter, started_call=started_call)
+        if result["status"] == "line_failed":
+            choices.sort(key=lambda pair: pair[1].provider == seat.provider)
+            continue
+        if result["status"] != "unavailable":
+            return result
+        # The adapter has already tried the open accounts. Fable has a separate allowance.
+        if not written.startswith("claude-code:fable:"):
+            refused.add(seat.provider)
+    return {"status": "held", "reason": "No live provider available"}
+
+
 def answer_queued(request_id: str, time_limit=None) -> None:
     """Answer one queued request on this worker and keep what was said for the caller."""
 
@@ -492,15 +563,22 @@ def answer_queued(request_id: str, time_limit=None) -> None:
             logging.getLogger(__name__).warning("Could not update an entry draft", exc_info=True)
 
     try:
-        said = ask(
-            row.request,
-            started_call=lambda: active.update(answer={"phase": "GENERATING"}),
-            **(
-                {"preview": report_draft}
-                if row.live and row.request.get("purpose") == "lexicon_entry"
-                else {}
-            ),
-        )
+
+        def started():
+            active.update(answer={"phase": "GENERATING"})
+
+        if "tier" in row.request:
+            said = _answer_live(row, started)
+        else:
+            said = ask(
+                row.request,
+                started_call=started,
+                **(
+                    {"preview": report_draft}
+                    if row.live and row.request.get("purpose") == "lexicon_entry"
+                    else {}
+                ),
+            )
     except Refused as refused:
         said = {"status": "failed", "error": str(refused)}
     except Exception as error:  # noqa: BLE001 - the caller is waiting on this row, whatever broke

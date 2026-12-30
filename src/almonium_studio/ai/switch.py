@@ -55,6 +55,7 @@ class Job:
 
 
 GROUPS = {
+    "live": "Learner requests",
     "levels": "Levels",
     "translations": "Translations",
     "books": "About a book",
@@ -63,6 +64,9 @@ GROUPS = {
 }
 
 JOBS = (
+    Job("daily_read", "Daily Read", "live"),
+    Job("almo_chat", "Chat with Almo", "live"),
+    Job("sense_comparison", "Compare meanings", "live"),
     # levels
     Job("level_adaptation", "Writing a level", "levels"),
     Job("chapter-analysis", "Reading a chapter's level", "levels"),

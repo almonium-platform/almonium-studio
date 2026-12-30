@@ -249,7 +249,7 @@ class ClaudeCodeProvider:
         binary: str | None = None,
         timeout_seconds: float | None = None,
         runner: Callable[..., Any] = subprocess.run,
-        pause: Callable[[float], None] = time.sleep,
+        pause: Callable[[float], None] | None = time.sleep,
         accounts: Callable[[], list[Path]] = configured_accounts,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:

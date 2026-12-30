@@ -184,7 +184,7 @@ def together(first: dict[str, Any] | None, second: dict[str, Any]) -> dict[str, 
 
 
 def tried_twice(
-    call: Callable[[], dict[str, Any]], *, pause: Callable[[float], None] = time.sleep
+    call: Callable[[], dict[str, Any]], *, pause: Callable[[float], None] | None = time.sleep
 ) -> dict[str, Any]:
     """``call()``, and once more after a short pause if the CLI failed in passing.
 
@@ -209,6 +209,9 @@ def tried_twice(
         ) from error
     except RuntimeError as error:
         _raise_if_used_up(error)
+        if pause is None:
+            # Live calls switch providers instead of sleeping through the learner's deadline.
+            raise
         first = spent_by(error)
         logger.warning("A plan CLI call failed and is tried once more: %s", str(error)[:300])
     pause(RETRY_PAUSE_SECONDS)
@@ -283,7 +286,7 @@ def on_open_account(
     ask: Callable[[Path], dict[str, Any]],
     *,
     scope: str = "",
-    pause: Callable[[float], None] = time.sleep,
+    pause: Callable[[float], None] | None = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
     """``ask`` on the first of ``accounts`` that is not resting, tried twice as above.

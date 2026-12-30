@@ -154,7 +154,12 @@ def accounts_for(job: str, provider: str):
 
 
 def provider(
-    seat: Seat, *, job: str, claude_plans: set[str] | None = None, subscriptions_only: bool = False
+    seat: Seat,
+    *,
+    job: str,
+    claude_plans: set[str] | None = None,
+    subscriptions_only: bool = False,
+    live_timeout: float | None = None,
 ):
     """The caller for a seat. Every one answers ``respond(body)`` with a Responses-shaped body
     and checks the owner's monthly cap for its provider first (spending/budgets.py).
@@ -169,6 +174,17 @@ def provider(
     if claude_plans is not None and seat.provider != "claude-code":
         raise ValueError("A Claude plan request requires a Claude Code seat.")
     # imported here: the CLI providers read settings when they are built
+    options = {}
+    if live_timeout is not None:
+        from almonium_studio.ai import live
+
+        def available():
+            allowed = live.room(seat, job)
+            return [a for a in accounts_for(job, seat.provider)() if a.name in allowed]
+
+        options = dict(timeout_seconds=live_timeout, pause=None)
+    else:
+        available = accounts_for(job, seat.provider)
     if seat.provider == "claude-code":
         from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
         from almonium_studio.spending.plan_pause import open_claude_accounts
@@ -185,7 +201,7 @@ def provider(
                 ]
 
             return ClaudeCodeProvider(model=seat.model, accounts=subscriptions, plan_only=True)
-        return ClaudeCodeProvider(model=seat.model, accounts=accounts_for(job, "claude-code"))
+        return ClaudeCodeProvider(model=seat.model, accounts=available, **options)
     if seat.provider == "codex":
         from almonium_studio.ai.codex_provider import CodexProvider
 
@@ -198,7 +214,7 @@ def provider(
                 ]
 
             return CodexProvider(accounts=codex_plans)
-        return CodexProvider(accounts=accounts_for(job, "codex"))
+        return CodexProvider(accounts=available, **options)
     if seat.provider == "antigravity":
         from almonium_studio.ai.antigravity_provider import AntigravityProvider
         from almonium_studio.spending.plan_pause import open_antigravity_accounts

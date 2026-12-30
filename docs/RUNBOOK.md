@@ -2335,3 +2335,24 @@ price. docs/ALMONIUM_PIPELINE_DECISIONS.md, "Plan or API is one switch".
   ended. A level is tried once; start it again from the original's page.
 - **After the whole book is published** the sample is still in Studio, held as "replaced", at the
   slug the whole book was written under. Leave it: its chapter is part of the whole book.
+
+## Learner requests
+
+The product posts a text question to `internal/ai-requests/` and polls its ID.
+It supplies a purpose, tier, effort, instructions, input, JSON schema and a salt
+for the particular story attempt, message or word comparison. The queue coalesces
+identical questions. The live worker checks the ledger and saved receipts across
+eligible lines before selecting a seat. A paid answer keeps the actual seat and
+usage. Changing provider availability does not buy it again.
+
+Under **AI on this machine → Plan or API → By kind of job → Learner requests**
+choose how these calls are paid together or separately. The live worker honours
+the same account pauses, refusals and caps as the other workers. Within a tier it
+favours the plan with more room to its weekly, session or Fable limit. Readings
+older than 45 minutes are treated as unknown. The provider still checks each
+account at call time.
+
+`ai/live.py` tries Luna and Terra for fast, Sol and Sonnet for balanced, and Astra,
+Opus and Fable for frontier. It can cross tiers when needed. Only adapters that
+can disable tools receive learner text. A refusal goes to another provider without
+the batch retry delay. The worker starts no further calls after 25 seconds.

@@ -150,7 +150,7 @@ class CodexProvider:
         binary: str | None = None,
         timeout_seconds: float | None = None,
         runner: Callable[..., Any] = subprocess.run,
-        pause: Callable[[float], None] = time.sleep,
+        pause: Callable[[float], None] | None = time.sleep,
         accounts: Callable[[], list[Path]] = configured_accounts,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -281,6 +281,22 @@ class CodexProvider:
                     "mcp_servers={}",
                     "-c",
                     f"model_reasoning_effort={effort}",
+                    *(
+                        [
+                            "-c",
+                            "features.shell_tool=false",
+                            "-c",
+                            "features.unified_exec=false",
+                            "-c",
+                            "features.apps=false",
+                            "-c",
+                            "features.plugins=false",
+                            "-c",
+                            'web_search="disabled"',
+                        ]
+                        if body.get("learner_text")
+                        else []
+                    ),
                     *(["-c", 'web_search="live"'] if search else []),
                     *([] if prose else ["--output-schema", str(schema_path)]),
                     # the prompt comes on standard input; an open stdin would make the CLI wait
