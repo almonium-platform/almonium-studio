@@ -340,8 +340,9 @@ def _read(copy: dict, language: str) -> str:
         return copy["text"]  # its words are kept with the book: nothing is fetched
     lines = []
     # a copy somebody found may be kept on several pages: they are read one after another
-    for url in (copy["url"], *copy.get("further", [])):
-        fetched = download(url, copy["kind"])
+    further = copy.get("further") or []
+    for url in (copy["url"], *further):
+        fetched = download(url, copy["kind"], piece=bool(further))
         try:
             book = ingest_source(
                 fetched.path, edition_slug="copy", work_slug="copy", language=language

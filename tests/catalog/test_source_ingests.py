@@ -399,6 +399,18 @@ def test_an_audiobook_stub_is_refused_as_too_small(monkeypatch) -> None:
         source_download.download(GUTENBERG_EPUB, "gutenberg")
 
 
+def test_one_page_of_a_copy_kept_on_several_may_be_a_story_long(monkeypatch) -> None:
+    # Kafka's Ein Landarzt on Wikisource is fourteen pages, some of them a page of print
+    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(b"PK\x03\x04" + b"x" * 10_000)})
+
+    fetched = source_download.download(GUTENBERG_EPUB, "gutenberg", piece=True)
+
+    fetched.path.unlink()
+    fake_web(monkeypatch, {GUTENBERG_EPUB: FakeResponse(b"PK\x03\x04" + b"x" * 500)})
+    with pytest.raises(DownloadRefused, match="too small"):
+        source_download.download(GUTENBERG_EPUB, "gutenberg", piece=True)
+
+
 def test_a_library_outage_stays_pending_for_the_worker(monkeypatch, queued) -> None:
     edition = create()
     fake_web(monkeypatch, {GUTENBERG_EPUB: http_error(GUTENBERG_EPUB, 503)})

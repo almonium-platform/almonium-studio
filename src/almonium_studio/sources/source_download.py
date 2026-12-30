@@ -43,6 +43,9 @@ MAX_BYTES = 60 * 1024 * 1024
 # list; Der Schimmelreiter's and Pinocchio's came through the ingest and were adapted and
 # translated as books. The shortest text EPUB in the library is many times this.
 MIN_BYTES = 24 * 1024
+# One page of a copy that its library keeps on several: a story of a collection, which may be
+# a page long. It is only ever compared with a book we hold.
+PIECE_MIN_BYTES = 2 * 1024
 # The exporter builds the EPUB before it sends a byte; a long book takes a
 # minute or more, so the first byte may be slow. Every later read is held to
 # the same limit, and the whole transfer to the deadline.
@@ -246,25 +249,28 @@ def gutenberg_alternates(url: str) -> list[str]:
     return [parts._replace(path=f"/ebooks/{match.group(1)}.{build}").geturl() for build in later]
 
 
-def download(url: str, source_kind: str, *, urlopen=None, live: bool = False) -> Downloaded:
+def download(
+    url: str, source_kind: str, *, urlopen=None, live: bool = False, piece: bool = False
+) -> Downloaded:
     """Fetch the book behind ``url`` into a temporary file the caller removes.
 
     The file is an EPUB, or for ELTeC a TEI file, and is named by what it is (``.epub``,
     ``.xml``), which is how the import knows how to read it. A Gutenberg address that answers
     404 is tried in its other builds before it is given up. ``live`` is a reader waiting: the
-    library gets seconds to answer, not minutes.
+    library gets seconds to answer, not minutes. ``piece`` is one page of a copy kept on
+    several, which may be far smaller than a book.
     """
 
     from almonium_studio.jobs import circuits
 
     try:
         with circuits.call(f"library.{source_kind}"):
-            return _fetch_book(url, source_kind, urlopen=urlopen, live=live)
+            return _fetch_book(url, source_kind, urlopen=urlopen, live=live, piece=piece)
     except circuits.CircuitOpen as error:
         raise DownloadUnavailable(str(error)) from error
 
 
-def _fetch_book(url, source_kind, *, urlopen, live):
+def _fetch_book(url, source_kind, *, urlopen, live, piece=False):
     if not live:
         patience = (READ_TIMEOUT_SECONDS, DEADLINE_SECONDS)
     elif source_kind == SourceDownload.Kind.WIKISOURCE:
@@ -291,8 +297,9 @@ def _fetch_book(url, source_kind, *, urlopen, live):
             patience=patience,
             smallest=UKRLIB_MIN_BYTES,
         )
+    smallest = PIECE_MIN_BYTES if piece else MIN_BYTES
     try:
-        return _download(url, source_kind, urlopen=urlopen, patience=patience)
+        return _download(url, source_kind, urlopen=urlopen, patience=patience, smallest=smallest)
     except DownloadRefused as refused:
         if not _another_build_may_do(refused) or source_kind != SourceDownload.Kind.GUTENBERG:
             raise
@@ -416,9 +423,12 @@ def _download(
     *,
     urlopen=None,
     patience: tuple[int, int] = (READ_TIMEOUT_SECONDS, DEADLINE_SECONDS),
+    smallest: int = MIN_BYTES,
 ) -> Downloaded:
     check_download_url(url, source_kind)
-    return _follow(url, ALLOWED_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience)
+    return _follow(
+        url, ALLOWED_HOSTS, MAX_BYTES, urlopen=urlopen, patience=patience, smallest=smallest
+    )
 
 
 def _follow(

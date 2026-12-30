@@ -541,6 +541,22 @@ def test_a_found_copy_kept_on_several_pages_is_one_copy(source):
     assert copy.further == ["https://ws-export.wmcloud.org/?lang=ru&page=Road%2F2&format=epub-3"]
 
 
+def test_the_pages_of_one_copy_are_fetched_as_pieces_and_a_whole_book_is_not(
+    source, monkeypatch, tmp_path
+):
+    asked = []
+
+    def download(url, kind, piece=False):
+        asked.append((url, piece))
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr("almonium_studio.sources.source_download.download", download)
+    for copy in ({"url": "a", "kind": "wikisource", "further": ["b"]}, {"url": "c", "kind": "x"}):
+        with pytest.raises(RuntimeError):
+            cross_check._read(copy, "en")
+    assert asked == [("a", True), ("c", False)]
+
+
 def test_a_copy_of_any_other_site_is_kept_as_its_words_and_never_fetched(
     source, monkeypatch, tmp_path
 ):

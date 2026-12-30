@@ -5461,7 +5461,10 @@ text that was compared before.
 
 A copy that a library keeps on several pages (the four parts of *The Brothers Karamazov* on
 Wikisource) is one copy: the first page is its address and the others are read after it
-(`OtherCopy.further`).
+(`OtherCopy.further`). Such a page may be a story of a collection and a page long (Kafka's
+*Ein Landarzt* is fourteen pages), so it is not held to the size of a book
+(`source_download.PIECE_MIN_BYTES`): the first try refused each of them as "too small to be a
+book". The Wikisource of no one language (`wikisource.org`, *Der Untertan*) is taken too.
 
 A copy that exists only on a site the Studio does not download from (a parliament's digital
 library, a typed text of a society, a scan read by machine) is kept as its words
