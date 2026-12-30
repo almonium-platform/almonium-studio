@@ -344,3 +344,16 @@ the sense input including sibling context. A review record should distinguish pe
 reviewed empty, assigned and uncertain for each axis. A changed fingerprint tells us what
 to inspect. Keep unaffected decisions, remap pure mergers and recheck potential new matches,
 including empty decisions. Keep these details in Studio rather than exposing them on cards.
+
+## Publishing decisions for study decks
+
+Run `.venv/bin/python lexicon/publish_classifications.py FOLDER` with the completed
+export's private `manifest.json` and `decisions.jsonl.gz` in FOLDER. This checks
+the checksum and counts eligible rows. On the publisher host, supply the usual
+publisher environment and add `--backend https://lexicon.almonium.com/v1`.
+The publisher skips ambiguous keys and sends empty decisions too, so a rerun
+can clear tags. A failed upload can be repeated. The dictionary keeps the
+classifier fingerprint, both taxonomy versions and hashes, and the input
+hash per sense. The index joins live senses by stable key. Ordinary entry
+publication alone does not classify a new meaning. Publish the next completed
+classification export to include it in topic and function filters.
