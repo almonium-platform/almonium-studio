@@ -406,15 +406,16 @@ def test_readers_are_shown_only_placed_sentences_that_still_stand_in_open_books(
     monkeypatch.setattr(book_examples.sense_candidates, "lookup", None)
     assert len(book_examples.public_examples("en", "Bank")["examples"]) == 2
 
-    coverage = "/api/v1/public/languages/library/"
-    assert client.get(coverage).json()["examples"] == {"one-en": 1, "two-en": 1}
+    coverage = "/api/v1/public/languages/examples/"
+    assert client.get(coverage).json() == {"one-en": 1, "two-en": 1}
 
     # an edited paragraph: the sentence is no longer what the book says
     ContentBlock.objects.filter(edition=library[0], block_id="p1").update(text="Rewritten.")
     # an edition taken back from the shelf
     Edition.objects.filter(pk=library[1].pk).update(status=Edition.Status.DRAFT)
     assert book_examples.public_examples("en", "bank")["examples"] == []
-    assert client.get(coverage).json()["examples"] == {}
+    # The guide counts placements in published editions until the indexer rechecks edits.
+    assert client.get(coverage).json() == {"one-en": 1}
 
 
 @pytest.mark.django_db
@@ -817,7 +818,6 @@ def test_language_guide_counts_current_public_artifacts_only(client):
     assert client.get(url).json() == {
         "profiles": ["one-en"],
         "summaries": ["one-en"],
-        "examples": {},
     }
     profile.is_current = False
     profile.save()

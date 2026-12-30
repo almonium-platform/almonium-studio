@@ -55,3 +55,14 @@ def test_only_the_public_read_is_allowed(client):
     assert response.status_code == 204
     assert response["Access-Control-Allow-Headers"] == "ngsw-bypass"
     assert client.post(url).status_code == 405
+
+
+def test_slow_index_is_unavailable_instead_of_zero(client, monkeypatch):
+    def timed_out(read):
+        raise language_coverage.OperationalError("statement timeout")
+
+    monkeypatch.setattr(language_coverage, "_bounded_read", timed_out)
+    response = client.get(reverse("public-example-coverage"))
+    assert response.status_code == 503
+    assert response["Cache-Control"] == "no-store"
+    assert response["Access-Control-Allow-Origin"] == "*"

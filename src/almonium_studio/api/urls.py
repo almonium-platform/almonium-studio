@@ -4,7 +4,11 @@ from rest_framework.routers import DefaultRouter
 from almonium_studio.api.book_dictionary import BookDictionaryView
 from almonium_studio.api.book_enrichment import BookEnrichmentView
 from almonium_studio.api.demand import DemandListView
-from almonium_studio.api.language_coverage import language_coverage, library_coverage
+from almonium_studio.api.language_coverage import (
+    example_coverage,
+    language_coverage,
+    library_coverage,
+)
 from almonium_studio.api.passage_resolution import PassageResolutionView
 from almonium_studio.api.views import (
     AiRequestView,
@@ -44,6 +48,7 @@ router.register("runs", PipelineRunViewSet, basename="pipeline-run")
 router.register("public/editions", PublishedEditionViewSet, basename="published-edition")
 
 urlpatterns = [
+    path("public/languages/examples/", example_coverage, name="public-example-coverage"),
     path("public/languages/library/", library_coverage, name="public-library-coverage"),
     path("public/languages/", language_coverage, name="public-languages"),
     path("public/examples/", PublicExamplesView.as_view(), name="public-examples"),

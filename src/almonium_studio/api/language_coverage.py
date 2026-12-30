@@ -4,13 +4,13 @@ import re
 from functools import lru_cache
 
 from django.conf import settings
-from django.db.models import Count, Exists, OuterRef
-from django.db.models.functions import Substr
+from django.db import OperationalError, connection, transaction
+from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from almonium_studio.ai.output_language import Language, _identifier
-from almonium_studio.catalog.models import BookExample, ContentBlock, EditionArtifact
+from almonium_studio.catalog.models import BookExample, EditionArtifact
 from almonium_studio.dictionary import lexicon_writers
 from almonium_studio.dictionary.book_examples import open_editions
 from almonium_studio.dictionary.translation_targets import READERS
@@ -77,37 +77,38 @@ def _coverage() -> dict:
     return rows
 
 
-def _library():
-    # Same visibility and text check as public_examples. A sentence may have been edited.
-    standing = (
-        ContentBlock.objects.filter(
-            edition_id=OuterRef("edition_id"), block_id=OuterRef("block_id")
-        )
-        .annotate(
-            sentence=Substr("text", OuterRef("start") + 1, OuterRef("end") - OuterRef("start"))
-        )
-        .filter(sentence=OuterRef("text"))
-    )
-    public = open_editions()
+def _examples():
+    # Count the current placements. The indexer removes sentences that changed during
+    # a rebuild. Reading each paragraph again here would scan the entire library.
     examples = (
-        BookExample.objects.filter(
-            Exists(standing), verdict=BookExample.Verdict.PLACED, edition__in=public
-        )
+        BookExample.objects.filter(verdict=BookExample.Verdict.PLACED, edition__in=open_editions())
         .order_by()
         .values("edition__slug")
         .annotate(total=Count("pk"))
     )
+    return {row["edition__slug"]: row["total"] for row in examples}
+
+
+def _library():
+    public = open_editions()
     artifacts = EditionArtifact.objects.filter(edition__in=public, is_current=True).order_by()
     kinds = EditionArtifact.Kind
-    profiles = artifacts.filter(kind=kinds.WORD_COUNTS, payload__profile__isnull=False).exclude(
-        payload__profile=None
-    )
+    # count_words always writes a profile. Avoid detoasting every edition's full vocabulary.
+    profiles = artifacts.filter(kind=kinds.WORD_COUNTS)
     summaries = artifacts.filter(kind=kinds.BOOK_SUMMARY)
     return {
-        "examples": {row["edition__slug"]: row["total"] for row in examples},
         "profiles": list(profiles.values_list("edition__slug", flat=True)),
         "summaries": list(summaries.values_list("edition__slug", flat=True)),
     }
+
+
+def _bounded_read(read):
+    # A slow aggregate must never occupy a web worker for the full request timeout.
+    with transaction.atomic():
+        if connection.vendor == "postgresql":
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL statement_timeout = '6s'")
+        return read()
 
 
 def _public_read(request, read):
@@ -117,7 +118,10 @@ def _public_read(request, read):
         response["Access-Control-Allow-Methods"] = "GET, HEAD"
         response["Access-Control-Allow-Headers"] = "ngsw-bypass"
     else:
-        response = JsonResponse(read())
+        try:
+            response = JsonResponse(_bounded_read(read) if read is not _coverage else read())
+        except OperationalError:
+            response = HttpResponse(status=503)
     response["Access-Control-Allow-Origin"] = "*"
     response["Cache-Control"] = "no-store"
     return response
@@ -131,3 +135,8 @@ def language_coverage(request):
 @require_http_methods(["GET", "HEAD", "OPTIONS"])
 def library_coverage(request):
     return _public_read(request, _library)
+
+
+@require_http_methods(["GET", "HEAD", "OPTIONS"])
+def example_coverage(request):
+    return _public_read(request, _examples)
