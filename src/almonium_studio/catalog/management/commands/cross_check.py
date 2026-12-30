@@ -9,8 +9,9 @@ class Command(BaseCommand):
         "Lay originals beside other copies of them. Without an option it prints what the last "
         "check found; --queue asks for a check; --apply corrects the words in the original and, "
         "where they stand in them, in its levels, and names the translations, which are to be "
-        "read by hand, and the levels a lost stretch has to be said in by hand. A line marked ~ is a stretch other copies have that was not put in, with "
-        "what each model called it (lost, apparatus, edition)."
+        "read by hand, and the levels a lost stretch has to be said in by hand. A line marked ~ "
+        "is a stretch other copies have that was not put in, with what each model called it "
+        "(lost, apparatus, edition)."
     )
 
     def add_arguments(self, parser):
