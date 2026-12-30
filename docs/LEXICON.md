@@ -6582,6 +6582,13 @@ and the current dictionary senses for its headword. These may differ from the ca
 at the time of the original run. See [the trial](RESOLVER_TRIAL.md) for examples.
 
 Live analysis also returns optional `grammar` on the unit where the pattern occurs.
+The full passage request also returns `analysis` on each sentence. Its `label`
+paraphrases the message, `explanation` connects the parts, and `groups` pairs
+grammatical roles with text and sentence-relative ranges. Token IDs belong to
+one sentence. The resolver constructs the displayed excerpts from those tokens,
+including separated verbs. The overview travels with the lexical selection
+in the same request. A targeted word request only analyzes the selected unit.
+
 A live note has one or two `topics` with stable IDs and titles from the source
 language's closed list in `src/almonium_studio/processing/grammar/<code>.json`.
 The first supplies the English `label`. The resolver only writes the short
@@ -6601,6 +6608,10 @@ English
 construction's tense. Other units leave it empty. Grammar is collected with the
 lexical decision and adds no model call. The prompt and schema participate in the
 passage key. Offline chapter jobs keep their own schema.
+
+Sentence overviews and unit notes share the same translation batch. An overview
+comes before its own sentence’s unit notes. The translated `roles` array follows
+the original groups in order, leaving quoted phrases and offsets in the source.
 
 Each live grammar note also carries the saved passage key as `ref` and its
 zero-based occurrence `index`. Posting `ref` and a target language code to

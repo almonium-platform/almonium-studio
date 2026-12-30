@@ -15,7 +15,7 @@ from almonium_studio.dictionary import (
 )
 from almonium_studio.jobs import outbox, waiting
 from almonium_studio.processing import book_senses as resolver
-from almonium_studio.processing import context_grammar, word_senses
+from almonium_studio.processing import word_senses
 from almonium_studio.processing.sense_instructions import instructions
 from almonium_studio.spending import outside_calls
 
@@ -25,7 +25,7 @@ def _key(language, text):
         language,
         text,
         resolver.VERSION,
-        context_grammar.instructions(language),
+        resolver.live_instructions(language),
         resolver.live_schema(language),
         resolver.SELECT,
         resolver.DISCOVER,
@@ -208,6 +208,7 @@ def advance(key):
             for index, (sentences, tokens) in enumerate(windows):
                 if index < job.window:
                     continue
+                analysis_by_start = {}
                 units = resolver.resolve_window(
                     job.language,
                     sentences,
@@ -215,6 +216,7 @@ def advance(key):
                     ask=ask,
                     lookup=sense_candidates.lookup,
                     live_state=job.answers,
+                    analysis_by_start=analysis_by_start,
                 )
                 for sentence in sentences:
                     first, surface = sentence["tokens"][0]
@@ -229,7 +231,14 @@ def advance(key):
                                     "parts": [[a - start, b - start] for a, b in unit["parts"]],
                                 }
                             )
-                    job.sentences.append({"text": text, "start": start, "units": rows})
+                    job.sentences.append(
+                        {
+                            "text": text,
+                            "start": start,
+                            "units": rows,
+                            "analysis": analysis_by_start[first],
+                        }
+                    )
                 job.answers = {}
                 job.window += 1
                 # Finish the final window in this transaction, without another

@@ -70,7 +70,12 @@ def test_translate_saved_occurrences_only_once_and_keep_examples(client, passage
         text=json.dumps(
             {
                 "notes": [
-                    {"index": i, "label": label, "explanation": "Після ⟦1⟧ стоїть ⟦0⟧."}
+                    {
+                        "index": i,
+                        "roles": [],
+                        "label": label,
+                        "explanation": "Після ⟦1⟧ стоїть ⟦0⟧.",
+                    }
                     for i, label in enumerate(["Минулий простий час", "Теперішній простий час"])
                 ]
             }
@@ -93,7 +98,9 @@ def test_translate_saved_occurrences_only_once_and_keep_examples(client, passage
 def test_rejects_changed_examples(line):
     with pytest.raises(ValueError):
         grammar._restore(
-            json.dumps({"notes": [{"index": 0, "label": "Past", "explanation": line}]}),
+            json.dumps(
+                {"notes": [{"index": 0, "roles": [], "label": "Past", "explanation": line}]}
+            ),
             [grammar._mask({"label": "Past", "explanation": "He “read”."})],
         )
 
@@ -111,3 +118,28 @@ def test_english_sentence_punctuation_is_not_doubled_in_saved_translations(passa
     notes = grammar.translate(passage.pk, "uk", generate=False)["notes"]
     assert notes[0]["explanation"] == "Це форма “read”."
     assert notes[1]["explanation"] == "Назву “Dr. Smith” залишаємо без змін."
+
+
+def test_interleaved_sentence_and_unit_notes_keep_their_own_translations(passage):
+    passage.sentences[0]["analysis"] = {
+        "label": "I did some reading.",
+        "explanation": "The reader is “I”.",
+        "groups": [{"label": "Subject", "text": "I"}, {"label": "Verb", "text": "read"}],
+    }
+    result = _completed(passage)["sentences"]
+    assert result[0]["analysis"]["index"] == 0
+    assert result[0]["analysis"]["ref"] == passage.pk
+    assert result[0]["units"][0]["grammar"]["index"] == 1
+    assert result[1]["units"][0]["grammar"]["index"] == 2
+    source = grammar._mask(result[0]["analysis"])
+    assert source["roles"] == ["Subject", "Verb"]
+    row = {
+        "index": 0,
+        "label": "Я читав.",
+        "explanation": "Читає ⟦0⟧.",
+        "roles": ["Підмет", "Присудок"],
+    }
+    assert grammar._restore(json.dumps({"notes": [row]}), [source])[0]["roles"] == row["roles"]
+    row["roles"].pop()
+    with pytest.raises(ValueError):
+        grammar._restore(json.dumps({"notes": [row]}), [source])

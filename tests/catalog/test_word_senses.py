@@ -287,6 +287,17 @@ def test_full_analysis_sees_published_expressions_and_keeps_grammar():
             assert json.loads(request["input"])["publishedExpressions"] == [idiom]
             return json.dumps(
                 {
+                    "analyses": [
+                        {
+                            "first": 1,
+                            "label": "Be skeptical.",
+                            "explanation": "The idiom qualifies the instruction.",
+                            "groups": [
+                                {"label": "Instruction", "parts": [1, 2]},
+                                {"label": "Manner", "parts": [3, 4, 5, 6, 7]},
+                            ],
+                        }
+                    ],
                     "units": [
                         dict(
                             parts=[1],
@@ -309,11 +320,15 @@ def test_full_analysis_sees_published_expressions_and_keeps_grammar():
                             kind="lexical",
                             grammar=None,
                         ),
-                    ]
+                    ],
                 }
             )
         return json.dumps({"choices": [1]})
 
-    rows = resolver.resolve_window("en", sentences, tokens, ask=ask, lookup=lookup, live_state={})
+    summaries = {}
+    rows = resolver.resolve_window(
+        "en", sentences, tokens, ask=ask, lookup=lookup, live_state={}, analysis_by_start=summaries
+    )
+    assert summaries[1]["groups"][1]["text"] == idiom
     assert rows[0]["grammar"]["topics"][0]["id"] == "imperative"
     assert rows[2]["senseId"] == "adv"

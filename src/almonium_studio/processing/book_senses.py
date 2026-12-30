@@ -2,7 +2,7 @@
 
 import json
 
-from almonium_studio.processing import context_grammar
+from almonium_studio.processing import context_grammar, sentence_structure
 from almonium_studio.processing.nlp import _spacy_pipeline
 from almonium_studio.processing.sense_instructions import instructions
 
@@ -50,9 +50,30 @@ UNIT_SCHEMA = object_schema(
 )
 
 
+def live_instructions(language):
+    return context_grammar.instructions(language) + sentence_structure.INSTRUCTIONS
+
+
 def live_schema(language):
     return object_schema(
         {
+            "analyses": array_schema(
+                object_schema(
+                    {
+                        "first": {"type": "integer"},
+                        "label": {"type": "string"},
+                        "explanation": {"type": "string"},
+                        "groups": array_schema(
+                            object_schema(
+                                {
+                                    "parts": array_schema({"type": "integer"}),
+                                    "label": {"type": "string"},
+                                }
+                            )
+                        ),
+                    }
+                )
+            ),
             "units": array_schema(
                 object_schema(
                     {
@@ -60,7 +81,7 @@ def live_schema(language):
                         "grammar": context_grammar.schema(language),
                     }
                 )
-            )
+            ),
         }
     )
 
@@ -116,7 +137,9 @@ def _checked(request, ask, validate):
             )
 
 
-def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None):
+def resolve_window(
+    language, sentences, tokens, *, ask, lookup, live_state=None, analysis_by_start=None
+):
     """ask uses the metered gateway; lookup reads published senses for canonical headwords."""
     owners = {i: s for s, sentence in enumerate(sentences) for i, _ in sentence["tokens"]}
 
@@ -146,7 +169,12 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
                 raise ValueError("Each lexical unit needs its headword and contextual meaning.")
         if seen != set(owners):
             raise ValueError("Every supplied token must appear once.")
-        return sorted(units, key=lambda u: u["parts"][0])
+        analyses = (
+            sentence_structure.read(answer["analyses"], sentences, tokens)
+            if live_state is not None
+            else {}
+        )
+        return sorted(units, key=lambda u: u["parts"][0]), analyses
 
     prompt, schema, source = DISCOVER, UNIT_SCHEMA, sentences
     if live_state is not None:
@@ -156,9 +184,9 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
             bank = lookup(language, sorted(terms)) if terms else {}
             live_state["expressions"] = sorted(term for term in terms if bank.get(term))
         source = {"sentences": sentences, "publishedExpressions": live_state["expressions"]}
-        prompt += context_grammar.instructions(language)
+        prompt += live_instructions(language)
         schema = live_schema(language)
-    units = _checked(_request(language, prompt, schema, source), ask, read_units)
+    units, analyses = _checked(_request(language, prompt, schema, source), ask, read_units)
 
     # Only look up the phrase's own headword. A sense of a component cannot fill its gap.
     def forms(u):
@@ -207,4 +235,6 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
                 row.update(status="missing_sense", meaning=meaning)
             else:
                 row.update(status="uncertain")
+    if analysis_by_start is not None:
+        analysis_by_start.update(analyses)
     return results

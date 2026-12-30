@@ -51,7 +51,16 @@ def test_passage_resolves_and_enriches_without_a_book(
             ]
         ),
     )
-    monkeypatch.setattr(passage_resolution.resolver, "resolve_window", lambda *_a, **_k: units)
+
+    def resolve(*args, analysis_by_start, **kwargs):
+        analysis_by_start[1] = {
+            "label": "An instruction",
+            "explanation": "The subject is understood.",
+            "groups": [{"label": "Verb", "text": "Turn … down"}],
+        }
+        return units
+
+    monkeypatch.setattr(passage_resolution.resolver, "resolve_window", resolve)
     assert passage_resolution.advance(key) is None
     assert passage_resolution.advance(key) is None
     assert PassageResolution.objects.get().gaps.count() == LexiconGap.objects.count() == 2
@@ -163,6 +172,7 @@ def test_a_long_passage_checkpoints_between_windows_and_publishes_with_the_last(
 
     def resolve(language, sentences, tokens, **kwargs):
         seen.append(sentences[0]["text"])
+        kwargs["analysis_by_start"][1] = {"label": sentences[0]["text"]}
         return []
 
     monkeypatch.setattr(passage_resolution.resolver, "resolve_window", resolve)
@@ -175,6 +185,7 @@ def test_a_long_passage_checkpoints_between_windows_and_publishes_with_the_last(
     assert job.status == "completed"
     assert seen == ["One.", "Two."]
     assert [s["start"] for s in job.sentences] == [0, 5]
+    assert [s["analysis"]["label"] for s in job.sentences] == seen
 
 
 @pytest.mark.django_db

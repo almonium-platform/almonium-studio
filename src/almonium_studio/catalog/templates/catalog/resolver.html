@@ -40,6 +40,20 @@
     {% elif state == "completed" %}
     <div class="panel">
       <div class="section-heading"><h2>Results</h2><span class="muted">{% if job.target %}Word request{% else %}Full analysis{% endif %} · {{ job.updated_at|date:"d M H:i" }}</span></div>
+      {% if not query.part %}
+        {% for sentence in job.sentences %}
+          {% if sentence.analysis %}
+            <article class="result">
+              <p dir="auto" class="sample">{{ sentence.text }}</p>
+              <strong>{{ sentence.analysis.label }}</strong>
+              <p>{{ sentence.analysis.explanation }}</p>
+              {% for group in sentence.analysis.groups %}
+                <span class="muted">{{ group.label }}</span> <bdi>{{ group.text }}</bdi>{% if not forloop.last %} · {% endif %}
+              {% endfor %}
+            </article>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
       {% for row in rows %}
         <article class="result">
           <strong>{{ row.headword }}</strong> <span class="status {% if row.senseId %}status-ready{% else %}status-review{% endif %}">{{ row.label }}</span>
