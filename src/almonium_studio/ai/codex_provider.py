@@ -21,6 +21,7 @@ from almonium_studio.ai.cli_calls import (
     let_go_of_the_database,
     on_open_account,
 )
+from almonium_studio.ai.codex_stream import stream_turn
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX, LIST_COST, has_price, list_cost
 from almonium_studio.ai.protected import purchase
 
@@ -166,7 +167,7 @@ class CodexProvider:
         self.workdir.mkdir(parents=True, exist_ok=True)
 
     @purchase
-    def respond(self, body: dict[str, Any]) -> dict[str, Any]:
+    def respond(self, body: dict[str, Any], *, preview=None) -> dict[str, Any]:
         """One request on the first open account, tried once more if the CLI fails in passing.
 
         Calls are ephemeral and leave no session log, so the meter of whichever account answered
@@ -181,7 +182,7 @@ class CodexProvider:
             return on_open_account(
                 "Codex",
                 self.accounts(),
-                lambda account: self._ask(body, account),
+                lambda account: self._ask(body, account, preview=preview),
                 pause=self.pause,
                 clock=self.clock,
             )
@@ -238,7 +239,9 @@ class CodexProvider:
         plan_pause.pause("codex", account.name, note=api_keys.REFUSED_NOTE)
         raise KeyRefused(f"the key {account.name} was refused: {said[:200]}")
 
-    def _ask(self, body: dict[str, Any], account: Path | None = None) -> dict[str, Any]:
+    def _ask(
+        self, body: dict[str, Any], account: Path | None = None, *, preview=None
+    ) -> dict[str, Any]:
         text_format = (body.get("text") or {}).get("format") or {}
         schema = text_format.get("schema")
         # The Responses API's own two shapes of answer: held to a schema, or ``{"type": "text"}``
@@ -258,6 +261,65 @@ class CodexProvider:
         )
         parts = (body.get("instructions"), how, body["input"])
         prompt = "\n\n".join(part for part in parts if part)
+        if (
+            preview is not None
+            and body.get("learner_text")
+            and schema
+            and not search
+            and not self._on_key(account)
+        ):
+            let_go_of_the_database()
+            text, usage, error = stream_turn(
+                self.binary,
+                env=self._environment(account),
+                cwd=self.workdir,
+                timeout=self.timeout_seconds,
+                model=body["model"],
+                instructions=body["instructions"] + "\n" + how,
+                prompt=body["input"],
+                effort=effort,
+                schema=schema,
+                preview=preview,
+            )
+        else:
+            text, usage, error = self._exec(body, account, schema, prose, effort, prompt, search)
+        spent = {
+            "usage": {
+                "input_tokens": usage.get("input_tokens") or 0,
+                "output_tokens": usage.get("output_tokens") or 0,
+                "input_tokens_details": {"cached_tokens": usage.get("cached_input_tokens") or 0},
+                "output_tokens_details": {
+                    "reasoning_tokens": usage.get("reasoning_output_tokens") or 0
+                },
+            }
+        }
+        if usage:
+            spent.update(self._paid_on_key(account, body["model"], spent["usage"]))
+        try:
+            if not text:
+                detail = error or "no answer"
+                self._hand_over_if_key_refused(account, detail)
+                raise RuntimeError(f"Codex returned no answer: {detail}")
+            if not prose:
+                try:
+                    answer = json.loads(text)
+                except json.JSONDecodeError as failure:
+                    raise RuntimeError("Codex returned an answer that is not JSON") from failure
+                fits_schema(answer, schema)
+        except KeyRefused:
+            raise
+        except RuntimeError as failure:
+            # the turn was paid for whether or not its answer can be used
+            raise CallFailed(str(failure), spent if usage else None) from failure
+        return {
+            "id": f"codex-{uuid.uuid4()}",
+            "model": body["model"],
+            "status": "completed",
+            "output": [{"type": "message", "content": [{"type": "output_text", "text": text}]}],
+            **spent,
+        }
+
+    def _exec(self, body, account, schema, prose, effort, prompt, search):
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".schema.json", dir=tempfile.gettempdir(), delete=False
         ) as stream:
@@ -331,41 +393,7 @@ class CodexProvider:
             ):
                 # the failed turn may say less than the error before it did; keep what was said
                 error = str(said)[:500]
-        spent = {
-            "usage": {
-                "input_tokens": usage.get("input_tokens") or 0,
-                "output_tokens": usage.get("output_tokens") or 0,
-                "input_tokens_details": {"cached_tokens": usage.get("cached_input_tokens") or 0},
-                "output_tokens_details": {
-                    "reasoning_tokens": usage.get("reasoning_output_tokens") or 0
-                },
-            }
-        }
-        if usage:
-            spent.update(self._paid_on_key(account, body["model"], spent["usage"]))
-        try:
-            if not text:
-                detail = error or (completed.stderr or "").strip()[-500:] or "no answer"
-                self._hand_over_if_key_refused(account, detail)
-                raise RuntimeError(f"Codex returned no answer: {detail}")
-            if not prose:
-                try:
-                    answer = json.loads(text)
-                except json.JSONDecodeError as failure:
-                    raise RuntimeError("Codex returned an answer that is not JSON") from failure
-                fits_schema(answer, schema)
-        except KeyRefused:
-            raise
-        except RuntimeError as failure:
-            # the turn was paid for whether or not its answer can be used
-            raise CallFailed(str(failure), spent if usage else None) from failure
-        return {
-            "id": f"codex-{uuid.uuid4()}",
-            "model": body["model"],
-            "status": "completed",
-            "output": [{"type": "message", "content": [{"type": "output_text", "text": text}]}],
-            **spent,
-        }
+        return text, usage, error or (completed.stderr or "").strip()[-500:]
 
     def submit(self, requests, *, metadata):  # noqa: ARG002
         raise NotImplementedError("Codex has no Batch service here; run requests directly")

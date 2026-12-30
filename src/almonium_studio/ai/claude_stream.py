@@ -1,4 +1,4 @@
-"""Read the Claude Code structured-output stream for live dictionary entries."""
+"""Read the Claude Code structured-output stream for live entries and fluency feedback."""
 
 import json
 import re
@@ -60,14 +60,15 @@ def draft_senses(source):
     return [sense for sense in senses if sense["definition"] or sense["example"]]
 
 
-def run_stream(command, *, input, timeout, cwd, env, preview):
-    """Emit sense snapshots and hand the provider the same final result as JSON mode."""
+def run_stream(command, *, input, timeout, cwd, env, preview, parse=draft_senses):
+    """Emit parsed snapshots and hand the provider the same final result as JSON mode."""
     command = list(command)
     command[command.index("--output-format") + 1] = "stream-json"
     command += ["--verbose", "--include-partial-messages"]
-    preview([])
+    empty = parse("")
+    preview(empty)
     blocks = {}
-    last_preview = []
+    last_preview = empty
     next_preview_at = 0.0
     result = ""
     with (
@@ -108,8 +109,8 @@ def run_stream(command, *, input, timeout, cwd, env, preview):
                     ):
                         blocks[index] = ""
                         if last_preview:
-                            preview([])
-                            last_preview = []
+                            preview(empty)
+                            last_preview = empty
                     if kind != "content_block_delta" or index not in blocks:
                         continue
                     delta = event.get("delta", {})
@@ -120,11 +121,11 @@ def run_stream(command, *, input, timeout, cwd, env, preview):
                     if len(blocks[index]) > 256_000:
                         del blocks[index]
                     elif monotonic() >= next_preview_at:
-                        senses = draft_senses(blocks[index])
+                        snapshot = parse(blocks[index])
                         next_preview_at = monotonic() + _PREVIEW_SCAN_INTERVAL
-                        if senses != last_preview:
-                            preview(senses)
-                            last_preview = senses
+                        if snapshot != last_preview:
+                            preview(snapshot)
+                            last_preview = snapshot
                             next_preview_at = monotonic() + _PREVIEW_INTERVAL
                 code = process.wait()
             finally:

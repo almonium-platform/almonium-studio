@@ -208,3 +208,39 @@ def test_fluency_uses_the_live_queue(purpose, monkeypatch):
     assert run(request)["cached"]
     assert all(call["learner_text"] for call in calls)
     assert AIRun.objects.get().model_configuration.purpose == purpose
+
+
+def test_fluency_draft_visible_while_one_answer_is_being_bought(monkeypatch, settings):
+    from almonium_studio.ai.codex_provider import CodexProvider
+
+    settings.AI_PLANS = "codex"
+    request = {
+        **REQUEST,
+        "purpose": "fluency_feedback",
+        "schema": {
+            "type": "object",
+            "properties": {"note": {"type": "string"}, "natural": {"type": "string"}},
+        },
+    }
+    key = str(outside_calls.queue(request).id)
+
+    def respond(self, body, *, preview):
+        assert list(body["text"]["format"]["schema"]["properties"])[0] == "natural"
+        draft = {"natural": "Hello", "fixes": []}
+        preview(draft)
+        assert outside_calls.answer_of(key) == {
+            "status": "queued",
+            "phase": "GENERATING",
+            "draft": draft,
+        }
+        return {
+            "output": [{"content": [{"text": '{"natural":"Hello","note":"Good"}'}]}],
+            "usage": {"input_tokens": 20, "output_tokens": 10},
+            "plan_account": "first",
+        }
+
+    monkeypatch.setattr(CodexProvider, "respond", respond)
+    outside_calls.answer_queued(key)
+    assert outside_calls.answer_of(key)["status"] == "completed"
+    assert "draft" not in outside_calls.answer_of(key)
+    assert AIRun.objects.count() == 1

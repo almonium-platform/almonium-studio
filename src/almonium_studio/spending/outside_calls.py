@@ -42,6 +42,8 @@ from almonium_studio.ai.cli_calls import (
     NoAnswerInTime,
     spent_by,
 )
+from almonium_studio.ai.codex_provider import CodexProvider
+from almonium_studio.ai.fluency_stream import ordered_schema
 from almonium_studio.ai.models import kept_as
 from almonium_studio.ai.seats import Seat
 from almonium_studio.catalog.models import (
@@ -356,6 +358,15 @@ def _purchase(
             started_call()
         body = _body(request, seat, search)
         if (
+            preview
+            and request.get("tier")
+            and request["purpose"] == "fluency_feedback"
+            and isinstance(adapter, (CodexProvider, ClaudeCodeProvider))
+        ):
+            shape = body["text"]["format"]
+            shape["schema"] = ordered_schema(shape["schema"])
+            return adapter.respond(body, preview=preview)
+        if (
             preview is not None
             and isinstance(adapter, ClaudeCodeProvider)
             and request["purpose"] == "lexicon_entry"
@@ -573,7 +584,7 @@ def ask_for_job(request, *, pipeline_run):
     return held
 
 
-def _answer_live(row, started_call):
+def _answer_live(row, started_call, preview=None):
     """Coalesce by question at admission. Recover purchases by actual seat before routing."""
     request = row.request
     candidates = {
@@ -596,6 +607,8 @@ def _answer_live(row, started_call):
         if passage
         else row.created_at + live.MAX_WAIT
     )
+    # Allow a streamed coach to finish the tone rewrites after the corrections are visible.
+    call_limit = {"discover_resolution": 65, "fluency_feedback": 20}.get(request["purpose"], 12)
     refused = set()
     # Try a different provider before a second line on the one that just failed.
     choices = list(live.ranked(request))
@@ -607,9 +620,11 @@ def _answer_live(row, started_call):
         if remaining < 2:
             break
         adapter = gateway.provider(
-            seat, job=request["purpose"], live_timeout=min(65 if passage else 12, remaining)
+            seat, job=request["purpose"], live_timeout=min(call_limit, remaining)
         )
-        result = ask(candidates[written], provider=adapter, started_call=started_call)
+        result = ask(
+            candidates[written], provider=adapter, started_call=started_call, preview=preview
+        )
         if result["status"] == "line_failed":
             choices.sort(key=lambda pair: pair[1].provider == seat.provider)
             continue
@@ -637,11 +652,11 @@ def answer_queued(request_id: str, time_limit=None) -> None:
     row = rows.get(claim=claim)
     active = rows.filter(claim=claim)
 
-    def report_draft(senses):
+    def report_draft(snapshot):
         try:
-            active.update(answer={"phase": "GENERATING", "draft": senses})
+            active.update(answer={"phase": "GENERATING", "draft": snapshot})
         except DatabaseError:  # A failed preview write cannot lose a paid answer.
-            logging.getLogger(__name__).warning("Could not update an entry draft", exc_info=True)
+            logging.getLogger(__name__).warning("Could not update a live draft", exc_info=True)
 
     try:
 
@@ -649,7 +664,9 @@ def answer_queued(request_id: str, time_limit=None) -> None:
             active.update(answer={"phase": "GENERATING"})
 
         if "tier" in row.request:
-            said = _answer_live(row, started)
+            said = _answer_live(
+                row, started, report_draft if row.request["purpose"] == "fluency_feedback" else None
+            )
         else:
             said = ask(
                 row.request,

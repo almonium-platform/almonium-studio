@@ -24,6 +24,7 @@ from almonium_studio.ai.cli_calls import (
     let_go_of_the_database,
     on_open_account,
 )
+from almonium_studio.ai.fluency_stream import draft_feedback
 from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
 from almonium_studio.ai.protected import purchase
 
@@ -366,7 +367,9 @@ class ClaudeCodeProvider:
                 f"in this order:\n{listed}\n\n{prompt}"
             )
         instructions = body["instructions"] + (
-            "\n\n" + _LIVE_ENTRY_ORDER if preview is not None else ""
+            "\n\n" + _LIVE_ENTRY_ORDER
+            if preview is not None and not body.get("learner_text")
+            else ""
         )
         rules = None
         if len(instructions.encode("utf-8")) > LONGEST_INSTRUCTIONS:
@@ -425,7 +428,10 @@ class ClaudeCodeProvider:
                 **(
                     {"capture_output": True, "text": True}
                     if preview is None
-                    else {"preview": preview}
+                    else {
+                        "preview": preview,
+                        **({"parse": draft_feedback} if body.get("learner_text") else {}),
+                    }
                 ),
                 timeout=self.timeout_seconds,
                 cwd=self.workdir,
