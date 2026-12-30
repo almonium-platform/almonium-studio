@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Compare kočka and kočku. In this pattern, the final a changes to u in the accusative.",
+    "rule": "Use the accusative for the direct object of verbs such as vidět, meaning “to see.” Many feminine nouns ending in a change that ending to u in the singular accusative.",
+    "title": "Accusative Case",
+    "pitfall": "Use the noun’s role to choose its case. In Kočku vidím, kočku is still the object even though it comes first.",
+    "examples": [
+      {
+        "why": "Kočka is the nominative form because the cat is the subject. The cat is sleeping.",
+        "text": "Kočka spí.",
+        "focus": "Kočka"
+      },
+      {
+        "why": "Kočku is the accusative form because the cat is what the speaker sees.",
+        "text": "Vidím kočku.",
+        "focus": "kočku"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Compare malý pes with malá kočka. The change from ý to á shows the change in gender.",
+    "rule": "A Czech adjective agrees with its noun in gender, number and case. In the nominative singular, adjectives like malý end in ý for masculine, á for feminine and é for neuter.",
+    "title": "Adjective Agreement",
+    "pitfall": "Use the gender of the Czech noun to choose the ending. For example, město is neuter, so “a small town” is malé město.",
+    "examples": [
+      {
+        "why": "Pes is masculine, so the adjective takes the form malý. The sentence means “That’s a small dog.”",
+        "text": "To je malý pes.",
+        "focus": "malý pes"
+      },
+      {
+        "why": "Kočka is feminine, so the adjective takes the form malá. The sentence means “That’s a small cat.”",
+        "text": "To je malá kočka.",
+        "focus": "malá kočka"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for a past form such as vařil or vařila. A helping verb such as jsem can show who did the action.",
+    "rule": "Use a past participle such as vařila to talk about a past action. Add a form of být for the first or second person and use the participle alone for the third person.",
+    "title": "Past Tense",
+    "pitfall": "Keep jsem in standard Czech even when you include já. Já jsem vařila is the full form.",
+    "examples": [
+      {
+        "why": "Jsem shows that the speaker did the cooking, and vařila shows that the speaker is female. The sentence means “I cooked yesterday.”",
+        "text": "Včera jsem vařila.",
+        "focus": "jsem vařila"
+      },
+      {
+        "why": "Vařila agrees with Eva. Eva is third person, so the past tense uses vařila on its own.",
+        "text": "Eva včera vařila.",
+        "focus": "vařila"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending. With čekat, čekám means “I wait” and čekáš means “you wait” when speaking to one person informally.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending usually shows who does the action, so you can often leave out the subject pronoun.",
+    "title": "Present Tense",
+    "pitfall": "The endings vary by verb. For example, “I read” is čtu, with a different ending from čekám.",
+    "examples": [
+      {
+        "why": "The ending in čekám marks the first-person singular. The sentence means “I’m waiting outside.”",
+        "text": "Čekám venku.",
+        "focus": "Čekám"
+      },
+      {
+        "why": "The ending in čekáš addresses one person informally. The sentence means “You’re waiting outside.”",
+        "text": "Čekáš venku.",
+        "focus": "Čekáš"
+      }
+    ]
+  },
+  "reflexive-pronoun": {
+    "clue": "Look for the separate word se near the start of the clause. It often comes before the verb.",
+    "rule": "With verbs such as mýt, se can show that the subject does the action to themselves. In a simple sentence, se usually follows the first word or phrase.",
+    "title": "Reflexive Pronoun",
+    "pitfall": "Some verbs include se as part of their meaning. For example, smát se means “to laugh.”",
+    "examples": [
+      {
+        "why": "Se refers back to Eva. She is washing herself.",
+        "text": "Eva se myje.",
+        "focus": "se myje"
+      },
+      {
+        "why": "Psa is the direct object of myje. Eva is washing the dog.",
+        "text": "Eva myje psa.",
+        "focus": "myje psa"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Compare spí with nespí. The negative form starts with ne.",
+    "rule": "Use verb negation to say that an action or state does not occur. With most verbs, attach ne to the beginning of the verb and write it as one word.",
+    "title": "Verb Negation",
+    "pitfall": "For “he isn’t” or “she isn’t,” use the special form není.",
+    "examples": [
+      {
+        "why": "Spí is the positive form. Petr is sleeping.",
+        "text": "Petr spí.",
+        "focus": "spí"
+      },
+      {
+        "why": "Ne turns spí into nespí. Petr is awake.",
+        "text": "Petr nespí.",
+        "focus": "nespí"
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Look for -ı, -i, -u or -ü on a direct object. After a plain noun ending in a vowel, y comes before the ending.",
+    "rule": "Use the accusative ending when the direct object refers to a particular person or thing. A nonspecific direct object can appear without the ending.",
+    "title": "Accusative Case",
+    "pitfall": "Use elmayı when you mean a particular apple. Bare elma can leave which apple unspecified.",
+    "examples": [
+      {
+        "why": "Elma is an unmarked direct object. The speaker says they ate an apple without identifying which one.",
+        "text": "Elma yedim.",
+        "focus": "Elma"
+      },
+      {
+        "why": "Elmayı refers to a particular apple. The noun elma ends in a vowel, so y comes before the accusative ending -ı.",
+        "text": "Elmayı yedim.",
+        "focus": "Elmayı"
+      }
+    ]
+  },
+  "locative-case": {
+    "clue": "Look for -da, -de, -ta or -te attached to a noun that tells you where something is or happens.",
+    "rule": "Use the locative case to say where someone or something is or where an action happens. Add -da, -de, -ta or -te to the noun.",
+    "title": "Locative Case",
+    "pitfall": "Use parkta for ‘in the park’ and parka for movement ‘to the park’.",
+    "examples": [
+      {
+        "why": "Ev takes -de to form evde, meaning ‘at home’. It tells you where the speaker stayed.",
+        "text": "Evde kaldım.",
+        "focus": "Evde"
+      },
+      {
+        "why": "Park ends in voiceless k, so its ending starts with t. Parkta means ‘in the park’.",
+        "text": "Parkta yürüdük.",
+        "focus": "Parkta"
+      }
+    ]
+  },
+  "possessive-suffixes": {
+    "clue": "Look at the end of the noun for a possessive suffix. For example, -im can mean ‘my’ and -n can mean ‘your’ when speaking to one person.",
+    "rule": "Possessive suffixes show who something belongs to. Attach the suffix to the noun for the thing that belongs to someone.",
+    "title": "Possessive Suffixes",
+    "pitfall": "Çantam means ‘my bag’, while çantan means ‘your bag’ when speaking to one person.",
+    "examples": [
+      {
+        "why": "Defter takes -im to form defterim, meaning ‘my notebook’.",
+        "text": "Defterim masada.",
+        "focus": "Defterim"
+      },
+      {
+        "why": "Çanta ends in a vowel, so it takes -n to form çantan, meaning ‘your bag’ when speaking to one person.",
+        "text": "Çantan burada.",
+        "focus": "Çantan"
+      }
+    ]
+  },
+  "present-progressive": {
+    "clue": "Look for -ıyor, -iyor, -uyor or -üyor in the verb. A person ending may follow.",
+    "rule": "Use the present progressive for an action in progress now. Attach the ending with -yor to the verb, then add a person ending where needed.",
+    "title": "Present Progressive",
+    "pitfall": "After a stem ending in a vowel such as oku-, check the form before adding an extra vowel. ‘I’m reading’ is okuyorum.",
+    "examples": [
+      {
+        "why": "In okuyorum, -yor marks the ongoing action and -um means ‘I’. The verb means ‘I’m reading’.",
+        "text": "Kitap okuyorum.",
+        "focus": "okuyorum"
+      },
+      {
+        "why": "In gülüyor, -üyor marks the ongoing action. There is no extra person ending because Ece is third-person singular.",
+        "text": "Ece gülüyor.",
+        "focus": "gülüyor"
+      }
+    ]
+  },
+  "question-particle": {
+    "clue": "Look for mı, mi, mu or mü as a separate word. Its vowel follows vowel harmony, and it can carry a person ending.",
+    "rule": "Use the question particle to form a yes-or-no question. Write it separately after the word or phrase you are asking about.",
+    "title": "Question Particle",
+    "pitfall": "Keep the space before the question particle even when it carries a person ending, as in evde misin.",
+    "examples": [
+      {
+        "why": "The particle mi follows geldin, which already carries the ending for ‘you’. The question means ‘Did you come?’",
+        "text": "Geldin mi?",
+        "focus": "Geldin mi"
+      },
+      {
+        "why": "The particle mi follows evde and carries -sin for ‘you’. The question means ‘Are you at home?’",
+        "text": "Evde misin?",
+        "focus": "Evde misin"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for a past ending such as -dı, -dü or -tı, sometimes followed by a person ending.",
+    "rule": "Use the simple past to say what happened in the past. Add a past ending to the verb stem, then add a person ending where needed.",
+    "title": "Simple Past",
+    "pitfall": "The past ending can start with t after a voiceless consonant, so aç takes -tı in açtı.",
+    "examples": [
+      {
+        "why": "In döndüm, -dü marks the past and -m means ‘I’. The verb means ‘I returned’.",
+        "text": "Dün eve döndüm.",
+        "focus": "döndüm"
+      },
+      {
+        "why": "In açtı, -tı marks the past. The subject Ece is third-person singular, so the verb needs no extra person ending.",
+        "text": "Ece kapıyı açtı.",
+        "focus": "açtı"
+      }
+    ]
+  }
+}

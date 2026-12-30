@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Find the noun the adjective describes and check its gender and number. In these examples, the endings of both the noun and the adjective change in the plural.",
+    "rule": "Italian adjectives agree with the noun they describe in gender and number. For adjectives like rosso, use -o and -i for masculine singular and plural, and -a and -e for feminine singular and plural.",
+    "title": "Adjective Agreement",
+    "pitfall": "With the plural noun maglie, use rosse even when the shirts are all the same shade of red.",
+    "examples": [
+      {
+        "why": "Rossa ends in -a to agree with maglia, which is feminine singular.",
+        "text": "Cerco una maglia rossa.",
+        "focus": "maglia rossa"
+      },
+      {
+        "why": "Rosse ends in -e to agree with maglie, which is feminine plural.",
+        "text": "Cerco due maglie rosse.",
+        "focus": "maglie rosse"
+      }
+    ]
+  },
+  "compound-past": {
+    "clue": "Look for a present-tense form of avere or essere followed by a past participle, as in ho mangiato or sono arrivata.",
+    "rule": "Use the compound past to report a completed past action. Form it with the present tense of avere or essere and a past participle.",
+    "title": "Compound Past",
+    "pitfall": "With essere, match the participle to the subject. A woman says sono arrivata and a man says sono arrivato.",
+    "examples": [
+      {
+        "why": "Ho is the I form of avere, and mangiato is the past participle of mangiare. Together they mean I ate.",
+        "text": "Ho mangiato una mela.",
+        "focus": "Ho mangiato"
+      },
+      {
+        "why": "Sono is the I form of essere here, and arrivata is feminine singular because the speaker is a woman.",
+        "text": "Sono arrivata alle otto.",
+        "focus": "Sono arrivata"
+      }
+    ]
+  },
+  "imperfect-tense": {
+    "clue": "Look for endings such as -avo, -evo and -ivo in the I form of regular verbs.",
+    "rule": "Use the imperfect for past habits or actions that were in progress. For regular verbs, drop -re from the dictionary form and add an ending such as -vo for I.",
+    "title": "Imperfect Tense",
+    "pitfall": "If you mean you read the whole book yesterday, use ho letto tutto il libro. Leggevo describes the reading as ongoing or habitual.",
+    "examples": [
+      {
+        "why": "Andavo means I used to go here. Ogni sabato shows that the trip was a habit.",
+        "text": "Andavo al mercato ogni sabato.",
+        "focus": "Andavo"
+      },
+      {
+        "why": "Leggevo means I was reading. The reading was already in progress when the phone rang.",
+        "text": "Leggevo quando è squillato il telefono.",
+        "focus": "Leggevo"
+      }
+    ]
+  },
+  "masculine-articles": {
+    "clue": "Look at the first letters of the noun after the article. Cane starts with c, while zaino starts with z.",
+    "rule": "Both il and lo mean the before a singular masculine noun. Use il before most consonants, and use lo before z or s followed by another consonant.",
+    "title": "Masculine Definite Articles",
+    "pitfall": "Use lo studente because studente begins with st.",
+    "examples": [
+      {
+        "why": "Cane is masculine singular, and its initial c takes il.",
+        "text": "Il cane dorme.",
+        "focus": "Il cane"
+      },
+      {
+        "why": "Zaino is masculine singular, and its initial z takes lo.",
+        "text": "Lo zaino è pesante.",
+        "focus": "Lo zaino"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the ending of a regular verb whose dictionary form ends in -are. The ending can tell you who does the action even when there is no subject pronoun.",
+    "rule": "Use the present tense for actions happening now or regularly. With regular -are verbs, replace -are with an ending such as -o for I or -iamo for we.",
+    "title": "Present Tense",
+    "pitfall": "Use parlo when you mean I speak. Parla means he or she speaks, or you speak when addressing someone formally.",
+    "examples": [
+      {
+        "why": "Parlo ends in -o and means I speak.",
+        "text": "Parlo italiano a casa.",
+        "focus": "Parlo"
+      },
+      {
+        "why": "Parliamo ends in -iamo and means we speak.",
+        "text": "Parliamo italiano a casa.",
+        "focus": "Parliamo"
+      }
+    ]
+  },
+  "there-is-there-are": {
+    "clue": "Look for c’è or ci sono before the thing or people you are saying are present. The apostrophe in c’è marks the shortened form of ci before è.",
+    "rule": "Use c’è and ci sono to say that something exists or is present. Use c’è with a singular noun and ci sono with a plural noun.",
+    "title": "There Is and There Are",
+    "pitfall": "Even if all the books are in one place, say ci sono because libri is plural.",
+    "examples": [
+      {
+        "why": "C’è means there is because un libro is singular.",
+        "text": "C’è un libro sul tavolo.",
+        "focus": "C’è un libro"
+      },
+      {
+        "why": "Ci sono means there are because due libri is plural.",
+        "text": "Ci sono due libri sul tavolo.",
+        "focus": "Ci sono due libri"
+      }
+    ]
+  }
+}

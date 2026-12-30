@@ -1,0 +1,110 @@
+{
+  "object-particles": {
+    "clue": "Look for 을 or 를 attached to the noun that answers a question like what did someone drink or what did someone buy.",
+    "rule": "Use 을 or 를 to mark the direct object of a verb. Attach 을 after a consonant and 를 after a vowel.",
+    "title": "Object Particles",
+    "pitfall": "Choose 을 or 를 by checking the end of the noun it attaches to. The ending of the verb has no effect on that choice.",
+    "examples": [
+      {
+        "why": "물 ends in ㄹ and takes 을. Water is what the speaker drinks.",
+        "text": "물을 마셔요.",
+        "focus": "물을"
+      },
+      {
+        "why": "커피 ends in a vowel and takes 를. Coffee is what the speaker drinks.",
+        "text": "커피를 마셔요.",
+        "focus": "커피를"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for 았 or 었 before 어요, including shortened forms like 갔어요 and 했어요.",
+    "rule": "Use the polite past to say what happened earlier. Add 았어요 or 었어요 to the verb stem, with forms like 했어요 for 하다.",
+    "title": "Past Tense",
+    "pitfall": "Keep the ㅆ in past forms like 갔어요. 가요 is the present form.",
+    "examples": [
+      {
+        "why": "가다 takes 았어요. 가 and 았 combine to make 갔, so 갔어요 means went.",
+        "text": "어제 집에 갔어요.",
+        "focus": "갔어요"
+      },
+      {
+        "why": "The stem 먹 takes 었어요, so 먹었어요 means ate.",
+        "text": "아침에 빵을 먹었어요.",
+        "focus": "먹었어요"
+      }
+    ]
+  },
+  "plural-marker": {
+    "clue": "Look for 들 right after a noun and before any particle, as in 학생들이.",
+    "rule": "Attach 들 to a noun to make it explicitly plural. Korean often leaves 들 off when the number is already clear.",
+    "title": "Plural Marker",
+    "pitfall": "A number and a counter can already show that there are several people. 학생 세 명 means three students and is commonly used without 들.",
+    "examples": [
+      {
+        "why": "한 means one here, so 한 학생 refers to one student.",
+        "text": "한 학생이 왔어요.",
+        "focus": "한 학생"
+      },
+      {
+        "why": "들 attaches to 학생 to make 학생들, meaning students.",
+        "text": "학생들이 왔어요.",
+        "focus": "학생들"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for a verb ending in 아요, 어요, or a shortened form like 와요 or 해요. Time words like 매일 and 지금 can help you tell whether it describes a habit or something happening now.",
+    "rule": "Use the polite present to talk about habits or what is happening now. Add 아요 or 어요 to the verb stem, with forms like 해요 for 하다.",
+    "title": "Present Tense",
+    "pitfall": "The polite present of 하다 is 해요. Use 운동해요 for 운동하다.",
+    "examples": [
+      {
+        "why": "운동해요 is the polite present of 운동하다, meaning to exercise. 매일 makes it a daily habit.",
+        "text": "매일 운동해요.",
+        "focus": "운동해요"
+      },
+      {
+        "why": "와요 is the polite present of 오다, meaning to come. With 지금, 비가 와요 means it is raining now.",
+        "text": "지금 비가 와요.",
+        "focus": "와요"
+      }
+    ]
+  },
+  "subject-particles": {
+    "clue": "Look for 이 or 가 attached to the noun that performs the action or undergoes the change.",
+    "rule": "Use 이 or 가 to mark the subject of a sentence. Attach 이 after a consonant and 가 after a vowel.",
+    "title": "Subject Particles",
+    "pitfall": "Check the last syllable of the noun for a final consonant. 문 ends in ㄴ and takes 이.",
+    "examples": [
+      {
+        "why": "버스 ends in a vowel and takes 가. The bus is what is coming.",
+        "text": "버스가 와요.",
+        "focus": "버스가"
+      },
+      {
+        "why": "문 ends in ㄴ and takes 이. The door is what opens.",
+        "text": "문이 열려요.",
+        "focus": "문이"
+      }
+    ]
+  },
+  "topic-particles": {
+    "clue": "Look for 은 or 는 attached to a word that sets up what the sentence is about.",
+    "rule": "Use 은 or 는 to introduce a topic or set up a contrast. Attach 은 after a consonant and 는 after a vowel.",
+    "title": "Topic Particles",
+    "pitfall": "A topic can set the time for the whole sentence. In 내일은 쉬어요, 내일은 tells you when someone is taking a break.",
+    "examples": [
+      {
+        "why": "저 means I and ends in a vowel, so it takes 는. The speaker is saying something about themself.",
+        "text": "저는 학생이에요.",
+        "focus": "저는"
+      },
+      {
+        "why": "내일 means tomorrow and ends in ㄹ, so it takes 은. The sentence tells you what is happening tomorrow.",
+        "text": "내일은 쉬어요.",
+        "focus": "내일은"
+      }
+    ]
+  }
+}

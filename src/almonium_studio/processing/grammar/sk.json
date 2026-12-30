@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Look for a noun that answers what someone sees, buys, or needs. A form such as lampu can show that the noun is the direct object.",
+    "rule": "Use the accusative for the direct object of a verb such as vidieť, meaning to see. Many feminine nouns change their final -a to -u in the singular accusative.",
+    "title": "Accusative Case",
+    "pitfall": "For I see a lamp, use Vidím lampu. Keep the form lampa when identifying it with To je lampa.",
+    "examples": [
+      {
+        "why": "Lampa is the nominative singular form used here to identify the object as a lamp.",
+        "text": "To je lampa.",
+        "focus": "lampa"
+      },
+      {
+        "why": "Lampu ends in -u because the lamp is the direct object of vidím, meaning I see.",
+        "text": "Vidím lampu.",
+        "focus": "lampu"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "In singular subjects, look for pairs such as nový with a masculine noun and nová with a feminine noun.",
+    "rule": "An adjective matches its noun in gender, number, and case. A regular adjective like nový changes its ending to show that match.",
+    "title": "Adjective Agreement",
+    "pitfall": "Match the adjective to the noun it describes. With feminine taška, use nová.",
+    "examples": [
+      {
+        "why": "Nový ends in -ý to match bicykel, a masculine singular noun in the nominative.",
+        "text": "Nový bicykel je vonku.",
+        "focus": "Nový bicykel"
+      },
+      {
+        "why": "Nová ends in -á to match taška, a feminine singular noun in the nominative.",
+        "text": "Nová taška je tu.",
+        "focus": "Nová taška"
+      }
+    ]
+  },
+  "locative-case": {
+    "clue": "Look for v or vo in a phrase that answers where someone or something is.",
+    "rule": "Use the locative after v or vo to say where someone or something is. The noun often changes its ending, as škola does in v škole.",
+    "title": "Locative Case",
+    "pitfall": "Use v škole for being at school and do školy for going to school.",
+    "examples": [
+      {
+        "why": "Škole is the locative form after v. V škole means at school.",
+        "text": "Som v škole.",
+        "focus": "v škole"
+      },
+      {
+        "why": "Školy is the genitive form after do. Do školy means to school and gives the destination.",
+        "text": "Idem do školy.",
+        "focus": "do školy"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for past verb forms like čítal and čítala. A short helping verb such as som can appear before them.",
+    "rule": "The past verb form agrees with the subject in gender and number. With I, you, and we, add the matching helping verb som, si, sme, or ste.",
+    "title": "Past Tense",
+    "pitfall": "Use som for I. For Peter, the past form čítal works on its own.",
+    "examples": [
+      {
+        "why": "Som marks I, and čítala shows that the speaker is female.",
+        "text": "Včera som čítala.",
+        "focus": "som čítala"
+      },
+      {
+        "why": "Čítal is the masculine singular past form and agrees with Peter.",
+        "text": "Peter včera čítal.",
+        "focus": "čítal"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for -m in many present forms for I and -š in forms for informal singular you.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending shows who is doing the action.",
+    "title": "Present Tense",
+    "pitfall": "Use čítaš with one person you address informally. Use čítate for polite address or when you are speaking to more than one person.",
+    "examples": [
+      {
+        "why": "Čítam ends in -m and means I read or I am reading.",
+        "text": "Čítam knihu.",
+        "focus": "Čítam"
+      },
+      {
+        "why": "Čítaš ends in -š and means you read or you are reading when speaking informally to one person.",
+        "text": "Čítaš knihu.",
+        "focus": "Čítaš"
+      }
+    ]
+  },
+  "reflexive-pronoun": {
+    "clue": "Look for the separate word sa near the verb. It can appear before or after it.",
+    "rule": "The short pronoun sa can show that someone does something to themselves. In simple statements, it often follows the opening word or phrase.",
+    "title": "Reflexive Pronoun",
+    "pitfall": "When you put Ráno first in this sentence, put sa immediately after it, before umývam.",
+    "examples": [
+      {
+        "why": "Umývam sa means I wash myself. The verb opens the sentence, so sa follows it.",
+        "text": "Umývam sa.",
+        "focus": "Umývam sa"
+      },
+      {
+        "why": "Ráno opens the sentence, so sa follows it and comes before umývam. The sentence means I wash myself in the morning.",
+        "text": "Ráno sa umývam.",
+        "focus": "Ráno sa umývam"
+      }
+    ]
+  }
+}

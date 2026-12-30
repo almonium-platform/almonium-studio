@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "With redzu, meaning “I see,” look for the noun that names who or what is seen. In these examples, that noun ends in -i or -u.",
+    "rule": "Use the accusative for the direct object of verbs such as redzēt, meaning “to see.” The noun ending depends on the noun’s declension, or pattern of endings.",
+    "title": "Accusative Case",
+    "pitfall": "Suns and māsa are nominative forms. Use suni and māsu when they are the direct object of redzu.",
+    "examples": [
+      {
+        "why": "Suni is the singular accusative of suns, meaning “dog.” The dog is what the speaker sees.",
+        "text": "Es redzu suni.",
+        "focus": "suni"
+      },
+      {
+        "why": "Māsu is the singular accusative of māsa, meaning “sister.” The sister is who the speaker sees.",
+        "text": "Es redzu māsu.",
+        "focus": "māsu"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Look at the adjective and the noun it describes. In these subjects, mazs goes with masculine zēns and maza goes with feminine meitene.",
+    "rule": "A Latvian adjective agrees with its noun in gender, number, and case. In the nominative singular, the adjective mazs has -s with a masculine noun and -a with a feminine noun.",
+    "title": "Adjective Agreement",
+    "pitfall": "When you use meitene as the subject, select the feminine form maza.",
+    "examples": [
+      {
+        "why": "Mazs is masculine nominative singular to match zēns, meaning “boy.”",
+        "text": "Mazs zēns smejas.",
+        "focus": "Mazs zēns"
+      },
+      {
+        "why": "Maza is feminine nominative singular to match meitene, meaning “girl.”",
+        "text": "Maza meitene smejas.",
+        "focus": "Maza meitene"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for the personal ending on the verb. With lasīt, es goes with lasu and tu goes with lasi.",
+    "rule": "Use the present tense for what is happening now or happens regularly. The verb form depends on who is doing the action.",
+    "title": "Present Tense",
+    "pitfall": "Lasīt means “to read.” In a statement with es, use the present form lasu.",
+    "examples": [
+      {
+        "why": "Lasu is the present form for es, meaning “I read” or “I’m reading.”",
+        "text": "Es lasu grāmatu.",
+        "focus": "Es lasu"
+      },
+      {
+        "why": "Lasi is the present form for tu, meaning “you read” or “you’re reading” when speaking to one person informally.",
+        "text": "Tu lasi grāmatu.",
+        "focus": "Tu lasi"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "In these forms of lasīt, look for lasīj- followed by -u with es or -ām with mēs. Vakar means “yesterday.”",
+    "rule": "Use the simple past to talk about what happened or was happening in the past. Add a personal ending to the verb’s past stem.",
+    "title": "Simple Past",
+    "pitfall": "With mēs, lasām means “we read” in the present and lasījām means “we read” in the past.",
+    "examples": [
+      {
+        "why": "Lasīju is the past form for es and means “I read” or “I was reading.”",
+        "text": "Vakar es lasīju.",
+        "focus": "es lasīju"
+      },
+      {
+        "why": "Lasījām is the past form for mēs and means “we read” or “we were reading.”",
+        "text": "Vakar mēs lasījām.",
+        "focus": "mēs lasījām"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for ne- attached to the front of the verb. In neguļ, the affirmative form guļ is still visible.",
+    "rule": "A negative verb says that an action or state does not occur. For many verbs, add ne- directly to the affirmative form.",
+    "title": "Verb Negation",
+    "pitfall": "Write ne- and the verb together as one word, as in neguļ.",
+    "examples": [
+      {
+        "why": "Guļ is the affirmative form and means “is sleeping” here.",
+        "text": "Kaķis guļ.",
+        "focus": "guļ"
+      },
+      {
+        "why": "The prefix ne- makes neguļ mean “is not sleeping.”",
+        "text": "Kaķis neguļ.",
+        "focus": "neguļ"
+      }
+    ]
+  },
+  "yes-no-questions": {
+    "clue": "Look for Vai at the beginning and a question mark at the end.",
+    "rule": "Use vai to introduce a question that can be answered with yes or no. Place vai before the statement and keep the same word order after it.",
+    "title": "Yes–No Questions",
+    "pitfall": "At the start of a question like this, vai introduces the whole question. Between two choices, vai can mean “or.”",
+    "examples": [
+      {
+        "why": "Tu dzīvo Rīgā is a statement meaning “You live in Riga.”",
+        "text": "Tu dzīvo Rīgā.",
+        "focus": "Tu dzīvo Rīgā"
+      },
+      {
+        "why": "Vai turns the same statement into the question “Do you live in Riga?”",
+        "text": "Vai tu dzīvo Rīgā?",
+        "focus": "Vai tu dzīvo Rīgā"
+      }
+    ]
+  }
+}

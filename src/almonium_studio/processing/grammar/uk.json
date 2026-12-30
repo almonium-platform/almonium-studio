@@ -1,0 +1,218 @@
+{
+  "accusative": {
+    "clue": "Find the verb and ask who or what is directly affected by the action. In these examples, книжка becomes книжку and кіт becomes кота.",
+    "rule": "Use the accusative for the direct object of verbs such as читати and бачити. Put the noun and its adjective in the accusative.",
+    "title": "Accusative Case",
+    "pitfall": "The accusative of a masculine animal noun can look like the genitive. In бачу кота, the verb бачити makes кота a direct object.",
+    "examples": [
+      {
+        "why": "Нову книжку means “a new book” and is what I’m reading. Both words take the feminine accusative ending -у.",
+        "text": "Я читаю нову книжку.",
+        "focus": "нову книжку"
+      },
+      {
+        "why": "Чорного кота means “a black cat” and is what I see. This masculine animate noun and its adjective use forms that match the genitive.",
+        "text": "Я бачу чорного кота.",
+        "focus": "чорного кота"
+      }
+    ]
+  },
+  "conditional": {
+    "clue": "Look for the separate word б or би. It can sit next to the verb or be separated from it by other words.",
+    "rule": "Use the conditional to say what someone would do or would like to do. Combine a past-tense verb form with the particle б or би.",
+    "title": "Conditional",
+    "pitfall": "Keep the past-tense agreement even if the imagined action is in the future. A woman says я б залишилася.",
+    "examples": [
+      {
+        "why": "Б turns the feminine form залишилася into «would stay».",
+        "text": "Я б залишилася вдома.",
+        "focus": "б залишилася"
+      },
+      {
+        "why": "Би combines with the masculine form пішов to mean «would go».",
+        "text": "Він би пішов у кіно.",
+        "focus": "би пішов"
+      }
+    ]
+  },
+  "dative": {
+    "clue": "Look for the person receiving something or the person being called. Common singular noun endings include -і and -ові.",
+    "rule": "Use the dative for the recipient of something and for the person you call with телефонувати. Put the noun and its adjective in the dative.",
+    "title": "Dative Case",
+    "pitfall": "After телефонувати, use сестрі for the person you call. After бачити, use сестру for the person you see.",
+    "examples": [
+      {
+        "why": "Старшій сестрі means “my older sister” here. The verb телефонувати takes the dative for the person receiving the call.",
+        "text": "Я телефоную старшій сестрі.",
+        "focus": "старшій сестрі"
+      },
+      {
+        "why": "Малому братові means “to his little brother” here. Both words are dative because the brother receives the apple.",
+        "text": "Він дав малому братові яблуко.",
+        "focus": "малому братові"
+      }
+    ]
+  },
+  "future-tense": {
+    "clue": "Look for буду followed by an infinitive, a single-word imperfective future such as читатиму, or a perfective form such as прочитаю.",
+    "rule": "Use the future tense for actions after now. A perfective verb forms the future in one word, while an imperfective verb can also use a future form of бути followed by the infinitive.",
+    "title": "Future Tense",
+    "pitfall": "In буду читати, буду already shows who will read, so keep читати in the infinitive.",
+    "examples": [
+      {
+        "why": "Буду читати describes a future reading activity and leaves open whether the speaker will finish the book.",
+        "text": "Завтра я буду читати книжку.",
+        "focus": "буду читати"
+      },
+      {
+        "why": "Прочитаю is a one-word perfective future and means the speaker will finish reading the book.",
+        "text": "Завтра я прочитаю книжку.",
+        "focus": "прочитаю"
+      }
+    ]
+  },
+  "genitive": {
+    "clue": "Look for a noun that tells you what a container holds, or check for a preposition such as біля.",
+    "rule": "Use the genitive to say what a container holds or to show a relationship like “of.” Prepositions such as біля also take the genitive.",
+    "title": "Genitive Case",
+    "pitfall": "In чашку гарячого чаю, чашку is the accusative object of хочу. Only гарячого чаю is genitive.",
+    "examples": [
+      {
+        "why": "Гарячого чаю means “of hot tea” and tells you what the cup holds. Both гарячого and чаю are genitive.",
+        "text": "Я хочу чашку гарячого чаю.",
+        "focus": "гарячого чаю"
+      },
+      {
+        "why": "Біля means “near” and requires the genitive forms високої and школи.",
+        "text": "Ми стоїмо біля високої школи.",
+        "focus": "біля високої школи"
+      }
+    ]
+  },
+  "imperative": {
+    "clue": "Look for common endings such as -и or -й when addressing one person informally, and -іть or -йте when addressing several people or one person politely.",
+    "rule": "Use the imperative to give an instruction or make a request. Choose the verb form according to how many people you address and how formally you speak to them.",
+    "title": "Imperative",
+    "pitfall": "Use відчиніть when addressing one person politely. Save відчини for someone you address as ти.",
+    "examples": [
+      {
+        "why": "Відчини asks one person you address informally to open the window.",
+        "text": "Відчини вікно.",
+        "focus": "Відчини"
+      },
+      {
+        "why": "Відчиніть asks one person politely or several people to open the window.",
+        "text": "Відчиніть, будь ласка, вікно.",
+        "focus": "Відчиніть"
+      }
+    ]
+  },
+  "instrumental": {
+    "clue": "Ask what tool someone uses or who goes with them. Look for endings such as -ою or -ом.",
+    "rule": "Use the instrumental without a preposition to name the tool you use. Use з plus the instrumental to say who is with you.",
+    "title": "Instrumental Case",
+    "pitfall": "Check what з means before choosing the case. In з братом it means “with” and takes the instrumental, while in з міста it means “from” and takes the genitive.",
+    "examples": [
+      {
+        "why": "Синьою ручкою means “with a blue pen.” The pen is the tool, so both words are instrumental.",
+        "text": "Вона пише синьою ручкою.",
+        "focus": "синьою ручкою"
+      },
+      {
+        "why": "З молодшим братом means “with my younger brother” here. З introduces a companion, so both молодшим and братом are instrumental.",
+        "text": "Я гуляю з молодшим братом.",
+        "focus": "з молодшим братом"
+      }
+    ]
+  },
+  "locative": {
+    "clue": "Look for у, в, or на in a phrase that answers “where?” The noun often ends in -і.",
+    "rule": "Use the locative after у, в, or на to say where someone or something is. Put the noun and its adjective in the locative.",
+    "title": "Locative Case",
+    "pitfall": "Check whether the phrase gives a location or a destination. У сумці means “in the bag,” while покласти в сумку uses the accusative to mean “put into the bag.”",
+    "examples": [
+      {
+        "why": "У новій сумці means “in the new bag.” Новій and сумці are locative because the phrase gives the keys’ location.",
+        "text": "Ключі лежать у новій сумці.",
+        "focus": "у новій сумці"
+      },
+      {
+        "why": "На дерев’яній лавці means “on a wooden bench.” Дерев’яній and лавці are locative because the phrase says where we are sitting.",
+        "text": "Ми сидимо на дерев’яній лавці.",
+        "focus": "на дерев’яній лавці"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for common endings such as -в, -ла, -ло, and -ли in forms like читав, читала, читало, and читали.",
+    "rule": "Use the past tense for actions or situations before now. Choose a past form that agrees with the subject in number and, in the singular, in gender.",
+    "title": "Past Tense",
+    "pitfall": "The plural form читали works for any gender. Use читала for a feminine singular subject.",
+    "examples": [
+      {
+        "why": "Читала is feminine singular because Олена is one woman.",
+        "text": "Олена читала газету.",
+        "focus": "читала"
+      },
+      {
+        "why": "Читали is plural because діти means children.",
+        "text": "Діти читали газету.",
+        "focus": "читали"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the ending to see who is doing the action. In читаю, -ю goes with я, while -ють in читають goes with вони.",
+    "rule": "Use the present tense for actions happening now or happening regularly. An imperfective verb takes an ending that matches the subject in person and number.",
+    "title": "Present Tense",
+    "pitfall": "Use читають when talking about several people and читаєте when speaking directly to them.",
+    "examples": [
+      {
+        "why": "Читаю is the form for я, and зараз places the reading now.",
+        "text": "Я зараз читаю.",
+        "focus": "читаю"
+      },
+      {
+        "why": "Читають is the form for вони, and щовечора makes the reading a habit.",
+        "text": "Вони читають щовечора.",
+        "focus": "читають"
+      }
+    ]
+  },
+  "verb-aspect": {
+    "clue": "Compare verb pairs such as читати and прочитати. In this pair, про- marks the perfective partner.",
+    "rule": "Use an imperfective verb for an action in progress or a repeated action. Use its perfective partner to present the action as a whole.",
+    "title": "Verb Aspect",
+    "pitfall": "Я читала книжку tells you that I spent time reading the book. Я прочитала книжку tells you that I finished it.",
+    "examples": [
+      {
+        "why": "Читала is imperfective and describes reading as an activity that lasted all evening.",
+        "text": "Я читала книжку весь вечір.",
+        "focus": "читала"
+      },
+      {
+        "why": "Прочитала is perfective and shows that the speaker finished the book in one evening.",
+        "text": "Я прочитала книжку за вечір.",
+        "focus": "прочитала"
+      }
+    ]
+  },
+  "vocative": {
+    "clue": "Look for the name or word used to get someone’s attention. A comma often separates it from the rest of the sentence.",
+    "rule": "Use the vocative when speaking directly to someone by name or title. Many singular names and nouns change their ending in direct address.",
+    "title": "Vocative Case",
+    "pitfall": "Use Олено when speaking to Olena. Use Олена as the subject when saying what she does.",
+    "examples": [
+      {
+        "why": "Олено is the vocative of Олена. The speaker is asking Olena directly to wait.",
+        "text": "Олено, зачекай!",
+        "focus": "Олено"
+      },
+      {
+        "why": "Друже is the vocative of друг, meaning “friend.” The speaker addresses the friend directly and invites them in.",
+        "text": "Друже, заходь!",
+        "focus": "Друже"
+      }
+    ]
+  }
+}

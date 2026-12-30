@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "In a phrase with en or ett, check the article and the adjective together. A form ending in t often goes with an ett noun.",
+    "rule": "In a singular indefinite phrase, an adjective agrees with the noun it describes. Many adjectives use the base form with en nouns and a t-form with ett nouns.",
+    "title": "Adjective Agreement",
+    "pitfall": "Some adjectives change spelling in the t-form. Röd becomes rött.",
+    "examples": [
+      {
+        "why": "Väska is an en noun, so the phrase 'a red bag' uses the base form röd.",
+        "text": "Hon har en röd väska.",
+        "focus": "en röd väska"
+      },
+      {
+        "why": "Paraply is an ett noun, so the phrase 'a red umbrella' uses the t-form rött.",
+        "text": "Hon har ett rött paraply.",
+        "focus": "ett rött paraply"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Find inte and the verb that carries tense. A word like att can mark the start of a subordinate clause.",
+    "rule": "Use inte to negate a clause. It usually follows the verb that carries tense in a main clause and precedes that verb in a subordinate clause.",
+    "title": "Negation",
+    "pitfall": "When you put hon äter inte inside an att clause, move inte before äter.",
+    "examples": [
+      {
+        "why": "Inte follows äter in the main clause, giving 'She doesn't eat fish.'",
+        "text": "Hon äter inte fisk.",
+        "focus": "Hon äter inte"
+      },
+      {
+        "why": "Att starts the clause meaning 'that she doesn't eat fish'. Within that clause, inte comes before äter.",
+        "text": "Jag vet att hon inte äter fisk.",
+        "focus": "att hon inte äter"
+      }
+    ]
+  },
+  "noun-definiteness": {
+    "clue": "Look for en or ett before a singular noun to spot an indefinite form. An ending such as -en or -et on the noun often signals a definite form.",
+    "rule": "Use an indefinite form for 'a' or 'an' and a definite form when the listener can tell which thing you mean. In Swedish, the definite article usually attaches to the end of a plain singular noun.",
+    "title": "Definite and Indefinite Nouns",
+    "pitfall": "Avoid putting en before the definite form stolen in an ordinary noun phrase.",
+    "examples": [
+      {
+        "why": "En stol means 'a chair' and introduces it into the conversation.",
+        "text": "Jag köpte en stol.",
+        "focus": "en stol"
+      },
+      {
+        "why": "Stolen means 'the chair'. The ending -en marks the chair as identifiable to the listener.",
+        "text": "Stolen står i hallen.",
+        "focus": "Stolen"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for a past ending or a change in the stem vowel. A time phrase such as i går can help you spot a past event.",
+    "rule": "Use the simple past to describe events at a past time. Many verbs take -ade, -de or -te, and strong verbs often change their stem vowel.",
+    "title": "Simple Past",
+    "pitfall": "Some common verbs have a past form you need to learn separately. The past of skriva is skrev.",
+    "examples": [
+      {
+        "why": "Köpte means 'bought'. It adds -te to the stem köp-.",
+        "text": "Jag köpte mjölk i går.",
+        "focus": "köpte"
+      },
+      {
+        "why": "Skrev means 'wrote'. The stem vowel changes from i in skriva to e in skrev.",
+        "text": "Jag skrev ett brev i går.",
+        "focus": "skrev"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for present endings such as -ar and -er. Time expressions can help you tell whether the sentence describes a habit or something happening now.",
+    "rule": "Use the present tense for habits and things happening now. Many Swedish verbs form the present with -ar or -er.",
+    "title": "Present Tense",
+    "pitfall": "Keep the same verb form when the subject changes. Both jag jobbar and vi jobbar use jobbar.",
+    "examples": [
+      {
+        "why": "Jobbar is the -ar form of jobba. The sentence means 'I work from home on Fridays' and describes a habit.",
+        "text": "Jag jobbar hemma på fredagar.",
+        "focus": "jobbar"
+      },
+      {
+        "why": "Läser is the -er form of läsa. Just nu means 'right now' and shows that she is reading at this moment.",
+        "text": "Hon läser just nu.",
+        "focus": "läser"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the verb that carries tense and see what comes before it. A phrase such as på måndagar fills one position.",
+    "rule": "In a main-clause statement, the verb that carries tense normally comes second. If a time phrase comes first, the subject typically follows the verb.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "After an opening time phrase, put the verb before the subject. Use På måndagar cyklar jag.",
+    "examples": [
+      {
+        "why": "The subject jag comes first, followed by cyklar. The sentence means 'I bike to work on Mondays.'",
+        "text": "Jag cyklar till jobbet på måndagar.",
+        "focus": "Jag cyklar"
+      },
+      {
+        "why": "På måndagar means 'on Mondays' and fills the first position. Cyklar comes second, followed by jag.",
+        "text": "På måndagar cyklar jag till jobbet.",
+        "focus": "På måndagar cyklar jag"
+      }
+    ]
+  }
+}

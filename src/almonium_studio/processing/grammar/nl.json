@@ -1,0 +1,110 @@
+{
+  "adjective-endings": {
+    "clue": "Look at the adjective directly before the noun. With een, check which definite article the noun takes, such as het huis.",
+    "rule": "Most adjectives before a noun take the ending -e. With een and a singular het noun, use the adjective without that ending.",
+    "title": "Adjective Endings",
+    "pitfall": "With een and a de noun, keep the -e, as in een kleine tuin.",
+    "examples": [
+      {
+        "why": "Huis is a singular het noun, so klein has no added -e after een.",
+        "text": "Ik zie een klein huis.",
+        "focus": "een klein huis"
+      },
+      {
+        "why": "With the definite article het, klein takes -e and becomes kleine.",
+        "text": "Ik zie het kleine huis.",
+        "focus": "het kleine huis"
+      }
+    ]
+  },
+  "present-perfect": {
+    "clue": "Look for a form such as heb or ben and a past participle, often near the end. Many participles start with ge-.",
+    "rule": "Use the present perfect to report past events, such as a completed action. Combine a present form of hebben or zijn with a past participle.",
+    "title": "Present Perfect",
+    "pitfall": "Learn the helping verb with each main verb. For example, going home takes ben gegaan with ik.",
+    "examples": [
+      {
+        "why": "Geopend is the past participle of openen, and this verb takes hebben in the perfect.",
+        "text": "Ik heb de deur geopend.",
+        "focus": "heb de deur geopend"
+      },
+      {
+        "why": "Gegaan is the past participle of gaan, and this verb takes zijn in the perfect.",
+        "text": "Ik ben naar huis gegaan.",
+        "focus": "ben naar huis gegaan"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Find the subject and check whether the verb has a final -t.",
+    "rule": "Use the present tense for actions happening now or regularly. With ik, use the stem, and with jij, hij or zij meaning she before the verb, usually add -t.",
+    "title": "Present Tense",
+    "pitfall": "When jij comes directly after the verb, drop the added -t, as in Werk jij thuis?",
+    "examples": [
+      {
+        "why": "With ik, the verb is the bare stem werk.",
+        "text": "Ik werk thuis.",
+        "focus": "Ik werk"
+      },
+      {
+        "why": "Hij is third-person singular, so werk takes -t.",
+        "text": "Hij werkt thuis.",
+        "focus": "Hij werkt"
+      }
+    ]
+  },
+  "separable-verbs": {
+    "clue": "Look for a small word such as op near the end of a statement. See whether it joins the verb in the infinitive, as in opstaan.",
+    "rule": "A separable verb combines a verb and a particle, as in opstaan, meaning to get up. In a main clause the particle separates when that verb carries tense, and it stays attached when the verb is an infinitive after a modal.",
+    "title": "Separable Verbs",
+    "pitfall": "After moet, write the infinitive opstaan as one word.",
+    "examples": [
+      {
+        "why": "Sta carries the tense, so the particle op separates and goes at the end.",
+        "text": "Ik sta vroeg op.",
+        "focus": "sta vroeg op"
+      },
+      {
+        "why": "Moet carries the tense, so op stays attached to the infinitive staan.",
+        "text": "Ik moet vroeg opstaan.",
+        "focus": "moet vroeg opstaan"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Listen to the final sound before -en in the infinitive. Sounds such as s and k take the -te or -ten ending.",
+    "rule": "Use the simple past to tell what happened or describe a past situation. Regular verbs add -te or -de to the stem in the singular and -ten or -den in the plural.",
+    "title": "Simple Past",
+    "pitfall": "Keep the final -n with a plural subject, as in Wij fietsten.",
+    "examples": [
+      {
+        "why": "The s sound in fietsen calls for -te, giving fietste, meaning cycled.",
+        "text": "Ik fietste naar school.",
+        "focus": "fietste"
+      },
+      {
+        "why": "The l sound in spelen calls for -de, giving speelde, meaning played.",
+        "text": "Ik speelde buiten.",
+        "focus": "speelde"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the verb that carries tense and see what comes before it. A phrase like deze week fills one slot even though it has two words.",
+    "rule": "In an ordinary Dutch statement, the verb that carries tense comes after the first sentence part. When a time phrase comes first, the subject usually follows the verb.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "When you move vandaag to the front, put lees before ik.",
+    "examples": [
+      {
+        "why": "The subject ik fills the first slot, so lees follows it.",
+        "text": "Ik lees vandaag een boek.",
+        "focus": "Ik lees"
+      },
+      {
+        "why": "Vandaag fills the first slot, so lees comes before the subject ik.",
+        "text": "Vandaag lees ik een boek.",
+        "focus": "Vandaag lees ik"
+      }
+    ]
+  }
+}

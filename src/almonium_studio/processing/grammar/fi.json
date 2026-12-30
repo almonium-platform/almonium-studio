@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Check the adjective and noun together. In a nominative plural phrase, both typically end in -t.",
+    "rule": "An adjective before a noun usually agrees with it in number and case. When the noun changes form, use the matching form of the adjective.",
+    "title": "Adjective Agreement",
+    "pitfall": "When pieni koira becomes plural, change both words to pienet koirat.",
+    "examples": [
+      {
+        "why": "Pieni and koira are both nominative singular. Together they mean ‘a small dog’.",
+        "text": "Pieni koira nukkuu.",
+        "focus": "Pieni koira"
+      },
+      {
+        "why": "Pienet and koirat both end in the nominative plural -t. Together they mean ‘the small dogs’ here.",
+        "text": "Pienet koirat nukkuvat.",
+        "focus": "Pienet koirat"
+      }
+    ]
+  },
+  "internal-local-cases": {
+    "clue": "Look for -ssa or -ssä for ‘in’. A doubled final vowel followed by n, as in laukkuun, is one common pattern for ‘into’.",
+    "rule": "Use the inessive case for a location inside something and the illative case for movement into it. Add the appropriate case ending to the noun stem.",
+    "title": "Internal Local Cases",
+    "pitfall": "After a verb of putting, use laukkuun to show where the object goes.",
+    "examples": [
+      {
+        "why": "Laukussa ends in -ssa and means ‘in the bag’. It tells you where the book is.",
+        "text": "Kirja on laukussa.",
+        "focus": "laukussa"
+      },
+      {
+        "why": "Laukkuun ends in a doubled u followed by n and means ‘into the bag’. It tells you where the speaker puts the book.",
+        "text": "Panen kirjan laukkuun.",
+        "focus": "laukkuun"
+      }
+    ]
+  },
+  "partitive-object": {
+    "clue": "Look for endings such as -a or -ä on the object, as in kirjaa. Ask whether the sentence says the action reached its endpoint.",
+    "rule": "The partitive object can show that an action was in progress without saying it reached its endpoint. Form it with a partitive ending such as -a or -ä on the object noun.",
+    "title": "Partitive Object",
+    "pitfall": "Use kirjan if you mean you finished reading the book. Luin kirjaa leaves the outcome open.",
+    "examples": [
+      {
+        "why": "The partitive kirjaa gives ‘I was reading a book’ and leaves open whether I finished it.",
+        "text": "Luin kirjaa.",
+        "focus": "kirjaa"
+      },
+      {
+        "why": "The object kirjan ends in -n and gives ‘I read the whole book’.",
+        "text": "Luin kirjan.",
+        "focus": "kirjan"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending and check who is doing the action.",
+    "rule": "Use the present tense for what happens now or regularly. Most present-tense verbs change their ending to match the subject.",
+    "title": "Present Tense",
+    "pitfall": "With he, use asuvat for ‘they live’. Asuu goes with hän for ‘he or she lives’.",
+    "examples": [
+      {
+        "why": "The ending -n goes with minä and gives ‘I live’.",
+        "text": "Minä asun Turussa.",
+        "focus": "Minä asun"
+      },
+      {
+        "why": "The ending -vat goes with he and gives ‘they live’.",
+        "text": "He asuvat Turussa.",
+        "focus": "He asuvat"
+      }
+    ]
+  },
+  "question-particle": {
+    "clue": "Look for -ko or -kö attached to the first word of a yes-or-no question.",
+    "rule": "To ask an ordinary yes-or-no question, put the verb first and attach -ko or -kö. The vowel in the ending follows Finnish vowel harmony.",
+    "title": "Question Particle",
+    "pitfall": "Write the particle as part of the verb, as in tuletko.",
+    "examples": [
+      {
+        "why": "Tulet contains the back vowel u, so it takes -ko. Tuletko means ‘are you coming?’",
+        "text": "Tuletko huomenna?",
+        "focus": "Tuletko"
+      },
+      {
+        "why": "Syöt contains the front vowel ö, so it takes -kö. Syötkö means ‘do you eat?’",
+        "text": "Syötkö kalaa?",
+        "focus": "Syötkö"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for i before a personal ending, as in ostin. A word like eilen ‘yesterday’ can help confirm the time.",
+    "rule": "Use the simple past to say what happened before now. In many affirmative forms, i marks the past and may replace a vowel before the personal ending.",
+    "title": "Simple Past",
+    "pitfall": "When you change ostan to the past, replace a with i to get ostin. Writing ostain keeps an extra vowel.",
+    "examples": [
+      {
+        "why": "Ostan is the present form ‘I buy’. With tänään ‘today’, it can describe what I plan to buy later today.",
+        "text": "Tänään ostan maitoa.",
+        "focus": "ostan"
+      },
+      {
+        "why": "Ostin means ‘I bought’. The i marks the past and -n marks ‘I’.",
+        "text": "Eilen ostin maitoa.",
+        "focus": "ostin"
+      }
+    ]
+  }
+}

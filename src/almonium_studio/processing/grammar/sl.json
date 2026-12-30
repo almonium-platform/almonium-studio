@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Find what the subject sees, buys or reads. In an affirmative sentence, that direct object is usually in the accusative.",
+    "rule": "Use the accusative for the direct object of many verbs in affirmative sentences. Many feminine singular nouns change their final -a to -o in the accusative.",
+    "title": "Accusative Case",
+    "pitfall": "In Berem knjigo, the book is the thing being read. Use knjigo even though knjiga is the form you find in the dictionary.",
+    "examples": [
+      {
+        "why": "Knjiga is the subject, so it takes the nominative form ending in -a. The book is on the table.",
+        "text": "Knjiga je na mizi.",
+        "focus": "Knjiga"
+      },
+      {
+        "why": "Knjigo is the direct object of berem, so it takes the accusative form ending in -o. I am reading a book.",
+        "text": "Berem knjigo.",
+        "focus": "knjigo"
+      }
+    ]
+  },
+  "dual-number": {
+    "clue": "Look for words such as dva or dve meaning two and check for a matching verb form such as sedita.",
+    "rule": "Slovenian uses the dual to talk about exactly two people or things. When a dual noun is the subject, the verb also takes a dual form.",
+    "title": "Dual Number",
+    "pitfall": "With dva otroka as the subject, use sedita. Save the plural form sedijo for a subject such as trije otroci.",
+    "examples": [
+      {
+        "why": "Otroka is the dual form of otrok after dva, and sedita is the matching dual verb. Two children are sitting.",
+        "text": "Dva otroka sedita.",
+        "focus": "Dva otroka sedita"
+      },
+      {
+        "why": "Otroci and sedijo are both plural. Three children are sitting.",
+        "text": "Trije otroci sedijo.",
+        "focus": "Trije otroci sedijo"
+      }
+    ]
+  },
+  "object-clitics": {
+    "clue": "Look for a short object pronoun such as ga or jo just after the opening word or phrase.",
+    "rule": "Short, unstressed object pronouns can stand for someone or something already mentioned. In a simple statement, they usually follow the first word or phrase.",
+    "title": "Object Clitics",
+    "pitfall": "Keep an opening phrase together. With moja sestra at the start, place ga after sestra.",
+    "examples": [
+      {
+        "why": "Ga is the short object pronoun meaning him here. It follows the opening time word danes.",
+        "text": "Danes ga vidim.",
+        "focus": "Danes ga"
+      },
+      {
+        "why": "Ga again means him. This time it follows the whole subject phrase moja sestra.",
+        "text": "Moja sestra ga vidi.",
+        "focus": "Moja sestra ga"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for a short form such as sem or je paired with a participle such as kuhal or kuhala.",
+    "rule": "Use the past tense for actions that happened before now. Form it with a present-tense form of biti and a past participle that agrees with the subject in gender and number.",
+    "title": "Past Tense",
+    "pitfall": "Keep the auxiliary even when you leave out the subject pronoun. A woman saying I cooked uses sem kuhala.",
+    "examples": [
+      {
+        "why": "Sem shows that the speaker is talking about herself, and kuhala is the feminine singular form.",
+        "text": "Včeraj sem kuhala.",
+        "focus": "sem kuhala"
+      },
+      {
+        "why": "Je marks the third-person singular, and kuhal is masculine singular. The sentence means He cooked yesterday.",
+        "text": "Včeraj je kuhal.",
+        "focus": "je kuhal"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending to see who is doing the action. The subject pronoun is often left out.",
+    "rule": "Use the present tense for actions happening now or regularly. With verbs such as brati, the ending changes with the subject, as in berem for I and bereš for you.",
+    "title": "Present Tense",
+    "pitfall": "Use bereš when speaking to one person informally and berete when speaking to several people or addressing one person formally.",
+    "examples": [
+      {
+        "why": "The ending -em marks the first-person singular here. The sentence means I read in the morning.",
+        "text": "Zjutraj berem.",
+        "focus": "berem"
+      },
+      {
+        "why": "The ending -eš marks the informal second-person singular here. The sentence means You read in the morning.",
+        "text": "Zjutraj bereš.",
+        "focus": "bereš"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for a separate ne before the verb or a form of biti such as nisem, nisi or ni.",
+    "rule": "To make a statement negative, usually put ne directly before the verb. In the present tense, biti meaning to be has special negative forms such as nisem.",
+    "title": "Verb Negation",
+    "pitfall": "Write ne delam as two words. For the negative of sem, use the single word nisem.",
+    "examples": [
+      {
+        "why": "Ne goes directly before delam to say that the speaker is not working today.",
+        "text": "Danes ne delam.",
+        "focus": "ne delam"
+      },
+      {
+        "why": "Nisem is the first-person singular negative form of biti. The sentence means I am not at home.",
+        "text": "Nisem doma.",
+        "focus": "Nisem"
+      }
+    ]
+  }
+}

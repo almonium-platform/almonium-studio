@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "In a phrase with en or et, check the ending of the adjective before the noun.",
+    "rule": "Adjectives usually change form to agree with the noun’s gender and number. In the indefinite singular, many adjectives add -t with et nouns.",
+    "title": "Adjective Agreement",
+    "pitfall": "Check the number too. Indefinite plural adjectives usually end in -e, as in store hus.",
+    "examples": [
+      {
+        "why": "Katt takes en here, so stor keeps its basic form.",
+        "text": "Vi har en stor katt.",
+        "focus": "en stor katt"
+      },
+      {
+        "why": "Hus takes et in the singular, so stor adds -t and becomes stort.",
+        "text": "Vi har et stort hus.",
+        "focus": "et stort hus"
+      }
+    ]
+  },
+  "definite-nouns": {
+    "clue": "Look for an ending attached to the noun, as in bilen. A separate en or et before a bare noun marks the indefinite singular.",
+    "rule": "Use the definite form when the listener can identify which thing you mean. Many singular nouns form it by adding an ending such as -en or -et.",
+    "title": "Definite Nouns",
+    "pitfall": "For a plain noun meaning ‘the car’, use bilen on its own. Save en bil for ‘a car’.",
+    "examples": [
+      {
+        "why": "En bil means ‘a car’ and introduces it for the first time.",
+        "text": "Jeg ser en bil.",
+        "focus": "en bil"
+      },
+      {
+        "why": "Bilen takes -en and means ‘the car’, referring back to the car just mentioned.",
+        "text": "Bilen er rød.",
+        "focus": "Bilen"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Find ikke and see which side of the tensed verb it sits on. The word at often introduces a subordinate clause.",
+    "rule": "Ikke means ‘not’ and usually follows the tensed verb in a main clause. In a subordinate clause, it usually comes before that verb.",
+    "title": "Negation",
+    "pitfall": "When a main clause has two verbs, put ikke after the tensed verb, as in kan ikke komme.",
+    "examples": [
+      {
+        "why": "Ikke follows kommer because the verb is in a main clause.",
+        "text": "Hun kommer ikke i dag.",
+        "focus": "kommer ikke"
+      },
+      {
+        "why": "At introduces a subordinate clause, so ikke comes before kommer.",
+        "text": "Jeg vet at hun ikke kommer i dag.",
+        "focus": "at hun ikke kommer"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for a verb ending in -r, such as jobber. Common verbs also have irregular forms such as er.",
+    "rule": "Use the present tense for what is happening now or happens regularly. Many Bokmål verbs add -r to the infinitive.",
+    "title": "Present Tense",
+    "pitfall": "Keep the same present form when the subject changes from jeg to vi.",
+    "examples": [
+      {
+        "why": "Jobber adds -r to jobbe to describe a regular activity.",
+        "text": "Jeg jobber hver dag.",
+        "focus": "jobber"
+      },
+      {
+        "why": "Er is the irregular present form of være, meaning ‘to be’.",
+        "text": "Hun er hjemme nå.",
+        "focus": "er"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for a past ending such as -et or a distinct past form such as gikk.",
+    "rule": "Use the simple past to say what happened at a past time. Many verbs add an ending, and some change their stem.",
+    "title": "Simple Past",
+    "pitfall": "Learn the past form of gå as gikk, since it is easy to apply a regular ending by mistake.",
+    "examples": [
+      {
+        "why": "Jobbet is the past form of jobbe and describes work done yesterday.",
+        "text": "Jeg jobbet i går.",
+        "focus": "jobbet"
+      },
+      {
+        "why": "Gikk is the past form of gå and means ‘went’ here.",
+        "text": "Hun gikk hjem klokka fem.",
+        "focus": "gikk"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the opening phrase and then the tensed verb. If a time phrase opens the statement, the subject typically follows the verb.",
+    "rule": "In a main-clause statement, the tensed verb normally comes in second position. The first position can hold a subject or a phrase such as a time expression.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "Count a time phrase like på mandager as one unit, even though it contains two words.",
+    "examples": [
+      {
+        "why": "Jeg fills the first position, so jobber immediately follows it.",
+        "text": "Jeg jobber hjemme på mandager.",
+        "focus": "Jeg jobber"
+      },
+      {
+        "why": "På mandager fills the first position, so jobber comes before jeg.",
+        "text": "På mandager jobber jeg hjemme.",
+        "focus": "På mandager jobber jeg"
+      }
+    ]
+  }
+}

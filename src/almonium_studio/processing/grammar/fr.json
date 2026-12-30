@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Find the noun the adjective describes. Compare lourd with the masculine noun sac and lourde with the feminine noun valise.",
+    "rule": "A French adjective agrees with the noun it describes in gender and number. Many adjectives add -e in the feminine singular.",
+    "title": "Adjective Agreement",
+    "pitfall": "Some masculine adjectives already end in -e, so a form like rouge stays the same in the feminine singular.",
+    "examples": [
+      {
+        "why": "Sac is masculine singular, so heavy takes the form lourd.",
+        "text": "Je porte un sac lourd.",
+        "focus": "un sac lourd"
+      },
+      {
+        "why": "Valise is feminine singular, so heavy takes the form lourde.",
+        "text": "Je porte une valise lourde.",
+        "focus": "une valise lourde"
+      }
+    ]
+  },
+  "imperfect": {
+    "clue": "Look for endings such as -ait and -ions. Phrases like chaque été can signal a past habit.",
+    "rule": "Use the imperfect for past habits and for descriptions that set the scene. For most verbs, take the present nous form, drop -ons, and add an imperfect ending.",
+    "title": "Imperfect Tense",
+    "pitfall": "Use the passé composé for a single completed event such as je suis sorti, meaning I went out.",
+    "examples": [
+      {
+        "why": "Nagions takes -ions with nous and describes what we used to do every summer.",
+        "text": "Chaque été, nous nagions dans le lac.",
+        "focus": "nous nagions"
+      },
+      {
+        "why": "Brillait takes -ait with le soleil and describes what was already happening when the speaker went out.",
+        "text": "Le soleil brillait quand je suis sorti.",
+        "focus": "Le soleil brillait"
+      }
+    ]
+  },
+  "ne-pas-negation": {
+    "clue": "Look for ne or n’ before the verb and pas after it. The apostrophe marks the shortened form n’.",
+    "rule": "Use ne and pas to make a statement negative. In a simple present sentence, put ne before the verb and pas after it, and shorten ne to n’ before a vowel sound.",
+    "title": "Negation with Ne and Pas",
+    "pitfall": "In standard writing, include ne or n’ even if you often hear just pas in conversation.",
+    "examples": [
+      {
+        "why": "Mange starts with a consonant sound, so ne keeps its full form. Je ne mange pas ici means I don’t eat here.",
+        "text": "Je ne mange pas ici.",
+        "focus": "ne mange pas"
+      },
+      {
+        "why": "The h in habite is silent, so ne shortens to n’. Je n’habite pas ici means I don’t live here.",
+        "text": "Je n’habite pas ici.",
+        "focus": "n’habite pas"
+      }
+    ]
+  },
+  "noun-plurals": {
+    "clue": "In writing, look for a final -s on the noun. In speech, words like des or deux often tell you the noun is plural.",
+    "rule": "Use a plural noun for more than one person or thing. Most French nouns add -s in the plural, and that ending is usually silent.",
+    "title": "Noun Plurals",
+    "pitfall": "Write the plural ending after a number too, as in deux livres.",
+    "examples": [
+      {
+        "why": "Un livre means one book. Livre is singular.",
+        "text": "J’ai un livre.",
+        "focus": "un livre"
+      },
+      {
+        "why": "Deux livres means two books. Deux goes with the plural form livres, which adds -s.",
+        "text": "J’ai deux livres.",
+        "focus": "deux livres"
+      }
+    ]
+  },
+  "passe-compose": {
+    "clue": "Look for a present form of avoir or être followed by a past participle, as in a fermé or est rentrée.",
+    "rule": "Use the passé composé to tell what happened in the past. Form it with the present tense of avoir or être and a past participle.",
+    "title": "Passé Composé",
+    "pitfall": "With être in forms like est rentré, check the subject before spelling the participle. A feminine singular subject takes rentrée.",
+    "examples": [
+      {
+        "why": "Fermer uses avoir, so a fermé means closed.",
+        "text": "Léa a fermé la porte.",
+        "focus": "a fermé"
+      },
+      {
+        "why": "Rentrer uses être here to mean came home. Rentrée ends in -e because the subject is Léa.",
+        "text": "Léa est rentrée à midi.",
+        "focus": "est rentrée"
+      }
+    ]
+  },
+  "present-er-verbs": {
+    "clue": "Look at the subject and the verb ending together. Je parle and nous parlons share the stem parl-.",
+    "rule": "Use the present tense for actions happening now or regularly. With regular verbs ending in -er, replace -er with an ending that matches the subject.",
+    "title": "Present Tense of Regular -er Verbs",
+    "pitfall": "Keep the -e in je parle even though you usually hear only the stem.",
+    "examples": [
+      {
+        "why": "Parler takes -e with je. Je parle français means I speak French.",
+        "text": "Je parle français.",
+        "focus": "Je parle"
+      },
+      {
+        "why": "Parler takes -ons with nous. Nous parlons français means we speak French.",
+        "text": "Nous parlons français.",
+        "focus": "Nous parlons"
+      }
+    ]
+  }
+}

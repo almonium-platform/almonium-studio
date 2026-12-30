@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Find the noun the adjective describes, even if a verb comes between them. Check the adjective for endings such as -a or -es.",
+    "rule": "A Catalan adjective agrees with the noun it describes in gender and number. Many adjectives change their ending to show this agreement.",
+    "title": "Adjective Agreement",
+    "pitfall": "Agreement still applies after a verb such as ser. With les gates, use són blanques.",
+    "examples": [
+      {
+        "why": "Blanc means ‘white’ and is masculine singular, matching el gat.",
+        "text": "El gat és blanc.",
+        "focus": "blanc"
+      },
+      {
+        "why": "Blanques is the feminine plural form of blanc, matching les gates.",
+        "text": "Les gates són blanques.",
+        "focus": "blanques"
+      }
+    ]
+  },
+  "definite-articles": {
+    "clue": "Look for el or la as a separate word, or l’ attached directly to the noun.",
+    "rule": "Use the singular definite articles el and la to refer to someone or something identifiable. Before a vowel sound, these articles usually shorten to l’.",
+    "title": "Definite Articles",
+    "pitfall": "Keep la before an unstressed initial i or u, as in la universitat.",
+    "examples": [
+      {
+        "why": "Àvia begins with a stressed vowel, so la shortens to l’. L’àvia means ‘the grandmother’.",
+        "text": "L’àvia viu a Girona.",
+        "focus": "L’àvia"
+      },
+      {
+        "why": "Mare is feminine and begins with a consonant, so the article stays la. La mare means ‘the mother’.",
+        "text": "La mare viu a Reus.",
+        "focus": "La mare"
+      }
+    ]
+  },
+  "periphrastic-past": {
+    "clue": "Look for a short form such as vaig or vam followed by an infinitive such as comprar.",
+    "rule": "Use the periphrastic past for completed actions in the past. Put a past auxiliary such as vaig or vam before the infinitive of the action verb.",
+    "title": "Periphrastic Past",
+    "pitfall": "Keep the infinitive directly after the auxiliary. ‘I bought’ is vaig comprar, with no a between the verbs.",
+    "examples": [
+      {
+        "why": "Vaig marks the subject as ‘I’, and comprar names the action. Vaig comprar means ‘I bought’.",
+        "text": "Ahir vaig comprar pa.",
+        "focus": "vaig comprar"
+      },
+      {
+        "why": "Vam marks the subject as ‘we’. Vam comprar means ‘we bought’.",
+        "text": "Dissabte passat vam comprar fruita.",
+        "focus": "vam comprar"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for -a with one person or thing and -en with more than one, as in canta and canten.",
+    "rule": "Use the present tense for actions happening now or regularly. With regular verbs ending in -ar, replace -ar with -a for ell or ella and -en for ells or elles.",
+    "title": "Present Tense",
+    "pitfall": "Check who is doing the action before choosing the ending. In La Júlia i en Pau canten, two people are singing, so use canten.",
+    "examples": [
+      {
+        "why": "Canta means ‘sings’. The ending -a agrees with La Júlia, one person.",
+        "text": "La Júlia canta al cor.",
+        "focus": "canta"
+      },
+      {
+        "why": "Canten means ‘sing’. The ending -en agrees with Els nens, a plural subject.",
+        "text": "Els nens canten al pati.",
+        "focus": "canten"
+      }
+    ]
+  },
+  "pronoun-en": {
+    "clue": "Look for en near the verb and a quantity word such as dos or cap after it.",
+    "rule": "Use en to refer back to something when you say how many or how much. In simple statements like these, en goes before the verb and the quantity stays after it.",
+    "title": "Pronoun en",
+    "pitfall": "When you use en to avoid repeating the noun, keep the quantity word. En tinc dos says how many you have.",
+    "examples": [
+      {
+        "why": "En refers back to llibres, and dos gives the number. En tinc dos means ‘I have two of them’.",
+        "text": "De llibres, en tinc dos.",
+        "focus": "en tinc dos"
+      },
+      {
+        "why": "En refers back to llibres, and no with cap gives a quantity of zero. No en tinc cap means ‘I don’t have any’.",
+        "text": "De llibres, no en tinc cap.",
+        "focus": "no en tinc cap"
+      }
+    ]
+  },
+  "pronoun-hi": {
+    "clue": "Look for hi before the verb and check whether it points back to a place.",
+    "rule": "Use hi to refer back to a location or destination. In simple statements like these, put hi before the conjugated verb.",
+    "title": "Pronoun hi",
+    "pitfall": "Word order changes in affirmative commands. Compare hi tornes, ‘you go back there’, with torna-hi, ‘go back there’.",
+    "examples": [
+      {
+        "why": "Hi refers to the library as the place where the studying happens. Hi estudio means ‘I study there’.",
+        "text": "A la biblioteca, hi estudio cada tarda.",
+        "focus": "hi estudio"
+      },
+      {
+        "why": "Hi refers to the market as the destination. Hi vaig means ‘I go there’.",
+        "text": "Al mercat, hi vaig els dissabtes.",
+        "focus": "hi vaig"
+      }
+    ]
+  }
+}

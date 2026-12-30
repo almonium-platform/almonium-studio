@@ -15,7 +15,7 @@ from almonium_studio.dictionary import lexicon_writers
 from almonium_studio.dictionary.book_examples import open_editions
 from almonium_studio.dictionary.translation_targets import READERS
 from almonium_studio.languages import LANGUAGE_CODES
-from almonium_studio.processing import lexical
+from almonium_studio.processing import grammar_guide, lexical
 
 
 @lru_cache(maxsize=1)
@@ -67,6 +67,7 @@ def _coverage() -> dict:
             if language in LANGUAGE_CODES
             else None,
             "bookLanguage": language in LANGUAGE_CODES,
+            "grammar": grammar_guide.topics(language),
             "model": model,
             "headwordSource": _headwords(language, model),
             "simplemmaCode": lemma if lemma in dictionaries else None,
@@ -111,7 +112,7 @@ def _bounded_read(read):
         return read()
 
 
-def _public_read(request, read):
+def _public_read(request, read, *, aggregate=False):
     """Allow only the public guide's credential-free read, including its service worker header."""
     if request.method == "OPTIONS":
         response = HttpResponse(status=204)
@@ -119,12 +120,19 @@ def _public_read(request, read):
         response["Access-Control-Allow-Headers"] = "ngsw-bypass"
     else:
         try:
-            response = JsonResponse(_bounded_read(read) if read is not _coverage else read())
+            response = JsonResponse(_bounded_read(read) if aggregate else read())
         except OperationalError:
             response = HttpResponse(status=503)
     response["Access-Control-Allow-Origin"] = "*"
     response["Cache-Control"] = "no-store"
     return response
+
+
+@require_http_methods(["GET", "HEAD", "OPTIONS"])
+def grammar_articles(request, language):
+    if language not in LANGUAGE_CODES:
+        return HttpResponse(status=404)
+    return _public_read(request, lambda: grammar_guide.articles(language))
 
 
 @require_http_methods(["GET", "HEAD", "OPTIONS"])
@@ -134,9 +142,9 @@ def language_coverage(request):
 
 @require_http_methods(["GET", "HEAD", "OPTIONS"])
 def library_coverage(request):
-    return _public_read(request, _library)
+    return _public_read(request, _library, aggregate=True)
 
 
 @require_http_methods(["GET", "HEAD", "OPTIONS"])
 def example_coverage(request):
-    return _public_read(request, _examples)
+    return _public_read(request, _examples, aggregate=True)

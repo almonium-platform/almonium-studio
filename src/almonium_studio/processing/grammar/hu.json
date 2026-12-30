@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask what someone eats, drinks, sees, or picks up. The noun that answers often ends in -t.",
+    "rule": "The accusative marks the direct object of a verb. Add -t to the noun, sometimes with a vowel before it or a change to the stem.",
+    "title": "Accusative case",
+    "pitfall": "Lengthen the final a in alma when you add -t, giving almát.",
+    "examples": [
+      {
+        "why": "Almát is what the speaker eats. The final a of alma becomes á before -t.",
+        "text": "Eszem egy almát.",
+        "focus": "almát"
+      },
+      {
+        "why": "Tejet, ‘milk’, is what the speaker drinks. The noun tej takes the ending -et.",
+        "text": "Tejet iszom.",
+        "focus": "Tejet"
+      }
+    ]
+  },
+  "inside-and-into": {
+    "clue": "Look at the last letter of the ending. The forms with n answer ‘Where?’ and the forms without n answer ‘Into what?’",
+    "rule": "Add -ban or -ben to say that something is inside a place or container. Add -ba or -be to show movement into it.",
+    "title": "Location and direction",
+    "pitfall": "When saying where something already is, keep the final n in -ban or -ben.",
+    "examples": [
+      {
+        "why": "Táskában means ‘in the bag’. The key is already inside, so the noun takes -ban.",
+        "text": "A kulcs a táskában van.",
+        "focus": "táskában"
+      },
+      {
+        "why": "Táskába means ‘into the bag’. The key moves into it, so the noun takes -ba.",
+        "text": "A kulcsot a táskába teszem.",
+        "focus": "táskába"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look inside the verb for -t or -tt before the personal ending. Tegnap means ‘yesterday’ and gives you a time clue.",
+    "rule": "Use the past tense for actions that happened before now. Add a past marker containing -t or -tt to the verb stem, followed by any personal ending the form needs.",
+    "title": "Past tense",
+    "pitfall": "Learn the past form with each new verb. Fut takes -ott in futottam.",
+    "examples": [
+      {
+        "why": "Sétáltam means ‘I walked’. Sétál takes -t for the past and -am for ‘I’.",
+        "text": "Tegnap sétáltam.",
+        "focus": "sétáltam"
+      },
+      {
+        "why": "Futottam means ‘I ran’. Fut takes -ott for the past and -am for ‘I’.",
+        "text": "Tegnap futottam.",
+        "focus": "futottam"
+      }
+    ]
+  },
+  "plural-nouns": {
+    "clue": "Look for a plural ending in -k on the noun. After a number such as két, ‘two’, look for the singular form.",
+    "rule": "Use a plural ending in -k to show that there is more than one of something. After a number directly before the noun, use the singular form.",
+    "title": "Plural nouns",
+    "pitfall": "For ‘two apples’, write két alma and leave the plural ending off the noun.",
+    "examples": [
+      {
+        "why": "Almák means ‘apples’. The final a of alma becomes á before the plural -k.",
+        "text": "Almák vannak az asztalon.",
+        "focus": "Almák"
+      },
+      {
+        "why": "Két already tells you there are two, so alma stays singular.",
+        "text": "Két alma van az asztalon.",
+        "focus": "Két alma"
+      }
+    ]
+  },
+  "present-conjugation": {
+    "clue": "Compare the verb endings with the articles before the objects. Egy means ‘a’ and a means ‘the’.",
+    "rule": "In the present tense, the verb ending shows who is doing the action. With a direct object, the ending also changes depending on whether you mean something like ‘a book’ or ‘the book’.",
+    "title": "Present conjugation",
+    "pitfall": "Use olvasom with a könyvet when you mean ‘I’m reading the book’.",
+    "examples": [
+      {
+        "why": "Olvasok ends in -ok for ‘I’ with the indefinite object egy könyvet, ‘a book’.",
+        "text": "Olvasok egy könyvet.",
+        "focus": "Olvasok egy könyvet"
+      },
+      {
+        "why": "Olvasom ends in -om for ‘I’ with the definite object a könyvet, ‘the book’.",
+        "text": "Olvasom a könyvet.",
+        "focus": "Olvasom a könyvet"
+      }
+    ]
+  },
+  "verb-prefixes": {
+    "clue": "Find meg attached to the front of the verb or standing on its own after it. Look for nem immediately before the verb in a simple negative sentence.",
+    "rule": "A verb prefix can change the meaning of an action, as meg does when it shows that an action is carried through. In a neutral affirmative sentence it usually joins the front of the verb, and in a simple negative with nem it follows the verb as a separate word.",
+    "title": "Verb prefixes",
+    "pitfall": "For a simple negative, put nem before the verb and write the prefix separately after it.",
+    "examples": [
+      {
+        "why": "Meg is attached before írom in ‘I’ll write the letter’. It presents the writing as an action the speaker will finish.",
+        "text": "Megírom a levelet.",
+        "focus": "Megírom"
+      },
+      {
+        "why": "Nem negates írom and meg follows it as a separate word. The sentence means ‘I won’t write the letter’.",
+        "text": "Nem írom meg a levelet.",
+        "focus": "Nem írom meg"
+      }
+    ]
+  }
+}

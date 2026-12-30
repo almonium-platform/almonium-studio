@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Find the noun first, then check the adjective that describes it. Many adjectives have endings such as -o, -a, -os, and -as.",
+    "rule": "An adjective agrees with its noun in gender and number. Many adjectives ending in -o change to -a for feminine nouns and add -s in the plural.",
+    "title": "Adjective Agreement",
+    "pitfall": "Some adjectives use the same form for both genders. Verde works with both vaso and taza.",
+    "examples": [
+      {
+        "why": "Rojo takes the masculine singular ending -o to agree with vaso.",
+        "text": "Veo un vaso rojo.",
+        "focus": "vaso rojo"
+      },
+      {
+        "why": "Rojas takes the feminine plural ending -as to agree with tazas.",
+        "text": "Veo dos tazas rojas.",
+        "focus": "tazas rojas"
+      }
+    ]
+  },
+  "gustar": {
+    "clue": "Look for a pronoun such as me or te before gusta or gustan. The thing someone likes often comes after the verb.",
+    "rule": "Use gustar to say what someone likes. A pronoun such as me or te shows who likes it, and the verb agrees with the thing they like.",
+    "title": "Verbs Like Gustar",
+    "pitfall": "Choose gusta or gustan based on what is liked. With these examples, changing me to te leaves the verb form the same.",
+    "examples": [
+      {
+        "why": "Me means the speaker likes it. Gusta is singular because el café is singular.",
+        "text": "Me gusta el café.",
+        "focus": "Me gusta el café"
+      },
+      {
+        "why": "Me still refers to the speaker. Gustan is plural because las uvas is plural.",
+        "text": "Me gustan las uvas.",
+        "focus": "Me gustan las uvas"
+      }
+    ]
+  },
+  "imperfect": {
+    "clue": "Look for endings such as -aba and -ábamos on regular -ar verbs. The sentence may describe a routine or say what was already happening.",
+    "rule": "Use the imperfect for past habits and actions that were in progress. For regular -ar verbs, replace -ar with the imperfect ending for the subject.",
+    "title": "Imperfect",
+    "pitfall": "Use jugábamos for we were playing when it started to rain. Jugamos can report a completed game.",
+    "examples": [
+      {
+        "why": "Jugaba describes what the speaker used to do every afternoon. Yo makes it clear who played.",
+        "text": "Yo jugaba cada tarde.",
+        "focus": "jugaba"
+      },
+      {
+        "why": "The ending -ábamos means we were playing. The game was already in progress when the rain started.",
+        "text": "Jugábamos cuando empezó a llover.",
+        "focus": "Jugábamos"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Look for no just before the verb or before a short pronoun such as lo that comes with the verb.",
+    "rule": "Put no before a verb to make a statement negative. If an object pronoun comes before the verb, put no before the pronoun too.",
+    "title": "Negation",
+    "pitfall": "Keep the object pronoun next to the verb. Write no lo veo and avoid lo no veo.",
+    "examples": [
+      {
+        "why": "No comes directly before tengo to mean I am not hungry.",
+        "text": "No tengo hambre.",
+        "focus": "No tengo"
+      },
+      {
+        "why": "No comes before lo veo to mean I cannot see it. Lo stays directly before veo.",
+        "text": "No lo veo.",
+        "focus": "No lo veo"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for endings like -o and -as on regular -ar verbs. The ending can tell you who does the action even when the subject pronoun is left out.",
+    "rule": "Use the present tense for routines, facts, and what is happening now. For regular verbs like trabajar, replace -ar with an ending that matches the subject.",
+    "title": "Present Tense",
+    "pitfall": "Use trabajo for I work and trabajas when asking one person informally whether they work.",
+    "examples": [
+      {
+        "why": "The -o ending marks the first-person singular. Trabajo means I work.",
+        "text": "Trabajo en casa.",
+        "focus": "Trabajo"
+      },
+      {
+        "why": "The -as ending goes with tú, the informal singular you.",
+        "text": "¿Trabajas aquí?",
+        "focus": "Trabajas"
+      }
+    ]
+  },
+  "preterite": {
+    "clue": "Look for endings such as -é and -ó on regular -ar verbs. Words like ayer can help place the event in the past.",
+    "rule": "Use the preterite to report a past event as a completed whole. For regular -ar verbs, replace -ar with the preterite ending for the subject.",
+    "title": "Preterite",
+    "pitfall": "Keep the written accent in compré and compró. Without the accent, compro means I buy.",
+    "examples": [
+      {
+        "why": "The ending -é marks the first-person singular in the preterite. Compré means I bought.",
+        "text": "Compré pan ayer.",
+        "focus": "Compré"
+      },
+      {
+        "why": "The ending -ó marks the third-person singular in the preterite and agrees with Ana.",
+        "text": "Ana compró leche.",
+        "focus": "compró"
+      }
+    ]
+  }
+}

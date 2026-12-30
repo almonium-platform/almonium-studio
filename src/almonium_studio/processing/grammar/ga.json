@@ -1,0 +1,110 @@
+{
+  "definite-article": {
+    "clue": "When a singular subject follows an, look for a change at the start of the noun.",
+    "rule": "Use an for ‘the’ with a singular subject. After an, a feminine noun starting with a consonant such as b or f takes an h after that consonant.",
+    "title": "Singular Definite Article",
+    "pitfall": "An also goes with masculine nouns, so check the noun’s gender before adding h.",
+    "examples": [
+      {
+        "why": "Bean is feminine. In an bhean, meaning ‘the woman’, b changes to bh.",
+        "text": "Tá an bhean anseo.",
+        "focus": "an bhean"
+      },
+      {
+        "why": "Fear is masculine and keeps its initial f in an fear, meaning ‘the man’.",
+        "text": "Tá an fear amuigh.",
+        "focus": "an fear"
+      }
+    ]
+  },
+  "habitual-present": {
+    "clue": "Look at the verb ending and check whether a separate subject follows.",
+    "rule": "Use the habitual present for things people do regularly. With a verb like ól, the ending -aim includes ‘I’, while -ann goes with a separate subject such as sí.",
+    "title": "Habitual Present",
+    "pitfall": "The ending in ólaim already means ‘I’, so leave out mé.",
+    "examples": [
+      {
+        "why": "Ólaim means ‘I drink’. The ending -aim supplies the subject.",
+        "text": "Ólaim tae gach maidin.",
+        "focus": "Ólaim"
+      },
+      {
+        "why": "Ólann sí means ‘she drinks’. The pronoun sí tells you who drinks.",
+        "text": "Ólann sí bainne gach maidin.",
+        "focus": "Ólann sí"
+      }
+    ]
+  },
+  "noun-plurals": {
+    "clue": "Look for na before a plural subject and compare the noun with its singular form.",
+    "rule": "Use a plural noun for more than one person or thing. Irish nouns form plurals in several ways, and a plural subject takes na when you mean ‘the’.",
+    "title": "Noun Plurals",
+    "pitfall": "Learn each noun with its plural form. Adding -a works for fuinneog, while doras becomes doirse.",
+    "examples": [
+      {
+        "why": "Fuinneog means ‘window’ and adds -a in the plural. Na fuinneoga means ‘the windows’.",
+        "text": "Tá na fuinneoga ar oscailt.",
+        "focus": "na fuinneoga"
+      },
+      {
+        "why": "Doras means ‘door’ and changes to doirse in the plural. Na doirse means ‘the doors’.",
+        "text": "Tá na doirse dúnta.",
+        "focus": "na doirse"
+      }
+    ]
+  },
+  "question-particle": {
+    "clue": "Look for an at the start of the question and check the first letter of the verb after it.",
+    "rule": "To ask a yes-or-no question in the present tense, put an before the verb. This particle causes eclipsis on certain consonants, as when t becomes dt in dtagann.",
+    "title": "Question Particle",
+    "pitfall": "Keep the original t when you add d to tagann. Write dtagann.",
+    "examples": [
+      {
+        "why": "An changes tagann to dtagann. An dtagann tú means ‘Do you come?’",
+        "text": "An dtagann tú anseo go minic?",
+        "focus": "An dtagann"
+      },
+      {
+        "why": "Ólann starts with a vowel and keeps its spelling after an. An ólann tú means ‘Do you drink?’",
+        "text": "An ólann tú tae?",
+        "focus": "An ólann"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look at the beginning of the verb for an added h or d’.",
+    "rule": "Use the simple past for actions that happened before now. In regular positive past forms, many consonants take an h after them, and a verb beginning with a vowel takes d’ before it.",
+    "title": "Simple Past",
+    "pitfall": "Keep d’ attached to the verb in d’ól.",
+    "examples": [
+      {
+        "why": "Ghlan is the past form of glan, meaning ‘clean’. The g changes to gh.",
+        "text": "Ghlan mé an bord.",
+        "focus": "Ghlan"
+      },
+      {
+        "why": "D’ól is the past form of ól, meaning ‘drink’. The d’ comes before the vowel ó.",
+        "text": "D’ól mé an bainne.",
+        "focus": "D’ól"
+      }
+    ]
+  },
+  "verb-first": {
+    "clue": "Find the action word first, then look immediately after it for the person doing the action.",
+    "rule": "In a basic Irish statement, the verb usually comes before its subject. If the verb has a direct object, the object usually comes after the subject.",
+    "title": "Verb–Subject–Object Order",
+    "pitfall": "When translating ‘She buys bread’, put ceannaíonn before sí.",
+    "examples": [
+      {
+        "why": "Léann means ‘reads’, Nóra is the person reading, and an litir is ‘the letter’.",
+        "text": "Léann Nóra an litir.",
+        "focus": "Léann Nóra an litir"
+      },
+      {
+        "why": "Ceannaíonn means ‘buys’. The pronoun sí comes next, followed by arán, meaning ‘bread’.",
+        "text": "Ceannaíonn sí arán.",
+        "focus": "Ceannaíonn sí arán"
+      }
+    ]
+  }
+}

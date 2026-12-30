@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask what is being read, then check the noun ending. Here -ą marks one book and -as marks several books.",
+    "rule": "The accusative often marks the direct object in an affirmative sentence. For knyga, meaning ‘book’, the accusative is knygą in the singular and knygas in the plural.",
+    "title": "Accusative Case",
+    "pitfall": "Use knyga when ‘a book’ is the subject and knygą when ‘a book’ is the direct object of skaitau.",
+    "examples": [
+      {
+        "why": "Knygą is the singular accusative because one book is being read.",
+        "text": "Skaitau knygą.",
+        "focus": "knygą"
+      },
+      {
+        "why": "Knygas is the plural accusative because the speaker reads books.",
+        "text": "Skaitau knygas.",
+        "focus": "knygas"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Compare the adjective with the noun it describes. In these phrases, naujas goes with stalas and nauja goes with kėdė.",
+    "rule": "An adjective agrees with the noun it describes in gender, number, and case. In the nominative singular, ‘new’ is naujas with a masculine noun and nauja with a feminine noun.",
+    "title": "Adjective Agreement",
+    "pitfall": "Agreement does not require identical endings. Nauja and kėdė are both feminine even though they end in different letters.",
+    "examples": [
+      {
+        "why": "Naujas takes the masculine nominative singular form to agree with stalas, meaning ‘table’.",
+        "text": "Tai naujas stalas.",
+        "focus": "naujas stalas"
+      },
+      {
+        "why": "Nauja takes the feminine nominative singular form to agree with kėdė, meaning ‘chair’.",
+        "text": "Tai nauja kėdė.",
+        "focus": "nauja kėdė"
+      }
+    ]
+  },
+  "genitive-of-negation": {
+    "clue": "Look for ne- at the start of the verb, then check the direct object. Bilietą in the affirmative becomes bilieto under negation.",
+    "rule": "To say you lack something, attach ne- to a form of turėti, meaning ‘to have’. Use the genitive for the thing you do not have.",
+    "title": "Genitive of Negation",
+    "pitfall": "When you change turiu to neturiu, change the object ending too. Say neturiu bilieto.",
+    "examples": [
+      {
+        "why": "Turiu means ‘I have’. Bilietą is the accusative form of ‘ticket’ in this affirmative sentence.",
+        "text": "Turiu bilietą.",
+        "focus": "Turiu bilietą"
+      },
+      {
+        "why": "Neturiu means ‘I do not have’. Its direct object bilieto is genitive.",
+        "text": "Neturiu bilieto.",
+        "focus": "Neturiu bilieto"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Compare the endings -u and -i in kalbu and kalbi. They show who is speaking.",
+    "rule": "Use the present tense for actions happening now or regularly. With kalbėti, meaning ‘to speak’, use kalbu for ‘I speak’ and kalbi for ‘you speak’ when addressing one person informally.",
+    "title": "Present Tense",
+    "pitfall": "Use kalbate with jūs when speaking to several people or addressing one person politely.",
+    "examples": [
+      {
+        "why": "Kalbu means ‘I speak’. The ending -u shows who is speaking, so aš can be left out.",
+        "text": "Kalbu lietuviškai.",
+        "focus": "Kalbu"
+      },
+      {
+        "why": "Kalbi means ‘you speak’. The ending -i matches tu, the informal singular ‘you’.",
+        "text": "Tu gerai kalbi lietuviškai.",
+        "focus": "kalbi"
+      }
+    ]
+  },
+  "question-particle": {
+    "clue": "Look for ar at the start of a question you could answer with ‘yes’ or ‘no’.",
+    "rule": "Put ar at the start of a neutral yes-or-no question. The subject and verb can stay in the same order as in a statement.",
+    "title": "Question Particle",
+    "pitfall": "Ar can also mean ‘or’ between alternatives, as in arbata ar kava, meaning ‘tea or coffee’.",
+    "examples": [
+      {
+        "why": "Tu čia gyveni is a statement meaning ‘You live here’.",
+        "text": "Tu čia gyveni.",
+        "focus": "Tu čia gyveni"
+      },
+      {
+        "why": "Ar turns the same words into the question ‘Do you live here?’",
+        "text": "Ar tu čia gyveni?",
+        "focus": "Ar tu čia gyveni"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for the past forms dirbau and dirbo. Vakar, meaning ‘yesterday’, tells you when the work happened.",
+    "rule": "Use the simple past to say what happened before now. With dirbti, meaning ‘to work’, use dirbau for ‘I worked’ and dirbo for ‘he worked’, ‘she worked’, or ‘they worked’.",
+    "title": "Simple Past",
+    "pitfall": "Keep dirba and dirbo apart. Rūta dirba means ‘Rūta works’, while Rūta dirbo means ‘Rūta worked’.",
+    "examples": [
+      {
+        "why": "Dirbau means ‘I worked’. The speaker worked at home yesterday.",
+        "text": "Vakar dirbau namie.",
+        "focus": "dirbau"
+      },
+      {
+        "why": "Dirbo is the third-person past form. Here it says that Rūta worked in town yesterday.",
+        "text": "Vakar Rūta dirbo mieste.",
+        "focus": "dirbo"
+      }
+    ]
+  }
+}

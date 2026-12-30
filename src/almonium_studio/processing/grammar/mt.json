@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Look just after the noun for a describing word. Pairs like aħmar and ħamra show that the same adjective can change its shape.",
+    "rule": "Adjectives describe nouns and usually follow them. Many adjectives change form to match the noun’s gender and number.",
+    "title": "Adjective Agreement",
+    "pitfall": "Use ħamra with the feminine noun borża. Adding -a to aħmar alone gives the wrong form.",
+    "examples": [
+      {
+        "why": "Aħmar, ‘red’, is the masculine singular form and agrees with flokk, ‘shirt’.",
+        "text": "Xtrajt flokk aħmar.",
+        "focus": "flokk aħmar"
+      },
+      {
+        "why": "Ħamra, ‘red’, is the feminine singular form and agrees with borża, ‘bag’.",
+        "text": "Xtrajt borża ħamra.",
+        "focus": "borża ħamra"
+      }
+    ]
+  },
+  "definite-article": {
+    "clue": "Look for a short form joined to the noun by a hyphen. In ix-xemx, the x appears on both sides of the hyphen.",
+    "rule": "The definite article points to something the listener can identify. Attach il- to the noun, using a changed form before certain sounds.",
+    "title": "Definite Article",
+    "pitfall": "Use ix-xemx for ‘the sun’. The article changes to ix- before the initial x of xemx.",
+    "examples": [
+      {
+        "why": "Il- attaches to bieb, ‘door’, to make il-bieb, ‘the door’.",
+        "text": "Għalaqt il-bieb.",
+        "focus": "il-bieb"
+      },
+      {
+        "why": "The article takes the form ix- before xemx, ‘sun’, to make ix-xemx, ‘the sun’.",
+        "text": "Rajt ix-xemx.",
+        "focus": "ix-xemx"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Compare kiteb and kitbet with their subjects. The ending -et is a clue that kitbet refers to a feminine singular subject.",
+    "rule": "Use the simple past to say what happened. Many past forms change their endings to agree with the subject, and the vowels inside the verb can change too.",
+    "title": "Simple Past",
+    "pitfall": "Watch the vowel change in kitbet when you switch from a masculine to a feminine singular subject.",
+    "examples": [
+      {
+        "why": "Kiteb means ‘wrote’ and agrees with it-tifel, ‘the boy’.",
+        "text": "It-tifel kiteb ittra.",
+        "focus": "kiteb"
+      },
+      {
+        "why": "Kitbet means ‘wrote’ and ends in -et to agree with it-tifla, ‘the girl’.",
+        "text": "It-tifla kitbet ittra.",
+        "focus": "kitbet"
+      }
+    ]
+  },
+  "plural-nouns": {
+    "clue": "Look for an ending such as -ijiet or a different pattern inside the word, as in ktieb and kotba.",
+    "rule": "A plural noun refers to more than one person or thing. Some Maltese nouns add a plural ending, while others change their internal pattern.",
+    "title": "Plural Nouns",
+    "pitfall": "Learn kotba as the plural of ktieb. The ending -ijiet works with pjan, and each noun has its own plural form.",
+    "examples": [
+      {
+        "why": "Kotba, ‘books’, is the plural of ktieb, ‘book’. The word changes its vowel pattern.",
+        "text": "Il-kotba waqgħu.",
+        "focus": "kotba"
+      },
+      {
+        "why": "Pjanijiet, ‘plans’, adds -ijiet to pjan, ‘plan’.",
+        "text": "Il-pjanijiet inbidlu.",
+        "focus": "pjanijiet"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the beginning and end of the verb. With kiteb, ‘to write’, n- is used for ‘I’ and j- with -u is used for ‘they’.",
+    "rule": "Use the present tense for habits and things that are generally true. Present forms usually mark the subject with a prefix, sometimes together with an ending.",
+    "title": "Present Tense",
+    "pitfall": "Keep the final -u in jiktbu when the subject is huma, ‘they’.",
+    "examples": [
+      {
+        "why": "Nikteb means ‘I write’. The prefix n- goes with jien, ‘I’.",
+        "text": "Jien nikteb kuljum.",
+        "focus": "nikteb"
+      },
+      {
+        "why": "Jiktbu means ‘they write’. The prefix j- and the ending -u go with huma, ‘they’.",
+        "text": "Huma jiktbu kuljum.",
+        "focus": "jiktbu"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for the separate word ma before the verb and an x attached to the end of the verb.",
+    "rule": "Use verb negation to say that something did not happen or does not happen. With many verbs, put ma before the verb and attach -x to its end.",
+    "title": "Verb Negation",
+    "pitfall": "In this pattern, keep both parts of the negative even when the verb already has a present-tense prefix.",
+    "examples": [
+      {
+        "why": "Ma and -x surround kiel, ‘ate’, to give the meaning ‘did not eat’.",
+        "text": "Pawlu ma kielx.",
+        "focus": "ma kielx"
+      },
+      {
+        "why": "Ma and -x surround jiekol, ‘eats’, to give the meaning ‘does not eat’.",
+        "text": "Pawlu ma jiekolx laħam.",
+        "focus": "ma jiekolx"
+      }
+    ]
+  }
+}

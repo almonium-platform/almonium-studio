@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Check whether the noun follows en or et. With et, look for a -t ending on the adjective.",
+    "rule": "In singular phrases with en or et, the adjective usually agrees with the noun’s gender. Most adjectives use the basic form with en and add -t with et.",
+    "title": "Adjective Agreement",
+    "pitfall": "Even when you describe just one thing, check the noun’s gender before choosing the adjective ending.",
+    "examples": [
+      {
+        "why": "Cykel is an en noun, so rød stays in its basic form.",
+        "text": "Jeg har en rød cykel.",
+        "focus": "en rød cykel"
+      },
+      {
+        "why": "Æble is an et noun, so rød adds -t and becomes rødt.",
+        "text": "Hun spiser et rødt æble.",
+        "focus": "et rødt æble"
+      }
+    ]
+  },
+  "definite-nouns": {
+    "clue": "Look at the end of the noun. Compare en bil with bilen and et hus with huset.",
+    "rule": "A singular noun without an adjective usually takes an ending to express ‘the.’ Common-gender nouns take -en or -n, and neuter nouns take -et or -t.",
+    "title": "Definite Singular Nouns",
+    "pitfall": "With an adjective before the noun, the usual pattern uses a separate article, as in den røde bil.",
+    "examples": [
+      {
+        "why": "Bil is an en noun, so it takes -en. Bilen means ‘the car.’",
+        "text": "Bilen står udenfor.",
+        "focus": "Bilen"
+      },
+      {
+        "why": "Hus is an et noun, so it takes -et. Huset means ‘the house.’",
+        "text": "Huset ligger her.",
+        "focus": "Huset"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Find ikke and the verb that carries tense. In a clause introduced by at, look for ikke between the subject and that verb.",
+    "rule": "Use ikke to make a statement negative. It usually follows the verb that carries tense in a main clause and precedes it in a subordinate clause.",
+    "title": "Negation",
+    "pitfall": "With a modal verb in a main clause, put ikke after the modal and before the infinitive, as in kan ikke komme.",
+    "examples": [
+      {
+        "why": "Ikke follows går in the main clause and makes the statement mean ‘I’m not going home.’",
+        "text": "Jeg går ikke hjem.",
+        "focus": "går ikke"
+      },
+      {
+        "why": "Ikke comes before går inside the clause introduced by at. She knows that I’m not going home.",
+        "text": "Hun ved, at jeg ikke går hjem.",
+        "focus": "at jeg ikke går"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for a verb ending in -r, such as læser. After a modal verb such as vil, look for the infinitive.",
+    "rule": "Use the present tense for actions happening now or regularly. Many Danish verbs form the present by adding -r to the infinitive.",
+    "title": "Present Tense",
+    "pitfall": "After vil, use læse. Vil already carries the tense.",
+    "examples": [
+      {
+        "why": "Læser adds -r to læse and describes a daily habit.",
+        "text": "Jeg læser hver aften.",
+        "focus": "læser"
+      },
+      {
+        "why": "Vil is the present form of the modal verb, and læse stays in the infinitive. The sentence means ‘I want to read now.’",
+        "text": "Jeg vil læse nu.",
+        "focus": "vil læse"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for endings such as -ede and -te. Time expressions such as i går can help you spot the past.",
+    "rule": "Use the simple past for actions or situations in the past. Many Danish verbs add -ede or -te to the verb stem.",
+    "title": "Simple Past",
+    "pitfall": "Some common verbs have irregular past forms, such as gik from gå.",
+    "examples": [
+      {
+        "why": "Malede adds -ede to mal and means ‘painted.’",
+        "text": "Vi malede køkkenet i går.",
+        "focus": "malede"
+      },
+      {
+        "why": "Købte adds -te to køb and means ‘bought.’",
+        "text": "Jeg købte mælk i morges.",
+        "focus": "købte"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the verb that carries tense and identify the phrase before it. That phrase can contain several words.",
+    "rule": "In a Danish statement, the verb that carries tense comes after the first phrase of the main clause. If a time or place phrase comes first, the subject typically follows the verb.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "Count i dag as one phrase and put the verb after the whole phrase.",
+    "examples": [
+      {
+        "why": "The subject jeg comes first, followed by the present-tense verb tager.",
+        "text": "Jeg tager bussen i dag.",
+        "focus": "Jeg tager"
+      },
+      {
+        "why": "The time phrase i dag comes first, so tager comes before the subject jeg.",
+        "text": "I dag tager jeg bussen.",
+        "focus": "I dag tager jeg"
+      }
+    ]
+  }
+}

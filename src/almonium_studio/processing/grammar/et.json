@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "In a plural subject, look for the plural ending -d on both the adjective and the noun.",
+    "rule": "An adjective before a noun usually matches it in number and case. In the nominative plural, both words take the plural ending -d.",
+    "title": "Adjective agreement",
+    "pitfall": "When suur koer becomes plural as the subject, change both words to suured koerad.",
+    "examples": [
+      {
+        "why": "Suur and koer are both nominative singular. Suur koer means a big dog.",
+        "text": "Suur koer magab.",
+        "focus": "Suur koer"
+      },
+      {
+        "why": "Suured and koerad both end in -d because the subject is nominative plural. Suured koerad means big dogs.",
+        "text": "Suured koerad magavad.",
+        "focus": "Suured koerad"
+      }
+    ]
+  },
+  "location-and-direction": {
+    "clue": "Look for -s in majas and -sse in majasse.",
+    "rule": "Use the inessive case, often formed with -s, to say where something is inside. Use the illative case, often formed with -sse, to say where something goes into.",
+    "title": "Inessive and illative",
+    "pitfall": "Choose the case by asking whether the place is a location or a destination. Running inside the house can still be described with majas.",
+    "examples": [
+      {
+        "why": "Majas means in the house and tells you where the dog is.",
+        "text": "Koer on majas.",
+        "focus": "majas"
+      },
+      {
+        "why": "Majasse means into the house and tells you where the dog is headed.",
+        "text": "Koer jookseb majasse.",
+        "focus": "majasse"
+      }
+    ]
+  },
+  "present-negation": {
+    "clue": "Look for ei followed by a verb form such as maga or tööta.",
+    "rule": "Use ei to make a present-tense statement negative. Put ei before the verb and use the same negative verb form with every subject.",
+    "title": "Present negation",
+    "pitfall": "Drop the affirmative personal ending when you add ei. Nad töötavad becomes Nad ei tööta.",
+    "examples": [
+      {
+        "why": "Ei maga is the negative of magan with ma. The sentence can mean I am not sleeping.",
+        "text": "Ma ei maga.",
+        "focus": "ei maga"
+      },
+      {
+        "why": "Ei tööta is the negative of töötavad with nad. The sentence can mean They are not working.",
+        "text": "Nad ei tööta.",
+        "focus": "ei tööta"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for endings such as -n with ma and -vad with nad.",
+    "rule": "Use the present tense for what happens now or regularly. With most verbs, add a present-tense ending to the verb stem to match the subject.",
+    "title": "Present tense",
+    "pitfall": "Use loen with ma and loevad with nad, even when both sentences describe the same activity.",
+    "examples": [
+      {
+        "why": "Loen ends in -n because ma means I. The sentence can mean I am reading.",
+        "text": "Ma loen.",
+        "focus": "Ma loen"
+      },
+      {
+        "why": "Loevad ends in -vad because nad means they. The sentence can mean They are reading.",
+        "text": "Nad loevad.",
+        "focus": "Nad loevad"
+      }
+    ]
+  },
+  "simple-past": {
+    "clue": "Look for endings such as -sin with ma and -s with ta.",
+    "rule": "Use the simple past to say what happened before now. Many verbs form it by adding a past-tense ending to the verb stem.",
+    "title": "Simple past",
+    "pitfall": "Use the full ending -sin with ma in this pattern. Ma vaatas needs to be ma vaatasin.",
+    "examples": [
+      {
+        "why": "Vaatasin ends in -sin with ma. The sentence means I watched a film.",
+        "text": "Ma vaatasin filmi.",
+        "focus": "Ma vaatasin"
+      },
+      {
+        "why": "Vaatas ends in -s with ta. The sentence means He or she watched a film.",
+        "text": "Ta vaatas filmi.",
+        "focus": "Ta vaatas"
+      }
+    ]
+  },
+  "yes-no-questions": {
+    "clue": "Kas at the start of a question often signals that a yes or no answer is expected.",
+    "rule": "A yes-no question asks whether something is true. A common way to form one is to put kas before a statement.",
+    "title": "Yes-no questions",
+    "pitfall": "After kas, the subject can stay before the verb, as in Kas sa elad siin?",
+    "examples": [
+      {
+        "why": "Kas turns sa elad siin into the question Do you live here? The subject sa stays before elad.",
+        "text": "Kas sa elad siin?",
+        "focus": "Kas sa elad siin"
+      },
+      {
+        "why": "Kas turns uks on lahti into the question Is the door open? The subject uks stays before on.",
+        "text": "Kas uks on lahti?",
+        "focus": "Kas uks on lahti"
+      }
+    ]
+  }
+}

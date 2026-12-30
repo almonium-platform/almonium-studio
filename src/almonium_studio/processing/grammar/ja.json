@@ -1,0 +1,110 @@
+{
+  "noun-number": {
+    "clue": "Look for a number paired with a counter such as 冊 for books. The noun can look the same for one item or several.",
+    "rule": "Most Japanese nouns have the same form whether they refer to one thing or several. To give an exact count, pair the number with a counter suited to what you are counting.",
+    "title": "Noun Number",
+    "pitfall": "When you see 本 on its own, use the context to decide whether it means ‘a book’ or ‘books.’",
+    "examples": [
+      {
+        "why": "一冊 counts one book, so 本 means ‘a book’ here.",
+        "text": "本を一冊買いました。",
+        "focus": "本を一冊"
+      },
+      {
+        "why": "二冊 counts two books, and 本 keeps the same form.",
+        "text": "本を二冊買いました。",
+        "focus": "本を二冊"
+      }
+    ]
+  },
+  "object-particle": {
+    "clue": "Look for を after a noun and ask what the verb acts on.",
+    "rule": "The particle を marks the direct object of an action verb. Put it immediately after the noun or phrase that names the object.",
+    "title": "Object Particle",
+    "pitfall": "Place を after the object. In a request to close a door, it follows ドア even when the person closing it is left unstated.",
+    "examples": [
+      {
+        "why": "本を marks the book as what the speaker reads.",
+        "text": "私は本を読みます。",
+        "focus": "本を"
+      },
+      {
+        "why": "ドアを marks the door as what the listener is being asked to close.",
+        "text": "ドアを閉めてください。",
+        "focus": "ドアを"
+      }
+    ]
+  },
+  "place-particles": {
+    "clue": "Look at the verb after the place phrase. An activity like studying and a statement that something is there use different particles.",
+    "rule": "Put で after a place to say where an action happens. Put に after a place to say where someone or something is with いる or ある.",
+    "title": "Place Particles",
+    "pitfall": "Choose the particle based on what the verb says. The same place can take で with 勉強します and に with あります.",
+    "examples": [
+      {
+        "why": "図書館で tells you where the studying happens.",
+        "text": "図書館で勉強します。",
+        "focus": "図書館で"
+      },
+      {
+        "why": "図書館に tells you where the book is.",
+        "text": "図書館に本があります。",
+        "focus": "図書館に"
+      }
+    ]
+  },
+  "polite-nonpast": {
+    "clue": "Look for a verb ending in ます or ません. Time words can show whether the sentence refers to a habit or a future action.",
+    "rule": "The polite nonpast can describe habits and future actions. Add ます to the verb stem in affirmative sentences and ません in negative ones.",
+    "title": "Polite Nonpast",
+    "pitfall": "Keep the nonpast ending when a time word like 明日 already places the action in the future.",
+    "examples": [
+      {
+        "why": "飲みます means ‘drink,’ and 毎朝 makes it a habit.",
+        "text": "毎朝、牛乳を飲みます。",
+        "focus": "飲みます"
+      },
+      {
+        "why": "行きません means ‘won’t go’ here because 明日 places the action tomorrow.",
+        "text": "明日は学校に行きません。",
+        "focus": "行きません"
+      }
+    ]
+  },
+  "polite-past": {
+    "clue": "Look for ました or the full ending ませんでした at the end of a verb.",
+    "rule": "The polite past reports what happened or what did not happen. Add ました to the verb stem in affirmative sentences and ませんでした in negative ones.",
+    "title": "Polite Past",
+    "pitfall": "Keep でした in the negative past ending. The shorter ending ません is nonpast.",
+    "examples": [
+      {
+        "why": "見ました means ‘watched,’ and 昨日 places the action yesterday.",
+        "text": "昨日、映画を見ました。",
+        "focus": "見ました"
+      },
+      {
+        "why": "食べませんでした means ‘didn’t eat.’",
+        "text": "朝ごはんを食べませんでした。",
+        "focus": "食べませんでした"
+      }
+    ]
+  },
+  "topic-particle": {
+    "clue": "Look for は immediately after the word or phrase the speaker wants to talk about.",
+    "rule": "The particle は marks what the sentence is about. Put it after the topic, which can be a person, a time, or another part of the sentence.",
+    "title": "Topic Particle",
+    "pitfall": "Pronounce the topic particle は as wa. In words like はな, the same character is pronounced ha.",
+    "examples": [
+      {
+        "why": "私は sets ‘I’ as the topic. The rest of the sentence says that the speaker is a student.",
+        "text": "私は学生です。",
+        "focus": "私は"
+      },
+      {
+        "why": "今日は sets ‘today’ as the topic. The rest of the sentence says that today is a day off.",
+        "text": "今日は休みです。",
+        "focus": "今日は"
+      }
+    ]
+  }
+}

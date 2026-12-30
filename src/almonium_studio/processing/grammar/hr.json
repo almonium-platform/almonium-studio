@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask what someone is reading, buying or looking for. If the answer is a singular noun like knjiga, look for the ending -u.",
+    "rule": "Use the accusative for the direct object of verbs such as čitati. Many feminine nouns that end in -a change that ending to -u in the singular accusative.",
+    "title": "Accusative Case",
+    "pitfall": "Other nouns follow different patterns. Stol, for example, keeps the same form in Vidim stol.",
+    "examples": [
+      {
+        "why": "Knjiga is the subject, so it has its nominative ending -a. The book is on the table.",
+        "text": "Knjiga je na stolu.",
+        "focus": "Knjiga"
+      },
+      {
+        "why": "Knjigu names what I am reading, so the direct object takes the accusative ending -u.",
+        "text": "Čitam knjigu.",
+        "focus": "knjigu"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Look at the adjective and the noun it describes. A change from a masculine noun to a feminine noun often changes the adjective ending.",
+    "rule": "An adjective describes a noun and agrees with it in gender, number and case. In the singular nominative, the adjective meaning new has the forms novi with a masculine noun and nova with a feminine noun.",
+    "title": "Adjective Agreement",
+    "pitfall": "When two adjectives describe the same noun, check both endings, as in nova zimska jakna.",
+    "examples": [
+      {
+        "why": "Novi is masculine singular to match kaput, meaning coat. The new coat is hanging in the hallway.",
+        "text": "Novi kaput visi u hodniku.",
+        "focus": "Novi kaput"
+      },
+      {
+        "why": "Nova is feminine singular to match jakna, meaning jacket. The new jacket is hanging in the hallway.",
+        "text": "Nova jakna visi u hodniku.",
+        "focus": "Nova jakna"
+      }
+    ]
+  },
+  "instrumental-case": {
+    "clue": "Look for s or sa meaning with, followed by a noun form such as prijateljem or sestrom.",
+    "rule": "Use s or sa with the instrumental case to say who is with you. Singular nouns often take an ending such as -om or -em in this case.",
+    "title": "Instrumental Case",
+    "pitfall": "For a tool, you can use the instrumental on its own, as in Pišem olovkom, meaning I write with a pencil.",
+    "examples": [
+      {
+        "why": "Prijatelj takes the instrumental ending -em after s. The sentence means I am travelling with a friend.",
+        "text": "Putujem s prijateljem.",
+        "focus": "s prijateljem"
+      },
+      {
+        "why": "Sestra changes its final -a to -om after sa. The sentence means I am travelling with my sister.",
+        "text": "Putujem sa sestrom.",
+        "focus": "sa sestrom"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for a short form such as sam, si or je together with a participle such as kuhao or kuhala.",
+    "rule": "Use this past tense to talk about what happened. Combine a present form of biti with a past participle that agrees with the subject in gender and number.",
+    "title": "Past Tense",
+    "pitfall": "Keep sam with both kuhao and kuhala when saying what you did yourself.",
+    "examples": [
+      {
+        "why": "Sam marks I, and kuhao is the masculine singular participle. A male speaker says I cooked yesterday.",
+        "text": "Jučer sam kuhao.",
+        "focus": "sam kuhao"
+      },
+      {
+        "why": "Sam marks I, and kuhala is the feminine singular participle. A female speaker says I cooked yesterday.",
+        "text": "Jučer sam kuhala.",
+        "focus": "sam kuhala"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending. In radim and radiš, the ending tells you who is working even when there is no subject pronoun.",
+    "rule": "Use the present tense for actions happening now or regularly. With verbs such as raditi, the present form ends in -m for I and -š for informal singular you.",
+    "title": "Present Tense",
+    "pitfall": "Use radiš when speaking to one person informally and radite when speaking to several people or addressing one person formally.",
+    "examples": [
+      {
+        "why": "The -m in radim marks the speaker. The sentence means I work from home.",
+        "text": "Radim od kuće.",
+        "focus": "Radim"
+      },
+      {
+        "why": "The -š in radiš marks one person being addressed informally. The sentence means You work from home.",
+        "text": "Radiš od kuće.",
+        "focus": "Radiš"
+      }
+    ]
+  },
+  "yes-no-questions": {
+    "clue": "Look for li right after the opening verb, as in je li or radiš li.",
+    "rule": "Use li to form a question that can be answered with yes or no. In this pattern, start with the verb and put li immediately after it.",
+    "title": "Yes-No Questions",
+    "pitfall": "Write li as a separate word, even when it follows a short verb form such as je.",
+    "examples": [
+      {
+        "why": "Li follows je, meaning is. The question asks whether Ana is at home.",
+        "text": "Je li Ana kod kuće?",
+        "focus": "Je li"
+      },
+      {
+        "why": "Li follows the main verb radiš. The question asks Are you working today?",
+        "text": "Radiš li danas?",
+        "focus": "Radiš li"
+      }
+    ]
+  }
+}

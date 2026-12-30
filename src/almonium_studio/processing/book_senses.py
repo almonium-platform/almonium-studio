@@ -48,18 +48,23 @@ UNIT_SCHEMA = object_schema(
         )
     }
 )
-LIVE_SCHEMA = object_schema(
-    {
-        "units": array_schema(
-            object_schema(
-                {
-                    **UNIT_SCHEMA["properties"]["units"]["items"]["properties"],
-                    "grammar": context_grammar.SCHEMA,
-                }
+
+
+def live_schema(language):
+    return object_schema(
+        {
+            "units": array_schema(
+                object_schema(
+                    {
+                        **UNIT_SCHEMA["properties"]["units"]["items"]["properties"],
+                        "grammar": context_grammar.schema(language),
+                    }
+                )
             )
-        )
-    }
-)
+        }
+    )
+
+
 SENSE_SCHEMA = object_schema({"choices": array_schema({"type": "integer"})})
 
 
@@ -131,7 +136,7 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
                 raise ValueError("Each unit needs distinct, ordered tokens from one sentence.")
             seen.update(parts)
             if live_state is not None:
-                context_grammar.annotation(u)
+                context_grammar.annotation(u, language)
             if (
                 u["kind"] not in ("lexical", "uncertain", "skip")
                 or not isinstance(u["headword"], str)
@@ -151,8 +156,8 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
             bank = lookup(language, sorted(terms)) if terms else {}
             live_state["expressions"] = sorted(term for term in terms if bank.get(term))
         source = {"sentences": sentences, "publishedExpressions": live_state["expressions"]}
-        prompt += context_grammar.INSTRUCTIONS
-        schema = LIVE_SCHEMA
+        prompt += context_grammar.instructions(language)
+        schema = live_schema(language)
     units = _checked(_request(language, prompt, schema, source), ask, read_units)
 
     # Only look up the phrase's own headword. A sense of a component cannot fill its gap.
@@ -168,7 +173,7 @@ def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None)
         parts = [tokens[i - 1][1:] for i in u["parts"]]
         row = {"parts": parts, "headword": u["headword"], "status": u["kind"]}
         if live_state is not None and u["kind"] == "lexical":
-            row.update(context_grammar.annotation(u))
+            row.update(context_grammar.annotation(u, language))
         results.append(row)
         if u["kind"] != "lexical":
             continue

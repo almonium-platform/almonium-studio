@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask who or what is directly affected by the verb. With βλέπω, ask who or what is seen.",
+    "rule": "Use the accusative for the direct object of verbs such as βλέπω. If the noun has an article, use its accusative form too.",
+    "title": "Accusative Case",
+    "pitfall": "Check which person is seen before choosing the article. The same name can appear as ο Νίκος when he sees someone and τον Νίκο when someone sees him.",
+    "examples": [
+      {
+        "why": "Τη is the feminine singular accusative article. Maria is the person Nikos sees, and her name keeps the same form.",
+        "text": "Ο Νίκος βλέπει τη Μαρία.",
+        "focus": "τη Μαρία"
+      },
+      {
+        "why": "Τον is the masculine singular accusative article, and Νίκος becomes Νίκο because he is the person Maria sees.",
+        "text": "Η Μαρία βλέπει τον Νίκο.",
+        "focus": "τον Νίκο"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Look at the noun and its article for clues about the adjective ending. In ο μικρός σκύλος, the article ο marks a masculine singular subject.",
+    "rule": "A Greek adjective agrees with its noun in gender, number, and case. Choose the matching form, such as μικρός for a masculine singular subject or μικρές for a feminine plural subject.",
+    "title": "Adjective Agreement",
+    "pitfall": "When γάτα becomes γάτες, change the adjective too. Use μικρές γάτες for ‘small cats’.",
+    "examples": [
+      {
+        "why": "Μικρός is masculine singular and nominative because it describes σκύλος, the subject.",
+        "text": "Ο μικρός σκύλος κοιμάται.",
+        "focus": "Ο μικρός σκύλος"
+      },
+      {
+        "why": "Μικρές is feminine plural and nominative because it describes γάτες, the subject.",
+        "text": "Οι μικρές γάτες κοιμούνται.",
+        "focus": "Οι μικρές γάτες"
+      }
+    ]
+  },
+  "aorist": {
+    "clue": "Look for a stem change such as γράφ- becoming γραψ-. The ending still helps you tell who did the action.",
+    "rule": "Use the aorist to present a past action as a whole. Many verbs change their stem and take a past-tense ending.",
+    "title": "Aorist",
+    "pitfall": "Remember the stem change in έγραψα. The present form γράφω uses a different stem.",
+    "examples": [
+      {
+        "why": "Έγραψα means ‘I wrote’ and presents the writing as one completed action.",
+        "text": "Έγραψα ένα γράμμα.",
+        "focus": "Έγραψα"
+      },
+      {
+        "why": "Γράψαμε means ‘we wrote’. The ending -αμε shows that the speaker was part of the group.",
+        "text": "Γράψαμε δύο γράμματα.",
+        "focus": "Γράψαμε"
+      }
+    ]
+  },
+  "imperfect": {
+    "clue": "Look for past forms that keep the present stem, as διάβαζα and διάβαζε keep the διαβαζ- stem of διαβάζω. The sentence often gives a clue about repetition or shows what else was happening.",
+    "rule": "Use the imperfect for past habits or actions that were in progress. Many verbs keep the present stem and take imperfect endings.",
+    "title": "Imperfect",
+    "pitfall": "For a past reading habit, use διάβαζα. Use διάβασα to present the reading as a single event.",
+    "examples": [
+      {
+        "why": "Διάβαζα means ‘I used to read’ here. Κάθε βράδυ shows that it was an evening habit.",
+        "text": "Κάθε βράδυ διάβαζα.",
+        "focus": "διάβαζα"
+      },
+      {
+        "why": "Διάβαζε means ‘was reading’. Anna was already reading when the speaker came in.",
+        "text": "Η Άννα διάβαζε όταν μπήκα.",
+        "focus": "διάβαζε"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Compare the endings -ω and -εις. They can tell you who is doing the action even when there is no subject pronoun.",
+    "rule": "Use the present tense for actions happening now or regularly. Change the verb ending to show who does the action.",
+    "title": "Present Tense",
+    "pitfall": "Use δουλεύεις when speaking to one person informally. Δουλεύω means ‘I work’.",
+    "examples": [
+      {
+        "why": "The ending -ω shows that the speaker works in the morning.",
+        "text": "Δουλεύω το πρωί.",
+        "focus": "Δουλεύω"
+      },
+      {
+        "why": "The ending -εις means ‘you work’ when speaking informally to one person.",
+        "text": "Δουλεύεις το βράδυ.",
+        "focus": "Δουλεύεις"
+      }
+    ]
+  },
+  "subjunctive": {
+    "clue": "Look for να just before the verb in forms such as να φύγω and να φύγεις. The verb ending helps you tell who is meant to leave.",
+    "rule": "Use να and a subjunctive verb for the action someone wants to happen. Choose the verb ending for the person who will do that action.",
+    "title": "Subjunctive",
+    "pitfall": "Check who does the action after να. With θέλω, the person who wants something and the person who acts can be different.",
+    "examples": [
+      {
+        "why": "Να φύγω shows that the speaker wants to leave.",
+        "text": "Θέλω να φύγω.",
+        "focus": "να φύγω"
+      },
+      {
+        "why": "Να φύγεις shows that the speaker wants the person they are talking to to leave.",
+        "text": "Θέλω να φύγεις.",
+        "focus": "να φύγεις"
+      }
+    ]
+  }
+}

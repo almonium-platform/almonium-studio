@@ -1,0 +1,110 @@
+{
+  "adjective-predicates": {
+    "clue": "Look for a subject followed by a word such as 很 or 真 and then an adjective.",
+    "rule": "An adjective can describe the subject directly. In a simple statement, 很 often comes before the adjective and can sound neutral.",
+    "title": "Adjective Predicates",
+    "pitfall": "Putting 是 before 很冷 can add special emphasis. For a neutral description, say 水很冷.",
+    "examples": [
+      {
+        "why": "很冷 describes the water and can simply mean “is cold.”",
+        "text": "这杯水很冷。",
+        "focus": "很冷"
+      },
+      {
+        "why": "真 gives 冷 an emphatic meaning, “is really cold.”",
+        "text": "这杯水真冷！",
+        "focus": "真冷"
+      }
+    ]
+  },
+  "noun-classifiers": {
+    "clue": "Look for a short word such as 本 or 张 between a number and a noun.",
+    "rule": "To count things, usually put a classifier between the number and the noun. The choice of classifier depends on what you are counting.",
+    "title": "Classifiers",
+    "pitfall": "Use 两 before a classifier when counting two things, as in 两张票. Use 二 when reciting the number two.",
+    "examples": [
+      {
+        "why": "本 is the classifier for books, so 一本书 means “one book.”",
+        "text": "我买了一本书。",
+        "focus": "一本书"
+      },
+      {
+        "why": "张 is used for flat items such as tickets, so 两张票 means “two tickets.”",
+        "text": "我买了两张票。",
+        "focus": "两张票"
+      }
+    ]
+  },
+  "perfective-le": {
+    "clue": "Look for 了 right after the verb, often before an object.",
+    "rule": "Put 了 after a verb to present an action as a whole event. In a past context, this often tells you what happened.",
+    "title": "Perfective Particle",
+    "pitfall": "For a past habit, use a time phrase such as 以前 or 每天 with a plain verb.",
+    "examples": [
+      {
+        "why": "了 presents reading one book as a completed event, and 昨天 places it yesterday.",
+        "text": "我昨天看了一本书。",
+        "focus": "看了一本书"
+      },
+      {
+        "why": "The plain verb 看 describes a habit here. 每天 means “every day.”",
+        "text": "我每天看书。",
+        "focus": "每天看书"
+      }
+    ]
+  },
+  "possessive-de": {
+    "clue": "Look for an owner followed by 的 and a noun. A close family term can follow a pronoun directly.",
+    "rule": "Put 的 between an owner and a noun to show whose it is. With close family terms, speakers often leave out 的 after a pronoun.",
+    "title": "Possessive Particle",
+    "pitfall": "The owner comes first, so “my book” is 我的书.",
+    "examples": [
+      {
+        "why": "的 links 我 to 书, giving the meaning “my book.”",
+        "text": "我的书在桌上。",
+        "focus": "我的书"
+      },
+      {
+        "why": "妈妈 follows 我 directly in the everyday expression for “my mom.”",
+        "text": "我妈妈在家。",
+        "focus": "我妈妈"
+      }
+    ]
+  },
+  "progressive-zai": {
+    "clue": "Look for 在 or 正在 immediately before an action verb.",
+    "rule": "Put 在 before an action verb to show that the action is in progress. Use 正在 to emphasize that it is happening right then.",
+    "title": "Progressive Aspect",
+    "pitfall": "Check what follows 在. In 在家, 家 is a place, so 在家 means “at home.”",
+    "examples": [
+      {
+        "why": "在 marks 吃饭 as an action in progress. The speaker is eating.",
+        "text": "我在吃饭。",
+        "focus": "在吃饭"
+      },
+      {
+        "why": "正在 emphasizes that the speaker is writing an email right now.",
+        "text": "我正在写邮件。",
+        "focus": "正在写邮件"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for 不, 没, or 没有 before the verb.",
+    "rule": "Put 不 before a verb to deny a habit or express a refusal. Put 没 or 没有 before a verb to say an action did not happen.",
+    "title": "Verb Negation",
+    "pitfall": "When you negate a completed event with 没, drop the perfective 了 that would follow the verb in the affirmative.",
+    "examples": [
+      {
+        "why": "不喝 describes a general habit. The speaker does not drink coffee.",
+        "text": "我不喝咖啡。",
+        "focus": "不喝咖啡"
+      },
+      {
+        "why": "没喝 says the speaker did not drink coffee on a specific day, yesterday.",
+        "text": "我昨天没喝咖啡。",
+        "focus": "没喝咖啡"
+      }
+    ]
+  }
+}

@@ -25,8 +25,8 @@ def _key(language, text):
         language,
         text,
         resolver.VERSION,
-        context_grammar.INSTRUCTIONS,
-        resolver.LIVE_SCHEMA,
+        context_grammar.instructions(language),
+        resolver.live_schema(language),
         resolver.SELECT,
         resolver.DISCOVER,
         instructions(language),
@@ -35,7 +35,12 @@ def _key(language, text):
 
 
 def _scope(language, text):
-    inputs = [_key(language, text), word_senses.PROMPT, word_senses.VERIFY, word_senses.SCHEMA]
+    inputs = [
+        _key(language, text),
+        word_senses.PROMPT,
+        word_senses.VERIFY,
+        word_senses.schema(language),
+    ]
     return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
 
 

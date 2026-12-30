@@ -1,0 +1,110 @@
+{
+  "imperfect": {
+    "clue": "Look for forms like brincava and estava when someone describes a past routine or sets the scene.",
+    "rule": "Use the imperfect for past habits and for situations that were already in progress. For regular verbs ending in -ar, replace -ar with -ava for eu, ele or ela.",
+    "title": "Imperfect",
+    "pitfall": "Brincava can mean used to play even if the person later stopped. The imperfect describes the habit without saying when it ended.",
+    "examples": [
+      {
+        "why": "Brincava means used to play here and describes a childhood habit.",
+        "text": "Quando criança, eu brincava no quintal.",
+        "focus": "brincava"
+      },
+      {
+        "why": "Estava describes the street as already empty at the time of the arrival.",
+        "text": "A rua estava vazia quando cheguei.",
+        "focus": "estava"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Look for não before the verb. A word like ninguém can appear after the verb in the same negative sentence.",
+    "rule": "Put não before the verb to make a simple negative sentence. Keep não when a negative word such as ninguém comes after the verb.",
+    "title": "Negation",
+    "pitfall": "When ninguém is the subject and comes before the verb, it can make the sentence negative on its own.",
+    "examples": [
+      {
+        "why": "Não goes before bebo to give the meaning I don't drink coffee.",
+        "text": "Eu não bebo café.",
+        "focus": "não bebo"
+      },
+      {
+        "why": "Não and ninguém work together to mean she didn't see anyone.",
+        "text": "Ela não viu ninguém.",
+        "focus": "não viu ninguém"
+      }
+    ]
+  },
+  "noun-agreement": {
+    "clue": "Check the article and adjective around the noun. Endings such as -a and -s often help show which forms agree.",
+    "rule": "Articles and adjectives agree with the noun in gender and number. With an adjective like pequeno, use pequeno for masculine singular and pequenas for feminine plural.",
+    "title": "Noun Phrase Agreement",
+    "pitfall": "When you make a phrase like a sala pequena plural, change the article and adjective along with the noun.",
+    "examples": [
+      {
+        "why": "Quarto is masculine singular, so it takes o and pequeno.",
+        "text": "O quarto pequeno tem uma janela.",
+        "focus": "O quarto pequeno"
+      },
+      {
+        "why": "Salas is feminine plural, so it takes as and pequenas.",
+        "text": "As salas pequenas têm janelas.",
+        "focus": "As salas pequenas"
+      }
+    ]
+  },
+  "preposition-contractions": {
+    "clue": "Look for short forms such as na or do before a noun. Each combines a preposition and a definite article.",
+    "rule": "Portuguese combines em and de with the definite article when they directly precede it in a phrase like em a mesa or de o mercado. Em plus a becomes na, and de plus o becomes do.",
+    "title": "Preposition Contractions",
+    "pitfall": "Choose the contraction to match the noun's article. Use na with a mesa and no with o mercado.",
+    "examples": [
+      {
+        "why": "Na combines em and a, giving the phrase on the table.",
+        "text": "O livro está na mesa.",
+        "focus": "na mesa"
+      },
+      {
+        "why": "Do combines de and o, giving the phrase from the market.",
+        "text": "Voltei do mercado.",
+        "focus": "do mercado"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look for different endings on the same verb when the subject changes.",
+    "rule": "Use the present tense for habits and facts that are true now. For regular verbs ending in -ar, drop -ar and add an ending such as -o with eu or -a with ele or ela.",
+    "title": "Present Tense",
+    "pitfall": "Keep -ar for the infinitive morar, and use moro when you mean I live.",
+    "examples": [
+      {
+        "why": "Moro ends in -o to match eu and means I live.",
+        "text": "Eu moro aqui.",
+        "focus": "Eu moro"
+      },
+      {
+        "why": "Mora ends in -a to match ela and means she lives.",
+        "text": "Ela mora perto.",
+        "focus": "Ela mora"
+      }
+    ]
+  },
+  "preterite": {
+    "clue": "Look for a verb that presents an event as complete. Words like ontem can help place it in the past.",
+    "rule": "Use the preterite to report a completed past event. For regular verbs ending in -ar, replace -ar with -ei for eu or -ou for ele or ela.",
+    "title": "Preterite",
+    "pitfall": "Use -ei with eu and -ou with ele or ela, even when both actions happened at the same time.",
+    "examples": [
+      {
+        "why": "Comprei ends in -ei to match eu and reports a completed purchase.",
+        "text": "Eu comprei pão ontem.",
+        "focus": "Eu comprei"
+      },
+      {
+        "why": "Comprou ends in -ou to match ela and reports what she bought.",
+        "text": "Ela comprou leite ontem.",
+        "focus": "Ela comprou"
+      }
+    ]
+  }
+}

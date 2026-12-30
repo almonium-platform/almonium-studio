@@ -245,7 +245,7 @@ def test_same_sense_different_tenses_and_readings():
     def answer(request):
         first = json.loads(request["input"])["tap"] == [2]
         grammar = dict(
-            label="Past simple" if first else "Present simple",
+            topics=["past-simple" if first else "present-simple"],
             explanation="Yesterday places this in the past." if first else "Usually marks a habit.",
             verbForm="past" if first else "present",
         )
@@ -267,6 +267,7 @@ def test_same_sense_different_tenses_and_readings():
         unit = rows[0]["units"][0]
         assert unit["senseId"] == "same"
         assert unit["grammar"]["verbForm"] == form
+        assert unit["grammar"]["topics"][0]["id"] == form + "-simple"
 
 
 def test_full_analysis_sees_published_expressions_and_keeps_grammar():
@@ -275,14 +276,14 @@ def test_full_analysis_sees_published_expressions_and_keeps_grammar():
     text = "Take it with a grain of salt."
     sentences, tokens = next(word_senses.windows(text, "en"))
     idiom = "with a grain of salt"
-    note = dict(label="Imperative", explanation="Take gives an instruction.", verbForm="base")
+    note = dict(topics=["imperative"], explanation="Take gives an instruction.", verbForm="base")
 
     def lookup(language, terms):
         assert idiom in terms
         return {idiom: [("adv", idiom, "ADV", "skeptically")]}
 
     def ask(request):
-        if request["schema"] == resolver.LIVE_SCHEMA:
+        if request["schema"] == resolver.live_schema("en"):
             assert json.loads(request["input"])["publishedExpressions"] == [idiom]
             return json.dumps(
                 {
@@ -314,5 +315,5 @@ def test_full_analysis_sees_published_expressions_and_keeps_grammar():
         return json.dumps({"choices": [1]})
 
     rows = resolver.resolve_window("en", sentences, tokens, ask=ask, lookup=lookup, live_state={})
-    assert rows[0]["grammar"] == note
+    assert rows[0]["grammar"]["topics"][0]["id"] == "imperative"
     assert rows[2]["senseId"] == "adv"

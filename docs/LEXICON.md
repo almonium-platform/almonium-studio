@@ -6582,7 +6582,21 @@ and the current dictionary senses for its headword. These may differ from the ca
 at the time of the original run. See [the trial](RESOLVER_TRIAL.md) for examples.
 
 Live analysis also returns optional `grammar` on the unit where the pattern occurs.
-It has an English `label` and `explanation` tied to words in this sentence. English
+A live note has one or two `topics` with stable IDs and titles from the source
+language's closed list in `src/almonium_studio/processing/grammar/<code>.json`.
+The first supplies the English `label`. The resolver only writes the short
+`explanation` tied to words in this sentence. Both the prompt and the allowed
+IDs are part of the analysis key. Outside the catalog, leave grammar empty.
+
+Each file maps a topic ID to its article. Give the rule, a clue for recognizing it,
+two examples with exact focus spans and explanations, and a pitfall. Keep IDs stable
+when revising a lesson. `public/languages/` exposes each list as `grammar` and
+`public/languages/grammar/<code>/` serves that language's articles. Discover and
+Reader link to `/languages/<code>/grammar/<id>` using the source language even
+when a learner reads a translation. Article prose can change without invalidating
+the resolver cache.
+
+English
 `verbForm` distinguishes past, participle, present and base independently of the
 construction's tense. Other units leave it empty. Grammar is collected with the
 lexical decision and adds no model call. The prompt and schema participate in the

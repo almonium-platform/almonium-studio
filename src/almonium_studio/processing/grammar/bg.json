@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Compare нова чанта with нови чанти. The adjective ending changes when the noun becomes plural.",
+    "rule": "An adjective describes a noun and agrees with it in number. With a singular noun, choose the adjective form that matches its gender.",
+    "title": "Adjective Agreement",
+    "pitfall": "Use the plural adjective form with a plural noun of any gender.",
+    "examples": [
+      {
+        "why": "Нова ends in -а because чанта is feminine singular.",
+        "text": "Това е нова чанта.",
+        "focus": "нова чанта"
+      },
+      {
+        "why": "Нови ends in -и because чанти is plural.",
+        "text": "Това са нови чанти.",
+        "focus": "нови чанти"
+      }
+    ]
+  },
+  "aorist": {
+    "clue": "Look for endings such as -х and -хме on past forms like написах and написахме.",
+    "rule": "Use the aorist to tell what happened in the past as a single event. The verb takes an aorist ending that matches the subject.",
+    "title": "Aorist",
+    "pitfall": "If you want to show that someone was still writing when another event happened, use the imperfect for the writing.",
+    "examples": [
+      {
+        "why": "Написах means I wrote and presents the letter as finished.",
+        "text": "Вчера написах писмо.",
+        "focus": "написах"
+      },
+      {
+        "why": "Написахме means we wrote. The ending -хме shows that the subject is we.",
+        "text": "Вчера написахме писмо.",
+        "focus": "написахме"
+      }
+    ]
+  },
+  "imperfect": {
+    "clue": "Look for forms like четях and четеше. A phrase like всяка вечер can signal a past habit.",
+    "rule": "Use the imperfect for past habits and actions that were in progress. The verb takes an imperfect ending that matches the subject.",
+    "title": "Imperfect",
+    "pitfall": "The imperfect can describe several separate occasions when they form a habit.",
+    "examples": [
+      {
+        "why": "Четях means I used to read here because всяка вечер shows that the action was repeated.",
+        "text": "Като дете четях всяка вечер.",
+        "focus": "четях"
+      },
+      {
+        "why": "Четеше means she was reading here because the action was already in progress when I came in.",
+        "text": "Когато влязох, тя четеше.",
+        "focus": "четеше"
+      }
+    ]
+  },
+  "masculine-definite-article": {
+    "clue": "Look at the ending of the noun. Full forms end in -ът or -ят, and short forms end in -а or -я.",
+    "rule": "The definite article points to a specific person or thing, like English the. In standard written Bulgarian, a masculine singular noun used on its own takes the full article as subject and the short article as direct object.",
+    "title": "Masculine Definite Article",
+    "pitfall": "Choose the ending by the noun’s role. A subject can follow the verb and still take the full article.",
+    "examples": [
+      {
+        "why": "Учителят takes the full ending -ят because the teacher is the one who came in.",
+        "text": "Учителят влезе.",
+        "focus": "Учителят"
+      },
+      {
+        "why": "Учителя takes the short ending -я because the teacher is the person I saw.",
+        "text": "Видях учителя.",
+        "focus": "учителя"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Compare чета and четем. The verb ending helps you tell who is reading.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending changes with the person and number of the subject.",
+    "title": "Present Tense",
+    "pitfall": "Keep the matching verb ending when you leave out a subject pronoun such as аз or ние.",
+    "examples": [
+      {
+        "why": "Чета is the first-person singular form and means I read or I am reading.",
+        "text": "Чета книга.",
+        "focus": "Чета"
+      },
+      {
+        "why": "Четем is the first-person plural form and means we read or we are reading.",
+        "text": "Четем книга.",
+        "focus": "Четем"
+      }
+    ]
+  },
+  "question-particle": {
+    "clue": "Find ли and look at the word just before it. That word often tells you which part of the question is being checked.",
+    "rule": "Use ли to form a yes-or-no question. Place it after the word you want to ask about, often the verb.",
+    "title": "Question Particle",
+    "pitfall": "Word order changes the focus. Put ли after утре when you specifically want to check the day.",
+    "examples": [
+      {
+        "why": "Ли follows the verb тръгваш in a general question asking whether you are leaving tomorrow.",
+        "text": "Тръгваш ли утре?",
+        "focus": "Тръгваш ли"
+      },
+      {
+        "why": "Ли follows утре to ask whether tomorrow is the day you are leaving.",
+        "text": "Утре ли тръгваш?",
+        "focus": "Утре ли"
+      }
+    ]
+  }
+}

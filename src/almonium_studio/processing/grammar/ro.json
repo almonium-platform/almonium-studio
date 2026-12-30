@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Look at the adjective next to the noun and check the noun’s gender and number.",
+    "rule": "A descriptive adjective usually follows the noun it describes. Choose the adjective form that agrees with the noun in gender and number.",
+    "title": "Adjective Agreement",
+    "pitfall": "Choose the adjective form based on the noun it describes, even if the person speaking has a different gender.",
+    "examples": [
+      {
+        "why": "Negru is the masculine singular form and agrees with rucsac, meaning backpack.",
+        "text": "Am un rucsac negru.",
+        "focus": "rucsac negru"
+      },
+      {
+        "why": "Negre is the feminine plural form and agrees with genți, meaning bags.",
+        "text": "Am două genți negre.",
+        "focus": "genți negre"
+      }
+    ]
+  },
+  "compound-past": {
+    "clue": "Look for a short helping verb such as am or ai before a form like citit.",
+    "rule": "Use the compound past to say what happened. Combine a helping form of a avea with the past participle.",
+    "title": "Compound Past",
+    "pitfall": "Keep the helping verb even when you leave out the subject pronoun.",
+    "examples": [
+      {
+        "why": "Am marks the speaker, and citit is the past participle of a citi. Together they mean I read in the past.",
+        "text": "Am citit mesajul.",
+        "focus": "Am citit"
+      },
+      {
+        "why": "Ai marks one person you are speaking to informally. The participle stays citit.",
+        "text": "Ai citit mesajul.",
+        "focus": "Ai citit"
+      }
+    ]
+  },
+  "definite-article": {
+    "clue": "Look for an ending such as -ul on a singular noun. Compare caietul with un caiet, where un is a separate word.",
+    "rule": "Use the definite article when the listener can tell which person or thing you mean. In a simple phrase with just a noun, Romanian attaches the definite article to the end of the noun.",
+    "title": "Definite Article",
+    "pitfall": "The article ending varies with the noun. For example, the definite form of carte is cartea.",
+    "examples": [
+      {
+        "why": "Un comes before caiet and gives the meaning a notebook.",
+        "text": "Am găsit un caiet.",
+        "focus": "un caiet"
+      },
+      {
+        "why": "The ending -ul turns caiet into caietul, meaning the notebook.",
+        "text": "Am găsit caietul.",
+        "focus": "caietul"
+      }
+    ]
+  },
+  "direct-object-pe": {
+    "clue": "In a simple present sentence, look for a short object pronoun such as o before the verb and pe before the person’s name.",
+    "rule": "Use pe before a person’s name when that person is the direct object, such as the person you see. In a simple present statement, also put the matching short object pronoun before the verb.",
+    "title": "Direct Object Marker Pe",
+    "pitfall": "Keep the short object pronoun even when you say the person’s name after pe.",
+    "examples": [
+      {
+        "why": "Pe marks Ana as the person being seen, and o before văd refers to Ana too.",
+        "text": "O văd pe Ana.",
+        "focus": "O văd pe Ana"
+      },
+      {
+        "why": "Autobuzul means the bus and serves as the direct object by itself.",
+        "text": "Văd autobuzul.",
+        "focus": "autobuzul"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending to see who is doing the action. In these examples, citesc goes with eu and citești goes with tu.",
+    "rule": "Use the present tense for what happens now or regularly. Choose the verb form that matches who is doing the action.",
+    "title": "Present Tense",
+    "pitfall": "Keep the correct verb ending even when you leave out the subject pronoun.",
+    "examples": [
+      {
+        "why": "Citesc goes with eu, meaning I read.",
+        "text": "Eu citesc seara.",
+        "focus": "Eu citesc"
+      },
+      {
+        "why": "Citești goes with tu, meaning you read when speaking to one person informally.",
+        "text": "Tu citești seara.",
+        "focus": "Tu citești"
+      }
+    ]
+  },
+  "subjunctive": {
+    "clue": "Look for să before a verb, as in să plec or să plece.",
+    "rule": "After a verb like a vrea, use the subjunctive to say what someone wants to happen. Put să before the verb and choose the verb form that matches the subject.",
+    "title": "Subjunctive",
+    "pitfall": "Watch for a change in the third-person form. Ana pleacă becomes Ana să plece in a phrase like Vreau ca Ana să plece.",
+    "examples": [
+      {
+        "why": "Să plec uses the first-person singular form because the speaker wants to leave.",
+        "text": "Vreau să plec.",
+        "focus": "să plec"
+      },
+      {
+        "why": "Ca introduces the named subject Ana, and să plece uses the third-person form. The speaker wants Ana to leave.",
+        "text": "Vreau ca Ana să plece.",
+        "focus": "ca Ana să plece"
+      }
+    ]
+  }
+}

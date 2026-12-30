@@ -21,6 +21,7 @@ def test_public_language_support_uses_the_running_configuration(client, settings
     rows = response.json()
     assert rows["HU"] == {
         "bookLanguage": True,
+        "grammar": language_coverage.grammar_guide.topics("hu"),
         "langid": True,
         "lingua": True,
         "translationTarget": False,

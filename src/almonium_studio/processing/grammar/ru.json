@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Find the noun that answers “whom?” or “what?” after an action verb. Compare its ending with the dictionary form.",
+    "rule": "The accusative case marks the direct object of many verbs. In the singular, nouns such as кошка and неделя change -а to -у or -я to -ю.",
+    "title": "Accusative Case",
+    "pitfall": "Check the noun’s role before changing its ending. Кошка keeps -а when it is the subject.",
+    "examples": [
+      {
+        "why": "Кошка means “the cat” and is the subject of “is sleeping,” so it has the nominative ending -а.",
+        "text": "Кошка спит.",
+        "focus": "Кошка"
+      },
+      {
+        "why": "Кошку is the cat being seen. It is the direct object of вижу, so -а changes to -у.",
+        "text": "Я вижу кошку.",
+        "focus": "кошку"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Find the adjective and the noun it describes. Check how the adjective ending changes with the noun.",
+    "rule": "An adjective describes a noun and usually agrees with it in gender, number, and case. In the nominative singular, common masculine endings include -ый, and a common feminine ending is -ая.",
+    "title": "Adjective Agreement",
+    "pitfall": "Use the noun’s grammatical gender when choosing the adjective ending. Лампа is feminine, so use новая лампа.",
+    "examples": [
+      {
+        "why": "Новый means “new” and takes -ый to agree with стол, a masculine singular noun in the nominative.",
+        "text": "Это новый стол.",
+        "focus": "новый стол"
+      },
+      {
+        "why": "Новая also means “new” and takes -ая to agree with лампа, a feminine singular noun in the nominative.",
+        "text": "Это новая лампа.",
+        "focus": "новая лампа"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Look for a past-tense verb ending in -л, -ла, -ло, or -ли.",
+    "rule": "Use the past tense for actions that happened before now. Past-tense verbs agree in gender with singular subjects and use one form for all plural subjects.",
+    "title": "Past-Tense Agreement",
+    "pitfall": "With я, choose the past-tense ending according to the speaker’s gender. A woman says я читала.",
+    "examples": [
+      {
+        "why": "Читал means “was reading” here. The ending -л matches the masculine singular subject он.",
+        "text": "Он читал письмо.",
+        "focus": "Он читал"
+      },
+      {
+        "why": "Читала also means “was reading” here. The ending -ла matches the feminine singular subject она.",
+        "text": "Она читала письмо.",
+        "focus": "Она читала"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending and check who is doing the action.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending changes with the subject’s person and number.",
+    "title": "Present-Tense Conjugation",
+    "pitfall": "Learn the endings with each verb pattern. Ты читаешь ends in -ешь, but ты говоришь ends in -ишь.",
+    "examples": [
+      {
+        "why": "Читаю means “I read” or “I’m reading.” The ending -ю goes with я in this verb.",
+        "text": "Я читаю книгу.",
+        "focus": "Я читаю"
+      },
+      {
+        "why": "Читаешь means “you read” or “you’re reading.” The ending -ешь goes with ты, which addresses one person informally.",
+        "text": "Ты читаешь книгу.",
+        "focus": "Ты читаешь"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for the separate word не directly before the verb.",
+    "rule": "Use не to say that an action does not happen or is not happening. Put не immediately before the verb it negates.",
+    "title": "Verb Negation",
+    "pitfall": "Write не separately from ordinary verbs such as сплю. The correct spelling is не сплю.",
+    "examples": [
+      {
+        "why": "Сплю is affirmative and means “am sleeping” here.",
+        "text": "Я сплю.",
+        "focus": "сплю"
+      },
+      {
+        "why": "Не directly before сплю changes the meaning to “am not sleeping.”",
+        "text": "Я не сплю.",
+        "focus": "не сплю"
+      }
+    ]
+  },
+  "zero-copula": {
+    "clue": "Look for a subject followed by a phrase that tells you where it is, with no verb linking the two.",
+    "rule": "Russian usually leaves out the equivalent of “am,” “is,” or “are” in simple present-tense statements about identity or location. In the past, use a past form of быть to link the subject to that information.",
+    "title": "Zero Copula",
+    "pitfall": "Avoid adding есть just because English uses “is” in a simple statement of someone’s location.",
+    "examples": [
+      {
+        "why": "Анна дома means “Anna is at home.” The present-tense link is understood without a verb.",
+        "text": "Анна дома.",
+        "focus": "Анна дома"
+      },
+      {
+        "why": "Была means “was” and agrees with Анна in the feminine singular. It makes the location statement past tense.",
+        "text": "Анна была дома.",
+        "focus": "Анна была дома"
+      }
+    ]
+  }
+}

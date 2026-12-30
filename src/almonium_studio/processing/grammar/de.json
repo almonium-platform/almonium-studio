@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask whom or what the verb acts on. With a masculine singular noun, den often marks that direct object.",
+    "rule": "Many German verbs take a direct object in the accusative case. With a masculine singular noun, the definite article is der for the subject and den for an accusative object.",
+    "title": "Accusative Case",
+    "pitfall": "Use den for a masculine singular direct object. A feminine singular direct object keeps die.",
+    "examples": [
+      {
+        "why": "Der Hund is the subject because the dog does the barking. Der is the masculine singular subject form.",
+        "text": "Der Hund bellt.",
+        "focus": "Der Hund"
+      },
+      {
+        "why": "Den Hund is the direct object because the dog is what Mia sees. Den marks the masculine singular accusative here.",
+        "text": "Mia sieht den Hund.",
+        "focus": "den Hund"
+      }
+    ]
+  },
+  "dative-case": {
+    "clue": "Spot mit and check the article in the noun phrase that follows it.",
+    "rule": "The German preposition mit puts the following noun phrase in the dative case. In the singular, the definite article is dem for masculine and neuter nouns and der for feminine nouns.",
+    "title": "Dative Case",
+    "pitfall": "In mit der Bahn, der is the feminine dative form. Learn the noun as die Bahn.",
+    "examples": [
+      {
+        "why": "Bus is masculine, so its article becomes dem after mit. Mit dem Bus means “by bus.”",
+        "text": "Ich fahre mit dem Bus.",
+        "focus": "mit dem Bus"
+      },
+      {
+        "why": "Bahn is feminine, so its article becomes der after mit. Mit der Bahn means “by train.”",
+        "text": "Ich fahre mit der Bahn.",
+        "focus": "mit der Bahn"
+      }
+    ]
+  },
+  "present-perfect": {
+    "clue": "Look for a present-tense form of haben or sein and a past participle, often at the end of the clause.",
+    "rule": "German often uses the present perfect to talk about past events in conversation. Form it with a present-tense form of haben or sein and a past participle.",
+    "title": "Present Perfect",
+    "pitfall": "Learn the helping verb with each new participle. Kaufen takes haben, and ankommen takes sein.",
+    "examples": [
+      {
+        "why": "Habe is the ich form of haben, and gekauft is the past participle of kaufen. The sentence means “I bought bread.”",
+        "text": "Ich habe Brot gekauft.",
+        "focus": "habe Brot gekauft"
+      },
+      {
+        "why": "Bin is the ich form of sein, and angekommen is the past participle of ankommen. The sentence means “I arrived early.”",
+        "text": "Ich bin früh angekommen.",
+        "focus": "bin früh angekommen"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Find the subject pronoun and check the ending of the verb.",
+    "rule": "Use the present tense to talk about what happens now or regularly. With regular verbs like wohnen, add -e to the stem with ich and -st with du.",
+    "title": "Present Tense",
+    "pitfall": "Use du wohnst. The -t ending in wohnt goes with er, sie, or es in the singular.",
+    "examples": [
+      {
+        "why": "Wohne ends in -e because the subject is ich. The sentence means “I live in Bonn.”",
+        "text": "Ich wohne in Bonn.",
+        "focus": "Ich wohne"
+      },
+      {
+        "why": "Wohnst ends in -st because the subject is du, the informal singular “you.”",
+        "text": "Du wohnst in Berlin.",
+        "focus": "Du wohnst"
+      }
+    ]
+  },
+  "separable-verbs": {
+    "clue": "Look for a prefix such as auf at the end of a statement, or attached to the infinitive after a modal verb.",
+    "rule": "Some German verbs have a separable prefix, like auf in aufstehen, meaning “to get up.” In a simple main-clause statement, the conjugated verb separates from its prefix, which goes at the end.",
+    "title": "Separable Verbs",
+    "pitfall": "Keep the prefix attached when the verb is an infinitive after a modal verb like muss.",
+    "examples": [
+      {
+        "why": "Stehe is the conjugated part of aufstehen. The prefix auf goes at the end in “I get up at seven.”",
+        "text": "Ich stehe um sieben auf.",
+        "focus": "stehe um sieben auf"
+      },
+      {
+        "why": "Muss means “must” and is the conjugated verb. Aufstehen stays together as an infinitive at the end.",
+        "text": "Ich muss um sechs aufstehen.",
+        "focus": "muss um sechs aufstehen"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the verb that changes with the subject. Check which word or phrase comes immediately before it.",
+    "rule": "In a German main-clause statement, the conjugated verb normally takes the second position. The first position can hold the subject or another phrase, such as a time expression.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "Count a phrase like am Montag as one unit when you place the verb.",
+    "examples": [
+      {
+        "why": "Mia is the subject and takes the first position. The conjugated verb backt comes next.",
+        "text": "Mia backt am Montag Brot.",
+        "focus": "Mia backt"
+      },
+      {
+        "why": "Am Montag means “on Monday” and takes the first position as a whole phrase. Backt comes next, before the subject Mia.",
+        "text": "Am Montag backt Mia Brot.",
+        "focus": "Am Montag backt Mia"
+      }
+    ]
+  }
+}

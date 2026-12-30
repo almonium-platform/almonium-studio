@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "Ask whom or what the subject sees. After widzę, the answer is in the accusative.",
+    "rule": "The accusative often marks the direct object of a verb. The noun’s form depends on its gender and, for masculine singular nouns, whether it refers to a person or animal.",
+    "title": "Accusative case",
+    "pitfall": "Use the case required by the verb even when the noun comes before it.",
+    "examples": [
+      {
+        "why": "Psa means “a dog” here. It is the accusative of pies, a masculine noun for an animal.",
+        "text": "Widzę psa.",
+        "focus": "psa"
+      },
+      {
+        "why": "Krowę means “a cow” here. The feminine noun krowa changes its final -a to -ę.",
+        "text": "Widzę krowę.",
+        "focus": "krowę"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Compare the endings in nowa lampa and nowe okno. Both phrases describe a single thing, and the adjective ending shows a difference in gender.",
+    "rule": "A Polish adjective agrees with its noun in gender, number and case. In the nominative singular, many adjectives end in -a with feminine nouns and -e with neuter nouns.",
+    "title": "Adjective agreement",
+    "pitfall": "Even when both nouns name objects, check each noun’s grammatical gender before choosing the adjective ending.",
+    "examples": [
+      {
+        "why": "Nowa lampa means “new lamp”. Lampa is feminine singular, so the adjective takes -a in the nominative.",
+        "text": "Nowa lampa działa.",
+        "focus": "Nowa lampa"
+      },
+      {
+        "why": "Nowe okno means “new window”. Okno is neuter singular, so the adjective takes -e in the nominative.",
+        "text": "Nowe okno przecieka.",
+        "focus": "Nowe okno"
+      }
+    ]
+  },
+  "instrumental-case": {
+    "clue": "After jest, a singular profession noun often ends in -em if it is masculine or -ą if it is feminine.",
+    "rule": "Use the instrumental for a noun that names someone’s profession after być, meaning “to be”. Change the noun to its instrumental form.",
+    "title": "Instrumental case",
+    "pitfall": "In a sentence with jest, use lekarzem for the profession. Use the dictionary form lekarz when “the doctor” is the subject.",
+    "examples": [
+      {
+        "why": "Jest lekarzem means “is a doctor”. Lekarzem is the masculine singular instrumental of lekarz.",
+        "text": "Marek jest lekarzem.",
+        "focus": "jest lekarzem"
+      },
+      {
+        "why": "Jest lekarką means “is a doctor”. Lekarką is the feminine singular instrumental of lekarka.",
+        "text": "Ewa jest lekarką.",
+        "focus": "jest lekarką"
+      }
+    ]
+  },
+  "past-tense": {
+    "clue": "Compare -łem and -łam. Both mark first-person singular past forms, with different genders.",
+    "rule": "Use the past tense for actions or situations before now. In the singular, the verb ending marks the subject’s person and gender.",
+    "title": "Past tense",
+    "pitfall": "With first-person forms like czytałem and czytałam, choose the ending according to the speaker’s gender.",
+    "examples": [
+      {
+        "why": "Czytałem means “I was reading” here. The ending -łem marks a masculine first-person singular form.",
+        "text": "Wczoraj czytałem.",
+        "focus": "czytałem"
+      },
+      {
+        "why": "Czytałam also means “I was reading” here. The ending -łam marks a feminine first-person singular form.",
+        "text": "Wczoraj czytałam.",
+        "focus": "czytałam"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending to see who is doing the action. With czytać, -am marks “I” and -asz marks singular “you”.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending changes with the person and number of the subject.",
+    "title": "Present tense",
+    "pitfall": "Polish often leaves out subject pronouns, so look to the verb ending to tell who is acting.",
+    "examples": [
+      {
+        "why": "Czytam means “I read” or “I’m reading”. The ending -am marks the speaker.",
+        "text": "Czytam książkę.",
+        "focus": "Czytam"
+      },
+      {
+        "why": "Czytasz means “you read” or “you’re reading”. The ending -asz addresses one person.",
+        "text": "Czytasz gazetę.",
+        "focus": "Czytasz"
+      }
+    ]
+  },
+  "verb-negation": {
+    "clue": "Look for the separate word nie directly before the verb.",
+    "rule": "Use nie to make a verb negative. Place nie directly before the verb in a simple sentence.",
+    "title": "Verb negation",
+    "pitfall": "Write nie rozumiem as two words.",
+    "examples": [
+      {
+        "why": "Rozumiem is the affirmative form and means “I understand”.",
+        "text": "Rozumiem.",
+        "focus": "Rozumiem"
+      },
+      {
+        "why": "Nie goes before rozumiem to give “I don’t understand”.",
+        "text": "Nie rozumiem.",
+        "focus": "Nie rozumiem"
+      }
+    ]
+  }
+}

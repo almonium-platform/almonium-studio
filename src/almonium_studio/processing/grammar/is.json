@@ -1,0 +1,110 @@
+{
+  "definite-article": {
+    "clue": "Look for an ending attached to the noun. Bí­linn has the ending inn in this sentence.",
+    "rule": "The definite article points to a specific person or thing, like the in English. Icelandic usually attaches it to the noun, and its form depends on gender, number, and case.",
+    "title": "Definite Article",
+    "pitfall": "The ending varies with the noun and its case, so learn bílinn as the object form used here.",
+    "examples": [
+      {
+        "why": "Bíl has no article ending and means a car here.",
+        "text": "Ég sé bíl.",
+        "focus": "bíl"
+      },
+      {
+        "why": "Adding inn to bíl gives bílinn, meaning the car here.",
+        "text": "Ég sé bílinn.",
+        "focus": "bílinn"
+      }
+    ]
+  },
+  "negation": {
+    "clue": "Look for ekki, meaning not, after the verb that carries the tense.",
+    "rule": "Use ekki to make a statement negative. In an ordinary statement that starts with the subject, ekki usually follows the tensed verb.",
+    "title": "Negation",
+    "pitfall": "With vill vinna, put ekki between the two verbs to say does not want to work.",
+    "examples": [
+      {
+        "why": "Ekki follows vinnur to give the meaning does not work.",
+        "text": "Hún vinnur ekki.",
+        "focus": "vinnur ekki"
+      },
+      {
+        "why": "Vill carries the present tense, so ekki follows vill and comes before the infinitive vinna.",
+        "text": "Hún vill ekki vinna.",
+        "focus": "vill ekki vinna"
+      }
+    ]
+  },
+  "object-case": {
+    "clue": "Check which verb the noun goes with and look at the noun ending. Here hundinn is accusative and hundinum is dative.",
+    "rule": "An object can take different cases depending on the verb. The verb sjá takes an accusative object, and hjálpa takes a dative object.",
+    "title": "Object Case",
+    "pitfall": "Learn the case with the verb. Use hundinum after hjálpar even though both sentences refer to the dog.",
+    "examples": [
+      {
+        "why": "Sé­r means sees and takes the accusative form hundinn, meaning the dog.",
+        "text": "Hún sér hundinn.",
+        "focus": "sér hundinn"
+      },
+      {
+        "why": "Hjálpar means helps and takes the dative form hundinum, also meaning the dog.",
+        "text": "Hún hjálpar hundinum.",
+        "focus": "hjálpar hundinum"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Check the subject and the verb ending together. With tala, look for tala after ég and talar after hún.",
+    "rule": "Use the present tense for actions happening now or regularly. The present-tense verb form depends on the person and number of the subject.",
+    "title": "Present Tense",
+    "pitfall": "Keep the r in hún talar, even though ég tala ends in a.",
+    "examples": [
+      {
+        "why": "Ég means I and takes the form tala, meaning speak.",
+        "text": "Ég tala íslensku.",
+        "focus": "Ég tala"
+      },
+      {
+        "why": "Hún means she, so the verb takes the form talar, meaning speaks.",
+        "text": "Hún talar íslensku.",
+        "focus": "Hún talar"
+      }
+    ]
+  },
+  "verb-second": {
+    "clue": "Find the first unit and then the tensed verb. A time phrase such as á morgun counts as one unit.",
+    "rule": "You can start a statement with the subject or with a time phrase. In an ordinary main clause, the tensed verb comes second, so the subject follows it when a time phrase comes first.",
+    "title": "Verb-Second Word Order",
+    "pitfall": "When you move á morgun to the front, use fer ég immediately after it.",
+    "examples": [
+      {
+        "why": "The subject ég comes first, and the verb fer, meaning go, comes second.",
+        "text": "Ég fer heim á morgun.",
+        "focus": "Ég fer"
+      },
+      {
+        "why": "Á morgun means tomorrow and fills the first slot. Fer comes next, followed by ég.",
+        "text": "Á morgun fer ég heim.",
+        "focus": "Á morgun fer ég"
+      }
+    ]
+  },
+  "weak-past": {
+    "clue": "Look for a d, ð, or t in the past ending. Keypti and keyptum both have t.",
+    "rule": "Use the past tense for actions that happened before now. Weak verbs form the past with an ending containing ð, d, or t.",
+    "title": "Weak Past Tense",
+    "pitfall": "With við, use keyptum. The form keypti goes with ég in these examples.",
+    "examples": [
+      {
+        "why": "Keypti is the past form of kaupa, meaning buy, with the subject ég.",
+        "text": "Ég keypti brauð.",
+        "focus": "Ég keypti"
+      },
+      {
+        "why": "Keyptum means bought here, and the ending um goes with við, meaning we.",
+        "text": "Við keyptum mjólk.",
+        "focus": "Við keyptum"
+      }
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "adjective-agreement": {
+    "clue": "Find the noun the adjective describes and check its gender. Compare нов with стол and нова with маса.",
+    "rule": "A singular adjective matches the gender of its noun. Many adjectives take no ending in the masculine, -а in the feminine, and -о in the neuter.",
+    "title": "Adjective Agreement",
+    "pitfall": "Use the gender of the noun to choose the adjective form, even when the sentence is about you.",
+    "examples": [
+      {
+        "why": "Нов is masculine singular because стол ‘chair’ is masculine.",
+        "text": "Имам нов стол.",
+        "focus": "нов стол"
+      },
+      {
+        "why": "Нова takes the feminine ending -а because маса ‘table’ is feminine.",
+        "text": "Имам нова маса.",
+        "focus": "нова маса"
+      }
+    ]
+  },
+  "definite-article": {
+    "clue": "Look for an ending such as -от or -та attached to the word. Книга becomes книгата when you mean ‘the book’.",
+    "rule": "Use the definite article when the listener can tell which person or thing you mean. With a noun on its own, attach the article to the end of the noun.",
+    "title": "Definite Article",
+    "pitfall": "Write книгата as one word. If an adjective comes first, the article usually attaches to it, as in новата книга.",
+    "examples": [
+      {
+        "why": "Книга has no definite ending and introduces ‘a book’.",
+        "text": "Купив книга.",
+        "focus": "книга"
+      },
+      {
+        "why": "Книгата has the ending -та and can refer back to the book already mentioned.",
+        "text": "Книгата е интересна.",
+        "focus": "Книгата"
+      }
+    ]
+  },
+  "future-tense": {
+    "clue": "Look for ће written as a separate word before the verb.",
+    "rule": "Use ќе to talk about what will happen. Put ќе before a present-tense verb that agrees with the subject.",
+    "title": "Future Tense",
+    "pitfall": "Keep ќе the same when the subject changes and change the verb ending, as in ќе работам and ќе работиме.",
+    "examples": [
+      {
+        "why": "Работам means ‘I’m working’ here, and сега places the action now.",
+        "text": "Сега работам.",
+        "focus": "работам"
+      },
+      {
+        "why": "Ќе работам means ‘I’ll work’, and утре places the action tomorrow.",
+        "text": "Утре ќе работам.",
+        "focus": "ќе работам"
+      }
+    ]
+  },
+  "imperfect-and-aorist": {
+    "clue": "Look for -ше in imperfect forms such as читаше. The past form прочита is an aorist and has a different ending.",
+    "rule": "The imperfect describes past habits or actions in progress and often ends in -ше with a singular subject like таа. The aorist presents a past event as a whole, as in таа прочита.",
+    "title": "Imperfect and Aorist",
+    "pitfall": "To say she finished the book, use прочита. Читаше tells you she was reading or used to read.",
+    "examples": [
+      {
+        "why": "Читаше means ‘she used to read’ here, and секое утро shows that reading the newspaper was a habit.",
+        "text": "Таа читаше весник секое утро.",
+        "focus": "читаше"
+      },
+      {
+        "why": "Прочита means ‘she read it through’ here, and за еден час tells you how long it took her to finish the book.",
+        "text": "Таа ја прочита книгата за еден час.",
+        "focus": "прочита"
+      }
+    ]
+  },
+  "object-doubling": {
+    "clue": "Look for a short pronoun such as го or ја before the verb and a definite noun that refers to the same person or thing.",
+    "rule": "A definite direct object commonly appears with a short object pronoun. In a simple statement, place the pronoun before the verb and match it to the object’s gender and number.",
+    "title": "Object Doubling",
+    "pitfall": "Choose го or ја by the gender of the thing being seen, even if the person doing the seeing has a different gender.",
+    "examples": [
+      {
+        "why": "Го goes with автобусот ‘the bus’, a masculine singular object.",
+        "text": "Го гледам автобусот.",
+        "focus": "Го гледам автобусот"
+      },
+      {
+        "why": "Ја goes with куќата ‘the house’, a feminine singular object.",
+        "text": "Ја гледам куќата.",
+        "focus": "Ја гледам куќата"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending to see who is doing the action. In пишувам and пишуваат, the endings are -ам and -аат.",
+    "rule": "Use the present tense for actions happening now or regularly. The verb ending changes with the person and number of the subject.",
+    "title": "Present Tense",
+    "pitfall": "Keep the matching verb ending even when you leave out the subject pronoun.",
+    "examples": [
+      {
+        "why": "Пишувам ends in -ам and means ‘I write’ or ‘I am writing’.",
+        "text": "Јас пишувам пораки.",
+        "focus": "пишувам"
+      },
+      {
+        "why": "Пишуваат ends in -аат and means ‘they write’ or ‘they are writing’.",
+        "text": "Тие пишуваат пораки.",
+        "focus": "пишуваат"
+      }
+    ]
+  }
+}

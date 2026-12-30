@@ -1,0 +1,434 @@
+{
+  "articles": {
+    "clue": "Look for a, an, or the at the start of a noun phrase. If there is an adjective, the article comes before it.",
+    "rule": "Use a or an for one member of a group when the listener does not need to identify which one. Use the when the listener can tell which person or thing you mean.",
+    "title": "Articles",
+    "pitfall": "Choose a or an by the next sound, as in an hour and a university.",
+    "examples": [
+      {
+        "why": "An introduces one umbrella without picking out a particular one. Umbrella starts with a vowel sound.",
+        "text": "I need an umbrella.",
+        "focus": "an umbrella"
+      },
+      {
+        "why": "The phrase by the door tells the listener which umbrella to take, so the speaker uses the.",
+        "text": "Take the umbrella by the door.",
+        "focus": "the umbrella by the door"
+      }
+    ]
+  },
+  "comparatives": {
+    "clue": "Look for an adjective ending in -er or an adjective after more. A phrase beginning with than often names the other person or thing in the comparison.",
+    "rule": "Use a comparative adjective to say how two people or things differ. Many short adjectives take -er, and many longer adjectives use more before the adjective.",
+    "title": "Comparative adjectives",
+    "pitfall": "Use taller on its own. More taller marks the comparison twice.",
+    "examples": [
+      {
+        "why": "Tall adds -er, and than I am shows who Maya is being compared with.",
+        "text": "Maya is taller than I am.",
+        "focus": "taller than I am"
+      },
+      {
+        "why": "Expensive takes more before it, and than that one shows which bag it is being compared with.",
+        "text": "This bag is more expensive than that one.",
+        "focus": "more expensive than that one"
+      }
+    ]
+  },
+  "conditionals": {
+    "clue": "Look for an “if” clause that gives a condition and another clause that gives its result.",
+    "rule": "A conditional links a condition to its result. For a possible future, use the present form after “if” and “will” in the result, or use a past form after “if” and “would” in the result to imagine a different situation now.",
+    "title": "Conditionals",
+    "pitfall": "For a straightforward future condition, put “will” in the result clause and use the present form in the “if” clause.",
+    "examples": [
+      {
+        "why": "“Rains” is in the present form even though the rain is a future possibility. “We’ll stay” gives the result.",
+        "text": "If it rains, we’ll stay home.",
+        "focus": "If it rains, we’ll stay home"
+      },
+      {
+        "why": "“Had” imagines owning a bike now. “Would ride” gives the result in that imagined situation.",
+        "text": "If I had a bike, I would ride to work.",
+        "focus": "If I had a bike, I would ride to work"
+      }
+    ]
+  },
+  "future-forms": {
+    "clue": "Look for will or its short form ’ll, or for am, is, or are before going to.",
+    "rule": "You can use will to make an offer and be going to to talk about a plan you already have. Use the base form of the verb after will or going to.",
+    "title": "Future forms",
+    "pitfall": "Keep am, is, or are before going to, even when you shorten it to ’m, ’s, or ’re.",
+    "examples": [
+      {
+        "why": "I’ll means I will. The speaker is offering to carry something.",
+        "text": "I’ll carry that for you.",
+        "focus": "I’ll carry"
+      },
+      {
+        "why": "I’m going to visit presents the visit as a plan the speaker already has.",
+        "text": "I’m going to visit Maya this weekend.",
+        "focus": "I’m going to visit"
+      }
+    ]
+  },
+  "gerunds": {
+    "clue": "Look for an -ing form that names an activity. It can act as the subject or follow a verb such as enjoy.",
+    "rule": "A gerund is the -ing form of a verb used to name an activity. A gerund or gerund phrase can be the subject or object of a sentence.",
+    "title": "Gerunds",
+    "pitfall": "In I'm swimming, swimming is part of the verb phrase am swimming. In Swimming feels good, swimming names the activity and serves as the subject.",
+    "examples": [
+      {
+        "why": "Walking to work is the subject and names the activity that saves money.",
+        "text": "Walking to work saves money.",
+        "focus": "Walking to work"
+      },
+      {
+        "why": "Baking bread is the object of enjoys and names the activity she likes.",
+        "text": "She enjoys baking bread.",
+        "focus": "baking bread"
+      }
+    ]
+  },
+  "imperative": {
+    "clue": "Look for a base verb or for don't followed by a base verb. The subject you is usually understood.",
+    "rule": "Use the imperative to give an instruction or make a request. Use the base form of the verb, and put don't before it for a negative instruction.",
+    "title": "Imperative",
+    "pitfall": "Keep the verb in its base form after don't, as in don't touch.",
+    "examples": [
+      {
+        "why": "Open is the base form and tells the listener what to do.",
+        "text": "Open the window.",
+        "focus": "Open"
+      },
+      {
+        "why": "Don't comes before touch and tells the listener to avoid touching the pan.",
+        "text": "Don't touch the pan.",
+        "focus": "Don't touch"
+      }
+    ]
+  },
+  "infinitives": {
+    "clue": "Look for to followed by a base verb. A bare infinitive has no to and appears after words such as can.",
+    "rule": "An infinitive uses the base form of a verb, with or without to. Use to after want and the bare form after modals such as can.",
+    "title": "Infinitives",
+    "pitfall": "In go to school, to is a preposition before the noun school. In want to go, to marks an infinitive.",
+    "examples": [
+      {
+        "why": "To cook is the infinitive that tells us what the speaker wants to do.",
+        "text": "I want to cook.",
+        "focus": "to cook"
+      },
+      {
+        "why": "Cook is a bare infinitive after can.",
+        "text": "I can cook.",
+        "focus": "cook"
+      }
+    ]
+  },
+  "inversion": {
+    "clue": "Look for an opening expression like “never” or “only then” followed by a helping verb before the subject.",
+    "rule": "Inversion after an opening expression like “never” adds emphasis. Put the helping verb before the subject, and use “do,” “does,” or “did” if the verb has no helping verb.",
+    "title": "Inversion",
+    "pitfall": "After “did,” use the base form of the main verb. Say “did I understand” instead of “did I understood.”",
+    "examples": [
+      {
+        "why": "“Never” comes first for emphasis, so the existing helping verb “have” goes before “I.”",
+        "text": "Never have I seen such a beautiful sunset.",
+        "focus": "Never have I seen"
+      },
+      {
+        "why": "“Only then” emphasizes when the speaker understood. “Did” carries the past tense, and “understand” stays in its base form.",
+        "text": "Only then did I understand.",
+        "focus": "Only then did I understand"
+      }
+    ]
+  },
+  "modal-verbs": {
+    "clue": "Look for a word such as can or must before the main verb. The main verb keeps its base form even with he or she.",
+    "rule": "Modal verbs express ideas such as ability, permission, and obligation. Put a modal before the base form of the main verb.",
+    "title": "Modal verbs",
+    "pitfall": "Keep both verbs free of an added s with he or she, as in she can swim.",
+    "examples": [
+      {
+        "why": "Can shows that Maya knows how to swim.",
+        "text": "Maya can swim.",
+        "focus": "can swim"
+      },
+      {
+        "why": "Must shows that leaving now is necessary.",
+        "text": "We must leave now.",
+        "focus": "must leave"
+      }
+    ]
+  },
+  "participles": {
+    "clue": "Present participles end in -ing. Regular past participles end in -ed, and irregular ones have forms like broken or taken.",
+    "rule": "Participles are verb forms that can help form verb phrases or act as adjectives. Add -ing for the present participle and use the regular -ed ending or an irregular form for the past participle.",
+    "title": "Participles",
+    "pitfall": "Some verbs have different simple past and past participle forms. Broke is the simple past of break, and broken is its past participle.",
+    "examples": [
+      {
+        "why": "Barking is the present participle of bark. It combines with is to show an action in progress.",
+        "text": "The dog is barking.",
+        "focus": "is barking"
+      },
+      {
+        "why": "Broken is the past participle of break. Here it describes the lock.",
+        "text": "We replaced the broken lock.",
+        "focus": "broken"
+      }
+    ]
+  },
+  "passive-voice": {
+    "clue": "Look for a form of “be” followed by a past participle. A phrase beginning with “by” can name who or what did the action.",
+    "rule": "The passive makes the person or thing affected by an action the subject. A common way to form it is to use “be” in the tense you need plus the past participle.",
+    "title": "Passive voice",
+    "pitfall": "Use the past participle after “be.” With “break,” the passive is “was broken.”",
+    "examples": [
+      {
+        "why": "“Are emptied” is a present passive for a routine action. The sentence leaves out who empties the bins.",
+        "text": "The bins are emptied every Friday.",
+        "focus": "are emptied"
+      },
+      {
+        "why": "“Was broken” is a past passive. The “by” phrase tells us what broke the window.",
+        "text": "The window was broken by a falling branch.",
+        "focus": "was broken by a falling branch"
+      }
+    ]
+  },
+  "past-continuous": {
+    "clue": "Look for was or were with an -ing verb. A time phrase or another past action can show when the activity was in progress.",
+    "rule": "Use the past continuous for an activity that was in progress at a past time. Form it with was or were plus the -ing form of the verb.",
+    "title": "Past continuous",
+    "pitfall": "Use was with I, he, she, and it, and were with you, we, and they in ordinary past continuous statements.",
+    "examples": [
+      {
+        "why": "Was goes with I. The cooking was already in progress when the phone rang.",
+        "text": "I was cooking when the phone rang.",
+        "focus": "was cooking"
+      },
+      {
+        "why": "Were goes with they. The time phrase tells us that the activity was in progress at noon.",
+        "text": "They were swimming at noon.",
+        "focus": "were swimming"
+      }
+    ]
+  },
+  "past-perfect": {
+    "clue": "Look for had with a past participle. Another clause or a time phrase often gives the later past point.",
+    "rule": "Use the past perfect to look back from a past point to an earlier action or situation. Form it with had plus the past participle.",
+    "title": "Past perfect",
+    "pitfall": "After had, use the past participle gone. Went is the past simple form.",
+    "examples": [
+      {
+        "why": "Left is the past participle after had. The guests left before we arrived.",
+        "text": "The guests had left by the time we arrived.",
+        "focus": "had left"
+      },
+      {
+        "why": "Had not packed shows that the speaker’s bag was still unpacked when the taxi arrived.",
+        "text": "I had not packed my bag when the taxi arrived.",
+        "focus": "had not packed"
+      }
+    ]
+  },
+  "past-perfect-continuous": {
+    "clue": "Look for had been followed by an -ing verb. A phrase like by noon can show the past time you are looking back from.",
+    "rule": "Use the past perfect continuous to look back from a past moment at an activity that was in progress or had recently stopped. Form it with had been plus the -ing form of the verb.",
+    "title": "Past perfect continuous",
+    "pitfall": "The form gives the activity’s timing relative to a past moment. By noon, we had been waiting for two hours leaves open what happened after noon.",
+    "examples": [
+      {
+        "why": "Had been waiting measures how long the wait had lasted by noon.",
+        "text": "By noon, we had been waiting for two hours.",
+        "focus": "had been waiting for two hours"
+      },
+      {
+        "why": "Had been running gives the earlier activity that explains why the speaker was out of breath when they sat down.",
+        "text": "I had been running, so I was out of breath when I sat down.",
+        "focus": "had been running"
+      }
+    ]
+  },
+  "past-simple": {
+    "clue": "Look for an -ed ending or an irregular past form. A time phrase like yesterday can help you recognise the tense when the spelling stays the same.",
+    "rule": "Use the past simple for actions or situations at a finished time in the past. In positive statements, regular verbs take -ed, and irregular verbs have their own past forms.",
+    "title": "Past simple",
+    "pitfall": "After did or didn’t, use the base form, as in “Did you read it?”",
+    "examples": [
+      {
+        "why": "Yesterday places the action in the past. Read is pronounced /rɛd/ here.",
+        "text": "I read your note yesterday.",
+        "focus": "read your note yesterday"
+      },
+      {
+        "why": "Opened is the regular past form of open. It describes a completed action.",
+        "text": "Mia opened the window.",
+        "focus": "opened"
+      }
+    ]
+  },
+  "plural-nouns": {
+    "clue": "Look for an ending such as -s or -es, or learn to spot irregular plurals such as children. A number like two often gives you another clue.",
+    "rule": "Use a plural noun to talk about more than one person, place, or thing. Most count nouns form the plural with -s or -es, and some have irregular forms.",
+    "title": "Plural nouns",
+    "pitfall": "Use children as the plural of child. Adding -s to child or children gives an incorrect plural.",
+    "examples": [
+      {
+        "why": "Books adds -s to book to show there is more than one.",
+        "text": "I packed two books.",
+        "focus": "books"
+      },
+      {
+        "why": "Children is the irregular plural of child.",
+        "text": "Two children waved.",
+        "focus": "children"
+      }
+    ]
+  },
+  "present-continuous": {
+    "clue": "Look for am, is, or are with an -ing verb.",
+    "rule": "Use the present continuous for actions happening now or temporary activities around now. Form it with am, is, or are plus the -ing form of the verb.",
+    "title": "Present continuous",
+    "pitfall": "Keep the form of be before the -ing verb, as in “I am cooking.”",
+    "examples": [
+      {
+        "why": "Am goes with I. Right now shows that the cooking is in progress as the speaker talks.",
+        "text": "I am cooking right now.",
+        "focus": "am cooking right now"
+      },
+      {
+        "why": "Are goes with we. This week gives a temporary period for the stay.",
+        "text": "We are staying with Ana this week.",
+        "focus": "are staying with Ana this week"
+      }
+    ]
+  },
+  "present-perfect": {
+    "clue": "Look for have or has with a past participle such as visited, seen, or lived.",
+    "rule": "Use the present perfect for past experiences relevant now or situations that began in the past and continue now. Form it with have or has plus the past participle.",
+    "title": "Present perfect",
+    "pitfall": "Use the past simple when you say that a completed action happened yesterday.",
+    "examples": [
+      {
+        "why": "Visited is the past participle after has. Twice counts the visits Mia has made up to now.",
+        "text": "Mia has visited Rome twice.",
+        "focus": "has visited Rome twice"
+      },
+      {
+        "why": "Lived is the past participle after have. Since May marks the start of a situation that continues now.",
+        "text": "We have lived here since May.",
+        "focus": "have lived here since May"
+      }
+    ]
+  },
+  "present-perfect-continuous": {
+    "clue": "Look for have or has, sometimes shortened to ’ve or ’s, followed by been and a verb ending in -ing.",
+    "rule": "Use the present perfect continuous for an activity that started before now and is still going on or has just stopped. Form it with have or has plus been and the -ing form of the verb.",
+    "title": "Present perfect continuous",
+    "pitfall": "Use for with a length of time like an hour and since with a starting point like nine o’clock.",
+    "examples": [
+      {
+        "why": "Have been waiting shows that the wait started an hour ago. The speaker is still waiting.",
+        "text": "I’ve been waiting for an hour, and I’m still in line.",
+        "focus": "I’ve been waiting for an hour"
+      },
+      {
+        "why": "Have been painting describes recent activity that explains why the speaker’s hands are covered in paint now.",
+        "text": "I’ve just been painting, so my hands are covered in paint.",
+        "focus": "I’ve just been painting"
+      }
+    ]
+  },
+  "present-simple": {
+    "clue": "Look for a base form or a verb ending in -s or -es. Words like usually often signal a habit.",
+    "rule": "Use the present simple for habits, facts, and states. In positive statements, most verbs use the base form and add -s or -es with he, she, or it.",
+    "title": "Present simple",
+    "pitfall": "Remember the ending with he, she, or it in a positive statement, as in “She reads every day.”",
+    "examples": [
+      {
+        "why": "Usually shows a habit. With I, read stays in the base form and is pronounced /riːd/ here.",
+        "text": "I usually read before bed.",
+        "focus": "usually read"
+      },
+      {
+        "why": "Contains ends in -s because the subject is singular. The sentence describes a state.",
+        "text": "The box contains six cups.",
+        "focus": "contains"
+      }
+    ]
+  },
+  "questions": {
+    "clue": "Look for a question mark in writing. A verb like can or does often comes before the subject, sometimes after a question word.",
+    "rule": "Use a yes-or-no question to check something and a question word like where to ask for a detail. In many questions, put a helping verb before the subject, adding do, does, or did when needed.",
+    "title": "Questions",
+    "pitfall": "After does, use the base form live. The -s belongs on does in this question.",
+    "examples": [
+      {
+        "why": "Can comes before you to ask a question that can be answered with yes or no.",
+        "text": "Can you swim?",
+        "focus": "Can you swim"
+      },
+      {
+        "why": "Where asks for a place. Does comes before Mia, and live stays in its base form.",
+        "text": "Where does Mia live?",
+        "focus": "Where does Mia live"
+      }
+    ]
+  },
+  "relative-clauses": {
+    "clue": "Look for words such as “who,” “which,” or “that” introducing information about the noun just before them. Commas mark a clause that adds extra information.",
+    "rule": "A relative clause identifies someone or something, or adds information about them. Place it after the noun it describes and set it off with commas if it gives extra information.",
+    "title": "Relative clauses",
+    "pitfall": "Leave out the commas when the clause tells the reader which person or thing you mean.",
+    "examples": [
+      {
+        "why": "“Who called earlier” identifies which woman is here.",
+        "text": "The woman who called earlier is here.",
+        "focus": "who called earlier"
+      },
+      {
+        "why": "The name “Maya” identifies the person. The clause between commas adds where she lives.",
+        "text": "Maya, who lives nearby, walks to work.",
+        "focus": ", who lives nearby,"
+      }
+    ]
+  },
+  "reported-speech": {
+    "clue": "Look for a reporting verb such as “said” or “told,” often followed by a clause beginning with “that.”",
+    "rule": "Reported speech gives the meaning of what someone said in the reporter’s words. After a reporting verb, you can introduce the statement with “that,” and a past reporting verb often shifts the reported verb to an earlier tense.",
+    "title": "Reported speech",
+    "pitfall": "Use “told me” or “said to me” when you name the listener. “Said me” is incorrect.",
+    "examples": [
+      {
+        "why": "“Told me” names the listener. “Had already read” places the reading before the conversation.",
+        "text": "She told me that she had already read the book.",
+        "focus": "told me that she had already read"
+      },
+      {
+        "why": "“Said” introduces what he reported. “Was tired” describes how he felt when he spoke.",
+        "text": "He said that he was tired.",
+        "focus": "said that he was tired"
+      }
+    ]
+  },
+  "separable-phrasal-verbs": {
+    "clue": "Look for a verb and a short word like “down” that together have a meaning such as “reject.” The object can come between the two words.",
+    "rule": "A separable phrasal verb combines a verb and a particle to express one meaning. A short noun phrase can usually go between them or after the particle, while a personal pronoun such as “it” goes between them.",
+    "title": "Separable phrasal verbs",
+    "pitfall": "With “it,” say “turned it down.” The order “turned down it” is incorrect.",
+    "examples": [
+      {
+        "why": "“Turn down” means “reject.” The object “the job” goes between “turned” and “down.”",
+        "text": "She turned the job down.",
+        "focus": "turned the job down"
+      },
+      {
+        "why": "The object “the offer” is a short noun phrase, so it can also come after “turned down.”",
+        "text": "He turned down the offer.",
+        "focus": "turned down the offer"
+      }
+    ]
+  }
+}

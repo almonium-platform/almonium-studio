@@ -1,0 +1,110 @@
+{
+  "accusative-case": {
+    "clue": "After vidim, ask who or what the speaker sees. The noun that answers is in the accusative.",
+    "rule": "Use the accusative for the direct object of verbs such as videti, meaning “to see.” Many feminine nouns in -a change to -u in the singular accusative, while masculine nouns for people often take -a.",
+    "title": "Accusative Case",
+    "pitfall": "Learn the ending with the noun. Sestra becomes sestru, while brat becomes brata.",
+    "examples": [
+      {
+        "why": "Sestru is the singular accusative of sestra. The sister is the person the speaker sees.",
+        "text": "Vidim sestru.",
+        "focus": "sestru"
+      },
+      {
+        "why": "Brata is the singular accusative of brat. The brother is the person the speaker sees.",
+        "text": "Vidim brata.",
+        "focus": "brata"
+      }
+    ]
+  },
+  "adjective-agreement": {
+    "clue": "Look at the adjective and the noun it describes. Here nova goes with feminine torba and novo goes with neuter odelo.",
+    "rule": "A Serbian adjective agrees with its noun in gender, number, and case. In the nominative singular, many adjectives end in -a with feminine nouns and -o with neuter nouns.",
+    "title": "Adjective Agreement",
+    "pitfall": "In a sentence beginning with Ovo je, choose the adjective ending by looking at the noun it describes.",
+    "examples": [
+      {
+        "why": "Nova is feminine singular to match torba. Nova torba means “a new bag.”",
+        "text": "Ovo je nova torba.",
+        "focus": "nova torba"
+      },
+      {
+        "why": "Novo is neuter singular to match odelo. Novo odelo means “a new suit.”",
+        "text": "Ovo je novo odelo.",
+        "focus": "novo odelo"
+      }
+    ]
+  },
+  "da-clauses": {
+    "clue": "Look for da followed by a present-tense verb after a verb such as želim.",
+    "rule": "After želeti, meaning “to want,” da can introduce the action someone wants to happen. Use a present-tense verb after da and make it agree with the person who will do that action.",
+    "title": "Da Clauses",
+    "pitfall": "Check who is supposed to do the second action. Želim da odem means “I want to leave,” and želim da odeš means “I want you to leave.”",
+    "examples": [
+      {
+        "why": "Želim and odem are both first-person singular. The speaker wants to leave.",
+        "text": "Želim da odem.",
+        "focus": "Želim da odem"
+      },
+      {
+        "why": "Želim is first-person singular and odeš is second-person singular. The speaker wants the listener to leave.",
+        "text": "Želim da odeš.",
+        "focus": "Želim da odeš"
+      }
+    ]
+  },
+  "perfect-tense": {
+    "clue": "Look for a short form of biti, such as je, next to a participle such as stigao or stigla.",
+    "rule": "Use the perfect tense to talk about past events. In an affirmative sentence, it usually combines a short present form of biti with a participle that agrees with the subject in gender and number.",
+    "title": "Perfect Tense",
+    "pitfall": "With one person you are talking about, je stays the same. Choose stigao or stigla to match that person.",
+    "examples": [
+      {
+        "why": "Je is the third-person singular form of biti, and stigao is masculine singular. Marko arrived.",
+        "text": "Marko je stigao.",
+        "focus": "je stigao"
+      },
+      {
+        "why": "Je is the third-person singular form of biti, and stigla is feminine singular. Ana arrived.",
+        "text": "Ana je stigla.",
+        "focus": "je stigla"
+      }
+    ]
+  },
+  "present-tense": {
+    "clue": "Look at the verb ending. In čitam and čitamo, the endings tell you who reads even when the subject pronoun is left out.",
+    "rule": "Use the present tense for actions happening now or for habits. Change the verb ending to match the subject.",
+    "title": "Present Tense",
+    "pitfall": "Use čitam for ja and čitamo for mi. Keep the matching ending when you leave out the pronoun.",
+    "examples": [
+      {
+        "why": "Čitam ends in -m and means “I read.”",
+        "text": "Svaki dan čitam.",
+        "focus": "čitam"
+      },
+      {
+        "why": "Čitamo ends in -mo and means “we read.”",
+        "text": "Svaki dan čitamo.",
+        "focus": "čitamo"
+      }
+    ]
+  },
+  "yes-no-questions": {
+    "clue": "Look for li after the verb or in the opening phrase da li.",
+    "rule": "Use li to form a question that can be answered with yes or no. You can put li right after the opening verb or start the question with da li.",
+    "title": "Yes–No Questions",
+    "pitfall": "Keep li next to the word that introduces it. In these examples, the question starts with radiš li or da li.",
+    "examples": [
+      {
+        "why": "Li follows radiš directly to ask “Are you working today?”",
+        "text": "Radiš li danas?",
+        "focus": "Radiš li"
+      },
+      {
+        "why": "Da li introduces the same question and comes before radiš.",
+        "text": "Da li radiš danas?",
+        "focus": "Da li radiš"
+      }
+    ]
+  }
+}

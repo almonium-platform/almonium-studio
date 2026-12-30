@@ -6,6 +6,7 @@ from almonium_studio.api.book_enrichment import BookEnrichmentView
 from almonium_studio.api.demand import DemandListView
 from almonium_studio.api.language_coverage import (
     example_coverage,
+    grammar_articles,
     language_coverage,
     library_coverage,
 )
@@ -50,6 +51,7 @@ router.register("public/editions", PublishedEditionViewSet, basename="published-
 urlpatterns = [
     path("public/languages/examples/", example_coverage, name="public-example-coverage"),
     path("public/languages/library/", library_coverage, name="public-library-coverage"),
+    path("public/languages/grammar/<str:language>/", grammar_articles),
     path("public/languages/", language_coverage, name="public-languages"),
     path("public/examples/", PublicExamplesView.as_view(), name="public-examples"),
     path("internal/resolve/grammar/", GrammarTranslationView.as_view()),
