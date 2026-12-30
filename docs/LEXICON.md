@@ -6581,6 +6581,19 @@ uses Discover's queue and cache. Each row shows the marked parts, the selected m
 and the current dictionary senses for its headword. These may differ from the candidates
 at the time of the original run. See [the trial](RESOLVER_TRIAL.md) for examples.
 
+Live analysis also returns optional `grammar` on the unit where the pattern occurs.
+It has an English `label` and `explanation` tied to words in this sentence. English
+`verbForm` distinguishes past, participle, present and base independently of the
+construction's tense. Other units leave it empty. Grammar is collected with the
+lexical decision and adds no model call. The prompt and schema participate in the
+passage key. Offline chapter jobs keep their own schema.
+
+Both live paths look up contiguous expressions of three words and up. Each window
+considers up to 1,000 spans, shortest first. A tap restricts those spans to ones
+containing that token and also checks separated pairs and their lemmas. A full
+analysis receives published expressions before choosing boundaries. The live
+playground shows any grammar note beside its unit.
+
 Live requests, including gap verification, use Studio's balanced tier at low effort.
 The router ranks Sol and Sonnet by available allowance, then tries the frontier tier.
 Fast models are excluded because of missed units in the passage trial. The paid identity

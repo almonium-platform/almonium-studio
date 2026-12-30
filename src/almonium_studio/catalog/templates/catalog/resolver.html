@@ -45,6 +45,7 @@
           <strong>{{ row.headword }}</strong> <span class="status {% if row.senseId %}status-ready{% else %}status-review{% endif %}">{{ row.label }}</span>
           <p dir="auto" class="sample">{% for piece, hit in row.pieces %}{% if hit %}<mark>{{ piece }}</mark>{% else %}{{ piece }}{% endif %}{% endfor %}</p>
           <p dir="auto">{% firstof row.definition row.meaning %}</p>
+          {% if row.grammar %}<p><strong>{{ row.grammar.label }}</strong> {{ row.grammar.explanation }}{% if row.grammar.verbForm %} <small>Verb form · {{ row.grammar.verbForm }}</small>{% endif %}</p>{% endif %}
           <details><summary>Dictionary senses ({{ row.choices|length }}) and offsets</summary>
             <p class="muted">Sentence ranges {{ row.parts }}{% if row.senseId %} · {{ row.senseId }}{% endif %}</p>
             {% for key, lemma, pos, definition in row.choices %}<p>{% if key == row.senseId %}<strong>Selected</strong>{% endif %}{{ lemma }} · {{ pos }} — {{ definition }}</p>{% empty %}No published senses available.{% endfor %}

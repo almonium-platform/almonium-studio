@@ -10,7 +10,7 @@ from almonium_studio.catalog.models import PassageResolution
 from almonium_studio.dictionary import book_enrichment, book_senses, sense_candidates
 from almonium_studio.jobs import outbox, waiting
 from almonium_studio.processing import book_senses as resolver
-from almonium_studio.processing import word_senses
+from almonium_studio.processing import context_grammar, word_senses
 from almonium_studio.processing.sense_instructions import instructions
 from almonium_studio.spending import outside_calls
 
@@ -20,7 +20,8 @@ def _key(language, text):
         language,
         text,
         resolver.VERSION,
-        resolver.MODEL,
+        context_grammar.INSTRUCTIONS,
+        resolver.LIVE_SCHEMA,
         resolver.SELECT,
         resolver.DISCOVER,
         instructions(language),
@@ -196,7 +197,12 @@ def advance(key):
                 if index < job.window:
                     continue
                 units = resolver.resolve_window(
-                    job.language, sentences, tokens, ask=ask, lookup=sense_candidates.lookup
+                    job.language,
+                    sentences,
+                    tokens,
+                    ask=ask,
+                    lookup=sense_candidates.lookup,
+                    live_state=job.answers,
                 )
                 for sentence in sentences:
                     first, surface = sentence["tokens"][0]

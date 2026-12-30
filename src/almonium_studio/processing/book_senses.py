@@ -2,6 +2,7 @@
 
 import json
 
+from almonium_studio.processing import context_grammar
 from almonium_studio.processing.nlp import _spacy_pipeline
 from almonium_studio.processing.sense_instructions import instructions
 
@@ -42,6 +43,18 @@ UNIT_SCHEMA = object_schema(
                     "headword": {"type": "string"},
                     "meaning": {"type": "string"},
                     "kind": {"type": "string", "enum": ["lexical", "skip", "uncertain"]},
+                }
+            )
+        )
+    }
+)
+LIVE_SCHEMA = object_schema(
+    {
+        "units": array_schema(
+            object_schema(
+                {
+                    **UNIT_SCHEMA["properties"]["units"]["items"]["properties"],
+                    "grammar": context_grammar.SCHEMA,
                 }
             )
         )
@@ -98,7 +111,7 @@ def _checked(request, ask, validate):
             )
 
 
-def resolve_window(language, sentences, tokens, *, ask, lookup):
+def resolve_window(language, sentences, tokens, *, ask, lookup, live_state=None):
     """ask uses the metered gateway; lookup reads published senses for canonical headwords."""
     owners = {i: s for s, sentence in enumerate(sentences) for i, _ in sentence["tokens"]}
 
@@ -117,6 +130,8 @@ def resolve_window(language, sentences, tokens, *, ask, lookup):
             ):
                 raise ValueError("Each unit needs distinct, ordered tokens from one sentence.")
             seen.update(parts)
+            if live_state is not None:
+                context_grammar.annotation(u)
             if (
                 u["kind"] not in ("lexical", "uncertain", "skip")
                 or not isinstance(u["headword"], str)
@@ -128,7 +143,17 @@ def resolve_window(language, sentences, tokens, *, ask, lookup):
             raise ValueError("Every supplied token must appear once.")
         return sorted(units, key=lambda u: u["parts"][0])
 
-    units = _checked(_request(language, DISCOVER, UNIT_SCHEMA, sentences), ask, read_units)
+    prompt, schema, source = DISCOVER, UNIT_SCHEMA, sentences
+    if live_state is not None:
+        if "expressions" not in live_state:
+            words = [[w for _, w in sentence["tokens"]] for sentence in sentences]
+            terms = context_grammar.expressions(words)
+            bank = lookup(language, sorted(terms)) if terms else {}
+            live_state["expressions"] = sorted(term for term in terms if bank.get(term))
+        source = {"sentences": sentences, "publishedExpressions": live_state["expressions"]}
+        prompt += context_grammar.INSTRUCTIONS
+        schema = LIVE_SCHEMA
+    units = _checked(_request(language, prompt, schema, source), ask, read_units)
 
     # Only look up the phrase's own headword. A sense of a component cannot fill its gap.
     def forms(u):
@@ -142,6 +167,8 @@ def resolve_window(language, sentences, tokens, *, ask, lookup):
     for u in units:
         parts = [tokens[i - 1][1:] for i in u["parts"]]
         row = {"parts": parts, "headword": u["headword"], "status": u["kind"]}
+        if live_state is not None and u["kind"] == "lexical":
+            row.update(context_grammar.annotation(u))
         results.append(row)
         if u["kind"] != "lexical":
             continue

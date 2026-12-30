@@ -219,3 +219,100 @@ def test_same_surface_at_two_positions_has_independent_answers(client, monkeypat
     assert request(None, True).json() == {"status": "unresolved"}
     for start, expected in [(2, "a"), (text.rindex("bank"), "b")]:
         assert request(start, True).json()["sentences"][0]["units"][0]["senseId"] == expected
+
+
+def test_long_expression_competes_with_a_common_component():
+    idiom = "with a grain of salt"
+
+    def lookup(language, terms):
+        if idiom in terms:
+            return {idiom: [("z", idiom, "ADV", "skeptically")]}
+        return {"salt": [(str(i), "salt", "NOUN", "mineral") for i in range(101)]}
+
+    def answer(request):
+        assert json.loads(request["input"])["candidates"][0][1] == idiom
+        return json.dumps(
+            dict(parts=[4, 5, 6, 7, 8], headword=idiom, choice=1, meaning="", grammar=None)
+        )
+
+    rows = word_senses.resolve(
+        "en", "Take the news with a grain of salt.", "salt", ask=answer, lookup=lookup, state={}
+    )
+    assert rows[0]["units"][0]["senseId"] == "z"
+
+
+def test_same_sense_different_tenses_and_readings():
+    def answer(request):
+        first = json.loads(request["input"])["tap"] == [2]
+        grammar = dict(
+            label="Past simple" if first else "Present simple",
+            explanation="Yesterday places this in the past." if first else "Usually marks a habit.",
+            verbForm="past" if first else "present",
+        )
+        return json.dumps(
+            dict(parts=[2 if first else 7], headword="read", choice=1, meaning="", grammar=grammar)
+        )
+
+    text = "I read yesterday what I usually read on Sundays."
+    for offset, form in [(2, "past"), (text.rindex("read"), "present")]:
+        rows = word_senses.resolve(
+            "en",
+            text,
+            "read",
+            word_start=offset,
+            ask=answer,
+            lookup=lambda *_: {"read": [("same", "read", "VERB", "understand writing")]},
+            state={},
+        )
+        unit = rows[0]["units"][0]
+        assert unit["senseId"] == "same"
+        assert unit["grammar"]["verbForm"] == form
+
+
+def test_full_analysis_sees_published_expressions_and_keeps_grammar():
+    from almonium_studio.processing import book_senses as resolver
+
+    text = "Take it with a grain of salt."
+    sentences, tokens = next(word_senses.windows(text, "en"))
+    idiom = "with a grain of salt"
+    note = dict(label="Imperative", explanation="Take gives an instruction.", verbForm="base")
+
+    def lookup(language, terms):
+        assert idiom in terms
+        return {idiom: [("adv", idiom, "ADV", "skeptically")]}
+
+    def ask(request):
+        if request["schema"] == resolver.LIVE_SCHEMA:
+            assert json.loads(request["input"])["publishedExpressions"] == [idiom]
+            return json.dumps(
+                {
+                    "units": [
+                        dict(
+                            parts=[1],
+                            headword="take",
+                            meaning="receive",
+                            kind="lexical",
+                            grammar=note,
+                        ),
+                        dict(
+                            parts=[2],
+                            headword="it",
+                            meaning="the news",
+                            kind="lexical",
+                            grammar=None,
+                        ),
+                        dict(
+                            parts=[3, 4, 5, 6, 7],
+                            headword=idiom,
+                            meaning="skeptically",
+                            kind="lexical",
+                            grammar=None,
+                        ),
+                    ]
+                }
+            )
+        return json.dumps({"choices": [1]})
+
+    rows = resolver.resolve_window("en", sentences, tokens, ask=ask, lookup=lookup, live_state={})
+    assert rows[0]["grammar"] == note
+    assert rows[2]["senseId"] == "adv"
