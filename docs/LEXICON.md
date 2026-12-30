@@ -98,6 +98,45 @@ to the editorial catalogue. Guides can include spelling variants and when to
 use them, and paired forms such as German *ge-...-e*. Neither step changes dictionary entries,
 publishes guides or infers word formation for other headwords.
 
+### Automatic word formation on publication
+
+Both the scheduled publisher and the live wanted-word writer use
+`publish_entries.send`. It attaches candidate pairs to private publication
+metadata after change detection. This never changes the clean entry or its
+fingerprint. Only ordinary words with a derivational relation qualify.
+A writer hint can name a guide across a spelling change. The same relation
+must still exist on the cleaned lexeme. Without a hint, use the catalogue
+forms and variants against the related base. Never nominate a split from
+spelling alone.
+
+Lexicon stores candidates for newly published words and keeps tracking
+those pairs across revisions. It skips known examples and shipped links.
+The word is readable immediately. Only two positive decisions make a new
+link visible. A later publication that removes a tracked pair hides it.
+The affix opens its complete guide. These links do not add illustrations
+or glosses under a particular guide meaning.
+
+The production planner runs `dictionary.formations.advance` on each
+`factory_tick` (roughly every 15 minutes). Using the publisher signature,
+it takes up to eight batches of at most 100 proposals each, one language
+per batch, from `/internal/lexicon/formations/take`. A take reserves a batch
+for five minutes. The same ordered rows are offered again until the planner
+reports a decision to `/internal/lexicon/formations/finish`. The next stage
+receives only the rows Opus High accepted. Astra High sees no first vote.
+Both stages use the regular server question queue and open subscriptions
+only. No API key, laptop job or deployment per word is needed.
+
+The spending ledger finds a request again by model line, effort, prompt,
+schema and ordered input. A hold leaves work pending. An invalid list of IDs
+stays unpublished and is logged with its batch ID for inspection. A retry
+reuses a saved response. Look for `formation_review` in the AI ledger and
+`Formation review` in planner logs. Allow several ticks for a new pair to
+appear and up to one hour for an already cached lookup to expire.
+
+Release Lexicon before Studio. Refresh the publisher checkout using the
+infra workflow **Set Up Lexicon Workspace** on Andromeda after the server
+workers are on the new version.
+
 ### Bulk checks for word formation
 
 The v4.36 writer can put an optional marked `affix` on a derivational

@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 
 import affixes
@@ -109,10 +110,51 @@ def writer_hints(folder, path, entry, lexemes):
         if not clean or x.get("lemma") != clean["lemma"] or x.get("pos") != clean["pos"]:
             continue
         for r in x.get("relations", []):
-            if r.get("affix") and {k: v for k, v in r.items() if k != "affix"} in clean.get(
-                "relations", []
+            if r.get("affix") and any(
+                {k: v for k, v in r.items() if k not in ("affix", "target")}
+                == {k: v for k, v in link.items() if k != "target"}
+                for link in clean.get("relations", [])
             ):
                 yield r
+
+
+@cache
+def catalogue():
+    grouped = defaultdict(list)
+    for guide in affixes.read("affixes.json"):
+        grouped[guide["language"]].append(guide)
+    return {lang: index(lang, guides) for lang, guides in grouped.items()}
+
+
+def proposals(folder, entry):
+    """Explicit derivations only. A base may itself still be waiting to be published."""
+    lang, word = entry["language"], entry["headword"]
+    if lang not in catalogue() or len(word.split()) != 1 or Path(word).name != word:
+        return []
+    shapes, known = catalogue()[lang]
+    lexemes = [
+        x
+        for x in entry["lexemes"]
+        if x.get("kind") == "word"
+        and x.get("lemma") == word
+        and x.get("pos") != "PROPN"
+        and x.get("senses")
+    ]
+    relations = [r for x in lexemes for r in x.get("relations", []) if r["type"] in DERIVATIONS]
+    if not relations:
+        return []
+    vocab = defaultdict(set)
+    for rel in relations:
+        base = rel["lemma"]
+        if len(base.split()) == 1:
+            vocab[fold(lang, base)].add(base)
+    relations.extend(writer_hints(folder, folder / (word + ".json"), entry, lexemes))
+    hits = candidates(lang, word, relations, vocab, shapes)
+    return [
+        {"base": base, "form": form}
+        for (base, form), evidence in sorted(hits.items())
+        if evidence in {"writer", "relation"} and (word, base, form) not in known
+    ]
 
 
 def scan(folder, guides, lang):

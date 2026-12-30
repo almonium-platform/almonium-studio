@@ -39,6 +39,12 @@ class Command(BaseCommand):
         except Exception:
             logger.exception("Could not recover catalogue publications")
         recover_due()
+        try:
+            from almonium_studio.dictionary import formations
+
+            formations.advance()
+        except Exception:
+            logger.exception("Could not advance word formation reviews")
         book_senses.recover_due()
         translation_cefr.dispatch_due()
         check_translations()

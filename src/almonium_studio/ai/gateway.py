@@ -153,7 +153,9 @@ def accounts_for(job: str, provider: str):
     return accounts
 
 
-def provider(seat: Seat, *, job: str, claude_plans: set[str] | None = None):
+def provider(
+    seat: Seat, *, job: str, claude_plans: set[str] | None = None, subscriptions_only: bool = False
+):
     """The caller for a seat. Every one answers ``respond(body)`` with a Responses-shaped body
     and checks the owner's monthly cap for its provider first (spending/budgets.py).
 
@@ -162,6 +164,8 @@ def provider(seat: Seat, *, job: str, claude_plans: set[str] | None = None):
     API is set by job, so a call that did not say what it is for could not be switched.
     """
 
+    if subscriptions_only and seat.provider not in {"claude-code", "codex"}:
+        raise ValueError("Subscription reviews require a Claude Code or Codex seat.")
     if claude_plans is not None and seat.provider != "claude-code":
         raise ValueError("A Claude plan request requires a Claude Code seat.")
     # imported here: the CLI providers read settings when they are built
@@ -169,14 +173,14 @@ def provider(seat: Seat, *, job: str, claude_plans: set[str] | None = None):
         from almonium_studio.ai.claude_code_provider import ClaudeCodeProvider
         from almonium_studio.spending.plan_pause import open_claude_accounts
 
-        if claude_plans is not None:
+        if claude_plans is not None or subscriptions_only:
             from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
 
             def subscriptions():
                 return [
                     account
                     for account in open_claude_accounts()
-                    if account.name in claude_plans
+                    if (claude_plans is None or account.name in claude_plans)
                     and not account.name.startswith(KEY_ACCOUNT_PREFIX)
                 ]
 
@@ -185,6 +189,15 @@ def provider(seat: Seat, *, job: str, claude_plans: set[str] | None = None):
     if seat.provider == "codex":
         from almonium_studio.ai.codex_provider import CodexProvider
 
+        if subscriptions_only:
+            from almonium_studio.ai.pricing import KEY_ACCOUNT_PREFIX
+
+            def codex_plans():
+                return [
+                    a for a in _open_accounts("codex") if not a.name.startswith(KEY_ACCOUNT_PREFIX)
+                ]
+
+            return CodexProvider(accounts=codex_plans)
         return CodexProvider(accounts=accounts_for(job, "codex"))
     if seat.provider == "antigravity":
         from almonium_studio.ai.antigravity_provider import AntigravityProvider

@@ -87,3 +87,62 @@ def test_approved_export_requires_complete_reviews_and_two_true_values(tmp_path)
     screen.write_review(tmp_path, rows, first, {"1": yes, "2": yes, "3": no})
     with (tmp_path / "approved.csv").open() as f:
         assert list(csv.reader(f)) == [list(candidates.FIELDS), list(rows[0])]
+
+
+def test_publication_proposes_only_real_relations_and_keeps_change_detection(monkeypatch, tmp_path):
+    import publish_entries
+
+    monkeypatch.setattr(publish_entries, "CLEAN", tmp_path / "lexicon-s4")
+    word = dict(
+        id="x",
+        kind="word",
+        lemma="unkind",
+        pos="ADJ",
+        senses=[{}],
+        relations=[dict(type="derived_from", lemma="kind", pos="ADJ")],
+    )
+    entry = dict(language="en", headword="unkind", lexemes=[word])
+    pub = dict(entry=entry, meta={}, writer="w", zipf=3)
+    before = publish_entries.fingerprint(pub)
+    assert publish_entries.with_formations(pub)["meta"]["formation_candidates"] == [
+        {"base": "kind", "form": "un-"}
+    ]
+    assert publish_entries.fingerprint(pub) == before
+    word["relations"] = []
+    assert publish_entries.with_formations(pub)["meta"]["formation_candidates"] == []
+
+
+def test_review_prompt_matches_the_pilot():
+    from almonium_studio.dictionary import formations
+
+    payload = screen.batches([["en", "unkind", "kind", "un-", "relation"]])[0]["payload"]
+    request = formations.review_request(
+        dict(language="en", reviewer="opus", entries=[dict(word="unkind", base="kind", form="un-")])
+    )
+    assert {**request, "caller": "formation_pass"} == plans.request_for("opus", "screen", payload)
+
+
+def test_private_hint_reaches_the_review_even_after_target_resolution(tmp_path):
+    folder = tmp_path / "lexicon-s4" / "en"
+    relation = dict(type="abstract_noun_of", lemma="clear", pos="ADJ")
+    word = dict(
+        id="word1",
+        kind="word",
+        lemma="clarity",
+        pos="NOUN",
+        senses=[{}],
+        relations=[dict(relation, target=dict(id="base", homograph=1))],
+    )
+    entry = dict(
+        headword="clarity",
+        language="en",
+        lexemes=[word],
+        source=dict(writer="writer", prompt_version="v4.36"),
+    )
+    assert candidates.proposals(folder, entry) == []
+    raw = tmp_path / "writer" / "en" / "clarity.json"
+    raw.parent.mkdir(parents=True)
+    raw.write_text(
+        json.dumps(dict(entry, lexemes=[dict(word, relations=[dict(relation, affix="-ity")])]))
+    )
+    assert candidates.proposals(folder, entry) == [{"base": "clear", "form": "-ity"}]

@@ -168,8 +168,21 @@ def dispatch(pool, work, batches, workers):
         task.result()
 
 
+def with_formations(publication):
+    """Attach to the signed envelope after change detection. Never rewrite a clean entry."""
+    from affix_candidates import proposals
+
+    entry = publication["entry"]
+    try:
+        candidates = proposals(CLEAN / entry["language"], entry)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Skipped formation hints for {entry.get('headword')}: {error}", file=sys.stderr)
+        return publication
+    return {**publication, "meta": {**publication["meta"], "formation_candidates": candidates}}
+
+
 def send(backend, token, batch):
-    body = json.dumps([item[1] for item in batch], ensure_ascii=False, separators=(",", ":")).encode()
+    body = json.dumps([with_formations(item[1]) for item in batch], ensure_ascii=False, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
     signature = hmac.new(token.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
     response = requests.put(
