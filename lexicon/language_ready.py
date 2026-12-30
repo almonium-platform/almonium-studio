@@ -125,6 +125,7 @@ PARTS = {
     ("lexicon_writers.py", "BOOK_WORD_LANGUAGES"): (DECIDE, "the ordinary vocabulary of one published edition can be queued for a writer"),
     ("lexicon_writers.py", "VOICED_LANGUAGES"): (DECIDE, "the languages the Studio page offers clips for"),
     ("lexicon_writers.py", "LANGUAGES"): (MUST, "the languages the Studio's Entries page offers a writer for"),
+    ("lexicon_writers.py", "PILOT_LANGUAGES"): (CLOSED, "trial writers in Studio’s public language guide, matching prompting.PILOT_LANGUAGES"),
     ("tour.py", "ORDER"): (DECIDE, "the languages of the cross-app tour of real entries"),
     ("book_list.py", "LANGUAGES"): (DECIDE, "the languages whose books are read for words the dictionary lacks"),
     ("book_list.py", "JOINTS"): (DECIDE, "how a book's word is cut at an apostrophe or hyphen"),

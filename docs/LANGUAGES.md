@@ -6,6 +6,24 @@ derived from `languages.py`, `config/settings.py`, the `worker` extra in
 prompts and the calibration fixtures. Regenerate it when any of those changes;
 `manage.py check --tag nlp` is the executable half of the table.
 
+## Live coverage
+
+The web guide at `/languages` requests `GET /api/v1/public/languages/` from the production
+Studio on each visit. Keys are upper-case language codes. Languages with installed dictionaries
+or frequency lists can appear even if Studio cannot import their books. Codes absent from a
+successful response have no reported Studio support.
+
+- `bookLanguage` comes from the import registry. `model` is the configured spaCy package
+  checked during the image build. `headwordSource` is `model`, `tokenizer`, `surface` or null.
+- `simplemmaCode` and `frequencyCode` report available data in the installed packages,
+  using the same language aliases as book analysis.
+- `writer` distinguishes live and trial languages. The publication tests keep both lists
+  aligned with the host writers. `audioProduction` reflects recording support. Neither
+  field describes which jobs happen to be running or how many entries have clips.
+
+Only public capabilities cross this boundary. The endpoint needs no account, database query
+or model inference. An unavailable response leaves support unknown in the guide.
+
 ## The table
 
 | Code | Language | spaCy model | wordfreq | simplemma | Fixtures | Books |

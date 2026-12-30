@@ -44,6 +44,7 @@ def test_dictionary_languages_match_through_publication():
     targets = prompting.TARGET_LANGUAGES
     assert set(targets) == set("en de fr es it pt uk ru pl nl sv tr".split())
     assert targets == ingest_v4.LANGS == repair_v4.LANGS == lexicon_writers.LANGUAGES
+    assert prompting.PILOT_LANGUAGES == lexicon_writers.PILOT_LANGUAGES
     prompting.require_pilot_folder(targets, "", for_dictionary=True)
 
 

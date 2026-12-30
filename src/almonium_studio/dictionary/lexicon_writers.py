@@ -36,6 +36,7 @@ from almonium_studio.catalog.models import LexiconPublishRun, LexiconWriter
 logger = logging.getLogger(__name__)
 
 LANGUAGES = ("en", "de", "fr", "es", "it", "pt", "uk", "ru", "pl", "nl", "sv", "tr")
+PILOT_LANGUAGES = ("ja", "ko", "zh")
 BOOK_WORD_LANGUAGES = ("en", "de", "fr", "es", "it")
 VOICED_LANGUAGES = ("en", "de", "fr", "es")
 PUBLISH_TARGETS = tuple(LexiconPublishRun.Target.values)

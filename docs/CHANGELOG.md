@@ -6,6 +6,9 @@ keeps only what is open. Cross-repository work names its repository.
 
 ## 2026-12-30
 
+- The web language guide reads import, model, language resource, writer and recording
+  support directly from Studio at `/api/v1/public/languages/` on each visit.
+
 - Hungarian books use HuSpaCy for sentences and vocabulary. `count_words` retries editions
   skipped for lack of a model once their language has one. The web and mobile clients show
   vocabulary figures for every language with a profile.
