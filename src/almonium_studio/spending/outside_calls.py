@@ -327,6 +327,8 @@ def _purchase(
     def send():
         if request.get("caller") == "formation_review":
             adapter = gateway.provider(seat, job="lexicon_entry", subscriptions_only=True)
+        elif request.get("purpose") == "lexicon_classification":
+            adapter = gateway.provider(seat, job="lexicon_classification", subscriptions_only=True)
         else:
             adapter = provider or gateway.provider(seat, job=str(request["purpose"])[:50])
         if started_call is not None:

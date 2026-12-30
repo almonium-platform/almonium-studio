@@ -1,0 +1,676 @@
+{
+  "status": "design",
+  "version": 1,
+  "axis": "function",
+  "maxPerSense": 3,
+  "rules": "1. Work on one sense at a time with its neighbours visible. Look for a definition that\n   describes a conventional use, a formula, a discourse marker, or a specific lexical\n   construction that signals the act. Read the example to resolve ambiguity. A single\n   example performing an act is insufficient on its own.\n2. Ask whether learning **this particular meaning** helps the learner perform the act.\n   The noun *apology*, the verb *to apologise* describing an action and an adjective\n   describing regret do not automatically qualify. A conventional apology formula does.\n   An ordinary verb in a command or a noun in a question acquires no function from the\n   sentence. A modal can qualify when the sense specifically marks permission or a request.\n3. Use zero to three distinct IDs, usually zero or one. If the dictionary splits uses, label\n   each separately. For one sense explicitly covering several uses, retain each supported\n   act. They may be alternatives. Never collapse neighbouring senses or copy across\n   translations. If the evidence is insufficient or more than three are needed, flag for\n   review. An unambiguous empty decision is complete.\n4. Prefer the most specific act. A request to repeat takes `repeat` alone. An urgent call\n   for rescue takes `call_help` alone. Add a second ID only for another independently\n   supported use. Do not infer agreement from a positive answer, gratitude from politeness,\n   or a function from the part of speech alone.\n5. Keep the labels attached to the smallest supported unit. If only a particular frame\n   performs the act, leave the broad sense unlabelled and record the frame for review.\n   If a meaning depends on context such as “after no”, retain that condition in the\n   learning example. A dictionary sense is the current unit. This proposal creates no\n   synthetic entries or automatic labels for whole example sentences.",
+  "definitionSha256": {
+    "greet": "c24fe62d9e1d21b69f13cfd684e7a1919a9ab52815081890bbfa5fe2832950a4",
+    "introduce": "a293a3bf0fb8a5706d3bda81c4f12c36784e6bdfa7a54aaec1271b9497c93597",
+    "welcome": "cabe2d1ef87f8a157ab97a633d253103fcce556b0c0c3c5af5fad9359ee1bd89",
+    "check_in": "8f7d463ee20341b057f81a8f0259d80ee064eb85ca9205acf53286051ba805ee",
+    "get_attention": "85d5525bf25977dfee2f3aaff9c389b9f9c0239361099e2bd31a9c1d4f6fe42a",
+    "answer_call": "43b74222a792f9f8e9d33b6f86846cf93355e34c31bc7a374bff63f17c892785",
+    "farewell": "77f98708c9a54c6bb56d6aa04884fbea0569cc1a9e6707dbdca4bacb562978ef",
+    "thank": "024faa474b064edf869320d505e8930f4f2a369979efdd077fc70a6b2b6c8b8f",
+    "reply_thanks": "257d726524c2918a3d131711aa741172769f5f469beb8d1f7b417f6f02f3cbee",
+    "apologise": "1bb6eb6a94258b56f9e64a026a02a59b0a3fa60e70e1e5a2113f13110fb18f2f",
+    "reply_apology": "f780ea4a92f8709bc2c67a2e7647f025e88b0f76fbd4387d2a1116bbeedd595a",
+    "congratulate": "1a9ce1d2b19619aac4c2dcef1b0554f8cd90dea3188a99722c9c031611363065",
+    "good_wishes": "9f784ad98d9ba114f03df3bdd369dbeefab742549d31801f05bcaf4199cb0f8d",
+    "toast": "a193b92e5f0a8e3ba98d1b67fd5c490c230ba63456297f7545bb6d7db855ac20",
+    "ask_information": "21e101c6a403ac964165e36d51fdaceb3634cc8d6d8d0dbca18d36733a7bc38f",
+    "check_confirmation": "b9c202b59c10264551956c4d45b08bf2e2d3869ab548b4a81fac9bd0d7538846",
+    "answer_yes": "3fff608ab1a7ee7d9eabb1c58388476f46e67a1b28a5236352cdb15c439d7239",
+    "answer_no": "4f2790b857107e6e83a1ca227bdb053138ec86f86fd8ec66c96d9b4db0026908",
+    "explain": "2644112c3f41135d957f3e351dfdfafa05b76f534f424af71c5376a0cce3d1bb",
+    "correct": "48e8aa26f5bc877e634a5c2490759c6f00ffe6586cefae713cd3033488d95c26",
+    "repeat": "5b92e73f53c6bb6d7556734c30c8539d6201514d6aa8f343e5bbcb4cfd045540",
+    "clarify": "77ed6f2ae407db83cc281555d41cf8ef00ed673b628c4708752272bdb4d2139a",
+    "check_understanding": "40ce616e3044b2a948d6fd681cbd8afd35200ae39580d9ac580997ecb60ad81b",
+    "acknowledge": "d71f042d4d32d4051bc6ef2201c6bb449ca64cf99fcbfbd491c9370ea983feaa",
+    "signal_confusion": "33b2daf6beefef3756909079ecd1e7c2416841de1090ffac28d1a98c1bec9d9b",
+    "interrupt": "4ab9283b47f94b6b7a23ca1ccd40641a61bee33661ed5a897e9e94deacaacff1",
+    "hesitate": "d51b598bc74696076b1b2c4e5ef926a76f7aa2f0c44f5b28e6e8d35180b169b9",
+    "organise": "3bb3d3652cb1aca91a4458b6e6ed611eb57eae3efb54e0a60b0cee171aae14fd",
+    "request": "89e3e57227261de4e6384e0cd1b33741bf159b97153ac55876930bc72d324cd7",
+    "ask_permission": "e07b293a23c50499a7f3454a4b838fd63537792b35172cea8fa2e6cc245c0076",
+    "allow": "7c9d27322ff424c0b60e0244bce8b8e550ee2051a09bd7c579d9e9dbebe3f626",
+    "prohibit": "41e3031f89aeaadff47624f6b8edba9e635486259f53d9a7a7903b6bed6e9e96",
+    "instruct": "8eece2d4e8fa0b100baa786c71f8a5ef12ec21aa2d06fc49486aeda4919a912e",
+    "offer": "46186f60f0193608729c97f0e69a3dccd52708bda151c3c748769cf22bae4882",
+    "invite": "eef3ff8146c27c4201142b691369f4d7d23f5a5bc21dcba22e173ec7a5702681",
+    "accept": "839a60ccb2caafc9a5fc387e6473020d0d712b61007e823989bac003e984fbf3",
+    "decline": "4d2f7d2077c0b2a7c8d0757e3318afe2753cd9aef5f7f56f7f0d5cec9c41d41d",
+    "suggest": "a849f91508d8da125e84f325d5793ade800736bbdaac01579960282d259c21cd",
+    "advise": "33572c3cef45fb8392c0ca0855ac7ee9526cb8938f05c286f119ef47f84d0425",
+    "promise": "ae5eeebca33add90f41200d8a8071167a7d7fca9012079a62400458ed0825a74",
+    "give_opinion": "bc995169a899c247690973e6a744fb7e6483df431bd1180d41514099c989a9b0",
+    "ask_opinion": "1fb269d8cee191722af0f69ea023f84489e2f52ed73369b32f66f33d39a6b2aa",
+    "agree": "e4b64da26f167c182e523acf85ab504fddda1069e1c9a2be81326c8812c2bfc9",
+    "disagree": "458767aa3c54acc865e015156f3115c2333da68f89f678669815e509031636de",
+    "certainty": "98b99fee2a6023f11fa3045b1f26b372dfd8840614ebb4f0a57827017ce4ff45",
+    "uncertainty": "ee04e0d6450c1cc67f13ce2c59acc848be735214804fc2b783969dddc00bd8d1",
+    "praise": "c66f5c77baa4585617a487fe66adb2748260610212e304bdfc20bf03e29af786",
+    "encourage": "be0f88fbf6a56e9e85d14ed11a1b62a2e2bccd83511a63ea631117e7e8a608a6",
+    "reassure": "210fd303b54ddc31f9794c1fd770ab217151a40d7e5455ea0fcf6a04503620ee",
+    "sympathy": "472591c233ad6d098e6c9e3e1f552e3727dbd5ee4e127172ee46feae3fc722ee",
+    "surprise": "199ece5ea385531d9a44c2caa62c96e6c19cd9e9618f80d3264d76dfc4730689",
+    "delight": "ece7f93f0724a2fd3c092881f1e3124b1f22c96d2a9f29e9e032ce6c0ce7c42c",
+    "distress": "1fd68c8fdaae58ae9c7d5a89899ab40539eadb1dfaf59cde38a6a5cc5eeca1e5",
+    "complain": "8a0cfb9fa7e46f03de276fe838818e459533c19f1716ad0f4018df166fd8653f",
+    "warn": "7a0165405966438b16bc487409f96c1979deb9c87ab501677455f0e4213d059c",
+    "call_help": "167464e4262bd34c847d073e9dd7e2385ecdbc3ab3b24914e274b6c728a4bd10"
+  },
+  "taxonomySha256": "88a264f40093952d6a5e02f30db3bb778bcf35f20ce83f6dd69abe78fc57460c",
+  "groups": [
+    {
+      "id": "contact",
+      "name": "Starting and ending contact",
+      "functions": [
+        {
+          "id": "greet",
+          "name": "Greeting",
+          "scope": "Open an encounter or a message",
+          "examples": [
+            "Hello!",
+            "Good morning!"
+          ],
+          "boundary": "A noun for a greeting only names the act."
+        },
+        {
+          "id": "introduce",
+          "name": "Introducing people",
+          "scope": "Present yourself or another person",
+          "examples": [
+            "My name is …",
+            "Meet …"
+          ],
+          "boundary": "A name or title alone belongs to topics."
+        },
+        {
+          "id": "welcome",
+          "name": "Welcoming",
+          "scope": "Receive someone on arrival",
+          "examples": [
+            "Welcome back!",
+            "Make yourself at home."
+          ],
+          "boundary": "A response to thanks has its own function."
+        },
+        {
+          "id": "check_in",
+          "name": "Asking how someone is",
+          "scope": "Enquire socially about well-being",
+          "examples": [
+            "How are you?",
+            "How’s it going?"
+          ],
+          "boundary": "A clinical question about pain asks for information."
+        },
+        {
+          "id": "get_attention",
+          "name": "Getting attention",
+          "scope": "Call someone or politely secure their attention",
+          "examples": [
+            "Excuse me!",
+            "Hey!"
+          ],
+          "boundary": "Taking the floor in an ongoing discussion uses interrupt."
+        },
+        {
+          "id": "answer_call",
+          "name": "Answering a call",
+          "scope": "Respond to the phone or to being called",
+          "examples": [
+            "Hello?",
+            "Yes?"
+          ],
+          "boundary": "Use answer_yes for a positive answer to a question."
+        },
+        {
+          "id": "farewell",
+          "name": "Saying goodbye",
+          "scope": "End an encounter or correspondence",
+          "examples": [
+            "See you!",
+            "Best wishes"
+          ],
+          "boundary": "An occasion-specific wish belongs to good_wishes."
+        }
+      ]
+    },
+    {
+      "id": "courtesy",
+      "name": "Courtesy and occasions",
+      "functions": [
+        {
+          "id": "thank",
+          "name": "Thanking",
+          "scope": "Express gratitude",
+          "examples": [
+            "Thanks!",
+            "Much appreciated."
+          ],
+          "boundary": "A feeling of gratitude alone is insufficient."
+        },
+        {
+          "id": "reply_thanks",
+          "name": "Responding to thanks",
+          "scope": "Acknowledge gratitude",
+          "examples": [
+            "You’re welcome.",
+            "My pleasure."
+          ],
+          "boundary": "Use reply_apology after an apology."
+        },
+        {
+          "id": "apologise",
+          "name": "Apologising",
+          "scope": "Acknowledge fault or inconvenience",
+          "examples": [
+            "Sorry!",
+            "My apologies."
+          ],
+          "boundary": "Distinguish sympathy and asking for repetition."
+        },
+        {
+          "id": "reply_apology",
+          "name": "Accepting an apology",
+          "scope": "Forgive or downplay an offence",
+          "examples": [
+            "No harm done.",
+            "Forget about it."
+          ],
+          "boundary": "A general calming expression goes under reassure."
+        },
+        {
+          "id": "congratulate",
+          "name": "Congratulating",
+          "scope": "Recognise success or a happy milestone",
+          "examples": [
+            "Congratulations!",
+            "Well done on …"
+          ],
+          "boundary": "Future hopes go under good_wishes."
+        },
+        {
+          "id": "good_wishes",
+          "name": "Wishing someone well",
+          "scope": "Wish someone success, recovery or a happy occasion",
+          "examples": [
+            "Good luck!",
+            "Happy birthday!"
+          ],
+          "boundary": "Recognising an accomplished feat uses congratulate."
+        },
+        {
+          "id": "toast",
+          "name": "Toasting",
+          "scope": "Mark a shared drink or honour someone with a drink",
+          "examples": [
+            "Cheers!",
+            "To your health!"
+          ],
+          "boundary": "A noun for a toast or a drink is insufficient."
+        }
+      ]
+    },
+    {
+      "id": "exchange",
+      "name": "Questions and answers",
+      "functions": [
+        {
+          "id": "ask_information",
+          "name": "Asking for information",
+          "scope": "Seek a fact, explanation or directions",
+          "examples": [
+            "How much …?",
+            "Where is …?"
+          ],
+          "boundary": "A question word alone needs a defined interrogative use. Requests for action use request."
+        },
+        {
+          "id": "check_confirmation",
+          "name": "Checking a fact or seeking assent",
+          "scope": "Invite confirmation of something already suggested",
+          "examples": [
+            "Right?",
+            "Isn’t it?"
+          ],
+          "boundary": "Use check_understanding to check comprehension."
+        },
+        {
+          "id": "answer_yes",
+          "name": "Answering yes",
+          "scope": "Give a positive answer or confirm a fact",
+          "examples": [
+            "Yes.",
+            "That’s right."
+          ],
+          "boundary": "Accepting an offer and endorsing an opinion have separate labels."
+        },
+        {
+          "id": "answer_no",
+          "name": "Answering no",
+          "scope": "Give a negative answer or deny a fact",
+          "examples": [
+            "No.",
+            "Not at all."
+          ],
+          "boundary": "A negative determiner or ordinary grammatical negation does not qualify."
+        },
+        {
+          "id": "explain",
+          "name": "Giving reasons and examples",
+          "scope": "Introduce an explanation, illustration or reason",
+          "examples": [
+            "For example …",
+            "The thing is …"
+          ],
+          "boundary": "A noun meaning reason or any causal event is insufficient."
+        },
+        {
+          "id": "correct",
+          "name": "Correcting something",
+          "scope": "Replace an error or mistaken impression",
+          "examples": [
+            "Actually …",
+            "I mean …"
+          ],
+          "boundary": "Disagreement with an opinion uses disagree."
+        }
+      ]
+    },
+    {
+      "id": "repair",
+      "name": "Keeping a conversation going",
+      "functions": [
+        {
+          "id": "repeat",
+          "name": "Asking for repetition",
+          "scope": "Ask to hear something again or more slowly",
+          "examples": [
+            "Pardon?",
+            "Say that again?"
+          ],
+          "boundary": "If the words were heard but the sense is unclear, use clarify."
+        },
+        {
+          "id": "clarify",
+          "name": "Asking what someone means",
+          "scope": "Ask for meaning, detail or rewording",
+          "examples": [
+            "What do you mean?",
+            "In what sense?"
+          ],
+          "boundary": "A factual follow-up alone uses ask_information."
+        },
+        {
+          "id": "check_understanding",
+          "name": "Checking understanding",
+          "scope": "Ask whether the listener has followed",
+          "examples": [
+            "Do you follow?",
+            "Is that clear?"
+          ],
+          "boundary": "Seeking permission or agreement is different."
+        },
+        {
+          "id": "acknowledge",
+          "name": "Showing that you are listening",
+          "scope": "Signal receipt or comprehension without endorsing a view",
+          "examples": [
+            "I see.",
+            "Uh-huh."
+          ],
+          "boundary": "Use agree when endorsing a view."
+        },
+        {
+          "id": "signal_confusion",
+          "name": "Saying you do not understand",
+          "scope": "Signal trouble understanding or following",
+          "examples": [
+            "You’ve lost me.",
+            "I don’t follow."
+          ],
+          "boundary": "An explicit request for an explanation uses clarify."
+        },
+        {
+          "id": "interrupt",
+          "name": "Taking the floor",
+          "scope": "Enter a turn, interrupt or reclaim a turn",
+          "examples": [
+            "May I cut in?",
+            "Let me finish."
+          ],
+          "boundary": "Calling a stranger uses get_attention."
+        },
+        {
+          "id": "hesitate",
+          "name": "Buying time",
+          "scope": "Hold the floor or pause to formulate a response",
+          "examples": [
+            "Um …",
+            "Let me see …"
+          ],
+          "boundary": "A lexical verb for waiting is insufficient."
+        },
+        {
+          "id": "organise",
+          "name": "Changing or organising the subject",
+          "scope": "Introduce a topic, return to it or sum up",
+          "examples": [
+            "By the way …",
+            "In short …"
+          ],
+          "boundary": "Ending the encounter uses farewell."
+        }
+      ]
+    },
+    {
+      "id": "action",
+      "name": "Requests and decisions",
+      "functions": [
+        {
+          "id": "request",
+          "name": "Asking for something",
+          "scope": "Ask for goods, help or action, including polite request markers",
+          "examples": [
+            "Please …",
+            "Could you …?"
+          ],
+          "boundary": "Questions seeking permission for the speaker use ask_permission."
+        },
+        {
+          "id": "ask_permission",
+          "name": "Asking permission",
+          "scope": "Seek approval for the speaker to act",
+          "examples": [
+            "May I …?",
+            "Do you mind if …?"
+          ],
+          "boundary": "Asking the listener to act uses request."
+        },
+        {
+          "id": "allow",
+          "name": "Giving permission",
+          "scope": "Authorise someone else to act",
+          "examples": [
+            "Go ahead.",
+            "Be my guest."
+          ],
+          "boundary": "Use accept to take up an offer."
+        },
+        {
+          "id": "prohibit",
+          "name": "Forbidding or denying permission",
+          "scope": "Disallow an action or mark a prohibition",
+          "examples": [
+            "No entry.",
+            "You may not …"
+          ],
+          "boundary": "A negative answer alone uses answer_no."
+        },
+        {
+          "id": "instruct",
+          "name": "Giving directions or commands",
+          "scope": "Direct action through a conventional instruction or command",
+          "examples": [
+            "Stop!",
+            "This way!"
+          ],
+          "boundary": "An imperative in a single example cannot label every action verb."
+        },
+        {
+          "id": "offer",
+          "name": "Offering or handing something over",
+          "scope": "Make something available or volunteer help",
+          "examples": [
+            "Here you are.",
+            "Shall I …?"
+          ],
+          "boundary": "Proposing a joint activity uses suggest."
+        },
+        {
+          "id": "invite",
+          "name": "Inviting someone",
+          "scope": "Ask someone to join an activity or attend",
+          "examples": [
+            "Join us!",
+            "Would you like to come …?"
+          ],
+          "boundary": "An invitation as a document is insufficient."
+        },
+        {
+          "id": "accept",
+          "name": "Accepting",
+          "scope": "Take up an offer, invitation or proposal",
+          "examples": [
+            "Yes please.",
+            "Count me in."
+          ],
+          "boundary": "Confirming a fact uses answer_yes."
+        },
+        {
+          "id": "decline",
+          "name": "Declining",
+          "scope": "Refuse an offer, request or invitation",
+          "examples": [
+            "No thanks.",
+            "I’ll pass."
+          ],
+          "boundary": "Forbidding an action uses prohibit."
+        },
+        {
+          "id": "suggest",
+          "name": "Making suggestions",
+          "scope": "Propose a possibility or joint plan",
+          "examples": [
+            "How about …?",
+            "Let’s …"
+          ],
+          "boundary": "Advice aimed at the listener’s benefit uses advise."
+        },
+        {
+          "id": "advise",
+          "name": "Advising or recommending",
+          "scope": "Recommend a course of action for someone",
+          "examples": [
+            "You’d better …",
+            "If I were you …"
+          ],
+          "boundary": "A danger signal uses warn."
+        },
+        {
+          "id": "promise",
+          "name": "Making a commitment",
+          "scope": "Give an undertaking or guarantee",
+          "examples": [
+            "I promise.",
+            "You have my word."
+          ],
+          "boundary": "Ordinary future reference is insufficient."
+        }
+      ]
+    },
+    {
+      "id": "stance",
+      "name": "Views and certainty",
+      "functions": [
+        {
+          "id": "give_opinion",
+          "name": "Giving an opinion",
+          "scope": "Frame a personal assessment or express a preference",
+          "examples": [
+            "In my view …",
+            "I’d rather …"
+          ],
+          "boundary": "A quality adjective alone can be a topic without this function."
+        },
+        {
+          "id": "ask_opinion",
+          "name": "Asking for a view",
+          "scope": "Solicit a judgement or preference",
+          "examples": [
+            "What do you think of …?",
+            "How about you?"
+          ],
+          "boundary": "A factual question uses ask_information."
+        },
+        {
+          "id": "agree",
+          "name": "Agreeing",
+          "scope": "Endorse a view or position",
+          "examples": [
+            "Exactly!",
+            "I agree."
+          ],
+          "boundary": "Following the argument without endorsement uses acknowledge."
+        },
+        {
+          "id": "disagree",
+          "name": "Disagreeing",
+          "scope": "Challenge or reject a view",
+          "examples": [
+            "I don’t think so.",
+            "On the contrary …"
+          ],
+          "boundary": "Turning down an offer uses decline."
+        },
+        {
+          "id": "certainty",
+          "name": "Expressing certainty",
+          "scope": "Mark a claim as certain",
+          "examples": [
+            "Definitely.",
+            "Without a doubt …"
+          ],
+          "boundary": "An unqualified statement alone is insufficient."
+        },
+        {
+          "id": "uncertainty",
+          "name": "Expressing uncertainty",
+          "scope": "Hedge a claim or signal doubt",
+          "examples": [
+            "Maybe …",
+            "I’m not sure."
+          ],
+          "boundary": "Incredulous reactions use surprise."
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "name": "Support and reactions",
+      "functions": [
+        {
+          "id": "praise",
+          "name": "Complimenting or praising",
+          "scope": "Direct approval or admiration at someone or their work",
+          "examples": [
+            "Bravo!",
+            "Nice work!"
+          ],
+          "boundary": "Congratulating a milestone uses congratulate."
+        },
+        {
+          "id": "encourage",
+          "name": "Encouraging",
+          "scope": "Urge someone to try or persist",
+          "examples": [
+            "You can do it!",
+            "Keep going!"
+          ],
+          "boundary": "A bare order uses instruct."
+        },
+        {
+          "id": "reassure",
+          "name": "Reassuring",
+          "scope": "Ease worry or distress",
+          "examples": [
+            "Don’t worry.",
+            "It’ll be OK."
+          ],
+          "boundary": "Accepting an apology uses reply_apology."
+        },
+        {
+          "id": "sympathy",
+          "name": "Showing sympathy",
+          "scope": "Respond to another person’s trouble or loss",
+          "examples": [
+            "My condolences.",
+            "Sorry to hear that."
+          ],
+          "boundary": "The speaker accepting blame uses apologise."
+        },
+        {
+          "id": "surprise",
+          "name": "Reacting with surprise or disbelief",
+          "scope": "Signal an unexpected or hard-to-believe development",
+          "examples": [
+            "Really?",
+            "No way!"
+          ],
+          "boundary": "Routine confirmation checks use check_confirmation."
+        },
+        {
+          "id": "delight",
+          "name": "Expressing delight or relief",
+          "scope": "React with happiness, excitement or relief",
+          "examples": [
+            "Hooray!",
+            "Thank goodness!"
+          ],
+          "boundary": "A description of happiness alone takes feelings."
+        },
+        {
+          "id": "distress",
+          "name": "Reacting to pain or disappointment",
+          "scope": "Express immediate pain, dismay or disappointment",
+          "examples": [
+            "Ouch!",
+            "Oh no!"
+          ],
+          "boundary": "Protesting how someone treated you uses complain."
+        }
+      ]
+    },
+    {
+      "id": "problems",
+      "name": "Problems and safety",
+      "functions": [
+        {
+          "id": "complain",
+          "name": "Complaining or protesting",
+          "scope": "Voice dissatisfaction or object to treatment",
+          "examples": [
+            "That’s not fair!",
+            "Enough!"
+          ],
+          "boundary": "Reasoned opposition to an opinion uses disagree."
+        },
+        {
+          "id": "warn",
+          "name": "Warning",
+          "scope": "Alert someone to a risk",
+          "examples": [
+            "Watch out!",
+            "Mind the gap."
+          ],
+          "boundary": "A word naming danger alone belongs to a topic."
+        },
+        {
+          "id": "call_help",
+          "name": "Calling for urgent help",
+          "scope": "Raise an alarm or summon rescue",
+          "examples": [
+            "Help!",
+            "Mayday!"
+          ],
+          "boundary": "Everyday assistance uses request."
+        }
+      ]
+    }
+  ]
+}

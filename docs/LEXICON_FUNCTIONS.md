@@ -187,7 +187,7 @@ ID in a combined deck. Keep the learner’s progress when the same sense appears
 
 ## Joint classifier prompt
 
-[Version 2](../lexicon/prompts/sense_classification/v2.md) replaces the short instruction
+[Version 2](../src/almonium_studio/dictionary/classifier/v2.md) replaces the short instruction
 used for the first Sol and Opus comparison. Both pilots can build their instructions with
 `lexicon.sense_classification.instructions(topics, functions)`, passing the two decoded
 catalogue exports. Send numbered senses separately. Keep the same response schema and

@@ -15,6 +15,13 @@ Where this page names a file under `measure/` or an old list, look there. "The b
 history below often means that old folder; `docs/…` paths other than the `LEXICON*` pages are
 the backend's.
 
+## Study deck classifications
+
+Every accepted dictionary entry can enqueue new or changed meanings. The
+production clock collects and delivers the decisions. See [automatic
+classification](LEXICON_TOPICS.md#automatic-classification-at-publication)
+for the input fingerprint, timing, retry handling and which queue to check.
+
 ## Productive affixes
 
 `lexicon/affixes.json` holds the editorial catalogue in 15 languages. Its independent

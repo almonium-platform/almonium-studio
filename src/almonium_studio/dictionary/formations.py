@@ -4,18 +4,15 @@ Only the planner holds the publisher credential. Answered requests are recovered
 the spending ledger by model line, effort, instructions, schema and ordered input.
 """
 
-import hashlib
-import hmac
 import json
 import logging
 import os
-import time
 
-import requests
 from django.conf import settings
 
 from almonium_studio.ai import gateway
 from almonium_studio.ai.models import seat
+from almonium_studio.dictionary.publisher import post
 from almonium_studio.spending import outside_calls
 
 logger = logging.getLogger(__name__)
@@ -40,21 +37,7 @@ No explanations or corrections. An empty list is fine."""
 
 
 def _post(secret, path, payload):
-    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
-    stamp = str(int(time.time()))
-    signature = hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256)
-    response = requests.post(
-        f"{settings.LEXICON_URL}/internal/lexicon/formations/{path}",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "X-Almonium-Studio-Timestamp": stamp,
-            "X-Almonium-Studio-Signature": signature.hexdigest(),
-        },
-        timeout=10,
-    )
-    response.raise_for_status()
-    return response.json()
+    return post(secret, f"formations/{path}", payload)
 
 
 def review_request(batch):

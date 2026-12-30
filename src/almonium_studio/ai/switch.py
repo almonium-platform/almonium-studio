@@ -100,6 +100,7 @@ JOBS = (
     Job("sentence_alignment", "Sentence pairs on request", "sources"),
     # dictionary
     Job("lexicon_entry", "Writing an entry", "dictionary"),
+    Job("lexicon_classification", "Topics and conversation functions", "dictionary"),
     Job("lexicon_review", "Checking an entry", "dictionary"),
     Job("lexicon_settle", "Settling a disputed entry", "dictionary"),
     Job("lexicon_syllables", "Syllables", "dictionary"),

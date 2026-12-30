@@ -1,14 +1,14 @@
 # Vocabulary topics for dynamic decks
 
-Design draft 2 · 30 December 2026 · 111 topics in 15 groups
+Revision 2 · 30 December 2026 · 111 topics in 15 groups
 
 A learner looking for **Body parts** should find *arm* at A1 and the forearm bone *radius* at C1.
 A learner looking for **Anatomy** wants specialist terminology. The bone belongs to both. The arm
 of a chair belongs to **Furniture**. The distance from the centre of a circle to its edge has
 the specialist domain `mathematics` and needs no everyday topic.
 
-This is a proposed editorial vocabulary for all dictionary languages. It changes no entry,
-schema, writer prompt or public API. Example words illustrate meanings. They are neither
+This vocabulary applies to every dictionary language and every level. The classifier
+runs separately from the entry writer. Example words illustrate meanings. They are neither
 keyword rules nor a claim that every language has a corresponding entry.
 
 ## Assignment rules
@@ -345,7 +345,39 @@ reviewed empty, assigned and uncertain for each axis. A changed fingerprint tell
 to inspect. Keep unaffected decisions, remap pure mergers and recheck potential new matches,
 including empty decisions. Keep these details in Studio rather than exposing them on cards.
 
-## Publishing decisions for study decks
+## Automatic classification at publication
+
+The dictionary queues a headword in the transaction that accepts it. Both a
+scheduled import and a word written for a reader follow that path. A failed
+publication commits no work. The writer never waits for the model.
+
+The input fingerprint is SHA-256 of compact UTF-8 JSON
+`[fields, [[key, fields], ...]]` in published sibling order. Fields are the
+headword, part of speech, CEFR, definition, example and domain. A matching
+decision, including two empty arrays, is complete. A definition or a sibling
+change invalidates that input. A change to audio or translations alone does
+not. Previous tags on a surviving key stay available until the new decision
+arrives. Retired keys cannot match a live deck.
+
+Every two minutes the production clock dispatches a short task to Studio.
+It takes up to eight language batches through the publisher-signed
+`/internal/lexicon/classifications/take` endpoint. Batches aim for 100 senses
+and keep a headword together. Studio numbers only the pending meanings and
+sends the others as context. The server question queue runs Sol at medium
+effort on subscriptions only. The ledger purpose is `lexicon_classification`.
+The next check collects completed responses. No plan runner is needed on
+the working laptop.
+
+The v2 prompt, topics v2 and functions v1 live together in
+`src/almonium_studio/dictionary/classifier/`. Their contract matches the
+full Sol run. A model answer must cover the numbered inputs exactly once in
+order and have up to three distinct known IDs per axis. The signed finish
+call checks keys and hashes again and skips superseded headwords. The
+dictionary keeps the same batch after a timeout. Studio reuses the queued
+request or its saved answer. An invalid saved answer stays held for review
+with its batch ID in the worker logs. It is never replaced with empty labels.
+
+## Publishing a completed offline export
 
 Run `.venv/bin/python lexicon/publish_classifications.py FOLDER` with the completed
 export's private `manifest.json` and `decisions.jsonl.gz` in FOLDER. This checks
@@ -354,6 +386,6 @@ publisher environment and add `--backend https://lexicon.almonium.com/v1`.
 The publisher skips ambiguous keys and sends empty decisions too, so a rerun
 can clear tags. A failed upload can be repeated. The dictionary keeps the
 classifier fingerprint, both taxonomy versions and hashes, and the input
-hash per sense. The index joins live senses by stable key. Ordinary entry
-publication alone does not classify a new meaning. Publish the next completed
-classification export to include it in topic and function filters.
+hash per sense. The index joins live senses by stable key.
+Use this command for a deliberate offline pass. The automatic queue handles
+new publications without an export.

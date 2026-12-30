@@ -79,3 +79,11 @@ def queue_book_examples(edition: Edition) -> None:
         build_book_examples.delay(str(edition.id))
     except Exception:  # noqa: BLE001 - the book is published either way
         logger.exception("Could not queue the example sentences of %s", edition.slug)
+
+
+@shared_task(name="almonium_studio.catalog.tasks.advance_classifications", ignore_result=True)
+def advance_classifications():
+    """Only exchange work and cached decisions here. Sol runs on the question workers."""
+    from almonium_studio.dictionary.classification import advance
+
+    advance()

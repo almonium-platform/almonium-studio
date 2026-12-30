@@ -1,0 +1,1434 @@
+{
+  "status": "design",
+  "version": 2,
+  "axis": "topic",
+  "maxPerSense": 3,
+  "rules": "1. **Classify the meaning.** Read the headword, part of speech, definition and example alongside\n   its sibling senses. Apply the same test to nouns, verbs, adjectives, expressions and other\n   forms. A topic may apply at any CEFR level. Keep CEFR independent.\n2. **Ask whether a learner opening this deck would expect to learn this meaning.** Include\n   characteristic objects, parts, people, actions and qualities. A chair arm and a zip count.\n   A spoon in a story about a train does not gain a transport tag. An example can disambiguate\n   the meaning but cannot supply the only connection.\n3. **Choose zero to three distinct topic IDs.** Usually choose one or none. Use multiple IDs\n   when the sense itself makes each use central. For a reservation explicitly covering rooms,\n   tables and travel tickets, all three are useful. A generic verb such as *get* earns no\n   tags merely because it can occur in all three settings. If more than three seem essential,\n   flag for review and check whether the sense is too broad.\n4. **Prefer the specific meaning.** Choose the most relevant topic for the direct use, then\n   apply the same test independently for a second use. A food sense of *chicken* takes\n   `meat_fish`, a living bird takes `animals`. A word whose meaning explicitly covers both\n   may take both. For idioms and figurative uses judge the whole meaning.\n5. **Keep gaps visible.** Record a confident empty decision separately from pending work and\n   uncertain cases in the classifier's review records. Log recurring missing concepts with\n   examples for editorial review. Never invent IDs or use a miscellaneous bucket.",
+  "definitionSha256": {
+    "family": "8e5a06e4ee7d40754c9fa1c546b75269d594c521f6cee7198ad8d4cd79664ab1",
+    "relationships": "bfc9f5e01a18e33646c08882cb601ec1451791df028f2fac79b581f5fefec65f",
+    "appearance": "3083290ec5a6f3468fe853464f234b1d217d6acce57f61cf96b5695bca92b28e",
+    "personality": "a63ecea7f910c09c87dd59f4b7a14d9a5bc483052ee9c5436f7979eb2d3d912a",
+    "feelings": "b30792cec6e4f2584b1f569382ebf61c6e69a75a4b8d14afde50b64ef67c8d7b",
+    "thinking": "92f592557f1232a8450b8caab5f32cc2e9612c297585a218bcb17668ad28700c",
+    "opinions": "0b01fe2fec8a2ba266a479979be4db1b937e5253f637113972e7410302fcaeee",
+    "goals": "184a4736de56277dd262455b77d2653f64366af9ccf5684c3155921c3ef8e5c8",
+    "body_parts": "476ae4a54bf1c4d5581de2bc14335aaadd381b8769df809002b19c16f2d257b2",
+    "body_functions": "15882dba2a2f3887b8677230ae9ea570c3b9463aeda28bd64ba81b60b2cb6e51",
+    "senses": "261990f94c5ad5aff06f1ff382dc386d457de0a9073cffafcd3ddd775596e134",
+    "illness": "c33fcde532bc0d0d102901dd25bfa73100b1d9ebb1ad1da9fc72ef25e79e8b83",
+    "injuries": "5c0fa2ae64c350484aa2ad80b7610f3c964645e3d1ab16776d33d206dfdfc807",
+    "healthcare": "7e1250558c3b62c5282e5fadb6aee14c76d7da95e7ceacd5c13d39e8188055b9",
+    "personal_care": "84970d17f1de2929c2c7cbd883d5d7b49ae8159dae5e47ee24028fd847d50ffc",
+    "exercise": "20083945b58406d27a045175143fab36e12184cd033f069d6d53c54703ef6843",
+    "sleep": "7bb4f8558b953f039da517941d7ac8d2668ab6f66657f4d99784afdbb39866c8",
+    "housing": "4b9f3ddc553c3bfb45d27e5d868704920c717e9242bcc5ffa205eead9045185f",
+    "parts_of_home": "29b04b842283295b68df9c32224cba3275697768ad82e80bd4be75300d0395f9",
+    "furniture": "2515313369964f89e852645b15cb73fc72eebabf38a3926a12e25549a3c3f537",
+    "household_items": "fa32d78dd87a95609aff7d795b130257977bba8d619acb1db611d65d3d85500c",
+    "appliances": "e16b48cc95e86ff44d6bc59323aa9381e01f6efc842181289b97f75700feb6ba",
+    "chores": "c85cddd5099866a3e10fcac8d7e0583d038e0c509f88c00090a83385fb8c7c9b",
+    "tools_repairs": "bd2d685bc1b75e5ea00792ec29ec1da3fc715332079eaa51f1ff7461f6738d03",
+    "garden": "240027fac491fa456fa1258fefa6e9947847abc88b7adc8eab6b860a96894dc0",
+    "clothing": "39425f22edfcdbe871912dc444549dcc2234eeb3c2083a155d16081f7bfcf4d3",
+    "accessories": "3a1ccc16d2e9522ce3b9dffc5b2b0e2ca49aad918929f6f84ad440a0707ab407",
+    "produce": "6b2f7ce4bc50cbba880a480dee4844b2ca29d56e51db995c124025fa723cc73d",
+    "staples": "5f3499359d5781affcc270a1aaffd165d0f7601cd821138c3fa90ab63a5db640",
+    "meat_fish": "feb65b8fb36e2e61a498c4f2436dd8506760ac136d25bdae8a80d27d1eba3326",
+    "seasoning": "ff4c51983d530d0ada6a14fe0a172e44ec0b5d570c86a9f227b0b3eaa106ae30",
+    "sweets": "c50154b7b09cea7405fecd2d2d77dc32301ca3fe2be371e58b857661d8eb9b73",
+    "drinks": "56f5b43c4a0e18c438c2c37262fdff9fa3f409d00232232fb73d3058d6d074d3",
+    "meals": "000575fe2feb3a02a188fbb4dd1b7ef47dd247320019ecb7c69d99661a684e3c",
+    "flavours": "42095ff664e88727f83bcef653e44b1bb91b6a4c9b0a966bf67c89f00ba57183",
+    "kitchenware": "6d9c50ee7f2b0891de4008083c3ca415acac4cd043fc2793f05d3f1e49a20752",
+    "cooking": "0cf02fb947f396f0a3f1467972890a7c4345af863306b19b87fd9406aac80ef6",
+    "eating_out": "a4d23f11901c4290c0390b9035247da4bc770904ddb5998f800ee978d5dccbce",
+    "diet": "181a9316004662b5abf4fab436357390f36f1a8972043c08403ad9115562ede3",
+    "directions": "a480a07261a8023099de09182711bf244dc2ad143416c45a124a0e877afbb3e1",
+    "tickets": "1958647a415962b96da95e4c7473cc1bb3182a741f38ba7a65373331612829ef",
+    "public_transport": "9b68d4ce7da9b3a43d0e556597c39684bead731b8433161c79cbe4c76e8ec5be",
+    "driving": "b240f7f561cdc0b8183c20079a70a64300e599e14b811119dfdd8149bf6dc1d7",
+    "walking_cycling": "c962f3eb01c3ad26cf7cc548ca7078359158f7690ea4c351d05512b1d4a71682",
+    "air_travel": "e70880100d80751263d3138be6eb29863396cfc0fa4ca5042d7519e805b1e7fc",
+    "water_travel": "280715ce693f980868b13abb78acf913678f67474dbbb21e5334dd27ae5cff2d",
+    "travel_documents": "462d907e3ad2e1b22d296284c006301b43cfbe3f98845a5d632a298c4f10b070",
+    "accommodation": "5814ae53a9eb382d35133878e9ef1a391cce2c93c0234fbc5fa8f72382bee448",
+    "sightseeing": "c62c7c8c35a73a32063e397206bf1734b0559720a9f6236aafa8f528c256328f",
+    "buildings_places": "2633c136293671d0c01da41e04dbfc615ad1cb15183d603460e466d34662e785",
+    "shopping": "759518f089bd5b72e431f6d1d61dff07c9c6d4f37ca598f21be01226e858d298",
+    "payments": "e3fa600499939581cec4b42f4feec090605e74e31f7cbf24ddeee7964416b9ec",
+    "banking": "f9f21a6b23e3396ee61145b3962acee2158756d616bba11441938c8c95c5ab4d",
+    "post": "3fce5ba41599f82cbd775648a98feb5ccd92d15312e141e448b732201c237811",
+    "services": "418c68927d40f833aa33f143415b46914ebfa03fb7ad0e2d5c4a602906b74da4",
+    "emergencies": "56a238daf139cf9b310e059490d3f0922fc86b62e40a29aca1cbf72f99d65932",
+    "school": "ac403467ee6a5f3e7781f0b7cd3db811766c8802ca10f00f639c15377a5b9741",
+    "exams": "7af242eb84a8df8e76c66513fd9b490ab1badcc8c53fbc8ec55c65b091e2b791",
+    "university": "f4c7397840ba586edb679385d6cff5971d31822a16ecbb595068ad3bf12946c2",
+    "jobs": "48edfd7524d7ed8050ea50d75fda86a39f9a90f55ec165bc481c9a755f18c0a9",
+    "employment": "43421075af5b8004cf9f61c11accada9b61390903af602826750c2c3eeda306f",
+    "workplace": "384f8a6de24e1ab9737f0dfe787e57e7f996a74f4db1ce03e0e6efcd9099c4bb",
+    "business": "09851ae29c1c33f152276894c12a87c5fa0d74a026688520746f72ef444f8c34",
+    "countries_languages": "44dea58a4f1962dfe762c285b3c17ccec0b7f1cd2016dd847e232fc1675d233a",
+    "language": "54bc9e62d7860e3f81f4810bfb440d71dbb5bbdedf5f392080ed49687cc15ac9",
+    "conversation": "9d13f6ff079a25f7610a95f406cf5a3db1be78dd6fc3ef000f962ece560d8f78",
+    "correspondence": "a53c06972403c011f6b3e5a346e29fb9b88e44387a8eb44321565eced343df79",
+    "news": "baf68de1681724190543adf22e4f0c2861db48f63c5e9f31d60a894695db0b6d",
+    "devices": "3d856eb6485a794c7b4552e4d1074f647a85eceac7ab64ebd65e2e71f0bcd075",
+    "software": "fdd6ff5a1ea94c82417fb749bf85aa03311374bf4b2f7597f8e8d94e0c4be78a",
+    "internet": "e2a6108b02fc070f7c0329f7309f6c3c41ec8389876ceb3cfbc4e5f407c5865c",
+    "online_life": "9bd95fd0fa7e010050b841d6b0f99b3a2a5028dfe5223ad3e1f42c9aec0168d6",
+    "clock": "43e438e374ed5b56dfffdc90d54727bd3a6131d56057aff54998d27dcf4edd3b",
+    "calendar": "0d1d64e7db61a28228f321373786f907aa43efdb92f39320e67be904eb944485",
+    "duration": "850bd2b548376e4ed6f0e2ca16a282ef5536951f3d1d58a78818fd8c4a963bb5",
+    "plans": "1b91197f69930488e79f5885c5ebe5a28e0c2bbcc1040e68996f7aefe1a5895f",
+    "numbers": "884abf03aa9812e96c90a5063d810cf98acd66d24b93f526754111be6df8ee26",
+    "quantity": "dc4a124a7248676e6280184a0bde2fb36b6fe4e2e852716eeece2cd3e76c8338",
+    "measurements": "4cb22b0749acf79c4417c0645f66bc1c9b930c1dba5f3bd849dc054348205244",
+    "colours": "9f0b94b918aab8e2a81de1536c83f75ddbd6ef7396761036f4bae678d0e438d0",
+    "shapes": "f07ad7deff8cdd447617107e814c023be21c1bd0c5649d1e26591c9e81565380",
+    "materials": "660120233d4825ef405fb760814d6f541a58ae437ffa1a0ce4650e1c098adf37",
+    "object_qualities": "d4b0f291768e0f57c4e2dec47524f93ce7f8c6d3d44e4e54111e2496d526ac4d",
+    "position": "cfbe2b9870e3095ed2ffdc08cdbb60aab47e8394c029af11f2dc45b3afa5c2c3",
+    "movement": "30fa80baa2addbc475b18c97a8f56d733a05f89535e57ec6b8cfc61b919f72c7",
+    "handling": "c04bf080a6e6f4dbee7ebcc84959296d3c5f11bd9d4bfb2af8ec76ec32d34702",
+    "light_sound": "330359c85eb3a9d03787fcd33557cad5ca6da2676c26a8159a6783106563dac2",
+    "weather": "1aa62200a8fa7950517bdd958682685fdf2dfa417cb0bb20621c706bb3ba1c9d",
+    "landscapes": "1a191bf328f6b5a35029b90c35ab1aa50935d6e0656d51845c7748d4a4305967",
+    "animals": "15fe354e98bf1ec7fe9d1afacb19605456c88bb447815cee5a315bacc1a9e9a8",
+    "pets": "5385c047d24d43f8f5cb0421794404c9459521a0ca6870177fb3b927f4a4f63f",
+    "plants": "9d925167d16bfbe0968c74d5ec34144aefd4c18e2881f37470bed3795f276346",
+    "farming": "746be4bbb8bc00d537e29bf6c534fa9664b19c1c16d57866d8f410fd7a0e3c80",
+    "space": "8f208625c2387f088725f2125593f956b363a603daaa9ead608aef6ba31693ca",
+    "environment": "052a809aa8d578866ecf67cb51ac6d197078e8d7b60d70b5f01e0cd20b574bc3",
+    "sports": "f542e43599f344863d693c7966951be1c88392884046538d2057754f12baf93f",
+    "games": "a448d69d2e32e2bce706d1699134b746049e411ab32be6078a72d1d0855ac582",
+    "outdoor_activities": "7f105b340ee5be3524ba2fc82001c726a0441df3b6d6979e9b341925394c72cd",
+    "music": "e24c15ec346e6c4dd38c83d9903c559d9fec23993aa6943dfb86d5cea00d0e5e",
+    "reading": "365159c901823644336c5e394d26401b2e45f37b50e81185d5c583ff901fb58d",
+    "screen_stage": "dac114000f150f18d25c9b166ff5cc57d5f9276bacd829ff2535ba9718fc45ea",
+    "arts_crafts": "f8eed2b0f80ba1d79fa9c58441555dd19d0578aaab96cb449fea6e13a605a6cd",
+    "events": "606c17b9137c0be4db192e7d8876ced7fbd6c162b58894892e814f37d3551721",
+    "celebrations": "bda24661895ac5e21e80c04dff1c83ec0a6904c52b439e1beb9e931b7428375b",
+    "paperwork": "fafbf99e9ea614c5419f63957aae03e2c7777da4e2dbbff9e0e56fe557795fc1",
+    "government": "0ffe6e7b855370c1f484944b2011294a87e4f242f6289509651b178071dc0dda",
+    "law": "dbfa5eb5da2614de85354233a3d6904575cfc33ff4134c5a98153c09ef261cb5",
+    "crime": "d60d8ba6fb893474968b5084d46056505f3fe4ef8f12178ec813c53895ba956b",
+    "community": "e2b1c38891eee088069069d983b939a235596379f54931cbf504d267d55c8bdd",
+    "beliefs": "0e5a39cf2f9458039c9e7501173e103da796961ebf92124e30797d30bced1f4d",
+    "conflict": "cd5cd35f3325dd86f2798adec20115d3c48221fbe75098ac28fba1205fd5863f"
+  },
+  "taxonomySha256": "60e695cc21c0e08012e09e655a1da7302420e1a3a75c1aa2408ac93db6fcad46",
+  "groups": [
+    {
+      "id": "people",
+      "name": "People and relationships",
+      "topics": [
+        {
+          "id": "family",
+          "name": "Family and life stages",
+          "scope": "Kinship, age, birth, death, raising children and baby care",
+          "examples": [
+            "aunt",
+            "nappy",
+            "grow up"
+          ],
+          "boundary": "Weddings and funerals as events go under celebrations."
+        },
+        {
+          "id": "relationships",
+          "name": "Friends and relationships",
+          "scope": "Friendship, romance, neighbours, visiting, hosting, inviting and helping people",
+          "examples": [
+            "guest",
+            "date someone",
+            "lend a hand"
+          ],
+          "boundary": "Use sightseeing for visiting a landmark."
+        },
+        {
+          "id": "appearance",
+          "name": "Appearance",
+          "scope": "Build, complexion, hair and visible features",
+          "examples": [
+            "curly",
+            "beard",
+            "freckle"
+          ],
+          "boundary": "Use clothing for what someone wears."
+        },
+        {
+          "id": "personality",
+          "name": "Character and behaviour",
+          "scope": "Dispositions and characteristic ways of treating others",
+          "examples": [
+            "generous",
+            "shy",
+            "cold toward someone"
+          ],
+          "boundary": "Use feelings for a passing state."
+        },
+        {
+          "id": "feelings",
+          "name": "Feelings and moods",
+          "scope": "Emotional states, reactions and their expression",
+          "examples": [
+            "upset",
+            "miss someone",
+            "cheer up"
+          ],
+          "boundary": "An action that merely causes emotion is insufficient."
+        },
+        {
+          "id": "thinking",
+          "name": "Thinking and learning",
+          "scope": "Attention, memory, understanding and judgement",
+          "examples": [
+            "concentrate",
+            "forget",
+            "puzzled"
+          ],
+          "boundary": "Use school for classroom procedures."
+        },
+        {
+          "id": "opinions",
+          "name": "Opinions and preferences",
+          "scope": "Personal judgements, evaluations, agreement and preferences",
+          "examples": [
+            "prefer",
+            "excellent",
+            "agree with someone"
+          ],
+          "boundary": "Use feelings for emotion and thinking for cognition. Food tastes go under flavours."
+        },
+        {
+          "id": "goals",
+          "name": "Goals, effort and success",
+          "scope": "Aims, opportunities, attempts, persistence and outcomes",
+          "examples": [
+            "ambition",
+            "try",
+            "give up"
+          ],
+          "boundary": "Timetables go under plans. Passing an exam goes under exams."
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "name": "Body and health",
+      "topics": [
+        {
+          "id": "body_parts",
+          "name": "Body parts",
+          "scope": "Human anatomy, including internal organs and structures shared with animals",
+          "examples": [
+            "arm",
+            "lung",
+            "radius bone"
+          ],
+          "boundary": "An arm of a chair belongs to furniture."
+        },
+        {
+          "id": "body_functions",
+          "name": "How the body works",
+          "scope": "Bodily processes, physical needs and sensations of heat and cold",
+          "examples": [
+            "breathe",
+            "hungry",
+            "feel cold"
+          ],
+          "boundary": "Use illness for symptoms and weather for outdoor conditions."
+        },
+        {
+          "id": "senses",
+          "name": "The five senses",
+          "scope": "Perceiving through sight, sound, touch, taste and smell",
+          "examples": [
+            "hear",
+            "sniff",
+            "eyesight"
+          ],
+          "boundary": "An object merely seen or heard does not qualify."
+        },
+        {
+          "id": "illness",
+          "name": "Illness and symptoms",
+          "scope": "Conditions, pain and symptoms",
+          "examples": [
+            "a cold",
+            "fever",
+            "ache"
+          ],
+          "boundary": "Use injuries for physical damage from an accident."
+        },
+        {
+          "id": "injuries",
+          "name": "Injuries and first aid",
+          "scope": "Wounds, accidents and immediate care",
+          "examples": [
+            "sprain",
+            "bruise",
+            "bandage a cut"
+          ],
+          "boundary": "Use healthcare for clinical treatment."
+        },
+        {
+          "id": "healthcare",
+          "name": "Doctors and medicines",
+          "scope": "Seeking care, diagnosis, treatments, medicines and facilities",
+          "examples": [
+            "clinic",
+            "prescription",
+            "operate on"
+          ],
+          "boundary": "Use jobs for the occupation and healthcare for the care role."
+        },
+        {
+          "id": "personal_care",
+          "name": "Washing and grooming",
+          "scope": "Hygiene, grooming products and routines",
+          "examples": [
+            "shampoo",
+            "shave",
+            "toothbrush"
+          ],
+          "boundary": "Washing clothes goes under chores."
+        },
+        {
+          "id": "exercise",
+          "name": "Exercise and fitness",
+          "scope": "Training for fitness, movements and equipment",
+          "examples": [
+            "stretch",
+            "jog",
+            "treadmill"
+          ],
+          "boundary": "Competition and game rules go under sports."
+        },
+        {
+          "id": "sleep",
+          "name": "Sleep and rest",
+          "scope": "Sleeping, waking and resting",
+          "examples": [
+            "nap",
+            "dream",
+            "stay awake"
+          ],
+          "boundary": "Furniture used for sleeping goes under furniture."
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Home and belongings",
+      "topics": [
+        {
+          "id": "housing",
+          "name": "Finding a home",
+          "scope": "Homes, renting, moving and ownership",
+          "examples": [
+            "flat",
+            "landlord",
+            "move in"
+          ],
+          "boundary": "Short stays go under accommodation."
+        },
+        {
+          "id": "parts_of_home",
+          "name": "Rooms and parts of a home",
+          "scope": "Rooms, structural features and fixed fittings",
+          "examples": [
+            "kitchen",
+            "flight of stairs",
+            "balcony"
+          ],
+          "boundary": "Freestanding pieces go under furniture."
+        },
+        {
+          "id": "furniture",
+          "name": "Furniture",
+          "scope": "Furniture and its characteristic parts",
+          "examples": [
+            "bench",
+            "wardrobe",
+            "arm of a chair"
+          ],
+          "boundary": "Use household_items for household linens."
+        },
+        {
+          "id": "household_items",
+          "name": "Household objects",
+          "scope": "Domestic supplies, linens, containers, locks and keys",
+          "examples": [
+            "towel",
+            "key",
+            "lock"
+          ],
+          "boundary": "Dedicated kitchen equipment goes under kitchenware."
+        },
+        {
+          "id": "appliances",
+          "name": "Home appliances",
+          "scope": "Machines for domestic tasks and their controls",
+          "examples": [
+            "fridge",
+            "washing machine",
+            "kettle"
+          ],
+          "boundary": "Personal digital devices go under devices."
+        },
+        {
+          "id": "chores",
+          "name": "Housework and laundry",
+          "scope": "Cleaning, tidying, laundry and waste disposal",
+          "examples": [
+            "sweep",
+            "do the dishes",
+            "recycling bin"
+          ],
+          "boundary": "Fixing an object goes under tools_repairs."
+        },
+        {
+          "id": "tools_repairs",
+          "name": "Tools and repairs",
+          "scope": "Tools, materials, maintenance and repair actions",
+          "examples": [
+            "spanner",
+            "nail",
+            "tighten a screw"
+          ],
+          "boundary": "Use chores for routine cleaning."
+        },
+        {
+          "id": "garden",
+          "name": "Gardening",
+          "scope": "Growing and tending plants, gardens and their tools",
+          "examples": [
+            "weed a bed",
+            "potting soil",
+            "garden fork"
+          ],
+          "boundary": "Use plants for plant names."
+        }
+      ]
+    },
+    {
+      "id": "dress",
+      "name": "Clothes and accessories",
+      "topics": [
+        {
+          "id": "clothing",
+          "name": "Clothing and fit",
+          "scope": "Garments, parts, fabrics, dressing, sizes, fit and alterations",
+          "examples": [
+            "sleeve",
+            "try on",
+            "too tight"
+          ],
+          "boundary": "Use measurements for general dimensions and shopping for retail alone."
+        },
+        {
+          "id": "accessories",
+          "name": "Footwear and accessories",
+          "scope": "Shoes, bags, jewellery and wearable accessories",
+          "examples": [
+            "boot",
+            "scarf",
+            "bracelet"
+          ],
+          "boundary": "Use appearance for physical features."
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "name": "Food and drink",
+      "topics": [
+        {
+          "id": "produce",
+          "name": "Fruit and vegetables",
+          "scope": "Fruit, vegetables, edible fungi, nuts and pulses",
+          "examples": [
+            "peach",
+            "onion",
+            "lentil"
+          ],
+          "boundary": "A tree or plant as such goes under plants."
+        },
+        {
+          "id": "staples",
+          "name": "Grains, bread and dairy",
+          "scope": "Grains, baked staples, dairy, eggs and alternatives",
+          "examples": [
+            "rice",
+            "loaf",
+            "yoghurt"
+          ],
+          "boundary": "Sweet pastries go under sweets."
+        },
+        {
+          "id": "meat_fish",
+          "name": "Meat and seafood",
+          "scope": "Foods from meat or seafood, including cuts",
+          "examples": [
+            "beef",
+            "fillet",
+            "prawn"
+          ],
+          "boundary": "Use animals for the living creature."
+        },
+        {
+          "id": "seasoning",
+          "name": "Flavourings and condiments",
+          "scope": "Herbs, spices, sauces, oils and seasonings",
+          "examples": [
+            "basil",
+            "vinegar",
+            "mustard"
+          ],
+          "boundary": "Use flavours for taste qualities."
+        },
+        {
+          "id": "sweets",
+          "name": "Sweets and desserts",
+          "scope": "Confectionery, desserts and sweet baked goods",
+          "examples": [
+            "chocolate",
+            "ice cream",
+            "tart"
+          ],
+          "boundary": "Plain bread belongs to staples."
+        },
+        {
+          "id": "drinks",
+          "name": "Drinks",
+          "scope": "Drinks and their varieties",
+          "examples": [
+            "water to drink",
+            "tea",
+            "beer"
+          ],
+          "boundary": "A cup belongs to kitchenware."
+        },
+        {
+          "id": "meals",
+          "name": "Meals and eating",
+          "scope": "Mealtimes, prepared dishes, eating, drinking and related habits",
+          "examples": [
+            "lunch",
+            "sip",
+            "chew"
+          ],
+          "boundary": "Use eating_out for service and ordering and body_functions for digestion."
+        },
+        {
+          "id": "flavours",
+          "name": "Taste and texture",
+          "scope": "Sensory qualities of food and drink",
+          "examples": [
+            "sour",
+            "crunchy",
+            "stale"
+          ],
+          "boundary": "A bitter memory does not qualify."
+        },
+        {
+          "id": "kitchenware",
+          "name": "Utensils and tableware",
+          "scope": "Cookware, eating utensils and serving vessels",
+          "examples": [
+            "pan",
+            "fork",
+            "mug"
+          ],
+          "boundary": "Electrical equipment goes under appliances."
+        },
+        {
+          "id": "cooking",
+          "name": "Preparing food",
+          "scope": "Kitchen actions, recipes and preparation methods",
+          "examples": [
+            "peel",
+            "bake",
+            "stir"
+          ],
+          "boundary": "Use meals for the finished dish."
+        },
+        {
+          "id": "eating_out",
+          "name": "Eating out",
+          "scope": "Dining venues, reservations, ordering and service",
+          "examples": [
+            "menu",
+            "book a table",
+            "tip a waiter"
+          ],
+          "boundary": "Food served in a restaurant gets no automatic tag."
+        },
+        {
+          "id": "diet",
+          "name": "Diets and allergies",
+          "scope": "Dietary restrictions, nutrition and food intolerance",
+          "examples": [
+            "vegan",
+            "gluten-free",
+            "calorie"
+          ],
+          "boundary": "A food name alone is insufficient."
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "name": "Travel and transport",
+      "topics": [
+        {
+          "id": "directions",
+          "name": "Finding the way",
+          "scope": "Route instructions, landmarks on routes and navigation",
+          "examples": [
+            "turn left",
+            "crossroads",
+            "map"
+          ],
+          "boundary": "Use position for static spatial relations."
+        },
+        {
+          "id": "tickets",
+          "name": "Tickets and connections",
+          "scope": "Journey bookings, tickets, changes and delays across modes",
+          "examples": [
+            "return ticket",
+            "connection",
+            "reschedule a journey"
+          ],
+          "boundary": "Event tickets go under events."
+        },
+        {
+          "id": "public_transport",
+          "name": "Buses and trains",
+          "scope": "Shared land transport, stops and timetables",
+          "examples": [
+            "platform",
+            "tram",
+            "change trains"
+          ],
+          "boundary": "A flight goes under air_travel."
+        },
+        {
+          "id": "driving",
+          "name": "Cars and roads",
+          "scope": "Road vehicles, parts, driving and traffic",
+          "examples": [
+            "steering wheel",
+            "park",
+            "traffic lights"
+          ],
+          "boundary": "Use directions for navigating a route."
+        },
+        {
+          "id": "walking_cycling",
+          "name": "Walking and cycling",
+          "scope": "Pedestrian and bicycle travel, paths and equipment",
+          "examples": [
+            "pavement",
+            "pedal",
+            "bike lane"
+          ],
+          "boundary": "Use exercise for fitness training."
+        },
+        {
+          "id": "air_travel",
+          "name": "Air travel",
+          "scope": "Passenger flights, airports, luggage handling and air journeys",
+          "examples": [
+            "boarding gate",
+            "flight",
+            "check in"
+          ],
+          "boundary": "Bird flight and aircraft mechanics alone are outside scope."
+        },
+        {
+          "id": "water_travel",
+          "name": "Travel by water",
+          "scope": "Boats, ports and journeys on water",
+          "examples": [
+            "ferry",
+            "sail",
+            "harbour"
+          ],
+          "boundary": "Fishing itself belongs to outdoor_activities."
+        },
+        {
+          "id": "travel_documents",
+          "name": "Passports and borders",
+          "scope": "Travel documents, border checks and customs",
+          "examples": [
+            "passport",
+            "visa",
+            "declare goods"
+          ],
+          "boundary": "General identity paperwork belongs to paperwork."
+        },
+        {
+          "id": "accommodation",
+          "name": "Staying away from home",
+          "scope": "Hotels, short stays, booking and guest services",
+          "examples": [
+            "hostel",
+            "reserve a room",
+            "check out"
+          ],
+          "boundary": "A long-term lease belongs to housing."
+        },
+        {
+          "id": "sightseeing",
+          "name": "Trips and sightseeing",
+          "scope": "Holidays, luggage, tours and visitor activities",
+          "examples": [
+            "suitcase",
+            "guided tour",
+            "souvenir"
+          ],
+          "boundary": "A place qualifies only if visiting is central."
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "name": "Places and services",
+      "topics": [
+        {
+          "id": "buildings_places",
+          "name": "Buildings and public places",
+          "scope": "Built places, monuments, shared spaces and neighbourhoods",
+          "examples": [
+            "castle",
+            "square",
+            "district"
+          ],
+          "boundary": "Use parts_of_home for individual rooms."
+        },
+        {
+          "id": "shopping",
+          "name": "Shops and shopping",
+          "scope": "Retail venues, choosing, buying and returning goods",
+          "examples": [
+            "bakery",
+            "discount",
+            "exchange an item"
+          ],
+          "boundary": "A purchasable object alone is insufficient."
+        },
+        {
+          "id": "payments",
+          "name": "Prices and payments",
+          "scope": "Prices, everyday spending, methods of payment and bills",
+          "examples": [
+            "cash",
+            "receipt",
+            "pay by card"
+          ],
+          "boundary": "Use banking for account operations."
+        },
+        {
+          "id": "banking",
+          "name": "Banking and personal finance",
+          "scope": "Accounts, saving, borrowing and managing a budget",
+          "examples": [
+            "bank",
+            "loan",
+            "withdraw money"
+          ],
+          "boundary": "Corporate accounts go under business."
+        },
+        {
+          "id": "post",
+          "name": "Post and delivery",
+          "scope": "Mail, parcels, shipping and collection",
+          "examples": [
+            "stamp",
+            "deliver",
+            "post office"
+          ],
+          "boundary": "The message itself goes under correspondence."
+        },
+        {
+          "id": "services",
+          "name": "Local services",
+          "scope": "Personal services, appointments and domestic utilities",
+          "examples": [
+            "hair salon",
+            "dry cleaner’s",
+            "electricity bill"
+          ],
+          "boundary": "Use healthcare for medical appointments."
+        },
+        {
+          "id": "emergencies",
+          "name": "Emergencies and safety",
+          "scope": "Warnings, rescue, hazards, natural disasters and urgent help",
+          "examples": [
+            "fire alarm",
+            "flood",
+            "earthquake"
+          ],
+          "boundary": "An ordinary illness alone is insufficient."
+        }
+      ]
+    },
+    {
+      "id": "study",
+      "name": "Education and work",
+      "topics": [
+        {
+          "id": "school",
+          "name": "School and the classroom",
+          "scope": "School life, teaching, subjects, homework and learning materials",
+          "examples": [
+            "pupil",
+            "homework",
+            "textbook"
+          ],
+          "boundary": "Use exams for assessment."
+        },
+        {
+          "id": "exams",
+          "name": "Exams and qualifications",
+          "scope": "Assessment, grades and credentials",
+          "examples": [
+            "mark a test",
+            "pass an exam",
+            "diploma"
+          ],
+          "boundary": "Use school for routine homework."
+        },
+        {
+          "id": "university",
+          "name": "College and university",
+          "scope": "Higher education, admission, campus and academic life",
+          "examples": [
+            "lecture hall",
+            "enrol",
+            "undergraduate"
+          ],
+          "boundary": "A subject alone belongs to school if taught as such."
+        },
+        {
+          "id": "jobs",
+          "name": "Occupations",
+          "scope": "Names of professions, trades and occupational roles",
+          "examples": [
+            "nurse",
+            "engineer",
+            "cashier"
+          ],
+          "boundary": "Use employment for employment status."
+        },
+        {
+          "id": "employment",
+          "name": "Finding and keeping a job",
+          "scope": "Recruitment, working conditions, schedules, pay and leave",
+          "examples": [
+            "CV",
+            "interview for a job",
+            "shift"
+          ],
+          "boundary": "Use workplace for performing the job."
+        },
+        {
+          "id": "workplace",
+          "name": "At work",
+          "scope": "Workplaces, tasks, collaboration and meetings",
+          "examples": [
+            "office",
+            "colleague",
+            "deadline"
+          ],
+          "boundary": "A general object in an office is insufficient."
+        },
+        {
+          "id": "business",
+          "name": "Running a business",
+          "scope": "Companies, trade, management, production and accounts",
+          "examples": [
+            "supplier",
+            "profit",
+            "run a firm"
+          ],
+          "boundary": "Personal finances belong to banking."
+        }
+      ]
+    },
+    {
+      "id": "communication",
+      "name": "Language and communication",
+      "topics": [
+        {
+          "id": "countries_languages",
+          "name": "Countries and languages",
+          "scope": "Country names, peoples, nationalities and language names",
+          "examples": [
+            "Brazil",
+            "Ukrainian",
+            "Portuguese"
+          ],
+          "boundary": "Use landscapes for natural features."
+        },
+        {
+          "id": "language",
+          "name": "Using language",
+          "scope": "Words, pronunciation, handwriting, writing systems and language learning",
+          "examples": [
+            "accent",
+            "spell",
+            "translate"
+          ],
+          "boundary": "Language names go under countries_languages."
+        },
+        {
+          "id": "conversation",
+          "name": "Conversation and calls",
+          "scope": "Speaking, listening, conversational interaction and ordinary phone calls",
+          "examples": [
+            "whisper",
+            "interrupt",
+            "answer the phone"
+          ],
+          "boundary": "A greeting formula alone takes a function. Use online_life for online platforms."
+        },
+        {
+          "id": "correspondence",
+          "name": "Letters and messages",
+          "scope": "Personal and formal messages, written exchanges and their parts",
+          "examples": [
+            "letter",
+            "reply",
+            "signature"
+          ],
+          "boundary": "Delivery goes under post."
+        },
+        {
+          "id": "news",
+          "name": "News and the media",
+          "scope": "Reporting, publishing news and consuming current affairs",
+          "examples": [
+            "headline",
+            "newspaper",
+            "broadcast news"
+          ],
+          "boundary": "Online platforms themselves go under online_life."
+        }
+      ]
+    },
+    {
+      "id": "digital",
+      "name": "Technology and online life",
+      "topics": [
+        {
+          "id": "devices",
+          "name": "Phones and computers",
+          "scope": "Consumer devices, components and accessories",
+          "examples": [
+            "laptop",
+            "charger",
+            "screen"
+          ],
+          "boundary": "Use appliances for domestic machines."
+        },
+        {
+          "id": "software",
+          "name": "Apps and files",
+          "scope": "Interfaces, software, files and routine operations",
+          "examples": [
+            "menu on a screen",
+            "save a file",
+            "app"
+          ],
+          "boundary": "Hardware belongs to devices."
+        },
+        {
+          "id": "internet",
+          "name": "Internet and accounts",
+          "scope": "Connections, websites, access, privacy and accounts",
+          "examples": [
+            "Wi-Fi",
+            "log in",
+            "password"
+          ],
+          "boundary": "Social interactions go under online_life."
+        },
+        {
+          "id": "online_life",
+          "name": "Social media and messaging",
+          "scope": "Online social interaction, calls and content sharing",
+          "examples": [
+            "video call",
+            "share a post",
+            "follower"
+          ],
+          "boundary": "A general written message goes under correspondence."
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "name": "Time and quantity",
+      "topics": [
+        {
+          "id": "clock",
+          "name": "Telling the time",
+          "scope": "Clock readings, parts of the day and time zones",
+          "examples": [
+            "noon",
+            "half past six",
+            "midnight"
+          ],
+          "boundary": "Use duration for elapsed time."
+        },
+        {
+          "id": "calendar",
+          "name": "Dates and relative time",
+          "scope": "Calendar periods, dates, seasons and time relative to now",
+          "examples": [
+            "yesterday",
+            "soon",
+            "next year"
+          ],
+          "boundary": "Clock readings go under clock and intervals under duration."
+        },
+        {
+          "id": "duration",
+          "name": "Duration and frequency",
+          "scope": "Elapsed time, repetition, intervals and regularity",
+          "examples": [
+            "an hour",
+            "often",
+            "daily"
+          ],
+          "boundary": "Clock readings go under clock."
+        },
+        {
+          "id": "plans",
+          "name": "Schedules and plans",
+          "scope": "Arrangements, sequencing, punctuality and changes of plan",
+          "examples": [
+            "postpone",
+            "on time",
+            "appointment"
+          ],
+          "boundary": "A tense marker alone is insufficient."
+        },
+        {
+          "id": "numbers",
+          "name": "Numbers and arithmetic",
+          "scope": "Cardinal and ordinal numbers, fractions and operations",
+          "examples": [
+            "seven",
+            "third",
+            "subtract"
+          ],
+          "boundary": "Use quantity for imprecise amounts."
+        },
+        {
+          "id": "quantity",
+          "name": "Amounts and portions",
+          "scope": "Approximate amounts, portions and countable units",
+          "examples": [
+            "a few",
+            "handful",
+            "dozen"
+          ],
+          "boundary": "Use measurements for physical units."
+        },
+        {
+          "id": "measurements",
+          "name": "Size and measurement",
+          "scope": "Dimensions, weight, volume, temperature and their units",
+          "examples": [
+            "metre",
+            "weigh",
+            "degree Celsius"
+          ],
+          "boundary": "Clothing fit goes under clothing."
+        }
+      ]
+    },
+    {
+      "id": "description",
+      "name": "Describing the world",
+      "topics": [
+        {
+          "id": "colours",
+          "name": "Colours and shades",
+          "scope": "Colours, saturation and shades",
+          "examples": [
+            "blue",
+            "pale",
+            "navy blue"
+          ],
+          "boundary": "A colour used only figuratively is insufficient."
+        },
+        {
+          "id": "shapes",
+          "name": "Shapes and patterns",
+          "scope": "Visible forms, outlines and repeating designs",
+          "examples": [
+            "round",
+            "triangle",
+            "striped"
+          ],
+          "boundary": "A specialist construction such as a geometric radius is outside scope."
+        },
+        {
+          "id": "materials",
+          "name": "Materials and surfaces",
+          "scope": "Substances used to make things and surface qualities",
+          "examples": [
+            "wood",
+            "steel",
+            "rough"
+          ],
+          "boundary": "Use flavours for food texture."
+        },
+        {
+          "id": "object_qualities",
+          "name": "Physical states of things",
+          "scope": "Condition, age, temperature, weight, fullness and other physical states",
+          "examples": [
+            "broken",
+            "wet",
+            "empty"
+          ],
+          "boundary": "Use colours, shapes or flavours for specific qualities and measurements for measured values."
+        },
+        {
+          "id": "position",
+          "name": "Position and distance",
+          "scope": "Spatial relations, orientation and relative distance",
+          "examples": [
+            "under",
+            "nearby",
+            "upside down"
+          ],
+          "boundary": "Use directions for route instructions."
+        },
+        {
+          "id": "movement",
+          "name": "Movement and posture",
+          "scope": "Basic motion, manner, direction of motion, arrival, departure and posture",
+          "examples": [
+            "come",
+            "leave",
+            "sit down"
+          ],
+          "boundary": "Use directions for route instructions. Figurative price rises are outside scope."
+        },
+        {
+          "id": "handling",
+          "name": "Handling and exchanging objects",
+          "scope": "Manipulating, giving, lending, borrowing, looking for, losing and finding things",
+          "examples": [
+            "carry",
+            "borrow a pen",
+            "find a key"
+          ],
+          "boundary": "Use banking for a financial loan."
+        },
+        {
+          "id": "light_sound",
+          "name": "Light and sound",
+          "scope": "Illumination, noises and their qualities",
+          "examples": [
+            "bright",
+            "shadow",
+            "loud"
+          ],
+          "boundary": "Use senses for acts of perception."
+        }
+      ]
+    },
+    {
+      "id": "nature",
+      "name": "Nature and the environment",
+      "topics": [
+        {
+          "id": "weather",
+          "name": "Weather and temperature",
+          "scope": "Weather events and ordinary descriptions of outdoor temperature",
+          "examples": [
+            "fog",
+            "rain",
+            "cold"
+          ],
+          "boundary": "A cold personality goes under personality."
+        },
+        {
+          "id": "landscapes",
+          "name": "Land and water",
+          "scope": "Terrain, natural features and bodies of water",
+          "examples": [
+            "mountain",
+            "river bank",
+            "lake"
+          ],
+          "boundary": "Built spaces go under buildings_places."
+        },
+        {
+          "id": "animals",
+          "name": "Animals",
+          "scope": "Wild and domestic animals, distinctive anatomy and behaviour",
+          "examples": [
+            "fox",
+            "wing",
+            "bark"
+          ],
+          "boundary": "Use meat_fish for food senses."
+        },
+        {
+          "id": "pets",
+          "name": "Keeping pets",
+          "scope": "Companion animals as pets, their care and equipment",
+          "examples": [
+            "puppy",
+            "lead for a dog",
+            "vet visit"
+          ],
+          "boundary": "Animal names alone usually take animals."
+        },
+        {
+          "id": "plants",
+          "name": "Plants and trees",
+          "scope": "Plants, trees, their parts and life cycles",
+          "examples": [
+            "oak",
+            "leaf",
+            "bloom"
+          ],
+          "boundary": "Food senses of crops belong to produce."
+        },
+        {
+          "id": "farming",
+          "name": "Farms and food production",
+          "scope": "Farms, livestock, crops, commercial fishing and food production",
+          "examples": [
+            "barn",
+            "harvest",
+            "milk a cow"
+          ],
+          "boundary": "Home cultivation goes under garden."
+        },
+        {
+          "id": "space",
+          "name": "Sky and space",
+          "scope": "Celestial bodies and everyday sky phenomena",
+          "examples": [
+            "moon",
+            "planet",
+            "eclipse"
+          ],
+          "boundary": "A forecast belongs to weather."
+        },
+        {
+          "id": "environment",
+          "name": "Environment and resources",
+          "scope": "Pollution, energy, conservation and climate change",
+          "examples": [
+            "recycle",
+            "drought",
+            "renewable energy"
+          ],
+          "boundary": "Daily forecasts go under weather."
+        }
+      ]
+    },
+    {
+      "id": "leisure",
+      "name": "Leisure, sport and culture",
+      "topics": [
+        {
+          "id": "sports",
+          "name": "Sports and competitions",
+          "scope": "Sports, rules, teams, equipment and competitive results",
+          "examples": [
+            "goal",
+            "referee",
+            "win a match"
+          ],
+          "boundary": "Fitness drills go under exercise unless sport-specific."
+        },
+        {
+          "id": "games",
+          "name": "Games and play",
+          "scope": "Toys, games, gambling and play",
+          "examples": [
+            "playing card",
+            "chess",
+            "roll dice"
+          ],
+          "boundary": "A competitive sport takes sports."
+        },
+        {
+          "id": "outdoor_activities",
+          "name": "Outdoor activities",
+          "scope": "Outdoor pursuits, equipment and the catch from a fishing trip",
+          "examples": [
+            "hike",
+            "camping tent",
+            "go fishing"
+          ],
+          "boundary": "Commercial fishing goes under farming."
+        },
+        {
+          "id": "music",
+          "name": "Music and dance",
+          "scope": "Listening, singing, playing instruments and dancing",
+          "examples": [
+            "guitar",
+            "melody",
+            "dance"
+          ],
+          "boundary": "Use events for general performance arrangements."
+        },
+        {
+          "id": "reading",
+          "name": "Books and reading",
+          "scope": "Books, genres, stories and reading for pleasure",
+          "examples": [
+            "novel",
+            "comic",
+            "chapter"
+          ],
+          "boundary": "News reporting goes under news."
+        },
+        {
+          "id": "screen_stage",
+          "name": "Film, TV and theatre",
+          "scope": "Screen and stage entertainment, production and audiences",
+          "examples": [
+            "movie",
+            "episode",
+            "stage play"
+          ],
+          "boundary": "A general social post goes under online_life."
+        },
+        {
+          "id": "arts_crafts",
+          "name": "Art, crafts and photography",
+          "scope": "Visual arts, making things and taking pictures",
+          "examples": [
+            "paint a portrait",
+            "knit",
+            "photograph"
+          ],
+          "boundary": "Household maintenance goes under tools_repairs."
+        },
+        {
+          "id": "events",
+          "name": "Shows and live events",
+          "scope": "Public performances, reservations, admission and audiences",
+          "examples": [
+            "concert",
+            "book a performer",
+            "front row"
+          ],
+          "boundary": "Personal milestones go under celebrations."
+        },
+        {
+          "id": "celebrations",
+          "name": "Celebrations and ceremonies",
+          "scope": "Festivals, parties, ceremonies, customs and personal milestones",
+          "examples": [
+            "wedding",
+            "funeral",
+            "name day"
+          ],
+          "boundary": "Time off for travel goes under sightseeing."
+        }
+      ]
+    },
+    {
+      "id": "society",
+      "name": "Society and public life",
+      "topics": [
+        {
+          "id": "paperwork",
+          "name": "Personal details and documents",
+          "scope": "Names, patronymics, addresses, birth dates, marital status, forms and permits",
+          "examples": [
+            "surname",
+            "be called",
+            "ID card"
+          ],
+          "boundary": "Use travel_documents for crossing a border."
+        },
+        {
+          "id": "government",
+          "name": "Government and elections",
+          "scope": "Public institutions, leaders, voting and political activity",
+          "examples": [
+            "mayor",
+            "monarch",
+            "vote"
+          ],
+          "boundary": "Use law for judicial procedures."
+        },
+        {
+          "id": "law",
+          "name": "Rights and the law",
+          "scope": "Legal rights, obligations, courts and legal decisions",
+          "examples": [
+            "court",
+            "sue",
+            "verdict"
+          ],
+          "boundary": "Use crime for the offence and police response."
+        },
+        {
+          "id": "crime",
+          "name": "Crime and policing",
+          "scope": "Offences, policing, investigation and punishment",
+          "examples": [
+            "theft",
+            "arrest",
+            "prison"
+          ],
+          "boundary": "An ordinary loss is insufficient."
+        },
+        {
+          "id": "community",
+          "name": "Community and social issues",
+          "scope": "Civic action, social conditions, migration, disability, accessibility and inclusion",
+          "examples": [
+            "volunteer",
+            "refugee",
+            "wheelchair access"
+          ],
+          "boundary": "Disability alone does not imply illness."
+        },
+        {
+          "id": "beliefs",
+          "name": "Religion and beliefs",
+          "scope": "Worship, spiritual beliefs, practices and places of worship",
+          "examples": [
+            "pray",
+            "mosque",
+            "faith"
+          ],
+          "boundary": "A personal opinion alone is insufficient."
+        },
+        {
+          "id": "conflict",
+          "name": "War and peace",
+          "scope": "Armed conflict, weapons, peace and their effects",
+          "examples": [
+            "bow as a weapon",
+            "arm troops",
+            "ceasefire"
+          ],
+          "boundary": "Personal arguments go under conversation when verbal."
+        }
+      ]
+    }
+  ]
+}

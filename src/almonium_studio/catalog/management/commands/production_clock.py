@@ -12,9 +12,11 @@ writes that down for the dashboard (jobs/servers.py, jobs/queues.py).
 import logging
 import time
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import connections
 
+from almonium_studio.dictionary.tasks import advance_classifications
 from almonium_studio.extras.tasks import queue_cover_maintenance
 from almonium_studio.jobs.janitor import close_text_jobs_left_behind, restart_readings_left_behind
 from almonium_studio.jobs.queues import look_at_queues
@@ -43,6 +45,7 @@ class Command(BaseCommand):
             return
         told = None
         next_covers = 0
+        next_classification = 0
         while True:
             # one failing does not cost the others their round
             self._sent("its look for jobs left behind", close_text_jobs_left_behind)
@@ -50,6 +53,12 @@ class Command(BaseCommand):
             if time.monotonic() >= next_covers:
                 self._sent("the cover searches and museum updates", queue_cover_maintenance)
                 next_covers = time.monotonic() + 6 * 3600
+            if settings.FACTORY_ENABLED and time.monotonic() >= next_classification:
+                self._sent(
+                    "the dictionary classifications",
+                    lambda: advance_classifications.apply_async(expires=120),
+                )
+                next_classification = time.monotonic() + 120
             waited = self._sent("the waiting jobs", send_due)
             if waited:
                 self.stdout.write(f"Sent {waited} waiting job(s).")
