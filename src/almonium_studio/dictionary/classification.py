@@ -91,9 +91,14 @@ def decisions(targets, text):
     return {**revision(), "rows": results}
 
 
+def enabled():
+    """Only the automatic dictionary publisher may claim work from the shared queue."""
+    return settings.FACTORY_ENABLED and settings.LEXICON_PUBLISH_TARGETS == ["dictionary"]
+
+
 def advance():
     secret = os.getenv("ALMONIUM_STUDIO_PUBLISHER_SECRET")
-    if not (settings.FACTORY_ENABLED and settings.LEXICON_URL and secret):
+    if not (enabled() and settings.LEXICON_URL and secret):
         return
     if gateway.unavailable(gateway.route(seat("codex:sol:medium"))):
         return

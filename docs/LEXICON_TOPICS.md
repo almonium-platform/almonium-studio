@@ -359,6 +359,9 @@ change invalidates that input. A change to audio or translations alone does
 not. Previous tags on a surviving key stay available until the new decision
 arrives. Retired keys cannot match a live deck.
 
+Only the automatic publisher runs this loop. Both the clock and worker require
+`FACTORY_ENABLED` and `LEXICON_PUBLISH_TARGETS=dictionary`. A local Studio
+with the publisher key cannot compete for work with its default empty targets.
 Every two minutes the production clock dispatches a short task to Studio.
 It takes up to eight language batches through the publisher-signed
 `/internal/lexicon/classifications/take` endpoint. Batches aim for 100 senses

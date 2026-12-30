@@ -78,8 +78,16 @@ def test_refuses_invalid_answers(row):
         decks.decisions([("key", "sha")], json.dumps({"rows": [row]}))
 
 
-def test_disabled_clock_never_takes_work(settings, monkeypatch):
-    settings.FACTORY_ENABLED = False
+@pytest.mark.parametrize(
+    ("factory", "targets"),
+    [(False, ["dictionary"]), (True, []), (True, ["local"]), (True, ["local", "dictionary"])],
+)
+def test_disabled_clock_never_takes_work(settings, monkeypatch, factory, targets):
+    settings.FACTORY_ENABLED = factory
+    settings.LEXICON_PUBLISH_TARGETS = targets
+    settings.LEXICON_URL = "https://dictionary.invalid"
+    settings.AI_PLANS = "codex"
+    monkeypatch.setenv("ALMONIUM_STUDIO_PUBLISHER_SECRET", "test")
     monkeypatch.setattr(decks, "post", lambda *args: pytest.fail("no calls"))
     decks.advance()
 
@@ -88,6 +96,7 @@ def test_disabled_clock_never_takes_work(settings, monkeypatch):
 def test_queue_recovers_after_allowance_wait_and_reuses_answer_after_lost_ack(
     settings, monkeypatch
 ):
+    settings.LEXICON_PUBLISH_TARGETS = ["dictionary"]
     settings.FACTORY_ENABLED = True
     settings.LEXICON_URL = "https://dictionary.invalid"
     settings.AI_PLANS = "codex"
@@ -138,6 +147,7 @@ def test_queue_recovers_after_allowance_wait_and_reuses_answer_after_lost_ack(
 
 
 def test_bad_cached_answer_is_held_without_blocking_next_batch(settings, monkeypatch):
+    settings.LEXICON_PUBLISH_TARGETS = ["dictionary"]
     settings.FACTORY_ENABLED = True
     settings.LEXICON_URL = "https://dictionary.invalid"
     settings.AI_PLANS = "codex"
@@ -170,6 +180,7 @@ def test_clock_sends_expiring_work_every_two_minutes(settings, monkeypatch):
 
     now = [0]
     sent = []
+    settings.LEXICON_PUBLISH_TARGETS = ["dictionary"]
     settings.FACTORY_ENABLED = True
     clock = production_clock.Command()
     monkeypatch.setattr(production_clock, "time", SimpleNamespace(monotonic=lambda: now[0]))
