@@ -1,0 +1,1 @@
+<a class="status status-{{ edition.status }}" href="{% url 'catalog:edition-detail' edition.pk %}" title="{{ edition.get_edition_type_display }} · {{ level }} · {{ edition.get_status_display }}" aria-label="{{ edition.get_edition_type_display }} · {{ level }} · {{ edition.get_status_display }}">{% if edition.status == "published" %}●{% else %}○{% endif %} {{ level }}</a>

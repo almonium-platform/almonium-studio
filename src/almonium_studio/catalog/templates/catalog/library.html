@@ -1,0 +1,118 @@
+{% extends "catalog/base.html" %}
+{% load static catalog_extras %}
+{% block title %}Library overview · Almonium Studio{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'catalog/library.css' %}">
+<script defer src="{% static 'catalog/library.js' %}"></script>
+{% endblock %}
+{% block content %}
+<div class="library">
+  <div class="page-heading">
+    <div><a class="eyebrow" href="{% url 'catalog:dashboard' %}">Public catalogue</a><h1>Library overview</h1></div>
+    <a href="{% url 'catalog:coverage' %}">Published coverage →</a>
+  </div>
+  <form method="get" id="library-filters">
+    <div class="lib-tools">
+      <input type="search" name="q" aria-label="Title, author or slug" placeholder="Title, author or slug" value="{{ q }}">
+      <select name="lang" aria-label="Original language">
+        <option value="">All originals</option>
+        {% for code, label in languages %}<option value="{{ code }}"{% if lang == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="translated" aria-label="Translation language">
+        <option value="">Any target</option>
+        {% for code, label in translations %}<option value="{{ code }}"{% if translated == code %} selected{% endif %}>Into {{ label }}</option>{% endfor %}
+      </select>
+      <select name="sort" aria-label="Sort">
+        <option value="">By title</option>
+        <option value="short"{% if sort == "short" %} selected{% endif %}>Shortest first</option>
+        <option value="score"{% if sort == "score" %} selected{% endif %}>Highest score first</option>
+      </select>
+      <label title="Published originals only. Excludes long books, paused books, spending holds and works with active runs."><input type="checkbox" name="shortlist" value="1"{% if shortlist %} checked{% endif %}> Shortlist only</label>
+      <button class="button button-small" type="submit" name="show" value="{{ show }}">Apply</button>
+      <a href="{% url 'catalog:library' %}">Reset</a>
+    </div>
+    <div class="lib-stages">
+      {% for item in stages %}
+      <button type="submit" name="show" value="{{ item.value }}" aria-pressed="{{ item.active|yesno:'true,false' }}">
+        <strong>{{ item.count }}</strong>{{ item.label }}
+      </button>
+      {% endfor %}
+    </div>
+    <div class="lib-options">
+      <div><strong>Probes</strong>
+        {% for item in probes %}
+        <button type="submit" name="show" value="{{ item.value }}" aria-pressed="{{ item.active|yesno:'true,false' }}">
+          {% if 'passed' in item.key %}<b class="lib-ok">✓</b>{% else %}<b class="lib-fail">×</b>{% endif %} {{ item.label }} <b>{{ item.count }}</b>
+        </button>
+        {% endfor %}
+      </div>
+      <div><strong>Backlog</strong>
+        {% for item in gaps %}
+        <button type="submit" name="show" value="{{ item.value }}" aria-pressed="{{ item.active|yesno:'true,false' }}">{{ item.label }} <b>{{ item.count }}</b></button>
+        {% endfor %}
+      </div>
+    </div>
+  </form>
+  <details class="lib-help">
+    <summary>How counts and filters work</summary>
+    <p>Each public work with an original counts once per category. Counts follow the search, languages and shortlist. Select several categories to find books matching all of them. The shortlist keeps published originals and skips long books, paused books, spending holds and active jobs.</p>
+    <p>Dry imports came in for the shelf alone and have no chapter analysis, level, summary, pitch, subjects, probes or writing yet. Offline vocabulary counts can already exist. Analysis shows recorded successes or saved results on the original. Senses shows how many chapters of a published original have a saved dictionary analysis.</p>
+    <p>One chapter means a written Studio sample, sometimes a short opening plus the next chapter or a whole tale. Samples skip probes. Full adaptations show the level targeted. Probe gaps start from the original or a reached level and exclude lower levels already tried or written in full. Missing English shows non-English originals without a written English translation, human or machine.</p>
+  </details>
+  <div class="lib-results">
+    <h2>{{ matched }} of {{ total }} books</h2>
+    {% if matched %}
+      <span class="muted">● Published &nbsp; ○ Written, unpublished</span>
+      <button class="button button-small button-secondary" id="copy-backlog" type="button">Copy {{ matched }} source slug{{ matched|pluralize }}</button>
+      <span role="status" id="copy-result"></span>
+    {% endif %}
+  </div>
+  {% if matched %}
+  <textarea readonly hidden id="library-slugs" aria-label="Matching source slugs">{{ slugs }}</textarea>
+  <div class="table-scroll lib-scroll">
+    <table>
+      <thead><tr>
+        <th scope="col">Original</th><th scope="col">Chapters</th><th scope="col">Vocab</th><th scope="col">Senses</th>
+        <th scope="col">B2 probe</th><th scope="col">B1 probe</th>
+        <th scope="col">Sample</th><th scope="col">Full book</th><th scope="col">Translations</th>
+      </tr></thead>
+      <tbody>
+        {% for book in rows %}
+        <tr>
+          <th scope="row">
+            <a href="{% url 'catalog:edition-detail' book.source.id %}">{{ book.work.title }}</a>
+            {% if "dry" in book.flags %}<span class="status">Dry</span>{% endif %}
+            <small>{{ book.work.author }} · {{ book.source.language|upper }}{% if book.source.cefr_level %} {{ book.source.cefr_level }}{% endif %} · {{ book.source.word_count|thousands }} words{% if book.work.shelf_score %} · ★ {{ book.work.shelf_score }}{% endif %}</small>
+            {% if book.cautions %}<small class="lib-warning">{{ book.cautions|join:" · " }}</small>{% endif %}
+          </th>
+          <td>{% if "chapters" in book.flags %}<b class="lib-ok" aria-label="Chapter analysis complete" title="Chapter analysis complete">✓</b>{% else %}–{% endif %}</td>
+          <td>{% if "vocabulary" in book.flags %}<b class="lib-ok" aria-label="Vocabulary complete" title="Vocabulary complete">✓</b>{% else %}–{% endif %}</td>
+          <td>{% if book.source.can_resolve %}{{ book.source.resolved }}/{{ book.source.chapter_count }}{% else %}–{% endif %}</td>
+          {% for level, verdict in book.probe_cells %}
+          <td>
+            {% if verdict == "passed" %}<b class="lib-ok" title="{{ level }} passed" aria-label="{{ level }} passed">✓</b>
+            {% elif verdict == "failed" %}<b class="lib-fail" title="{{ level }} failed" aria-label="{{ level }} failed">×</b>
+            {% elif verdict %}<small>{{ verdict }}</small>
+            {% elif level == "B1" and "lower" in book.flags or level == "B2" and "no-B2" in book.flags %}<span class="lib-warning">No probe</span>
+            {% else %}–{% endif %}
+          </td>
+          {% endfor %}
+          <td>{% for level, edition in book.samples %}{% include "catalog/_library_badge.html" %}{% empty %}–{% endfor %}</td>
+          <td>{% for level, edition in book.full %}{% include "catalog/_library_badge.html" %}{% empty %}–{% endfor %}</td>
+          <td>{% for edition in book.translations %}{% include "catalog/_library_badge.html" with level=edition.language|upper %}{% empty %}–{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if next_page %}
+    <form method="get" class="lib-more">
+      <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="lang" value="{{ lang }}">
+      <input type="hidden" name="translated" value="{{ translated }}"><input type="hidden" name="sort" value="{{ sort }}">
+      <input type="hidden" name="shortlist" value="{{ shortlist|yesno:'1,0' }}"><input type="hidden" name="show" value="{{ show }}">
+      <button class="button button-small" type="submit" name="page" value="{{ next_page }}">Show more · {{ rows|length }} of {{ matched }}</button>
+    </form>
+  {% endif %}
+  {% else %}<p>No books match these filters. <a href="{% url 'catalog:library' %}">Show all books</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -26,6 +26,7 @@ from almonium_studio.catalog.forms import (
     EditionUploadForm,
     ParallelTranslationForm,
 )
+from almonium_studio.catalog.library import overview
 from almonium_studio.catalog.metadata import (
     METADATA_FIELDS,
     PROVENANCE_AI,
@@ -127,6 +128,12 @@ def dashboard(request: HttpRequest) -> HttpResponse:
             **_entries_context(),
         },
     )
+
+
+@staff_member_required
+@require_GET
+def library_overview(request: HttpRequest) -> HttpResponse:
+    return render(request, "catalog/library.html", overview(request.GET))
 
 
 @staff_member_required

@@ -21,6 +21,7 @@
     {% with at=request.resolver_match.url_name %}
     <nav aria-label="Studio">
       <a href="{% url 'catalog:dashboard' %}"{% if at == "dashboard" %} aria-current="page"{% endif %}>Public catalogue</a>
+      <a href="{% url 'catalog:library' %}"{% if at == "library" %} aria-current="page"{% endif %}>Library overview</a>
       <a href="{% url 'catalog:operations' %}"{% if at == "operations" %} aria-current="page"{% endif %}>Operations</a>
       <a href="{% url 'catalog:spending' %}"{% if at == "spending" %} aria-current="page"{% endif %}>Spending</a>
       <a href="{% url 'catalog:private-imports' %}"{% if at == "private-imports" %} aria-current="page"{% endif %}>User imports</a>
