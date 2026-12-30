@@ -622,10 +622,28 @@ def edits(edition: Edition, findings: list[dict]) -> dict:
         if not row["ours"]:
             # a word joined to the next one by its own last character needs no space: "t-", "l'"
             new += "" if new.endswith(("-", "'", "’")) else " "
-        elif not new and block.text[end : end + 1] == " ":
-            end += 1
+        elif not new:
+            end = _without(block.text, start, end)
+            if end is None:
+                continue
         found.setdefault(block.pk, []).append(Edit(start, end, new))
     return {pk: sorted(rows) for pk, rows in found.items()}
+
+
+def _without(text: str, start: int, end: int) -> int | None:
+    """Where the removal of a word ends: with the space after it.
+
+    A word that stands between a space and a mark ("havia duvidar; duvidar; toda", the first
+    one) cannot be taken out by itself: "havia ; duvidar" is what *O Alienista* read for half
+    an hour on 30 December 2026. Which of the two marks goes with it is a reader's call, so
+    such a place is left as it is (``None``).
+    """
+
+    if text[end : end + 1] == " ":
+        return end + 1
+    if text[end : end + 1] in tuple(";:,.!?…") and text[start - 1 : start] == " ":
+        return None
+    return end
 
 
 def _near(text: str, tail: bool) -> str:
@@ -662,8 +680,10 @@ def _level_edit(text: str, row: dict) -> Edit | None:
             return None
     start = text.index(old) + len(before)
     end = start + len(row["ours"])
-    if not read and text[end : end + 1] == " ":
-        end += 1
+    if not read:
+        end = _without(text, start, end)
+        if end is None:
+            return None
     return Edit(start, end, read)
 
 

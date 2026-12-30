@@ -26,6 +26,9 @@ keeps only what is open. Cross-repository work names its repository.
 - A lost stretch is no longer put into a level, and a level is corrected only where the
   original is (`cross_check._level_edit`, `standing`): two levels of *Little Women* read two
   restored stretches twice for twenty minutes on 30 December, mended by hand the same hour.
+- A doubled word that stands before a punctuation mark is no longer taken out by the
+  comparison (`cross_check._without`): one of 256 corrections of 30 December left a stray
+  semicolon in *O Alienista*.
 - A copy that exists only on a site the Studio does not download from is kept as its words
   (`other_copy --text`, migration `0135`), and a doubt that was only noted is looked at again
   once the book has a copy (`doubts --queue --again`).

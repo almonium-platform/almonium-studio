@@ -5448,6 +5448,10 @@ Three things the pass over all 260 published originals (29 December) showed.
   an hour before in the levels' wording, were given the original's sentences as well and read
   them twice for twenty minutes (`cross_check._level_edit`; `--apply` names the levels to be
   done by hand). A single lost word still goes into a level where the same words stand.
+- **A doubled word before a mark is left to a reader.** "havia duvidar; duvidar; toda": the
+  first word taken out by itself leaves "havia ; duvidar", which *O Alienista* read for half an
+  hour on 30 December. Which mark goes with the word is not the comparison's to say, so such a
+  place stays in the list and is not changed (`cross_check._without`).
 - **A level is corrected only where the original is.** A finding whose words the original no
   longer has as the comparison saw them was mended since, and its levels with it: it is
   skipped in both (`cross_check.standing`). The two *Little Women* stretches were such

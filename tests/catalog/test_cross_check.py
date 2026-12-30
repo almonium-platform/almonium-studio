@@ -624,3 +624,32 @@ def test_a_place_the_original_no_longer_has_is_not_corrected_in_its_levels(sourc
 
     assert cross_check.correct(source, [finding]) == (0, 0)
     assert level.blocks.get(block_id="c1.p13").text == OURS
+
+
+def _doubled(text, word):
+    start = text.index(word)
+    end = start + len(word)
+    return {
+        "block": "c1.p13",
+        "start": start,
+        "ours": word,
+        "read": "",
+        "before": text[max(0, start - 60) : start],
+        "after": text[end : end + 40],
+        "correct": True,
+    }
+
+
+def test_a_doubled_word_before_a_mark_is_left_to_a_reader(source):
+    text = "There was no doubting; doubting; the whole town knew it."
+    source.blocks.filter(block_id="c1.p13").update(text=text)
+    row = _doubled(text, "doubting")
+
+    # taking the word out alone would leave "no ; doubting"
+    assert cross_check.edits(source, [row]) == {}
+    assert cross_check._level_edit(text, row) is None
+
+    plain = "He went down to to the sea that evening."
+    source.blocks.filter(block_id="c1.p13").update(text=plain)
+    ((gone,),) = cross_check.edits(source, [_doubled(plain, "to")]).values()
+    assert plain[: gone.start] + plain[gone.end :] == "He went down to the sea that evening."
