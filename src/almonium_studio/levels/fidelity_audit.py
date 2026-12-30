@@ -1907,9 +1907,12 @@ def _findings_context(edition: Edition, run: PipelineRun, context: dict) -> None
     context["fidelity_applicable"] = sum(f.writes_a_correction for f in findings)
 
 
-def fidelity_gate(edition: Edition) -> tuple[bool, PipelineRun | None]:
+def fidelity_gate(
+    edition: Edition, *, context: dict | None = None
+) -> tuple[bool, PipelineRun | None]:
     """Whether the current text has a completed audit with no open material findings."""
 
-    context = audit_context(edition)
+    if context is None:
+        context = audit_context(edition)
     passed = context["fidelity_audit_state"] == "current" and not context["fidelity_open_findings"]
     return passed, context["fidelity_audit_run"]

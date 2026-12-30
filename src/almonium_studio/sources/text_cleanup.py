@@ -1533,6 +1533,15 @@ def clean(
         _rehome_links(editions, states, counts)
     for state in states:
         state.carry(counts)
+    # Carrying the difficulty readings can refresh the floor while the fidelity
+    # audit still points at the old text. Check once both have moved for all levels.
+    if any(
+        state.edition.edition_type == Edition.EditionType.ADAPTATION and not state.light
+        for state in states
+    ):
+        from almonium_studio.levels.adaptation_floor import refresh_adaptation_floor
+
+        refresh_adaptation_floor(source.work)
     _carry_link_runs([(run, *_fresh(two)) for run, *two in runs])
     for state in states:
         state.verify()

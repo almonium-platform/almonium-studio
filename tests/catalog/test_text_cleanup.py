@@ -236,6 +236,26 @@ def test_a_mark_inside_a_sentence_goes_and_its_readings_links_and_glosses_stay(f
     assert review.input_hash == review_plan(translation)["hash"]
 
 
+def test_the_floor_stands_after_the_readings_and_audit_have_both_moved(family, settings):
+    from almonium_studio.levels.fidelity_audit import queue_edition_audit, run_edition_audit
+    from tests.catalog.test_adaptation_floor import Auditor
+
+    settings.OPENAI_API_KEY = "fake"
+    original, level, translation = family
+    run = queue_edition_audit(level.pk)
+    run_edition_audit(run.id, provider=Auditor())
+    original.work.refresh_from_db()
+    assert original.work.adapts_to == "B1"
+    edits = {
+        one.blocks.get(block_id="c3.p1").pk: [Edit(0, 5 if one != translation else 3)]
+        for one in family
+    }
+    clean(original, Cleaning(reason="test", edits=edits), apply=True)
+    original.work.refresh_from_db()
+    assert original.work.adapts_to == "B1"
+    assert original.work.adaptation_evidence["levels"]["B1"]["fidelity_run_id"] == str(run.id)
+
+
 def test_a_corrected_word_does_not_buy_the_books_guide_again(family):
     from almonium_studio.extras import book_summaries
 

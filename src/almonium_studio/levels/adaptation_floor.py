@@ -21,7 +21,14 @@ from almonium_studio.ai import gateway
 from almonium_studio.ai.adaptation import pilot_prompt
 from almonium_studio.ai.cli_calls import recorded_error
 from almonium_studio.ai.models import by_line
-from almonium_studio.catalog.models import Chapter, ContentBlock, Edition, PipelineRun, Work
+from almonium_studio.catalog.models import (
+    Chapter,
+    ContentBlock,
+    Edition,
+    EditionTombstone,
+    PipelineRun,
+    Work,
+)
 from almonium_studio.difficulty.chapter_analysis import analysis_context
 from almonium_studio.difficulty.chapter_projections import LEVELS
 from almonium_studio.jobs import outbox
@@ -543,8 +550,8 @@ def edition_gates(edition: Edition) -> dict:
     analysis = analysis_context(edition)
     quality = adaptation_quality(edition, analysis)
     difficulty_ok = bool(target) and not quality.get("adaptation_blocker")
-    fidelity_ok, audit = fidelity_gate(edition)
     audit_state = audit_context(edition)
+    fidelity_ok, audit = fidelity_gate(edition, context=audit_state)
     return {
         "level": target,
         "difficulty_ok": difficulty_ok,
@@ -572,25 +579,60 @@ def edition_reached(edition: Edition) -> dict | None:
         "edition_id": str(edition.id),
         "edition_slug": edition.slug,
         "edition_status": edition.status,
-        "difficulty_run_id": str(gates["difficulty_run"].id),
+        "difficulty_run_id": str(gates["difficulty_run"].id) if gates["difficulty_run"] else None,
         "fidelity_run_id": str(gates["fidelity_run"].id),
     }
 
 
-def refresh_adaptation_floor(work: Work) -> Work:
-    """Recompute ``adapts_to`` from the editions and probes that exist right now."""
+def _imported_levels(work: Work, adaptations: list[Edition]) -> dict[str, dict]:
+    """Keep verdicts that arrived without their edition or its working records.
+
+    A bundle can contain only one branch of the work. Reader copies carry just
+    the reached levels. Full copies include the runs and can be checked here.
+    """
+    previous = work.adaptation_evidence.get("levels") or {}
+    if not previous or not work.editions.filter(promoted_from__gt="").exists():
+        return {}
+    by_id = {str(edition.pk): edition for edition in adaptations}
+    kept = {}
+    for level, entry in previous.items():
+        if entry.get("state") != "reached":
+            continue
+        pk = entry.get("edition_id")
+        edition = by_id.get(pk)
+        if edition is None:
+            if not pk or not EditionTombstone.objects.filter(edition_id=pk).exists():
+                kept[level] = entry
+        elif (
+            edition.promoted_from
+            and not edition.withdrawal_requested_at
+            and not edition.sample
+            and edition.literary_register != Edition.LiteraryRegister.LIGHTLY_MODERNISED
+            and (
+                edition.reader_supplements is not None
+                or not edition.pipeline_runs.filter(
+                    stage__in=[PipelineRun.Stage.CHAPTER_ANALYSIS, PipelineRun.Stage.ADAPT]
+                ).exists()
+            )
+        ):
+            kept[level] = entry
+    return kept
+
+
+def refresh_adaptation_floor(work: Work, *, save: bool = True) -> Work:
+    """Recompute the floor from current evidence. A preview writes nothing."""
 
     work = Work.objects.filter(pk=work.pk).first()
     if work is None:
         return work
-    if work.editions.filter(promoted_from__gt="").exists():
-        # The floor arrived in the bundle with the evidence that produced it;
-        # this environment has no judge or audit ledger to recompute it from.
-        return work
+    adaptations = list(
+        work.editions.filter(edition_type=Edition.EditionType.ADAPTATION).select_related(
+            "work", "source_edition"
+        )
+    )
+    imported = _imported_levels(work, adaptations)
     levels: dict[str, dict] = {}
-    for edition in work.editions.filter(edition_type=Edition.EditionType.ADAPTATION).select_related(
-        "work", "source_edition"
-    ):
+    for edition in adaptations:
         if edition.sample:
             continue  # one chapter says nothing about the book (levels/samples.py)
         if edition.literary_register == Edition.LiteraryRegister.LIGHTLY_MODERNISED:
@@ -605,6 +647,8 @@ def refresh_adaptation_floor(work: Work) -> Work:
             and edition.status == Edition.Status.PUBLISHED
         ):
             levels[level] = reached
+    for level, entry in imported.items():
+        levels.setdefault(level, entry)
     probes = PipelineRun.objects.filter(
         edition__work=work,
         processor_version=PROBE_VERSION,
@@ -644,7 +688,8 @@ def refresh_adaptation_floor(work: Work) -> Work:
     if work.adapts_to != adapts_to or (work.adaptation_evidence.get("levels") or {}) != levels:
         work.adapts_to = adapts_to
         work.adaptation_evidence = {"levels": levels, "computed_at": timezone.now().isoformat()}
-        work.save(update_fields=["adapts_to", "adaptation_evidence", "updated_at"])
+        if save:
+            work.save(update_fields=["adapts_to", "adaptation_evidence", "updated_at"])
     return work
 
 

@@ -1266,6 +1266,45 @@ def test_a_promoted_work_keeps_the_floor_it_arrived_with(adaptation, passing_dif
     assert work.adapts_to == "B1"
 
 
+def test_a_promoted_source_records_new_outcomes_and_rechecks_full_reviews(
+    adaptation, passing_difficulty
+):
+    source = adaptation.source_edition
+    Edition.objects.filter(work=source.work).update(promoted_from="local")
+    record_unreached(source, "B1", "Too difficult")
+    run = queue_edition_audit(adaptation.id)
+    run_edition_audit(run.id, provider=Auditor())
+    work = source.work
+    work.refresh_from_db()
+    assert work.adapts_to == "B2"
+    assert work.adaptation_evidence["levels"]["B1"]["state"] == "not_reached"
+    adaptation.blocks.filter(block_id="c1.b1").update(text="Changed again.")
+    assert refresh_adaptation_floor(work).adapts_to is None
+
+
+def test_floor_reconciliation_previews_and_is_idempotent(adaptation, passing_difficulty, capsys):
+    from django.core.management import call_command
+
+    work = adaptation.work
+    Edition.objects.filter(pk=adaptation.source_edition_id).update(promoted_from="local")
+    run = queue_edition_audit(adaptation.id)
+    run_edition_audit(run.id, provider=Auditor())
+    Work.objects.filter(pk=work.pk).update(adapts_to=None, adaptation_evidence={})
+    paid = AIRun.objects.count()
+    call_command("refresh_adaptation_floors", work.slug)
+    assert "floors changed 1" in capsys.readouterr().out
+    work.refresh_from_db()
+    assert work.adapts_to is None
+    call_command("refresh_adaptation_floors", work.slug, apply=True)
+    work.refresh_from_db()
+    assert work.adapts_to == "B2"
+    evidence = work.adaptation_evidence
+    call_command("refresh_adaptation_floors", work.slug, apply=True)
+    work.refresh_from_db()
+    assert work.adaptation_evidence == evidence
+    assert AIRun.objects.count() == paid
+
+
 def test_the_bundle_carries_the_floor():
     from almonium_studio.publishing.promotion import BUNDLE_SCHEMA_VERSION, WORK_FIELDS
 

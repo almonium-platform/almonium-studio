@@ -18,9 +18,16 @@ files. The manifest carries the edition, every edition it was generated from
   alignment-group reviews, with the reviewer recorded by username;
 - pipeline runs and current edition artifacts;
 - block and chapter alignments whose target is the edition;
-- the work's `adapts_to` and the evidence behind it (bundle schema 4): the
-  floor was found where the judge and audit ran, and the target keeps it
-  rather than recomputing it from a ledger it does not have.
+- the work's `adapts_to` and the evidence behind it (bundle schema 4).
+  A reader copy or a bundle missing the edition behind a verdict keeps that
+  verdict. Where the working records travelled too, the target checks the
+  current text against both reviews. New probes and full editions can change
+  the ladder even when another edition came from elsewhere.
+
+Use `python manage.py refresh_adaptation_floors` to preview differences across
+public works, or pass work slugs to limit the check. Add `--apply` to save
+the derived values in Studio. This reads stored evidence only. It never
+requests a review, generates text or publishes an edition.
 
 Primary keys are preserved, because artifact payloads and alignment groups
 refer to blocks and chapters by id. The same edition has the same ids in every
