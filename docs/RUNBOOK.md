@@ -1001,7 +1001,8 @@ python manage.py doubts <original> --queue --again            # and look again a
 nothing when an edition would not stand afterwards as it stood. It names the translations: a
 misprint that carried over has to be corrected there by hand, in a `clean`
 (`Cleaning(edits=...)`), so that nothing is paid for again. So has a lost stretch that is
-speech (`~ … lost/lost`).
+speech (`~ … lost/lost`), and every lost stretch in the levels: `--apply` puts it into the
+original only and names the levels.
 
 A word of the original that the check of a level or a translation doubts is looked at by
 itself within a quarter of an hour, corrected when another copy bears it out and otherwise

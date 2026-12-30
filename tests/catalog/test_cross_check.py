@@ -581,3 +581,46 @@ def test_a_copy_of_any_other_site_is_kept_as_its_words_and_never_fetched(
     )
     (known,) = cross_check.copies_known(source)
     assert known["page"] == page and reader(known, "en") == text
+
+
+def _row(text, ours, read):
+    start = text.index(ours) if ours else text.index("and waited")
+    end = start + len(ours)
+    return {
+        "block": "c1.p13",
+        "start": start,
+        "ours": ours,
+        "read": read,
+        "before": text[max(0, start - 60) : start],
+        "after": text[end : end + 40],
+        "correct": True,
+    }
+
+
+def test_a_lost_stretch_is_not_put_into_a_level_and_a_lost_word_is():
+    level = "He sat down in one of the chairs of wood and waited for his supper."
+    stretch = _row(level, "", "that his father had made before the war,")
+    word = _row(level, "", "then")
+
+    # the level may say the stretch already, in its own words: it is left to a reader
+    assert cross_check._level_edit(level, stretch) is None
+    edit = cross_check._level_edit(level, word)
+    assert level[: edit.start] + edit.new + level[edit.end :] == level.replace(
+        "and waited", "then and waited"
+    )
+
+
+def test_a_place_the_original_no_longer_has_is_not_corrected_in_its_levels(source):
+    level = _edition(
+        source.work,
+        "road-en-b1",
+        [OURS, SECOND],
+        edition_type=Edition.EditionType.ADAPTATION,
+        source_edition=source,
+    )
+    finding = _row(OURS, "bols", "wood")
+    # the original was mended since the comparison, by hand, and its levels with it
+    source.blocks.filter(block_id="c1.p13").update(text=THEIRS)
+
+    assert cross_check.correct(source, [finding]) == (0, 0)
+    assert level.blocks.get(block_id="c1.p13").text == OURS

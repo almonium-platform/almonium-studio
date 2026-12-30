@@ -23,6 +23,9 @@ keeps only what is open. Cross-repository work names its repository.
   before what the catalogue lists (`OtherCopy`, migration `0134`, `manage.py other_copy`;
   `cross_check --queue --again` compares a text once more). 87 of 260 published originals had
   no copy of another edition. Decisions, "A second copy somebody found".
+- A lost stretch is no longer put into a level, and a level is corrected only where the
+  original is (`cross_check._level_edit`, `standing`): two levels of *Little Women* read two
+  restored stretches twice for twenty minutes on 30 December, mended by hand the same hour.
 - A copy that exists only on a site the Studio does not download from is kept as its words
   (`other_copy --text`, migration `0135`), and a doubt that was only noted is looked at again
   once the book has a copy (`doubts --queue --again`).

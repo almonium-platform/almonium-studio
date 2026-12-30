@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from almonium_studio.catalog.models import Edition, PipelineRun
-from almonium_studio.sources import cross_check
+from almonium_studio.sources import cross_check, text_compare
 
 
 class Command(BaseCommand):
@@ -9,7 +9,7 @@ class Command(BaseCommand):
         "Lay originals beside other copies of them. Without an option it prints what the last "
         "check found; --queue asks for a check; --apply corrects the words in the original and, "
         "where they stand in them, in its levels, and names the translations, which are to be "
-        "read by hand. A line marked ~ is a stretch other copies have that was not put in, with "
+        "read by hand, and the levels a lost stretch has to be said in by hand. A line marked ~ is a stretch other copies have that was not put in, with "
         "what each model called it (lost, apparatus, edition)."
     )
 
@@ -48,9 +48,22 @@ class Command(BaseCommand):
                     raise CommandError(str(error)) from error
                 run.refresh_from_db()
                 self.stdout.write(f"  in its levels: {run.summary['corrected_in_levels']}")
+                lost = sorted(
+                    {
+                        row["block"]
+                        for row in run.summary["findings"]
+                        if row["correct"]
+                        and not row["ours"]
+                        and len(row["read"].split()) > text_compare.MAX_WORDS
+                    }
+                )
                 for made in cross_check.lineage(source)[1:]:
                     if made.language != source.language:
                         self.stdout.write(f"  read the same places in {made.slug}")
+                    elif lost:
+                        self.stdout.write(
+                            f"  say the lost words of {', '.join(lost)} in {made.slug} by hand"
+                        )
 
     def _show(self, slug: str, summary: dict) -> None:
         beside = [copy for copy in summary["copies"] if copy.get("edition")]

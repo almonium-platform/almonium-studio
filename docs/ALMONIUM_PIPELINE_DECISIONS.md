@@ -5442,6 +5442,16 @@ Three things the pass over all 260 published originals (29 December) showed.
   the head of a paragraph or in a heading, which may be the end of the paragraph before
   (*Five Children and It* lost the last sentence of a chapter, and the comparison places it
   in the next chapter's heading). Those are listed with what each model said (`longer`, `~`).
+- **A lost stretch goes into the original only.** A level says the passage in its own words,
+  and the few letters either side of the place do not tell whether the level already has it:
+  on 30 December two levels of *Little Women*, where two stretches had been put back by hand
+  an hour before in the levels' wording, were given the original's sentences as well and read
+  them twice for twenty minutes (`cross_check._level_edit`; `--apply` names the levels to be
+  done by hand). A single lost word still goes into a level where the same words stand.
+- **A level is corrected only where the original is.** A finding whose words the original no
+  longer has as the comparison saw them was mended since, and its levels with it: it is
+  skipped in both (`cross_check.standing`). The two *Little Women* stretches were such
+  findings, skipped in the original and put into the levels all the same.
 
 ## A second copy somebody found (30 December 2026)
 

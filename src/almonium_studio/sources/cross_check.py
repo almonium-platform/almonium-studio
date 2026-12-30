@@ -593,22 +593,31 @@ def _done(run: PipelineRun) -> None:
     run.save()
 
 
-def edits(edition: Edition, findings: list[dict]) -> dict:
-    """The corrections as edits of the original's paragraphs, each where its words still stand."""
+def standing(edition: Edition, findings: list[dict]) -> list[tuple[ContentBlock, dict]]:
+    """The findings whose words still stand in the original as the comparison saw them."""
 
     named = {row["block"] for row in findings}
     held = {block.block_id: block for block in edition.blocks.filter(block_id__in=named)}
-    found: dict = {}
+    found = []
     for row in findings:
         block = held.get(row["block"])
         start, end = row["start"], row["start"] + len(row["ours"])
         if (
-            block is None
-            or block.text[start:end] != row["ours"]
-            or not block.text[:start].endswith(row["before"])
-            or not block.text[end:].startswith(row["after"])
+            block is not None
+            and block.text[start:end] == row["ours"]
+            and block.text[:start].endswith(row["before"])
+            and block.text[end:].startswith(row["after"])
         ):
-            continue
+            found.append((block, row))
+    return found
+
+
+def edits(edition: Edition, findings: list[dict]) -> dict:
+    """The corrections as edits of the original's paragraphs, each where its words still stand."""
+
+    found: dict = {}
+    for block, row in standing(edition, findings):
+        start, end = row["start"], row["start"] + len(row["ours"])
         new = row["read"]
         if not row["ours"]:
             # a word joined to the next one by its own last character needs no space: "t-", "l'"
@@ -630,8 +639,16 @@ def _near(text: str, tail: bool) -> str:
 
 
 def _level_edit(text: str, row: dict) -> Edit | None:
-    """The correction in a level's paragraph, where the original's words stand in it once."""
+    """The correction in a level's paragraph, where the original's words stand in it once.
 
+    A lost stretch is not put into a level: a level says the passage in its own words, and
+    the few letters either side of the place do not tell whether it already has it. On
+    30 December 2026 two levels of *Little Women*, where the stretch had been put back by hand
+    in the level's wording, were given the original's sentence as well.
+    """
+
+    if not row["ours"] and len(row["read"].split()) > text_compare.MAX_WORDS:
+        return None
     before, after = _near(row["before"], True), _near(row["after"], False)
     if len(before.strip()) < 4 or len(after.strip()) < 4:
         return None
@@ -656,7 +673,9 @@ def correct(
     """Put these corrections into the original, and into what was made from it in its language.
 
     A level keeps most of the original's sentences, and the misprint with them: it is corrected
-    there where the same words stand once (``_level_edit``). A translation is not touched; its
+    there where the same words stand once (``_level_edit``), and only where the original itself
+    is corrected now: a place the original no longer has as the comparison saw it was mended
+    since, and its levels with it. A translation is not touched; its
     writer read the word in its sentence and mostly wrote what was meant. Of a finished book
     every edition must stand afterwards as it stood (``spelling_mend.carried_out``), or
     nothing is changed and ``ValueError`` says why. Returns how many places were corrected in
@@ -665,7 +684,8 @@ def correct(
 
     from almonium_studio.spellings.spelling_mend import carried_out
 
-    changes = edits(edition, findings)
+    live = [row for _, row in standing(edition, findings)]
+    changes = edits(edition, live)
     count = sum(map(len, changes.values()))
     if not count:
         return 0, 0
@@ -679,9 +699,9 @@ def correct(
             continue
         held = {
             block.block_id: block
-            for block in made.blocks.filter(block_id__in={row["block"] for row in findings})
+            for block in made.blocks.filter(block_id__in={row["block"] for row in live})
         }
-        for row in findings:
+        for row in live:
             block = held.get(row["block"])
             edit = block and _level_edit(block.text, row)
             if edit and not any(
