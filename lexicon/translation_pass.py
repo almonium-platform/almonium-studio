@@ -54,6 +54,7 @@ Usage (from the studio repository root; ask and judge are paid, on a plan, throu
   translation_pass.py judge --seat codex:astra:medium [--workers 3] [--round 2]
   translation_pass.py report
 """
+import runpy
 import argparse, copy, json, os, random, re, sys, threading, unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -71,11 +72,7 @@ from prompting import FRAME_PLACES_V4, LANG_NAME, PROMPT_VERSION, TARGET_LANGUAG
 
 OUT = ingest_v4.OUT
 WORK = Path(os.environ.get("LEXICON_TRANSLATION_DIR", Path.home() / ".cache/almonium-translations/work"))
-# the languages a sense is translated into: those a reader may know. Chosen by who learns, not by what the
-# dictionary has entries in. Dutch was one until 29 December 2026 (the owner: its readers learn through English);
-# what was written into it stands in the entries, nothing more is asked. Turkish, Arabic, Romanian and Persian
-# joined that day, after a trial (docs/LEXICON.md): the learners of German and English the nine did not reach.
-READERS = ("en", "de", "fr", "es", "it", "pt", "ru", "uk", "pl", "tr", "ar", "ro", "fa")
+READERS = runpy.run_path(str(Path(__file__).resolve().parents[1] / "src" / "almonium_studio" / "dictionary" / "translation_targets.py"))["READERS"]
 # A language on trial before it joins the list: LEXICON_TRANSLATION_READERS=tr,ar,ro,fa names the languages of one
 # run (a trial's work folder), and the list above stands for everything else.
 if os.environ.get("LEXICON_TRANSLATION_READERS"):

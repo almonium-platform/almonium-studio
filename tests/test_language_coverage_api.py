@@ -21,6 +21,10 @@ def test_public_language_support_uses_the_running_configuration(client, settings
     rows = response.json()
     assert rows["HU"] == {
         "bookLanguage": True,
+        "langid": True,
+        "lingua": True,
+        "translationTarget": False,
+        "sentenceSplitter": "model",
         "model": "hu_new_model",
         "headwordSource": "model",
         "simplemmaCode": "hu",
@@ -28,6 +32,9 @@ def test_public_language_support_uses_the_running_configuration(client, settings
         "writer": None,
         "audioProduction": False,
     }
+    assert rows["AR"]["translationTarget"]
+    assert not rows["NL"]["translationTarget"]
+    assert rows["DE"]["sentenceSplitter"] == "rules"
     assert rows["AR"]["frequencyCode"] == "ar"
     assert not rows["AR"]["bookLanguage"]
     assert rows["NO"]["simplemmaCode"] == rows["NO"]["frequencyCode"] == "nb"

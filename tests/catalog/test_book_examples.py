@@ -13,6 +13,7 @@ from almonium_studio.catalog.models import (
     Chapter,
     ContentBlock,
     Edition,
+    EditionArtifact,
     ExampleAsk,
     ExampleBuild,
     ExampleCandidate,
@@ -405,11 +406,15 @@ def test_readers_are_shown_only_placed_sentences_that_still_stand_in_open_books(
     monkeypatch.setattr(book_examples.sense_candidates, "lookup", None)
     assert len(book_examples.public_examples("en", "Bank")["examples"]) == 2
 
+    coverage = "/api/v1/public/languages/library/"
+    assert client.get(coverage).json()["examples"] == {"one-en": 1, "two-en": 1}
+
     # an edited paragraph: the sentence is no longer what the book says
     ContentBlock.objects.filter(edition=library[0], block_id="p1").update(text="Rewritten.")
     # an edition taken back from the shelf
     Edition.objects.filter(pk=library[1].pk).update(status=Edition.Status.DRAFT)
     assert book_examples.public_examples("en", "bank")["examples"] == []
+    assert client.get(coverage).json()["examples"] == {}
 
 
 @pytest.mark.django_db
@@ -800,3 +805,23 @@ def test_the_quarter_hour_pass_runs_the_examples_and_survives_their_failure(
 
     monkeypatch.setattr(factory_tick.book_examples, "tick", broken)
     call_command("factory_tick", stdout=StringIO())
+
+
+@pytest.mark.django_db
+def test_language_guide_counts_current_public_artifacts_only(client):
+    edition = book("one", "A")
+    kinds = EditionArtifact.Kind
+    profile = edition.artifacts.create(kind=kinds.WORD_COUNTS, payload={"profile": {"words": 1}})
+    edition.artifacts.create(kind=kinds.BOOK_SUMMARY)
+    url = "/api/v1/public/languages/library/"
+    assert client.get(url).json() == {
+        "profiles": ["one-en"],
+        "summaries": ["one-en"],
+        "examples": {},
+    }
+    profile.is_current = False
+    profile.save()
+    assert client.get(url).json()["profiles"] == []
+    edition.status = Edition.Status.DRAFT
+    edition.save()
+    assert client.get(url).json()["summaries"] == []
