@@ -521,3 +521,18 @@ def test_a_changed_book_never_gets_a_previous_books_codes(sent):
     subjects.generate(run.pk)
     run.refresh_from_db()
     assert run.status == "cancelled" and not sent
+
+
+def test_import_hold_only_delays_the_selected_works(sent):
+    from almonium_studio.catalog.models import PreparedBookQueue
+    from almonium_studio.productions.book_queues import defer_extras
+
+    first = book()
+    other = book("another")
+    batch = PreparedBookQueue.objects.create(
+        name="Pilot", goal="import", shelf_outcomes={"catalogue:1": {"edition": str(first.id)}}
+    )
+    defer_extras(batch.pk, [first.id])
+    assert subjects.dispatch_all_due() == [other.work.slug]
+    defer_extras(batch.pk, [first.id], deferred=False)
+    assert subjects.dispatch_all_due() == [first.work.slug]

@@ -2391,3 +2391,24 @@ A provider wait belongs to the clock. A plan field such as
 pass can leave a wait for just one plan. Do not send a second copy or restart the
 production. The dashboard's production pause prevents new starts while already
 dispatched jobs keep their receipts. The factory switch controls new books.
+
+## Staging editorial work after a shelf import
+
+An import can put many more originals on the shelf than the plans can read in a week.
+In a Studio management shell, use the import list's numeric ID and the Studio edition
+IDs already in its outcomes to hold automatic summaries, pitches and subjects.
+
+```python
+from almonium_studio.productions.book_queues import defer_extras, deferred_extras
+
+defer_extras(queue_id, edition_ids)
+# After the chosen editions have their chapter readings, release just those.
+defer_extras(queue_id, selected_ids, deferred=False)
+```
+
+The hold lives on each arrival in the import list. Apply it between import passes.
+It lasts until released or the list is deleted. New arrivals have no hold by default.
+`deferred_extras()` returns the held edition UUIDs across all import lists. This also
+delays automatic translations of their guides. Jobs already dispatched can finish,
+published material stays visible and explicit repairs still work. Releasing a book
+makes it eligible on the next automatic pass, subject to the usual checks and budget.

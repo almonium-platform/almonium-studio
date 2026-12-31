@@ -164,10 +164,12 @@ def dispatch_all_due():
     free = AT_ONCE - under_way
     if free <= 0:
         return []
+    # one whose file is not the book is not described: what is said would go with the file
+    from almonium_studio.productions.book_queues import deferred_extras
     from almonium_studio.sources import source_check
 
-    # one whose file is not the book is not described: what is said would go with the file
-    editions = [e for e in books() if not source_check.unsound(e)]
+    held = deferred_extras()
+    editions = [e for e in books() if e.pk not in held and not source_check.unsound(e)]
     names = {e.id: _name(e) for e in editions}
     previous = {r.idempotency_key: r for r in runs.filter(idempotency_key__in=names.values())}
     released = {(work_id, row.input_hash) for work_id, row in approved().items()}

@@ -434,10 +434,13 @@ def _start(most, *, edition_slug=None, repair_account=None, more_rounds=False):
             for e in kind.filter(slug=edition_slug, pk__in=refused)
         ]
     else:
+        from almonium_studio.productions.book_queues import deferred_extras
+
+        held = deferred_extras()
         # A book's guide is finished in its languages before the next book is begun.
         editions = [
-            *translations().order_by("-published_at", "slug"),
-            *sound(originals()).order_by("-published_at", "slug"),
+            *translations().exclude(source_edition_id__in=held).order_by("-published_at", "slug"),
+            *sound(originals().exclude(pk__in=held)).order_by("-published_at", "slug"),
         ]
     stamped = keys(editions)
     # a book being read for what is not its author's has its words changed by that reading

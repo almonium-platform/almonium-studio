@@ -416,3 +416,18 @@ def test_the_rules_no_reader_is_needed_for():
     assert "150 to 420" in wrong(why="Too short.")[0] and wrong(why="x" * 421)
     assert "masterpiece" in wrong(why=WHY + " A masterpiece.")[0]
     assert wrong(why=WHY + " See https://example.com") and wrong(why=WHY + "\nMore.")
+
+
+def test_import_hold_only_delays_the_selected_works(sent):
+    from almonium_studio.catalog.models import PreparedBookQueue
+    from almonium_studio.productions.book_queues import defer_extras
+
+    first = book()
+    other = book("another")
+    batch = PreparedBookQueue.objects.create(
+        name="Pilot", goal="import", shelf_outcomes={"catalogue:1": {"edition": str(first.id)}}
+    )
+    defer_extras(batch.pk, [first.id])
+    assert pitches.dispatch_all_due() == [other.work.slug]
+    defer_extras(batch.pk, [first.id], deferred=False)
+    assert pitches.dispatch_all_due() == [first.work.slug]

@@ -262,6 +262,41 @@ def bring_in(queue, limit=BRING_IN_AT_ONCE):
     return outcomes
 
 
+@transaction.atomic
+def defer_extras(queue_id, edition_ids, *, deferred=True):
+    """Hold or release just these arrivals for the three automatic editorial queues."""
+
+    queue = PreparedBookQueue.objects.select_for_update(no_key=True).get(
+        pk=queue_id, goal=Goal.IMPORT
+    )
+    wanted = {str(pk) for pk in edition_ids}
+    found = set()
+    for outcome in queue.shelf_outcomes.values():
+        if outcome.get("edition") in wanted:
+            found.add(outcome["edition"])
+            if deferred:
+                outcome["defer_extras"] = True
+            else:
+                outcome.pop("defer_extras", None)
+    if wanted != found:
+        raise ValueError("Every edition must be an arrival of this import list.")
+    queue.save(update_fields=["shelf_outcomes", "updated_at"])
+
+
+def deferred_extras():
+    """Originals held on their import lists. Existing work and published text stay in place."""
+
+    outcomes = PreparedBookQueue.objects.filter(goal=Goal.IMPORT).values_list(
+        "shelf_outcomes", flat=True
+    )
+    return {
+        UUID(row["edition"])
+        for batch in outcomes
+        for row in batch.values()
+        if row.get("edition") and row.get("defer_extras")
+    }
+
+
 def set_day(queue, written: str) -> None:
     """Give an import list the day it is brought in by itself; "never" takes the day away."""
 

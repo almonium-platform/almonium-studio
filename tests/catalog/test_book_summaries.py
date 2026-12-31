@@ -724,3 +724,21 @@ def test_a_translation_without_the_guides_chapters_waits(edition, french):
         provider.return_value.respond.side_effect = [answer(guide()), approve()]
         books.generate(queue(edition).id)
     assert books.dispatch_due() is None
+
+
+def test_import_can_wait_for_analysis_before_automatic_extras(edition):
+    from almonium_studio.catalog.models import PreparedBookQueue
+    from almonium_studio.productions.book_queues import defer_extras
+
+    original = {"catalogue:1": {"edition": str(edition.id)}, "catalogue:2": {"refused": "missing"}}
+    batch = PreparedBookQueue.objects.create(name="Pilot", goal="import", shelf_outcomes=original)
+    defer_extras(batch.pk, [edition.id])
+    assert books.dispatch_all_due() == []
+    assert books.originals().get() == edition
+    with pytest.raises(ValueError, match="arrival"):
+        defer_extras(batch.pk, [edition.id, "other"], deferred=False)
+    assert books.dispatch_all_due() == []
+    defer_extras(batch.pk, [edition.id], deferred=False)
+    batch.refresh_from_db()
+    assert batch.shelf_outcomes == original
+    assert books.dispatch_all_due() == [edition.slug]
