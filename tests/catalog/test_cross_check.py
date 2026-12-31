@@ -661,6 +661,40 @@ def test_a_doubled_word_before_a_mark_is_left_to_a_reader(source):
     assert plain[: gone.start] + plain[gone.end :] == "He went down to the sea that evening."
 
 
+def _reads(text, ours, read, block="c1.p13"):
+    start = text.index(ours)
+    end = start + len(ours)
+    return {
+        "block": block,
+        "start": start,
+        "ours": ours,
+        "read": read,
+        "before": text[max(0, start - 60) : start],
+        "after": text[end : end + 40],
+        "correct": True,
+    }
+
+
+def test_a_place_two_copies_read_two_ways_is_left_and_the_rest_is_corrected(source):
+    """Robinson Crusoe, 31 December 2026: one copy lacked "of that" where another read "that"
+    as "them"; the two edits met and no correction of the book was made."""
+
+    text = "I took the best of that I could find, and went abord the ship again."
+    source.blocks.filter(block_id="c1.p13").update(text=text)
+    rows = [
+        _reads(text, "of that ", ""),
+        _reads(text, "that", "them"),
+        _reads(text, "abord", "aboard"),
+        # the same correction found in a second copy
+        _reads(text, "abord", "aboard"),
+    ]
+
+    ((made,),) = cross_check.edits(source, rows).values()
+    assert text[made.start : made.end] == "abord" and made.new == "aboard"
+    assert cross_check.correct(source, rows) == (1, 0)
+    assert source.blocks.get(block_id="c1.p13").text == text.replace("abord", "aboard")
+
+
 def test_when_first_reader_is_held_the_second_still_reads_without_changing_the_book(
     source, monkeypatch
 ):

@@ -630,8 +630,12 @@ def standing(edition: Edition, findings: list[dict]) -> list[tuple[ContentBlock,
     return found
 
 
-def edits(edition: Edition, findings: list[dict]) -> dict:
-    """The corrections as edits of the original's paragraphs, each where its words still stand."""
+def _made(edition: Edition, findings: list[dict]) -> list[tuple[ContentBlock, dict, Edit]]:
+    """The findings that are corrected, each with the edit of the original's paragraph.
+
+    A finding whose words no longer stand is not among them, nor a removal that would leave a
+    stray mark (``_without``), nor a place two findings read two ways (``_apart``).
+    """
 
     found: dict = {}
     for block, row in standing(edition, findings):
@@ -644,8 +648,47 @@ def edits(edition: Edition, findings: list[dict]) -> dict:
             end = _without(block.text, start, end)
             if end is None:
                 continue
-        found.setdefault(block.pk, []).append(Edit(start, end, new))
+        found.setdefault(block.pk, []).append((block, row, Edit(start, end, new)))
+    made = []
+    for rows in found.values():
+        apart = set(_apart([edit for _, _, edit in rows]))
+        for block, row, edit in rows:
+            if edit in apart:
+                # the same correction found in two copies is made once
+                apart.discard(edit)
+                made.append((block, row, edit))
+    return made
+
+
+def edits(edition: Edition, findings: list[dict]) -> dict:
+    """The corrections as edits of the original's paragraphs, each where its words still stand."""
+
+    found: dict = {}
+    for block, _, edit in _made(edition, findings):
+        found.setdefault(block.pk, []).append(edit)
     return {pk: sorted(rows) for pk, rows in found.items()}
+
+
+def _apart(rows: list[Edit]) -> list[Edit]:
+    """The edits of one paragraph that meet no other.
+
+    Two copies can read one place two ways: in *Robinson Crusoe* one lacked "of that" where the
+    other read "that" as "them", both findings were agreed, and on 31 December 2026 the two
+    together failed every correction of the book ("Edits overlap"). Which copy is right is a
+    reader's call, so neither is made and the rest of the book is corrected. The same edit
+    found twice counts once.
+    """
+
+    rows = sorted(set(rows))
+    return [
+        edit
+        for edit in rows
+        if not any(
+            other is not edit
+            and (edit.start == other.start or (edit.start < other.end and other.start < edit.end))
+            for other in rows
+        )
+    ]
 
 
 def _without(text: str, start: int, end: int) -> int | None:
@@ -722,7 +765,7 @@ def correct(
 
     from almonium_studio.spellings.spelling_mend import carried_out
 
-    live = [row for _, row in standing(edition, findings)]
+    live = [row for _, row, _ in _made(edition, findings)]
     changes = edits(edition, live)
     count = sum(map(len, changes.values()))
     if not count:

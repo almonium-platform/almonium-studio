@@ -13,6 +13,13 @@ keeps only what is open. Cross-repository work names its repository.
   account for every worker, one call in five minutes looks whether it answers again, and
   the jobs wait for it (`ai/cli_calls.py`). The forty were queued again by hand.
 
+- A place two copies read two ways no longer fails a book's corrections. In *Robinson
+  Crusoe* one copy lacked "of that" where another read "that" as "them"; both findings
+  were agreed, the two edits met, and the comparison ended "Edits overlap or lie outside
+  the text" with none of its 31 corrections made. Such a place is now left to a reader
+  (neither reading is made, in the original or in a level), the same correction found in
+  two copies is made once, and the rest of the book is corrected (`cross_check._apart`).
+
 ## 2026-12-30
 
 - The web language guide reads import, model, language resource, writer and recording
