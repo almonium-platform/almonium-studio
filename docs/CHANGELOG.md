@@ -4,6 +4,15 @@ Newest first, one entry per day the service changed, with the commits that
 carry the work. Measurements recorded on the day live here too; the backlog
 keeps only what is open. Cross-repository work names its repository.
 
+## 2026-12-31
+
+- A Claude subscription that lapsed holds the work as a used-up week does. The CLI's
+  "can't use your Claude subscription, usually because a payment is past due" was taken
+  for a broken call: forty comparisons with other copies failed on it between 30 December
+  23:38 and 31 December 12:12 UTC while the payment was due. The words now close the
+  account for every worker, one call in five minutes looks whether it answers again, and
+  the jobs wait for it (`ai/cli_calls.py`). The forty were queued again by hand.
+
 ## 2026-12-30
 
 - The web language guide reads import, model, language resource, writer and recording

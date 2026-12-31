@@ -31,7 +31,11 @@ RETRY_PAUSE_SECONDS = 15.0
 _ALLOWANCE_USED_UP = re.compile(
     r"usage limit|limit reached|usage_limit|rate limit|quota"
     r"|hit your (?:weekly |session |5-hour )?limit"
-    r"|out of (?:credits|quota)",
+    r"|out of (?:credits|quota)"
+    # a subscription that lapsed refuses every call until it is paid for, as a used-up week
+    # does: "Claude Code can't use your Claude subscription, usually because a payment is
+    # past due" failed forty comparisons outright on 31 December 2026
+    r"|can.t use your Claude subscription|payment is past due",
     re.IGNORECASE,
 )
 # A run's error that holds this text was refused for a used-up allowance, not for its own fault.

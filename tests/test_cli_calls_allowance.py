@@ -75,6 +75,29 @@ def test_claudes_session_limit_is_a_used_up_allowance_with_its_reset_time(window
     assert refused.value.until == "6:10pm (UTC)"
 
 
+def test_a_lapsed_subscription_holds_the_work_like_a_used_up_allowance():
+    """On 31 December 2026 the plan's payment was past due for half a day: forty comparisons
+    failed on these words, where jobs that met a used-up week waited for the plan."""
+
+    calls = []
+
+    def call():
+        calls.append(1)
+        raise RuntimeError(
+            "Claude Code exited with 1: Claude Code can't use your Claude subscription, "
+            "usually because a payment is past due · Pay or renew at "
+            "https://claude.ai/settings/billing (if you just paid, try again shortly), or "
+            "use an Anthropic API key instead"
+        )
+
+    with pytest.raises(AllowanceUsedUp) as refused:
+        tried_twice(call, pause=lambda _: None)
+
+    assert len(calls) == 1
+    assert str(refused.value).startswith(f"{ALLOWANCE_USED_UP}: Claude Code exited with 1")
+    assert refused.value.until is None
+
+
 def test_a_network_that_stays_down_through_the_retry_is_an_outage_not_a_broken_call():
     """On the evening of 25 October 2026 the laptop lost its network and every book burned its
     starts on "can't reach the API server"; the pipeline now holds and waits for a provider."""
